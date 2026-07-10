@@ -918,6 +918,79 @@ export type Database = {
         }
         Relationships: []
       }
+      player_availability: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          effective_from: string
+          effective_to: string | null
+          id: string
+          metadata: Json
+          notes: string | null
+          player_id: string
+          related_injury_id: string | null
+          related_wellness_submission_id: string | null
+          source: Database["public"]["Enums"]["availability_source"]
+          state: Database["public"]["Enums"]["availability_state"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          metadata?: Json
+          notes?: string | null
+          player_id: string
+          related_injury_id?: string | null
+          related_wellness_submission_id?: string | null
+          source: Database["public"]["Enums"]["availability_source"]
+          state: Database["public"]["Enums"]["availability_state"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          effective_from?: string
+          effective_to?: string | null
+          id?: string
+          metadata?: Json
+          notes?: string | null
+          player_id?: string
+          related_injury_id?: string | null
+          related_wellness_submission_id?: string | null
+          source?: Database["public"]["Enums"]["availability_source"]
+          state?: Database["public"]["Enums"]["availability_state"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_availability_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_availability_related_injury_id_fkey"
+            columns: ["related_injury_id"]
+            isOneToOne: false
+            referencedRelation: "injuries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_availability_related_wellness_submission_id_fkey"
+            columns: ["related_wellness_submission_id"]
+            isOneToOne: false
+            referencedRelation: "wellness_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       players: {
         Row: {
           created_at: string
@@ -1711,6 +1784,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_current_availability: {
+        Args: { _player_id: string }
+        Returns: Database["public"]["Enums"]["availability_state"]
+      }
       get_current_season: { Args: never; Returns: string }
       has_permission: {
         Args: { _permission_key: string; _user_id: string }
@@ -1734,6 +1811,13 @@ export type Database = {
       attendance_session_type: "training" | "match"
       attendance_status: "present" | "absent" | "late" | "excused" | "injured"
       audit_action: "create" | "update" | "delete" | "restore"
+      availability_source: "injury" | "wellness" | "coach" | "manual" | "system"
+      availability_state:
+        | "available"
+        | "modified_training"
+        | "unavailable"
+        | "injured"
+        | "suspended"
       body_side: "left" | "right" | "both" | "central" | "unspecified"
       corrective_assignment_status:
         | "pending"
@@ -1936,6 +2020,14 @@ export const Constants = {
       attendance_session_type: ["training", "match"],
       attendance_status: ["present", "absent", "late", "excused", "injured"],
       audit_action: ["create", "update", "delete", "restore"],
+      availability_source: ["injury", "wellness", "coach", "manual", "system"],
+      availability_state: [
+        "available",
+        "modified_training",
+        "unavailable",
+        "injured",
+        "suspended",
+      ],
       body_side: ["left", "right", "both", "central", "unspecified"],
       corrective_assignment_status: [
         "pending",
