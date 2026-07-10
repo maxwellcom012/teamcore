@@ -15,8 +15,11 @@ const schema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
+import { redirectIfAuthenticated } from "@/lib/redirect-if-authenticated";
+
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  beforeLoad: () => redirectIfAuthenticated(),
   component: AuthPage,
 });
 
