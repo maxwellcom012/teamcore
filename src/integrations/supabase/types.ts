@@ -86,6 +86,120 @@ export type Database = {
         }
         Relationships: []
       }
+      players: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          date_of_birth: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          display_name: string | null
+          first_name: string
+          full_name: string | null
+          height_cm: number | null
+          id: string
+          jersey_number: number | null
+          joined_at: string | null
+          last_name: string
+          nationality: string | null
+          notes: string | null
+          photo_path: string | null
+          preferred_foot: Database["public"]["Enums"]["preferred_foot"] | null
+          primary_position:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          profile_id: string
+          season_id: string | null
+          secondary_nationality: string | null
+          secondary_position:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          status: Database["public"]["Enums"]["player_status"]
+          updated_at: string
+          updated_by: string | null
+          weight_kg: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          display_name?: string | null
+          first_name: string
+          full_name?: string | null
+          height_cm?: number | null
+          id?: string
+          jersey_number?: number | null
+          joined_at?: string | null
+          last_name: string
+          nationality?: string | null
+          notes?: string | null
+          photo_path?: string | null
+          preferred_foot?: Database["public"]["Enums"]["preferred_foot"] | null
+          primary_position?:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          profile_id: string
+          season_id?: string | null
+          secondary_nationality?: string | null
+          secondary_position?:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          status?: Database["public"]["Enums"]["player_status"]
+          updated_at?: string
+          updated_by?: string | null
+          weight_kg?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          date_of_birth?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          display_name?: string | null
+          first_name?: string
+          full_name?: string | null
+          height_cm?: number | null
+          id?: string
+          jersey_number?: number | null
+          joined_at?: string | null
+          last_name?: string
+          nationality?: string | null
+          notes?: string | null
+          photo_path?: string | null
+          preferred_foot?: Database["public"]["Enums"]["preferred_foot"] | null
+          primary_position?:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          profile_id?: string
+          season_id?: string | null
+          secondary_nationality?: string | null
+          secondary_position?:
+            | Database["public"]["Enums"]["player_position"]
+            | null
+          status?: Database["public"]["Enums"]["player_status"]
+          updated_at?: string
+          updated_by?: string | null
+          weight_kg?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "players_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "players_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -403,6 +517,7 @@ export type Database = {
         Args: { _module: Database["public"]["Enums"]["module_key"] }
         Returns: boolean
       }
+      is_player: { Args: { _user_id: string }; Returns: boolean }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
@@ -414,6 +529,25 @@ export type Database = {
         | "srpe"
         | "training_load"
         | "gps"
+      player_position:
+        | "GK"
+        | "CB"
+        | "LB"
+        | "RB"
+        | "LWB"
+        | "RWB"
+        | "CDM"
+        | "CM"
+        | "CAM"
+        | "LM"
+        | "RM"
+        | "LW"
+        | "RW"
+        | "CF"
+        | "ST"
+        | "SS"
+      player_status: "active" | "injured" | "suspended" | "unavailable"
+      preferred_foot: "left" | "right" | "both"
       profile_status: "active" | "invited" | "suspended" | "archived"
       season_status: "upcoming" | "active" | "completed" | "archived"
       settings_category:
@@ -558,6 +692,26 @@ export const Constants = {
         "training_load",
         "gps",
       ],
+      player_position: [
+        "GK",
+        "CB",
+        "LB",
+        "RB",
+        "LWB",
+        "RWB",
+        "CDM",
+        "CM",
+        "CAM",
+        "LM",
+        "RM",
+        "LW",
+        "RW",
+        "CF",
+        "ST",
+        "SS",
+      ],
+      player_status: ["active", "injured", "suspended", "unavailable"],
+      preferred_foot: ["left", "right", "both"],
       profile_status: ["active", "invited", "suspended", "archived"],
       season_status: ["upcoming", "active", "completed", "archived"],
       settings_category: [
