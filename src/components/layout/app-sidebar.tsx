@@ -10,6 +10,9 @@ import {
   Shield,
   Settings,
   ScrollText,
+  Blocks,
+  ShieldCheck,
+  Activity,
 } from "lucide-react";
 
 import {
@@ -24,30 +27,115 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { usePermissions } from "@/hooks/use-permissions";
 
-type NavItem = { title: string; url: string; icon: React.ComponentType<{ className?: string }> };
+type NavItem = {
+  title: string;
+  url: string;
+  icon: React.ComponentType<{ className?: string }>;
+  permission?: string | string[];
+  module?: string;
+};
 
-const coreItems: NavItem[] = [
+const overview: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-  { title: "Players", url: "/players", icon: Users },
-  { title: "Attendance", url: "/attendance", icon: CalendarCheck },
-  { title: "Wellness", url: "/wellness", icon: HeartPulse },
-  { title: "Corrective Programs", url: "/corrective-programs", icon: Dumbbell },
-  { title: "Notifications", url: "/notifications", icon: Bell },
-  { title: "Seasons", url: "/seasons", icon: Trophy },
 ];
 
-const adminItems: NavItem[] = [
-  { title: "Users", url: "/users", icon: Shield },
-  { title: "Site Settings", url: "/site-settings", icon: Settings },
-  { title: "Audit Logs", url: "/audit-logs", icon: ScrollText },
+const squad: NavItem[] = [
+  { title: "Players", url: "/players", icon: Users, permission: "players.view" },
+  {
+    title: "Attendance",
+    url: "/attendance",
+    icon: CalendarCheck,
+    permission: "attendance.view",
+    module: "attendance",
+  },
 ];
+
+const wellbeing: NavItem[] = [
+  {
+    title: "Wellness",
+    url: "/wellness",
+    icon: HeartPulse,
+    permission: "wellness.view",
+    module: "wellness",
+  },
+  {
+    title: "Corrective Programs",
+    url: "/corrective-programs",
+    icon: Dumbbell,
+    permission: "corrective.view",
+    module: "corrective",
+  },
+];
+
+const comms: NavItem[] = [
+  {
+    title: "Notifications",
+    url: "/notifications",
+    icon: Bell,
+    permission: "notifications.view",
+  },
+];
+
+const admin: NavItem[] = [
+  { title: "Users", url: "/users", icon: Shield, permission: "users.view" },
+  { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.view" },
+  { title: "Site Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
+  { title: "Modules", url: "/module-settings", icon: Blocks, permission: "settings.manage" },
+  { title: "Seasons", url: "/seasons", icon: Trophy, permission: "seasons.view" },
+  { title: "Audit Logs", url: "/audit-logs", icon: ScrollText, permission: "audit.view" },
+];
+
+function Group({
+  label,
+  items,
+  currentPath,
+  hasPermission,
+  isModuleActive,
+}: {
+  label: string;
+  items: NavItem[];
+  currentPath: string;
+  hasPermission: (k: string) => boolean;
+  isModuleActive: (m: string) => boolean;
+}) {
+  const visible = items.filter((it) => {
+    if (it.permission) {
+      const req = Array.isArray(it.permission) ? it.permission : [it.permission];
+      if (!req.some(hasPermission)) return false;
+    }
+    if (it.module && !isModuleActive(it.module)) return false;
+    return true;
+  });
+  if (!visible.length) return null;
+  const isActive = (p: string) => currentPath === p || currentPath.startsWith(p + "/");
+  return (
+    <SidebarGroup>
+      <SidebarGroupLabel>{label}</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {visible.map((item) => (
+            <SidebarMenuItem key={item.url}>
+              <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
+                <Link to={item.url} className="flex items-center gap-2">
+                  <item.icon className="h-4 w-4" />
+                  <span>{item.title}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+}
 
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
-  const isActive = (path: string) => currentPath === path || currentPath.startsWith(path + "/");
+  const { hasPermission, isModuleActive } = usePermissions();
 
   return (
     <Sidebar collapsible="icon">
@@ -70,42 +158,45 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Core</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {coreItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
-                    <Link to={item.url} className="flex items-center gap-2">
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Administration</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {adminItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
-                    <Link to={item.url} className="flex items-center gap-2">
-                      <item.icon className="h-4 w-4" />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <Group
+          label="Overview"
+          items={overview}
+          currentPath={currentPath}
+          hasPermission={hasPermission}
+          isModuleActive={isModuleActive}
+        />
+        <Group
+          label="Squad"
+          items={squad}
+          currentPath={currentPath}
+          hasPermission={hasPermission}
+          isModuleActive={isModuleActive}
+        />
+        <Group
+          label="Wellbeing"
+          items={wellbeing}
+          currentPath={currentPath}
+          hasPermission={hasPermission}
+          isModuleActive={isModuleActive}
+        />
+        <Group
+          label="Comms"
+          items={comms}
+          currentPath={currentPath}
+          hasPermission={hasPermission}
+          isModuleActive={isModuleActive}
+        />
+        <Group
+          label="Administration"
+          items={admin}
+          currentPath={currentPath}
+          hasPermission={hasPermission}
+          isModuleActive={isModuleActive}
+        />
       </SidebarContent>
     </Sidebar>
   );
 }
+
+// re-export for backward compat with existing app-shell import
+export const _sidebarActivityIcon = Activity;
