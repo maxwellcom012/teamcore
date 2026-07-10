@@ -703,6 +703,171 @@ export type Database = {
           },
         ]
       }
+      wellness_answers: {
+        Row: {
+          created_at: string
+          id: string
+          note: string | null
+          question_id: string
+          question_key: string
+          submission_id: string
+          updated_at: string
+          value: number
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          question_id: string
+          question_key: string
+          submission_id: string
+          updated_at?: string
+          value: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          note?: string | null
+          question_id?: string
+          question_key?: string
+          submission_id?: string
+          updated_at?: string
+          value?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wellness_answers_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "wellness_questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wellness_answers_submission_id_fkey"
+            columns: ["submission_id"]
+            isOneToOne: false
+            referencedRelation: "wellness_submissions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      wellness_questions: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          invert: boolean
+          is_active: boolean
+          key: string
+          label: string
+          scale_max: number
+          scale_min: number
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+          weight: number
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          invert?: boolean
+          is_active?: boolean
+          key: string
+          label: string
+          scale_max?: number
+          scale_min?: number
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          weight?: number
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          invert?: boolean
+          is_active?: boolean
+          key?: string
+          label?: string
+          scale_max?: number
+          scale_min?: number
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          weight?: number
+        }
+        Relationships: []
+      }
+      wellness_submissions: {
+        Row: {
+          created_at: string
+          device_info: Json
+          id: string
+          notes: string | null
+          player_id: string
+          score: number | null
+          score_version: string | null
+          season_id: string | null
+          submission_date: string
+          submitted_at: string
+          submitted_by: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          device_info?: Json
+          id?: string
+          notes?: string | null
+          player_id: string
+          score?: number | null
+          score_version?: string | null
+          season_id?: string | null
+          submission_date: string
+          submitted_at?: string
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          device_info?: Json
+          id?: string
+          notes?: string | null
+          player_id?: string
+          score?: number | null
+          score_version?: string | null
+          season_id?: string | null
+          submission_date?: string
+          submitted_at?: string
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wellness_submissions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "wellness_submissions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
