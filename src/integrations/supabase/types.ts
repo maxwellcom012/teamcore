@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          audience: Database["public"]["Enums"]["announcement_audience"]
+          audience_roles: string[]
+          body: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          expires_at: string | null
+          id: string
+          is_pinned: boolean
+          published_at: string | null
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          audience_roles?: string[]
+          body: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_pinned?: boolean
+          published_at?: string | null
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          audience?: Database["public"]["Enums"]["announcement_audience"]
+          audience_roles?: string[]
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          expires_at?: string | null
+          id?: string
+          is_pinned?: boolean
+          published_at?: string | null
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       attendance_records: {
         Row: {
           created_at: string
@@ -570,6 +621,215 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: []
+      }
+      notification_schedules: {
+        Row: {
+          audience: Json
+          created_at: string
+          created_by: string | null
+          days_of_week: number[]
+          escalation: Json
+          id: string
+          is_active: boolean
+          module_key: Database["public"]["Enums"]["module_key"] | null
+          name: string
+          reminder_times: string[]
+          template_id: string | null
+          timezone: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          audience?: Json
+          created_at?: string
+          created_by?: string | null
+          days_of_week?: number[]
+          escalation?: Json
+          id?: string
+          is_active?: boolean
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          name: string
+          reminder_times?: string[]
+          template_id?: string | null
+          timezone?: string | null
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          audience?: Json
+          created_at?: string
+          created_by?: string | null
+          days_of_week?: number[]
+          escalation?: Json
+          id?: string
+          is_active?: boolean
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          name?: string
+          reminder_times?: string[]
+          template_id?: string | null
+          timezone?: string | null
+          type?: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_schedules_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "notification_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_templates: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          default_channels: Database["public"]["Enums"]["notification_channel"][]
+          description: string | null
+          id: string
+          is_active: boolean
+          key: string
+          message_template: string
+          metadata: Json
+          module_key: Database["public"]["Enums"]["module_key"] | null
+          name: string
+          supported_variables: string[]
+          title_template: string
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          default_channels?: Database["public"]["Enums"]["notification_channel"][]
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          key: string
+          message_template: string
+          metadata?: Json
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          name: string
+          supported_variables?: string[]
+          title_template: string
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          default_channels?: Database["public"]["Enums"]["notification_channel"][]
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          key?: string
+          message_template?: string
+          metadata?: Json
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          name?: string
+          supported_variables?: string[]
+          title_template?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      notifications: {
+        Row: {
+          channel: Database["public"]["Enums"]["notification_channel"]
+          completion_key: string | null
+          created_at: string
+          delivered_at: string | null
+          failed_reason: string | null
+          id: string
+          message: string
+          metadata: Json
+          module_key: Database["public"]["Enums"]["module_key"] | null
+          opened_at: string | null
+          recipient_user_id: string
+          related_id: string | null
+          related_type: string | null
+          schedule_id: string | null
+          scheduled_for: string | null
+          sent_at: string | null
+          status: Database["public"]["Enums"]["notification_status"]
+          template_id: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at: string
+          variables: Json
+        }
+        Insert: {
+          channel?: Database["public"]["Enums"]["notification_channel"]
+          completion_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          failed_reason?: string | null
+          id?: string
+          message: string
+          metadata?: Json
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          opened_at?: string | null
+          recipient_user_id: string
+          related_id?: string | null
+          related_type?: string | null
+          schedule_id?: string | null
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template_id?: string | null
+          title: string
+          type: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          variables?: Json
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["notification_channel"]
+          completion_key?: string | null
+          created_at?: string
+          delivered_at?: string | null
+          failed_reason?: string | null
+          id?: string
+          message?: string
+          metadata?: Json
+          module_key?: Database["public"]["Enums"]["module_key"] | null
+          opened_at?: string | null
+          recipient_user_id?: string
+          related_id?: string | null
+          related_type?: string | null
+          schedule_id?: string | null
+          scheduled_for?: string | null
+          sent_at?: string | null
+          status?: Database["public"]["Enums"]["notification_status"]
+          template_id?: string | null
+          title?: string
+          type?: Database["public"]["Enums"]["notification_type"]
+          updated_at?: string
+          variables?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "notification_schedules"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "notification_templates"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       permissions: {
         Row: {
@@ -1282,6 +1542,7 @@ export type Database = {
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
+      announcement_audience: "all" | "players" | "staff" | "role"
       attendance_session_type: "training" | "match"
       attendance_status: "present" | "absent" | "late" | "excused" | "injured"
       body_side: "left" | "right" | "both" | "central" | "unspecified"
@@ -1301,6 +1562,24 @@ export type Database = {
         | "srpe"
         | "training_load"
         | "gps"
+      notification_channel: "push" | "inapp" | "email" | "sms"
+      notification_status:
+        | "pending"
+        | "sent"
+        | "delivered"
+        | "opened"
+        | "failed"
+        | "cancelled"
+      notification_type:
+        | "wellness_reminder"
+        | "wellness_escalation"
+        | "srpe_reminder"
+        | "srpe_escalation"
+        | "corrective_assigned"
+        | "corrective_reminder"
+        | "corrective_escalation"
+        | "club_announcement"
+        | "custom"
       player_position:
         | "GK"
         | "CB"
@@ -1457,6 +1736,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      announcement_audience: ["all", "players", "staff", "role"],
       attendance_session_type: ["training", "match"],
       attendance_status: ["present", "absent", "late", "excused", "injured"],
       body_side: ["left", "right", "both", "central", "unspecified"],
@@ -1477,6 +1757,26 @@ export const Constants = {
         "srpe",
         "training_load",
         "gps",
+      ],
+      notification_channel: ["push", "inapp", "email", "sms"],
+      notification_status: [
+        "pending",
+        "sent",
+        "delivered",
+        "opened",
+        "failed",
+        "cancelled",
+      ],
+      notification_type: [
+        "wellness_reminder",
+        "wellness_escalation",
+        "srpe_reminder",
+        "srpe_escalation",
+        "corrective_assigned",
+        "corrective_reminder",
+        "corrective_escalation",
+        "club_announcement",
+        "custom",
       ],
       player_position: [
         "GK",
