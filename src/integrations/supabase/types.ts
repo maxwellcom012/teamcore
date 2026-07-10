@@ -164,6 +164,57 @@ export type Database = {
         }
         Relationships: []
       }
+      seasons: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          end_date: string
+          id: string
+          is_current: boolean
+          name: string
+          notes: string | null
+          slug: string
+          start_date: string
+          status: Database["public"]["Enums"]["season_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_date: string
+          id?: string
+          is_current?: boolean
+          name: string
+          notes?: string | null
+          slug: string
+          start_date: string
+          status?: Database["public"]["Enums"]["season_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_date?: string
+          id?: string
+          is_current?: boolean
+          name?: string
+          notes?: string | null
+          slug?: string
+          start_date?: string
+          status?: Database["public"]["Enums"]["season_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           assigned_by: string | null
@@ -204,6 +255,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_current_season: { Args: never; Returns: string }
       has_permission: {
         Args: { _permission_key: string; _user_id: string }
         Returns: boolean
@@ -217,6 +269,7 @@ export type Database = {
     }
     Enums: {
       profile_status: "active" | "invited" | "suspended" | "archived"
+      season_status: "upcoming" | "active" | "completed" | "archived"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -345,6 +398,7 @@ export const Constants = {
   public: {
     Enums: {
       profile_status: ["active", "invited", "suspended", "archived"],
+      season_status: ["upcoming", "active", "completed", "archived"],
     },
   },
 } as const
