@@ -37,9 +37,7 @@ export const listUsers = createServerFn({ method: "GET" })
 
     let query = supabase
       .from("profiles")
-      .select(
-        "id,email,full_name,display_name,avatar_url,status,last_login_at,user_roles(role:roles(id,key,name))",
-      )
+      .select("id,email,full_name,display_name,avatar_url,status,last_login_at")
       .order("created_at", { ascending: false });
 
     if (data.status && data.status !== "all") {
@@ -53,6 +51,23 @@ export const listUsers = createServerFn({ method: "GET" })
     const { data: rows, error } = await query.limit(500);
     if (error) throw new Error(error.message);
 
+    const ids = (rows ?? []).map((r: { id: string }) => r.id);
+    const rolesByUser = new Map<string, { id: string; key: string; name: string }[]>();
+    if (ids.length) {
+      const { data: urRows, error: urErr } = await supabase
+        .from("user_roles")
+        .select("user_id,role:roles(id,key,name)")
+        .in("user_id", ids);
+      if (urErr) throw new Error(urErr.message);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (urRows ?? []).forEach((ur: any) => {
+        if (!ur.role) return;
+        const list = rolesByUser.get(ur.user_id) ?? [];
+        list.push(ur.role);
+        rolesByUser.set(ur.user_id, list);
+      });
+    }
+
     let out: UserListItem[] = (rows ?? []).map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (r: any) => ({
@@ -63,11 +78,7 @@ export const listUsers = createServerFn({ method: "GET" })
         avatar_url: r.avatar_url,
         status: r.status,
         last_login_at: r.last_login_at,
-        roles:
-          r.user_roles
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ?.map((ur: any) => ur.role)
-            .filter(Boolean) ?? [],
+        roles: rolesByUser.get(r.id) ?? [],
       }),
     );
 
