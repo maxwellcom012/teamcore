@@ -43,7 +43,7 @@ export const listUsers = createServerFn({ method: "GET" })
       .order("created_at", { ascending: false });
 
     if (data.status && data.status !== "all") {
-      query = query.eq("status", data.status);
+      query = query.eq("status", data.status as "active" | "invited" | "suspended" | "archived");
     }
     if (data.q) {
       const like = `%${data.q}%`;
