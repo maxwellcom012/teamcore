@@ -197,27 +197,29 @@ export const resolveInjury = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
 
-    // Integration: emit a system-generated availability entry marking player
-    // available again. The `player_availability_close_previous` trigger will
-    // close any open row for this player automatically.
-    await supabase.from("player_availability").insert({
-      player_id: updated.player_id,
-      state: "available" as const,
-      source: "system" as const,
-      related_injury_id: updated.id,
-      effective_from: new Date(data.actual_return_date).toISOString(),
-      notes: "Return-to-play marked from injury resolution",
-      created_by: userId,
-    });
-
-    // Bring player status back to active if no other open injuries remain.
-    const { count } = await supabase
+    // Only mark the player available again if NO other open injury remains.
+    // If another open injury exists, we must NOT insert an 'available' row —
+    // doing so would cause the `player_availability_close_previous` trigger to
+    // close the availability record tied to the remaining open injury.
+    const { count: remainingOpen } = await supabase
       .from("injuries")
       .select("id", { count: "exact", head: true })
       .eq("player_id", updated.player_id)
+      .neq("id", updated.id)
       .is("deleted_at", null)
       .in("status", ["active", "recovering"]);
-    if ((count ?? 0) === 0) {
+
+    if ((remainingOpen ?? 0) === 0) {
+      await supabase.from("player_availability").insert({
+        player_id: updated.player_id,
+        state: "available" as const,
+        source: "system" as const,
+        related_injury_id: updated.id,
+        effective_from: new Date(data.actual_return_date).toISOString(),
+        notes: "Return-to-play marked from injury resolution",
+        created_by: userId,
+      });
+
       await supabase
         .from("players")
         .update({ status: "active" as const, updated_by: userId })
@@ -226,6 +228,7 @@ export const resolveInjury = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
+
 
 export const archiveInjury = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
