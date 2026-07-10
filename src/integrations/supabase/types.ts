@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      module_settings: {
+        Row: {
+          config: Json
+          created_at: string
+          created_by: string | null
+          description: string | null
+          display_name: string
+          icon: string | null
+          is_active: boolean
+          module_key: Database["public"]["Enums"]["module_key"]
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_name: string
+          icon?: string | null
+          is_active?: boolean
+          module_key: Database["public"]["Enums"]["module_key"]
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          display_name?: string
+          icon?: string | null
+          is_active?: boolean
+          module_key?: Database["public"]["Enums"]["module_key"]
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       permissions: {
         Row: {
           created_at: string
@@ -215,6 +257,99 @@ export type Database = {
         }
         Relationships: []
       }
+      site_settings: {
+        Row: {
+          category: Database["public"]["Enums"]["settings_category"]
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          is_secret: boolean
+          key: string
+          updated_at: string
+          updated_by: string | null
+          value: Json
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["settings_category"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_secret?: boolean
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["settings_category"]
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          is_secret?: boolean
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+          value?: Json
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          created_at: string
+          date_format: string | null
+          email_enabled: boolean
+          inapp_enabled: boolean
+          language: string | null
+          preferences: Json
+          push_enabled: boolean
+          quiet_hours_end: string | null
+          quiet_hours_start: string | null
+          sound_enabled: boolean | null
+          theme: Database["public"]["Enums"]["theme_preference"]
+          timezone: string | null
+          updated_at: string
+          user_id: string
+          vibration_enabled: boolean | null
+        }
+        Insert: {
+          created_at?: string
+          date_format?: string | null
+          email_enabled?: boolean
+          inapp_enabled?: boolean
+          language?: string | null
+          preferences?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sound_enabled?: boolean | null
+          theme?: Database["public"]["Enums"]["theme_preference"]
+          timezone?: string | null
+          updated_at?: string
+          user_id: string
+          vibration_enabled?: boolean | null
+        }
+        Update: {
+          created_at?: string
+          date_format?: string | null
+          email_enabled?: boolean
+          inapp_enabled?: boolean
+          language?: string | null
+          preferences?: Json
+          push_enabled?: boolean
+          quiet_hours_end?: string | null
+          quiet_hours_start?: string | null
+          sound_enabled?: boolean | null
+          theme?: Database["public"]["Enums"]["theme_preference"]
+          timezone?: string | null
+          updated_at?: string
+          user_id?: string
+          vibration_enabled?: boolean | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           assigned_by: string | null
@@ -264,12 +399,30 @@ export type Database = {
         Args: { _role_key: string; _user_id: string }
         Returns: boolean
       }
+      is_module_active: {
+        Args: { _module: Database["public"]["Enums"]["module_key"] }
+        Returns: boolean
+      }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
+      module_key:
+        | "attendance"
+        | "wellness"
+        | "corrective"
+        | "srpe"
+        | "training_load"
+        | "gps"
       profile_status: "active" | "invited" | "suspended" | "archived"
       season_status: "upcoming" | "active" | "completed" | "archived"
+      settings_category:
+        | "club"
+        | "system"
+        | "notifications_behavior"
+        | "security"
+        | "branding"
+      theme_preference: "system" | "light" | "dark"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -397,8 +550,24 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      module_key: [
+        "attendance",
+        "wellness",
+        "corrective",
+        "srpe",
+        "training_load",
+        "gps",
+      ],
       profile_status: ["active", "invited", "suspended", "archived"],
       season_status: ["upcoming", "active", "completed", "archived"],
+      settings_category: [
+        "club",
+        "system",
+        "notifications_behavior",
+        "security",
+        "branding",
+      ],
+      theme_preference: ["system", "light", "dark"],
     },
   },
 } as const
