@@ -33,6 +33,7 @@ import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
+import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -161,6 +162,12 @@ const AuthenticatedPlayersIdEditRoute =
     path: '/edit',
     getParentRoute: () => AuthenticatedPlayersIdRoute,
   } as any)
+const AuthenticatedPlayersIdAvailabilityRoute =
+  AuthenticatedPlayersIdAvailabilityRouteImport.update({
+    id: '/availability',
+    path: '/availability',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
+  '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -207,6 +215,7 @@ export interface FileRoutesByTo {
   '/wellness': typeof AuthenticatedWellnessRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
+  '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -234,6 +243,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
+  '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/_authenticated/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -261,6 +271,7 @@ export interface FileRouteTypes {
     | '/players/$id'
     | '/players/new'
     | '/players/'
+    | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/wellness'
     | '/players/new'
     | '/players'
+    | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id'
   id:
@@ -310,6 +322,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
     | '/_authenticated/players/'
+    | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
     | '/_authenticated/players/$id/'
   fileRoutesById: FileRoutesById
@@ -493,16 +506,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlayersIdEditRouteImport
       parentRoute: typeof AuthenticatedPlayersIdRoute
     }
+    '/_authenticated/players/$id/availability': {
+      id: '/_authenticated/players/$id/availability'
+      path: '/availability'
+      fullPath: '/players/$id/availability'
+      preLoaderRoute: typeof AuthenticatedPlayersIdAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
   }
 }
 
 interface AuthenticatedPlayersIdRouteChildren {
+  AuthenticatedPlayersIdAvailabilityRoute: typeof AuthenticatedPlayersIdAvailabilityRoute
   AuthenticatedPlayersIdEditRoute: typeof AuthenticatedPlayersIdEditRoute
   AuthenticatedPlayersIdIndexRoute: typeof AuthenticatedPlayersIdIndexRoute
 }
 
 const AuthenticatedPlayersIdRouteChildren: AuthenticatedPlayersIdRouteChildren =
   {
+    AuthenticatedPlayersIdAvailabilityRoute:
+      AuthenticatedPlayersIdAvailabilityRoute,
     AuthenticatedPlayersIdEditRoute: AuthenticatedPlayersIdEditRoute,
     AuthenticatedPlayersIdIndexRoute: AuthenticatedPlayersIdIndexRoute,
   }
