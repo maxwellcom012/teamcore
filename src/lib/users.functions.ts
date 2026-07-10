@@ -37,9 +37,7 @@ export const listUsers = createServerFn({ method: "GET" })
 
     let query = supabase
       .from("profiles")
-      .select(
-        "id,email,full_name,display_name,avatar_url,status,last_login_at,user_roles(role:roles(id,key,name))",
-      )
+      .select("id,email,full_name,display_name,avatar_url,status,last_login_at")
       .order("created_at", { ascending: false });
 
     if (data.status && data.status !== "all") {
@@ -53,6 +51,23 @@ export const listUsers = createServerFn({ method: "GET" })
     const { data: rows, error } = await query.limit(500);
     if (error) throw new Error(error.message);
 
+    const ids = (rows ?? []).map((r: { id: string }) => r.id);
+    const rolesByUser = new Map<string, { id: string; key: string; name: string }[]>();
+    if (ids.length) {
+      const { data: urRows, error: urErr } = await supabase
+        .from("user_roles")
+        .select("user_id,role:roles(id,key,name)")
+        .in("user_id", ids);
+      if (urErr) throw new Error(urErr.message);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (urRows ?? []).forEach((ur: any) => {
+        if (!ur.role) return;
+        const list = rolesByUser.get(ur.user_id) ?? [];
+        list.push(ur.role);
+        rolesByUser.set(ur.user_id, list);
+      });
+    }
+
     let out: UserListItem[] = (rows ?? []).map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (r: any) => ({
@@ -63,11 +78,7 @@ export const listUsers = createServerFn({ method: "GET" })
         avatar_url: r.avatar_url,
         status: r.status,
         last_login_at: r.last_login_at,
-        roles:
-          r.user_roles
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            ?.map((ur: any) => ur.role)
-            .filter(Boolean) ?? [],
+        roles: rolesByUser.get(r.id) ?? [],
       }),
     );
 
@@ -86,12 +97,22 @@ export const getUser = createServerFn({ method: "GET" })
     const { data: row, error } = await supabase
       .from("profiles")
       .select(
-        "id,email,full_name,display_name,avatar_url,phone,status,last_login_at,last_activity_at,login_count,user_roles(role:roles(id,key,name,is_system))",
+        "id,email,full_name,display_name,avatar_url,phone,status,last_login_at,last_activity_at,login_count",
       )
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return row;
+    if (!row) return null;
+    const { data: urRows, error: urErr } = await supabase
+      .from("user_roles")
+      .select("role:roles(id,key,name,is_system)")
+      .eq("user_id", data.id);
+    if (urErr) throw new Error(urErr.message);
+    return {
+      ...row,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      user_roles: (urRows ?? []).map((ur: any) => ({ role: ur.role })).filter((ur) => ur.role),
+    };
   });
 
 export const updateUser = createServerFn({ method: "POST" })
@@ -148,15 +169,22 @@ export const revokeRole = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (role?.key === "admin") {
-      const { data: admins } = await supabase
+      const { data: adminRoleRows } = await supabase
         .from("user_roles")
-        .select("user_id,role:roles!inner(key),profile:profiles!inner(status)")
-        .eq("role.key", "admin")
-        .eq("profile.status", "active");
-      const activeAdminIds = new Set(
+        .select("user_id,role:roles!inner(key)")
+        .eq("role.key", "admin");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+      let activeAdminIds = new Set<string>();
+      if (adminUserIds.length) {
+        const { data: activeProfiles } = await supabase
+          .from("profiles")
+          .select("id")
+          .in("id", adminUserIds)
+          .eq("status", "active");
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (admins ?? []).map((r: any) => r.user_id as string),
-      );
+        activeAdminIds = new Set((activeProfiles ?? []).map((p: any) => p.id as string));
+      }
       activeAdminIds.delete(data.userId);
       if (activeAdminIds.size === 0) {
         throw new Error(
@@ -195,12 +223,22 @@ export const deactivateUser = createServerFn({ method: "POST" })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const isAdmin = (target ?? []).some((r: any) => r.role?.key === "admin");
     if (isAdmin) {
-      const { data: admins } = await supabase
+      const { data: adminRoleRows } = await supabase
         .from("user_roles")
-        .select("user_id,role:roles!inner(key),profile:profiles!inner(status)")
-        .eq("role.key", "admin")
-        .eq("profile.status", "active");
-      if ((admins?.length ?? 0) <= 1) {
+        .select("user_id,role:roles!inner(key)")
+        .eq("role.key", "admin");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+      let activeCount = 0;
+      if (adminUserIds.length) {
+        const { count } = await supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .in("id", adminUserIds)
+          .eq("status", "active");
+        activeCount = count ?? 0;
+      }
+      if (activeCount <= 1) {
         throw new Error("Cannot deactivate the last active administrator.");
       }
     }
