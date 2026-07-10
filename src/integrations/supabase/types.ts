@@ -134,6 +134,317 @@ export type Database = {
           },
         ]
       }
+      corrective_assignment_progress: {
+        Row: {
+          assignment_id: string
+          completed_at: string | null
+          created_at: string
+          id: string
+          notes: string | null
+          program_exercise_id: string
+          status: Database["public"]["Enums"]["corrective_progress_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assignment_id: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          program_exercise_id: string
+          status?: Database["public"]["Enums"]["corrective_progress_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assignment_id?: string
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          notes?: string | null
+          program_exercise_id?: string
+          status?: Database["public"]["Enums"]["corrective_progress_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corrective_assignment_progress_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "corrective_assignments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrective_assignment_progress_program_exercise_id_fkey"
+            columns: ["program_exercise_id"]
+            isOneToOne: false
+            referencedRelation: "corrective_program_exercises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corrective_assignments: {
+        Row: {
+          assigned_by: string | null
+          completion_pct: number
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          end_date: string | null
+          id: string
+          injury_id: string | null
+          notes: string | null
+          player_id: string
+          program_id: string
+          season_id: string | null
+          start_date: string
+          status: Database["public"]["Enums"]["corrective_assignment_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          assigned_by?: string | null
+          completion_pct?: number
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_date?: string | null
+          id?: string
+          injury_id?: string | null
+          notes?: string | null
+          player_id: string
+          program_id: string
+          season_id?: string | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["corrective_assignment_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          assigned_by?: string | null
+          completion_pct?: number
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          end_date?: string | null
+          id?: string
+          injury_id?: string | null
+          notes?: string | null
+          player_id?: string
+          program_id?: string
+          season_id?: string | null
+          start_date?: string
+          status?: Database["public"]["Enums"]["corrective_assignment_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corrective_assignments_injury_id_fkey"
+            columns: ["injury_id"]
+            isOneToOne: false
+            referencedRelation: "injuries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrective_assignments_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrective_assignments_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "corrective_programs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrective_assignments_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corrective_exercises: {
+        Row: {
+          body_area: string | null
+          category: string | null
+          created_at: string
+          created_by: string | null
+          default_duration_seconds: number | null
+          default_reps: number | null
+          default_sets: number | null
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          media: Json
+          name: string
+          tags: string[]
+          updated_at: string
+          updated_by: string | null
+          video_url: string | null
+        }
+        Insert: {
+          body_area?: string | null
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_duration_seconds?: number | null
+          default_reps?: number | null
+          default_sets?: number | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          media?: Json
+          name: string
+          tags?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          video_url?: string | null
+        }
+        Update: {
+          body_area?: string | null
+          category?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_duration_seconds?: number | null
+          default_reps?: number | null
+          default_sets?: number | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          media?: Json
+          name?: string
+          tags?: string[]
+          updated_at?: string
+          updated_by?: string | null
+          video_url?: string | null
+        }
+        Relationships: []
+      }
+      corrective_program_exercises: {
+        Row: {
+          created_at: string
+          day: number
+          duration_seconds: number | null
+          exercise_id: string
+          id: string
+          notes: string | null
+          program_id: string
+          reps: number | null
+          sets: number | null
+          sort_order: number
+          updated_at: string
+          week: number
+        }
+        Insert: {
+          created_at?: string
+          day?: number
+          duration_seconds?: number | null
+          exercise_id: string
+          id?: string
+          notes?: string | null
+          program_id: string
+          reps?: number | null
+          sets?: number | null
+          sort_order?: number
+          updated_at?: string
+          week?: number
+        }
+        Update: {
+          created_at?: string
+          day?: number
+          duration_seconds?: number | null
+          exercise_id?: string
+          id?: string
+          notes?: string | null
+          program_id?: string
+          reps?: number | null
+          sets?: number | null
+          sort_order?: number
+          updated_at?: string
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "corrective_program_exercises_exercise_id_fkey"
+            columns: ["exercise_id"]
+            isOneToOne: false
+            referencedRelation: "corrective_exercises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "corrective_program_exercises_program_id_fkey"
+            columns: ["program_id"]
+            isOneToOne: false
+            referencedRelation: "corrective_programs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      corrective_programs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_template: boolean
+          level: Database["public"]["Enums"]["corrective_program_level"]
+          name: string
+          tags: string[]
+          total_weeks: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_template?: boolean
+          level?: Database["public"]["Enums"]["corrective_program_level"]
+          name: string
+          tags?: string[]
+          total_weeks?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_template?: boolean
+          level?: Database["public"]["Enums"]["corrective_program_level"]
+          name?: string
+          tags?: string[]
+          total_weeks?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       injuries: {
         Row: {
           actual_return_date: string | null
@@ -974,6 +1285,13 @@ export type Database = {
       attendance_session_type: "training" | "match"
       attendance_status: "present" | "absent" | "late" | "excused" | "injured"
       body_side: "left" | "right" | "both" | "central" | "unspecified"
+      corrective_assignment_status:
+        | "pending"
+        | "in_progress"
+        | "completed"
+        | "cancelled"
+      corrective_program_level: "beginner" | "intermediate" | "advanced"
+      corrective_progress_status: "pending" | "in_progress" | "completed"
       injury_severity: "minor" | "moderate" | "severe" | "season_ending"
       injury_status: "active" | "recovering" | "resolved" | "chronic"
       module_key:
@@ -1142,6 +1460,14 @@ export const Constants = {
       attendance_session_type: ["training", "match"],
       attendance_status: ["present", "absent", "late", "excused", "injured"],
       body_side: ["left", "right", "both", "central", "unspecified"],
+      corrective_assignment_status: [
+        "pending",
+        "in_progress",
+        "completed",
+        "cancelled",
+      ],
+      corrective_program_level: ["beginner", "intermediate", "advanced"],
+      corrective_progress_status: ["pending", "in_progress", "completed"],
       injury_severity: ["minor", "moderate", "severe", "season_ending"],
       injury_status: ["active", "recovering", "resolved", "chronic"],
       module_key: [
