@@ -52,6 +52,7 @@ function InjuryDetailPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.injuries.all });
+      qc.invalidateQueries({ queryKey: qk.injuries.detail(id) });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
       toast.success("Return to play recorded");
@@ -64,6 +65,9 @@ function InjuryDetailPage() {
     mutationFn: () => archiveInjury({ data: { id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.injuries.all });
+      qc.invalidateQueries({ queryKey: qk.injuries.detail(id) });
+      qc.invalidateQueries({ queryKey: qk.players.all });
+      qc.invalidateQueries({ queryKey: qk.availability.all });
       toast.success("Injury archived");
       navigate({ to: "/injuries" });
     },
