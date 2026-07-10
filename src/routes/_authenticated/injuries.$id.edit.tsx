@@ -36,6 +36,9 @@ function EditInjuryPage() {
     mutationFn: (v: InjurySubmitValues) => updateInjury({ data: { id, ...v } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.injuries.all });
+      qc.invalidateQueries({ queryKey: qk.injuries.detail(id) });
+      qc.invalidateQueries({ queryKey: qk.players.all });
+      qc.invalidateQueries({ queryKey: qk.availability.all });
       toast.success("Injury updated");
       navigate({ to: "/injuries/$id", params: { id } });
     },
