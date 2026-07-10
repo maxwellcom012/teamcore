@@ -13,6 +13,7 @@ import {
   Blocks,
   ShieldCheck,
   Activity,
+  Bandage,
 } from "lucide-react";
 
 import {
@@ -53,6 +54,12 @@ const squad: NavItem[] = [
 ];
 
 const wellbeing: NavItem[] = [
+  {
+    title: "Injuries",
+    url: "/injuries",
+    icon: Bandage,
+    permission: ["injuries.view", "injuries.manage"],
+  },
   {
     title: "Wellness",
     url: "/wellness",
