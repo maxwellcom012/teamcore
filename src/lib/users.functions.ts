@@ -97,12 +97,22 @@ export const getUser = createServerFn({ method: "GET" })
     const { data: row, error } = await supabase
       .from("profiles")
       .select(
-        "id,email,full_name,display_name,avatar_url,phone,status,last_login_at,last_activity_at,login_count,user_roles(role:roles(id,key,name,is_system))",
+        "id,email,full_name,display_name,avatar_url,phone,status,last_login_at,last_activity_at,login_count",
       )
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return row;
+    if (!row) return null;
+    const { data: urRows, error: urErr } = await supabase
+      .from("user_roles")
+      .select("role:roles(id,key,name,is_system)")
+      .eq("user_id", data.id);
+    if (urErr) throw new Error(urErr.message);
+    return {
+      ...row,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      user_roles: (urRows ?? []).map((ur: any) => ({ role: ur.role })).filter((ur) => ur.role),
+    };
   });
 
 export const updateUser = createServerFn({ method: "POST" })
