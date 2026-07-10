@@ -1,12 +1,11 @@
-import { useNavigate } from "@tanstack/react-router";
-import { Bell, LogOut, Search, User as UserIcon, Settings } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { LogOut, User as UserIcon, Settings, Bell } from "lucide-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "./app-sidebar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,13 +14,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { CurrentSeasonBadge } from "@/components/common/current-season-badge";
+import { usePermissions } from "@/hooks/use-permissions";
+import { getAvatarSignedUrl } from "@/lib/profile.functions";
+import { qk } from "@/lib/query-keys";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -40,107 +37,81 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function TopBar() {
-  return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur md:h-16 md:px-6">
-      <SidebarTrigger className="shrink-0" />
-
-      <div className="relative ml-1 hidden max-w-md flex-1 md:block">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          placeholder="Search players, sessions, notes…"
-          className="h-9 pl-9"
-        />
-      </div>
-
-      <div className="flex-1 md:hidden" />
-
-      <NotificationsArea />
-      <UserMenu />
-    </header>
-  );
-}
-
-function NotificationsArea() {
-  return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-primary" />
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-0">
-        <div className="flex items-center justify-between border-b border-border px-4 py-3">
-          <h3 className="font-display text-sm font-semibold">Notifications</h3>
-          <Badge variant="secondary" className="text-[10px]">
-            0 new
-          </Badge>
-        </div>
-        <div className="flex flex-col items-center justify-center gap-2 px-4 py-10 text-center">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
-            <Bell className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <p className="text-sm font-medium">You're all caught up</p>
-          <p className="text-xs text-muted-foreground">
-            New alerts about training, wellness and injuries will appear here.
-          </p>
-        </div>
-      </PopoverContent>
-    </Popover>
-  );
-}
-
-function UserMenu() {
   const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { profile, roleKeys } = usePermissions();
 
-  async function handleSignOut() {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      toast.error("Could not sign out");
-      return;
-    }
+  const { data: signed } = useQuery({
+    queryKey: qk.avatar(profile?.avatar_url ?? null),
+    queryFn: () =>
+      getAvatarSignedUrl({ data: { path: profile?.avatar_url ?? null } }),
+    enabled: !!profile?.avatar_url,
+    staleTime: 30 * 60_000,
+  });
+
+  const initials =
+    (profile?.display_name || profile?.full_name || profile?.email || "?")
+      .split(/\s+/)
+      .map((p) => p[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+
+  async function signOut() {
+    await qc.cancelQueries();
+    qc.clear();
+    await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          className="h-9 gap-2 px-2"
-        >
-          <Avatar className="h-7 w-7">
-            <AvatarFallback className="bg-gradient-pitch text-xs font-semibold text-primary-foreground">
-              TC
-            </AvatarFallback>
-          </Avatar>
-          <span className="hidden text-sm font-medium md:inline">Coach</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <DropdownMenuLabel>
-          <div className="flex flex-col">
-            <span className="text-sm font-semibold">Signed in</span>
-            <span className="truncate text-xs font-normal text-muted-foreground">
-              Staff account
+    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur md:h-16 md:px-6">
+      <SidebarTrigger className="shrink-0" />
+      <div className="flex-1" />
+
+      <CurrentSeasonBadge />
+
+      <Button asChild variant="ghost" size="icon" aria-label="Notifications">
+        <Link to="/notifications">
+          <Bell className="h-5 w-5" />
+        </Link>
+      </Button>
+
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            <Avatar className="h-9 w-9 border border-border">
+              {signed?.url ? <AvatarImage src={signed.url} alt="Profile" /> : null}
+              <AvatarFallback>{initials}</AvatarFallback>
+            </Avatar>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuLabel className="flex flex-col">
+            <span className="text-sm font-medium">
+              {profile?.display_name || profile?.full_name || profile?.email}
             </span>
-          </div>
-        </DropdownMenuLabel>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem>
-          <UserIcon className="mr-2 h-4 w-4" />
-          Profile
-        </DropdownMenuItem>
-        <DropdownMenuItem>
-          <Settings className="mr-2 h-4 w-4" />
-          Preferences
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={handleSignOut} className="text-destructive">
-          <LogOut className="mr-2 h-4 w-4" />
-          Sign out
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+            <span className="text-xs text-muted-foreground">
+              {roleKeys[0] ?? "member"}
+            </span>
+          </DropdownMenuLabel>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem asChild>
+            <Link to="/preferences" className="flex items-center gap-2">
+              <UserIcon className="h-4 w-4" /> Profile & preferences
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/preferences" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" /> Settings
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={signOut} className="text-destructive">
+            <LogOut className="mr-2 h-4 w-4" /> Sign out
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </header>
   );
 }
