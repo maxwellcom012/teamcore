@@ -185,6 +185,63 @@ export type Database = {
           },
         ]
       }
+      audit_logs: {
+        Row: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_email: string | null
+          actor_id: string | null
+          after_data: Json | null
+          before_data: Json | null
+          client_id: string | null
+          created_at: string
+          device_id: string | null
+          diff: Json | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          ip_address: unknown
+          metadata: Json
+          request_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["audit_action"]
+          actor_email?: string | null
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          client_id?: string | null
+          created_at?: string
+          device_id?: string | null
+          diff?: Json | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          ip_address?: unknown
+          metadata?: Json
+          request_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["audit_action"]
+          actor_email?: string | null
+          actor_id?: string | null
+          after_data?: Json | null
+          before_data?: Json | null
+          client_id?: string | null
+          created_at?: string
+          device_id?: string | null
+          diff?: Json | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          ip_address?: unknown
+          metadata?: Json
+          request_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: []
+      }
       corrective_assignment_progress: {
         Row: {
           assignment_id: string
@@ -1676,6 +1733,7 @@ export type Database = {
       announcement_audience: "all" | "players" | "staff" | "role"
       attendance_session_type: "training" | "match"
       attendance_status: "present" | "absent" | "late" | "excused" | "injured"
+      audit_action: "create" | "update" | "delete" | "restore"
       body_side: "left" | "right" | "both" | "central" | "unspecified"
       corrective_assignment_status:
         | "pending"
@@ -1877,6 +1935,7 @@ export const Constants = {
       announcement_audience: ["all", "players", "staff", "role"],
       attendance_session_type: ["training", "match"],
       attendance_status: ["present", "absent", "late", "excused", "injured"],
+      audit_action: ["create", "update", "delete", "restore"],
       body_side: ["left", "right", "both", "central", "unspecified"],
       corrective_assignment_status: [
         "pending",
