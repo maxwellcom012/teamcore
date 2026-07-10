@@ -81,15 +81,7 @@ function InjuryDetailPage() {
       <PageHeader
         eyebrow="Rehab"
         title={data.injury_type}
-        description={
-          <>
-            <Link to="/players/$id" params={{ id: data.player_id }} className="text-primary hover:underline">
-              {data.player?.full_name ?? "Player"}
-            </Link>
-            {" · "}
-            <span className="text-muted-foreground">{data.body_area ?? "—"}</span>
-          </> as unknown as string
-        }
+        description={`${data.player?.full_name ?? "Player"} · ${data.body_area ?? "—"}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm">
