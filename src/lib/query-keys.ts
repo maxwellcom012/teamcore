@@ -19,4 +19,27 @@ export const qk = {
   seasons: ["seasons"] as const,
   preferences: ["preferences", "me"] as const,
   avatar: (path: string | null) => ["avatar-url", path] as const,
+  players: {
+    all: ["players"] as const,
+    list: (filters: {
+      q?: string;
+      status?: string;
+      position?: string;
+      seasonId?: string;
+    }) => ["players", "list", filters] as const,
+    detail: (id: string) => ["players", "detail", id] as const,
+    photo: (path: string | null) => ["player-photo-url", path] as const,
+  },
+  availability: {
+    all: ["availability"] as const,
+    list: (playerId: string) => ["availability", "list", playerId] as const,
+    current: (playerId: string) => ["availability", "current", playerId] as const,
+  },
+  injuries: {
+    all: ["injuries"] as const,
+    list: (filters: { q?: string; status?: string; severity?: string; playerId?: string }) =>
+      ["injuries", "list", filters] as const,
+    detail: (id: string) => ["injuries", "detail", id] as const,
+    forPlayer: (playerId: string) => ["injuries", "for-player", playerId] as const,
+  },
 };
