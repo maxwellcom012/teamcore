@@ -223,12 +223,22 @@ export const deactivateUser = createServerFn({ method: "POST" })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const isAdmin = (target ?? []).some((r: any) => r.role?.key === "admin");
     if (isAdmin) {
-      const { data: admins } = await supabase
+      const { data: adminRoleRows } = await supabase
         .from("user_roles")
-        .select("user_id,role:roles!inner(key),profile:profiles!inner(status)")
-        .eq("role.key", "admin")
-        .eq("profile.status", "active");
-      if ((admins?.length ?? 0) <= 1) {
+        .select("user_id,role:roles!inner(key)")
+        .eq("role.key", "admin");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+      let activeCount = 0;
+      if (adminUserIds.length) {
+        const { count } = await supabase
+          .from("profiles")
+          .select("id", { count: "exact", head: true })
+          .in("id", adminUserIds)
+          .eq("status", "active");
+        activeCount = count ?? 0;
+      }
+      if (activeCount <= 1) {
         throw new Error("Cannot deactivate the last active administrator.");
       }
     }
