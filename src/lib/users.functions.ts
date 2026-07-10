@@ -138,6 +138,35 @@ export const revokeRole = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "roles.manage");
+
+    // Last-admin safeguard: if revoking the "admin" role, ensure at least one
+    // other active admin remains, and prevent self-demotion of the final admin.
+    const { data: role } = await supabase
+      .from("roles")
+      .select("key")
+      .eq("id", data.roleId)
+      .maybeSingle();
+
+    if (role?.key === "admin") {
+      const { data: admins } = await supabase
+        .from("user_roles")
+        .select("user_id,role:roles!inner(key),profile:profiles!inner(status)")
+        .eq("role.key", "admin")
+        .eq("profile.status", "active");
+      const activeAdminIds = new Set(
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        (admins ?? []).map((r: any) => r.user_id as string),
+      );
+      activeAdminIds.delete(data.userId);
+      if (activeAdminIds.size === 0) {
+        throw new Error(
+          data.userId === userId
+            ? "You cannot remove your own admin role — you are the last active administrator."
+            : "Cannot remove admin role from the last active administrator.",
+        );
+      }
+    }
+
     const { error } = await supabase
       .from("user_roles")
       .delete()

@@ -1,12 +1,30 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { useEffect } from "react";
+import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
 import { Users, CalendarCheck, HeartPulse, Bell } from "lucide-react";
+import { toast } from "sonner";
+import { z } from "zod";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
+const dashboardSearchSchema = z.object({
+  forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
+  moduleDisabled: z.string().optional(),
+});
+
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  validateSearch: dashboardSearchSchema,
   component: DashboardPage,
 });
+
+const MODULE_LABELS: Record<string, string> = {
+  attendance: "Attendance",
+  wellness: "Wellness",
+  corrective: "Corrective Programs",
+  srpe: "sRPE",
+  gps: "GPS",
+  training_load: "Training Load",
+};
 
 const stats = [
   { label: "Active players", value: "—", icon: Users, hint: "Squad size" },
@@ -16,6 +34,30 @@ const stats = [
 ];
 
 function DashboardPage() {
+  const search = useSearch({ from: "/_authenticated/dashboard" });
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (!search.forbidden && !search.moduleDisabled) return;
+
+    if (search.moduleDisabled) {
+      const label = MODULE_LABELS[search.moduleDisabled] ?? search.moduleDisabled;
+      toast.info(`${label} is currently disabled`, {
+        description: "Ask an administrator to enable this module in Module Settings.",
+      });
+    } else if (search.forbidden) {
+      toast.error("You don't have permission to view that page");
+    }
+
+    // Strip params so refresh doesn't re-fire the toast.
+    navigate({
+      to: "/dashboard",
+      search: {},
+      replace: true,
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">

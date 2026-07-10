@@ -16,8 +16,11 @@ const schema = z.object({
   password: z.string().min(8, "Password must be at least 8 characters").max(72),
 });
 
+import { redirectIfAuthenticated } from "@/lib/redirect-if-authenticated";
+
 export const Route = createFileRoute("/sign-up")({
   ssr: false,
+  beforeLoad: () => redirectIfAuthenticated(),
   component: SignUpPage,
 });
 
