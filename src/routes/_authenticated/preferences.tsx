@@ -91,7 +91,7 @@ function PreferencesPage() {
   });
 
   const savePrefs = useMutation({
-    mutationFn: (payload: Partial<NonNullable<typeof prefs>>) =>
+    mutationFn: (payload: Partial<Omit<Preferences, "user_id">>) =>
       updateMyPreferences({ data: payload }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.preferences });
