@@ -169,15 +169,22 @@ export const revokeRole = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (role?.key === "admin") {
-      const { data: admins } = await supabase
+      const { data: adminRoleRows } = await supabase
         .from("user_roles")
-        .select("user_id,role:roles!inner(key),profile:profiles!inner(status)")
-        .eq("role.key", "admin")
-        .eq("profile.status", "active");
-      const activeAdminIds = new Set(
+        .select("user_id,role:roles!inner(key)")
+        .eq("role.key", "admin");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+      let activeAdminIds = new Set<string>();
+      if (adminUserIds.length) {
+        const { data: activeProfiles } = await supabase
+          .from("profiles")
+          .select("id")
+          .in("id", adminUserIds)
+          .eq("status", "active");
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        (admins ?? []).map((r: any) => r.user_id as string),
-      );
+        activeAdminIds = new Set((activeProfiles ?? []).map((p: any) => p.id as string));
+      }
       activeAdminIds.delete(data.userId);
       if (activeAdminIds.size === 0) {
         throw new Error(
