@@ -10,11 +10,7 @@ import { ErrorState } from "@/components/common/error-state";
 import { getPlayer, updatePlayer } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
-import type {
-  player_position,
-  preferred_foot,
-  player_status,
-} from "@/integrations/supabase/types";
+import type { PLAYER_POSITIONS, PLAYER_STATUSES, FEET } from "@/components/players/player-schema";
 
 export const Route = createFileRoute("/_authenticated/players/$id/edit")({
   beforeLoad: ({ context }) =>
@@ -58,11 +54,11 @@ function EditPlayerPage() {
     nationality: data.nationality,
     height_cm: data.height_cm,
     weight_kg: data.weight_kg,
-    preferred_foot: data.preferred_foot as preferred_foot | null,
-    primary_position: data.primary_position as player_position | null,
-    secondary_position: data.secondary_position as player_position | null,
+    preferred_foot: data.preferred_foot as (typeof FEET)[number] | null,
+    primary_position: data.primary_position as (typeof PLAYER_POSITIONS)[number] | null,
+    secondary_position: data.secondary_position as (typeof PLAYER_POSITIONS)[number] | null,
     jersey_number: data.jersey_number,
-    status: data.status as player_status,
+    status: data.status as (typeof PLAYER_STATUSES)[number],
     joined_at: data.joined_at,
     notes: data.notes,
   };
