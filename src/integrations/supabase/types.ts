@@ -14,6 +14,90 @@ export type Database = {
   }
   public: {
     Tables: {
+      injuries: {
+        Row: {
+          actual_return_date: string | null
+          body_area: string | null
+          body_side: Database["public"]["Enums"]["body_side"]
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          expected_return_date: string | null
+          id: string
+          injured_on: string
+          injury_type: string
+          mechanism: string | null
+          notes: string | null
+          player_id: string
+          reported_by: string | null
+          season_id: string | null
+          severity: Database["public"]["Enums"]["injury_severity"]
+          status: Database["public"]["Enums"]["injury_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          actual_return_date?: string | null
+          body_area?: string | null
+          body_side?: Database["public"]["Enums"]["body_side"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          expected_return_date?: string | null
+          id?: string
+          injured_on?: string
+          injury_type: string
+          mechanism?: string | null
+          notes?: string | null
+          player_id: string
+          reported_by?: string | null
+          season_id?: string | null
+          severity?: Database["public"]["Enums"]["injury_severity"]
+          status?: Database["public"]["Enums"]["injury_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          actual_return_date?: string | null
+          body_area?: string | null
+          body_side?: Database["public"]["Enums"]["body_side"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          expected_return_date?: string | null
+          id?: string
+          injured_on?: string
+          injury_type?: string
+          mechanism?: string | null
+          notes?: string | null
+          player_id?: string
+          reported_by?: string | null
+          season_id?: string | null
+          severity?: Database["public"]["Enums"]["injury_severity"]
+          status?: Database["public"]["Enums"]["injury_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "injuries_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "injuries_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       module_settings: {
         Row: {
           config: Json
@@ -518,10 +602,14 @@ export type Database = {
         Returns: boolean
       }
       is_player: { Args: { _user_id: string }; Returns: boolean }
+      player_has_open_injury: { Args: { _player_id: string }; Returns: boolean }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
+      body_side: "left" | "right" | "both" | "central" | "unspecified"
+      injury_severity: "minor" | "moderate" | "severe" | "season_ending"
+      injury_status: "active" | "recovering" | "resolved" | "chronic"
       module_key:
         | "attendance"
         | "wellness"
@@ -684,6 +772,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      body_side: ["left", "right", "both", "central", "unspecified"],
+      injury_severity: ["minor", "moderate", "severe", "season_ending"],
+      injury_status: ["active", "recovering", "resolved", "chronic"],
       module_key: [
         "attendance",
         "wellness",
