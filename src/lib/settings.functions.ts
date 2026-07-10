@@ -73,7 +73,12 @@ export const listModuleSettings = createServerFn({ method: "GET" })
 
 export const toggleModule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { module_key: string; is_active: boolean }) => input)
+  .inputValidator(
+    (input: {
+      module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness";
+      is_active: boolean;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "settings.manage");

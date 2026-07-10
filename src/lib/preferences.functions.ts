@@ -1,9 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
+export type ThemeMode = "light" | "dark" | "system";
 export type Preferences = {
   user_id: string;
-  theme: string;
+  theme: ThemeMode;
   language: string | null;
   timezone: string | null;
   date_format: string | null;
@@ -31,7 +32,7 @@ export const getMyPreferences = createServerFn({ method: "GET" })
       // Insert defaults on first read
       const defaults = {
         user_id: userId,
-        theme: "system",
+        theme: "system" as const,
         language: "en",
         timezone: "UTC",
         date_format: "yyyy-MM-dd",

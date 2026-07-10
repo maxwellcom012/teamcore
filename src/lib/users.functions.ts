@@ -178,7 +178,7 @@ export const deactivateUser = createServerFn({ method: "POST" })
 
     const { error } = await supabase
       .from("profiles")
-      .update({ status: "suspended" })
+      .update({ status: "suspended" as const })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -192,7 +192,7 @@ export const reactivateUser = createServerFn({ method: "POST" })
     await requirePermission(supabase, userId, "users.manage");
     const { error } = await supabase
       .from("profiles")
-      .update({ status: "active" })
+      .update({ status: "active" as const })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
