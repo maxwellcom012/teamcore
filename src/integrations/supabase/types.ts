@@ -14,6 +14,126 @@ export type Database = {
   }
   public: {
     Tables: {
+      attendance_records: {
+        Row: {
+          created_at: string
+          id: string
+          injury_id: string | null
+          injury_notes: string | null
+          marked_at: string
+          marked_by: string | null
+          notes: string | null
+          player_id: string
+          session_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          injury_id?: string | null
+          injury_notes?: string | null
+          marked_at?: string
+          marked_by?: string | null
+          notes?: string | null
+          player_id: string
+          session_id: string
+          status: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          injury_id?: string | null
+          injury_notes?: string | null
+          marked_at?: string
+          marked_by?: string | null
+          notes?: string | null
+          player_id?: string
+          session_id?: string
+          status?: Database["public"]["Enums"]["attendance_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_records_injury_id_fkey"
+            columns: ["injury_id"]
+            isOneToOne: false
+            referencedRelation: "injuries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_records_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "attendance_records_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attendance_sessions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          notes: string | null
+          season_id: string
+          session_date: string
+          session_type: Database["public"]["Enums"]["attendance_session_type"]
+          title: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          notes?: string | null
+          season_id: string
+          session_date: string
+          session_type: Database["public"]["Enums"]["attendance_session_type"]
+          title: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          notes?: string | null
+          season_id?: string
+          session_date?: string
+          session_type?: Database["public"]["Enums"]["attendance_session_type"]
+          title?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attendance_sessions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       injuries: {
         Row: {
           actual_return_date: string | null
@@ -607,6 +727,8 @@ export type Database = {
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
+      attendance_session_type: "training" | "match"
+      attendance_status: "present" | "absent" | "late" | "excused" | "injured"
       body_side: "left" | "right" | "both" | "central" | "unspecified"
       injury_severity: "minor" | "moderate" | "severe" | "season_ending"
       injury_status: "active" | "recovering" | "resolved" | "chronic"
@@ -772,6 +894,8 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      attendance_session_type: ["training", "match"],
+      attendance_status: ["present", "absent", "late", "excused", "injured"],
       body_side: ["left", "right", "both", "central", "unspecified"],
       injury_severity: ["minor", "moderate", "severe", "season_ending"],
       injury_status: ["active", "recovering", "resolved", "chronic"],
