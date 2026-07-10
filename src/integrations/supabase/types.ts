@@ -1264,6 +1264,137 @@ export type Database = {
           },
         ]
       }
+      sync_conflicts: {
+        Row: {
+          created_at: string
+          current: Json
+          entity_id: string | null
+          entity_type: string
+          id: string
+          incoming: Json
+          metadata: Json
+          queue_id: string | null
+          reason: string | null
+          resolution: Database["public"]["Enums"]["sync_conflict_resolution"]
+          resolved_at: string | null
+          resolved_by: string | null
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          current?: Json
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          incoming?: Json
+          metadata?: Json
+          queue_id?: string | null
+          reason?: string | null
+          resolution?: Database["public"]["Enums"]["sync_conflict_resolution"]
+          resolved_at?: string | null
+          resolved_by?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          current?: Json
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          incoming?: Json
+          metadata?: Json
+          queue_id?: string | null
+          reason?: string | null
+          resolution?: Database["public"]["Enums"]["sync_conflict_resolution"]
+          resolved_at?: string | null
+          resolved_by?: string | null
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_conflicts_queue_id_fkey"
+            columns: ["queue_id"]
+            isOneToOne: false
+            referencedRelation: "sync_queue"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      sync_queue: {
+        Row: {
+          action: Database["public"]["Enums"]["sync_action"]
+          app_version: string | null
+          client_created_at: string
+          client_id: string | null
+          client_op_id: string
+          created_at: string
+          device_id: string | null
+          entity_id: string | null
+          entity_type: string
+          id: string
+          last_attempt_at: string | null
+          last_error: string | null
+          metadata: Json
+          payload: Json
+          queued_at: string
+          retry_count: number
+          server_entity_id: string | null
+          status: Database["public"]["Enums"]["sync_status"]
+          synced_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["sync_action"]
+          app_version?: string | null
+          client_created_at?: string
+          client_id?: string | null
+          client_op_id: string
+          created_at?: string
+          device_id?: string | null
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          metadata?: Json
+          payload?: Json
+          queued_at?: string
+          retry_count?: number
+          server_entity_id?: string | null
+          status?: Database["public"]["Enums"]["sync_status"]
+          synced_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["sync_action"]
+          app_version?: string | null
+          client_created_at?: string
+          client_id?: string | null
+          client_op_id?: string
+          created_at?: string
+          device_id?: string | null
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          last_attempt_at?: string | null
+          last_error?: string | null
+          metadata?: Json
+          payload?: Json
+          queued_at?: string
+          retry_count?: number
+          server_entity_id?: string | null
+          status?: Database["public"]["Enums"]["sync_status"]
+          synced_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           created_at: string
@@ -1608,6 +1739,13 @@ export type Database = {
         | "security"
         | "branding"
       srpe_session_type: "training" | "match"
+      sync_action: "create" | "update" | "delete"
+      sync_conflict_resolution:
+        | "server_wins"
+        | "client_wins"
+        | "manual"
+        | "unresolved"
+      sync_status: "pending" | "syncing" | "synced" | "failed" | "conflict"
       theme_preference: "system" | "light" | "dark"
     }
     CompositeTypes: {
@@ -1808,6 +1946,14 @@ export const Constants = {
         "branding",
       ],
       srpe_session_type: ["training", "match"],
+      sync_action: ["create", "update", "delete"],
+      sync_conflict_resolution: [
+        "server_wins",
+        "client_wins",
+        "manual",
+        "unresolved",
+      ],
+      sync_status: ["pending", "syncing", "synced", "failed", "conflict"],
       theme_preference: ["system", "light", "dark"],
     },
   },
