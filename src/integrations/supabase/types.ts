@@ -614,6 +614,85 @@ export type Database = {
         }
         Relationships: []
       }
+      srpe_submissions: {
+        Row: {
+          attendance_session_id: string | null
+          created_at: string
+          device_info: Json
+          duration_minutes: number
+          id: string
+          notes: string | null
+          player_id: string
+          rpe: number
+          season_id: string | null
+          session_date: string
+          session_load: number | null
+          session_type: Database["public"]["Enums"]["srpe_session_type"]
+          submitted_at: string
+          submitted_by: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          attendance_session_id?: string | null
+          created_at?: string
+          device_info?: Json
+          duration_minutes: number
+          id?: string
+          notes?: string | null
+          player_id: string
+          rpe: number
+          season_id?: string | null
+          session_date: string
+          session_load?: number | null
+          session_type: Database["public"]["Enums"]["srpe_session_type"]
+          submitted_at?: string
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          attendance_session_id?: string | null
+          created_at?: string
+          device_info?: Json
+          duration_minutes?: number
+          id?: string
+          notes?: string | null
+          player_id?: string
+          rpe?: number
+          season_id?: string | null
+          session_date?: string
+          session_load?: number | null
+          session_type?: Database["public"]["Enums"]["srpe_session_type"]
+          submitted_at?: string
+          submitted_by?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "srpe_submissions_attendance_session_id_fkey"
+            columns: ["attendance_session_id"]
+            isOneToOne: false
+            referencedRelation: "attendance_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "srpe_submissions_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "srpe_submissions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_preferences: {
         Row: {
           created_at: string
@@ -931,6 +1010,7 @@ export type Database = {
         | "notifications_behavior"
         | "security"
         | "branding"
+      srpe_session_type: "training" | "match"
       theme_preference: "system" | "light" | "dark"
     }
     CompositeTypes: {
@@ -1101,6 +1181,7 @@ export const Constants = {
         "security",
         "branding",
       ],
+      srpe_session_type: ["training", "match"],
       theme_preference: ["system", "light", "dark"],
     },
   },
