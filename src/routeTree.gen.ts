@@ -29,6 +29,8 @@ import { Route as AuthenticatedCorrectiveProgramsRouteImport } from './routes/_a
 import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
+import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
+import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -135,6 +137,16 @@ const AuthenticatedPlayersIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedPlayersRoute,
   } as any)
+const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AuthenticatedPlayersRoute,
+} as any)
+const AuthenticatedPlayersIdRoute = AuthenticatedPlayersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedPlayersRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -155,6 +167,8 @@ export interface FileRoutesByFullPath {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/players/$id': typeof AuthenticatedPlayersIdRoute
+  '/players/new': typeof AuthenticatedPlayersNewRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -175,6 +189,8 @@ export interface FileRoutesByTo {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/players/$id': typeof AuthenticatedPlayersIdRoute
+  '/players/new': typeof AuthenticatedPlayersNewRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRoutesById {
@@ -198,6 +214,8 @@ export interface FileRoutesById {
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRoute
+  '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRoute
+  '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
 }
 export interface FileRouteTypes {
@@ -221,6 +239,8 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/players/$id'
+    | '/players/new'
     | '/players/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -241,6 +261,8 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/players/$id'
+    | '/players/new'
     | '/players'
   id:
     | '__root__'
@@ -263,6 +285,8 @@ export interface FileRouteTypes {
     | '/_authenticated/site-settings'
     | '/_authenticated/users'
     | '/_authenticated/wellness'
+    | '/_authenticated/players/$id'
+    | '/_authenticated/players/new'
     | '/_authenticated/players/'
   fileRoutesById: FileRoutesById
 }
@@ -417,14 +441,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlayersIndexRouteImport
       parentRoute: typeof AuthenticatedPlayersRoute
     }
+    '/_authenticated/players/new': {
+      id: '/_authenticated/players/new'
+      path: '/new'
+      fullPath: '/players/new'
+      preLoaderRoute: typeof AuthenticatedPlayersNewRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
+    }
+    '/_authenticated/players/$id': {
+      id: '/_authenticated/players/$id'
+      path: '/$id'
+      fullPath: '/players/$id'
+      preLoaderRoute: typeof AuthenticatedPlayersIdRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
+    }
   }
 }
 
 interface AuthenticatedPlayersRouteChildren {
+  AuthenticatedPlayersIdRoute: typeof AuthenticatedPlayersIdRoute
+  AuthenticatedPlayersNewRoute: typeof AuthenticatedPlayersNewRoute
   AuthenticatedPlayersIndexRoute: typeof AuthenticatedPlayersIndexRoute
 }
 
 const AuthenticatedPlayersRouteChildren: AuthenticatedPlayersRouteChildren = {
+  AuthenticatedPlayersIdRoute: AuthenticatedPlayersIdRoute,
+  AuthenticatedPlayersNewRoute: AuthenticatedPlayersNewRoute,
   AuthenticatedPlayersIndexRoute: AuthenticatedPlayersIndexRoute,
 }
 

@@ -55,7 +55,7 @@ function NewPlayerPage() {
         mode="create"
         defaultValues={empty}
         submitting={mutation.isPending}
-        onSubmit={(v) => mutation.mutateAsync(v)}
+        onSubmit={async (v) => { await mutation.mutateAsync(v); }}
         onCancel={() => navigate({ to: "/players" })}
       />
     </div>
