@@ -131,7 +131,7 @@ function PlayerProfilePage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Squad"
-        title={p.full_name}
+        title={p.full_name ?? `${p.first_name} ${p.last_name}`}
         description={p.display_name && p.display_name !== p.full_name ? p.display_name : undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@ function PlayerProfilePage() {
             <CardTitle className="text-sm">Identity</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
-            <PlayerPhoto path={p.photo_path} fallbackText={p.full_name} className="h-32 w-32" />
+            <PlayerPhoto path={p.photo_path} fallbackText={p.full_name ?? undefined} className="h-32 w-32" />
             {canManage && (
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
