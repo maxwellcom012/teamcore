@@ -24,6 +24,7 @@ import {
 import {
   getMyPreferences,
   updateMyPreferences,
+  type Preferences,
 } from "@/lib/preferences.functions";
 import { updateMyProfile } from "@/lib/profile.functions";
 import { meQueryOptions } from "@/hooks/use-permissions";
