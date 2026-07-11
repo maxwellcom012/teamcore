@@ -166,6 +166,7 @@ const admin: NavItem[] = [
   { title: "Site Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
   { title: "Modules", url: "/module-settings", icon: Blocks, permission: "settings.manage" },
   { title: "Seasons", url: "/seasons", icon: Trophy, permission: "seasons.view" },
+  { title: "Sync", url: "/sync", icon: Activity, permission: ["notifications.view", "notifications.manage"] },
   { title: "Audit Logs", url: "/audit-logs", icon: ScrollText, permission: "audit.view" },
 ];
 
