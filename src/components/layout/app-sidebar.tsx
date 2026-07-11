@@ -69,6 +69,12 @@ const squad: NavItem[] = [
     module: "srpe",
     playerAccess: true,
   },
+  {
+    title: "Squad Availability",
+    url: "/availability-dashboard",
+    icon: Activity,
+    permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
+  },
 ];
 
 
