@@ -482,6 +482,8 @@ function PlayerProfilePage() {
         {canViewWellness && <WellnessAnalyticsCard playerId={id} />}
         {canViewAttendance && <AttendanceAnalyticsCard playerId={id} />}
         {canViewInjuries && <InjuryAnalyticsCard playerId={id} />}
+        {canViewLoad && <LoadAnalyticsCard playerId={id} />}
+
         {canViewWellness && canViewInjuries && <WellnessInjuryCorrelationCard playerId={id} />}
 
         <Card className="lg:col-span-3">
