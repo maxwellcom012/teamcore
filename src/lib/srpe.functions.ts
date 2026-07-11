@@ -3,6 +3,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
 
 export type SrpeSessionType = "training" | "match";
+export type LoadVariant = "combined" | "training" | "match";
 
 /* -------------------- Types -------------------- */
 
@@ -16,6 +17,25 @@ export type SrpeSessionQueueItem = {
   submitted: boolean;
   rpe: number | null;
   session_load: number | null;
+  submitted_at: string | null;
+  can_edit: boolean;
+  edit_locked_reason: string | null;
+};
+
+export type SrpeExcludedQueueItem = {
+  session_id: string;
+  session_date: string;
+  session_type: SrpeSessionType;
+  title: string;
+  reason: "injured" | "unavailable" | "suspended" | "out_of_window";
+  detail: string;
+};
+
+export type SrpeQueueResponse = {
+  items: SrpeSessionQueueItem[];
+  excluded: SrpeExcludedQueueItem[];
+  edit_window_hours: number;
+  submission_days: number;
 };
 
 export type SrpeSubmissionRow = {
@@ -35,11 +55,8 @@ export type SrpeSubmissionRow = {
 export type LoadDailyPoint = { date: string; load: number };
 export type LoadWeeklyPoint = { week: string; load: number; sessions: number };
 
-export type PlayerLoadAnalytics = {
-  totals: {
-    sessions: number;
-    total_load: number;
-  };
+export type LoadMetrics = {
+  totals: { sessions: number; total_load: number };
   acute_7d: number;
   chronic_28d: number;
   chronic_daily_avg: number;
@@ -54,6 +71,12 @@ export type PlayerLoadAnalytics = {
   };
   daily: LoadDailyPoint[];
   weekly: LoadWeeklyPoint[];
+};
+
+export type PlayerLoadAnalytics = {
+  combined: LoadMetrics;
+  training: LoadMetrics;
+  match: LoadMetrics;
   recent: SrpeSubmissionRow[];
 };
 
@@ -71,13 +94,19 @@ export type TeamLoadDashboardRow = {
   risk: "low" | "moderate" | "high";
 };
 
-export type TeamLoadDashboard = {
+export type TeamLoadVariantDashboard = {
   team_avg_acute: number;
   team_avg_chronic: number;
   team_avg_acwr: number | null;
   high_risk_count: number;
   moderate_risk_count: number;
   rows: TeamLoadDashboardRow[];
+};
+
+export type TeamLoadDashboard = {
+  combined: TeamLoadVariantDashboard;
+  training: TeamLoadVariantDashboard;
+  match: TeamLoadVariantDashboard;
 };
 
 /* -------------------- Helpers -------------------- */
@@ -146,16 +175,79 @@ function overallRisk(acwr: number | null, m: number | null): "low" | "moderate" 
   return "low";
 }
 
-/* -------------------- Player self: queue & mine -------------------- */
+/* -------------------- Training Load settings -------------------- */
 
-/**
- * Returns the last 30 days of attendance sessions the caller (if a player) attended,
- * annotated with whether an sRPE submission exists.
- */
+const DEFAULT_SUBMISSION_DAYS = 30;
+const DEFAULT_EDIT_WINDOW_HOURS = 48;
+
+async function loadTrainingLoadSettings(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+): Promise<{ submission_days: number; edit_window_hours: number }> {
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key,value")
+    .in("key", ["training_load_submission_days", "training_load_edit_window_hours"]);
+  if (error) throw new Error(error.message);
+  let days = DEFAULT_SUBMISSION_DAYS;
+  let hours = DEFAULT_EDIT_WINDOW_HOURS;
+  for (const row of (data ?? []) as Array<{ key: string; value: { days?: number; hours?: number } | null }>) {
+    if (row.key === "training_load_submission_days") {
+      const v = Number(row.value?.days);
+      if (Number.isFinite(v) && v > 0) days = Math.min(365, Math.round(v));
+    } else if (row.key === "training_load_edit_window_hours") {
+      const v = Number(row.value?.hours);
+      if (Number.isFinite(v) && v >= 0) hours = Math.min(24 * 30, Math.round(v));
+    }
+  }
+  return { submission_days: days, edit_window_hours: hours };
+}
+
+export const getTrainingLoadSettings = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    return loadTrainingLoadSettings(context.supabase);
+  });
+
+/* -------------------- Availability helper -------------------- */
+
+const BLOCKING_STATES = new Set(["injured", "unavailable", "suspended"]);
+
+type AvailRow = {
+  state: string;
+  effective_from: string;
+  effective_to: string | null;
+};
+
+function availabilityForDate(
+  availabilities: AvailRow[],
+  sessionDate: string,
+): AvailRow | null {
+  // session_date is "YYYY-MM-DD"; effective_* are ISO timestamps.
+  const dayEnd = new Date(sessionDate + "T23:59:59.999Z").getTime();
+  const dayStart = new Date(sessionDate + "T00:00:00.000Z").getTime();
+  let best: AvailRow | null = null;
+  let bestFrom = -Infinity;
+  for (const a of availabilities) {
+    const from = new Date(a.effective_from).getTime();
+    const to = a.effective_to ? new Date(a.effective_to).getTime() : Infinity;
+    if (from <= dayEnd && to > dayStart && from >= bestFrom) {
+      best = a;
+      bestFrom = from;
+    }
+  }
+  return best;
+}
+
+/* -------------------- Player self: queue -------------------- */
+
 export const getMySrpeQueue = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }): Promise<SrpeSessionQueueItem[]> => {
+  .handler(async ({ context }): Promise<SrpeQueueResponse> => {
     const { supabase, userId } = context;
+
+    const settings = await loadTrainingLoadSettings(supabase);
+
     // Locate player row for the caller
     const { data: player, error: playerErr } = await supabase
       .from("players")
@@ -164,20 +256,39 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
       .is("deleted_at", null)
       .maybeSingle();
     if (playerErr) throw new Error(playerErr.message);
-    if (!player) return [];
+    if (!player) {
+      return { items: [], excluded: [], edit_window_hours: settings.edit_window_hours, submission_days: settings.submission_days };
+    }
 
-    const from = isoDaysAgo(30);
+    // Manager override permission
+    const { data: canManage } = await supabase.rpc("has_permission", {
+      _user_id: userId,
+      _permission_key: "srpe.manage",
+    });
+    const canOverrideEdit = !!canManage;
 
-    const { data: records, error: recErr } = await supabase
-      .from("attendance_records")
-      .select(
-        "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,deleted_at)",
-      )
-      .eq("player_id", player.id)
-      .in("status", ["present", "late"])
-      .is("session.deleted_at", null)
-      .gte("session.session_date", from);
-    if (recErr) throw new Error(recErr.message);
+    const today = todayIso();
+    const from = isoDaysAgo(settings.submission_days);
+
+    const [recordsRes, availRes] = await Promise.all([
+      supabase
+        .from("attendance_records")
+        .select(
+          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,deleted_at)",
+        )
+        .eq("player_id", player.id)
+        .in("status", ["present", "late"])
+        .is("session.deleted_at", null)
+        .gte("session.session_date", from)
+        .lte("session.session_date", today),
+      supabase
+        .from("player_availability")
+        .select("state,effective_from,effective_to")
+        .eq("player_id", player.id)
+        .is("deleted_at", null),
+    ]);
+    if (recordsRes.error) throw new Error(recordsRes.error.message);
+    if (availRes.error) throw new Error(availRes.error.message);
 
     type Rec = {
       status: string;
@@ -189,46 +300,88 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         duration_minutes: number | null;
       };
     };
-    const rows = (records ?? []) as unknown as Rec[];
+    const rows = (recordsRes.data ?? []) as unknown as Rec[];
+    const availabilities = (availRes.data ?? []) as AvailRow[];
     const sessionIds = rows.map((r) => r.session.id);
 
     const { data: subs, error: subErr } = sessionIds.length
       ? await supabase
           .from("srpe_submissions")
-          .select("id,attendance_session_id,rpe,session_load")
+          .select("id,attendance_session_id,rpe,session_load,submitted_at")
           .eq("player_id", player.id)
           .in("attendance_session_id", sessionIds)
       : { data: [], error: null };
     if (subErr) throw new Error(subErr.message);
     const subMap = new Map<
       string,
-      { id: string; rpe: number; session_load: number | null }
+      { id: string; rpe: number; session_load: number | null; submitted_at: string }
     >();
     for (const s of (subs ?? []) as Array<{
       id: string;
       attendance_session_id: string;
       rpe: number;
       session_load: number | null;
+      submitted_at: string;
     }>) {
       if (s.attendance_session_id) subMap.set(s.attendance_session_id, s);
     }
 
-    return rows
-      .map((r) => {
-        const sub = subMap.get(r.session.id);
-        return {
+    const now = Date.now();
+    const items: SrpeSessionQueueItem[] = [];
+    const excluded: SrpeExcludedQueueItem[] = [];
+
+    for (const r of rows) {
+      const avail = availabilityForDate(availabilities, r.session.session_date);
+      if (avail && BLOCKING_STATES.has(avail.state)) {
+        excluded.push({
           session_id: r.session.id,
           session_date: r.session.session_date,
           session_type: r.session.session_type,
           title: r.session.title,
-          duration_minutes: r.session.duration_minutes,
-          attendance_status: r.status,
-          submitted: !!sub,
-          rpe: sub?.rpe ?? null,
-          session_load: sub?.session_load ?? null,
-        };
-      })
-      .sort((a, b) => (a.session_date < b.session_date ? 1 : -1));
+          reason: avail.state as "injured" | "unavailable" | "suspended",
+          detail: `Player was ${avail.state.replace("_", " ")} on ${r.session.session_date}.`,
+        });
+        continue;
+      }
+      const sub = subMap.get(r.session.id);
+      let canEdit = true;
+      let editLockedReason: string | null = null;
+      if (sub && !canOverrideEdit && settings.edit_window_hours > 0) {
+        const ageHours = (now - new Date(sub.submitted_at).getTime()) / 3_600_000;
+        if (ageHours > settings.edit_window_hours) {
+          canEdit = false;
+          editLockedReason = `Editing closed — ${settings.edit_window_hours}h window ended.`;
+        }
+      }
+      if (sub && !canOverrideEdit && settings.edit_window_hours === 0) {
+        canEdit = false;
+        editLockedReason = "Editing disabled by admin.";
+      }
+      items.push({
+        session_id: r.session.id,
+        session_date: r.session.session_date,
+        session_type: r.session.session_type,
+        title: r.session.title,
+        duration_minutes: r.session.duration_minutes,
+        attendance_status: r.status,
+        submitted: !!sub,
+        rpe: sub?.rpe ?? null,
+        session_load: sub?.session_load ?? null,
+        submitted_at: sub?.submitted_at ?? null,
+        can_edit: canEdit,
+        edit_locked_reason: editLockedReason,
+      });
+    }
+
+    items.sort((a, b) => (a.session_date < b.session_date ? 1 : -1));
+    excluded.sort((a, b) => (a.session_date < b.session_date ? 1 : -1));
+
+    return {
+      items,
+      excluded,
+      edit_window_hours: settings.edit_window_hours,
+      submission_days: settings.submission_days,
+    };
   });
 
 /* -------------------- Submit sRPE -------------------- */
@@ -244,7 +397,11 @@ export const submitSrpe = createServerFn({ method: "POST" })
       throw new Error("RPE must be between 0 and 10");
     }
 
-    // Load session (title, date, type, duration) — requires session to have duration_minutes
+    const settings = await loadTrainingLoadSettings(supabase);
+    const today = todayIso();
+    const earliest = isoDaysAgo(settings.submission_days);
+
+    // Load session (title, date, type, duration)
     const { data: session, error: sErr } = await supabase
       .from("attendance_sessions")
       .select("id,session_date,session_type,duration_minutes,season_id,deleted_at")
@@ -258,6 +415,16 @@ export const submitSrpe = createServerFn({ method: "POST" })
       );
     }
 
+    // Submission window
+    if (session.session_date > today) {
+      throw new Error("Cannot submit RPE for a future session.");
+    }
+    if (session.session_date < earliest) {
+      throw new Error(
+        `Submission window closed — sessions must be within the last ${settings.submission_days} days.`,
+      );
+    }
+
     // Locate caller's player row
     const { data: player, error: pErr } = await supabase
       .from("players")
@@ -267,6 +434,13 @@ export const submitSrpe = createServerFn({ method: "POST" })
       .maybeSingle();
     if (pErr) throw new Error(pErr.message);
     if (!player) throw new Error("Only players can submit RPE for themselves");
+
+    // Manager override permission (edit window bypass)
+    const { data: canManage } = await supabase.rpc("has_permission", {
+      _user_id: userId,
+      _permission_key: "srpe.manage",
+    });
+    const canOverrideEdit = !!canManage;
 
     // Verify the player actually attended
     const { data: attendance, error: aErr } = await supabase
@@ -278,6 +452,44 @@ export const submitSrpe = createServerFn({ method: "POST" })
     if (aErr) throw new Error(aErr.message);
     if (!attendance || (attendance.status !== "present" && attendance.status !== "late")) {
       throw new Error("You must be marked present or late to submit RPE for this session");
+    }
+
+    // Availability check on session date
+    const { data: availRows, error: avErr } = await supabase
+      .from("player_availability")
+      .select("state,effective_from,effective_to")
+      .eq("player_id", player.id)
+      .is("deleted_at", null);
+    if (avErr) throw new Error(avErr.message);
+    const avail = availabilityForDate(
+      (availRows ?? []) as AvailRow[],
+      session.session_date as string,
+    );
+    if (avail && BLOCKING_STATES.has(avail.state)) {
+      throw new Error(
+        `RPE cannot be submitted — you were ${avail.state.replace("_", " ")} on ${session.session_date}.`,
+      );
+    }
+
+    // Edit-window enforcement (only for player-initiated updates)
+    const { data: existing, error: exErr } = await supabase
+      .from("srpe_submissions")
+      .select("id,submitted_at")
+      .eq("player_id", player.id)
+      .eq("attendance_session_id", session.id)
+      .maybeSingle();
+    if (exErr) throw new Error(exErr.message);
+    if (existing && !canOverrideEdit) {
+      if (settings.edit_window_hours === 0) {
+        throw new Error("Editing disabled — please contact your coach.");
+      }
+      const ageHours =
+        (Date.now() - new Date(existing.submitted_at as string).getTime()) / 3_600_000;
+      if (ageHours > settings.edit_window_hours) {
+        throw new Error(
+          `Editing closed — the ${settings.edit_window_hours}h edit window has ended.`,
+        );
+      }
     }
 
     // Upsert on unique(player_id, session_date, session_type, attendance_session_id)
@@ -343,7 +555,85 @@ export const listSessionSrpe = createServerFn({ method: "GET" })
     }));
   });
 
-/* -------------------- Player Load Analytics -------------------- */
+/* -------------------- Metric builders (single-pass) -------------------- */
+
+type SubLite = {
+  session_date: string;
+  session_type: SrpeSessionType;
+  session_load: number;
+};
+
+function buildMetricsFor(subs: SubLite[]): LoadMetrics {
+  // Daily loads for last 30 days (dense)
+  const byDate = new Map<string, number>();
+  let totalLoad = 0;
+  for (const s of subs) {
+    byDate.set(s.session_date, (byDate.get(s.session_date) ?? 0) + s.session_load);
+    totalLoad += s.session_load;
+  }
+  const daily: LoadDailyPoint[] = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = isoDaysAgo(i);
+    daily.push({ date: d, load: Math.round((byDate.get(d) ?? 0) * 100) / 100 });
+  }
+
+  // Weekly loads (last 12 ISO weeks)
+  const wkMap = new Map<string, { load: number; sessions: number }>();
+  for (const s of subs) {
+    const w = isoWeek(s.session_date);
+    const cur = wkMap.get(w) ?? { load: 0, sessions: 0 };
+    cur.load += s.session_load;
+    cur.sessions += 1;
+    wkMap.set(w, cur);
+  }
+  const weekly: LoadWeeklyPoint[] = Array.from(wkMap.entries())
+    .map(([week, v]) => ({
+      week,
+      load: Math.round(v.load * 100) / 100,
+      sessions: v.sessions,
+    }))
+    .sort((a, b) => a.week.localeCompare(b.week))
+    .slice(-12);
+
+  const cutoff7 = isoDaysAgo(6);
+  const cutoff28 = isoDaysAgo(27);
+  let acute = 0;
+  let chronic = 0;
+  for (const s of subs) {
+    if (s.session_date >= cutoff28) chronic += s.session_load;
+    if (s.session_date >= cutoff7) acute += s.session_load;
+  }
+
+  const currentWeek = currentIsoWeek();
+  const weeklyLoad = wkMap.get(currentWeek)?.load ?? 0;
+
+  // Monotony over last 7 daily loads
+  const last7 = daily.slice(-7).map((d) => d.load);
+  const monotony = computeMonotony(last7);
+  const acwr = computeAcwr(acute, chronic);
+  // Strain = trailing-7d load × monotony (spec: use acute, not calendar week)
+  const strain = monotony !== null ? Math.round(acute * monotony * 100) / 100 : null;
+
+  return {
+    totals: { sessions: subs.length, total_load: Math.round(totalLoad) },
+    acute_7d: Math.round(acute),
+    chronic_28d: Math.round(chronic),
+    chronic_daily_avg: Math.round((chronic / 28) * 100) / 100,
+    acwr,
+    weekly_load: Math.round(weeklyLoad),
+    monotony,
+    strain,
+    risk: {
+      acwr_flag: acwrFlag(acwr),
+      monotony_flag: monotonyFlag(monotony),
+      overall: overallRisk(acwr, monotony),
+    },
+    daily,
+    weekly,
+  };
+}
+
+/* -------------------- Player Load Analytics (single-pass) -------------------- */
 
 export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -382,89 +672,111 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
       submitted_at: string;
     }>).map((r) => ({ ...r, session_load: Number(r.session_load ?? 0) }));
 
-    // Daily loads for last 30 days (dense)
-    const byDate = new Map<string, number>();
-    for (const s of subs) {
-      byDate.set(s.session_date, (byDate.get(s.session_date) ?? 0) + s.session_load);
-    }
-    const daily: LoadDailyPoint[] = [];
-    for (let i = 29; i >= 0; i--) {
-      const d = isoDaysAgo(i);
-      daily.push({ date: d, load: Math.round((byDate.get(d) ?? 0) * 100) / 100 });
-    }
-
-    // Weekly loads (last 12 ISO weeks)
-    const wkMap = new Map<string, { load: number; sessions: number }>();
-    for (const s of subs) {
-      const w = isoWeek(s.session_date);
-      const cur = wkMap.get(w) ?? { load: 0, sessions: 0 };
-      cur.load += s.session_load;
-      cur.sessions += 1;
-      wkMap.set(w, cur);
-    }
-    const weekly: LoadWeeklyPoint[] = Array.from(wkMap.entries())
-      .map(([week, v]) => ({
-        week,
-        load: Math.round(v.load * 100) / 100,
-        sessions: v.sessions,
-      }))
-      .sort((a, b) => a.week.localeCompare(b.week))
-      .slice(-12);
-
-    // Acute (7d) and chronic (28d) sums
-    const cutoff7 = isoDaysAgo(6); // trailing 7 days inclusive
-    const cutoff28 = isoDaysAgo(27);
-    let acute = 0;
-    let chronic = 0;
-    for (const s of subs) {
-      if (s.session_date >= cutoff28) chronic += s.session_load;
-      if (s.session_date >= cutoff7) acute += s.session_load;
-    }
-
-    const currentWeek = currentIsoWeek();
-    const weeklyLoad = wkMap.get(currentWeek)?.load ?? 0;
-
-    // Monotony over last 7 daily loads
-    const last7 = daily.slice(-7).map((d) => d.load);
-    const monotony = computeMonotony(last7);
-    const acwr = computeAcwr(acute, chronic);
-    const strain = monotony !== null ? Math.round(weeklyLoad * monotony * 100) / 100 : null;
-
-    const recent = subs.slice(-20).reverse().map((s) => ({
-      id: s.id,
-      player_id: s.player_id,
-      player_name: "",
-      attendance_session_id: s.attendance_session_id,
+    const combinedSubs: SubLite[] = subs.map((s) => ({
       session_date: s.session_date,
       session_type: s.session_type,
-      duration_minutes: s.duration_minutes,
-      rpe: s.rpe,
       session_load: s.session_load,
-      notes: s.notes,
-      submitted_at: s.submitted_at,
     }));
+    const trainingSubs = combinedSubs.filter((s) => s.session_type === "training");
+    const matchSubs = combinedSubs.filter((s) => s.session_type === "match");
+
+    const recent: SrpeSubmissionRow[] = subs
+      .slice(-20)
+      .reverse()
+      .map((s) => ({
+        id: s.id,
+        player_id: s.player_id,
+        player_name: "",
+        attendance_session_id: s.attendance_session_id,
+        session_date: s.session_date,
+        session_type: s.session_type,
+        duration_minutes: s.duration_minutes,
+        rpe: s.rpe,
+        session_load: s.session_load,
+        notes: s.notes,
+        submitted_at: s.submitted_at,
+      }));
 
     return {
-      totals: { sessions: subs.length, total_load: Math.round(subs.reduce((a, s) => a + s.session_load, 0)) },
-      acute_7d: Math.round(acute),
-      chronic_28d: Math.round(chronic),
-      chronic_daily_avg: Math.round((chronic / 28) * 100) / 100,
-      acwr,
-      weekly_load: Math.round(weeklyLoad),
-      monotony,
-      strain,
-      risk: {
-        acwr_flag: acwrFlag(acwr),
-        monotony_flag: monotonyFlag(monotony),
-        overall: overallRisk(acwr, monotony),
-      },
-      daily,
-      weekly,
+      combined: buildMetricsFor(combinedSubs),
+      training: buildMetricsFor(trainingSubs),
+      match: buildMetricsFor(matchSubs),
       recent,
     };
   });
 
-/* -------------------- Team Dashboard -------------------- */
+/* -------------------- Team Dashboard (single-pass) -------------------- */
+
+function buildTeamVariant(
+  players: Array<{ id: string; full_name: string; jersey_number: number | null }>,
+  subs: Array<{ player_id: string; session_date: string; session_load: number }>,
+): TeamLoadVariantDashboard {
+  const cutoff7 = isoDaysAgo(6);
+  const currentWeek = currentIsoWeek();
+
+  type Agg = { acute: number; chronic: number; weekly: number; daily: Map<string, number> };
+  const map = new Map<string, Agg>();
+  for (const p of players) {
+    map.set(p.id, { acute: 0, chronic: 0, weekly: 0, daily: new Map() });
+  }
+  for (const s of subs) {
+    const a = map.get(s.player_id);
+    if (!a) continue;
+    a.chronic += s.session_load;
+    if (s.session_date >= cutoff7) a.acute += s.session_load;
+    if (isoWeek(s.session_date) === currentWeek) a.weekly += s.session_load;
+    a.daily.set(s.session_date, (a.daily.get(s.session_date) ?? 0) + s.session_load);
+  }
+
+  const rows: TeamLoadDashboardRow[] = players.map((p) => {
+    const a = map.get(p.id)!;
+    const last7: number[] = [];
+    for (let i = 6; i >= 0; i--) {
+      last7.push(a.daily.get(isoDaysAgo(i)) ?? 0);
+    }
+    const monotony = computeMonotony(last7);
+    const acwr = computeAcwr(a.acute, a.chronic);
+    // Strain = trailing-7d (acute) × monotony
+    const strain = monotony !== null ? Math.round(a.acute * monotony * 100) / 100 : null;
+    return {
+      player_id: p.id,
+      player_name: p.full_name,
+      jersey_number: p.jersey_number,
+      acute_7d: Math.round(a.acute),
+      chronic_28d: Math.round(a.chronic),
+      chronic_daily_avg: Math.round((a.chronic / 28) * 100) / 100,
+      acwr,
+      monotony,
+      strain,
+      weekly_load: Math.round(a.weekly),
+      risk: overallRisk(acwr, monotony),
+    };
+  });
+
+  const withData = rows.filter((r) => r.chronic_28d > 0 || r.acute_7d > 0);
+  const teamAvgAcute =
+    withData.length > 0
+      ? Math.round(withData.reduce((s, r) => s + r.acute_7d, 0) / withData.length)
+      : 0;
+  const teamAvgChronic =
+    withData.length > 0
+      ? Math.round(withData.reduce((s, r) => s + r.chronic_28d, 0) / withData.length)
+      : 0;
+  const acwrs = withData.map((r) => r.acwr).filter((v): v is number => v !== null);
+  const teamAvgAcwr =
+    acwrs.length > 0
+      ? Math.round((acwrs.reduce((a, b) => a + b, 0) / acwrs.length) * 100) / 100
+      : null;
+
+  return {
+    team_avg_acute: teamAvgAcute,
+    team_avg_chronic: teamAvgChronic,
+    team_avg_acwr: teamAvgAcwr,
+    high_risk_count: rows.filter((r) => r.risk === "high").length,
+    moderate_risk_count: rows.filter((r) => r.risk === "moderate").length,
+    rows: rows.sort((a, b) => b.acute_7d - a.acute_7d),
+  };
+}
 
 export const getTeamLoadDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -482,7 +794,7 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
     const [subsRes, playersRes] = await Promise.all([
       supabase
         .from("srpe_submissions")
-        .select("player_id,session_date,session_load")
+        .select("player_id,session_date,session_type,session_load")
         .gte("session_date", from),
       supabase
         .from("players")
@@ -497,76 +809,24 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
       full_name: string;
       jersey_number: number | null;
     }>;
-    const subs = (subsRes.data ?? []) as Array<{
+    const allSubs = ((subsRes.data ?? []) as Array<{
       player_id: string;
       session_date: string;
+      session_type: SrpeSessionType;
       session_load: number | null;
-    }>;
+    }>).map((s) => ({
+      player_id: s.player_id,
+      session_date: s.session_date,
+      session_type: s.session_type,
+      session_load: Number(s.session_load ?? 0),
+    }));
 
-    const cutoff7 = isoDaysAgo(6);
-    const currentWeek = currentIsoWeek();
-
-    type Agg = { acute: number; chronic: number; weekly: number; daily: Map<string, number> };
-    const map = new Map<string, Agg>();
-    for (const p of players) {
-      map.set(p.id, { acute: 0, chronic: 0, weekly: 0, daily: new Map() });
-    }
-    for (const s of subs) {
-      const a = map.get(s.player_id);
-      if (!a) continue;
-      const load = Number(s.session_load ?? 0);
-      a.chronic += load;
-      if (s.session_date >= cutoff7) a.acute += load;
-      if (isoWeek(s.session_date) === currentWeek) a.weekly += load;
-      a.daily.set(s.session_date, (a.daily.get(s.session_date) ?? 0) + load);
-    }
-
-    const rows: TeamLoadDashboardRow[] = players.map((p) => {
-      const a = map.get(p.id)!;
-      // Build last-7-day dense array
-      const last7: number[] = [];
-      for (let i = 6; i >= 0; i--) {
-        last7.push(a.daily.get(isoDaysAgo(i)) ?? 0);
-      }
-      const monotony = computeMonotony(last7);
-      const acwr = computeAcwr(a.acute, a.chronic);
-      const strain = monotony !== null ? Math.round(a.weekly * monotony * 100) / 100 : null;
-      return {
-        player_id: p.id,
-        player_name: p.full_name,
-        jersey_number: p.jersey_number,
-        acute_7d: Math.round(a.acute),
-        chronic_28d: Math.round(a.chronic),
-        chronic_daily_avg: Math.round((a.chronic / 28) * 100) / 100,
-        acwr,
-        monotony,
-        strain,
-        weekly_load: Math.round(a.weekly),
-        risk: overallRisk(acwr, monotony),
-      };
-    });
-
-    const withData = rows.filter((r) => r.chronic_28d > 0 || r.acute_7d > 0);
-    const teamAvgAcute =
-      withData.length > 0
-        ? Math.round(withData.reduce((s, r) => s + r.acute_7d, 0) / withData.length)
-        : 0;
-    const teamAvgChronic =
-      withData.length > 0
-        ? Math.round(withData.reduce((s, r) => s + r.chronic_28d, 0) / withData.length)
-        : 0;
-    const acwrs = withData.map((r) => r.acwr).filter((v): v is number => v !== null);
-    const teamAvgAcwr =
-      acwrs.length > 0
-        ? Math.round((acwrs.reduce((a, b) => a + b, 0) / acwrs.length) * 100) / 100
-        : null;
+    const trainingSubs = allSubs.filter((s) => s.session_type === "training");
+    const matchSubs = allSubs.filter((s) => s.session_type === "match");
 
     return {
-      team_avg_acute: teamAvgAcute,
-      team_avg_chronic: teamAvgChronic,
-      team_avg_acwr: teamAvgAcwr,
-      high_risk_count: rows.filter((r) => r.risk === "high").length,
-      moderate_risk_count: rows.filter((r) => r.risk === "moderate").length,
-      rows: rows.sort((a, b) => (b.acute_7d - a.acute_7d)),
+      combined: buildTeamVariant(players, allSubs),
+      training: buildTeamVariant(players, trainingSubs),
+      match: buildTeamVariant(players, matchSubs),
     };
   });
