@@ -3,6 +3,9 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
 import type { Database } from "@/integrations/supabase/types";
 
+type Json = Database["public"]["Tables"]["sync_queue"]["Row"]["payload"];
+type SyncQueueUpdate = Database["public"]["Tables"]["sync_queue"]["Update"];
+
 /**
  * Offline sync administration.
  *
