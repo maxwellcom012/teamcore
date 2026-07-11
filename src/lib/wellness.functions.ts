@@ -503,3 +503,100 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
       rows,
     };
   });
+
+/* -------------------- Submission Window Settings -------------------- */
+
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+export type WellnessWindow = {
+  start_time: string; // "HH:mm"
+  end_time: string;   // "HH:mm"
+  timezone: string;   // IANA tz name (informational)
+};
+
+const DEFAULT_WINDOW: WellnessWindow = {
+  start_time: "05:00",
+  end_time: "11:00",
+  timezone: "UTC",
+};
+
+export const getWellnessWindow = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<WellnessWindow> => {
+    const { supabase } = context;
+    const { data, error } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("category", "system")
+      .eq("key", "wellness_window")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    const v = (data?.value ?? {}) as Partial<WellnessWindow>;
+    return {
+      start_time: TIME_RE.test(v.start_time ?? "") ? (v.start_time as string) : DEFAULT_WINDOW.start_time,
+      end_time: TIME_RE.test(v.end_time ?? "") ? (v.end_time as string) : DEFAULT_WINDOW.end_time,
+      timezone: (v.timezone as string) || DEFAULT_WINDOW.timezone,
+    };
+  });
+
+export const setWellnessWindow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: WellnessWindow) => {
+    if (!TIME_RE.test(input.start_time)) throw new Error("Invalid start time (HH:mm)");
+    if (!TIME_RE.test(input.end_time)) throw new Error("Invalid end time (HH:mm)");
+    if (input.end_time <= input.start_time)
+      throw new Error("End time must be greater than start time");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+    const { data: existing } = await supabase
+      .from("site_settings")
+      .select("id")
+      .eq("category", "system")
+      .eq("key", "wellness_window")
+      .maybeSingle();
+    if (existing) {
+      const { error } = await supabase
+        .from("site_settings")
+        .update({ value: data, updated_by: userId })
+        .eq("id", existing.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabase.from("site_settings").insert({
+        category: "system",
+        key: "wellness_window",
+        value: data,
+        description: "Daily wellness submission window",
+        is_secret: false,
+        created_by: userId,
+        updated_by: userId,
+      });
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+/* -------------------- Delete Question -------------------- */
+
+export const deleteQuestion = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+    const { count, error: cErr } = await supabase
+      .from("wellness_answers")
+      .select("id", { count: "exact", head: true })
+      .eq("question_id", data.id);
+    if (cErr) throw new Error(cErr.message);
+    if ((count ?? 0) > 0) {
+      throw new Error(
+        "This question has submissions and cannot be deleted. Deactivate it instead.",
+      );
+    }
+    const { error } = await supabase.from("wellness_questions").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
