@@ -105,6 +105,7 @@ function MarkAttendancePage() {
       qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
       qc.invalidateQueries({ queryKey: qk.attendance.marking(id) });
       qc.invalidateQueries({ queryKey: qk.players.all });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success(`Saved ${res.count} record${res.count === 1 ? "" : "s"}`);
       navigate({ to: "/attendance/$id", params: { id } });
     },
