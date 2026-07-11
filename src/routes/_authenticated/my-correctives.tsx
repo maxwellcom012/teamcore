@@ -7,13 +7,17 @@ export const Route = createFileRoute("/_authenticated/my-correctives")({
     if (!me.activeModules.includes("corrective")) {
       throw redirect({ to: "/dashboard", search: { moduleDisabled: "corrective" } as never });
     }
-    const staff = me.permissionKeys.some((k) =>
-      ["corrective.view", "corrective.manage", "corrective.complete"].includes(k),
-    );
-    if (!staff && !me.player) {
+    if (!me.player) {
       throw redirect({ to: "/dashboard", search: { forbidden: 1 } as never });
     }
+    const isStaff = me.permissionKeys.some((k) =>
+      ["corrective.view", "corrective.manage"].includes(k),
+    );
+    if (isStaff) {
+      throw redirect({ to: "/corrective-programs", search: {} as never });
+    }
     return me;
+
   },
   component: () => <Outlet />,
 });
