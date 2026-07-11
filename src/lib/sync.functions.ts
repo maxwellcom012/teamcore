@@ -319,9 +319,9 @@ export const retryFailedSyncItems = createServerFn({ method: "POST" })
       .in("status", ["failed", "conflict"]);
     if (data.ids && data.ids.length > 0) q = q.in("id", data.ids);
 
-    const { error, count } = await q.select("id", { count: "exact" });
+    const { data: updated, error } = await q.select("id");
     if (error) throw new Error(error.message);
-    return { ok: true, retried: count ?? 0 };
+    return { ok: true, retried: updated?.length ?? 0 };
   });
 
 export const resolveSyncConflict = createServerFn({ method: "POST" })
