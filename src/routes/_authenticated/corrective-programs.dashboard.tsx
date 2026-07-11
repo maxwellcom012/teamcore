@@ -352,7 +352,9 @@ function DashboardPage() {
                     <TableBody>
                       {q.data.compliance_by_position.map((r) => (
                         <TableRow key={r.position}>
-                          <TableCell className="capitalize">{r.position}</TableCell>
+                          <TableCell className={r.position === "unassigned" ? "text-muted-foreground italic" : "uppercase"}>
+                            {r.position === "unassigned" ? "Unassigned (no primary position)" : r.position}
+                          </TableCell>
                           <TableCell className="text-right font-mono">{r.players}</TableCell>
                           <TableCell className="text-right font-mono">{r.avg_completion_pct ?? "—"}%</TableCell>
                           <TableCell className="text-right font-mono">{r.avg_adherence_pct ?? "—"}%</TableCell>
