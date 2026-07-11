@@ -49,7 +49,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
           <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
         ) : !q.data ? null : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
               <Metric
                 label="Latest score"
                 value={
@@ -59,9 +59,11 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                   </div>
                 }
               />
-              <Metric label="Latest date" value={q.data.latest?.date ?? "—"} />
+              <Metric label="Risk" value={<RiskBadge band={q.data.latest?.band ?? null} />} />
+              <Metric label="Trend (7d vs prev 7d)" value={<TrendBadge trend={q.data.trend} />} />
               <Metric label="7-day avg" value={q.data.avg7 ?? "—"} />
               <Metric label="28-day avg" value={q.data.avg28 ?? "—"} />
+              <Metric label="Latest date" value={q.data.latest?.date ?? "—"} />
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
