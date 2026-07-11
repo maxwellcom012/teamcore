@@ -15,6 +15,7 @@ export function WellnessNav() {
     { to: "/wellness/today", label: "Today", show: canSubmit },
     { to: "/wellness/history", label: "History", show: canSubmit },
     { to: "/wellness/questions", label: "Questions", show: canManage },
+    { to: "/wellness/settings", label: "Settings", show: canManage },
   ];
 
   const visible = tabs.filter((t) => t.show);
