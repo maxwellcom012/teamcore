@@ -318,7 +318,7 @@ export const submitWellness = createServerFn({ method: "POST" })
     }
 
     // Availability integration
-    let availability_state: string | null = null;
+    let availability_state: "unavailable" | "modified_training" | null = null;
     if (score !== null) {
       if (score < thresholds.amber) availability_state = "unavailable";
       else if (score < thresholds.green) availability_state = "modified_training";
