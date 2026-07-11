@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CheckCircle2, HeartPulse } from "lucide-react";
+import { CheckCircle2, Clock, HeartPulse, Lock } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -18,6 +18,7 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   getMyTodaySubmission,
+  getWellnessWindow,
   listQuestions,
   submitWellness,
   type WellnessAnswerInput,
@@ -54,6 +55,38 @@ function WellnessTodayPage() {
     enabled: !!me && canSubmit,
     retry: false,
   });
+  const windowQ = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+    enabled: !!me,
+  });
+
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const windowState = useMemo<{
+    status: "before" | "open" | "after";
+    startLabel: string;
+    endLabel: string;
+  } | null>(() => {
+    if (!windowQ.data) return null;
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const status: "before" | "open" | "after" =
+      hhmm < windowQ.data.start_time
+        ? "before"
+        : hhmm >= windowQ.data.end_time
+          ? "after"
+          : "open";
+    return {
+      status,
+      startLabel: windowQ.data.start_time,
+      endLabel: windowQ.data.end_time,
+    };
+  }, [windowQ.data, now]);
+  const windowOpen = windowState?.status === "open";
 
   const questions = useMemo(
     () => (questionsQ.data ?? []).filter((q) => q.is_active),
@@ -165,14 +198,36 @@ function WellnessTodayPage() {
     submit.mutate({ answers: payload, notes: notes.trim() || null });
   };
 
+  const locked = windowState !== null && !windowOpen;
+  const banner =
+    windowState?.status === "before" ? (
+      <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700">
+        <Clock className="h-4 w-4" />
+        Wellness survey opens at {windowState.startLabel}.
+      </div>
+    ) : windowState?.status === "after" ? (
+      <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700">
+        <Lock className="h-4 w-4" />
+        Today's wellness survey closed at {windowState.endLabel}.
+      </div>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Performance"
         title="Today's check-in"
-        description="Answer each question honestly. One submission per day."
+        description={
+          windowState
+            ? `Submission window: ${windowState.startLabel}–${windowState.endLabel}`
+            : "Answer each question honestly. One submission per day."
+        }
       />
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+      {banner}
+      <fieldset
+        disabled={locked}
+        className={`flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 ${locked ? "opacity-70" : ""}`}
+      >
         {questions.map((q) => (
           <div key={q.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
             <Label className="text-sm font-medium">
@@ -211,11 +266,11 @@ function WellnessTodayPage() {
           <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div className="flex justify-end">
-          <Button onClick={onSubmit} disabled={submit.isPending}>
+          <Button onClick={onSubmit} disabled={submit.isPending || locked}>
             {submit.isPending ? "Submitting…" : "Submit"}
           </Button>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }

@@ -30,6 +30,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import {
   getPlayerWellnessHistory,
   getTeamWellnessDashboard,
+  getWellnessWindow,
 } from "@/lib/wellness.functions";
 import { BandBadge, RiskBadge, ScoreBadge, TrendBadge, scoreBand } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
@@ -59,6 +60,12 @@ function WellnessDashboardPage() {
     enabled: !!me && canView,
   });
 
+  const windowQ = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+    enabled: !!me && canView,
+  });
+
   const toggle = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -85,7 +92,11 @@ function WellnessDashboardPage() {
       <PageHeader
         eyebrow="Performance"
         title="Team wellness"
-        description="Daily team overview, red flags, and missing submissions."
+        description={
+          windowQ.data
+            ? `Daily team overview • Submission window ${windowQ.data.start_time}–${windowQ.data.end_time} (${windowQ.data.timezone})`
+            : "Daily team overview, red flags, and missing submissions."
+        }
         actions={
           canManage ? (
             <Button asChild size="sm" variant="outline">

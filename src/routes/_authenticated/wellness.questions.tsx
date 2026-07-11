@@ -43,14 +43,27 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   createQuestion,
+  deleteQuestion,
+  getWellnessWindow,
   listQuestions,
   reorderQuestions,
+  setWellnessWindow,
   toggleQuestion,
   updateQuestion,
   type WellnessQuestion,
   type WellnessQuestionType,
 } from "@/lib/wellness.functions";
 import { guardRoute } from "@/lib/module-guard";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/wellness/questions")({
   beforeLoad: ({ context }) =>
@@ -95,6 +108,7 @@ function WellnessQuestionsPage() {
   const canManage = hasPermission("wellness.manage");
   const [editing, setEditing] = useState<WellnessQuestion | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<WellnessQuestion | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.wellness.questions,
@@ -123,6 +137,16 @@ function WellnessQuestionsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const del = useMutation({
+    mutationFn: (id: string) => deleteQuestion({ data: { id } }),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Question deleted");
+      setDeleting(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const rows = data ?? [];
 
   const move = (idx: number, dir: -1 | 1) => {
@@ -147,6 +171,9 @@ function WellnessQuestionsPage() {
           ) : null
         }
       />
+
+      <WindowSettingsCard canManage={canManage} />
+
 
       {isLoading ? (
         <LoadingRows rows={5} />
@@ -224,9 +251,19 @@ function WellnessQuestionsPage() {
                   </TableCell>
                   {canManage && (
                     <TableCell className="text-right">
-                      <Button size="icon" variant="ghost" onClick={() => setEditing(q)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => setEditing(q)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="text-destructive hover:text-destructive"
+                          onClick={() => setDeleting(q)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   )}
                 </TableRow>
@@ -286,9 +323,39 @@ function WellnessQuestionsPage() {
           setEditing(null);
         }}
       />
+
+      <AlertDialog open={!!deleting} onOpenChange={(v) => !v && setDeleting(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete question?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleting ? (
+                <>
+                  This will permanently delete <b>{deleting.label}</b>. Questions
+                  that already have submissions cannot be deleted — deactivate them
+                  instead.
+                </>
+              ) : null}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                if (deleting) del.mutate(deleting.id);
+              }}
+              disabled={del.isPending}
+            >
+              {del.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
+
 
 function QuestionDialog({
   open,
@@ -422,5 +489,92 @@ function Field({
   );
 }
 
-// Keep Trash2 import used to avoid unused import if the delete UI is added later.
-void Trash2;
+function WindowSettingsCard({ canManage }: { canManage: boolean }) {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+  });
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const tz =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC";
+
+  useEffect(() => {
+    if (data) {
+      setStart(data.start_time);
+      setEnd(data.end_time);
+    }
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      setWellnessWindow({ data: { start_time: start, end_time: end, timezone: tz } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.wellness.window });
+      toast.success("Submission window saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const invalid = !!start && !!end && end <= start;
+
+  return (
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Submission window</h3>
+          <p className="text-xs text-muted-foreground">
+            Player wellness form is only editable inside this window.
+          </p>
+        </div>
+        <span className="text-xs text-muted-foreground">Timezone: {tz}</span>
+      </div>
+      {isLoading ? (
+        <LoadingRows rows={1} />
+      ) : (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="win-start" className="text-xs">Start time</Label>
+            <Input
+              id="win-start"
+              type="time"
+              className="w-32"
+              value={start}
+              disabled={!canManage}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="win-end" className="text-xs">End time</Label>
+            <Input
+              id="win-end"
+              type="time"
+              className="w-32"
+              value={end}
+              disabled={!canManage}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </div>
+          {canManage && (
+            <Button
+              size="sm"
+              onClick={() => save.mutate()}
+              disabled={save.isPending || invalid || !start || !end}
+            >
+              {save.isPending ? "Saving…" : "Save window"}
+            </Button>
+          )}
+          {invalid && (
+            <p className="text-xs text-destructive">
+              End time must be greater than start time.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
