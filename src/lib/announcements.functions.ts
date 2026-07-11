@@ -233,7 +233,7 @@ export const updateAnnouncement = createServerFn({ method: "POST" })
     await requirePermission(supabase, userId, MANAGE_PERM);
     const { id, publish, published_at, ...rest } = data;
 
-    const patch: Record<string, unknown> = {
+    const patch: Database["public"]["Tables"]["announcements"]["Update"] = {
       title: rest.title,
       body: rest.body,
       audience: rest.audience,
@@ -241,12 +241,8 @@ export const updateAnnouncement = createServerFn({ method: "POST" })
       is_pinned: rest.is_pinned,
       expires_at: rest.expires_at,
       updated_by: userId,
+      published_at: publish ? (published_at ?? new Date().toISOString()) : null,
     };
-    if (publish) {
-      patch.published_at = published_at ?? new Date().toISOString();
-    } else {
-      patch.published_at = null;
-    }
 
     const { error } = await supabase.from("announcements").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
