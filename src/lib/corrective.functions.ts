@@ -275,7 +275,7 @@ export const listExercises = createServerFn({ method: "GET" })
     (input: { q?: string; category?: string; bodyArea?: string; includeArchived?: boolean } | undefined) =>
       input ?? {},
   )
-  .handler(async ({ data, context }): Promise<CorrectiveExercise[]> => {
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["corrective.view", "corrective.manage"]);
     let q = supabase.from("corrective_exercises").select("*").order("name", { ascending: true });
@@ -285,7 +285,7 @@ export const listExercises = createServerFn({ method: "GET" })
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    return (rows ?? []) as CorrectiveExercise[];
+    return ((rows ?? []) as unknown) as CorrectiveExercise[];
   });
 
 type ExerciseInput = {
@@ -366,16 +366,17 @@ export const listPrograms = createServerFn({ method: "GET" })
   .inputValidator(
     (input: { q?: string; level?: string; includeArchived?: boolean } | undefined) => input ?? {},
   )
-  .handler(async ({ data, context }): Promise<CorrectiveProgram[]> => {
+  .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["corrective.view", "corrective.manage"]);
     let q = supabase.from("corrective_programs").select("*").order("name", { ascending: true });
     if (!data.includeArchived) q = q.is("deleted_at", null);
-    if (data.level && data.level !== "all") q = q.eq("level", data.level);
+    if (data.level && data.level !== "all")
+      q = q.eq("level", data.level as "beginner" | "intermediate" | "advanced");
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    return (rows ?? []) as CorrectiveProgram[];
+    return ((rows ?? []) as unknown) as CorrectiveProgram[];
   });
 
 export const getProgram = createServerFn({ method: "GET" })
@@ -388,18 +389,17 @@ export const getProgram = createServerFn({ method: "GET" })
       supabase.from("corrective_programs").select("*").eq("id", data.id).maybeSingle(),
       supabase
         .from("corrective_program_exercises")
-        .select("id,program_id,exercise_id,week,day,order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
+        .select("id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
         .eq("program_id", data.id)
         .order("week", { ascending: true })
         .order("day", { ascending: true })
-        .order("order", { ascending: true }),
+        .order("sort_order", { ascending: true }),
     ]);
     if (progRes.error) throw new Error(progRes.error.message);
     if (exRes.error) throw new Error(exRes.error.message);
     if (!progRes.data) throw new Error("Program not found");
-    const exercises = ((exRes.data ?? []) as unknown as Array<
-      Omit<CorrectiveProgramExercise, "exercise_name" | "body_area"> & { exercise: { name: string; body_area: string | null } }
-    >).map((r) => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const exercises: CorrectiveProgramExercise[] = ((exRes.data ?? []) as any[]).map((r) => ({
       id: r.id,
       program_id: r.program_id,
       exercise_id: r.exercise_id,
@@ -407,20 +407,20 @@ export const getProgram = createServerFn({ method: "GET" })
       body_area: r.exercise.body_area,
       week: r.week,
       day: r.day,
-      order: r.order,
+      sort_order: r.sort_order,
       sets: r.sets,
       reps: r.reps,
       duration_seconds: r.duration_seconds,
       notes: r.notes,
     }));
-    return { ...(progRes.data as CorrectiveProgram), exercises };
+    return { ...((progRes.data as unknown) as CorrectiveProgram), exercises };
   });
 
 type ProgramInput = {
   name: string;
   description: string | null;
   level: "beginner" | "intermediate" | "advanced";
-  duration_weeks: number;
+  total_weeks: number;
   is_active: boolean;
 };
 
@@ -430,9 +430,11 @@ export const createProgram = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "corrective.manage");
+    const payload = { ...data, created_by: userId, updated_by: userId };
     const { data: row, error } = await supabase
       .from("corrective_programs")
-      .insert({ ...data, created_by: userId, updated_by: userId })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .insert(payload as any)
       .select("id")
       .single();
     if (error) throw new Error(error.message);
@@ -446,9 +448,11 @@ export const updateProgram = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "corrective.manage");
     const { id, ...patch } = data;
+    const payload = { ...patch, updated_by: userId };
     const { error } = await supabase
       .from("corrective_programs")
-      .update({ ...patch, updated_by: userId })
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .update(payload as any)
       .eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
