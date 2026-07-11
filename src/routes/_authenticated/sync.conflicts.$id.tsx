@@ -17,10 +17,17 @@ import {
   resolveSyncConflict,
   type ConflictResolutionChoice,
 } from "@/lib/sync.functions";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/sync/conflicts/$id")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      permission: ["notifications.view", "notifications.manage"],
+    }),
   component: SyncConflictDetailPage,
 });
+
 
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
