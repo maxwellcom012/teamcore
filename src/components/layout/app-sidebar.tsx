@@ -76,6 +76,12 @@ const squad: NavItem[] = [
     icon: Activity,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
   },
+  {
+    title: "Squad Intelligence",
+    url: "/squad-intelligence",
+    icon: Sparkles,
+    permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
+  },
 ];
 
 
