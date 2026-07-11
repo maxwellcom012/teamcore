@@ -389,7 +389,8 @@ export const restoreExercise = createServerFn({ method: "POST" })
 export const listPrograms = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; level?: string; includeArchived?: boolean } | undefined) => input ?? {},
+    (input: { q?: string; level?: string; includeArchived?: boolean; excludeCustom?: boolean } | undefined) =>
+      input ?? {},
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -401,7 +402,15 @@ export const listPrograms = createServerFn({ method: "GET" })
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    return ((rows ?? []) as unknown) as CorrectiveProgram[];
+    let list = ((rows ?? []) as unknown) as CorrectiveProgram[];
+    if (data.excludeCustom) {
+      // Hide backing "custom" programs (unless the staff opted to save it).
+      list = list.filter((p) => {
+        const tags = (p.tags ?? []).map((t) => t.toLowerCase());
+        return !(tags.includes("custom") && !tags.includes("saved"));
+      });
+    }
+    return list;
   });
 
 export const getProgram = createServerFn({ method: "GET" })
