@@ -1,74 +1,109 @@
-# Phase 2E — Custom Assignment Mode
+# Phase 3A — Player Performance Intelligence (v2)
 
-## Goal
+Additive read-only analytics layer. Zero schema/RLS changes. All indicators are advisory.
 
-Add a second assignment workflow that lets staff pick individual exercises directly, without first authoring a Program. The existing Program-based workflow, Recommendations Engine, Program Builder, and Exercise Library stay intact.
+## What gets built
 
-## Key constraint (schema)
+### 1. Intelligence service — `src/lib/intelligence.functions.ts`
 
-`corrective_assignments.program_id` is `NOT NULL`, and `corrective_assignment_progress.program_exercise_id` is `NOT NULL`. To reuse the existing structures without a schema change, a Custom assignment silently creates a backing "custom" program record (hidden from the Programs list by default) that owns the selected exercises. Optionally, staff can promote it into a normal Program.
+Three authenticated server functions. Internally each shares a small set of pure helpers so the per-player and squad-wide paths compute identically.
 
-## Deliverables
+**`getPlayerIntelligence({ playerId })`** — composes existing analytics fns for a single player:
+- `availability` — `{ category, status, score, source, primary_reason, since }` (category is primary; score is secondary/advisory)
+- `training_load` — `{ acute, chronic, acwr, monotony, strain, risk_level }`
+- `wellness` — `{ avg7, red_flags_7d, trend }`
+- `injury` — `{ active_injury, recovering_injury, injury_history_count }`
+- `corrective` — `{ active_assignments, completion_pct, adherence_pct, compliance_risk }`
+- `rtp` — `{ readiness_score, readiness_level }`
+- `risk_indicators[]` — `{ key, label, level, detail }` for: high ACWR (>1.5), high monotony (>2), active injury, low corrective compliance (risk=high), wellness red flags (≥2 in 7d)
 
-### 1. Server (`src/lib/corrective.functions.ts`)
+**`getPlayerTimeline({ playerId, limit? })`** — merged chronological events:
+- injury opened/closed (from `listInjuriesForPlayer`)
+- corrective assignment started/completed
+- wellness red-flag days (from wellness history)
+- RTP current level (single milestone snapshot — no history table exists)
+- **training-load spike day** whenever `acute > chronic × 1.5` on the daily series
 
-- New: `createCustomAssignment({ player_ids, exercises: [{ exercise_id, day? }], start_date, end_date, injury_id, notes, save_as_program?, program_name?, confirm_duplicate? })`
-  - Requires `corrective.manage`.
-  - Creates ONE backing program: `name = program_name ?? "Custom · <date>"`, `is_template=false`, `is_active=save_as_program`, `tags=['custom']` or `['custom','saved']` when saved.
-  - `total_weeks` derived from `max(day)/7` rounded up (min 1).
-  - Inserts one `corrective_program_exercises` row per selected exercise:
-    - `day = payload.day ?? 1` (staff-supplied day number; free field — default 1).
-    - `week = ceil(day / 7)`, adjusted `day = ((day-1) % 7) + 1`.
-    - `sort_order = index`; defaults copied from the exercise.
-  - Runs the existing duplicate-active-assignment check when `injury_id` is set (same `confirm_duplicate` flow).
-  - Inserts one `corrective_assignments` row per player, seeds progress via `seedProgressForAssignment`, and dispatches the `corrective.assigned` notification — identical to the program-based path.
-  - Returns `{ assignment_ids, program_id }`.
+**`getSquadAvailabilityDashboard()`** — batched, single-pass aggregation. Returns `{ player_id, name, jersey, position, category, score, primary_reason, indicators[] }` per active player, grouped into the four categories.
 
-- New: `getRecommendedExercises({ injuryId, phase? })`
-  - Reuses `severityToLevel` + `synonymsFor` from `corrective.recommendations.ts`.
-  - Base score from body-area / injury-type / synonym matches against `body_area`, `name`, `description`, `tags`.
-  - **Phase-aware bonus** (advisory only): if `phase` in `{'early','mid','late'}` is provided, exercises whose `tags` include the same phase tag get a strong bonus and appear first; other exercises keep their base score. If no phase is supplied, phase is ignored.
-  - Adds a reason chip like "matches rehab phase: early" when the bonus applies.
-  - Returns top ~20 with `{ exercise_id, score, reasons }`.
+### 2. Availability category (primary) + score (secondary)
 
-- `listPrograms` gets an optional `excludeCustom` filter (default `true` for the Programs list); assignment detail still opens custom programs by direct id.
+Category is computed from hard signals first; score is a display-only rollup:
 
-### 2. Taxonomy (`src/lib/corrective.taxonomy.ts`)
+- **Unavailable** — current `player_availability.state ∈ {unavailable, injured, suspended}` OR active injury with severity=severe
+- **Limited** — availability state = `modified_training` OR active injury (any severity) OR corrective compliance risk = high
+- **Monitor** — recovering injury OR ACWR > 1.5 OR monotony > 2 OR wellness red flags ≥ 2 in 7d
+- **Available** — none of the above
 
-- Add `REHAB_PHASES = ['early','mid','late']` and include them in `TAG_SUGGESTIONS` so staff can tag exercises with a phase from the library UI (no schema change; tags are free text).
+Score (0–100, advisory): start 100, subtract per fired condition (severe injury −60, unavailable state −60, modified_training −30, active injury −25, high corrective risk −15, ACWR spike −10, monotony spike −10, each wellness red flag −5 up to −15), clamp 0–100. UI shows score as a small caption under the category badge.
 
-### 3. Query keys (`src/lib/query-keys.ts`)
+`primary_reason` = first fired condition in the order above.
 
-- Add `qk.corrective.exerciseRecommendations(injuryId, phase)`.
-- Existing `qk.corrective.all` invalidation continues to cover both flows.
+### 3. Squad dashboard: batched aggregation (no N+1)
 
-### 4. UI (`src/routes/_authenticated/corrective-programs.assignments.tsx`)
+`getSquadAvailabilityDashboard()` does NOT loop `getPlayerIntelligence` per player. It runs six aggregating queries in one `Promise.all`, then folds them by `player_id` in memory:
 
-Refactor the New Assignment dialog into two Radix `Tabs`:
+1. `players` — id, name, jersey, primary_position, deleted_at IS NULL
+2. `player_availability` — latest open row per player (`effective_to IS NULL, deleted_at IS NULL`) in one query, keyed by player_id
+3. `injuries` — all rows with `status ∈ {active, recovering}` and `deleted_at IS NULL`, one query, grouped by player_id
+4. `corrective_assignments` — active assignments (`status ∈ {pending, in_progress}, deleted_at IS NULL`) with `completion_pct`, grouped by player_id
+5. `wellness_submissions` — last 7 days, joined to score, count red-flag days per player_id in memory
+6. `srpe_submissions` — last 28 days per player_id → compute acute (7d)/chronic (28d)/monotony in memory using the same formulas as `getPlayerLoadAnalytics`
 
-- **Tab A — "Assign Existing Program"**: current form unchanged (program select + program recommendations).
-- **Tab B — "Build Custom Assignment"**: new UI
-  - Injury select (shared state with Tab A).
-  - Rehab-phase segmented control (`early / mid / late / any`) — visible only when an injury is selected; drives the recommendation query.
-  - Filters row: search, body-area select, category select (reuses `BODY_AREAS` / `CATEGORIES`).
-  - Grouped exercise cards by category with a "Select all in category" checkbox per group.
-  - Each card: thumbnail (`videoThumbnail(video_url)` or first media entry), name, category/body-area badges, phase-tag badges when present, checkbox, and a compact **Day** number input (default `1`, min `1`) that stores the day on the selection.
-  - When an injury is selected: a pinned "Recommended" group at the top, pre-selected, with an `advisory` badge and reason chips (including phase match); staff can uncheck or override.
-  - Sticky footer: selected count, `Save selection as new Program` checkbox + program name input, player picker (same component as Tab A), start/end/notes, Assign button.
-  - Duplicate-warning banner reuses the existing pattern.
+Load math is factored into a shared helper `computeLoadFromSubmissions(rows)` reused by both `getPlayerLoadAnalytics` and the batch path, so results are identical without importing per-player DB calls.
 
-Both tabs invalidate `qk.corrective.all` on success and share the players/injuries queries.
+Result: **6 queries total for the whole squad**, independent of player count.
 
-### 5. Non-goals / untouched
+### 4. Training-load spike (timeline)
 
-- No schema, RLS, or enum changes.
-- No auto-selection or auto-assignment — recommendations and phase scoring are advisory.
-- Program Builder, Exercise Library CRUD, Player queue, Team dashboard, RTP, Compliance Risk, audit triggers, notification templates — all unchanged.
-- Program-level Recommendations Engine keeps working; the exercise-level scorer is added, not a replacement.
+Spike event fires for a given day when `acute_load > chronic_load × 1.5`. Recorded as `{ at: date, type: "load_spike", title: "Training load spike", detail: "ACWR X.XX" }`.
 
-## Verification
+### 5. Player Intelligence tab — `src/routes/_authenticated/players.$id.intelligence.tsx`
 
-- `bunx tsgo --noEmit` clean.
-- Custom assignment with mixed day numbers → backing program rows land on the right week/day; progress seeds; notification fires.
-- Custom assignment with an injury + phase selected → recommended list orders phase-matching exercises first with a visible reason chip.
-- Program-based flow still works unchanged and hidden custom programs don't appear in the Programs list, but open normally from assignment detail.
+New sub-route. Adds a small tab bar (Profile ↔ Intelligence) to `players.$id.index.tsx`. Sections: Availability header (category + score caption + primary reason + risk badges) · Training Load · Wellness · Medical · Correctives · RTP · Timeline.
+
+Reuses `LoadAnalyticsCard`, `WellnessAnalyticsCard`, `InjuryAnalyticsCard` where applicable.
+
+### 6. Squad Availability Dashboard — `src/routes/_authenticated/availability-dashboard.tsx`
+
+Four category columns (Available / Monitor / Limited / Unavailable). Rows show: name+jersey · position · category badge · score caption · primary reason · risk badges. Row click → `/players/$id/intelligence`. Sidebar entry added.
+
+### 7. Query keys — `src/lib/query-keys.ts`
+
+```
+intelligence: {
+  player: (playerId) => ["intelligence","player",playerId],
+  timeline: (playerId) => ["intelligence","timeline",playerId],
+  availabilityDashboard: () => ["intelligence","availability-dashboard"],
+}
+```
+
+### 8. Shared components
+
+- `src/components/intelligence/risk-indicator-badge.tsx`
+- `src/components/intelligence/availability-category-badge.tsx`
+- `src/components/intelligence/player-timeline.tsx`
+
+## Files created
+
+- `src/lib/intelligence.functions.ts`
+- `src/lib/intelligence.shared.ts` (pure availability + load helpers; no server-only imports)
+- `src/routes/_authenticated/players.$id.intelligence.tsx`
+- `src/routes/_authenticated/availability-dashboard.tsx`
+- `src/components/intelligence/risk-indicator-badge.tsx`
+- `src/components/intelligence/availability-category-badge.tsx`
+- `src/components/intelligence/player-timeline.tsx`
+
+## Files edited
+
+- `src/lib/query-keys.ts` — add `intelligence` group
+- `src/routes/_authenticated/players.$id.index.tsx` — add tab bar
+- `src/components/layout/app-sidebar.tsx` — add "Squad Availability" nav entry
+
+## Constraints honored
+
+- No schema migrations, no new RLS policies.
+- No writes. No automatic RTP or availability changes.
+- All indicators labeled advisory in UI.
+- Server fns use `requireSupabaseAuth` + `requireAnyPermission` against existing view permissions.
+- Squad dashboard: **6 aggregate queries total**, not per-player fan-out.
