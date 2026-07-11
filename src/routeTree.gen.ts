@@ -50,6 +50,7 @@ import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
 import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './routes/_authenticated/notifications.schedules'
+import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_authenticated/notifications.admin'
 import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
 import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -308,6 +309,12 @@ const AuthenticatedNotificationsSchedulesRoute =
     path: '/schedules',
     getParentRoute: () => AuthenticatedNotificationsRoute,
   } as any)
+const AuthenticatedNotificationsAdminRoute =
+  AuthenticatedNotificationsAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
 const AuthenticatedMyCorrectivesHistoryRoute =
   AuthenticatedMyCorrectivesHistoryRouteImport.update({
     id: '/history',
@@ -518,6 +525,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
   '/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
@@ -579,6 +587,7 @@ export interface FileRoutesByTo {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
@@ -649,6 +658,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/_authenticated/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/_authenticated/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/_authenticated/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
   '/_authenticated/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
@@ -722,6 +732,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/my-correctives/$id'
     | '/my-correctives/history'
+    | '/notifications/admin'
     | '/notifications/schedules'
     | '/notifications/templates'
     | '/players/$id'
@@ -783,6 +794,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/my-correctives/$id'
     | '/my-correctives/history'
+    | '/notifications/admin'
     | '/players/new'
     | '/training-load/submit'
     | '/wellness/dashboard'
@@ -852,6 +864,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/my-correctives/$id'
     | '/_authenticated/my-correctives/history'
+    | '/_authenticated/notifications/admin'
     | '/_authenticated/notifications/schedules'
     | '/_authenticated/notifications/templates'
     | '/_authenticated/players/$id'
@@ -1184,6 +1197,13 @@ declare module '@tanstack/react-router' {
       path: '/schedules'
       fullPath: '/notifications/schedules'
       preLoaderRoute: typeof AuthenticatedNotificationsSchedulesRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/notifications/admin': {
+      id: '/_authenticated/notifications/admin'
+      path: '/admin'
+      fullPath: '/notifications/admin'
+      preLoaderRoute: typeof AuthenticatedNotificationsAdminRouteImport
       parentRoute: typeof AuthenticatedNotificationsRoute
     }
     '/_authenticated/my-correctives/history': {
@@ -1585,6 +1605,7 @@ const AuthenticatedNotificationsTemplatesRouteWithChildren =
   )
 
 interface AuthenticatedNotificationsRouteChildren {
+  AuthenticatedNotificationsAdminRoute: typeof AuthenticatedNotificationsAdminRoute
   AuthenticatedNotificationsSchedulesRoute: typeof AuthenticatedNotificationsSchedulesRouteWithChildren
   AuthenticatedNotificationsTemplatesRoute: typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   AuthenticatedNotificationsIndexRoute: typeof AuthenticatedNotificationsIndexRoute
@@ -1592,6 +1613,7 @@ interface AuthenticatedNotificationsRouteChildren {
 
 const AuthenticatedNotificationsRouteChildren: AuthenticatedNotificationsRouteChildren =
   {
+    AuthenticatedNotificationsAdminRoute: AuthenticatedNotificationsAdminRoute,
     AuthenticatedNotificationsSchedulesRoute:
       AuthenticatedNotificationsSchedulesRouteWithChildren,
     AuthenticatedNotificationsTemplatesRoute:
