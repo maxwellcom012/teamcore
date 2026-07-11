@@ -18,10 +18,17 @@ import {
 } from "@/components/ui/select";
 import { qk } from "@/lib/query-keys";
 import { listSyncConflicts } from "@/lib/sync.functions";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/sync/conflicts/")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      permission: ["notifications.view", "notifications.manage"],
+    }),
   component: SyncConflictsPage,
 });
+
 
 function SyncConflictsPage() {
   const [search, setSearch] = useState("");
