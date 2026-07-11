@@ -30,6 +30,8 @@ import {
 } from "@/lib/players.functions";
 import { listInjuriesForPlayer } from "@/lib/injuries.functions";
 import { listPlayerAvailability } from "@/lib/availability.functions";
+import { getPlayerAttendanceHistory } from "@/lib/attendance.functions";
+import { AttendanceStatusBadge, SessionTypeBadge } from "@/components/attendance/attendance-badges";
 import { qk } from "@/lib/query-keys";
 import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge, SourceBadge } from "@/components/players/availability-badge";
