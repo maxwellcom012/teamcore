@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Activity, CheckCircle2 } from "lucide-react";
+import { Activity, CheckCircle2, Lock, ShieldAlert } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +14,12 @@ import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { qk } from "@/lib/query-keys";
-import { getMySrpeQueue, submitSrpe } from "@/lib/srpe.functions";
+import {
+  getMySrpeQueue,
+  submitSrpe,
+  type SrpeSessionQueueItem,
+  type SrpeExcludedQueueItem,
+} from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/training-load/submit")({
@@ -36,7 +41,8 @@ const RPE_LABELS: Record<number, string> = {
 };
 
 function SubmitRpePage() {
-  const { player } = usePermissions();
+  const { player, hasPermission } = usePermissions();
+  const canManage = hasPermission("srpe.manage");
   const qc = useQueryClient();
 
   const q = useQuery({
@@ -73,34 +79,40 @@ function SubmitRpePage() {
     );
   }
 
+  const items = q.data?.items ?? [];
+  const excluded = q.data?.excluded ?? [];
+  const windowDays = q.data?.submission_days ?? 30;
+  const editHours = q.data?.edit_window_hours ?? 48;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Performance"
         title="Submit RPE"
-        description="Rate how hard each recent session felt (0–10). Session Load = duration × RPE."
+        description={`Rate how hard each session felt (0–10). Submission window: last ${windowDays} days · Edit window: ${editHours}h.`}
       />
 
       {q.isLoading ? (
         <LoadingRows rows={4} />
       ) : q.error ? (
         <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
-      ) : !q.data || q.data.length === 0 ? (
+      ) : items.length === 0 && excluded.length === 0 ? (
         <Card>
           <CardContent className="py-8">
             <EmptyState
               icon={Activity}
               title="No sessions to rate"
-              description="Attended sessions from the last 30 days will appear here after a coach marks attendance."
+              description={`Attended sessions from the last ${windowDays} days will appear here after a coach marks attendance.`}
             />
           </CardContent>
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          {q.data.map((item) => (
+          {items.map((item) => (
             <SessionRpeCard
               key={item.session_id}
               item={item}
+              canManage={canManage}
               onSubmit={(rpe, notes) =>
                 mutation.mutateAsync({
                   attendance_session_id: item.session_id,
@@ -111,6 +123,41 @@ function SubmitRpePage() {
               submitting={mutation.isPending}
             />
           ))}
+
+          {excluded.length > 0 && (
+            <Card>
+              <CardHeader className="flex-row items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-muted-foreground" />
+                <CardTitle className="text-sm">
+                  Excluded sessions ({excluded.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-2">
+                <p className="text-xs text-muted-foreground">
+                  These sessions are hidden from RPE submission because you were injured,
+                  unavailable, or suspended on that date.
+                </p>
+                <ul className="flex flex-col gap-1.5">
+                  {excluded.map((e) => (
+                    <li
+                      key={e.session_id}
+                      className="flex items-center justify-between rounded-md border border-dashed border-border/60 px-3 py-2 text-sm"
+                    >
+                      <div className="flex flex-col leading-tight">
+                        <span className="font-medium">{e.title}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {e.session_date} · {e.session_type} · {e.detail}
+                        </span>
+                      </div>
+                      <Badge variant="outline" className="capitalize">
+                        {e.reason.replace("_", " ")}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
     </div>
@@ -119,27 +166,21 @@ function SubmitRpePage() {
 
 function SessionRpeCard({
   item,
+  canManage,
   onSubmit,
   submitting,
 }: {
-  item: {
-    session_id: string;
-    session_date: string;
-    session_type: "training" | "match";
-    title: string;
-    duration_minutes: number | null;
-    attendance_status: string;
-    submitted: boolean;
-    rpe: number | null;
-    session_load: number | null;
-  };
+  item: SrpeSessionQueueItem;
+  canManage: boolean;
   onSubmit: (rpe: number, notes: string | null) => Promise<unknown>;
   submitting: boolean;
 }) {
   const [rpe, setRpe] = useState<number | null>(item.rpe);
   const [notes, setNotes] = useState<string>("");
 
-  const disabled = !item.duration_minutes;
+  const editLocked = item.submitted && !item.can_edit && !canManage;
+  const noDuration = !item.duration_minutes;
+  const disabled = noDuration || editLocked;
 
   return (
     <Card>
@@ -159,10 +200,16 @@ function SessionRpeCard({
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {disabled && (
+        {noDuration && (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
             This session has no duration set. Ask a coach to add duration to the attendance
             session before rating.
+          </p>
+        )}
+        {editLocked && (
+          <p className="flex items-center gap-2 rounded-md border border-muted bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            <Lock className="h-3.5 w-3.5" />
+            {item.edit_locked_reason ?? "Editing closed."} Ask a coach to update if needed.
           </p>
         )}
 
