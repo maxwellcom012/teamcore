@@ -31,7 +31,7 @@ import {
   getPlayerWellnessHistory,
   getTeamWellnessDashboard,
 } from "@/lib/wellness.functions";
-import { BandBadge, ScoreBadge, scoreBand } from "@/components/wellness/score-badge";
+import { BandBadge, RiskBadge, ScoreBadge, TrendBadge, scoreBand } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
 import { guardRoute } from "@/lib/module-guard";
 
