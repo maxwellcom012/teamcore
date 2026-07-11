@@ -619,6 +619,171 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
  * 6 aggregate queries independent of player count.
  * ============================================================ */
 
+/** Aggregated per-player signals derived from a single batched pass. */
+type SquadPlayerSignal = {
+  player: { id: string; name: string; jersey: number | null; position: string | null };
+  assessment: AvailabilityAssessment;
+  injuries: Array<{ status: "active" | "recovering"; severity: string }>;
+  correctiveAvg: number;
+  correctiveActive: number;
+  correctiveCount: number;
+  correctiveRisk: "low" | "moderate" | "high" | null;
+  redFlagDays: number;
+  acwr: number | null;
+  monotony: number | null;
+  acute: number;
+  chronic: number;
+};
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]> {
+  const cutoff7 = isoDaysAgo(6);
+  const cutoff28 = isoDaysAgo(27);
+
+  const [playersRes, availRes, injuriesRes, assignmentsRes, wellnessRes, srpeRes, thresholds] =
+    await Promise.all([
+      supabase
+        .from("players")
+        .select("id,full_name,first_name,last_name,jersey_number,primary_position")
+        .is("deleted_at", null),
+      supabase
+        .from("player_availability")
+        .select("player_id,state,source,effective_from")
+        .is("effective_to", null)
+        .is("deleted_at", null)
+        .order("effective_from", { ascending: false }),
+      supabase
+        .from("injuries")
+        .select("player_id,status,severity")
+        .is("deleted_at", null)
+        .in("status", ["active", "recovering"]),
+      supabase
+        .from("corrective_assignments")
+        .select("player_id,status,completion_pct")
+        .is("deleted_at", null)
+        .gte("start_date", isoDaysAgo(90)),
+      supabase
+        .from("wellness_submissions")
+        .select("player_id,submission_date,score")
+        .gte("submission_date", cutoff7),
+      supabase
+        .from("srpe_submissions")
+        .select("player_id,session_date,session_load")
+        .gte("session_date", cutoff28),
+      loadWellnessThresholds(supabase),
+    ]);
+
+  if (playersRes.error) throw new Error(playersRes.error.message);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const players = ((playersRes.data ?? []) as any[]).map((p) => ({
+    id: p.id as string,
+    name: (p.full_name as string | null) || `${p.first_name} ${p.last_name}`.trim(),
+    jersey: p.jersey_number as number | null,
+    position: p.primary_position as string | null,
+  }));
+
+  const availByPlayer = new Map<string, { state: string }>();
+  for (const r of ((availRes.data ?? []) as Array<{ player_id: string; state: string }>)) {
+    if (!availByPlayer.has(r.player_id)) availByPlayer.set(r.player_id, { state: r.state });
+  }
+
+  const injuriesByPlayer = new Map<
+    string,
+    Array<{ status: "active" | "recovering"; severity: string }>
+  >();
+  for (const r of ((injuriesRes.data ?? []) as Array<{
+    player_id: string;
+    status: "active" | "recovering";
+    severity: string;
+  }>)) {
+    const list = injuriesByPlayer.get(r.player_id) ?? [];
+    list.push({ status: r.status, severity: r.severity });
+    injuriesByPlayer.set(r.player_id, list);
+  }
+
+  type CAgg = { active: number; sumCompletion: number; count: number };
+  const correctiveByPlayer = new Map<string, CAgg>();
+  for (const r of ((assignmentsRes.data ?? []) as Array<{
+    player_id: string;
+    status: string;
+    completion_pct: number | string | null;
+  }>)) {
+    const cur = correctiveByPlayer.get(r.player_id) ?? { active: 0, sumCompletion: 0, count: 0 };
+    cur.sumCompletion += Number(r.completion_pct ?? 0);
+    cur.count += 1;
+    if (r.status === "pending" || r.status === "in_progress") cur.active += 1;
+    correctiveByPlayer.set(r.player_id, cur);
+  }
+
+  const redFlagsByPlayer = new Map<string, number>();
+  for (const r of ((wellnessRes.data ?? []) as Array<{
+    player_id: string;
+    submission_date: string;
+    score: number | null;
+  }>)) {
+    if (r.score === null) continue;
+    if (Number(r.score) < thresholds.amber) {
+      redFlagsByPlayer.set(r.player_id, (redFlagsByPlayer.get(r.player_id) ?? 0) + 1);
+    }
+  }
+
+  const dailyByPlayer = new Map<string, Map<string, number>>();
+  for (const r of ((srpeRes.data ?? []) as Array<{
+    player_id: string;
+    session_date: string;
+    session_load: number | string | null;
+  }>)) {
+    const m = dailyByPlayer.get(r.player_id) ?? new Map<string, number>();
+    m.set(r.session_date, (m.get(r.session_date) ?? 0) + Number(r.session_load ?? 0));
+    dailyByPlayer.set(r.player_id, m);
+  }
+
+  return players.map((p): SquadPlayerSignal => {
+    const daily = dailyByPlayer.get(p.id) ?? new Map<string, number>();
+    const load = computeLoadFromDaily(daily);
+    const cagg = correctiveByPlayer.get(p.id) ?? { active: 0, sumCompletion: 0, count: 0 };
+    const completionAvg =
+      cagg.count > 0 ? Math.round((cagg.sumCompletion / cagg.count) * 100) / 100 : 0;
+    const complianceScore = Math.round(
+      0.6 * (100 - Math.max(0, Math.min(100, completionAvg))) +
+        0.4 * Math.min(cagg.active * 20, 100),
+    );
+    const correctiveRisk: "low" | "moderate" | "high" | null =
+      cagg.count === 0
+        ? null
+        : complianceScore < 30
+          ? "low"
+          : complianceScore < 60
+            ? "moderate"
+            : "high";
+    const injuries = injuriesByPlayer.get(p.id) ?? [];
+    const redFlagDays = redFlagsByPlayer.get(p.id) ?? 0;
+    const assessment = assessAvailability({
+      current_state: availByPlayer.get(p.id)?.state ?? null,
+      injuries,
+      corrective_risk: correctiveRisk,
+      acwr: load.acwr,
+      monotony: load.monotony,
+      wellness_red_flags_7d: redFlagDays,
+    });
+    return {
+      player: p,
+      assessment,
+      injuries,
+      correctiveAvg: completionAvg,
+      correctiveActive: cagg.active,
+      correctiveCount: cagg.count,
+      correctiveRisk,
+      redFlagDays,
+      acwr: load.acwr,
+      monotony: load.monotony,
+      acute: load.acute,
+      chronic: load.chronic,
+    };
+  });
+}
+
 export const getSquadAvailabilityDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<SquadAvailabilityDashboard> => {
@@ -630,161 +795,18 @@ export const getSquadAvailabilityDashboard = createServerFn({ method: "GET" })
       "availability.manage",
     ]);
 
-    const cutoff7 = isoDaysAgo(6);
-    const cutoff28 = isoDaysAgo(27);
+    const signals = await aggregateSquadSignals(supabase);
 
-    const [playersRes, availRes, injuriesRes, assignmentsRes, wellnessRes, srpeRes, thresholds] =
-      await Promise.all([
-        supabase
-          .from("players")
-          .select("id,full_name,first_name,last_name,jersey_number,primary_position")
-          .is("deleted_at", null),
-        supabase
-          .from("player_availability")
-          .select("player_id,state,source,effective_from")
-          .is("effective_to", null)
-          .is("deleted_at", null)
-          .order("effective_from", { ascending: false }),
-        supabase
-          .from("injuries")
-          .select("player_id,status,severity")
-          .is("deleted_at", null)
-          .in("status", ["active", "recovering"]),
-        supabase
-          .from("corrective_assignments")
-          .select("player_id,status,completion_pct")
-          .is("deleted_at", null)
-          .gte("start_date", isoDaysAgo(90)),
-        supabase
-          .from("wellness_submissions")
-          .select("player_id,submission_date,score")
-          .gte("submission_date", cutoff7),
-        supabase
-          .from("srpe_submissions")
-          .select("player_id,session_date,session_load")
-          .gte("session_date", cutoff28),
-        loadWellnessThresholds(supabase),
-      ]);
-
-    if (playersRes.error) throw new Error(playersRes.error.message);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const players = ((playersRes.data ?? []) as any[]).map((p) => ({
-      id: p.id as string,
-      name: (p.full_name as string | null) || `${p.first_name} ${p.last_name}`.trim(),
-      jersey: p.jersey_number as number | null,
-      position: p.primary_position as string | null,
+    const rows: SquadAvailabilityRow[] = signals.map((s) => ({
+      player_id: s.player.id,
+      player_name: s.player.name,
+      jersey_number: s.player.jersey,
+      primary_position: s.player.position,
+      category: s.assessment.category,
+      score: s.assessment.score,
+      primary_reason: s.assessment.primary_reason,
+      indicators: s.assessment.indicators,
     }));
-
-    // Latest availability per player (rows already sorted desc by effective_from)
-    const availByPlayer = new Map<
-      string,
-      { state: string; source: string; effective_from: string }
-    >();
-    for (const r of ((availRes.data ?? []) as Array<{
-      player_id: string;
-      state: string;
-      source: string;
-      effective_from: string;
-    }>)) {
-      if (!availByPlayer.has(r.player_id)) availByPlayer.set(r.player_id, r);
-    }
-
-    // Injuries grouped
-    const injuriesByPlayer = new Map<
-      string,
-      Array<{ status: "active" | "recovering"; severity: string }>
-    >();
-    for (const r of ((injuriesRes.data ?? []) as Array<{
-      player_id: string;
-      status: "active" | "recovering";
-      severity: string;
-    }>)) {
-      const list = injuriesByPlayer.get(r.player_id) ?? [];
-      list.push({ status: r.status, severity: r.severity });
-      injuriesByPlayer.set(r.player_id, list);
-    }
-
-    // Corrective aggregates grouped
-    type CAgg = { active: number; sumCompletion: number; count: number };
-    const correctiveByPlayer = new Map<string, CAgg>();
-    for (const r of ((assignmentsRes.data ?? []) as Array<{
-      player_id: string;
-      status: string;
-      completion_pct: number | string | null;
-    }>)) {
-      const cur = correctiveByPlayer.get(r.player_id) ?? { active: 0, sumCompletion: 0, count: 0 };
-      cur.sumCompletion += Number(r.completion_pct ?? 0);
-      cur.count += 1;
-      if (r.status === "pending" || r.status === "in_progress") cur.active += 1;
-      correctiveByPlayer.set(r.player_id, cur);
-    }
-
-    // Wellness red-flag day counts (7d)
-    const redFlagsByPlayer = new Map<string, number>();
-    for (const r of ((wellnessRes.data ?? []) as Array<{
-      player_id: string;
-      submission_date: string;
-      score: number | null;
-    }>)) {
-      if (r.score === null) continue;
-      if (Number(r.score) < thresholds.amber) {
-        redFlagsByPlayer.set(r.player_id, (redFlagsByPlayer.get(r.player_id) ?? 0) + 1);
-      }
-    }
-
-    // Load: build per-player daily map, compute acute/chronic/monotony
-    const dailyByPlayer = new Map<string, Map<string, number>>();
-    for (const r of ((srpeRes.data ?? []) as Array<{
-      player_id: string;
-      session_date: string;
-      session_load: number | string | null;
-    }>)) {
-      const m = dailyByPlayer.get(r.player_id) ?? new Map<string, number>();
-      m.set(r.session_date, (m.get(r.session_date) ?? 0) + Number(r.session_load ?? 0));
-      dailyByPlayer.set(r.player_id, m);
-    }
-
-    const rows: SquadAvailabilityRow[] = players.map((p) => {
-      const daily = dailyByPlayer.get(p.id) ?? new Map<string, number>();
-      const load = computeLoadFromDaily(daily);
-      const cagg = correctiveByPlayer.get(p.id) ?? { active: 0, sumCompletion: 0, count: 0 };
-      const completionAvg =
-        cagg.count > 0 ? Math.round((cagg.sumCompletion / cagg.count) * 100) / 100 : 0;
-      const complianceScore =
-        Math.round(
-          0.6 * (100 - Math.max(0, Math.min(100, completionAvg))) +
-            0.4 * Math.min(cagg.active * 20, 100),
-        );
-      const correctiveRisk: "low" | "moderate" | "high" | null =
-        cagg.count === 0
-          ? null
-          : complianceScore < 30
-            ? "low"
-            : complianceScore < 60
-              ? "moderate"
-              : "high";
-
-      const assessment = assessAvailability({
-        current_state: availByPlayer.get(p.id)?.state ?? null,
-        injuries: injuriesByPlayer.get(p.id) ?? [],
-        corrective_risk: correctiveRisk,
-        acwr: load.acwr,
-        monotony: load.monotony,
-        wellness_red_flags_7d: redFlagsByPlayer.get(p.id) ?? 0,
-      });
-
-      return {
-        player_id: p.id,
-        player_name: p.name,
-        jersey_number: p.jersey,
-        primary_position: p.position,
-        category: assessment.category,
-        score: assessment.score,
-        primary_reason: assessment.primary_reason,
-        indicators: assessment.indicators,
-      };
-    });
 
     const totals: SquadAvailabilityDashboard["totals"] = {
       available: 0,
@@ -806,4 +828,217 @@ export const getSquadAvailabilityDashboard = createServerFn({ method: "GET" })
     });
 
     return { totals, rows };
+  });
+
+/* ============================================================
+ * getSquadIntelligence() — squad-level analytics + insights
+ * Reuses aggregateSquadSignals(); no per-player fan-out.
+ * ============================================================ */
+
+export const getSquadIntelligence = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SquadIntelligence> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "players.view",
+      "players.manage",
+      "availability.view",
+      "availability.manage",
+    ]);
+
+    const signals = await aggregateSquadSignals(supabase);
+    const total = signals.length;
+
+    const totals = {
+      available: 0,
+      monitor: 0,
+      limited: 0,
+      unavailable: 0,
+    };
+    let scoreSum = 0;
+    let acwrSum = 0;
+    let acwrN = 0;
+    let monoSum = 0;
+    let monoN = 0;
+    let highAcwr = 0;
+    let highMono = 0;
+    let spike = 0;
+    const redFlagDaysArr: number[] = [];
+    let redFlagPlayers = 0;
+    let activeInjuryPlayers = 0;
+    let recoveringInjuryPlayers = 0;
+    const severityCounts: Record<string, number> = {};
+    const positionInjured = new Map<string | null, Set<string>>();
+    let correctiveActivePlayers = 0;
+    let compSum = 0;
+    let compN = 0;
+    let lowCompliance = 0;
+
+    for (const s of signals) {
+      totals[s.assessment.category] += 1;
+      scoreSum += s.assessment.score;
+      if (s.acwr !== null) {
+        acwrSum += s.acwr;
+        acwrN += 1;
+        if (s.acwr > 1.5) highAcwr += 1;
+      }
+      if (s.monotony !== null) {
+        monoSum += s.monotony;
+        monoN += 1;
+        if (s.monotony > 2) highMono += 1;
+      }
+      // Spike: acute > chronic * 1.5 using 7d/28d totals
+      const chronicNormalized = (s.chronic / 28) * 7;
+      if (chronicNormalized > 0 && s.acute > chronicNormalized * 1.5) spike += 1;
+
+      if (s.redFlagDays > 0) {
+        redFlagPlayers += 1;
+        redFlagDaysArr.push(s.redFlagDays);
+      }
+
+      const hasActive = s.injuries.some((i) => i.status === "active");
+      const hasRecovering = s.injuries.some((i) => i.status === "recovering");
+      if (hasActive) activeInjuryPlayers += 1;
+      if (hasRecovering) recoveringInjuryPlayers += 1;
+      for (const inj of s.injuries) {
+        severityCounts[inj.severity] = (severityCounts[inj.severity] ?? 0) + 1;
+      }
+      if (hasActive || hasRecovering) {
+        const key = s.player.position;
+        const set = positionInjured.get(key) ?? new Set<string>();
+        set.add(s.player.id);
+        positionInjured.set(key, set);
+      }
+
+      if (s.correctiveActive > 0) correctiveActivePlayers += 1;
+      if (s.correctiveCount > 0) {
+        compSum += s.correctiveAvg;
+        compN += 1;
+      }
+      if (s.correctiveRisk === "high") lowCompliance += 1;
+    }
+
+    const top_load_risks = [...signals]
+      .filter((s) => s.acwr !== null || s.monotony !== null)
+      .sort((a, b) => (b.acwr ?? 0) - (a.acwr ?? 0))
+      .slice(0, 5)
+      .map((s) => ({
+        player_id: s.player.id,
+        player_name: s.player.name,
+        acwr: s.acwr,
+        monotony: s.monotony,
+      }));
+
+    const top_wellness_concerns = [...signals]
+      .filter((s) => s.redFlagDays > 0)
+      .sort((a, b) => b.redFlagDays - a.redFlagDays)
+      .slice(0, 5)
+      .map((s) => ({
+        player_id: s.player.id,
+        player_name: s.player.name,
+        red_flag_days: s.redFlagDays,
+      }));
+
+    const top_low_compliance = [...signals]
+      .filter((s) => s.correctiveRisk === "high")
+      .sort((a, b) => a.correctiveAvg - b.correctiveAvg)
+      .slice(0, 5)
+      .map((s) => ({
+        player_id: s.player.id,
+        player_name: s.player.name,
+        completion_pct: s.correctiveAvg,
+        active: s.correctiveActive,
+      }));
+
+    const categoryOrder: Record<AvailabilityCategory, number> = {
+      unavailable: 0,
+      limited: 1,
+      monitor: 2,
+      available: 3,
+    };
+    const top_concerns = [...signals]
+      .filter((s) => s.assessment.category !== "available")
+      .sort((a, b) => {
+        const d = categoryOrder[a.assessment.category] - categoryOrder[b.assessment.category];
+        if (d !== 0) return d;
+        return a.assessment.score - b.assessment.score;
+      })
+      .slice(0, 8)
+      .map((s) => ({
+        player_id: s.player.id,
+        player_name: s.player.name,
+        category: s.assessment.category,
+        score: s.assessment.score,
+        primary_reason: s.assessment.primary_reason,
+      }));
+
+    const concentrated_positions = [...positionInjured.entries()]
+      .map(([position, set]) => ({
+        position: position ?? "Unassigned",
+        count: set.size,
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    const avg_red_flag_days =
+      redFlagDaysArr.length > 0
+        ? Math.round(
+            (redFlagDaysArr.reduce((a, b) => a + b, 0) / redFlagDaysArr.length) * 100,
+          ) / 100
+        : 0;
+
+    const totalsFull = { players: total, ...totals };
+
+    const intel: SquadIntelligence = {
+      generated_at: new Date().toISOString(),
+      totals: totalsFull,
+      readiness: {
+        squad_readiness_score: total > 0 ? Math.round(scoreSum / total) : 0,
+        availability_rate: total > 0 ? Math.round((totals.available / total) * 100) / 100 : 0,
+      },
+      load: {
+        avg_acwr: acwrN > 0 ? Math.round((acwrSum / acwrN) * 100) / 100 : null,
+        high_acwr_players: highAcwr,
+        avg_monotony: monoN > 0 ? Math.round((monoSum / monoN) * 100) / 100 : null,
+        high_monotony_players: highMono,
+        spike_players: spike,
+        top_load_risks,
+      },
+      wellness: {
+        red_flag_players_7d: redFlagPlayers,
+        avg_red_flag_days,
+        top_wellness_concerns,
+      },
+      injuries: {
+        active_players: activeInjuryPlayers,
+        recovering_players: recoveringInjuryPlayers,
+        by_severity: severityCounts,
+        concentrated_positions,
+      },
+      corrective: {
+        players_with_active_assignments: correctiveActivePlayers,
+        avg_completion_pct: compN > 0 ? Math.round((compSum / compN) * 100) / 100 : 0,
+        low_compliance_players: lowCompliance,
+        top_low_compliance,
+      },
+      availability: { top_concerns },
+      insights: [],
+    };
+
+    intel.insights = buildSquadInsights({
+      totals: intel.totals,
+      load: {
+        high_acwr_players: intel.load.high_acwr_players,
+        high_monotony_players: intel.load.high_monotony_players,
+        spike_players: intel.load.spike_players,
+      },
+      wellness: { red_flag_players_7d: intel.wellness.red_flag_players_7d },
+      injuries: {
+        active_players: intel.injuries.active_players,
+        concentrated_positions: intel.injuries.concentrated_positions,
+      },
+      corrective: { low_compliance_players: intel.corrective.low_compliance_players },
+    });
+
+    return intel;
   });
