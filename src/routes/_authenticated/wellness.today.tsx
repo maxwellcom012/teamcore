@@ -12,14 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { SegmentedScale } from "@/components/wellness/segmented-scale";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
@@ -265,21 +259,14 @@ function QuestionInput({
       />
     );
   }
-  // scale
-  const options: number[] = [];
-  for (let i = q.scale_min; i <= q.scale_max; i++) options.push(i);
+  // scale — segmented control with athlete-friendly labels
   return (
-    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
-      <SelectTrigger className="max-w-[10rem]">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {options.map((n) => (
-          <SelectItem key={n} value={String(n)}>
-            {n}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <SegmentedScale
+      questionKey={q.key}
+      scaleMin={q.scale_min}
+      scaleMax={q.scale_max}
+      value={typeof value === "number" ? value : q.scale_min}
+      onChange={onChange}
+    />
   );
 }

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, HeartPulse, Users } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronRight, HeartPulse, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -9,6 +9,14 @@ import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   Table,
   TableBody,
@@ -19,8 +27,12 @@ import {
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
-import { getTeamWellnessDashboard } from "@/lib/wellness.functions";
-import { BandBadge, ScoreBadge } from "@/components/wellness/score-badge";
+import {
+  getPlayerWellnessHistory,
+  getTeamWellnessDashboard,
+} from "@/lib/wellness.functions";
+import { BandBadge, ScoreBadge, scoreBand } from "@/components/wellness/score-badge";
+import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
 import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/wellness/dashboard")({
@@ -37,12 +49,22 @@ function WellnessDashboardPage() {
   const { me, hasAnyPermission } = usePermissions();
   const canView = hasAnyPermission(["wellness.view", "wellness.manage"]);
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  const [drawerPlayer, setDrawerPlayer] = useState<{ id: string; name: string } | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.wellness.dashboard(date),
     queryFn: () => getTeamWellnessDashboard({ data: { date } }),
     enabled: !!me && canView,
   });
+
+  const toggle = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   if (!canView) {
     return (
@@ -101,6 +123,7 @@ function WellnessDashboardPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    <TableHead className="w-8"></TableHead>
                     <TableHead>#</TableHead>
                     <TableHead>Player</TableHead>
                     <TableHead>Position</TableHead>
@@ -111,40 +134,129 @@ function WellnessDashboardPage() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows.map((r) => (
-                    <TableRow key={r.player_id}>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {r.jersey_number ?? "—"}
-                      </TableCell>
-                      <TableCell className="font-medium">{r.full_name}</TableCell>
-                      <TableCell className="text-sm text-muted-foreground">
-                        {r.primary_position ?? "—"}
-                      </TableCell>
-                      <TableCell>
-                        {r.submitted ? (
-                          <span className="text-emerald-600 text-sm">Submitted</span>
-                        ) : (
-                          <span className="text-amber-600 text-sm">Missing</span>
-                        )}
-                      </TableCell>
-                      <TableCell><ScoreBadge score={r.score} thresholds={data.thresholds} /></TableCell>
-                      <TableCell><BandBadge band={r.band} /></TableCell>
-                      <TableCell className="text-right">
-                        <Link
-                          to="/players/$id"
-                          params={{ id: r.player_id }}
-                          className="text-sm text-primary hover:underline"
+                  {data.rows.map((r) => {
+                    const isOpen = expanded.has(r.player_id);
+                    return (
+                      <>
+                        <TableRow
+                          key={r.player_id}
+                          className={r.submitted ? "cursor-pointer" : ""}
+                          onClick={() => r.submitted && toggle(r.player_id)}
                         >
-                          Open
-                        </Link>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                          <TableCell>
+                            {r.submitted ? (
+                              isOpen ? (
+                                <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                              ) : (
+                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                              )
+                            ) : null}
+                          </TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {r.jersey_number ?? "—"}
+                          </TableCell>
+                          <TableCell className="font-medium">{r.full_name}</TableCell>
+                          <TableCell className="text-sm text-muted-foreground">
+                            {r.primary_position ?? "—"}
+                          </TableCell>
+                          <TableCell>
+                            {r.submitted ? (
+                              <span className="text-emerald-600 text-sm">Submitted</span>
+                            ) : (
+                              <span className="text-amber-600 text-sm">Missing</span>
+                            )}
+                          </TableCell>
+                          <TableCell><ScoreBadge score={r.score} thresholds={data.thresholds} /></TableCell>
+                          <TableCell><BandBadge band={r.band} /></TableCell>
+                          <TableCell className="text-right">
+                            <div className="flex items-center justify-end gap-2">
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDrawerPlayer({ id: r.player_id, name: r.full_name });
+                                }}
+                              >
+                                History
+                              </Button>
+                              <Link
+                                to="/players/$id"
+                                params={{ id: r.player_id }}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-sm text-primary hover:underline"
+                              >
+                                Open
+                              </Link>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                        {isOpen && r.submitted && (
+                          <TableRow key={r.player_id + "-detail"}>
+                            <TableCell colSpan={8} className="bg-muted/30">
+                              <div className="py-2">
+                                <div className="mb-1 text-xs font-medium text-muted-foreground">
+                                  Answer breakdown
+                                </div>
+                                <AnswerBreakdown answers={r.answers} />
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        )}
+                      </>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>
           )}
         </>
+      )}
+
+      <Sheet open={!!drawerPlayer} onOpenChange={(o) => !o && setDrawerPlayer(null)}>
+        <SheetContent className="w-full overflow-y-auto sm:max-w-xl">
+          {drawerPlayer && <PlayerHistoryDrawer id={drawerPlayer.id} name={drawerPlayer.name} />}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
+
+function PlayerHistoryDrawer({ id, name }: { id: string; name: string }) {
+  const q = useQuery({
+    queryKey: qk.wellness.forPlayer(id),
+    queryFn: () => getPlayerWellnessHistory({ data: { playerId: id, limit: 60 } }),
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      <SheetHeader>
+        <SheetTitle>{name}</SheetTitle>
+        <SheetDescription>Recent wellness submissions</SheetDescription>
+      </SheetHeader>
+      {q.isLoading ? (
+        <LoadingRows rows={4} />
+      ) : q.error ? (
+        <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
+      ) : (q.data ?? []).length === 0 ? (
+        <p className="text-sm text-muted-foreground">No submissions yet.</p>
+      ) : (
+        <ul className="flex flex-col gap-3">
+          {(q.data ?? []).map((r) => (
+            <li key={r.id} className="rounded-md border border-border/60 p-3">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-sm font-medium">{r.submission_date}</span>
+                <div className="flex items-center gap-2">
+                  <ScoreBadge score={r.score} />
+                  <BandBadge band={scoreBand(r.score)} />
+                </div>
+              </div>
+              <AnswerBreakdown answers={r.answers} />
+              {r.notes && (
+                <p className="mt-2 text-xs text-muted-foreground">{r.notes}</p>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

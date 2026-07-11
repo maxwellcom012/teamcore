@@ -38,6 +38,9 @@ import { qk } from "@/lib/query-keys";
 import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge, SourceBadge } from "@/components/players/availability-badge";
 import { InjurySeverityBadge, InjuryStatusBadge } from "@/components/injuries/injury-badges";
+import { WellnessAnalyticsCard } from "@/components/analytics/wellness-analytics-card";
+import { AttendanceAnalyticsCard } from "@/components/analytics/attendance-analytics-card";
+import { InjuryAnalyticsCard } from "@/components/analytics/injury-analytics-card";
 import { usePermissions } from "@/hooks/use-permissions";
 import { format } from "date-fns";
 
@@ -466,6 +469,9 @@ function PlayerProfilePage() {
           </CardContent>
         </Card>
 
+        {canViewWellness && <WellnessAnalyticsCard playerId={id} />}
+        {canViewAttendance && <AttendanceAnalyticsCard playerId={id} />}
+        {canViewInjuries && <InjuryAnalyticsCard playerId={id} />}
 
         <Card className="lg:col-span-3">
           <CardHeader>

@@ -231,6 +231,13 @@ export const submitWellness = createServerFn({ method: "POST" })
 
 /* -------------------- History (self / staff) -------------------- */
 
+export type WellnessAnswerBrief = {
+  question_id: string;
+  question_key: string;
+  question_label: string | null;
+  value: number;
+};
+
 export type WellnessHistoryRow = {
   id: string;
   player_id: string;
@@ -238,7 +245,47 @@ export type WellnessHistoryRow = {
   submitted_at: string;
   score: number | null;
   notes: string | null;
+  answers: WellnessAnswerBrief[];
 };
+
+async function attachAnswers(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  rows: Array<{ id: string }>,
+): Promise<Map<string, WellnessAnswerBrief[]>> {
+  const map = new Map<string, WellnessAnswerBrief[]>();
+  if (!rows.length) return map;
+  const ids = rows.map((r) => r.id);
+  const [answersRes, questionsRes] = await Promise.all([
+    supabase
+      .from("wellness_answers")
+      .select("submission_id,question_id,question_key,value")
+      .in("submission_id", ids),
+    supabase.from("wellness_questions").select("id,label"),
+  ]);
+  if (answersRes.error) throw new Error(answersRes.error.message);
+  if (questionsRes.error) throw new Error(questionsRes.error.message);
+  const labels = new Map<string, string>();
+  for (const q of (questionsRes.data ?? []) as Array<{ id: string; label: string }>) {
+    labels.set(q.id, q.label);
+  }
+  for (const a of (answersRes.data ?? []) as Array<{
+    submission_id: string;
+    question_id: string;
+    question_key: string;
+    value: number;
+  }>) {
+    const list = map.get(a.submission_id) ?? [];
+    list.push({
+      question_id: a.question_id,
+      question_key: a.question_key,
+      question_label: labels.get(a.question_id) ?? null,
+      value: Number(a.value),
+    });
+    map.set(a.submission_id, list);
+  }
+  return map;
+}
 
 export const getMyWellnessHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -257,7 +304,11 @@ export const getMyWellnessHistory = createServerFn({ method: "GET" })
     if (data.toDate) q = q.lte("submission_date", data.toDate);
     const { data: rows, error } = await q.limit(data.limit ?? 60);
     if (error) throw new Error(error.message);
-    return (rows ?? []) as WellnessHistoryRow[];
+    const answerMap = await attachAnswers(supabase, rows ?? []);
+    return ((rows ?? []) as Array<Omit<WellnessHistoryRow, "answers">>).map((r) => ({
+      ...r,
+      answers: answerMap.get(r.id) ?? [],
+    }));
   });
 
 export const getPlayerWellnessHistory = createServerFn({ method: "GET" })
@@ -273,7 +324,11 @@ export const getPlayerWellnessHistory = createServerFn({ method: "GET" })
       .order("submission_date", { ascending: false })
       .limit(data.limit ?? 60);
     if (error) throw new Error(error.message);
-    return (rows ?? []) as WellnessHistoryRow[];
+    const answerMap = await attachAnswers(supabase, rows ?? []);
+    return ((rows ?? []) as Array<Omit<WellnessHistoryRow, "answers">>).map((r) => ({
+      ...r,
+      answers: answerMap.get(r.id) ?? [],
+    }));
   });
 
 /* -------------------- Team Dashboard -------------------- */
@@ -287,6 +342,7 @@ export type TeamWellnessRow = {
   score: number | null;
   submission_id: string | null;
   band: "green" | "amber" | "red" | null;
+  answers: WellnessAnswerBrief[];
 };
 
 export type TeamWellnessDashboard = {
@@ -344,6 +400,11 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
       subMap.set(s.player_id, { id: s.id, score: s.score });
     }
 
+    const answerMap = await attachAnswers(
+      supabase,
+      Array.from(subMap.values()).map((s) => ({ id: s.id })),
+    );
+
     let scoreSum = 0;
     let scoreCount = 0;
     let red = 0;
@@ -378,6 +439,7 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
           score: sub?.score ?? null,
           submission_id: sub?.id ?? null,
           band,
+          answers: sub ? answerMap.get(sub.id) ?? [] : [],
         };
       },
     );

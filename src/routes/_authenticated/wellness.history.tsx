@@ -20,7 +20,8 @@ import {
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getMyWellnessHistory } from "@/lib/wellness.functions";
-import { ScoreBadge } from "@/components/wellness/score-badge";
+import { BandBadge, ScoreBadge, scoreBand } from "@/components/wellness/score-badge";
+import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
 
 export const Route = createFileRoute("/_authenticated/wellness/history")({
   component: WellnessHistoryPage,
@@ -109,15 +110,19 @@ function WellnessHistoryPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Date</TableHead>
+                <TableHead>Answer breakdown</TableHead>
                 <TableHead>Score</TableHead>
+                <TableHead>Band</TableHead>
                 <TableHead>Notes</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell>{r.submission_date}</TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">{r.submission_date}</TableCell>
+                  <TableCell><AnswerBreakdown answers={r.answers} /></TableCell>
                   <TableCell><ScoreBadge score={r.score} /></TableCell>
+                  <TableCell><BandBadge band={scoreBand(r.score)} /></TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.notes ?? "—"}</TableCell>
                 </TableRow>
               ))}
