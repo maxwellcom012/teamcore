@@ -30,6 +30,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import {
   getPlayerWellnessHistory,
   getTeamWellnessDashboard,
+  getWellnessWindow,
 } from "@/lib/wellness.functions";
 import { BandBadge, RiskBadge, ScoreBadge, TrendBadge, scoreBand } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
