@@ -46,8 +46,9 @@ export const Route = createFileRoute("/_authenticated/wellness/dashboard")({
 });
 
 function WellnessDashboardPage() {
-  const { me, hasAnyPermission } = usePermissions();
+  const { me, hasAnyPermission, hasPermission } = usePermissions();
   const canView = hasAnyPermission(["wellness.view", "wellness.manage"]);
+  const canManage = hasPermission("wellness.manage");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [drawerPlayer, setDrawerPlayer] = useState<{ id: string; name: string } | null>(null);
