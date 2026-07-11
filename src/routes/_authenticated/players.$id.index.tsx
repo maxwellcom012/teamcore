@@ -85,6 +85,12 @@ function PlayerProfilePage() {
     enabled: canViewAttendance,
   });
 
+  const wellnessQuery = useQuery({
+    queryKey: qk.wellness.forPlayer(id),
+    queryFn: () => getPlayerWellnessHistory({ data: { playerId: id, limit: 20 } }),
+    enabled: canViewWellness,
+  });
+
   const archive = useMutation({
     mutationFn: () => archivePlayer({ data: { id } }),
     onSuccess: () => {
