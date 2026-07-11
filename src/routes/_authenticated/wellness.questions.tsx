@@ -456,5 +456,92 @@ function Field({
   );
 }
 
-// Keep Trash2 import used to avoid unused import if the delete UI is added later.
-void Trash2;
+function WindowSettingsCard({ canManage }: { canManage: boolean }) {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+  });
+  const [start, setStart] = useState("");
+  const [end, setEnd] = useState("");
+  const tz =
+    typeof Intl !== "undefined"
+      ? Intl.DateTimeFormat().resolvedOptions().timeZone
+      : "UTC";
+
+  useEffect(() => {
+    if (data) {
+      setStart(data.start_time);
+      setEnd(data.end_time);
+    }
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      setWellnessWindow({ data: { start_time: start, end_time: end, timezone: tz } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.wellness.window });
+      toast.success("Submission window saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const invalid = !!start && !!end && end <= start;
+
+  return (
+    <div className="rounded-lg border border-border bg-card p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-semibold">Submission window</h3>
+          <p className="text-xs text-muted-foreground">
+            Player wellness form is only editable inside this window.
+          </p>
+        </div>
+        <span className="text-xs text-muted-foreground">Timezone: {tz}</span>
+      </div>
+      {isLoading ? (
+        <LoadingRows rows={1} />
+      ) : (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="win-start" className="text-xs">Start time</Label>
+            <Input
+              id="win-start"
+              type="time"
+              className="w-32"
+              value={start}
+              disabled={!canManage}
+              onChange={(e) => setStart(e.target.value)}
+            />
+          </div>
+          <div className="flex flex-col gap-1">
+            <Label htmlFor="win-end" className="text-xs">End time</Label>
+            <Input
+              id="win-end"
+              type="time"
+              className="w-32"
+              value={end}
+              disabled={!canManage}
+              onChange={(e) => setEnd(e.target.value)}
+            />
+          </div>
+          {canManage && (
+            <Button
+              size="sm"
+              onClick={() => save.mutate()}
+              disabled={save.isPending || invalid || !start || !end}
+            >
+              {save.isPending ? "Saving…" : "Save window"}
+            </Button>
+          )}
+          {invalid && (
+            <p className="text-xs text-destructive">
+              End time must be greater than start time.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
