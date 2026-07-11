@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowDown, ArrowUp, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, ListChecks, Pencil, Plus, Trash2 } from "lucide-react";
+import { WELLNESS_LABELS } from "@/components/wellness/wellness-labels";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -238,8 +239,25 @@ function WellnessQuestionsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {q.question_type === "scale" ? `${q.scale_min}–${q.scale_max}` : "—"}
-                    {q.invert && q.question_type === "scale" ? " (inv)" : ""}
+                    <div className="flex items-center gap-2">
+                      <span>
+                        {q.question_type === "scale" ? `${q.scale_min}–${q.scale_max}` : "—"}
+                      </span>
+                      {q.question_type === "scale" && (
+                        <Badge variant={q.invert ? "destructive" : "secondary"} className="text-[10px]">
+                          invert: {q.invert ? "on" : "off"}
+                        </Badge>
+                      )}
+                      {q.question_type === "scale" && q.invert && WELLNESS_LABELS[q.key] && (
+                        <span
+                          className="inline-flex items-center gap-1 text-amber-600"
+                          title="Labels for this question already treat higher values as better. Invert should be OFF — turning it ON will score the best answers as 0."
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span className="text-[11px]">check direction</span>
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-sm">{q.weight}</TableCell>
                   <TableCell>
@@ -388,6 +406,9 @@ function QuestionDialog({
 
   const type = watch("question_type");
   const invert = watch("invert");
+  const keyValue = watch("key");
+  const directionWarning =
+    type === "scale" && invert && !!WELLNESS_LABELS[keyValue ?? ""];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -448,13 +469,25 @@ function QuestionDialog({
             <Field label="Sort order" error={errors.sort_order?.message}>
               <Input type="number" {...register("sort_order")} />
             </Field>
-            <div className="col-span-2 flex items-center gap-3">
-              <Switch
-                checked={!!invert}
-                onCheckedChange={(v) => setValue("invert", v)}
-                disabled={type !== "scale"}
-              />
-              <Label className="text-sm">Invert (higher raw = worse)</Label>
+            <div className="col-span-2 flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={!!invert}
+                  onCheckedChange={(v) => setValue("invert", v)}
+                  disabled={type !== "scale"}
+                />
+                <Label className="text-sm">Invert (higher raw = worse)</Label>
+              </div>
+              {directionWarning && (
+                <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-700">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>
+                    Labels for <span className="font-mono">{keyValue}</span> already treat the
+                    highest value as the best answer. Leave invert <strong>off</strong> — turning it
+                    on will score the best answers as 0.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
