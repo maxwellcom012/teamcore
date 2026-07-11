@@ -28,8 +28,10 @@ function NewAttendancePage() {
     title: "",
     session_type: "training",
     session_date: today,
+    duration_minutes: 90,
     notes: null,
   };
+
 
   const mutation = useMutation({
     mutationFn: (v: AttendanceSessionSubmitValues) => createAttendanceSession({ data: v }),
