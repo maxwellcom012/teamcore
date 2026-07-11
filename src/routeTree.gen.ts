@@ -48,6 +48,8 @@ import { Route as AuthenticatedInjuriesDashboardRouteImport } from './routes/_au
 import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
 import { Route as AuthenticatedCorrectiveProgramsProgramsRouteImport } from './routes/_authenticated/corrective-programs.programs'
 import { Route as AuthenticatedCorrectiveProgramsExercisesRouteImport } from './routes/_authenticated/corrective-programs.exercises'
+import { Route as AuthenticatedCorrectiveProgramsDashboardRouteImport } from './routes/_authenticated/corrective-programs.dashboard'
+import { Route as AuthenticatedCorrectiveProgramsAssignmentsRouteImport } from './routes/_authenticated/corrective-programs.assignments'
 import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
 import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
 import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
@@ -58,6 +60,7 @@ import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authen
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
 import { Route as AuthenticatedCorrectiveProgramsProgramsIdRouteImport } from './routes/_authenticated/corrective-programs.programs.$id'
+import { Route as AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport } from './routes/_authenticated/corrective-programs.assignments.$id'
 import { Route as AuthenticatedAttendanceIdMarkRouteImport } from './routes/_authenticated/attendance.$id.mark'
 import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
 
@@ -276,6 +279,18 @@ const AuthenticatedCorrectiveProgramsExercisesRoute =
     path: '/exercises',
     getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
   } as any)
+const AuthenticatedCorrectiveProgramsDashboardRoute =
+  AuthenticatedCorrectiveProgramsDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsAssignmentsRoute =
+  AuthenticatedCorrectiveProgramsAssignmentsRouteImport.update({
+    id: '/assignments',
+    path: '/assignments',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
 const AuthenticatedAttendanceNewRoute =
   AuthenticatedAttendanceNewRouteImport.update({
     id: '/new',
@@ -336,6 +351,12 @@ const AuthenticatedCorrectiveProgramsProgramsIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedCorrectiveProgramsProgramsRoute,
   } as any)
+const AuthenticatedCorrectiveProgramsAssignmentsIdRoute =
+  AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsAssignmentsRoute,
+  } as any)
 const AuthenticatedAttendanceIdMarkRoute =
   AuthenticatedAttendanceIdMarkRouteImport.update({
     id: '/mark',
@@ -373,6 +394,8 @@ export interface FileRoutesByFullPath {
   '/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
+  '/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
+  '/corrective-programs/dashboard': typeof AuthenticatedCorrectiveProgramsDashboardRoute
   '/corrective-programs/exercises': typeof AuthenticatedCorrectiveProgramsExercisesRoute
   '/corrective-programs/programs': typeof AuthenticatedCorrectiveProgramsProgramsRouteWithChildren
   '/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
@@ -393,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
+  '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
@@ -418,6 +442,8 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersRoute
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
+  '/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
+  '/corrective-programs/dashboard': typeof AuthenticatedCorrectiveProgramsDashboardRoute
   '/corrective-programs/exercises': typeof AuthenticatedCorrectiveProgramsExercisesRoute
   '/corrective-programs/programs': typeof AuthenticatedCorrectiveProgramsProgramsRouteWithChildren
   '/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
@@ -436,6 +462,7 @@ export interface FileRoutesByTo {
   '/wellness': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
+  '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
@@ -470,6 +497,8 @@ export interface FileRoutesById {
   '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
   '/_authenticated/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
+  '/_authenticated/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
+  '/_authenticated/corrective-programs/dashboard': typeof AuthenticatedCorrectiveProgramsDashboardRoute
   '/_authenticated/corrective-programs/exercises': typeof AuthenticatedCorrectiveProgramsExercisesRoute
   '/_authenticated/corrective-programs/programs': typeof AuthenticatedCorrectiveProgramsProgramsRouteWithChildren
   '/_authenticated/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
@@ -490,6 +519,7 @@ export interface FileRoutesById {
   '/_authenticated/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/_authenticated/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
+  '/_authenticated/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/_authenticated/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
@@ -524,6 +554,8 @@ export interface FileRouteTypes {
     | '/attendance/$id'
     | '/attendance/dashboard'
     | '/attendance/new'
+    | '/corrective-programs/assignments'
+    | '/corrective-programs/dashboard'
     | '/corrective-programs/exercises'
     | '/corrective-programs/programs'
     | '/injuries/$id'
@@ -544,6 +576,7 @@ export interface FileRouteTypes {
     | '/wellness/'
     | '/attendance/$id/edit'
     | '/attendance/$id/mark'
+    | '/corrective-programs/assignments/$id'
     | '/corrective-programs/programs/$id'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
@@ -569,6 +602,8 @@ export interface FileRouteTypes {
     | '/users'
     | '/attendance/dashboard'
     | '/attendance/new'
+    | '/corrective-programs/assignments'
+    | '/corrective-programs/dashboard'
     | '/corrective-programs/exercises'
     | '/corrective-programs/programs'
     | '/injuries/dashboard'
@@ -587,6 +622,7 @@ export interface FileRouteTypes {
     | '/wellness'
     | '/attendance/$id/edit'
     | '/attendance/$id/mark'
+    | '/corrective-programs/assignments/$id'
     | '/corrective-programs/programs/$id'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
@@ -620,6 +656,8 @@ export interface FileRouteTypes {
     | '/_authenticated/attendance/$id'
     | '/_authenticated/attendance/dashboard'
     | '/_authenticated/attendance/new'
+    | '/_authenticated/corrective-programs/assignments'
+    | '/_authenticated/corrective-programs/dashboard'
     | '/_authenticated/corrective-programs/exercises'
     | '/_authenticated/corrective-programs/programs'
     | '/_authenticated/injuries/$id'
@@ -640,6 +678,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wellness/'
     | '/_authenticated/attendance/$id/edit'
     | '/_authenticated/attendance/$id/mark'
+    | '/_authenticated/corrective-programs/assignments/$id'
     | '/_authenticated/corrective-programs/programs/$id'
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/players/$id/availability'
@@ -933,6 +972,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCorrectiveProgramsExercisesRouteImport
       parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
     }
+    '/_authenticated/corrective-programs/dashboard': {
+      id: '/_authenticated/corrective-programs/dashboard'
+      path: '/dashboard'
+      fullPath: '/corrective-programs/dashboard'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsDashboardRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/corrective-programs/assignments': {
+      id: '/_authenticated/corrective-programs/assignments'
+      path: '/assignments'
+      fullPath: '/corrective-programs/assignments'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
     '/_authenticated/attendance/new': {
       id: '/_authenticated/attendance/new'
       path: '/new'
@@ -1003,6 +1056,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCorrectiveProgramsProgramsIdRouteImport
       parentRoute: typeof AuthenticatedCorrectiveProgramsProgramsRoute
     }
+    '/_authenticated/corrective-programs/assignments/$id': {
+      id: '/_authenticated/corrective-programs/assignments/$id'
+      path: '/$id'
+      fullPath: '/corrective-programs/assignments/$id'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRoute
+    }
     '/_authenticated/attendance/$id/mark': {
       id: '/_authenticated/attendance/$id/mark'
       path: '/mark'
@@ -1059,6 +1119,21 @@ const AuthenticatedAttendanceRouteWithChildren =
     AuthenticatedAttendanceRouteChildren,
   )
 
+interface AuthenticatedCorrectiveProgramsAssignmentsRouteChildren {
+  AuthenticatedCorrectiveProgramsAssignmentsIdRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
+}
+
+const AuthenticatedCorrectiveProgramsAssignmentsRouteChildren: AuthenticatedCorrectiveProgramsAssignmentsRouteChildren =
+  {
+    AuthenticatedCorrectiveProgramsAssignmentsIdRoute:
+      AuthenticatedCorrectiveProgramsAssignmentsIdRoute,
+  }
+
+const AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren =
+  AuthenticatedCorrectiveProgramsAssignmentsRoute._addFileChildren(
+    AuthenticatedCorrectiveProgramsAssignmentsRouteChildren,
+  )
+
 interface AuthenticatedCorrectiveProgramsProgramsRouteChildren {
   AuthenticatedCorrectiveProgramsProgramsIdRoute: typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
 }
@@ -1075,6 +1150,8 @@ const AuthenticatedCorrectiveProgramsProgramsRouteWithChildren =
   )
 
 interface AuthenticatedCorrectiveProgramsRouteChildren {
+  AuthenticatedCorrectiveProgramsAssignmentsRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
+  AuthenticatedCorrectiveProgramsDashboardRoute: typeof AuthenticatedCorrectiveProgramsDashboardRoute
   AuthenticatedCorrectiveProgramsExercisesRoute: typeof AuthenticatedCorrectiveProgramsExercisesRoute
   AuthenticatedCorrectiveProgramsProgramsRoute: typeof AuthenticatedCorrectiveProgramsProgramsRouteWithChildren
   AuthenticatedCorrectiveProgramsIndexRoute: typeof AuthenticatedCorrectiveProgramsIndexRoute
@@ -1082,6 +1159,10 @@ interface AuthenticatedCorrectiveProgramsRouteChildren {
 
 const AuthenticatedCorrectiveProgramsRouteChildren: AuthenticatedCorrectiveProgramsRouteChildren =
   {
+    AuthenticatedCorrectiveProgramsAssignmentsRoute:
+      AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren,
+    AuthenticatedCorrectiveProgramsDashboardRoute:
+      AuthenticatedCorrectiveProgramsDashboardRoute,
     AuthenticatedCorrectiveProgramsExercisesRoute:
       AuthenticatedCorrectiveProgramsExercisesRoute,
     AuthenticatedCorrectiveProgramsProgramsRoute:
