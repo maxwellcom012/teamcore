@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requirePermission } from "@/lib/require-permission";
+import type { Database } from "@/integrations/supabase/types";
+
+type Json = Database["public"]["Tables"]["audit_logs"]["Row"]["before_data"];
+
 
 export type AuditAction = "create" | "update" | "delete" | "restore";
 
