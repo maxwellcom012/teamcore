@@ -65,6 +65,7 @@ import { Route as AuthenticatedCorrectiveProgramsAssignmentsRouteImport } from '
 import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
 import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
 import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
+import { Route as AuthenticatedAnnouncementsNewRouteImport } from './routes/_authenticated/announcements.new'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './routes/_authenticated/notifications.templates.index'
 import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
@@ -400,6 +401,12 @@ const AuthenticatedAttendanceIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedAttendanceRoute,
   } as any)
+const AuthenticatedAnnouncementsNewRoute =
+  AuthenticatedAnnouncementsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAnnouncementsRoute,
+  } as any)
 const AuthenticatedPlayersIdIndexRoute =
   AuthenticatedPlayersIdIndexRouteImport.update({
     id: '/',
@@ -528,6 +535,7 @@ export interface FileRoutesByFullPath {
   '/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRouteWithChildren
+  '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
@@ -593,6 +601,7 @@ export interface FileRoutesByTo {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
   '/users': typeof AuthenticatedUsersRoute
+  '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
@@ -664,6 +673,7 @@ export interface FileRoutesById {
   '/_authenticated/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRouteWithChildren
+  '/_authenticated/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
   '/_authenticated/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
@@ -740,6 +750,7 @@ export interface FileRouteTypes {
     | '/training-load'
     | '/users'
     | '/wellness'
+    | '/announcements/new'
     | '/attendance/$id'
     | '/attendance/dashboard'
     | '/attendance/new'
@@ -805,6 +816,7 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/squad-intelligence'
     | '/users'
+    | '/announcements/new'
     | '/attendance/dashboard'
     | '/attendance/new'
     | '/corrective-programs/assignments'
@@ -875,6 +887,7 @@ export interface FileRouteTypes {
     | '/_authenticated/training-load'
     | '/_authenticated/users'
     | '/_authenticated/wellness'
+    | '/_authenticated/announcements/new'
     | '/_authenticated/attendance/$id'
     | '/_authenticated/attendance/dashboard'
     | '/_authenticated/attendance/new'
@@ -1328,6 +1341,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
       parentRoute: typeof AuthenticatedAttendanceRoute
     }
+    '/_authenticated/announcements/new': {
+      id: '/_authenticated/announcements/new'
+      path: '/new'
+      fullPath: '/announcements/new'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsNewRouteImport
+      parentRoute: typeof AuthenticatedAnnouncementsRoute
+    }
     '/_authenticated/players/$id/': {
       id: '/_authenticated/players/$id/'
       path: '/'
@@ -1451,11 +1471,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAnnouncementsRouteChildren {
+  AuthenticatedAnnouncementsNewRoute: typeof AuthenticatedAnnouncementsNewRoute
   AuthenticatedAnnouncementsIndexRoute: typeof AuthenticatedAnnouncementsIndexRoute
 }
 
 const AuthenticatedAnnouncementsRouteChildren: AuthenticatedAnnouncementsRouteChildren =
   {
+    AuthenticatedAnnouncementsNewRoute: AuthenticatedAnnouncementsNewRoute,
     AuthenticatedAnnouncementsIndexRoute: AuthenticatedAnnouncementsIndexRoute,
   }
 
