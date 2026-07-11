@@ -17,6 +17,7 @@ import {
   Sparkles,
   FileText,
   CalendarClock,
+  Megaphone,
 } from "lucide-react";
 
 import {
