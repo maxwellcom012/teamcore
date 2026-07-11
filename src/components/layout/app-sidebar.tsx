@@ -33,6 +33,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useClubBranding } from "@/hooks/use-club-branding";
 
 type NavItem = {
   title: string;
