@@ -159,7 +159,7 @@ function AttendanceDashboardPage() {
                               <span className="ml-2 text-xs text-muted-foreground">{r.primary_position}</span>
                             )}
                           </TableCell>
-                          <TableCell className="text-right font-mono">{r.absences}</TableCell>
+                          <TableCell className="text-right font-mono">{r.absent}</TableCell>
                           <TableCell className="text-right font-mono">{r.late}</TableCell>
                           <TableCell className="text-right font-mono">
                             {r.attendance_pct !== null ? r.attendance_pct.toFixed(1) : "—"}
