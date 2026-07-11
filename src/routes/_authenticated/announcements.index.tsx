@@ -42,6 +42,7 @@ function AnnouncementsListPage() {
   const navigate = useNavigate();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("notifications.manage");
+  const canView = hasPermission("notifications.view") || canManage;
 
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AnnouncementStatus | "all">("all");
@@ -59,6 +60,7 @@ function AnnouncementsListPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.announcements.list(filters),
     queryFn: () => listAnnouncements({ data: filters }),
+    enabled: canView,
   });
 
   return (
