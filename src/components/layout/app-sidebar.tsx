@@ -18,6 +18,7 @@ import {
   FileText,
   CalendarClock,
   Megaphone,
+  Smartphone,
 } from "lucide-react";
 
 import {
