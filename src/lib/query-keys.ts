@@ -86,5 +86,23 @@ export const qk = {
     session: (sessionId: string) => ["srpe", "session", sessionId] as const,
     teamDashboard: (date?: string) => ["srpe", "team-dashboard", date ?? "today"] as const,
   },
+  corrective: {
+    all: ["corrective"] as const,
+    exercises: (filters?: unknown) => ["corrective", "exercises", filters ?? {}] as const,
+    exercise: (id: string) => ["corrective", "exercise", id] as const,
+    programs: (filters?: unknown) => ["corrective", "programs", filters ?? {}] as const,
+    program: (id: string) => ["corrective", "program", id] as const,
+    assignments: (filters?: unknown) => ["corrective", "assignments", filters ?? {}] as const,
+    assignment: (id: string) => ["corrective", "assignment", id] as const,
+    myQueue: ["corrective", "my-queue"] as const,
+    myHistory: (limit?: number) => ["corrective", "my-history", limit ?? 60] as const,
+    playerAnalytics: (playerId: string) => ["corrective", "analytics", "player", playerId] as const,
+    dashboard: (range?: { fromDate?: string; toDate?: string }) =>
+      ["corrective", "dashboard", range ?? {}] as const,
+    recommendations: (injuryId: string) => ["corrective", "recommendations", injuryId] as const,
+    rtpReadiness: (playerId: string) => ["corrective", "rtp-readiness", playerId] as const,
+    duplicateCheck: (playerId: string, injuryId: string) =>
+      ["corrective", "duplicate-check", playerId, injuryId] as const,
+  },
 };
 

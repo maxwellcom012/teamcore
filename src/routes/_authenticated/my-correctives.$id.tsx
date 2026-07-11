@@ -1,0 +1,125 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ChevronLeft, Check, Circle, PlayCircle } from "lucide-react";
+
+import { PageHeader } from "@/components/common/page-header";
+import { LoadingRows } from "@/components/common/loading-state";
+import { ErrorState } from "@/components/common/error-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { qk } from "@/lib/query-keys";
+import {
+  getAssignment,
+  markProgress,
+  type CorrectiveProgressStatus,
+} from "@/lib/corrective.functions";
+
+export const Route = createFileRoute("/_authenticated/my-correctives/$id")({
+  component: MyAssignmentDetail,
+});
+
+function MyAssignmentDetail() {
+  const { id } = Route.useParams();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: qk.corrective.assignment(id),
+    queryFn: () => getAssignment({ data: { id } }),
+  });
+  const mark = useMutation({
+    mutationFn: (v: { progress_id: string; status: CorrectiveProgressStatus }) =>
+      markProgress({ data: v }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.corrective.all });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (q.isLoading) return <LoadingRows rows={6} />;
+  if (q.error) return <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />;
+  if (!q.data) return null;
+  const a = q.data;
+
+  const groups = new Map<string, typeof a.progress>();
+  for (const p of a.progress) {
+    const key = `Week ${p.week} · Day ${p.day}`;
+    const g = groups.get(key) ?? [];
+    g.push(p);
+    groups.set(key, g);
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Rehab"
+        title={a.program_name}
+        description={`${a.start_date} → ${a.end_date ?? "—"}`}
+        actions={
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/my-correctives"><ChevronLeft className="mr-1.5 h-4 w-4" /> Back</Link>
+          </Button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge variant="outline" className="capitalize">{a.status.replace("_", " ")}</Badge>
+        <Badge>{a.completion_pct.toFixed(0)}% complete</Badge>
+        {a.is_overdue && <Badge className="bg-destructive text-destructive-foreground">overdue</Badge>}
+      </div>
+
+      {Array.from(groups.entries()).map(([key, list]) => (
+        <Card key={key}>
+          <CardHeader><CardTitle className="text-sm">{key}</CardTitle></CardHeader>
+          <CardContent className="flex flex-col gap-2">
+            {list.map((p) => (
+              <div key={p.id} className="flex items-center justify-between gap-2 rounded-md border border-border/60 px-3 py-2">
+                <div>
+                  <div className="font-medium">{p.exercise_name}</div>
+                  <div className="text-xs text-muted-foreground">
+                    {[
+                      p.sets ? `${p.sets}×` : null,
+                      p.reps ? `${p.reps} reps` : null,
+                      p.duration_seconds ? `${p.duration_seconds}s` : null,
+                    ].filter(Boolean).join(" · ") || "—"}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1">
+                  <StatusBtn active={p.status === "pending"} onClick={() => mark.mutate({ progress_id: p.id, status: "pending" })} icon={Circle} label="Todo" />
+                  <StatusBtn active={p.status === "in_progress"} onClick={() => mark.mutate({ progress_id: p.id, status: "in_progress" })} icon={PlayCircle} label="Doing" />
+                  <StatusBtn active={p.status === "completed"} onClick={() => mark.mutate({ progress_id: p.id, status: "completed" })} icon={Check} label="Done" />
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function StatusBtn({
+  active,
+  onClick,
+  icon: Icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={label}
+      className={`flex h-8 items-center gap-1 rounded-md px-2 text-xs transition ${
+        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
+      }`}
+    >
+      <Icon className="h-4 w-4" />
+      <span className="hidden sm:inline">{label}</span>
+    </button>
+  );
+}

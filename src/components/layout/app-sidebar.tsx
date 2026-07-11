@@ -98,6 +98,13 @@ const wellbeing: NavItem[] = [
     permission: "corrective.view",
     module: "corrective",
   },
+  {
+    title: "My Correctives",
+    url: "/my-correctives",
+    icon: Dumbbell,
+    module: "corrective",
+    playerAccess: true,
+  },
 ];
 
 const comms: NavItem[] = [
