@@ -238,14 +238,27 @@ function AssignmentWizard({
   onOpenChange: (v: boolean) => void;
   onCreated: () => void;
 }) {
+  // Shared across both modes.
+  const [mode, setMode] = useState<"program" | "custom">("program");
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [injuryId, setInjuryId] = useState<string>("__none");
-  const [programId, setProgramId] = useState<string>("");
   const [start, setStart] = useState(new Date().toISOString().slice(0, 10));
   const [end, setEnd] = useState<string>("");
   const [notes, setNotes] = useState("");
   const [confirmDuplicate, setConfirmDuplicate] = useState(false);
   const [duplicateWarning, setDuplicateWarning] = useState<string[] | null>(null);
+
+  // Program mode
+  const [programId, setProgramId] = useState<string>("");
+
+  // Custom mode
+  const [selectedExercises, setSelectedExercises] = useState<Record<string, { day: number }>>({});
+  const [phase, setPhase] = useState<RehabPhase | "any">("any");
+  const [saveAsProgram, setSaveAsProgram] = useState(false);
+  const [customProgramName, setCustomProgramName] = useState("");
+  const [exQuery, setExQuery] = useState("");
+  const [exBodyArea, setExBodyArea] = useState<string>("all");
+  const [exCategory, setExCategory] = useState<string>("all");
 
   const playersQ = useQuery({
     queryKey: qk.players.list({}),
@@ -253,8 +266,8 @@ function AssignmentWizard({
     enabled: open,
   });
   const programsQ = useQuery({
-    queryKey: qk.corrective.programs({ includeArchived: false }),
-    queryFn: () => listPrograms({ data: { includeArchived: false } }),
+    queryKey: qk.corrective.programs({ includeArchived: false, excludeCustom: true }),
+    queryFn: () => listPrograms({ data: { includeArchived: false, excludeCustom: true } }),
     enabled: open,
   });
   const injuriesQ = useQuery({
@@ -262,16 +275,76 @@ function AssignmentWizard({
     queryFn: () => listInjuries({ data: { status: "active" } }),
     enabled: open,
   });
+  const exercisesQ = useQuery({
+    queryKey: qk.corrective.exercises({ includeArchived: false }),
+    queryFn: () => listExercises({ data: { includeArchived: false } }),
+    enabled: open && mode === "custom",
+  });
 
   const injuryChosen = injuryId !== "__none" ? injuryId : null;
 
   const recommendationsQ = useQuery({
     queryKey: qk.corrective.recommendations(injuryChosen ?? ""),
     queryFn: () => getRecommendedPrograms({ data: { injuryId: injuryChosen! } }),
-    enabled: open && !!injuryChosen,
+    enabled: open && mode === "program" && !!injuryChosen,
   });
 
-  const create = useMutation({
+  const exerciseRecsQ = useQuery({
+    queryKey: qk.corrective.exerciseRecommendations(injuryChosen ?? "", phase === "any" ? undefined : phase),
+    queryFn: () =>
+      getRecommendedExercises({
+        data: { injuryId: injuryChosen!, phase: phase === "any" ? null : phase },
+      }),
+    enabled: open && mode === "custom" && !!injuryChosen,
+  });
+
+  // Auto-preselect recommended exercises when they arrive (staff can override).
+  useEffect(() => {
+    if (mode !== "custom" || !injuryChosen || !exerciseRecsQ.data) return;
+    setSelectedExercises((prev) => {
+      const next = { ...prev };
+      for (const r of exerciseRecsQ.data ?? []) {
+        if (!next[r.exercise_id]) next[r.exercise_id] = { day: 1 };
+      }
+      return next;
+    });
+  }, [mode, injuryChosen, exerciseRecsQ.data]);
+
+  function resetAll() {
+    setSelectedPlayerIds([]);
+    setInjuryId("__none");
+    setProgramId("");
+    setSelectedExercises({});
+    setPhase("any");
+    setSaveAsProgram(false);
+    setCustomProgramName("");
+    setExQuery("");
+    setExBodyArea("all");
+    setExCategory("all");
+    setNotes("");
+    setEnd("");
+    setConfirmDuplicate(false);
+    setDuplicateWarning(null);
+  }
+
+  const handleSuccess = () => {
+    toast.success(`Assigned to ${selectedPlayerIds.length} player(s)`);
+    resetAll();
+    onCreated();
+  };
+  const handleError = (e: Error) => {
+    if (e.message.startsWith("duplicate_active_assignment:")) {
+      const ids = e.message.split(":")[1].split(",");
+      const names = (playersQ.data?.rows ?? [])
+        .filter((p) => ids.includes(p.id))
+        .map((p) => p.full_name ?? `${p.first_name} ${p.last_name}`);
+      setDuplicateWarning(names.length ? names : ids);
+    } else {
+      toast.error(e.message);
+    }
+  };
+
+  const createProgramAssignment = useMutation({
     mutationFn: () =>
       createAssignments({
         data: {
@@ -285,49 +358,123 @@ function AssignmentWizard({
           confirm_duplicate: confirmDuplicate,
         },
       }),
-    onSuccess: () => {
-      toast.success(`Assigned to ${selectedPlayerIds.length} player(s)`);
-      setSelectedPlayerIds([]);
-      setInjuryId("__none");
-      setProgramId("");
-      setNotes("");
-      setEnd("");
-      setConfirmDuplicate(false);
-      setDuplicateWarning(null);
-      onCreated();
-    },
-    onError: (e: Error) => {
-      if (e.message.startsWith("duplicate_active_assignment:")) {
-        const ids = e.message.split(":")[1].split(",");
-        const names = (playersQ.data?.rows ?? [])
-          .filter((p) => ids.includes(p.id))
-          .map((p) => p.full_name ?? `${p.first_name} ${p.last_name}`);
-        setDuplicateWarning(names.length ? names : ids);
-      } else {
-        toast.error(e.message);
-      }
-    },
+    onSuccess: handleSuccess,
+    onError: handleError,
   });
 
-  function toggle(id: string) {
+  const createCustom = useMutation({
+    mutationFn: () =>
+      createCustomAssignment({
+        data: {
+          player_ids: selectedPlayerIds,
+          exercises: Object.entries(selectedExercises).map(([exercise_id, v]) => ({
+            exercise_id,
+            day: v.day,
+          })),
+          start_date: start,
+          end_date: end || null,
+          injury_id: injuryChosen,
+          season_id: null,
+          notes: notes.trim() || null,
+          save_as_program: saveAsProgram,
+          program_name: saveAsProgram ? customProgramName.trim() || null : null,
+          confirm_duplicate: confirmDuplicate,
+        },
+      }),
+    onSuccess: handleSuccess,
+    onError: handleError,
+  });
+
+  function togglePlayer(id: string) {
     setSelectedPlayerIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   }
 
+  function toggleExercise(id: string) {
+    setSelectedExercises((prev) => {
+      const next = { ...prev };
+      if (next[id]) delete next[id];
+      else next[id] = { day: 1 };
+      return next;
+    });
+  }
+
+  function setExerciseDay(id: string, day: number) {
+    setSelectedExercises((prev) => ({ ...prev, [id]: { day: Math.max(1, day || 1) } }));
+  }
+
+  const filteredExercises = useMemo(() => {
+    const list = exercisesQ.data ?? [];
+    const qStr = exQuery.trim().toLowerCase();
+    return list.filter((e) => {
+      if (exBodyArea !== "all" && e.body_area !== exBodyArea) return false;
+      if (exCategory !== "all" && e.category !== exCategory) return false;
+      if (qStr && !`${e.name} ${e.description ?? ""}`.toLowerCase().includes(qStr)) return false;
+      return true;
+    });
+  }, [exercisesQ.data, exQuery, exBodyArea, exCategory]);
+
+  const groupedByCategory = useMemo(() => {
+    const recIds = new Set((exerciseRecsQ.data ?? []).map((r) => r.exercise_id));
+    const recs = filteredExercises.filter((e) => recIds.has(e.id));
+    const rest = filteredExercises.filter((e) => !recIds.has(e.id));
+    const groups: Array<{ key: string; label: string; items: CorrectiveExercise[]; isRecommended?: boolean }> = [];
+    if (injuryChosen && recs.length > 0) {
+      groups.push({ key: "__recommended", label: "Recommended", items: recs, isRecommended: true });
+    }
+    const byCat = new Map<string, CorrectiveExercise[]>();
+    for (const e of rest) {
+      const key = e.category ?? "Uncategorized";
+      const arr = byCat.get(key) ?? [];
+      arr.push(e);
+      byCat.set(key, arr);
+    }
+    for (const [key, items] of Array.from(byCat.entries()).sort((a, b) => a[0].localeCompare(b[0]))) {
+      groups.push({ key, label: key, items });
+    }
+    return groups;
+  }, [filteredExercises, exerciseRecsQ.data, injuryChosen]);
+
+  const recReasonById = useMemo(() => {
+    const m = new Map<string, RecommendedExercise>();
+    for (const r of exerciseRecsQ.data ?? []) m.set(r.exercise_id, r);
+    return m;
+  }, [exerciseRecsQ.data]);
+
+  const selectedCount = Object.keys(selectedExercises).length;
+
+  const customDisabled =
+    !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
+  const programDisabled =
+    !programId || selectedPlayerIds.length === 0 || createProgramAssignment.isPending;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-3xl">
         <DialogHeader>
           <DialogTitle>New corrective assignment</DialogTitle>
           <DialogDescription>
-            Recommendations shown when an injury is selected are advisory only — medical staff choose the final program.
+            All recommendations are advisory — medical staff choose the final program or exercises.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+        <Tabs value={mode} onValueChange={(v) => setMode(v as "program" | "custom")}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="program">Assign existing program</TabsTrigger>
+            <TabsTrigger value="custom">Build custom assignment</TabsTrigger>
+          </TabsList>
+
+          {/* Shared header (injury + dates + notes) */}
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="col-span-2">
               <Label>Link to injury (optional)</Label>
-              <Select value={injuryId} onValueChange={(v) => { setInjuryId(v); setConfirmDuplicate(false); setDuplicateWarning(null); }}>
+              <Select
+                value={injuryId}
+                onValueChange={(v) => {
+                  setInjuryId(v);
+                  setConfirmDuplicate(false);
+                  setDuplicateWarning(null);
+                }}
+              >
                 <SelectTrigger><SelectValue placeholder="Select injury…" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none">— none —</SelectItem>
@@ -335,17 +482,6 @@ function AssignmentWizard({
                     <SelectItem key={i.id} value={i.id}>
                       {i.player_name} · {i.injury_type} ({i.severity})
                     </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <Label>Program</Label>
-              <Select value={programId} onValueChange={setProgramId}>
-                <SelectTrigger><SelectValue placeholder="Select program…" /></SelectTrigger>
-                <SelectContent>
-                  {(programsQ.data ?? []).map((p) => (
-                    <SelectItem key={p.id} value={p.id}>{p.name} ({p.level})</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -364,71 +500,286 @@ function AssignmentWizard({
             </div>
           </div>
 
-          {injuryChosen && (
-            <div>
-              <Label>Recommended programs</Label>
-              {recommendationsQ.isLoading ? (
-                <p className="text-xs text-muted-foreground">Loading recommendations…</p>
-              ) : (recommendationsQ.data ?? []).length === 0 ? (
-                <p className="text-xs text-muted-foreground">No matching program recommendations.</p>
-              ) : (
-                <ul className="flex flex-col gap-1">
-                  {(recommendationsQ.data ?? []).map((r) => (
-                    <RecommendationRow
-                      key={r.program_id}
-                      rec={r}
-                      selected={programId === r.program_id}
-                      onSelect={() => setProgramId(r.program_id)}
-                    />
-                  ))}
-                </ul>
+          <TabsContent value="program" className="mt-4">
+            <div className="grid gap-4">
+              <div>
+                <Label>Program</Label>
+                <Select value={programId} onValueChange={setProgramId}>
+                  <SelectTrigger><SelectValue placeholder="Select program…" /></SelectTrigger>
+                  <SelectContent>
+                    {(programsQ.data ?? []).map((p) => (
+                      <SelectItem key={p.id} value={p.id}>{p.name} ({p.level})</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {injuryChosen && (
+                <div>
+                  <Label>Recommended programs</Label>
+                  {recommendationsQ.isLoading ? (
+                    <p className="text-xs text-muted-foreground">Loading recommendations…</p>
+                  ) : (recommendationsQ.data ?? []).length === 0 ? (
+                    <p className="text-xs text-muted-foreground">No matching program recommendations.</p>
+                  ) : (
+                    <ul className="flex flex-col gap-1">
+                      {(recommendationsQ.data ?? []).map((r) => (
+                        <RecommendationRow
+                          key={r.program_id}
+                          rec={r}
+                          selected={programId === r.program_id}
+                          onSelect={() => setProgramId(r.program_id)}
+                        />
+                      ))}
+                    </ul>
+                  )}
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Advisory only. Medical staff make the final choice; nothing is auto-assigned.
+                  </p>
+                </div>
               )}
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                Advisory only. Medical staff make the final choice; nothing is auto-assigned.
-              </p>
             </div>
-          )}
+          </TabsContent>
 
-          <div>
-            <Label>Players ({selectedPlayerIds.length} selected)</Label>
-            <div className="max-h-56 overflow-y-auto rounded-md border border-border/60">
-              {(playersQ.data?.rows ?? []).map((p) => (
-                <label
-                  key={p.id}
-                  className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5 text-sm last:border-0"
-                >
-                  <Checkbox checked={selectedPlayerIds.includes(p.id)} onCheckedChange={() => toggle(p.id)} />
-                  <span>{p.jersey_number != null ? `#${p.jersey_number} ` : ""}{p.full_name ?? `${p.first_name} ${p.last_name}`}</span>
-                  {p.primary_position && <span className="ml-auto text-xs text-muted-foreground">{p.primary_position}</span>}
+          <TabsContent value="custom" className="mt-4">
+            <div className="grid gap-4">
+              {injuryChosen && (
+                <div>
+                  <Label>Rehab phase (advisory)</Label>
+                  <div className="mt-1 inline-flex rounded-md border border-border p-0.5">
+                    {(["any", ...REHAB_PHASES] as const).map((p) => (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setPhase(p as RehabPhase | "any")}
+                        className={`rounded-sm px-2.5 py-1 text-xs capitalize transition ${
+                          phase === p ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        {p}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Exercises tagged with the selected phase are boosted in recommendations. Advisory scoring only.
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                <Input
+                  placeholder="Search exercises…"
+                  value={exQuery}
+                  onChange={(e) => setExQuery(e.target.value)}
+                />
+                <Select value={exBodyArea} onValueChange={setExBodyArea}>
+                  <SelectTrigger><SelectValue placeholder="Body area" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All body areas</SelectItem>
+                    {BODY_AREAS.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <Select value={exCategory} onValueChange={setExCategory}>
+                  <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All categories</SelectItem>
+                    {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {exercisesQ.isLoading ? (
+                <p className="text-xs text-muted-foreground">Loading exercises…</p>
+              ) : filteredExercises.length === 0 ? (
+                <EmptyState
+                  icon={ClipboardList}
+                  title="No exercises match"
+                  description="Adjust filters or search."
+                />
+              ) : (
+                <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
+                  {groupedByCategory.map((group) => {
+                    const groupIds = group.items.map((e) => e.id);
+                    const allSelected =
+                      groupIds.length > 0 && groupIds.every((id) => !!selectedExercises[id]);
+                    return (
+                      <div key={group.key}>
+                        <div className="mb-1 flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                              {group.label}
+                            </h4>
+                            {group.isRecommended && (
+                              <Badge variant="outline" className="text-[10px]">advisory</Badge>
+                            )}
+                          </div>
+                          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                            <Checkbox
+                              checked={allSelected}
+                              onCheckedChange={(v) => {
+                                setSelectedExercises((prev) => {
+                                  const next = { ...prev };
+                                  if (v) {
+                                    for (const id of groupIds) if (!next[id]) next[id] = { day: 1 };
+                                  } else {
+                                    for (const id of groupIds) delete next[id];
+                                  }
+                                  return next;
+                                });
+                              }}
+                            />
+                            Select all
+                          </label>
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          {group.items.map((ex) => {
+                            const sel = selectedExercises[ex.id];
+                            const rec = recReasonById.get(ex.id);
+                            const thumb =
+                              videoThumbnail(ex.video_url) ??
+                              ex.media?.find((m) => m.signed_url)?.signed_url ??
+                              null;
+                            return (
+                              <div
+                                key={ex.id}
+                                className={`flex gap-2 rounded-md border p-2 text-sm transition ${
+                                  sel ? "border-primary bg-accent/40" : "border-border/60"
+                                }`}
+                              >
+                                <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
+                                  {thumb ? (
+                                    // eslint-disable-next-line @next/next/no-img-element
+                                    <img src={thumb} alt="" className="h-full w-full object-cover" />
+                                  ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                      <Play className="h-4 w-4" />
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                  <div className="flex items-start gap-2">
+                                    <Checkbox
+                                      checked={!!sel}
+                                      onCheckedChange={() => toggleExercise(ex.id)}
+                                      className="mt-0.5"
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <div className="truncate font-medium">{ex.name}</div>
+                                      <div className="flex flex-wrap gap-1 pt-0.5">
+                                        {ex.category && (
+                                          <Badge variant="outline" className="text-[10px]">{ex.category}</Badge>
+                                        )}
+                                        {ex.body_area && (
+                                          <Badge variant="outline" className="text-[10px]">{ex.body_area}</Badge>
+                                        )}
+                                        {(ex.tags ?? [])
+                                          .filter((t) => (REHAB_PHASES as readonly string[]).includes(t))
+                                          .map((t) => (
+                                            <Badge key={t} className="bg-primary/15 text-[10px] text-primary">
+                                              {t}
+                                            </Badge>
+                                          ))}
+                                      </div>
+                                      {rec && rec.reasons.length > 0 && (
+                                        <div className="pt-0.5 text-[10px] text-muted-foreground">
+                                          {rec.reasons.join(" · ")}
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {sel && (
+                                    <div className="flex items-center gap-1.5 pl-6 text-xs">
+                                      <span className="text-muted-foreground">Day</span>
+                                      <Input
+                                        type="number"
+                                        min={1}
+                                        value={sel.day}
+                                        onChange={(e) => setExerciseDay(ex.id, Number(e.target.value))}
+                                        className="h-7 w-16"
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div className="rounded-md border border-border/60 p-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <Checkbox
+                    checked={saveAsProgram}
+                    onCheckedChange={(v) => setSaveAsProgram(!!v)}
+                  />
+                  Save selection as new Program
                 </label>
-              ))}
+                {saveAsProgram && (
+                  <Input
+                    className="mt-2"
+                    placeholder="Program name"
+                    value={customProgramName}
+                    onChange={(e) => setCustomProgramName(e.target.value)}
+                  />
+                )}
+              </div>
             </div>
-          </div>
+          </TabsContent>
 
-          {duplicateWarning && (
-            <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
-              <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200">
-                <AlertTriangle className="h-4 w-4" /> Existing active assignment for this injury
-              </div>
-              <p className="text-xs text-amber-900 dark:text-amber-100">
-                {duplicateWarning.join(", ")} already has an active assignment for this injury. Confirm below to create another anyway.
-              </p>
-              <div className="mt-2 flex items-center gap-2">
-                <Checkbox checked={confirmDuplicate} onCheckedChange={(v) => setConfirmDuplicate(!!v)} />
-                <span className="text-xs">Yes, create additional assignment(s)</span>
+          {/* Shared: players + duplicate warning */}
+          <div className="mt-4 grid gap-3">
+            <div>
+              <Label>Players ({selectedPlayerIds.length} selected)</Label>
+              <div className="max-h-56 overflow-y-auto rounded-md border border-border/60">
+                {(playersQ.data?.rows ?? []).map((p) => (
+                  <label
+                    key={p.id}
+                    className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5 text-sm last:border-0"
+                  >
+                    <Checkbox checked={selectedPlayerIds.includes(p.id)} onCheckedChange={() => togglePlayer(p.id)} />
+                    <span>{p.jersey_number != null ? `#${p.jersey_number} ` : ""}{p.full_name ?? `${p.first_name} ${p.last_name}`}</span>
+                    {p.primary_position && <span className="ml-auto text-xs text-muted-foreground">{p.primary_position}</span>}
+                  </label>
+                ))}
               </div>
             </div>
-          )}
-        </div>
+
+            {duplicateWarning && (
+              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
+                <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200">
+                  <AlertTriangle className="h-4 w-4" /> Existing active assignment for this injury
+                </div>
+                <p className="text-xs text-amber-900 dark:text-amber-100">
+                  {duplicateWarning.join(", ")} already has an active assignment for this injury. Confirm below to create another anyway.
+                </p>
+                <div className="mt-2 flex items-center gap-2">
+                  <Checkbox checked={confirmDuplicate} onCheckedChange={(v) => setConfirmDuplicate(!!v)} />
+                  <span className="text-xs">Yes, create additional assignment(s)</span>
+                </div>
+              </div>
+            )}
+          </div>
+        </Tabs>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button
-            onClick={() => create.mutate()}
-            disabled={!programId || selectedPlayerIds.length === 0 || create.isPending}
-          >
-            {create.isPending ? "Creating…" : `Assign to ${selectedPlayerIds.length || "…"}`}
-          </Button>
+          {mode === "program" ? (
+            <Button onClick={() => createProgramAssignment.mutate()} disabled={programDisabled}>
+              {createProgramAssignment.isPending
+                ? "Creating…"
+                : `Assign to ${selectedPlayerIds.length || "…"}`}
+            </Button>
+          ) : (
+            <Button onClick={() => createCustom.mutate()} disabled={customDisabled}>
+              {createCustom.isPending
+                ? "Creating…"
+                : `Assign ${selectedCount} exercise${selectedCount === 1 ? "" : "s"} to ${selectedPlayerIds.length || "…"}`}
+            </Button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -468,3 +819,4 @@ function RecommendationRow({
     </li>
   );
 }
+
