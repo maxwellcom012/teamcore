@@ -137,6 +137,16 @@ function WellnessQuestionsPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const del = useMutation({
+    mutationFn: (id: string) => deleteQuestion({ data: { id } }),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Question deleted");
+      setDeleting(null);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const rows = data ?? [];
 
   const move = (idx: number, dir: -1 | 1) => {
