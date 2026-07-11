@@ -20,16 +20,17 @@ export type AuditLogRow = {
 };
 
 export type AuditLogDetail = AuditLogRow & {
-  before_data: Record<string, unknown> | null;
-  after_data: Record<string, unknown> | null;
-  diff: Record<string, unknown> | null;
-  metadata: Record<string, unknown> | null;
+  before_data: Json;
+  after_data: Json;
+  diff: Json;
+  metadata: Json;
   ip_address: string | null;
   user_agent: string | null;
   request_id: string | null;
   device_id: string | null;
   client_id: string | null;
 };
+
 
 
 export type AuditFilters = {
