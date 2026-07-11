@@ -14,11 +14,19 @@ export type WellnessWeeklyPoint = {
   avg_score: number | null;
 };
 
+export type WellnessRollingPoint = {
+  date: string;
+  avg7: number | null;
+};
+
 export type PlayerWellnessAnalytics = {
   latest: { date: string; score: number | null; band: "green" | "amber" | "red" | null } | null;
   avg7: number | null;
   avg28: number | null;
+  prev7: number | null;
+  trend: "improving" | "stable" | "declining" | null;
   daily: WellnessTrendPoint[];
+  rolling7: WellnessRollingPoint[];
   weekly: WellnessWeeklyPoint[];
   distribution: { green: number; amber: number; red: number };
   thresholds: { green: number; amber: number };
