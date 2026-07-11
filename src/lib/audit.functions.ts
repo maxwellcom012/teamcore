@@ -131,7 +131,7 @@ export const getAuditLog = createServerFn({ method: "GET" })
       after_data: row.after_data,
       diff: row.diff,
       metadata: row.metadata,
-      ip_address: row.ip_address ?? null,
+      ip_address: (row.ip_address as string | null) ?? null,
       user_agent: row.user_agent ?? null,
       request_id: row.request_id ?? null,
       device_id: row.device_id ?? null,
