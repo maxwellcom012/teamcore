@@ -152,8 +152,8 @@ export const listNotificationTemplates = createServerFn({ method: "GET" })
       const term = `%${data.q}%`;
       q = q.or(`name.ilike.${term},key.ilike.${term},description.ilike.${term}`);
     }
-    if (data.type) q = q.eq("type", data.type);
-    if (data.module_key) q = q.eq("module_key", data.module_key);
+    if (data.type) q = q.eq("type", data.type as never);
+    if (data.module_key) q = q.eq("module_key", data.module_key as never);
     if (data.status === "active") q = q.eq("is_active", true);
     if (data.status === "inactive") q = q.eq("is_active", false);
     const { data: rows, error } = await q;
@@ -265,8 +265,8 @@ export const listNotificationSchedules = createServerFn({ method: "GET" })
       )
       .order("name", { ascending: true });
     if (data.q) q = q.ilike("name", `%${data.q}%`);
-    if (data.type) q = q.eq("type", data.type);
-    if (data.module_key) q = q.eq("module_key", data.module_key);
+    if (data.type) q = q.eq("type", data.type as never);
+    if (data.module_key) q = q.eq("module_key", data.module_key as never);
     if (data.status === "active") q = q.eq("is_active", true);
     if (data.status === "inactive") q = q.eq("is_active", false);
     const { data: rows, error } = await q;
