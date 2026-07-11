@@ -12,7 +12,6 @@ import {
 } from "@/lib/notifications.shared";
 import type { Database } from "@/integrations/supabase/types";
 
-type SupabaseCtx = Parameters<Parameters<typeof requireAnyPermission>[0] extends never ? never : never>[0];
 type NotificationType = Database["public"]["Enums"]["notification_type"];
 type NotificationChannel = Database["public"]["Enums"]["notification_channel"];
 type ModuleKey = Database["public"]["Enums"]["module_key"];
