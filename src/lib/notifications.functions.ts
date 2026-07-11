@@ -506,11 +506,6 @@ type ScheduleRow = {
   } | null;
 };
 
-type SupabaseClient = Awaited<
-  ReturnType<Parameters<typeof requirePermission>[0] extends never ? never : never>
-> extends never
-  ? never
-  : never;
 
 async function resolveAudience(
   // biome-ignore lint/suspicious/noExplicitAny: pass-through supabase client
