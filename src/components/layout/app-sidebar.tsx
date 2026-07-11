@@ -83,7 +83,6 @@ const comms: NavItem[] = [
     title: "Notifications",
     url: "/notifications",
     icon: Bell,
-    permission: "notifications.view",
   },
 ];
 
