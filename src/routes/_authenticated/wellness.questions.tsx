@@ -43,14 +43,27 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   createQuestion,
+  deleteQuestion,
+  getWellnessWindow,
   listQuestions,
   reorderQuestions,
+  setWellnessWindow,
   toggleQuestion,
   updateQuestion,
   type WellnessQuestion,
   type WellnessQuestionType,
 } from "@/lib/wellness.functions";
 import { guardRoute } from "@/lib/module-guard";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 export const Route = createFileRoute("/_authenticated/wellness/questions")({
   beforeLoad: ({ context }) =>
