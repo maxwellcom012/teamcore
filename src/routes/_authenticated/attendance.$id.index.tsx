@@ -212,9 +212,78 @@ function AttendanceDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <SessionSrpePanel sessionId={id} />
     </div>
   );
 }
+
+function SessionSrpePanel({ sessionId }: { sessionId: string }) {
+  const { hasAnyPermission, isModuleActive } = usePermissions();
+  const canView = hasAnyPermission(["srpe.view", "srpe.manage", "load.view"]);
+  const q = useQuery({
+    queryKey: qk.srpe.session(sessionId),
+    queryFn: () => listSessionSrpe({ data: { sessionId } }),
+    enabled: canView && isModuleActive("srpe"),
+  });
+  if (!canView || !isModuleActive("srpe")) return null;
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-sm">Session RPE submissions</CardTitle>
+      </CardHeader>
+      <CardContent>
+        {q.isLoading ? (
+          <LoadingRows rows={3} />
+        ) : q.error ? (
+          <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
+        ) : !q.data || q.data.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            No RPE submitted yet for this session.
+          </p>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Player</TableHead>
+                <TableHead className="text-right">Duration</TableHead>
+                <TableHead className="text-right">RPE</TableHead>
+                <TableHead className="text-right">Session load</TableHead>
+                <TableHead>Notes</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {q.data.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell>
+                    <Link
+                      to="/players/$id"
+                      params={{ id: r.player_id }}
+                      className="hover:underline"
+                    >
+                      {r.player_name}
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-right font-mono">
+                    {r.duration_minutes} min
+                  </TableCell>
+                  <TableCell className="text-right font-mono">{r.rpe}</TableCell>
+                  <TableCell className="text-right font-mono">
+                    {Math.round(r.session_load)}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">
+                    {r.notes ?? "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
