@@ -188,6 +188,42 @@ export type TeamCorrectiveDashboard = {
     adherence_pct: number;
     compliance_risk: ComplianceRisk;
   }>;
+  active_assignments: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    status: CorrectiveAssignmentStatus;
+    completion_pct: number;
+    adherence_pct: number | null;
+    compliance_risk: ComplianceRisk;
+    start_date: string;
+    end_date: string | null;
+    days_overdue: number;
+  }>;
+  overdue_assignments: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    end_date: string;
+    days_overdue: number;
+    compliance_risk: ComplianceRisk;
+  }>;
+  recently_completed: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    completion_pct: number;
+    completed_at: string;
+  }>;
 };
 
 export type RtpReadiness = {
