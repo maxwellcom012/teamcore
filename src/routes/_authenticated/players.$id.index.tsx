@@ -367,6 +367,57 @@ function PlayerProfilePage() {
         </Card>
 
         <Card className="lg:col-span-3">
+          <CardHeader className="flex-row items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CalendarCheck className="h-4 w-4 text-muted-foreground" />
+              <CardTitle className="text-sm">Attendance history</CardTitle>
+            </div>
+            {canViewAttendance && (
+              <Button asChild size="sm" variant="ghost">
+                <Link to="/attendance">
+                  View full attendance history
+                </Link>
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            {!canViewAttendance ? (
+              <p className="text-sm text-muted-foreground">
+                You lack permission to view attendance.
+              </p>
+            ) : attendanceQuery.isLoading ? (
+              <LoadingRows rows={3} />
+            ) : (attendanceQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No attendance records yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {(attendanceQuery.data ?? []).map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                  >
+                    <Link
+                      to="/attendance/$id"
+                      params={{ id: row.session_id }}
+                      className="flex flex-col leading-tight"
+                    >
+                      <span className="font-medium">{row.session_title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {row.session_date}
+                      </span>
+                    </Link>
+                    <div className="flex items-center gap-1">
+                      <SessionTypeBadge type={row.session_type} />
+                      <AttendanceStatusBadge status={row.status} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle className="text-sm">Audit summary</CardTitle>
           </CardHeader>
