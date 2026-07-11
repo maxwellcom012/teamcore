@@ -37,10 +37,17 @@ import {
   retrySyncQueueItem,
   type SyncStatus,
 } from "@/lib/sync.functions";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/sync/")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      permission: ["notifications.view", "notifications.manage"],
+    }),
   component: SyncDashboardPage,
 });
+
 
 const STATUSES: SyncStatus[] = ["pending", "syncing", "synced", "failed", "conflict"];
 

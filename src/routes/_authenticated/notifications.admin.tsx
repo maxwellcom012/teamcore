@@ -27,10 +27,17 @@ import {
   getNotificationsAdminSummary,
 } from "@/lib/notifications.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/notifications/admin")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      permission: ["notifications.view", "notifications.manage"],
+    }),
   component: NotificationsAdminPage,
 });
+
 
 function StatCard({
   icon: Icon,
