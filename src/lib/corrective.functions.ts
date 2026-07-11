@@ -662,7 +662,7 @@ export const getAssignment = createServerFn({ method: "GET" })
       supabase
         .from("corrective_assignment_progress")
         .select(
-          "id,program_exercise_id,status,completed_at,notes,program_exercise:corrective_program_exercises!inner(exercise_id,week,day,order,sets,reps,duration_seconds,exercise:corrective_exercises!inner(name))",
+          "id,program_exercise_id,status,completed_at,notes,program_exercise:corrective_program_exercises!inner(exercise_id,week,day,sort_order,sets,reps,duration_seconds,exercise:corrective_exercises!inner(name))",
         )
         .eq("assignment_id", data.id),
       supabase
