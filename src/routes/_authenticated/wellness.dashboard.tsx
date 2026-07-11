@@ -137,9 +137,8 @@ function WellnessDashboardPage() {
                   {data.rows.map((r) => {
                     const isOpen = expanded.has(r.player_id);
                     return (
-                      <>
+                      <Fragment key={r.player_id}>
                         <TableRow
-                          key={r.player_id}
                           className={r.submitted ? "cursor-pointer" : ""}
                           onClick={() => r.submitted && toggle(r.player_id)}
                         >
