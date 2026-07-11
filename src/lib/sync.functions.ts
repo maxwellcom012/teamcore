@@ -38,8 +38,8 @@ export type SyncQueueRow = {
   device_id: string | null;
   client_id: string | null;
   app_version: string | null;
-  payload: unknown;
-  metadata: unknown;
+  payload: Json;
+  metadata: Json;
   client_created_at: string;
   queued_at: string;
   last_attempt_at: string | null;
@@ -54,13 +54,13 @@ export type SyncConflictRow = {
   user_id: string | null;
   entity_type: string;
   entity_id: string | null;
-  incoming: unknown;
-  current: unknown;
+  incoming: Json;
+  current: Json;
   reason: string | null;
   resolution: SyncConflictResolution;
   resolved_by: string | null;
   resolved_at: string | null;
-  metadata: unknown;
+  metadata: Json;
   created_at: string;
   updated_at: string;
 };
