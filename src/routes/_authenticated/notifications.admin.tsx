@@ -1,14 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarClock, FileText, MailOpen, Send, PieChart } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Bell,
+  CalendarClock,
+  FileText,
+  MailOpen,
+  Send,
+  PieChart,
+  Power,
+  PowerOff,
+  Play,
+  Clock,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { qk } from "@/lib/query-keys";
-import { getNotificationsAdminSummary } from "@/lib/notifications.functions";
+import {
+  dispatchDueNotifications,
+  getDispatcherStatus,
+  getNotificationsAdminSummary,
+} from "@/lib/notifications.functions";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/notifications/admin")({
   component: NotificationsAdminPage,
