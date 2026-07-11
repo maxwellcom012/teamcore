@@ -40,7 +40,7 @@ export const Route = createFileRoute("/_authenticated/players/")({
 });
 
 function PlayersIndex() {
-  const { hasPermission } = usePermissions();
+  const { hasPermission, me } = usePermissions();
   const canManage = hasPermission("players.manage");
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
@@ -57,11 +57,13 @@ function PlayersIndex() {
   const seasonsQuery = useQuery({
     queryKey: qk.seasons,
     queryFn: () => listSeasons(),
+    enabled: !!me,
   });
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.players.list({ q, status, position, seasonId }),
     queryFn: () => listPlayers({ data: filters }),
+    enabled: !!me,
   });
 
   const total = data?.total ?? 0;
