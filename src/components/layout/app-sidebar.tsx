@@ -52,7 +52,16 @@ const squad: NavItem[] = [
     permission: "attendance.view",
     module: "attendance",
   },
+  {
+    title: "Training Load",
+    url: "/training-load",
+    icon: Activity,
+    permission: ["srpe.view", "srpe.manage", "srpe.submit", "load.view"],
+    module: "srpe",
+    playerAccess: true,
+  },
 ];
+
 
 const wellbeing: NavItem[] = [
   {

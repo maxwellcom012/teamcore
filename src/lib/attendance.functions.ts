@@ -114,6 +114,7 @@ type SessionInput = {
   title: string;
   session_type: AttendanceSessionType;
   session_date: string;
+  duration_minutes: number | null;
   notes: string | null;
 };
 
@@ -140,6 +141,7 @@ export const createAttendanceSession = createServerFn({ method: "POST" })
         title: data.title,
         session_type: data.session_type,
         session_date: data.session_date,
+        duration_minutes: data.duration_minutes,
         notes: data.notes,
         season_id,
         created_by: userId,
@@ -165,6 +167,7 @@ export const updateAttendanceSession = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
 
 export const archiveAttendanceSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

@@ -108,6 +108,25 @@ export function AttendanceSessionForm({
           )}
         </div>
 
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="duration_minutes">Duration (minutes)</Label>
+          <Input
+            id="duration_minutes"
+            type="number"
+            min={1}
+            max={600}
+            placeholder="e.g. 90"
+            {...register("duration_minutes")}
+          />
+          <p className="text-xs text-muted-foreground">
+            Used for sRPE session load (duration × RPE). Optional.
+          </p>
+          {errors.duration_minutes && (
+            <p className="text-xs text-destructive">{errors.duration_minutes.message}</p>
+          )}
+        </div>
+
+
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <Label htmlFor="notes">Notes</Label>
           <Textarea id="notes" rows={4} {...register("notes")} />

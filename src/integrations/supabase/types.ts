@@ -138,6 +138,7 @@ export type Database = {
           created_by: string | null
           deleted_at: string | null
           deleted_by: string | null
+          duration_minutes: number | null
           id: string
           notes: string | null
           season_id: string
@@ -152,6 +153,7 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
+          duration_minutes?: number | null
           id?: string
           notes?: string | null
           season_id: string
@@ -166,6 +168,7 @@ export type Database = {
           created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
+          duration_minutes?: number | null
           id?: string
           notes?: string | null
           season_id?: string

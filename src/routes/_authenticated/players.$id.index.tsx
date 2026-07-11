@@ -43,6 +43,8 @@ import { AttendanceAnalyticsCard } from "@/components/analytics/attendance-analy
 import { InjuryAnalyticsCard } from "@/components/analytics/injury-analytics-card";
 import { AvailabilityTimelineCard } from "@/components/analytics/availability-timeline-card";
 import { WellnessInjuryCorrelationCard } from "@/components/analytics/wellness-injury-correlation-card";
+import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
+
 import { usePermissions } from "@/hooks/use-permissions";
 import { format } from "date-fns";
 
@@ -65,6 +67,11 @@ function PlayerProfilePage() {
     hasPermission("attendance.view") || hasPermission("attendance.manage");
   const canViewWellness =
     hasPermission("wellness.view") || hasPermission("wellness.manage");
+  const canViewLoad =
+    hasPermission("srpe.view") ||
+    hasPermission("srpe.manage") ||
+    hasPermission("load.view");
+
   const fileRef = useRef<HTMLInputElement>(null);
 
   const playerQuery = useQuery({
@@ -475,6 +482,8 @@ function PlayerProfilePage() {
         {canViewWellness && <WellnessAnalyticsCard playerId={id} />}
         {canViewAttendance && <AttendanceAnalyticsCard playerId={id} />}
         {canViewInjuries && <InjuryAnalyticsCard playerId={id} />}
+        {canViewLoad && <LoadAnalyticsCard playerId={id} />}
+
         {canViewWellness && canViewInjuries && <WellnessInjuryCorrelationCard playerId={id} />}
 
         <Card className="lg:col-span-3">

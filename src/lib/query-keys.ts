@@ -72,5 +72,14 @@ export const qk = {
     injury: (playerId: string) => ["analytics", "injury", playerId] as const,
     correlation: (playerId: string, windowDays?: number) =>
       ["analytics", "correlation", playerId, windowDays ?? 90] as const,
+    load: (playerId: string) => ["analytics", "load", playerId] as const,
+  },
+  srpe: {
+    all: ["srpe"] as const,
+    myQueue: ["srpe", "my-queue"] as const,
+    mine: (limit?: number) => ["srpe", "mine", limit ?? 60] as const,
+    session: (sessionId: string) => ["srpe", "session", sessionId] as const,
+    teamDashboard: (date?: string) => ["srpe", "team-dashboard", date ?? "today"] as const,
   },
 };
+
