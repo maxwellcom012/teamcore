@@ -85,14 +85,14 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                 </ResponsiveContainer>
               </ChartBox>
 
-              <ChartBox title="Weekly trend">
+              <ChartBox title="Rolling 7-day avg (30d)">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={q.data.weekly}>
+                  <LineChart data={q.data.rolling7}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="avg_score" stroke="hsl(var(--primary))" dot />
+                    <Line type="monotone" dataKey="avg7" stroke="hsl(var(--primary))" dot={false} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
               </ChartBox>
