@@ -406,6 +406,9 @@ function QuestionDialog({
 
   const type = watch("question_type");
   const invert = watch("invert");
+  const keyValue = watch("key");
+  const directionWarning =
+    type === "scale" && invert && !!WELLNESS_LABELS[keyValue ?? ""];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
