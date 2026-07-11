@@ -66,6 +66,7 @@ export const qk = {
     mine: ["notifications", "mine"] as const,
   },
   analytics: {
+    all: ["analytics"] as const,
     wellness: (playerId: string) => ["analytics", "wellness", playerId] as const,
     attendance: (playerId: string) => ["analytics", "attendance", playerId] as const,
     injury: (playerId: string) => ["analytics", "injury", playerId] as const,
