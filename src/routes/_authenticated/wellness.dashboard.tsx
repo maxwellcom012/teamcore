@@ -31,7 +31,7 @@ import {
   getPlayerWellnessHistory,
   getTeamWellnessDashboard,
 } from "@/lib/wellness.functions";
-import { BandBadge, ScoreBadge, scoreBand } from "@/components/wellness/score-badge";
+import { BandBadge, RiskBadge, ScoreBadge, TrendBadge, scoreBand } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -129,7 +129,8 @@ function WellnessDashboardPage() {
                     <TableHead>Position</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead>Score</TableHead>
-                    <TableHead>Band</TableHead>
+                    <TableHead>Risk</TableHead>
+                    <TableHead>Trend</TableHead>
                     <TableHead className="text-right"></TableHead>
                   </TableRow>
                 </TableHeader>
@@ -139,17 +140,15 @@ function WellnessDashboardPage() {
                     return (
                       <Fragment key={r.player_id}>
                         <TableRow
-                          className={r.submitted ? "cursor-pointer" : ""}
-                          onClick={() => r.submitted && toggle(r.player_id)}
+                          className="cursor-pointer"
+                          onClick={() => toggle(r.player_id)}
                         >
                           <TableCell>
-                            {r.submitted ? (
-                              isOpen ? (
-                                <ChevronDown className="h-4 w-4 text-muted-foreground" />
-                              ) : (
-                                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                              )
-                            ) : null}
+                            {isOpen ? (
+                              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                            ) : (
+                              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                            )}
                           </TableCell>
                           <TableCell className="text-sm text-muted-foreground">
                             {r.jersey_number ?? "—"}
@@ -166,7 +165,8 @@ function WellnessDashboardPage() {
                             )}
                           </TableCell>
                           <TableCell><ScoreBadge score={r.score} thresholds={data.thresholds} /></TableCell>
-                          <TableCell><BandBadge band={r.band} /></TableCell>
+                          <TableCell><RiskBadge band={r.band} /></TableCell>
+                          <TableCell><TrendBadge trend={r.trend} /></TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
                               <Button
@@ -190,14 +190,34 @@ function WellnessDashboardPage() {
                             </div>
                           </TableCell>
                         </TableRow>
-                        {isOpen && r.submitted && (
+                        {isOpen && (
                           <TableRow>
-                            <TableCell colSpan={8} className="bg-muted/30">
-                              <div className="py-2">
-                                <div className="mb-1 text-xs font-medium text-muted-foreground">
-                                  Answer breakdown
+                            <TableCell colSpan={9} className="bg-muted/30">
+                              <div className="flex flex-col gap-3 py-2">
+                                <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                                  <InsightMetric label="7-day avg" value={r.avg7 ?? "—"} />
+                                  <InsightMetric label="Prev 7-day avg" value={r.prev7 ?? "—"} />
+                                  <InsightMetric
+                                    label="Band"
+                                    value={<BandBadge band={r.band} />}
+                                  />
+                                  <InsightMetric
+                                    label="Risk"
+                                    value={<RiskBadge band={r.band} />}
+                                  />
                                 </div>
-                                <AnswerBreakdown answers={r.answers} />
+                                {r.submitted ? (
+                                  <div>
+                                    <div className="mb-1 text-xs font-medium text-muted-foreground">
+                                      Answer breakdown
+                                    </div>
+                                    <AnswerBreakdown answers={r.answers} />
+                                  </div>
+                                ) : (
+                                  <p className="text-xs text-muted-foreground">
+                                    No submission today. Trend based on last 14 days of data.
+                                  </p>
+                                )}
                               </div>
                             </TableCell>
                           </TableRow>
@@ -282,6 +302,15 @@ function Metric({
     <div className="rounded-lg border border-border bg-card p-3">
       <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
       <div className={`mt-1 text-xl font-semibold ${cls}`}>{value}</div>
+    </div>
+  );
+}
+
+function InsightMetric({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-md border border-border/60 bg-card px-3 py-2">
+      <div className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mt-0.5 text-sm font-medium">{value}</div>
     </div>
   );
 }

@@ -18,7 +18,7 @@ import { HeartPulse } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
-import { BandBadge, ScoreBadge } from "@/components/wellness/score-badge";
+import { BandBadge, RiskBadge, ScoreBadge, TrendBadge } from "@/components/wellness/score-badge";
 import { qk } from "@/lib/query-keys";
 import { getPlayerWellnessAnalytics } from "@/lib/analytics.functions";
 
@@ -49,7 +49,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
           <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
         ) : !q.data ? null : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
               <Metric
                 label="Latest score"
                 value={
@@ -59,9 +59,11 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                   </div>
                 }
               />
-              <Metric label="Latest date" value={q.data.latest?.date ?? "—"} />
+              <Metric label="Risk" value={<RiskBadge band={q.data.latest?.band ?? null} />} />
+              <Metric label="Trend (7d vs prev 7d)" value={<TrendBadge trend={q.data.trend} />} />
               <Metric label="7-day avg" value={q.data.avg7 ?? "—"} />
               <Metric label="28-day avg" value={q.data.avg28 ?? "—"} />
+              <Metric label="Latest date" value={q.data.latest?.date ?? "—"} />
             </div>
 
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
@@ -83,14 +85,14 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                 </ResponsiveContainer>
               </ChartBox>
 
-              <ChartBox title="Weekly trend">
+              <ChartBox title="Rolling 7-day avg (30d)">
                 <ResponsiveContainer width="100%" height={180}>
-                  <LineChart data={q.data.weekly}>
+                  <LineChart data={q.data.rolling7}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip />
-                    <Line type="monotone" dataKey="avg_score" stroke="hsl(var(--primary))" dot />
+                    <Line type="monotone" dataKey="avg7" stroke="hsl(var(--primary))" dot={false} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
               </ChartBox>

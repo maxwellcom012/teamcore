@@ -3,9 +3,9 @@
 export const WELLNESS_LABELS: Record<string, Record<number, string>> = {
   sleep_quality: {
     1: "<4h",
-    2: "4-6h",
-    3: "6-8h",
-    4: "8-10h",
+    2: "4–5h",
+    3: "6–7h",
+    4: "8–9h",
     5: "10+h",
   },
   fatigue: {

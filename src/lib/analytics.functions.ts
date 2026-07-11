@@ -14,11 +14,19 @@ export type WellnessWeeklyPoint = {
   avg_score: number | null;
 };
 
+export type WellnessRollingPoint = {
+  date: string;
+  avg7: number | null;
+};
+
 export type PlayerWellnessAnalytics = {
   latest: { date: string; score: number | null; band: "green" | "amber" | "red" | null } | null;
   avg7: number | null;
   avg28: number | null;
+  prev7: number | null;
+  trend: "improving" | "stable" | "declining" | null;
   daily: WellnessTrendPoint[];
+  rolling7: WellnessRollingPoint[];
   weekly: WellnessWeeklyPoint[];
   distribution: { green: number; amber: number; red: number };
   thresholds: { green: number; amber: number };
@@ -117,24 +125,46 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
       .sort((a, b) => a.week.localeCompare(b.week))
       .slice(-12);
 
-    // avg7 and avg28
+    // avg7, prev7, avg28
     const cutoff7 = isoDaysAgo(7);
+    const cutoff14 = isoDaysAgo(14);
     const cutoff28 = isoDaysAgo(28);
-    let sum7 = 0, n7 = 0, sum28 = 0, n28 = 0;
+    let sum7 = 0, n7 = 0, sumPrev7 = 0, nPrev7 = 0, sum28 = 0, n28 = 0;
     let green = 0, amber = 0, red = 0;
     for (const s of subs) {
       if (s.score === null) continue;
+      const score = Number(s.score);
       if (s.submission_date >= cutoff28) {
-        sum28 += Number(s.score); n28 += 1;
-        const b = bandOf(Number(s.score), thresholds);
+        sum28 += score; n28 += 1;
+        const b = bandOf(score, thresholds);
         if (b === "green") green++;
         else if (b === "amber") amber++;
         else if (b === "red") red++;
       }
       if (s.submission_date >= cutoff7) {
-        sum7 += Number(s.score); n7 += 1;
+        sum7 += score; n7 += 1;
+      } else if (s.submission_date >= cutoff14) {
+        sumPrev7 += score; nPrev7 += 1;
       }
     }
+
+    const avg7 = n7 > 0 ? Math.round((sum7 / n7) * 100) / 100 : null;
+    const prev7 = nPrev7 > 0 ? Math.round((sumPrev7 / nPrev7) * 100) / 100 : null;
+    let trend: PlayerWellnessAnalytics["trend"] = null;
+    if (avg7 !== null && prev7 !== null) {
+      const d = avg7 - prev7;
+      trend = d > 3 ? "improving" : d < -3 ? "declining" : "stable";
+    }
+
+    // Rolling 7-day average over the daily window
+    const rolling7: WellnessRollingPoint[] = daily.map((_, idx) => {
+      const window = daily.slice(Math.max(0, idx - 6), idx + 1).filter((p) => p.score !== null);
+      const avg =
+        window.length > 0
+          ? Math.round((window.reduce((a, p) => a + Number(p.score), 0) / window.length) * 100) / 100
+          : null;
+      return { date: daily[idx].date, avg7: avg };
+    });
 
     const latest = subs.length
       ? (() => {
@@ -149,9 +179,12 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
 
     return {
       latest,
-      avg7: n7 > 0 ? Math.round((sum7 / n7) * 100) / 100 : null,
+      avg7,
       avg28: n28 > 0 ? Math.round((sum28 / n28) * 100) / 100 : null,
+      prev7,
+      trend,
       daily,
+      rolling7,
       weekly,
       distribution: { green, amber, red },
       thresholds,
@@ -351,5 +384,119 @@ export const getPlayerInjuryAnalytics = createServerFn({ method: "GET" })
       },
       timeline,
       availability_distribution,
+    };
+  });
+
+/* -------------------- Wellness ↔ Injury Correlation -------------------- */
+
+export type WellnessInjuryCorrelation = {
+  window_days: number;
+  avg_wellness: number | null;
+  red_flag_days: number;
+  injury_events: Array<{
+    id: string;
+    injured_on: string;
+    injury_type: string;
+    severity: string;
+    preceding_red_flags: number; // red-band days in the 3 days before injury
+    preceding_avg: number | null; // avg wellness in the 3 days before injury
+  }>;
+  red_flags_before_injury: number;
+  thresholds: { green: number; amber: number };
+};
+
+export const getPlayerWellnessInjuryCorrelation = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { playerId: string; windowDays?: number }) => input)
+  .handler(async ({ data, context }): Promise<WellnessInjuryCorrelation> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "wellness.view",
+      "wellness.manage",
+      "injuries.view",
+      "injuries.manage",
+      "players.view",
+      "players.manage",
+    ]);
+
+    const windowDays = data.windowDays ?? 90;
+    const from = isoDaysAgo(windowDays);
+
+    const [subsRes, injRes, settingRes] = await Promise.all([
+      supabase
+        .from("wellness_submissions")
+        .select("submission_date,score")
+        .eq("player_id", data.playerId)
+        .gte("submission_date", from)
+        .order("submission_date", { ascending: true }),
+      supabase
+        .from("injuries")
+        .select("id,injury_type,severity,injured_on")
+        .eq("player_id", data.playerId)
+        .is("deleted_at", null)
+        .gte("injured_on", from)
+        .order("injured_on", { ascending: false }),
+      supabase.from("site_settings").select("value").eq("key", "wellness_scoring").maybeSingle(),
+    ]);
+    if (subsRes.error) throw new Error(subsRes.error.message);
+    if (injRes.error) throw new Error(injRes.error.message);
+
+    const cfg = (settingRes.data?.value ?? {}) as { thresholds?: { green?: number; amber?: number } };
+    const thresholds = {
+      green: Number(cfg.thresholds?.green ?? 75),
+      amber: Number(cfg.thresholds?.amber ?? 50),
+    };
+
+    const subs = (subsRes.data ?? []) as Array<{ submission_date: string; score: number | null }>;
+    const byDate = new Map<string, number>();
+    let sum = 0, n = 0, redFlagDays = 0;
+    for (const s of subs) {
+      if (s.score === null) continue;
+      const score = Number(s.score);
+      byDate.set(s.submission_date, score);
+      sum += score; n += 1;
+      if (score < thresholds.amber) redFlagDays += 1;
+    }
+
+    const injuries = (injRes.data ?? []) as Array<{
+      id: string;
+      injury_type: string;
+      severity: string;
+      injured_on: string;
+    }>;
+
+    const dayMs = 86400000;
+    let redFlagsBeforeInjury = 0;
+    const injury_events = injuries.map((i) => {
+      const injuredTs = new Date(i.injured_on + "T00:00:00Z").getTime();
+      let preceding_red_flags = 0;
+      let pSum = 0;
+      let pN = 0;
+      for (let k = 1; k <= 3; k++) {
+        const d = new Date(injuredTs - k * dayMs).toISOString().slice(0, 10);
+        const score = byDate.get(d);
+        if (score === undefined) continue;
+        pSum += score;
+        pN += 1;
+        if (score < thresholds.amber) preceding_red_flags += 1;
+      }
+      redFlagsBeforeInjury += preceding_red_flags;
+      return {
+        id: i.id,
+        injured_on: i.injured_on,
+        injury_type: i.injury_type,
+        severity: i.severity,
+        preceding_red_flags,
+        preceding_avg: pN > 0 ? Math.round((pSum / pN) * 100) / 100 : null,
+      };
+    });
+
+    return {
+      window_days: windowDays,
+      avg_wellness: n > 0 ? Math.round((sum / n) * 100) / 100 : null,
+      red_flag_days: redFlagDays,
+      injury_events,
+      red_flags_before_injury: redFlagsBeforeInjury,
+      thresholds,
     };
   });
