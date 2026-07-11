@@ -1,0 +1,1 @@
+ALTER TABLE public.attendance_sessions ADD COLUMN IF NOT EXISTS duration_minutes integer CHECK (duration_minutes IS NULL OR (duration_minutes > 0 AND duration_minutes <= 600));
