@@ -16,7 +16,10 @@ export const listQuestions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { includeInactive?: boolean } | undefined) => input ?? {})
   .handler(async ({ data, context }): Promise<WellnessQuestion[]> => {
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    if (data.includeInactive) {
+      await requirePermission(supabase, userId, "wellness.manage");
+    }
     let q = supabase
       .from("wellness_questions")
       .select("*")
