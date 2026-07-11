@@ -92,7 +92,11 @@ function WellnessDashboardPage() {
       <PageHeader
         eyebrow="Performance"
         title="Team wellness"
-        description="Daily team overview, red flags, and missing submissions."
+        description={
+          windowQ.data
+            ? `Daily team overview • Submission window ${windowQ.data.start_time}–${windowQ.data.end_time} (${windowQ.data.timezone})`
+            : "Daily team overview, red flags, and missing submissions."
+        }
         actions={
           canManage ? (
             <Button asChild size="sm" variant="outline">
