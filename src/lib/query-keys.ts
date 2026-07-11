@@ -77,6 +77,11 @@ export const qk = {
     preview: (scheduleId: string) => ["notifications", "preview", scheduleId] as const,
     dispatcher: () => ["notifications", "dispatcher"] as const,
   },
+  announcements: {
+    all: ["announcements"] as const,
+    list: (filters?: unknown) => ["announcements", "list", filters ?? {}] as const,
+    detail: (id: string) => ["announcements", "detail", id] as const,
+  },
   analytics: {
     all: ["analytics"] as const,
     wellness: (playerId: string) => ["analytics", "wellness", playerId] as const,
