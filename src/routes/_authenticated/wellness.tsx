@@ -6,7 +6,7 @@ export const Route = createFileRoute("/_authenticated/wellness")({
     guardRoute({
       queryClient: context.queryClient,
       module: "wellness",
-      permission: ["wellness.view", "wellness.manage"],
+      permission: ["wellness.view", "wellness.manage", "wellness.submit"],
     }),
   component: () => <Outlet />,
 });
