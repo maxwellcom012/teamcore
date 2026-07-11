@@ -864,7 +864,7 @@ export const createAssignments = createServerFn({ method: "POST" })
           template_id: t.id,
           title,
           message,
-          channel: (t.default_channels?.[0] as string) ?? "inapp",
+          channel: ((t.default_channels?.[0] as string) ?? "inapp") as "inapp",
           status: "sent",
           related_type: "corrective_assignment",
           related_id: created_row.id,
@@ -874,7 +874,8 @@ export const createAssignments = createServerFn({ method: "POST" })
             start_date: data.start_date,
             end_date: data.end_date,
           },
-        });
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any);
       }
     }
     return { ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id) };
@@ -899,7 +900,8 @@ export const updateAssignment = createServerFn({ method: "POST" })
     if (data.end_date !== undefined) patch.end_date = data.end_date;
     if (data.notes !== undefined) patch.notes = data.notes;
     if (data.status !== undefined) patch.status = data.status;
-    const { error } = await supabase.from("corrective_assignments").update(patch).eq("id", data.id);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const { error } = await supabase.from("corrective_assignments").update(patch as any).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -1029,11 +1031,12 @@ export const markProgress = createServerFn({ method: "POST" })
     const patch: Record<string, unknown> = { status: data.status, updated_by: userId };
     if (data.notes !== undefined) patch.notes = data.notes;
     if (data.status === "completed") patch.completed_at = new Date().toISOString();
-    else if (data.status !== "completed") patch.completed_at = null;
+    else patch.completed_at = null;
 
     const { data: updated, error } = await supabase
       .from("corrective_assignment_progress")
-      .update(patch)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .update(patch as any)
       .eq("id", data.progress_id)
       .select("assignment_id")
       .maybeSingle();
@@ -1071,7 +1074,7 @@ export const markProgress = createServerFn({ method: "POST" })
             template_id: t.id,
             title,
             message,
-            channel: (t.default_channels?.[0] as string) ?? "inapp",
+            channel: ((t.default_channels?.[0] as string) ?? "inapp") as "inapp",
             status: "sent",
             related_type: "corrective_assignment",
             related_id: p.id,
@@ -1081,7 +1084,8 @@ export const markProgress = createServerFn({ method: "POST" })
               player_full_name: playerName,
               completed_date: completedDate,
             },
-          });
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          } as any);
         }
       }
     }
