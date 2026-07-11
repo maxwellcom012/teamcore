@@ -345,19 +345,35 @@ export const updateNotificationSchedule = createServerFn({ method: "POST" })
 
 /* -------------------- Admin dashboard -------------------- */
 
+export type NotificationRecipientInfo = {
+  id: string;
+  name: string | null;
+  roles: string[];
+};
+
+export type NotificationAdminRecent = {
+  id: string;
+  title: string;
+  message: string;
+  type: string;
+  status: string;
+  module_key: string | null;
+  created_at: string;
+  sent_at: string | null;
+  opened_at: string | null;
+  recipient_user_id: string;
+  recipient: NotificationRecipientInfo | null;
+};
+
 export type NotificationsAdminSummary = {
   templates: { total: number; active: number };
   schedules: { total: number; active: number };
   notificationsToday: number;
-  recent: Array<{
-    id: string;
-    title: string;
-    type: string;
-    status: string;
-    module_key: string | null;
-    created_at: string;
-    recipient_user_id: string;
-  }>;
+  total_notifications: number;
+  sent_count: number;
+  opened_count: number;
+  open_rate_pct: number;
+  recent: NotificationAdminRecent[];
 };
 
 export const getNotificationsAdminSummary = createServerFn({ method: "GET" })
@@ -369,27 +385,90 @@ export const getNotificationsAdminSummary = createServerFn({ method: "GET" })
     startOfDay.setHours(0, 0, 0, 0);
     const startIso = startOfDay.toISOString();
 
-    const [tTotal, tActive, sTotal, sActive, nToday, recent] = await Promise.all([
+    const [tTotal, tActive, sTotal, sActive, nToday, nTotal, nOpened, recent] = await Promise.all([
       supabase.from("notification_templates").select("id", { count: "exact", head: true }),
       supabase.from("notification_templates").select("id", { count: "exact", head: true }).eq("is_active", true),
       supabase.from("notification_schedules").select("id", { count: "exact", head: true }),
       supabase.from("notification_schedules").select("id", { count: "exact", head: true }).eq("is_active", true),
       supabase.from("notifications").select("id", { count: "exact", head: true }).gte("created_at", startIso),
+      supabase.from("notifications").select("id", { count: "exact", head: true }),
+      supabase.from("notifications").select("id", { count: "exact", head: true }).not("opened_at", "is", null),
       supabase
         .from("notifications")
-        .select("id,title,type,status,module_key,created_at,recipient_user_id")
+        .select("id,title,message,type,status,module_key,created_at,sent_at,opened_at,recipient_user_id")
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
 
-    for (const r of [tTotal, tActive, sTotal, sActive, nToday, recent]) {
+    for (const r of [tTotal, tActive, sTotal, sActive, nToday, nTotal, nOpened, recent]) {
       if (r.error) throw new Error(r.error.message);
     }
+
+    const recentRows = recent.data ?? [];
+    const recipientIds = Array.from(new Set(recentRows.map((r) => r.recipient_user_id as string)));
+    const profileMap = new Map<string, { name: string | null }>();
+    const roleMap = new Map<string, string[]>();
+
+    if (recipientIds.length) {
+      const [profilesRes, userRolesRes] = await Promise.all([
+        supabase.from("profiles").select("id,full_name,display_name,email").in("id", recipientIds),
+        supabase.from("user_roles").select("user_id,role:roles(name)").in("user_id", recipientIds),
+      ]);
+      if (profilesRes.error) throw new Error(profilesRes.error.message);
+      if (userRolesRes.error) throw new Error(userRolesRes.error.message);
+      for (const p of profilesRes.data ?? []) {
+        profileMap.set(p.id as string, {
+          name:
+            (p.full_name as string | null) ??
+            (p.display_name as string | null) ??
+            (p.email as string | null),
+        });
+      }
+      for (const ur of (userRolesRes.data ?? []) as Array<{
+        user_id: string;
+        role: { name: string } | null;
+      }>) {
+        const arr = roleMap.get(ur.user_id) ?? [];
+        if (ur.role?.name) arr.push(ur.role.name);
+        roleMap.set(ur.user_id, arr);
+      }
+    }
+
+    const total = nTotal.count ?? 0;
+    const opened = nOpened.count ?? 0;
+    const sent = Math.max(total - opened, 0);
+    const openRate = total > 0 ? Math.round((opened / total) * 1000) / 10 : 0;
+
+    const enrichedRecent: NotificationAdminRecent[] = recentRows.map((n) => {
+      const rid = n.recipient_user_id as string;
+      const p = profileMap.get(rid);
+      return {
+        id: n.id as string,
+        title: n.title as string,
+        message: n.message as string,
+        type: n.type as string,
+        status: n.status as string,
+        module_key: (n.module_key as string | null) ?? null,
+        created_at: n.created_at as string,
+        sent_at: (n.sent_at as string | null) ?? null,
+        opened_at: (n.opened_at as string | null) ?? null,
+        recipient_user_id: rid,
+        recipient: {
+          id: rid,
+          name: p?.name ?? null,
+          roles: roleMap.get(rid) ?? [],
+        },
+      };
+    });
 
     return {
       templates: { total: tTotal.count ?? 0, active: tActive.count ?? 0 },
       schedules: { total: sTotal.count ?? 0, active: sActive.count ?? 0 },
       notificationsToday: nToday.count ?? 0,
-      recent: (recent.data ?? []) as NotificationsAdminSummary["recent"],
+      total_notifications: total,
+      sent_count: sent,
+      opened_count: opened,
+      open_rate_pct: openRate,
+      recent: enrichedRecent,
     };
   });
