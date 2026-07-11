@@ -44,6 +44,7 @@ import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_au
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
+import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -236,6 +237,12 @@ const AuthenticatedInjuriesIdEditRoute =
     path: '/edit',
     getParentRoute: () => AuthenticatedInjuriesIdRoute,
   } as any)
+const AuthenticatedAttendanceIdEditRoute =
+  AuthenticatedAttendanceIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -266,6 +273,7 @@ export interface FileRoutesByFullPath {
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
+  '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
@@ -296,6 +304,7 @@ export interface FileRoutesByTo {
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
+  '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
@@ -334,6 +343,7 @@ export interface FileRoutesById {
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
+  '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
@@ -372,6 +382,7 @@ export interface FileRouteTypes {
     | '/attendance/'
     | '/injuries/'
     | '/players/'
+    | '/attendance/$id/edit'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
@@ -402,6 +413,7 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/injuries'
     | '/players'
+    | '/attendance/$id/edit'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
@@ -439,6 +451,7 @@ export interface FileRouteTypes {
     | '/_authenticated/attendance/'
     | '/_authenticated/injuries/'
     | '/_authenticated/players/'
+    | '/_authenticated/attendance/$id/edit'
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
@@ -703,15 +716,24 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesIdEditRouteImport
       parentRoute: typeof AuthenticatedInjuriesIdRoute
     }
+    '/_authenticated/attendance/$id/edit': {
+      id: '/_authenticated/attendance/$id/edit'
+      path: '/edit'
+      fullPath: '/attendance/$id/edit'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdEditRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
+    }
   }
 }
 
 interface AuthenticatedAttendanceIdRouteChildren {
+  AuthenticatedAttendanceIdEditRoute: typeof AuthenticatedAttendanceIdEditRoute
   AuthenticatedAttendanceIdIndexRoute: typeof AuthenticatedAttendanceIdIndexRoute
 }
 
 const AuthenticatedAttendanceIdRouteChildren: AuthenticatedAttendanceIdRouteChildren =
   {
+    AuthenticatedAttendanceIdEditRoute: AuthenticatedAttendanceIdEditRoute,
     AuthenticatedAttendanceIdIndexRoute: AuthenticatedAttendanceIdIndexRoute,
   }
 
