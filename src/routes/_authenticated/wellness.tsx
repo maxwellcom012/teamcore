@@ -1,12 +1,25 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { guardRoute } from "@/lib/module-guard";
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { meQueryOptions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/wellness")({
-  beforeLoad: ({ context }) =>
-    guardRoute({
-      queryClient: context.queryClient,
-      module: "wellness",
-      permission: ["wellness.view", "wellness.manage", "wellness.submit"],
-    }),
+  beforeLoad: async ({ context }) => {
+    const me = await context.queryClient.ensureQueryData(meQueryOptions());
+    if (!me.activeModules.includes("wellness")) {
+      throw redirect({
+        to: "/dashboard",
+        search: { moduleDisabled: "wellness" } as never,
+      });
+    }
+    const staffAccess = me.permissionKeys.some((key) =>
+      ["wellness.view", "wellness.manage"].includes(key),
+    );
+    if (!staffAccess && !me.player) {
+      throw redirect({
+        to: "/dashboard",
+        search: { forbidden: 1 } as never,
+      });
+    }
+    return me;
+  },
   component: () => <Outlet />,
 });

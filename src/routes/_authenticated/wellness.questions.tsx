@@ -50,8 +50,15 @@ import {
   type WellnessQuestion,
   type WellnessQuestionType,
 } from "@/lib/wellness.functions";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/wellness/questions")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      module: "wellness",
+      permission: "wellness.manage",
+    }),
   component: WellnessQuestionsPage,
 });
 

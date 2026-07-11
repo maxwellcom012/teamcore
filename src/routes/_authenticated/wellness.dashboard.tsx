@@ -21,8 +21,15 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getTeamWellnessDashboard } from "@/lib/wellness.functions";
 import { BandBadge, ScoreBadge } from "@/components/wellness/score-badge";
+import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/wellness/dashboard")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      module: "wellness",
+      permission: ["wellness.view", "wellness.manage"],
+    }),
   component: WellnessDashboardPage,
 });
 

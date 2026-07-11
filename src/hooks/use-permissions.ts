@@ -37,6 +37,7 @@ function build(me: Me | undefined) {
   return {
     me,
     profile: me?.profile ?? null,
+    player: me?.player ?? null,
     permissionKeys,
     roleKeys,
     activeModules,

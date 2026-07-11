@@ -36,6 +36,7 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   permission?: string | string[];
   module?: string;
+  playerAccess?: boolean;
 };
 
 const overview: NavItem[] = [
@@ -64,8 +65,9 @@ const wellbeing: NavItem[] = [
     title: "Wellness",
     url: "/wellness",
     icon: HeartPulse,
-    permission: "wellness.view",
+    permission: ["wellness.view", "wellness.manage"],
     module: "wellness",
+    playerAccess: true,
   },
   {
     title: "Corrective Programs",
@@ -81,7 +83,6 @@ const comms: NavItem[] = [
     title: "Notifications",
     url: "/notifications",
     icon: Bell,
-    permission: "notifications.view",
   },
 ];
 
@@ -100,17 +101,19 @@ function Group({
   currentPath,
   hasPermission,
   isModuleActive,
+  isPlayer,
 }: {
   label: string;
   items: NavItem[];
   currentPath: string;
   hasPermission: (k: string) => boolean;
   isModuleActive: (m: string) => boolean;
+  isPlayer: boolean;
 }) {
   const visible = items.filter((it) => {
     if (it.permission) {
       const req = Array.isArray(it.permission) ? it.permission : [it.permission];
-      if (!req.some(hasPermission)) return false;
+      if (!req.some(hasPermission) && !(it.playerAccess && isPlayer)) return false;
     }
     if (it.module && !isModuleActive(it.module)) return false;
     return true;
@@ -142,7 +145,8 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
-  const { hasPermission, isModuleActive } = usePermissions();
+  const { player, hasPermission, isModuleActive } = usePermissions();
+  const isPlayer = !!player;
 
   return (
     <Sidebar collapsible="icon">
@@ -171,6 +175,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          isPlayer={isPlayer}
         />
         <Group
           label="Squad"
@@ -178,6 +183,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          isPlayer={isPlayer}
         />
         <Group
           label="Wellbeing"
@@ -185,6 +191,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          isPlayer={isPlayer}
         />
         <Group
           label="Comms"
@@ -192,6 +199,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          isPlayer={isPlayer}
         />
         <Group
           label="Administration"
@@ -199,6 +207,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          isPlayer={isPlayer}
         />
       </SidebarContent>
     </Sidebar>

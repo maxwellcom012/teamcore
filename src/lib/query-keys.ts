@@ -60,4 +60,8 @@ export const qk = {
     dashboard: (date?: string) => ["wellness", "dashboard", date ?? "today"] as const,
     forPlayer: (playerId: string) => ["wellness", "for-player", playerId] as const,
   },
+  notifications: {
+    all: ["notifications"] as const,
+    mine: ["notifications", "mine"] as const,
+  },
 };

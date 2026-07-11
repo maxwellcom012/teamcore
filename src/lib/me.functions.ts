@@ -21,6 +21,7 @@ export type Me = {
     timezone: string | null;
     status: string;
   } | null;
+  player: { id: string } | null;
   roleKeys: string[];
   permissionKeys: string[];
   activeModules: string[];
@@ -32,8 +33,14 @@ export const getMe = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<Me> => {
     const { supabase, userId, claims } = context;
 
-    const [profileRes, rolesRes, permsRes, modulesRes, seasonRes] = await Promise.all([
+    const [profileRes, playerRes, rolesRes, permsRes, modulesRes, seasonRes] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+      supabase
+        .from("players")
+        .select("id")
+        .eq("profile_id", userId)
+        .is("deleted_at", null)
+        .maybeSingle(),
       supabase
         .from("user_roles")
         .select("role:roles(key)")
@@ -83,6 +90,7 @@ export const getMe = createServerFn({ method: "GET" })
         email: (claims?.email as string | undefined) ?? profileRes.data?.email ?? null,
       },
       profile: profileRes.data ?? null,
+      player: playerRes.data ? { id: playerRes.data.id as string } : null,
       roleKeys,
       permissionKeys,
       activeModules,

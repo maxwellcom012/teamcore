@@ -27,7 +27,7 @@ export const Route = createFileRoute("/_authenticated/wellness/history")({
 });
 
 function WellnessHistoryPage() {
-  const { me } = usePermissions();
+  const { me, player } = usePermissions();
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
 
@@ -43,8 +43,21 @@ function WellnessHistoryPage() {
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [...qk.wellness.myHistory(90), filters],
     queryFn: () => getMyWellnessHistory({ data: filters }),
-    enabled: !!me,
+    enabled: !!me && !!player,
   });
+
+  if (me && !player) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow="Performance" title="My wellness history" />
+        <EmptyState
+          icon={LineChartIcon}
+          title="Not a player"
+          description="Only linked player accounts can view personal wellness history."
+        />
+      </div>
+    );
+  }
 
   const rows = data ?? [];
   const avg =
