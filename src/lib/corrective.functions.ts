@@ -12,7 +12,7 @@ export type CorrectiveExercise = {
   category: string | null;
   body_area: string | null;
   video_url: string | null;
-  media: Array<{ url: string; type?: string; label?: string }>;
+  media: Array<{ url: string; type?: string; label?: string; signed_url?: string }>;
   default_sets: number | null;
   default_reps: number | null;
   default_duration_seconds: number | null;
