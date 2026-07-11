@@ -106,7 +106,9 @@ const wellbeing: NavItem[] = [
     icon: Dumbbell,
     module: "corrective",
     playerAccess: true,
+    hideIfAnyPermission: ["corrective.view", "corrective.manage"],
   },
+
 ];
 
 const comms: NavItem[] = [
