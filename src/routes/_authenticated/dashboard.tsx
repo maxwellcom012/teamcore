@@ -1,11 +1,27 @@
 import { useEffect } from "react";
-import { createFileRoute, useNavigate, useSearch } from "@tanstack/react-router";
-import { Users, CalendarCheck, HeartPulse, Bell } from "lucide-react";
+import { createFileRoute, Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Users,
+  CalendarCheck,
+  HeartPulse,
+  Bell,
+  Activity,
+  Bandage,
+  Dumbbell,
+  ArrowUpRight,
+} from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
+import { formatDistanceToNow } from "date-fns";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LoadingRows } from "@/components/common/loading-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { ErrorState } from "@/components/common/error-state";
+import { getDashboardOverview } from "@/lib/dashboard.functions";
+import { qk } from "@/lib/query-keys";
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
@@ -26,20 +42,12 @@ const MODULE_LABELS: Record<string, string> = {
   training_load: "Training Load",
 };
 
-const stats = [
-  { label: "Active players", value: "—", icon: Users, hint: "Squad size" },
-  { label: "Attendance (7d)", value: "—", icon: CalendarCheck, hint: "Sessions logged" },
-  { label: "Wellness alerts", value: "—", icon: HeartPulse, hint: "Requires review" },
-  { label: "Notifications", value: "—", icon: Bell, hint: "Unread" },
-];
-
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
-
     if (search.moduleDisabled) {
       const label = MODULE_LABELS[search.moduleDisabled] ?? search.moduleDisabled;
       toast.info(`${label} is currently disabled`, {
@@ -48,15 +56,15 @@ function DashboardPage() {
     } else if (search.forbidden) {
       toast.error("You don't have permission to view that page");
     }
-
-    // Strip params so refresh doesn't re-fire the toast.
-    navigate({
-      to: "/dashboard",
-      search: {},
-      replace: true,
-    });
+    navigate({ to: "/dashboard", search: {}, replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: qk.dashboard.overview(),
+    queryFn: () => getDashboardOverview(),
+    staleTime: 60_000,
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,60 +76,210 @@ function DashboardPage() {
           Dashboard
         </h1>
         <p className="text-sm text-muted-foreground">
-          Snapshot of your club's day-to-day operations.
+          Snapshot of your club&rsquo;s day-to-day operations.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label} className="shadow-card">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {s.label}
-              </CardTitle>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
-                <s.icon className="h-4 w-4 text-primary" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="font-display text-3xl font-bold">{s.value}</div>
-              <p className="mt-1 text-xs text-muted-foreground">{s.hint}</p>
-            </CardContent>
-          </Card>
-        ))}
+      {isLoading ? (
+        <LoadingRows />
+      ) : error ? (
+        <ErrorState message={(error as Error).message} />
+      ) : data ? (
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <StatCard
+              label="Available players"
+              value={`${data.players.available}/${data.players.total}`}
+              hint={`${data.players.unavailable} unavailable`}
+              icon={Users}
+              to="/players"
+            />
+            <StatCard
+              label="Latest session"
+              value={
+                data.attendance.latest_session_rate == null
+                  ? "—"
+                  : `${data.attendance.latest_session_rate}%`
+              }
+              hint="Attendance rate"
+              icon={CalendarCheck}
+              to="/attendance"
+            />
+            <StatCard
+              label="Wellness today"
+              value={`${data.wellness.completion_rate_today}%`}
+              hint={`${data.wellness.submitted_today} submitted`}
+              icon={HeartPulse}
+              to="/wellness/dashboard"
+            />
+            <StatCard
+              label="Unread notifications"
+              value={String(data.notifications.unread_count)}
+              hint="Inbox"
+              icon={Bell}
+              to="/notifications"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <StatCard
+              label="Active injuries"
+              value={String(data.injuries.active)}
+              hint={`${data.injuries.recovering} recovering`}
+              icon={Bandage}
+              to="/injuries"
+            />
+            <StatCard
+              label="Corrective assignments"
+              value={String(data.corrective.active_assignments)}
+              hint={`${data.corrective.overdue_assignments} overdue`}
+              icon={Dumbbell}
+              to="/corrective-programs"
+            />
+            <StatCard
+              label="Squad size"
+              value={String(data.players.total)}
+              hint="Active players"
+              icon={Activity}
+              to="/players"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2 shadow-card">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="font-display">Recent activity</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    Injuries, sessions, correctives and announcements.
+                  </p>
+                </div>
+                <Badge variant="secondary">Last 10</Badge>
+              </CardHeader>
+              <CardContent>
+                {data.recent_activity.length === 0 ? (
+                  <EmptyState
+                    icon={Activity}
+                    title="Nothing to show yet"
+                    description="Activity from across the platform will appear here."
+                  />
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {data.recent_activity.map((a, i) => (
+                      <li key={`${a.type}-${i}`} className="flex items-start gap-3 py-3">
+                        <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                        <div className="flex-1">
+                          <p className="text-sm font-medium">{a.title}</p>
+                          {a.detail && (
+                            <p className="text-xs text-muted-foreground">{a.detail}</p>
+                          )}
+                        </div>
+                        <span className="whitespace-nowrap text-xs text-muted-foreground">
+                          {formatDistanceToNow(new Date(a.at), { addSuffix: true })}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-card">
+              <CardHeader>
+                <CardTitle className="font-display">Squad availability</CardTitle>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Current in-force availability across the roster.
+                </p>
+              </CardHeader>
+              <CardContent className="flex flex-col gap-3">
+                <AvailabilityRow
+                  label="Available"
+                  value={data.players.available}
+                  total={data.players.total}
+                  tone="green"
+                />
+                <AvailabilityRow
+                  label="Unavailable"
+                  value={data.players.unavailable}
+                  total={data.players.total}
+                  tone="red"
+                />
+                <AvailabilityRow
+                  label="Not set"
+                  value={Math.max(
+                    0,
+                    data.players.total - data.players.available - data.players.unavailable,
+                  )}
+                  total={data.players.total}
+                  tone="muted"
+                />
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+function StatCard({
+  label,
+  value,
+  hint,
+  icon: Icon,
+  to,
+}: {
+  label: string;
+  value: string;
+  hint: string;
+  icon: React.ComponentType<{ className?: string }>;
+  to: string;
+}) {
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">{label}</CardTitle>
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
+          <Icon className="h-4 w-4 text-primary" />
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="font-display text-3xl font-bold">{value}</div>
+        <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
+          <span>{hint}</span>
+          <Link to={to} className="inline-flex items-center gap-0.5 hover:text-foreground">
+            View <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function AvailabilityRow({
+  label,
+  value,
+  total,
+  tone,
+}: {
+  label: string;
+  value: number;
+  total: number;
+  tone: "green" | "red" | "muted";
+}) {
+  const pct = total > 0 ? Math.round((value / total) * 100) : 0;
+  const bar =
+    tone === "green" ? "bg-emerald-500" : tone === "red" ? "bg-red-500" : "bg-muted-foreground/40";
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-xs">
+        <span className="font-medium">{label}</span>
+        <span className="text-muted-foreground">
+          {value} · {pct}%
+        </span>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2 shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="font-display">Recent activity</CardTitle>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Training, matches, wellness check-ins.
-              </p>
-            </div>
-            <Badge variant="secondary">Live soon</Badge>
-          </CardHeader>
-          <CardContent>
-            <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">
-              Activity feed will appear here
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="font-display">Squad availability</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Fit, injured and doubtful players.
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="flex h-48 items-center justify-center rounded-lg border border-dashed border-border text-sm text-muted-foreground">
-              Availability breakdown
-            </div>
-          </CardContent>
-        </Card>
+      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div className={`h-full ${bar}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
   );
