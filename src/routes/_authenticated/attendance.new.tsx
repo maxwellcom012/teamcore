@@ -37,6 +37,8 @@ function NewAttendancePage() {
     mutationFn: (v: AttendanceSessionSubmitValues) => createAttendanceSession({ data: v }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       toast.success("Session created");
       navigate({ to: "/attendance/$id/mark", params: { id: res.id } });
     },

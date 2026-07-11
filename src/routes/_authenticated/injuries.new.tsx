@@ -48,6 +48,8 @@ function NewInjuryPage() {
     mutationFn: (v: InjurySubmitValues) => createInjury({ data: v }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: qk.injuries.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.analytics.all });

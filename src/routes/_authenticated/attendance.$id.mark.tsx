@@ -102,6 +102,8 @@ function MarkAttendancePage() {
       }),
     onSuccess: (res) => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
       qc.invalidateQueries({ queryKey: qk.attendance.marking(id) });
       qc.invalidateQueries({ queryKey: qk.players.all });
