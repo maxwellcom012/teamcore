@@ -172,6 +172,9 @@ function WellnessQuestionsPage() {
         }
       />
 
+      <WindowSettingsCard canManage={canManage} />
+
+
       {isLoading ? (
         <LoadingRows rows={5} />
       ) : error ? (
