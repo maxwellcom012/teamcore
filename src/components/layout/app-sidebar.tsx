@@ -150,6 +150,12 @@ const comms: NavItem[] = [
     icon: LayoutDashboard,
     permission: ["notifications.view", "notifications.manage"],
   },
+  {
+    title: "Announcements",
+    url: "/announcements",
+    icon: Megaphone,
+    permission: ["notifications.view", "notifications.manage"],
+  },
 ];
 
 const admin: NavItem[] = [
