@@ -31,15 +31,21 @@ import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
+import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
 import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
+import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
+import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
+import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
+import { Route as AuthenticatedAttendanceIdMarkRouteImport } from './routes/_authenticated/attendance.$id.mark'
+import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -157,6 +163,12 @@ const AuthenticatedInjuriesIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedInjuriesRoute,
   } as any)
+const AuthenticatedAttendanceIndexRoute =
+  AuthenticatedAttendanceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -178,6 +190,18 @@ const AuthenticatedInjuriesIdRoute = AuthenticatedInjuriesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedInjuriesRoute,
 } as any)
+const AuthenticatedAttendanceNewRoute =
+  AuthenticatedAttendanceNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAttendanceIdRoute =
+  AuthenticatedAttendanceIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
 const AuthenticatedPlayersIdIndexRoute =
   AuthenticatedPlayersIdIndexRouteImport.update({
     id: '/',
@@ -189,6 +213,12 @@ const AuthenticatedInjuriesIdIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedInjuriesIdRoute,
+  } as any)
+const AuthenticatedAttendanceIdIndexRoute =
+  AuthenticatedAttendanceIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
 const AuthenticatedPlayersIdEditRoute =
   AuthenticatedPlayersIdEditRouteImport.update({
@@ -208,6 +238,18 @@ const AuthenticatedInjuriesIdEditRoute =
     path: '/edit',
     getParentRoute: () => AuthenticatedInjuriesIdRoute,
   } as any)
+const AuthenticatedAttendanceIdMarkRoute =
+  AuthenticatedAttendanceIdMarkRouteImport.update({
+    id: '/mark',
+    path: '/mark',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+  } as any)
+const AuthenticatedAttendanceIdEditRoute =
+  AuthenticatedAttendanceIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -215,7 +257,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/attendance': typeof AuthenticatedAttendanceRoute
+  '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -229,15 +271,21 @@ export interface FileRoutesByFullPath {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
+  '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
+  '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
+  '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -247,7 +295,6 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/attendance': typeof AuthenticatedAttendanceRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -259,13 +306,18 @@ export interface FileRoutesByTo {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
+  '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
+  '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdIndexRoute
   '/players/$id': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -277,7 +329,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/_authenticated/attendance': typeof AuthenticatedAttendanceRoute
+  '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/_authenticated/corrective-programs': typeof AuthenticatedCorrectiveProgramsRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
@@ -291,15 +343,21 @@ export interface FileRoutesById {
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRoute
+  '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
+  '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/_authenticated/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
+  '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
+  '/_authenticated/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/_authenticated/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/_authenticated/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
@@ -325,15 +383,21 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/attendance/$id'
+    | '/attendance/new'
     | '/injuries/$id'
     | '/injuries/new'
     | '/players/$id'
     | '/players/new'
+    | '/attendance/'
     | '/injuries/'
     | '/players/'
+    | '/attendance/$id/edit'
+    | '/attendance/$id/mark'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
+    | '/attendance/$id/'
     | '/injuries/$id/'
     | '/players/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -343,7 +407,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
-    | '/attendance'
     | '/audit-logs'
     | '/corrective-programs'
     | '/dashboard'
@@ -355,13 +418,18 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/attendance/new'
     | '/injuries/new'
     | '/players/new'
+    | '/attendance'
     | '/injuries'
     | '/players'
+    | '/attendance/$id/edit'
+    | '/attendance/$id/mark'
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
+    | '/attendance/$id'
     | '/injuries/$id'
     | '/players/$id'
   id:
@@ -386,15 +454,21 @@ export interface FileRouteTypes {
     | '/_authenticated/site-settings'
     | '/_authenticated/users'
     | '/_authenticated/wellness'
+    | '/_authenticated/attendance/$id'
+    | '/_authenticated/attendance/new'
     | '/_authenticated/injuries/$id'
     | '/_authenticated/injuries/new'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
+    | '/_authenticated/attendance/'
     | '/_authenticated/injuries/'
     | '/_authenticated/players/'
+    | '/_authenticated/attendance/$id/edit'
+    | '/_authenticated/attendance/$id/mark'
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
+    | '/_authenticated/attendance/$id/'
     | '/_authenticated/injuries/$id/'
     | '/_authenticated/players/$id/'
   fileRoutesById: FileRoutesById
@@ -564,6 +638,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesIndexRouteImport
       parentRoute: typeof AuthenticatedInjuriesRoute
     }
+    '/_authenticated/attendance/': {
+      id: '/_authenticated/attendance/'
+      path: '/'
+      fullPath: '/attendance/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
     '/_authenticated/players/new': {
       id: '/_authenticated/players/new'
       path: '/new'
@@ -592,6 +673,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesIdRouteImport
       parentRoute: typeof AuthenticatedInjuriesRoute
     }
+    '/_authenticated/attendance/new': {
+      id: '/_authenticated/attendance/new'
+      path: '/new'
+      fullPath: '/attendance/new'
+      preLoaderRoute: typeof AuthenticatedAttendanceNewRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/attendance/$id': {
+      id: '/_authenticated/attendance/$id'
+      path: '/$id'
+      fullPath: '/attendance/$id'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
     '/_authenticated/players/$id/': {
       id: '/_authenticated/players/$id/'
       path: '/'
@@ -605,6 +700,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/injuries/$id/'
       preLoaderRoute: typeof AuthenticatedInjuriesIdIndexRouteImport
       parentRoute: typeof AuthenticatedInjuriesIdRoute
+    }
+    '/_authenticated/attendance/$id/': {
+      id: '/_authenticated/attendance/$id/'
+      path: '/'
+      fullPath: '/attendance/$id/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
     '/_authenticated/players/$id/edit': {
       id: '/_authenticated/players/$id/edit'
@@ -627,8 +729,58 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesIdEditRouteImport
       parentRoute: typeof AuthenticatedInjuriesIdRoute
     }
+    '/_authenticated/attendance/$id/mark': {
+      id: '/_authenticated/attendance/$id/mark'
+      path: '/mark'
+      fullPath: '/attendance/$id/mark'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdMarkRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
+    }
+    '/_authenticated/attendance/$id/edit': {
+      id: '/_authenticated/attendance/$id/edit'
+      path: '/edit'
+      fullPath: '/attendance/$id/edit'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdEditRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
+    }
   }
 }
+
+interface AuthenticatedAttendanceIdRouteChildren {
+  AuthenticatedAttendanceIdEditRoute: typeof AuthenticatedAttendanceIdEditRoute
+  AuthenticatedAttendanceIdMarkRoute: typeof AuthenticatedAttendanceIdMarkRoute
+  AuthenticatedAttendanceIdIndexRoute: typeof AuthenticatedAttendanceIdIndexRoute
+}
+
+const AuthenticatedAttendanceIdRouteChildren: AuthenticatedAttendanceIdRouteChildren =
+  {
+    AuthenticatedAttendanceIdEditRoute: AuthenticatedAttendanceIdEditRoute,
+    AuthenticatedAttendanceIdMarkRoute: AuthenticatedAttendanceIdMarkRoute,
+    AuthenticatedAttendanceIdIndexRoute: AuthenticatedAttendanceIdIndexRoute,
+  }
+
+const AuthenticatedAttendanceIdRouteWithChildren =
+  AuthenticatedAttendanceIdRoute._addFileChildren(
+    AuthenticatedAttendanceIdRouteChildren,
+  )
+
+interface AuthenticatedAttendanceRouteChildren {
+  AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRouteWithChildren
+  AuthenticatedAttendanceNewRoute: typeof AuthenticatedAttendanceNewRoute
+  AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
+}
+
+const AuthenticatedAttendanceRouteChildren: AuthenticatedAttendanceRouteChildren =
+  {
+    AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRouteWithChildren,
+    AuthenticatedAttendanceNewRoute: AuthenticatedAttendanceNewRoute,
+    AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
+  }
+
+const AuthenticatedAttendanceRouteWithChildren =
+  AuthenticatedAttendanceRoute._addFileChildren(
+    AuthenticatedAttendanceRouteChildren,
+  )
 
 interface AuthenticatedInjuriesIdRouteChildren {
   AuthenticatedInjuriesIdEditRoute: typeof AuthenticatedInjuriesIdEditRoute
@@ -698,7 +850,7 @@ const AuthenticatedPlayersRouteWithChildren =
   AuthenticatedPlayersRoute._addFileChildren(AuthenticatedPlayersRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRoute
+  AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
   AuthenticatedCorrectiveProgramsRoute: typeof AuthenticatedCorrectiveProgramsRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
@@ -715,7 +867,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRoute,
+  AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
   AuthenticatedCorrectiveProgramsRoute: AuthenticatedCorrectiveProgramsRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,

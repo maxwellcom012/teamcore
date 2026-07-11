@@ -42,4 +42,13 @@ export const qk = {
     detail: (id: string) => ["injuries", "detail", id] as const,
     forPlayer: (playerId: string) => ["injuries", "for-player", playerId] as const,
   },
+  attendance: {
+    all: ["attendance"] as const,
+    list: (filters: { q?: string; type?: string; fromDate?: string; toDate?: string }) =>
+      ["attendance", "list", filters] as const,
+    detail: (id: string) => ["attendance", "detail", id] as const,
+    records: (sessionId: string) => ["attendance", "records", sessionId] as const,
+    marking: (sessionId: string) => ["attendance", "marking", sessionId] as const,
+    forPlayer: (playerId: string) => ["attendance", "for-player", playerId] as const,
+  },
 };

@@ -1,6 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { CalendarCheck } from "lucide-react";
-import { PagePlaceholder } from "@/components/layout/page-placeholder";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/attendance")({
@@ -10,12 +8,5 @@ export const Route = createFileRoute("/_authenticated/attendance")({
       module: "attendance",
       permission: ["attendance.view", "attendance.manage"],
     }),
-  component: () => (
-    <PagePlaceholder
-      eyebrow="Training"
-      title="Attendance"
-      description="Track player attendance for training sessions, matches and club events."
-      icon={CalendarCheck}
-    />
-  ),
+  component: () => <Outlet />,
 });
