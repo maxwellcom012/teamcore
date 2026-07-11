@@ -135,7 +135,18 @@ function DashboardPage() {
                       <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} />
-                      <Tooltip />
+                      <Tooltip
+                        cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                        contentStyle={{
+                          background: "hsl(var(--popover))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: 8,
+                          color: "hsl(var(--popover-foreground))",
+                          fontSize: 12,
+                        }}
+                        labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+                        itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+                      />
                       <Bar dataKey="scheduled" fill="hsl(var(--muted-foreground))" />
                       <Bar dataKey="completed" fill="hsl(var(--primary))" />
                     </BarChart>
