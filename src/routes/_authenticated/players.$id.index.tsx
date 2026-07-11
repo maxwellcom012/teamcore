@@ -54,6 +54,8 @@ function PlayerProfilePage() {
   const canViewInjuries = hasPermission("injuries.view") || hasPermission("injuries.manage");
   const canViewAvailability =
     hasPermission("availability.view") || hasPermission("availability.manage");
+  const canViewAttendance =
+    hasPermission("attendance.view") || hasPermission("attendance.manage");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const playerQuery = useQuery({
@@ -71,6 +73,12 @@ function PlayerProfilePage() {
     queryKey: qk.availability.list(id),
     queryFn: () => listPlayerAvailability({ data: { playerId: id } }),
     enabled: canViewAvailability,
+  });
+
+  const attendanceQuery = useQuery({
+    queryKey: qk.attendance.forPlayer(id),
+    queryFn: () => getPlayerAttendanceHistory({ data: { playerId: id, limit: 20 } }),
+    enabled: canViewAttendance,
   });
 
   const archive = useMutation({
