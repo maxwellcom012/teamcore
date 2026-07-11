@@ -200,6 +200,23 @@ function PlayerProfilePage() {
         }
       />
 
+      <div className="flex gap-1 rounded-lg bg-muted/50 p-1 w-fit">
+        <Link
+          to="/players/$id"
+          params={{ id }}
+          className="rounded-md px-3 py-1.5 text-sm bg-background shadow-sm"
+        >
+          Profile
+        </Link>
+        <Link
+          to="/players/$id/intelligence"
+          params={{ id }}
+          className="rounded-md px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground"
+        >
+          Intelligence
+        </Link>
+      </div>
+
       {p.deleted_at && (
         <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-800">
           This player is archived.

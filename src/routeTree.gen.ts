@@ -29,6 +29,7 @@ import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authe
 import { Route as AuthenticatedInjuriesRouteImport } from './routes/_authenticated/injuries'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedCorrectiveProgramsRouteImport } from './routes/_authenticated/corrective-programs'
+import { Route as AuthenticatedAvailabilityDashboardRouteImport } from './routes/_authenticated/availability-dashboard'
 import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
@@ -60,6 +61,7 @@ import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authent
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
 import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
+import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
@@ -172,6 +174,12 @@ const AuthenticatedCorrectiveProgramsRoute =
   AuthenticatedCorrectiveProgramsRouteImport.update({
     id: '/corrective-programs',
     path: '/corrective-programs',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAvailabilityDashboardRoute =
+  AuthenticatedAvailabilityDashboardRouteImport.update({
+    id: '/availability-dashboard',
+    path: '/availability-dashboard',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
@@ -355,6 +363,12 @@ const AuthenticatedAttendanceIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
+const AuthenticatedPlayersIdIntelligenceRoute =
+  AuthenticatedPlayersIdIntelligenceRouteImport.update({
+    id: '/intelligence',
+    path: '/intelligence',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
 const AuthenticatedPlayersIdEditRoute =
   AuthenticatedPlayersIdEditRouteImport.update({
     id: '/edit',
@@ -406,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsRouteWithChildren
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/injuries': typeof AuthenticatedInjuriesRouteWithChildren
@@ -453,6 +468,7 @@ export interface FileRoutesByFullPath {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
@@ -464,6 +480,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/notifications': typeof AuthenticatedNotificationsRoute
@@ -502,6 +519,7 @@ export interface FileRoutesByTo {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdIndexRoute
   '/players/$id': typeof AuthenticatedPlayersIdIndexRoute
@@ -516,6 +534,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
+  '/_authenticated/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/_authenticated/corrective-programs': typeof AuthenticatedCorrectiveProgramsRouteWithChildren
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/injuries': typeof AuthenticatedInjuriesRouteWithChildren
@@ -563,6 +582,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
+  '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/_authenticated/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/_authenticated/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
@@ -577,6 +597,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/attendance'
     | '/audit-logs'
+    | '/availability-dashboard'
     | '/corrective-programs'
     | '/dashboard'
     | '/injuries'
@@ -624,6 +645,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
+    | '/players/$id/intelligence'
     | '/attendance/$id/'
     | '/injuries/$id/'
     | '/players/$id/'
@@ -635,6 +657,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/sign-up'
     | '/audit-logs'
+    | '/availability-dashboard'
     | '/dashboard'
     | '/module-settings'
     | '/notifications'
@@ -673,6 +696,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/players/$id/availability'
     | '/players/$id/edit'
+    | '/players/$id/intelligence'
     | '/attendance/$id'
     | '/injuries/$id'
     | '/players/$id'
@@ -686,6 +710,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/_authenticated/attendance'
     | '/_authenticated/audit-logs'
+    | '/_authenticated/availability-dashboard'
     | '/_authenticated/corrective-programs'
     | '/_authenticated/dashboard'
     | '/_authenticated/injuries'
@@ -733,6 +758,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
+    | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/attendance/$id/'
     | '/_authenticated/injuries/$id/'
     | '/_authenticated/players/$id/'
@@ -887,6 +913,13 @@ declare module '@tanstack/react-router' {
       path: '/corrective-programs'
       fullPath: '/corrective-programs'
       preLoaderRoute: typeof AuthenticatedCorrectiveProgramsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/availability-dashboard': {
+      id: '/_authenticated/availability-dashboard'
+      path: '/availability-dashboard'
+      fullPath: '/availability-dashboard'
+      preLoaderRoute: typeof AuthenticatedAvailabilityDashboardRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/audit-logs': {
@@ -1106,6 +1139,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
       parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
+    '/_authenticated/players/$id/intelligence': {
+      id: '/_authenticated/players/$id/intelligence'
+      path: '/intelligence'
+      fullPath: '/players/$id/intelligence'
+      preLoaderRoute: typeof AuthenticatedPlayersIdIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
     '/_authenticated/players/$id/edit': {
       id: '/_authenticated/players/$id/edit'
       path: '/edit'
@@ -1311,6 +1351,7 @@ const AuthenticatedMyCorrectivesRouteWithChildren =
 interface AuthenticatedPlayersIdRouteChildren {
   AuthenticatedPlayersIdAvailabilityRoute: typeof AuthenticatedPlayersIdAvailabilityRoute
   AuthenticatedPlayersIdEditRoute: typeof AuthenticatedPlayersIdEditRoute
+  AuthenticatedPlayersIdIntelligenceRoute: typeof AuthenticatedPlayersIdIntelligenceRoute
   AuthenticatedPlayersIdIndexRoute: typeof AuthenticatedPlayersIdIndexRoute
 }
 
@@ -1319,6 +1360,8 @@ const AuthenticatedPlayersIdRouteChildren: AuthenticatedPlayersIdRouteChildren =
     AuthenticatedPlayersIdAvailabilityRoute:
       AuthenticatedPlayersIdAvailabilityRoute,
     AuthenticatedPlayersIdEditRoute: AuthenticatedPlayersIdEditRoute,
+    AuthenticatedPlayersIdIntelligenceRoute:
+      AuthenticatedPlayersIdIntelligenceRoute,
     AuthenticatedPlayersIdIndexRoute: AuthenticatedPlayersIdIndexRoute,
   }
 
@@ -1382,6 +1425,7 @@ const AuthenticatedWellnessRouteWithChildren =
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
+  AuthenticatedAvailabilityDashboardRoute: typeof AuthenticatedAvailabilityDashboardRoute
   AuthenticatedCorrectiveProgramsRoute: typeof AuthenticatedCorrectiveProgramsRouteWithChildren
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInjuriesRoute: typeof AuthenticatedInjuriesRouteWithChildren
@@ -1401,6 +1445,8 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
+  AuthenticatedAvailabilityDashboardRoute:
+    AuthenticatedAvailabilityDashboardRoute,
   AuthenticatedCorrectiveProgramsRoute:
     AuthenticatedCorrectiveProgramsRouteWithChildren,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
