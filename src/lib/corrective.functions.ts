@@ -188,6 +188,42 @@ export type TeamCorrectiveDashboard = {
     adherence_pct: number;
     compliance_risk: ComplianceRisk;
   }>;
+  active_assignments: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    status: CorrectiveAssignmentStatus;
+    completion_pct: number;
+    adherence_pct: number | null;
+    compliance_risk: ComplianceRisk;
+    start_date: string;
+    end_date: string | null;
+    days_overdue: number;
+  }>;
+  overdue_assignments: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    end_date: string;
+    days_overdue: number;
+    compliance_risk: ComplianceRisk;
+  }>;
+  recently_completed: Array<{
+    assignment_id: string;
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    program_id: string;
+    program_name: string;
+    completion_pct: number;
+    completed_at: string;
+  }>;
 };
 
 export type RtpReadiness = {
@@ -1831,7 +1867,7 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
       supabase
         .from("corrective_assignments")
         .select(
-          "id,program_id,player_id,injury_id,start_date,end_date,status,completion_pct,injury:injuries(injury_type)",
+          "id,program_id,player_id,injury_id,start_date,end_date,status,completion_pct,updated_at,program:corrective_programs(name),injury:injuries(injury_type)",
         )
         .is("deleted_at", null)
         .gte("start_date", fromDate)
@@ -2073,6 +2109,113 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     const team_adherence_rate = totalScheduled > 0 ? pct(totalCompleted, totalScheduled) : null;
     const overdue_rate = assignments.length > 0 ? pct(totals.overdue, assignments.length) : null;
 
+    // Per-player risk map for enriching per-assignment rows
+    const playerRisk = new Map<string, ComplianceRisk>();
+    for (const [pid, s] of perPlayer.entries()) {
+      const avg_completion_pct =
+        s.completion_count > 0 ? Math.round((s.completion_sum / s.completion_count) * 100) / 100 : 0;
+      const adherence_pct = s.adherence_den > 0 ? pct(s.adherence_num, s.adherence_den) : 100;
+      playerRisk.set(
+        pid,
+        computeComplianceRisk({
+          completion_pct: avg_completion_pct,
+          adherence_pct,
+          overdue_count: s.overdue,
+          missed_sessions_7d: s.missed_7d,
+        }),
+      );
+    }
+    const zeroRisk: ComplianceRisk = {
+      level: "low",
+      score: 0,
+      factors: { completion_pct: 100, adherence_pct: 100, overdue_count: 0, missed_sessions_7d: 0 },
+    };
+    const daysBetween = (isoDate: string) => {
+      const a = Date.UTC(
+        Number(today.slice(0, 4)),
+        Number(today.slice(5, 7)) - 1,
+        Number(today.slice(8, 10)),
+      );
+      const b = Date.UTC(
+        Number(isoDate.slice(0, 4)),
+        Number(isoDate.slice(5, 7)) - 1,
+        Number(isoDate.slice(8, 10)),
+      );
+      return Math.floor((a - b) / 86400000);
+    };
+
+    // Active assignments (pending / in_progress)
+    const active_assignments: TeamCorrectiveDashboard["active_assignments"] = [];
+    for (const a of assignments) {
+      if (a.status !== "pending" && a.status !== "in_progress") continue;
+      const p = playerMap.get(a.player_id);
+      if (!p) continue;
+      const st = perAssignment.get(a.id) ?? { scheduled: 0, completed: 0, missed_7d: 0 };
+      const adh = st.scheduled > 0 ? pct(st.completed, st.scheduled) : null;
+      const end = (a.end_date as string | null) ?? null;
+      const overdueDays = end && end < today ? daysBetween(end) : 0;
+      active_assignments.push({
+        assignment_id: a.id as string,
+        player_id: a.player_id as string,
+        player_name: p.full_name || `${p.first_name} ${p.last_name}`.trim(),
+        jersey_number: p.jersey_number,
+        program_id: a.program_id as string,
+        program_name: (a.program?.name as string | undefined) ?? "—",
+        status: a.status as CorrectiveAssignmentStatus,
+        completion_pct: Number(a.completion_pct ?? 0),
+        adherence_pct: adh,
+        compliance_risk: playerRisk.get(a.player_id) ?? zeroRisk,
+        start_date: a.start_date as string,
+        end_date: end,
+        days_overdue: overdueDays,
+      });
+    }
+    active_assignments.sort((a, b) => b.days_overdue - a.days_overdue);
+
+    const overdue_assignments: TeamCorrectiveDashboard["overdue_assignments"] = active_assignments
+      .filter((a) => a.days_overdue > 0 && a.end_date)
+      .map((a) => ({
+        assignment_id: a.assignment_id,
+        player_id: a.player_id,
+        player_name: a.player_name,
+        jersey_number: a.jersey_number,
+        program_id: a.program_id,
+        program_name: a.program_name,
+        end_date: a.end_date as string,
+        days_overdue: a.days_overdue,
+        compliance_risk: a.compliance_risk,
+      }));
+
+    // Recently completed (last 30 days) — separate query because start_date may be older
+    const from30 = isoDaysAgo(30);
+    const { data: recentRows } = await supabase
+      .from("corrective_assignments")
+      .select(
+        "id,player_id,program_id,completion_pct,updated_at,program:corrective_programs(name)",
+      )
+      .is("deleted_at", null)
+      .eq("status", "completed")
+      .gte("updated_at", from30)
+      .order("updated_at", { ascending: false })
+      .limit(50);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const recently_completed: TeamCorrectiveDashboard["recently_completed"] = ((recentRows ?? []) as any[])
+      .map((a) => {
+        const p = playerMap.get(a.player_id as string);
+        if (!p) return null;
+        return {
+          assignment_id: a.id as string,
+          player_id: a.player_id as string,
+          player_name: p.full_name || `${p.first_name} ${p.last_name}`.trim(),
+          jersey_number: p.jersey_number,
+          program_id: a.program_id as string,
+          program_name: (a.program?.name as string | undefined) ?? "—",
+          completion_pct: Number(a.completion_pct ?? 0),
+          completed_at: a.updated_at as string,
+        };
+      })
+      .filter((r): r is TeamCorrectiveDashboard["recently_completed"][number] => r !== null);
+
     return {
       from_date: fromDate,
       to_date: toDate,
@@ -2087,6 +2230,9 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
         (a, b) => b.compliance_risk.score - a.compliance_risk.score,
       ),
       top_non_adherent: top_non_adherent.slice(0, 10),
+      active_assignments,
+      overdue_assignments,
+      recently_completed,
     };
   });
 
