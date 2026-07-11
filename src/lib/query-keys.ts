@@ -139,6 +139,14 @@ export const qk = {
     detail: (id: string) => ["audit", "detail", id] as const,
     entityTypes: ["audit", "entity-types"] as const,
   },
+  dashboard: {
+    all: ["dashboard"] as const,
+    overview: () => ["dashboard", "overview"] as const,
+  },
+  pwa: {
+    all: ["pwa"] as const,
+    status: () => ["pwa", "status"] as const,
+  },
 };
 
 
