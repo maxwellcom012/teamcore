@@ -1,8 +1,8 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, ClipboardList, AlertTriangle, Download } from "lucide-react";
+import { Plus, ClipboardList, AlertTriangle, Download, Play } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -27,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -34,19 +35,26 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   createAssignments,
+  createCustomAssignment,
+  getRecommendedExercises,
   getRecommendedPrograms,
   listAssignments,
+  listExercises,
   listPrograms,
   type CorrectiveAssignmentListItem,
+  type CorrectiveExercise,
+  type RecommendedExercise,
   type RecommendedProgram,
 } from "@/lib/corrective.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { listInjuries } from "@/lib/injuries.functions";
 import { downloadCsv } from "@/lib/csv";
+import { BODY_AREAS, CATEGORIES, REHAB_PHASES, videoThumbnail, type RehabPhase } from "@/lib/corrective.taxonomy";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/assignments")({
   component: AssignmentsPage,
 });
+
 
 const STATUS_FILTERS = ["all", "pending", "in_progress", "completed", "cancelled"] as const;
 
