@@ -236,14 +236,105 @@ export const archiveInjury = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "injuries.manage");
+
+    // Fetch the injury first so we know the player and can clean up availability.
+    const { data: existing, error: fetchErr } = await supabase
+      .from("injuries")
+      .select("id,player_id")
+      .eq("id", data.id)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (fetchErr) throw new Error(fetchErr.message);
+    if (!existing) return { ok: true };
+
+    const nowIso = new Date().toISOString();
+
     const { error } = await supabase
       .from("injuries")
       .update({
-        deleted_at: new Date().toISOString(),
+        deleted_at: nowIso,
         deleted_by: userId,
         updated_by: userId,
       })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
+
+    // Availability cleanup: close any open availability row tied to this injury.
+    // Then, if no other open injury remains for the player, mark them available.
+    const { count: remainingOpen } = await supabase
+      .from("injuries")
+      .select("id", { count: "exact", head: true })
+      .eq("player_id", existing.player_id)
+      .neq("id", existing.id)
+      .is("deleted_at", null)
+      .in("status", ["active", "recovering"]);
+
+    if ((remainingOpen ?? 0) === 0) {
+      // Insert a system 'available' row — the `player_availability_close_previous`
+      // trigger will close the orphaned injury-linked availability.
+      await supabase.from("player_availability").insert({
+        player_id: existing.player_id,
+        state: "available" as const,
+        source: "system" as const,
+        related_injury_id: existing.id,
+        effective_from: nowIso,
+        notes: "Auto: injury archived",
+        created_by: userId,
+      });
+      await supabase
+        .from("players")
+        .update({ status: "active" as const, updated_by: userId })
+        .eq("id", existing.player_id);
+    } else {
+      // Other open injuries remain — just close this injury's availability row
+      // without opening a new one (opening one would close a still-needed row).
+      await supabase
+        .from("player_availability")
+        .update({ effective_to: nowIso, updated_by: userId })
+        .eq("related_injury_id", existing.id)
+        .is("effective_to", null)
+        .is("deleted_at", null);
+    }
+
+    return { ok: true };
+  });
+
+export const restoreInjury = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "injuries.manage");
+
+    const { data: row, error } = await supabase
+      .from("injuries")
+      .update({
+        deleted_at: null,
+        deleted_by: null,
+        updated_by: userId,
+      })
+      .eq("id", data.id)
+      .select("id,player_id,status,injured_on")
+      .single();
+    if (error) throw new Error(error.message);
+
+    // If it's still an open injury, re-open an availability row so the player
+    // reflects injured state again (trigger closes any current 'available' row).
+    if (row.status === "active" || row.status === "recovering") {
+      await supabase.from("player_availability").insert({
+        player_id: row.player_id,
+        state: "injured" as const,
+        source: "injury" as const,
+        related_injury_id: row.id,
+        effective_from: new Date().toISOString(),
+        notes: "Auto: injury restored",
+        created_by: userId,
+      });
+      await supabase
+        .from("players")
+        .update({ status: "injured" as const, updated_by: userId })
+        .eq("id", row.player_id);
+    }
+
     return { ok: true };
   });
