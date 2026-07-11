@@ -1,8 +1,21 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, Pencil, Archive, ArchiveRestore, Library, PlayCircle, X, Video } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Archive,
+  ArchiveRestore,
+  Library,
+  PlayCircle,
+  X,
+  Upload,
+  Image as ImageIcon,
+  Video,
+  Loader2,
+  Trash2,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -31,6 +44,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { supabase } from "@/integrations/supabase/client";
 import {
   archiveExercise,
   createExercise,
@@ -43,19 +57,25 @@ import {
   BODY_AREAS,
   CATEGORIES,
   TAG_SUGGESTIONS,
-  videoThumbnail,
 } from "@/lib/corrective.taxonomy";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/exercises")({
   component: ExerciseLibraryPage,
 });
 
+const BUCKET = "corrective-media";
+const MAX_IMAGE_MB = 5;
+const MAX_VIDEO_MB = 50;
+
+type MediaItem = { url: string; type?: string; label?: string; signed_url?: string };
+
 type Draft = {
   name: string;
   description: string;
   category: string;
   body_area: string;
-  video_url: string;
+  image: MediaItem | null;
+  video: MediaItem | null;
   default_sets: string;
   default_reps: string;
   default_duration_seconds: string;
@@ -68,7 +88,8 @@ const emptyDraft: Draft = {
   description: "",
   category: "",
   body_area: "",
-  video_url: "",
+  image: null,
+  video: null,
   default_sets: "",
   default_reps: "",
   default_duration_seconds: "",
@@ -77,6 +98,29 @@ const emptyDraft: Draft = {
 };
 
 const ALL = "__all__";
+
+function pickImage(ex: CorrectiveExercise): MediaItem | null {
+  return (ex.media ?? []).find((m) => m.type === "image") ?? null;
+}
+function pickVideo(ex: CorrectiveExercise): MediaItem | null {
+  return (ex.media ?? []).find((m) => m.type === "video") ?? null;
+}
+
+function draftFromExercise(ex: CorrectiveExercise): Draft {
+  return {
+    name: ex.name,
+    description: ex.description ?? "",
+    category: ex.category ?? "",
+    body_area: ex.body_area ?? "",
+    image: pickImage(ex),
+    video: pickVideo(ex),
+    default_sets: ex.default_sets?.toString() ?? "",
+    default_reps: ex.default_reps?.toString() ?? "",
+    default_duration_seconds: ex.default_duration_seconds?.toString() ?? "",
+    tags: ex.tags,
+    is_active: ex.is_active,
+  };
+}
 
 function ExerciseLibraryPage() {
   const qc = useQueryClient();
@@ -91,10 +135,7 @@ function ExerciseLibraryPage() {
 
   const q = useQuery({
     queryKey: qk.corrective.exercises({
-      q: query,
-      bodyArea,
-      category,
-      includeArchived: canManage,
+      q: query, bodyArea, category, includeArchived: canManage,
     }),
     queryFn: () =>
       listExercises({
@@ -109,18 +150,24 @@ function ExerciseLibraryPage() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
 
-  const toPayload = (v: Draft) => ({
-    name: v.name.trim(),
-    description: v.description.trim() || null,
-    category: v.category.trim() || null,
-    body_area: v.body_area.trim() || null,
-    video_url: v.video_url.trim() || null,
-    default_sets: v.default_sets ? Number(v.default_sets) : null,
-    default_reps: v.default_reps ? Number(v.default_reps) : null,
-    default_duration_seconds: v.default_duration_seconds ? Number(v.default_duration_seconds) : null,
-    tags: v.tags.map((t) => t.trim()).filter(Boolean),
-    is_active: v.is_active,
-  });
+  const toPayload = (v: Draft) => {
+    const media: MediaItem[] = [];
+    if (v.image) media.push({ url: v.image.url, type: "image", label: v.image.label });
+    if (v.video) media.push({ url: v.video.url, type: "video", label: v.video.label });
+    return {
+      name: v.name.trim(),
+      description: v.description.trim() || null,
+      category: v.category.trim() || null,
+      body_area: v.body_area.trim() || null,
+      video_url: null,
+      media,
+      default_sets: v.default_sets ? Number(v.default_sets) : null,
+      default_reps: v.default_reps ? Number(v.default_reps) : null,
+      default_duration_seconds: v.default_duration_seconds ? Number(v.default_duration_seconds) : null,
+      tags: v.tags.map((t) => t.trim()).filter(Boolean),
+      is_active: v.is_active,
+    };
+  };
 
   const create = useMutation({
     mutationFn: (v: Draft) => createExercise({ data: toPayload(v) }),
@@ -145,7 +192,6 @@ function ExerciseLibraryPage() {
 
   const rows = q.data ?? [];
 
-  // Derive tag universe (predefined + all seen in data).
   const availableTags = useMemo(() => {
     const set = new Set<string>(TAG_SUGGESTIONS as readonly string[]);
     rows.forEach((r) => r.tags.forEach((t) => set.add(t)));
@@ -163,7 +209,6 @@ function ExerciseLibraryPage() {
     setCategory(ALL);
     setTagFilter(ALL);
   };
-
   const hasFilters = query || bodyArea !== ALL || category !== ALL || tagFilter !== ALL;
 
   return (
@@ -184,11 +229,7 @@ function ExerciseLibraryPage() {
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 md:flex-row md:items-end md:flex-wrap">
         <div className="flex-1 min-w-[200px]">
           <Label className="text-xs text-muted-foreground">Search</Label>
-          <Input
-            placeholder="Search by name…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <Input placeholder="Search by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
         </div>
         <div className="w-full md:w-48">
           <Label className="text-xs text-muted-foreground">Body area</Label>
@@ -264,22 +305,7 @@ function ExerciseLibraryPage() {
         open={!!editing}
         onOpenChange={(v) => !v && setEditing(null)}
         title="Edit exercise"
-        initial={
-          editing
-            ? {
-                name: editing.name,
-                description: editing.description ?? "",
-                category: editing.category ?? "",
-                body_area: editing.body_area ?? "",
-                video_url: editing.video_url ?? "",
-                default_sets: editing.default_sets?.toString() ?? "",
-                default_reps: editing.default_reps?.toString() ?? "",
-                default_duration_seconds: editing.default_duration_seconds?.toString() ?? "",
-                tags: editing.tags,
-                is_active: editing.is_active,
-              }
-            : emptyDraft
-        }
+        initial={editing ? draftFromExercise(editing) : emptyDraft}
         submitting={update.isPending}
         onSubmit={(v) => editing && update.mutate({ ...v, id: editing.id })}
       />
@@ -300,7 +326,8 @@ function ExerciseCard({
   onArchive: () => void;
   onRestore: () => void;
 }) {
-  const thumb = videoThumbnail(ex.video_url);
+  const image = pickImage(ex);
+  const video = pickVideo(ex);
   const defaults = [
     ex.default_sets ? `${ex.default_sets}×` : null,
     ex.default_reps ? `${ex.default_reps} reps` : null,
@@ -310,23 +337,29 @@ function ExerciseCard({
   return (
     <Card className="overflow-hidden flex flex-col">
       <div className="relative aspect-video bg-muted">
-        {thumb ? (
-          <a href={ex.video_url ?? "#"} target="_blank" rel="noreferrer" className="group block h-full w-full">
-            <img src={thumb} alt="" className="h-full w-full object-cover" loading="lazy" />
-            <div className="absolute inset-0 flex items-center justify-center bg-black/20 opacity-0 transition group-hover:opacity-100">
-              <PlayCircle className="h-12 w-12 text-white drop-shadow" />
-            </div>
-          </a>
-        ) : ex.video_url ? (
-          <a href={ex.video_url} target="_blank" rel="noreferrer" className="flex h-full w-full items-center justify-center text-muted-foreground hover:text-foreground">
-            <Video className="h-8 w-8" />
-          </a>
+        {image?.signed_url ? (
+          <img src={image.signed_url} alt={ex.name} className="h-full w-full object-cover" loading="lazy" />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
-            <Library className="h-8 w-8" />
+            <ImageIcon className="h-8 w-8" />
           </div>
         )}
-        <div className="absolute top-2 right-2">
+        {video?.signed_url && (
+          <a
+            href={video.signed_url}
+            target="_blank"
+            rel="noreferrer"
+            className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition hover:opacity-100"
+          >
+            <PlayCircle className="h-12 w-12 text-white drop-shadow" />
+          </a>
+        )}
+        <div className="absolute top-2 right-2 flex gap-1">
+          {video && (
+            <Badge className="bg-black/60 text-white border-0 gap-1">
+              <Video className="h-3 w-3" /> video
+            </Badge>
+          )}
           {ex.deleted_at ? (
             <Badge variant="outline" className="text-amber-600 border-amber-500/60 bg-background/80">archived</Badge>
           ) : ex.is_active ? (
@@ -337,25 +370,19 @@ function ExerciseCard({
         </div>
       </div>
       <CardContent className="flex flex-1 flex-col gap-2 p-4">
-        <div className="flex items-start justify-between gap-2">
-          <h3 className="font-semibold leading-tight">{ex.name}</h3>
-        </div>
+        <h3 className="font-semibold leading-tight">{ex.name}</h3>
         <div className="flex flex-wrap gap-1">
           {ex.body_area && <Badge variant="secondary" className="text-[10px]">{ex.body_area}</Badge>}
           {ex.category && <Badge variant="outline" className="text-[10px]">{ex.category}</Badge>}
         </div>
-        {ex.description && (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{ex.description}</p>
-        )}
+        {ex.description && <p className="line-clamp-2 text-sm text-muted-foreground">{ex.description}</p>}
         {defaults && <p className="font-mono text-xs text-muted-foreground">{defaults}</p>}
         {ex.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {ex.tags.slice(0, 5).map((t) => (
               <Badge key={t} variant="secondary" className="text-[10px]">#{t}</Badge>
             ))}
-            {ex.tags.length > 5 && (
-              <Badge variant="outline" className="text-[10px]">+{ex.tags.length - 5}</Badge>
-            )}
+            {ex.tags.length > 5 && <Badge variant="outline" className="text-[10px]">+{ex.tags.length - 5}</Badge>}
           </div>
         )}
         {canManage && (
@@ -389,30 +416,21 @@ function TagPicker({
   const [input, setInput] = useState("");
   const add = (raw: string) => {
     const t = raw.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!t) return;
-    if (value.includes(t)) return;
+    if (!t || value.includes(t)) return;
     onChange([...value, t]);
     setInput("");
   };
   const remove = (t: string) => onChange(value.filter((x) => x !== t));
-
   const suggestions = TAG_SUGGESTIONS.filter((t) => !value.includes(t));
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-1 min-h-[28px]">
-        {value.length === 0 && (
-          <span className="text-xs text-muted-foreground">No tags yet.</span>
-        )}
+        {value.length === 0 && <span className="text-xs text-muted-foreground">No tags yet.</span>}
         {value.map((t) => (
           <Badge key={t} variant="secondary" className="gap-1">
             #{t}
-            <button
-              type="button"
-              onClick={() => remove(t)}
-              className="text-muted-foreground hover:text-foreground"
-              aria-label={`Remove ${t}`}
-            >
+            <button type="button" onClick={() => remove(t)} className="text-muted-foreground hover:text-foreground" aria-label={`Remove ${t}`}>
               <X className="h-3 w-3" />
             </button>
           </Badge>
@@ -424,17 +442,11 @@ function TagPicker({
           onChange={(e) => setInput(e.target.value)}
           placeholder="Add tag and press Enter"
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") {
-              e.preventDefault();
-              add(input);
-            } else if (e.key === "Backspace" && !input && value.length > 0) {
-              remove(value[value.length - 1]);
-            }
+            if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(input); }
+            else if (e.key === "Backspace" && !input && value.length > 0) remove(value[value.length - 1]);
           }}
         />
-        <Button type="button" variant="outline" onClick={() => add(input)} disabled={!input.trim()}>
-          Add
-        </Button>
+        <Button type="button" variant="outline" onClick={() => add(input)} disabled={!input.trim()}>Add</Button>
       </div>
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -455,6 +467,115 @@ function TagPicker({
   );
 }
 
+async function uploadToBucket(file: File, kind: "image" | "video"): Promise<MediaItem> {
+  const ext = file.name.split(".").pop()?.toLowerCase() || (kind === "image" ? "jpg" : "mp4");
+  const path = `${kind}s/${crypto.randomUUID()}.${ext}`;
+  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+    cacheControl: "3600",
+    upsert: false,
+    contentType: file.type || undefined,
+  });
+  if (error) throw new Error(error.message);
+  const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
+  return { url: path, type: kind, label: file.name, signed_url: signed?.signedUrl };
+}
+
+function MediaUploader({
+  kind,
+  value,
+  onChange,
+  required,
+}: {
+  kind: "image" | "video";
+  value: MediaItem | null;
+  onChange: (v: MediaItem | null) => void;
+  required?: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const accept = kind === "image" ? "image/*" : "video/*";
+  const maxMb = kind === "image" ? MAX_IMAGE_MB : MAX_VIDEO_MB;
+
+  const handleFiles = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    if (file.size > maxMb * 1024 * 1024) {
+      toast.error(`File too large. Max ${maxMb} MB.`);
+      return;
+    }
+    setBusy(true);
+    try {
+      const uploaded = await uploadToBucket(file, kind);
+      onChange(uploaded);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  const remove = async () => {
+    if (value?.url && !/^https?:\/\//i.test(value.url)) {
+      await supabase.storage.from(BUCKET).remove([value.url]).catch(() => {});
+    }
+    onChange(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      {value?.signed_url ? (
+        <div className="relative overflow-hidden rounded-md border border-border bg-muted">
+          {kind === "image" ? (
+            <img src={value.signed_url} alt="" className="aspect-video w-full object-cover" />
+          ) : (
+            <video src={value.signed_url} controls className="aspect-video w-full bg-black" />
+          )}
+          <div className="absolute top-2 right-2 flex gap-1">
+            <Button type="button" size="sm" variant="secondary" onClick={() => inputRef.current?.click()} disabled={busy}>
+              <Upload className="mr-1 h-3.5 w-3.5" /> Replace
+            </Button>
+            <Button type="button" size="sm" variant="destructive" onClick={remove} disabled={busy}>
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => inputRef.current?.click()}
+          disabled={busy}
+          className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed transition ${
+            required ? "border-primary/50 hover:border-primary" : "border-border hover:border-foreground/40"
+          } bg-muted/30 text-muted-foreground hover:bg-muted/50`}
+        >
+          {busy ? (
+            <>
+              <Loader2 className="h-6 w-6 animate-spin" />
+              <span className="text-xs">Uploading…</span>
+            </>
+          ) : (
+            <>
+              {kind === "image" ? <ImageIcon className="h-6 w-6" /> : <Video className="h-6 w-6" />}
+              <span className="text-sm font-medium">
+                Upload {kind} {required && <span className="text-destructive">*</span>}
+              </span>
+              <span className="text-xs">Max {maxMb} MB · click to select</span>
+            </>
+          )}
+        </button>
+      )}
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        className="hidden"
+        onChange={(e) => handleFiles(e.target.files)}
+      />
+    </div>
+  );
+}
+
 function ExerciseDialog({
   open,
   onOpenChange,
@@ -471,11 +592,8 @@ function ExerciseDialog({
   submitting: boolean;
 }) {
   const [d, setD] = useState<Draft>(initial);
-  const key = JSON.stringify(initial);
-  const thumb = videoThumbnail(d.video_url);
+  const key = JSON.stringify({ name: initial.name, img: initial.image?.url, vid: initial.video?.url });
 
-  // Include the current value in the list even if it's not part of the preset,
-  // so historical free-text values remain editable without silent loss.
   const bodyAreaOptions = useMemo(() => {
     const set = new Set<string>(BODY_AREAS as readonly string[]);
     if (d.body_area) set.add(d.body_area);
@@ -486,6 +604,8 @@ function ExerciseDialog({
     if (d.category) set.add(d.category);
     return Array.from(set);
   }, [d.category]);
+
+  const canSave = !!d.name.trim() && !!d.image;
 
   return (
     <Dialog
@@ -538,15 +658,20 @@ function ExerciseDialog({
             <Label>Default duration (s)</Label>
             <Input type="number" value={d.default_duration_seconds} onChange={(e) => setD({ ...d, default_duration_seconds: e.target.value })} />
           </div>
+
           <div className="col-span-2">
-            <Label>Video URL</Label>
-            <Input value={d.video_url} onChange={(e) => setD({ ...d, video_url: e.target.value })} placeholder="https://youtube.com/watch?v=…" />
-            {thumb && (
-              <div className="mt-2 aspect-video w-full max-w-xs overflow-hidden rounded-md border border-border bg-muted">
-                <img src={thumb} alt="Video preview" className="h-full w-full object-cover" />
-              </div>
-            )}
+            <Label>
+              Cover image <span className="text-destructive">*</span>
+            </Label>
+            <MediaUploader kind="image" value={d.image} onChange={(v) => setD({ ...d, image: v })} required />
+            <p className="mt-1 text-xs text-muted-foreground">Required. Shown as the preview thumbnail.</p>
           </div>
+
+          <div className="col-span-2">
+            <Label>Demo video <span className="text-xs text-muted-foreground">(optional)</span></Label>
+            <MediaUploader kind="video" value={d.video} onChange={(v) => setD({ ...d, video: v })} />
+          </div>
+
           <div className="col-span-2">
             <Label>Tags</Label>
             <TagPicker value={d.tags} onChange={(tags) => setD({ ...d, tags })} />
@@ -558,10 +683,13 @@ function ExerciseDialog({
         </div>
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={() => onSubmit(d)} disabled={submitting || !d.name.trim()}>
+          <Button onClick={() => onSubmit(d)} disabled={submitting || !canSave}>
             {submitting ? "Saving…" : "Save"}
           </Button>
         </DialogFooter>
+        {!d.image && (
+          <p className="text-xs text-destructive text-right">Cover image is required.</p>
+        )}
       </DialogContent>
     </Dialog>
   );

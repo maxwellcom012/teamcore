@@ -12,7 +12,7 @@ export type CorrectiveExercise = {
   category: string | null;
   body_area: string | null;
   video_url: string | null;
-  media: Array<{ url: string; type?: string; label?: string }>;
+  media: Array<{ url: string; type?: string; label?: string; signed_url?: string }>;
   default_sets: number | null;
   default_reps: number | null;
   default_duration_seconds: number | null;
@@ -285,7 +285,31 @@ export const listExercises = createServerFn({ method: "GET" })
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    return ((rows ?? []) as unknown) as CorrectiveExercise[];
+    const list = ((rows ?? []) as unknown) as CorrectiveExercise[];
+
+    // Enrich media entries with a signed URL (bucket is private).
+    const paths = new Set<string>();
+    for (const ex of list) {
+      for (const m of ex.media ?? []) {
+        if (m?.url && !/^https?:\/\//i.test(m.url)) paths.add(m.url);
+      }
+    }
+    if (paths.size > 0) {
+      const { data: signed } = await supabase.storage
+        .from("corrective-media")
+        .createSignedUrls(Array.from(paths), 60 * 60);
+      const map = new Map<string, string>();
+      (signed ?? []).forEach((s) => {
+        if (s.path && s.signedUrl) map.set(s.path, s.signedUrl);
+      });
+      for (const ex of list) {
+        ex.media = (ex.media ?? []).map((m) => ({
+          ...m,
+          signed_url: m.url && map.has(m.url) ? map.get(m.url)! : undefined,
+        })) as CorrectiveExercise["media"];
+      }
+    }
+    return list;
   });
 
 type ExerciseInput = {
@@ -294,6 +318,7 @@ type ExerciseInput = {
   category: string | null;
   body_area: string | null;
   video_url: string | null;
+  media: Array<{ url: string; type?: string; label?: string }>;
   default_sets: number | null;
   default_reps: number | null;
   default_duration_seconds: number | null;
