@@ -55,6 +55,38 @@ function WellnessTodayPage() {
     enabled: !!me && canSubmit,
     retry: false,
   });
+  const windowQ = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+    enabled: !!me,
+  });
+
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const windowState = useMemo<{
+    status: "before" | "open" | "after";
+    startLabel: string;
+    endLabel: string;
+  } | null>(() => {
+    if (!windowQ.data) return null;
+    const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    const status: "before" | "open" | "after" =
+      hhmm < windowQ.data.start_time
+        ? "before"
+        : hhmm >= windowQ.data.end_time
+          ? "after"
+          : "open";
+    return {
+      status,
+      startLabel: windowQ.data.start_time,
+      endLabel: windowQ.data.end_time,
+    };
+  }, [windowQ.data, now]);
+  const windowOpen = windowState?.status === "open";
 
   const questions = useMemo(
     () => (questionsQ.data ?? []).filter((q) => q.is_active),
