@@ -130,6 +130,14 @@ function AttendanceDetailPage() {
             <Row label="Title" value={s.title} />
             <Row label="Date" value={s.session_date} />
             <Row label="Type" value={<SessionTypeBadge type={s.session_type} />} />
+            <Row
+              label="Duration"
+              value={
+                (s as { duration_minutes: number | null }).duration_minutes
+                  ? `${(s as { duration_minutes: number | null }).duration_minutes} min`
+                  : "—"
+              }
+            />
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">
                 Notes
@@ -137,6 +145,7 @@ function AttendanceDetailPage() {
               <div className="mt-1 whitespace-pre-wrap text-sm">{s.notes || "—"}</div>
             </div>
           </CardContent>
+
         </Card>
 
         <Card className="lg:col-span-2">
