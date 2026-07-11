@@ -125,24 +125,46 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
       .sort((a, b) => a.week.localeCompare(b.week))
       .slice(-12);
 
-    // avg7 and avg28
+    // avg7, prev7, avg28
     const cutoff7 = isoDaysAgo(7);
+    const cutoff14 = isoDaysAgo(14);
     const cutoff28 = isoDaysAgo(28);
-    let sum7 = 0, n7 = 0, sum28 = 0, n28 = 0;
+    let sum7 = 0, n7 = 0, sumPrev7 = 0, nPrev7 = 0, sum28 = 0, n28 = 0;
     let green = 0, amber = 0, red = 0;
     for (const s of subs) {
       if (s.score === null) continue;
+      const score = Number(s.score);
       if (s.submission_date >= cutoff28) {
-        sum28 += Number(s.score); n28 += 1;
-        const b = bandOf(Number(s.score), thresholds);
+        sum28 += score; n28 += 1;
+        const b = bandOf(score, thresholds);
         if (b === "green") green++;
         else if (b === "amber") amber++;
         else if (b === "red") red++;
       }
       if (s.submission_date >= cutoff7) {
-        sum7 += Number(s.score); n7 += 1;
+        sum7 += score; n7 += 1;
+      } else if (s.submission_date >= cutoff14) {
+        sumPrev7 += score; nPrev7 += 1;
       }
     }
+
+    const avg7 = n7 > 0 ? Math.round((sum7 / n7) * 100) / 100 : null;
+    const prev7 = nPrev7 > 0 ? Math.round((sumPrev7 / nPrev7) * 100) / 100 : null;
+    let trend: PlayerWellnessAnalytics["trend"] = null;
+    if (avg7 !== null && prev7 !== null) {
+      const d = avg7 - prev7;
+      trend = d > 3 ? "improving" : d < -3 ? "declining" : "stable";
+    }
+
+    // Rolling 7-day average over the daily window
+    const rolling7: WellnessRollingPoint[] = daily.map((_, idx) => {
+      const window = daily.slice(Math.max(0, idx - 6), idx + 1).filter((p) => p.score !== null);
+      const avg =
+        window.length > 0
+          ? Math.round((window.reduce((a, p) => a + Number(p.score), 0) / window.length) * 100) / 100
+          : null;
+      return { date: daily[idx].date, avg7: avg };
+    });
 
     const latest = subs.length
       ? (() => {
@@ -157,9 +179,12 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
 
     return {
       latest,
-      avg7: n7 > 0 ? Math.round((sum7 / n7) * 100) / 100 : null,
+      avg7,
       avg28: n28 > 0 ? Math.round((sum28 / n28) * 100) / 100 : null,
+      prev7,
+      trend,
       daily,
+      rolling7,
       weekly,
       distribution: { green, amber, red },
       thresholds,
