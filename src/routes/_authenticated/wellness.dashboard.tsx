@@ -60,6 +60,12 @@ function WellnessDashboardPage() {
     enabled: !!me && canView,
   });
 
+  const windowQ = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+    enabled: !!me && canView,
+  });
+
   const toggle = (id: string) =>
     setExpanded((prev) => {
       const next = new Set(prev);
