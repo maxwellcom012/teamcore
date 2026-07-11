@@ -18,7 +18,7 @@ import { HeartPulse } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
-import { BandBadge, ScoreBadge } from "@/components/wellness/score-badge";
+import { BandBadge, RiskBadge, ScoreBadge, TrendBadge } from "@/components/wellness/score-badge";
 import { qk } from "@/lib/query-keys";
 import { getPlayerWellnessAnalytics } from "@/lib/analytics.functions";
 
