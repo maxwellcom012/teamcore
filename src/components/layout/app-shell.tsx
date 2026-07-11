@@ -19,6 +19,7 @@ import { CurrentSeasonBadge } from "@/components/common/current-season-badge";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getAvatarSignedUrl } from "@/lib/profile.functions";
 import { qk } from "@/lib/query-keys";
+import { listMyNotifications } from "@/lib/notifications.functions";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -49,6 +50,15 @@ function TopBar() {
     staleTime: 30 * 60_000,
   });
 
+  const { data: notifications } = useQuery({
+    queryKey: qk.notifications.mine,
+    queryFn: () => listMyNotifications(),
+    enabled: !!profile,
+    staleTime: 60_000,
+  });
+
+  const hasUnreadNotifications = (notifications ?? []).some((n) => !n.opened_at);
+
   const initials =
     (profile?.display_name || profile?.full_name || profile?.email || "?")
       .split(/\s+/)
@@ -71,9 +81,12 @@ function TopBar() {
 
       <CurrentSeasonBadge />
 
-      <Button asChild variant="ghost" size="icon" aria-label="Notifications">
+      <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
         <Link to="/notifications">
           <Bell className="h-5 w-5" />
+          {hasUnreadNotifications && (
+            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
+          )}
         </Link>
       </Button>
 

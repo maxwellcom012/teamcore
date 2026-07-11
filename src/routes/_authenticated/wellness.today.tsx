@@ -46,8 +46,8 @@ function initialState(q: WellnessQuestion): AnswerState {
 function WellnessTodayPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { me, hasPermission } = usePermissions();
-  const canSubmit = hasPermission("wellness.submit");
+  const { me, player } = usePermissions();
+  const canSubmit = !!player;
 
   const questionsQ = useQuery({
     queryKey: qk.wellness.questions,
@@ -82,6 +82,7 @@ function WellnessTodayPage() {
       submitWellness({ data: payload }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.wellness.all });
+      qc.invalidateQueries({ queryKey: qk.notifications.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
       toast.success("Wellness submitted");

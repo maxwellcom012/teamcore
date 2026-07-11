@@ -10,12 +10,12 @@ export const Route = createFileRoute("/_authenticated/wellness/")({
 });
 
 function WellnessIndex() {
-  const { hasPermission, hasAnyPermission, isLoading } = usePermissions();
+  const { player, hasAnyPermission, isLoading } = usePermissions();
   if (isLoading) return null;
 
   const canView = hasAnyPermission(["wellness.view", "wellness.manage"]);
-  const canSubmit = hasPermission("wellness.submit");
-  const canManage = hasPermission("wellness.manage");
+  const canSubmit = !!player;
+  const canManage = hasAnyPermission(["wellness.manage"]);
 
   if (canView) return <Navigate to="/wellness/dashboard" replace />;
   if (canSubmit) return <Navigate to="/wellness/today" replace />;
