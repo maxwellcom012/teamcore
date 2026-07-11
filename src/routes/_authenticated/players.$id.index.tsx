@@ -41,6 +41,8 @@ import { InjurySeverityBadge, InjuryStatusBadge } from "@/components/injuries/in
 import { WellnessAnalyticsCard } from "@/components/analytics/wellness-analytics-card";
 import { AttendanceAnalyticsCard } from "@/components/analytics/attendance-analytics-card";
 import { InjuryAnalyticsCard } from "@/components/analytics/injury-analytics-card";
+import { AvailabilityTimelineCard } from "@/components/analytics/availability-timeline-card";
+import { WellnessInjuryCorrelationCard } from "@/components/analytics/wellness-injury-correlation-card";
 import { usePermissions } from "@/hooks/use-permissions";
 import { format } from "date-fns";
 
