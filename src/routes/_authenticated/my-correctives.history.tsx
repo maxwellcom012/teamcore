@@ -66,7 +66,7 @@ function MyCorrectiveHistory() {
                       style={{ width: `${Math.min(100, Math.max(0, r.completion_pct))}%` }}
                     />
                   </div>
-                  <div className="mt-2 text-xs text-primary">عرض التفاصيل →</div>
+                  <div className="mt-2 text-xs text-primary">View details →</div>
                 </CardContent>
               </Card>
             </Link>
