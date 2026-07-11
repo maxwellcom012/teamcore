@@ -1867,7 +1867,7 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
       supabase
         .from("corrective_assignments")
         .select(
-          "id,program_id,player_id,injury_id,start_date,end_date,status,completion_pct,injury:injuries(injury_type)",
+          "id,program_id,player_id,injury_id,start_date,end_date,status,completion_pct,updated_at,program:corrective_programs(name),injury:injuries(injury_type)",
         )
         .is("deleted_at", null)
         .gte("start_date", fromDate)
