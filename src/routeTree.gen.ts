@@ -74,6 +74,7 @@ import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './
 import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
 import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
+import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
@@ -457,6 +458,12 @@ const AuthenticatedAttendanceIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
+const AuthenticatedSyncConflictsIdRoute =
+  AuthenticatedSyncConflictsIdRouteImport.update({
+    id: '/sync/conflicts/$id',
+    path: '/sync/conflicts/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlayersIdIntelligenceRoute =
   AuthenticatedPlayersIdIntelligenceRouteImport.update({
     id: '/intelligence',
@@ -601,6 +608,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
+  '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -665,6 +673,7 @@ export interface FileRoutesByTo {
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
+  '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdIndexRoute
   '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -745,6 +754,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
+  '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/_authenticated/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/_authenticated/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -825,6 +835,7 @@ export interface FileRouteTypes {
     | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id/intelligence'
+    | '/sync/conflicts/$id'
     | '/attendance/$id/'
     | '/injuries/$id/'
     | '/notifications/schedules/'
@@ -889,6 +900,7 @@ export interface FileRouteTypes {
     | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id/intelligence'
+    | '/sync/conflicts/$id'
     | '/attendance/$id'
     | '/injuries/$id'
     | '/notifications/schedules'
@@ -968,6 +980,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
     | '/_authenticated/players/$id/intelligence'
+    | '/_authenticated/sync/conflicts/$id'
     | '/_authenticated/attendance/$id/'
     | '/_authenticated/injuries/$id/'
     | '/_authenticated/notifications/schedules/'
@@ -1442,6 +1455,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
       parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
+    '/_authenticated/sync/conflicts/$id': {
+      id: '/_authenticated/sync/conflicts/$id'
+      path: '/sync/conflicts/$id'
+      fullPath: '/sync/conflicts/$id'
+      preLoaderRoute: typeof AuthenticatedSyncConflictsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/players/$id/intelligence': {
       id: '/_authenticated/players/$id/intelligence'
       path: '/intelligence'
@@ -1856,6 +1876,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
   AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
+  AuthenticatedSyncConflictsIdRoute: typeof AuthenticatedSyncConflictsIdRoute
   AuthenticatedSyncConflictsIndexRoute: typeof AuthenticatedSyncConflictsIndexRoute
 }
 
@@ -1882,6 +1903,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
   AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
+  AuthenticatedSyncConflictsIdRoute: AuthenticatedSyncConflictsIdRoute,
   AuthenticatedSyncConflictsIndexRoute: AuthenticatedSyncConflictsIndexRoute,
 }
 
