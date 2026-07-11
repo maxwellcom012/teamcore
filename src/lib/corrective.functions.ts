@@ -12,7 +12,7 @@ export type CorrectiveExercise = {
   category: string | null;
   body_area: string | null;
   video_url: string | null;
-  media: unknown;
+  media: unknown[] | Record<string, unknown> | null;
   default_sets: number | null;
   default_reps: number | null;
   default_duration_seconds: number | null;
@@ -28,8 +28,10 @@ export type CorrectiveProgram = {
   name: string;
   description: string | null;
   level: "beginner" | "intermediate" | "advanced";
-  duration_weeks: number;
+  total_weeks: number;
   is_active: boolean;
+  is_template: boolean;
+  tags: string[];
   deleted_at: string | null;
   created_at: string;
   updated_at: string;
