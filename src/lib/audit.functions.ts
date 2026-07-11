@@ -59,10 +59,9 @@ export const listAuditLogs = createServerFn({ method: "GET" })
 
     let q = supabase
       .from("audit_logs")
-      .select(
-        "id, entity_type, entity_id, action, actor_id, actor_email, created_at, profiles:actor_id(full_name, display_name, email)",
-        { count: "exact" },
-      )
+      .select("id, entity_type, entity_id, action, actor_id, actor_email, created_at", {
+        count: "exact",
+      })
       .order("created_at", { ascending: false })
       .range(from, to);
 
@@ -80,8 +79,30 @@ export const listAuditLogs = createServerFn({ method: "GET" })
     const { data: rows, error, count } = await q;
     if (error) throw new Error(error.message);
 
+    const actorIds = Array.from(
+      new Set((rows ?? []).map((r) => r.actor_id).filter((v): v is string => !!v)),
+    );
+    const profileMap = new Map<
+      string,
+      { full_name: string | null; display_name: string | null; email: string | null }
+    >();
+    if (actorIds.length > 0) {
+      const { data: profiles, error: pErr } = await supabase
+        .from("profiles")
+        .select("id, full_name, display_name, email")
+        .in("id", actorIds);
+      if (pErr) throw new Error(pErr.message);
+      (profiles ?? []).forEach((p) =>
+        profileMap.set(p.id as string, {
+          full_name: (p.full_name as string | null) ?? null,
+          display_name: (p.display_name as string | null) ?? null,
+          email: (p.email as string | null) ?? null,
+        }),
+      );
+    }
+
     const items: AuditLogRow[] = (rows ?? []).map((r) => {
-      const p = (r as { profiles?: { full_name?: string | null; display_name?: string | null; email?: string | null } | null }).profiles ?? null;
+      const p = r.actor_id ? profileMap.get(r.actor_id as string) ?? null : null;
       return {
         id: r.id as string,
         entity_type: r.entity_type as string,
@@ -93,6 +114,7 @@ export const listAuditLogs = createServerFn({ method: "GET" })
         created_at: r.created_at as string,
       };
     });
+
 
     return {
       items,
@@ -110,14 +132,27 @@ export const getAuditLog = createServerFn({ method: "GET" })
     await requirePermission(supabase, userId, "audit.view");
     const { data: row, error } = await supabase
       .from("audit_logs")
-      .select(
-        "*, profiles:actor_id(full_name, display_name, email)",
-      )
+      .select("*")
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) throw new Error("Audit log not found");
-    const p = (row as { profiles?: { full_name?: string | null; display_name?: string | null; email?: string | null } | null }).profiles ?? null;
+    let p: { full_name: string | null; display_name: string | null; email: string | null } | null = null;
+    if (row.actor_id) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("full_name, display_name, email")
+        .eq("id", row.actor_id)
+        .maybeSingle();
+      if (prof) {
+        p = {
+          full_name: (prof.full_name as string | null) ?? null,
+          display_name: (prof.display_name as string | null) ?? null,
+          email: (prof.email as string | null) ?? null,
+        };
+      }
+    }
+
     return {
       id: row.id,
       entity_type: row.entity_type,
