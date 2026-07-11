@@ -65,6 +65,11 @@ function PlayerProfilePage() {
     hasPermission("attendance.view") || hasPermission("attendance.manage");
   const canViewWellness =
     hasPermission("wellness.view") || hasPermission("wellness.manage");
+  const canViewLoad =
+    hasPermission("srpe.view") ||
+    hasPermission("srpe.manage") ||
+    hasPermission("load.view");
+
   const fileRef = useRef<HTMLInputElement>(null);
 
   const playerQuery = useQuery({
