@@ -69,6 +69,11 @@ export const qk = {
   notifications: {
     all: ["notifications"] as const,
     mine: ["notifications", "mine"] as const,
+    templates: (filters?: unknown) => ["notifications", "templates", filters ?? {}] as const,
+    template: (id: string) => ["notifications", "template", id] as const,
+    schedules: (filters?: unknown) => ["notifications", "schedules", filters ?? {}] as const,
+    schedule: (id: string) => ["notifications", "schedule", id] as const,
+    admin: () => ["notifications", "admin"] as const,
   },
   analytics: {
     all: ["analytics"] as const,
