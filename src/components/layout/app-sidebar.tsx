@@ -33,6 +33,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useClubBranding } from "@/hooks/use-club-branding";
 
 type NavItem = {
   title: string;
@@ -223,27 +224,41 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
   const { player, hasPermission, isModuleActive } = usePermissions();
+  const branding = useClubBranding();
   const isPlayer = !!player;
+
+  const badge = (branding.shortName || branding.name || "TC").slice(0, 3).toUpperCase();
 
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
         <div className="flex items-center gap-2 px-2 py-1.5">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-pitch shadow-glow">
-            <span className="font-display text-sm font-bold text-primary-foreground">TC</span>
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-gradient-pitch shadow-glow">
+            {branding.logoUrl ? (
+              <img
+                src={branding.logoUrl}
+                alt={branding.name}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span className="font-display text-sm font-bold text-primary-foreground">
+                {badge}
+              </span>
+            )}
           </div>
           {!collapsed && (
             <div className="flex flex-col leading-tight">
               <span className="font-display text-sm font-semibold text-sidebar-foreground">
-                TeamCore
+                {branding.name}
               </span>
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                Club Operations
+                {branding.tagline}
               </span>
             </div>
           )}
         </div>
       </SidebarHeader>
+
 
       <SidebarContent>
         <Group
