@@ -88,6 +88,8 @@ export type CorrectiveAssignmentDetail = CorrectiveAssignmentListItem & {
     status: CorrectiveProgressStatus;
     completed_at: string | null;
     notes: string | null;
+    image_url: string | null;
+    video_url: string | null;
   }>;
   linked_injury: {
     id: string;
@@ -662,7 +664,7 @@ export const getAssignment = createServerFn({ method: "GET" })
       supabase
         .from("corrective_assignment_progress")
         .select(
-          "id,program_exercise_id,status,completed_at,notes,program_exercise:corrective_program_exercises!inner(exercise_id,week,day,sort_order,sets,reps,duration_seconds,exercise:corrective_exercises!inner(name))",
+          "id,program_exercise_id,status,completed_at,notes,program_exercise:corrective_program_exercises!inner(exercise_id,week,day,sort_order,sets,reps,duration_seconds,exercise:corrective_exercises!inner(name,media,video_url))",
         )
         .eq("assignment_id", data.id),
       supabase
@@ -706,8 +708,10 @@ export const getAssignment = createServerFn({ method: "GET" })
     }));
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const progress = ((pRes.data ?? []) as any[])
-      .map((p) => ({
+    const progressRaw = ((pRes.data ?? []) as any[]).map((p) => {
+      const media = (p.program_exercise.exercise.media ?? []) as Array<{ url?: string; type?: string }>;
+      const firstImage = media.find((m) => (m?.type ?? "image") === "image" && m?.url);
+      return {
         id: p.id as string,
         program_exercise_id: p.program_exercise_id as string,
         exercise_id: p.program_exercise.exercise_id as string,
@@ -721,6 +725,37 @@ export const getAssignment = createServerFn({ method: "GET" })
         status: p.status as CorrectiveProgressStatus,
         completed_at: p.completed_at as string | null,
         notes: p.notes as string | null,
+        image_path: (firstImage?.url as string | undefined) ?? null,
+        video_url: (p.program_exercise.exercise.video_url as string | null) ?? null,
+      };
+    });
+
+    // Sign private image paths (public URLs are passed through as-is).
+    const imagePaths = Array.from(
+      new Set(
+        progressRaw
+          .map((p) => p.image_path)
+          .filter((u): u is string => !!u && !/^https?:\/\//i.test(u)),
+      ),
+    );
+    const signedMap = new Map<string, string>();
+    if (imagePaths.length > 0) {
+      const { data: signed } = await supabase.storage
+        .from("corrective-media")
+        .createSignedUrls(imagePaths, 60 * 60);
+      (signed ?? []).forEach((s) => {
+        if (s.path && s.signedUrl) signedMap.set(s.path, s.signedUrl);
+      });
+    }
+
+    const progress = progressRaw
+      .map(({ image_path, ...rest }) => ({
+        ...rest,
+        image_url: image_path
+          ? /^https?:\/\//i.test(image_path)
+            ? image_path
+            : (signedMap.get(image_path) ?? null)
+          : null,
       }))
       .sort((x, y) =>
         x.week !== y.week
