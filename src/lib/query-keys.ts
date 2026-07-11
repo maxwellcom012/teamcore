@@ -133,5 +133,12 @@ export const qk = {
     conflicts: (filters?: unknown) => ["sync", "conflicts", filters ?? {}] as const,
     conflict: (id: string) => ["sync", "conflict", id] as const,
   },
+  audit: {
+    all: ["audit"] as const,
+    list: (filters?: unknown) => ["audit", "list", filters ?? {}] as const,
+    detail: (id: string) => ["audit", "detail", id] as const,
+    entityTypes: ["audit", "entity-types"] as const,
+  },
 };
+
 
