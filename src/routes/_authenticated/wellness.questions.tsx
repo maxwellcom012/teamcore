@@ -469,13 +469,25 @@ function QuestionDialog({
             <Field label="Sort order" error={errors.sort_order?.message}>
               <Input type="number" {...register("sort_order")} />
             </Field>
-            <div className="col-span-2 flex items-center gap-3">
-              <Switch
-                checked={!!invert}
-                onCheckedChange={(v) => setValue("invert", v)}
-                disabled={type !== "scale"}
-              />
-              <Label className="text-sm">Invert (higher raw = worse)</Label>
+            <div className="col-span-2 flex flex-col gap-2">
+              <div className="flex items-center gap-3">
+                <Switch
+                  checked={!!invert}
+                  onCheckedChange={(v) => setValue("invert", v)}
+                  disabled={type !== "scale"}
+                />
+                <Label className="text-sm">Invert (higher raw = worse)</Label>
+              </div>
+              {directionWarning && (
+                <div className="flex items-start gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-700">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+                  <span>
+                    Labels for <span className="font-mono">{keyValue}</span> already treat the
+                    highest value as the best answer. Leave invert <strong>off</strong> — turning it
+                    on will score the best answers as 0.
+                  </span>
+                </div>
+              )}
             </div>
           </div>
           <DialogFooter>
