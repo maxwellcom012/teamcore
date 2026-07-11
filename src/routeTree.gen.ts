@@ -43,6 +43,7 @@ import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_a
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
+import { Route as AuthenticatedInjuriesDashboardRouteImport } from './routes/_authenticated/injuries.dashboard'
 import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
 import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
 import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
@@ -242,6 +243,12 @@ const AuthenticatedInjuriesNewRoute =
     path: '/new',
     getParentRoute: () => AuthenticatedInjuriesRoute,
   } as any)
+const AuthenticatedInjuriesDashboardRoute =
+  AuthenticatedInjuriesDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedInjuriesRoute,
+  } as any)
 const AuthenticatedInjuriesIdRoute = AuthenticatedInjuriesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -339,6 +346,7 @@ export interface FileRoutesByFullPath {
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
+  '/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
@@ -379,6 +387,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersRoute
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
+  '/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -427,6 +436,7 @@ export interface FileRoutesById {
   '/_authenticated/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/_authenticated/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
+  '/_authenticated/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
@@ -476,6 +486,7 @@ export interface FileRouteTypes {
     | '/attendance/dashboard'
     | '/attendance/new'
     | '/injuries/$id'
+    | '/injuries/dashboard'
     | '/injuries/new'
     | '/players/$id'
     | '/players/new'
@@ -516,6 +527,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/attendance/dashboard'
     | '/attendance/new'
+    | '/injuries/dashboard'
     | '/injuries/new'
     | '/players/new'
     | '/training-load/submit'
@@ -563,6 +575,7 @@ export interface FileRouteTypes {
     | '/_authenticated/attendance/dashboard'
     | '/_authenticated/attendance/new'
     | '/_authenticated/injuries/$id'
+    | '/_authenticated/injuries/dashboard'
     | '/_authenticated/injuries/new'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
@@ -835,6 +848,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesNewRouteImport
       parentRoute: typeof AuthenticatedInjuriesRoute
     }
+    '/_authenticated/injuries/dashboard': {
+      id: '/_authenticated/injuries/dashboard'
+      path: '/dashboard'
+      fullPath: '/injuries/dashboard'
+      preLoaderRoute: typeof AuthenticatedInjuriesDashboardRouteImport
+      parentRoute: typeof AuthenticatedInjuriesRoute
+    }
     '/_authenticated/injuries/$id': {
       id: '/_authenticated/injuries/$id'
       path: '/$id'
@@ -979,12 +999,14 @@ const AuthenticatedInjuriesIdRouteWithChildren =
 
 interface AuthenticatedInjuriesRouteChildren {
   AuthenticatedInjuriesIdRoute: typeof AuthenticatedInjuriesIdRouteWithChildren
+  AuthenticatedInjuriesDashboardRoute: typeof AuthenticatedInjuriesDashboardRoute
   AuthenticatedInjuriesNewRoute: typeof AuthenticatedInjuriesNewRoute
   AuthenticatedInjuriesIndexRoute: typeof AuthenticatedInjuriesIndexRoute
 }
 
 const AuthenticatedInjuriesRouteChildren: AuthenticatedInjuriesRouteChildren = {
   AuthenticatedInjuriesIdRoute: AuthenticatedInjuriesIdRouteWithChildren,
+  AuthenticatedInjuriesDashboardRoute: AuthenticatedInjuriesDashboardRoute,
   AuthenticatedInjuriesNewRoute: AuthenticatedInjuriesNewRoute,
   AuthenticatedInjuriesIndexRoute: AuthenticatedInjuriesIndexRoute,
 }

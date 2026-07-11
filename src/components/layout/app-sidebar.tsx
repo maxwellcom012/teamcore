@@ -53,6 +53,13 @@ const squad: NavItem[] = [
     module: "attendance",
   },
   {
+    title: "Attendance Dashboard",
+    url: "/attendance/dashboard",
+    icon: CalendarCheck,
+    permission: ["attendance.view", "attendance.manage"],
+    module: "attendance",
+  },
+  {
     title: "Training Load",
     url: "/training-load",
     icon: Activity,
