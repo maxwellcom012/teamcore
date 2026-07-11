@@ -125,5 +125,13 @@ export const qk = {
     availabilityDashboard: () => ["intelligence", "availability-dashboard"] as const,
     squad: () => ["intelligence", "squad"] as const,
   },
+  sync: {
+    all: ["sync"] as const,
+    dashboard: () => ["sync", "dashboard"] as const,
+    queue: (filters?: unknown) => ["sync", "queue", filters ?? {}] as const,
+    queueItem: (id: string) => ["sync", "queue", id] as const,
+    conflicts: (filters?: unknown) => ["sync", "conflicts", filters ?? {}] as const,
+    conflict: (id: string) => ["sync", "conflict", id] as const,
+  },
 };
 
