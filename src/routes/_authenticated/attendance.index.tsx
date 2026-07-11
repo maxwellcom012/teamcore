@@ -53,9 +53,11 @@ function AttendanceIndex() {
     [q, type, fromDate, toDate],
   );
 
+  const { me } = usePermissions();
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.attendance.list(filters),
     queryFn: () => listAttendanceSessions({ data: filters }),
+    enabled: !!me,
   });
 
   const archive = useMutation({
