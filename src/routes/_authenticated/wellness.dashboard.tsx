@@ -86,6 +86,13 @@ function WellnessDashboardPage() {
         eyebrow="Performance"
         title="Team wellness"
         description="Daily team overview, red flags, and missing submissions."
+        actions={
+          canManage ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/wellness/questions">Questions</Link>
+            </Button>
+          ) : undefined
+        }
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
