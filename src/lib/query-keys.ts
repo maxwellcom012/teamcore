@@ -100,6 +100,8 @@ export const qk = {
     dashboard: (range?: { fromDate?: string; toDate?: string }) =>
       ["corrective", "dashboard", range ?? {}] as const,
     recommendations: (injuryId: string) => ["corrective", "recommendations", injuryId] as const,
+    exerciseRecommendations: (injuryId: string, phase?: string) =>
+      ["corrective", "exercise-recommendations", injuryId, phase ?? "any"] as const,
     rtpReadiness: (playerId: string) => ["corrective", "rtp-readiness", playerId] as const,
     duplicateCheck: (playerId: string, injuryId: string) =>
       ["corrective", "duplicate-check", playerId, injuryId] as const,

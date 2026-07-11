@@ -39,7 +39,14 @@ export const CATEGORIES = [
   "Cardio",
 ] as const;
 
+export const REHAB_PHASES = ["early", "mid", "late"] as const;
+export type RehabPhase = (typeof REHAB_PHASES)[number];
+
 export const TAG_SUGGESTIONS = [
+  // Rehab phases (advisory scoring in recommendations)
+  "early",
+  "mid",
+  "late",
   "eccentric",
   "concentric",
   "isometric",

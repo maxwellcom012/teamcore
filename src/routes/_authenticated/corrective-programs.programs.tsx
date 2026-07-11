@@ -56,8 +56,8 @@ function ProgramsListPage() {
   const [draftActive, setDraftActive] = useState(true);
 
   const q = useQuery({
-    queryKey: qk.corrective.programs({ includeArchived: canManage }),
-    queryFn: () => listPrograms({ data: { includeArchived: canManage } }),
+    queryKey: qk.corrective.programs({ includeArchived: canManage, excludeCustom: true }),
+    queryFn: () => listPrograms({ data: { includeArchived: canManage, excludeCustom: true } }),
   });
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
