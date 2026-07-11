@@ -297,7 +297,7 @@ export const submitWellness = createServerFn({ method: "POST" })
         score,
         score_version: "v1",
         notes: data.notes ?? null,
-        device_info: data.device_info ?? {},
+        device_info: (data.device_info ?? {}) as never,
         submitted_by: userId,
         updated_by: userId,
       })
