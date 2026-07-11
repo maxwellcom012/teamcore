@@ -67,6 +67,8 @@ function SiteSettingsPage() {
                     updateSiteSetting({ data: { id: s.id, value: v } })
                       .then(() => {
                         qc.invalidateQueries({ queryKey: qk.settings.site });
+                        qc.invalidateQueries({ queryKey: qk.settings.trainingLoad });
+                        qc.invalidateQueries({ queryKey: qk.srpe.all });
                         toast.success(`Updated ${s.key}`);
                       })
                       .catch((e: Error) => toast.error(e.message));
