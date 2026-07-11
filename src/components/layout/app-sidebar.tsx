@@ -163,7 +163,10 @@ const comms: NavItem[] = [
 const admin: NavItem[] = [
   { title: "Users", url: "/users", icon: Shield, permission: "users.view" },
   { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.view" },
-  { title: "Site Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
+  { title: "Club Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
+  { title: "Wellness Settings", url: "/wellness/settings", icon: HeartPulse, permission: ["wellness.manage", "settings.manage"], module: "wellness" },
+  { title: "Training Load Settings", url: "/training-load/settings", icon: Dumbbell, permission: ["srpe.manage", "settings.manage"], module: "srpe" },
+  { title: "Mobile App", url: "/mobile-app", icon: Smartphone, permission: "settings.manage" },
   { title: "Modules", url: "/module-settings", icon: Blocks, permission: "settings.manage" },
   { title: "Seasons", url: "/seasons", icon: Trophy, permission: "seasons.view" },
   { title: "Sync", url: "/sync", icon: Activity, permission: ["notifications.view", "notifications.manage"] },
