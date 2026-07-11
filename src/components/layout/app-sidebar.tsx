@@ -17,6 +17,7 @@ import {
   Sparkles,
   FileText,
   CalendarClock,
+  Megaphone,
 } from "lucide-react";
 
 import {
@@ -148,6 +149,12 @@ const comms: NavItem[] = [
     title: "Admin",
     url: "/notifications/admin",
     icon: LayoutDashboard,
+    permission: ["notifications.view", "notifications.manage"],
+  },
+  {
+    title: "Announcements",
+    url: "/announcements",
+    icon: Megaphone,
     permission: ["notifications.view", "notifications.manage"],
   },
 ];
