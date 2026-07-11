@@ -46,8 +46,9 @@ export const Route = createFileRoute("/_authenticated/wellness/dashboard")({
 });
 
 function WellnessDashboardPage() {
-  const { me, hasAnyPermission } = usePermissions();
+  const { me, hasAnyPermission, hasPermission } = usePermissions();
   const canView = hasAnyPermission(["wellness.view", "wellness.manage"]);
+  const canManage = hasPermission("wellness.manage");
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [drawerPlayer, setDrawerPlayer] = useState<{ id: string; name: string } | null>(null);
@@ -85,6 +86,13 @@ function WellnessDashboardPage() {
         eyebrow="Performance"
         title="Team wellness"
         description="Daily team overview, red flags, and missing submissions."
+        actions={
+          canManage ? (
+            <Button asChild size="sm" variant="outline">
+              <Link to="/wellness/questions">Questions</Link>
+            </Button>
+          ) : undefined
+        }
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">

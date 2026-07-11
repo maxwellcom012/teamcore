@@ -1,5 +1,6 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { meQueryOptions } from "@/hooks/use-permissions";
+import { WellnessNav } from "@/components/wellness/wellness-nav";
 
 export const Route = createFileRoute("/_authenticated/wellness")({
   beforeLoad: async ({ context }) => {
@@ -21,5 +22,10 @@ export const Route = createFileRoute("/_authenticated/wellness")({
     }
     return me;
   },
-  component: () => <Outlet />,
+  component: () => (
+    <div className="flex flex-col gap-4">
+      <WellnessNav />
+      <Outlet />
+    </div>
+  ),
 });
