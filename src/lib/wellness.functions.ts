@@ -343,6 +343,9 @@ export type TeamWellnessRow = {
   submission_id: string | null;
   band: "green" | "amber" | "red" | null;
   answers: WellnessAnswerBrief[];
+  avg7: number | null;
+  prev7: number | null;
+  trend: "improving" | "stable" | "declining" | null;
 };
 
 export type TeamWellnessDashboard = {
@@ -368,8 +371,12 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
     await requireAnyPermission(supabase, userId, ["wellness.view", "wellness.manage"]);
 
     const date = data.date ?? new Date().toISOString().slice(0, 10);
+    // 14-day window ending at `date` for trend calculation
+    const endTs = new Date(date + "T00:00:00Z").getTime();
+    const dayMs = 86400000;
+    const from14 = new Date(endTs - 13 * dayMs).toISOString().slice(0, 10);
 
-    const [playersRes, subsRes, settingRes] = await Promise.all([
+    const [playersRes, subsRes, trendSubsRes, settingRes] = await Promise.all([
       supabase
         .from("players")
         .select("id,full_name,first_name,last_name,jersey_number,primary_position")
@@ -379,10 +386,16 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
         .from("wellness_submissions")
         .select("id,player_id,score")
         .eq("submission_date", date),
+      supabase
+        .from("wellness_submissions")
+        .select("player_id,submission_date,score")
+        .gte("submission_date", from14)
+        .lte("submission_date", date),
       supabase.from("site_settings").select("value").eq("key", "wellness_scoring").maybeSingle(),
     ]);
     if (playersRes.error) throw new Error(playersRes.error.message);
     if (subsRes.error) throw new Error(subsRes.error.message);
+    if (trendSubsRes.error) throw new Error(trendSubsRes.error.message);
     const cfg = (settingRes.data?.value ?? {}) as {
       thresholds?: { green?: number; amber?: number };
     };
@@ -398,6 +411,26 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
       score: number | null;
     }>) {
       subMap.set(s.player_id, { id: s.id, score: s.score });
+    }
+
+    // Compute rolling 7-day (recent) vs previous 7-day per player
+    const cutoff7 = new Date(endTs - 6 * dayMs).toISOString().slice(0, 10);
+    const trendMap = new Map<string, { sum7: number; n7: number; sumPrev: number; nPrev: number }>();
+    for (const s of (trendSubsRes.data ?? []) as Array<{
+      player_id: string;
+      submission_date: string;
+      score: number | null;
+    }>) {
+      if (s.score === null) continue;
+      const bucket = trendMap.get(s.player_id) ?? { sum7: 0, n7: 0, sumPrev: 0, nPrev: 0 };
+      if (s.submission_date >= cutoff7) {
+        bucket.sum7 += Number(s.score);
+        bucket.n7 += 1;
+      } else {
+        bucket.sumPrev += Number(s.score);
+        bucket.nPrev += 1;
+      }
+      trendMap.set(s.player_id, bucket);
     }
 
     const answerMap = await attachAnswers(
@@ -430,6 +463,14 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
             green += 1;
           }
         }
+        const t = trendMap.get(p.id);
+        const avg7 = t && t.n7 > 0 ? Math.round((t.sum7 / t.n7) * 100) / 100 : null;
+        const prev7 = t && t.nPrev > 0 ? Math.round((t.sumPrev / t.nPrev) * 100) / 100 : null;
+        let trend: TeamWellnessRow["trend"] = null;
+        if (avg7 !== null && prev7 !== null) {
+          const d = avg7 - prev7;
+          trend = d > 3 ? "improving" : d < -3 ? "declining" : "stable";
+        }
         return {
           player_id: p.id,
           full_name: p.full_name || `${p.first_name} ${p.last_name}`.trim(),
@@ -440,6 +481,9 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
           submission_id: sub?.id ?? null,
           band,
           answers: sub ? answerMap.get(sub.id) ?? [] : [],
+          avg7,
+          prev7,
+          trend,
         };
       },
     );
