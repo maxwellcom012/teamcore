@@ -17,6 +17,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedWellnessRouteImport } from './routes/_authenticated/wellness'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
+import { Route as AuthenticatedTrainingLoadRouteImport } from './routes/_authenticated/training-load'
 import { Route as AuthenticatedSiteSettingsRouteImport } from './routes/_authenticated/site-settings'
 import { Route as AuthenticatedSeasonsRouteImport } from './routes/_authenticated/seasons'
 import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/roles'
@@ -91,6 +92,12 @@ const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTrainingLoadRoute =
+  AuthenticatedTrainingLoadRouteImport.update({
+    id: '/training-load',
+    path: '/training-load',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedSiteSettingsRoute =
   AuthenticatedSiteSettingsRouteImport.update({
     id: '/site-settings',
@@ -304,6 +311,7 @@ export interface FileRoutesByFullPath {
   '/roles': typeof AuthenticatedRolesRoute
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
+  '/training-load': typeof AuthenticatedTrainingLoadRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRouteWithChildren
   '/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
@@ -344,6 +352,7 @@ export interface FileRoutesByTo {
   '/roles': typeof AuthenticatedRolesRoute
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
+  '/training-load': typeof AuthenticatedTrainingLoadRoute
   '/users': typeof AuthenticatedUsersRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
@@ -385,6 +394,7 @@ export interface FileRoutesById {
   '/_authenticated/roles': typeof AuthenticatedRolesRoute
   '/_authenticated/seasons': typeof AuthenticatedSeasonsRoute
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
+  '/_authenticated/training-load': typeof AuthenticatedTrainingLoadRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRouteWithChildren
   '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
@@ -430,6 +440,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/seasons'
     | '/site-settings'
+    | '/training-load'
     | '/users'
     | '/wellness'
     | '/attendance/$id'
@@ -470,6 +481,7 @@ export interface FileRouteTypes {
     | '/roles'
     | '/seasons'
     | '/site-settings'
+    | '/training-load'
     | '/users'
     | '/attendance/new'
     | '/injuries/new'
@@ -510,6 +522,7 @@ export interface FileRouteTypes {
     | '/_authenticated/roles'
     | '/_authenticated/seasons'
     | '/_authenticated/site-settings'
+    | '/_authenticated/training-load'
     | '/_authenticated/users'
     | '/_authenticated/wellness'
     | '/_authenticated/attendance/$id'
@@ -601,6 +614,13 @@ declare module '@tanstack/react-router' {
       path: '/users'
       fullPath: '/users'
       preLoaderRoute: typeof AuthenticatedUsersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/training-load': {
+      id: '/_authenticated/training-load'
+      path: '/training-load'
+      fullPath: '/training-load'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/site-settings': {
@@ -981,6 +1001,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRolesRoute: typeof AuthenticatedRolesRoute
   AuthenticatedSeasonsRoute: typeof AuthenticatedSeasonsRoute
   AuthenticatedSiteSettingsRoute: typeof AuthenticatedSiteSettingsRoute
+  AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRoute
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
 }
@@ -998,6 +1019,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRolesRoute: AuthenticatedRolesRoute,
   AuthenticatedSeasonsRoute: AuthenticatedSeasonsRoute,
   AuthenticatedSiteSettingsRoute: AuthenticatedSiteSettingsRoute,
+  AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRoute,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
 }
