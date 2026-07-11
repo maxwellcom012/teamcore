@@ -106,7 +106,17 @@ function DashboardPage() {
                       <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} />
-                      <Tooltip />
+                      <Tooltip
+                        contentStyle={{
+                          background: "hsl(var(--popover))",
+                          border: "1px solid hsl(var(--border))",
+                          borderRadius: 8,
+                          color: "hsl(var(--popover-foreground))",
+                          fontSize: 12,
+                        }}
+                        labelStyle={{ color: "hsl(var(--popover-foreground))" }}
+                        itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+                      />
                       <Line type="monotone" dataKey="adherence_pct" stroke="hsl(var(--primary))" />
                     </LineChart>
                   </ResponsiveContainer>
