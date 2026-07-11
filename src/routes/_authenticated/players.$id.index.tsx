@@ -31,7 +31,9 @@ import {
 import { listInjuriesForPlayer } from "@/lib/injuries.functions";
 import { listPlayerAvailability } from "@/lib/availability.functions";
 import { getPlayerAttendanceHistory } from "@/lib/attendance.functions";
+import { getPlayerWellnessHistory } from "@/lib/wellness.functions";
 import { AttendanceStatusBadge, SessionTypeBadge } from "@/components/attendance/attendance-badges";
+import { ScoreBadge } from "@/components/wellness/score-badge";
 import { qk } from "@/lib/query-keys";
 import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge, SourceBadge } from "@/components/players/availability-badge";
@@ -56,6 +58,8 @@ function PlayerProfilePage() {
     hasPermission("availability.view") || hasPermission("availability.manage");
   const canViewAttendance =
     hasPermission("attendance.view") || hasPermission("attendance.manage");
+  const canViewWellness =
+    hasPermission("wellness.view") || hasPermission("wellness.manage");
   const fileRef = useRef<HTMLInputElement>(null);
 
   const playerQuery = useQuery({
@@ -79,6 +83,12 @@ function PlayerProfilePage() {
     queryKey: qk.attendance.forPlayer(id),
     queryFn: () => getPlayerAttendanceHistory({ data: { playerId: id, limit: 20 } }),
     enabled: canViewAttendance,
+  });
+
+  const wellnessQuery = useQuery({
+    queryKey: qk.wellness.forPlayer(id),
+    queryFn: () => getPlayerWellnessHistory({ data: { playerId: id, limit: 20 } }),
+    enabled: canViewWellness,
   });
 
   const archive = useMutation({
@@ -416,6 +426,46 @@ function PlayerProfilePage() {
             )}
           </CardContent>
         </Card>
+
+        <Card className="lg:col-span-3">
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle className="text-sm">Wellness history</CardTitle>
+            {canViewWellness && (
+              <Button asChild size="sm" variant="ghost">
+                <Link to="/wellness/dashboard">View team wellness</Link>
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            {!canViewWellness ? (
+              <p className="text-sm text-muted-foreground">
+                You lack permission to view wellness.
+              </p>
+            ) : wellnessQuery.isLoading ? (
+              <LoadingRows rows={3} />
+            ) : (wellnessQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No wellness submissions yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {(wellnessQuery.data ?? []).map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                  >
+                    <div className="flex flex-col leading-tight">
+                      <span className="font-medium">{row.submission_date}</span>
+                      {row.notes && (
+                        <span className="text-xs text-muted-foreground">{row.notes}</span>
+                      )}
+                    </div>
+                    <ScoreBadge score={row.score} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
 
         <Card className="lg:col-span-3">
           <CardHeader>

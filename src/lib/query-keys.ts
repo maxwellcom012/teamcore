@@ -51,4 +51,13 @@ export const qk = {
     marking: (sessionId: string) => ["attendance", "marking", sessionId] as const,
     forPlayer: (playerId: string) => ["attendance", "for-player", playerId] as const,
   },
+  wellness: {
+    all: ["wellness"] as const,
+    questions: ["wellness", "questions"] as const,
+    question: (id: string) => ["wellness", "question", id] as const,
+    today: ["wellness", "today"] as const,
+    myHistory: (limit?: number) => ["wellness", "my-history", limit ?? 60] as const,
+    dashboard: (date?: string) => ["wellness", "dashboard", date ?? "today"] as const,
+    forPlayer: (playerId: string) => ["wellness", "for-player", playerId] as const,
+  },
 };

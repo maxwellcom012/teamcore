@@ -1,0 +1,284 @@
+import { useMemo, useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { CheckCircle2, HeartPulse } from "lucide-react";
+
+import { PageHeader } from "@/components/common/page-header";
+import { LoadingRows } from "@/components/common/loading-state";
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { qk } from "@/lib/query-keys";
+import { usePermissions } from "@/hooks/use-permissions";
+import {
+  getMyTodaySubmission,
+  listQuestions,
+  submitWellness,
+  type WellnessAnswerInput,
+  type WellnessQuestion,
+} from "@/lib/wellness.functions";
+
+export const Route = createFileRoute("/_authenticated/wellness/today")({
+  component: WellnessTodayPage,
+});
+
+type AnswerState = { value: number | string | boolean; note: string };
+
+function initialState(q: WellnessQuestion): AnswerState {
+  if (q.question_type === "boolean") return { value: false, note: "" };
+  if (q.question_type === "text") return { value: "", note: "" };
+  if (q.question_type === "numeric") return { value: 0, note: "" };
+  return { value: q.scale_min, note: "" };
+}
+
+function WellnessTodayPage() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const { me, hasPermission } = usePermissions();
+  const canSubmit = hasPermission("wellness.submit");
+
+  const questionsQ = useQuery({
+    queryKey: qk.wellness.questions,
+    queryFn: () => listQuestions({ data: {} }),
+    enabled: !!me,
+  });
+  const todayQ = useQuery({
+    queryKey: qk.wellness.today,
+    queryFn: () => getMyTodaySubmission(),
+    enabled: !!me && canSubmit,
+    retry: false,
+  });
+
+  const questions = useMemo(
+    () => (questionsQ.data ?? []).filter((q) => q.is_active),
+    [questionsQ.data],
+  );
+
+  const [answers, setAnswers] = useState<Record<string, AnswerState>>({});
+  const [notes, setNotes] = useState("");
+
+  // Initialize answers state when questions load
+  useMemo(() => {
+    if (!questions.length || Object.keys(answers).length) return;
+    const init: Record<string, AnswerState> = {};
+    for (const q of questions) init[q.id] = initialState(q);
+    setAnswers(init);
+  }, [questions, answers]);
+
+  const submit = useMutation({
+    mutationFn: (payload: { answers: WellnessAnswerInput[]; notes: string | null }) =>
+      submitWellness({ data: payload }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.wellness.all });
+      qc.invalidateQueries({ queryKey: qk.availability.all });
+      qc.invalidateQueries({ queryKey: qk.players.all });
+      toast.success("Wellness submitted");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (!canSubmit) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow="Performance" title="Today's check-in" />
+        <EmptyState
+          icon={HeartPulse}
+          title="Not a player"
+          description="Only players can submit daily wellness."
+          action={
+            <Button size="sm" onClick={() => navigate({ to: "/wellness" })}>
+              Back to wellness
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (questionsQ.isLoading || todayQ.isLoading) {
+    return (
+      <div className="flex flex-col gap-4">
+        <PageHeader eyebrow="Performance" title="Today's check-in" />
+        <LoadingRows rows={6} />
+      </div>
+    );
+  }
+  if (questionsQ.error) {
+    return <ErrorState message={(questionsQ.error as Error).message} reset={() => questionsQ.refetch()} />;
+  }
+
+  if (todayQ.data) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow="Performance" title="Today's check-in" />
+        <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card p-8 text-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15">
+            <CheckCircle2 className="h-6 w-6 text-emerald-600" />
+          </div>
+          <h3 className="text-lg font-semibold">Submitted for today</h3>
+          <p className="text-sm text-muted-foreground">
+            Score:{" "}
+            <span className="font-semibold text-foreground">
+              {todayQ.data.score ?? "—"}
+            </span>
+          </p>
+          <Button size="sm" onClick={() => navigate({ to: "/wellness/history" })}>
+            View history
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (questions.length === 0) {
+    return (
+      <div className="flex flex-col gap-6">
+        <PageHeader eyebrow="Performance" title="Today's check-in" />
+        <EmptyState
+          icon={HeartPulse}
+          title="No active questions"
+          description="Please contact staff to set up wellness questions."
+        />
+      </div>
+    );
+  }
+
+  const onSubmit = () => {
+    const payload: WellnessAnswerInput[] = questions.map((q) => {
+      const a = answers[q.id];
+      let value = 0;
+      let note: string | null = a?.note?.trim() ? a.note.trim() : null;
+      if (q.question_type === "boolean") value = a?.value ? 1 : 0;
+      else if (q.question_type === "text") {
+        value = 0;
+        note = (a?.value as string)?.trim() || note;
+      } else value = Number(a?.value ?? 0);
+      return { question_id: q.id, question_key: q.key, value, note };
+    });
+    submit.mutate({ answers: payload, notes: notes.trim() || null });
+  };
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Performance"
+        title="Today's check-in"
+        description="Answer each question honestly. One submission per day."
+      />
+      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+        {questions.map((q) => (
+          <div key={q.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
+            <Label className="text-sm font-medium">
+              {q.label}
+              {q.description && (
+                <span className="ml-2 font-normal text-muted-foreground">{q.description}</span>
+              )}
+            </Label>
+            <QuestionInput
+              q={q}
+              value={answers[q.id]?.value ?? initialState(q).value}
+              onChange={(v) =>
+                setAnswers((prev) => ({
+                  ...prev,
+                  [q.id]: { ...(prev[q.id] ?? initialState(q)), value: v },
+                }))
+              }
+            />
+            {q.question_type !== "text" && (
+              <Input
+                placeholder="Optional note"
+                className="max-w-md"
+                value={answers[q.id]?.note ?? ""}
+                onChange={(e) =>
+                  setAnswers((prev) => ({
+                    ...prev,
+                    [q.id]: { ...(prev[q.id] ?? initialState(q)), note: e.target.value },
+                  }))
+                }
+              />
+            )}
+          </div>
+        ))}
+        <div className="flex flex-col gap-1.5 pt-2">
+          <Label htmlFor="notes">Overall notes</Label>
+          <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </div>
+        <div className="flex justify-end">
+          <Button onClick={onSubmit} disabled={submit.isPending}>
+            {submit.isPending ? "Submitting…" : "Submit"}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function QuestionInput({
+  q,
+  value,
+  onChange,
+}: {
+  q: WellnessQuestion;
+  value: number | string | boolean;
+  onChange: (v: number | string | boolean) => void;
+}) {
+  if (q.question_type === "boolean") {
+    return (
+      <div className="flex items-center gap-2">
+        <Switch checked={!!value} onCheckedChange={onChange} />
+        <span className="text-sm text-muted-foreground">
+          {value ? "Yes" : "No"}
+        </span>
+      </div>
+    );
+  }
+  if (q.question_type === "text") {
+    return (
+      <Textarea
+        rows={2}
+        value={String(value ?? "")}
+        onChange={(e) => onChange(e.target.value)}
+        className="max-w-xl"
+      />
+    );
+  }
+  if (q.question_type === "numeric") {
+    return (
+      <Input
+        type="number"
+        className="max-w-[10rem]"
+        value={typeof value === "number" ? value : ""}
+        onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+      />
+    );
+  }
+  // scale
+  const options: number[] = [];
+  for (let i = q.scale_min; i <= q.scale_max; i++) options.push(i);
+  return (
+    <Select value={String(value)} onValueChange={(v) => onChange(Number(v))}>
+      <SelectTrigger className="max-w-[10rem]">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {options.map((n) => (
+          <SelectItem key={n} value={String(n)}>
+            {n}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
