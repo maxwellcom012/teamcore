@@ -39,6 +39,7 @@ function EditInjuryPage() {
       qc.invalidateQueries({ queryKey: qk.injuries.detail(id) });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Injury updated");
       navigate({ to: "/injuries/$id", params: { id } });
     },
