@@ -109,6 +109,8 @@ function WellnessTodayPage() {
       submitWellness({ data: payload }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.wellness.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       qc.invalidateQueries({ queryKey: qk.notifications.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.players.all });

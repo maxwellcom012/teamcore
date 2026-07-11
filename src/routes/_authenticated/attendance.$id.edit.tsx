@@ -38,6 +38,8 @@ function EditAttendancePage() {
       updateAttendanceSession({ data: { id, ...v } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
       qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Session updated");

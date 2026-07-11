@@ -64,6 +64,8 @@ function AttendanceIndex() {
     mutationFn: (id: string) => archiveAttendanceSession({ data: { id } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       toast.success("Session archived");
     },
     onError: (e: Error) => toast.error(e.message),

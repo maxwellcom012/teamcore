@@ -86,6 +86,8 @@ function PlayerAvailabilityPage() {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.availability.all });
+
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.players.detail(id) });
       qc.invalidateQueries({ queryKey: qk.analytics.all });
