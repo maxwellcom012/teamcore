@@ -39,6 +39,7 @@ import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authen
 import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
 import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
 import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_authenticated/wellness.dashboard'
+import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -218,6 +219,12 @@ const AuthenticatedWellnessDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
+const AuthenticatedTrainingLoadSubmitRoute =
+  AuthenticatedTrainingLoadSubmitRouteImport.update({
+    id: '/submit',
+    path: '/submit',
+    getParentRoute: () => AuthenticatedTrainingLoadRoute,
+  } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -327,6 +334,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
@@ -364,6 +372,7 @@ export interface FileRoutesByTo {
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
@@ -411,6 +420,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/_authenticated/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/_authenticated/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/_authenticated/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
@@ -458,6 +468,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/players/$id'
     | '/players/new'
+    | '/training-load/submit'
     | '/wellness/dashboard'
     | '/wellness/history'
     | '/wellness/questions'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/attendance/new'
     | '/injuries/new'
     | '/players/new'
+    | '/training-load/submit'
     | '/wellness/dashboard'
     | '/wellness/history'
     | '/wellness/questions'
@@ -541,6 +553,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
+    | '/_authenticated/training-load/submit'
     | '/_authenticated/wellness/dashboard'
     | '/_authenticated/wellness/history'
     | '/_authenticated/wellness/questions'
@@ -781,6 +794,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWellnessDashboardRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
+    '/_authenticated/training-load/submit': {
+      id: '/_authenticated/training-load/submit'
+      path: '/submit'
+      fullPath: '/training-load/submit'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadSubmitRouteImport
+      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
     '/_authenticated/players/new': {
       id: '/_authenticated/players/new'
       path: '/new'
@@ -986,11 +1006,13 @@ const AuthenticatedPlayersRouteWithChildren =
   AuthenticatedPlayersRoute._addFileChildren(AuthenticatedPlayersRouteChildren)
 
 interface AuthenticatedTrainingLoadRouteChildren {
+  AuthenticatedTrainingLoadSubmitRoute: typeof AuthenticatedTrainingLoadSubmitRoute
   AuthenticatedTrainingLoadIndexRoute: typeof AuthenticatedTrainingLoadIndexRoute
 }
 
 const AuthenticatedTrainingLoadRouteChildren: AuthenticatedTrainingLoadRouteChildren =
   {
+    AuthenticatedTrainingLoadSubmitRoute: AuthenticatedTrainingLoadSubmitRoute,
     AuthenticatedTrainingLoadIndexRoute: AuthenticatedTrainingLoadIndexRoute,
   }
 
