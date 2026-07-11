@@ -50,6 +50,7 @@ import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_au
 import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
 import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_authenticated/wellness.dashboard'
 import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
+import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
@@ -316,6 +317,12 @@ const AuthenticatedTrainingLoadSubmitRoute =
   AuthenticatedTrainingLoadSubmitRouteImport.update({
     id: '/submit',
     path: '/submit',
+    getParentRoute: () => AuthenticatedTrainingLoadRoute,
+  } as any)
+const AuthenticatedTrainingLoadSettingsRoute =
+  AuthenticatedTrainingLoadSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
     getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
@@ -588,6 +595,7 @@ export interface FileRoutesByFullPath {
   '/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
@@ -654,6 +662,7 @@ export interface FileRoutesByTo {
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
@@ -736,6 +745,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/_authenticated/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
   '/_authenticated/wellness/history': typeof AuthenticatedWellnessHistoryRoute
@@ -818,6 +828,7 @@ export interface FileRouteTypes {
     | '/notifications/templates'
     | '/players/$id'
     | '/players/new'
+    | '/training-load/settings'
     | '/training-load/submit'
     | '/wellness/dashboard'
     | '/wellness/history'
@@ -884,6 +895,7 @@ export interface FileRouteTypes {
     | '/my-correctives/history'
     | '/notifications/admin'
     | '/players/new'
+    | '/training-load/settings'
     | '/training-load/submit'
     | '/wellness/dashboard'
     | '/wellness/history'
@@ -965,6 +977,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications/templates'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
+    | '/_authenticated/training-load/settings'
     | '/_authenticated/training-load/submit'
     | '/_authenticated/wellness/dashboard'
     | '/_authenticated/wellness/history'
@@ -1298,6 +1311,13 @@ declare module '@tanstack/react-router' {
       path: '/submit'
       fullPath: '/training-load/submit'
       preLoaderRoute: typeof AuthenticatedTrainingLoadSubmitRouteImport
+      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/training-load/settings': {
+      id: '/_authenticated/training-load/settings'
+      path: '/settings'
+      fullPath: '/training-load/settings'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadSettingsRouteImport
       parentRoute: typeof AuthenticatedTrainingLoadRoute
     }
     '/_authenticated/players/new': {
@@ -1839,12 +1859,15 @@ const AuthenticatedPlayersRouteWithChildren =
   AuthenticatedPlayersRoute._addFileChildren(AuthenticatedPlayersRouteChildren)
 
 interface AuthenticatedTrainingLoadRouteChildren {
+  AuthenticatedTrainingLoadSettingsRoute: typeof AuthenticatedTrainingLoadSettingsRoute
   AuthenticatedTrainingLoadSubmitRoute: typeof AuthenticatedTrainingLoadSubmitRoute
   AuthenticatedTrainingLoadIndexRoute: typeof AuthenticatedTrainingLoadIndexRoute
 }
 
 const AuthenticatedTrainingLoadRouteChildren: AuthenticatedTrainingLoadRouteChildren =
   {
+    AuthenticatedTrainingLoadSettingsRoute:
+      AuthenticatedTrainingLoadSettingsRoute,
     AuthenticatedTrainingLoadSubmitRoute: AuthenticatedTrainingLoadSubmitRoute,
     AuthenticatedTrainingLoadIndexRoute: AuthenticatedTrainingLoadIndexRoute,
   }
