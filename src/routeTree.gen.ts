@@ -68,6 +68,7 @@ import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_
 import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as AuthenticatedAnnouncementsNewRouteImport } from './routes/_authenticated/announcements.new'
 import { Route as AuthenticatedAnnouncementsIdRouteImport } from './routes/_authenticated/announcements.$id'
+import { Route as AuthenticatedSyncConflictsIndexRouteImport } from './routes/_authenticated/sync.conflicts.index'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './routes/_authenticated/notifications.templates.index'
 import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
@@ -420,6 +421,12 @@ const AuthenticatedAnnouncementsIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedAnnouncementsRoute,
   } as any)
+const AuthenticatedSyncConflictsIndexRoute =
+  AuthenticatedSyncConflictsIndexRouteImport.update({
+    id: '/sync/conflicts/',
+    path: '/sync/conflicts/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedPlayersIdIndexRoute =
   AuthenticatedPlayersIdIndexRouteImport.update({
     id: '/',
@@ -599,6 +606,7 @@ export interface FileRoutesByFullPath {
   '/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
   '/notifications/templates/': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
+  '/sync/conflicts/': typeof AuthenticatedSyncConflictsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -662,6 +670,7 @@ export interface FileRoutesByTo {
   '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesIndexRoute
   '/notifications/templates': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/players/$id': typeof AuthenticatedPlayersIdIndexRoute
+  '/sync/conflicts': typeof AuthenticatedSyncConflictsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -741,6 +750,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
   '/_authenticated/notifications/templates/': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/_authenticated/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
+  '/_authenticated/sync/conflicts/': typeof AuthenticatedSyncConflictsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -820,6 +830,7 @@ export interface FileRouteTypes {
     | '/notifications/schedules/'
     | '/notifications/templates/'
     | '/players/$id/'
+    | '/sync/conflicts/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -883,6 +894,7 @@ export interface FileRouteTypes {
     | '/notifications/schedules'
     | '/notifications/templates'
     | '/players/$id'
+    | '/sync/conflicts'
   id:
     | '__root__'
     | '/'
@@ -961,6 +973,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications/schedules/'
     | '/_authenticated/notifications/templates/'
     | '/_authenticated/players/$id/'
+    | '/_authenticated/sync/conflicts/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -1386,6 +1399,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/announcements/$id'
       preLoaderRoute: typeof AuthenticatedAnnouncementsIdRouteImport
       parentRoute: typeof AuthenticatedAnnouncementsRoute
+    }
+    '/_authenticated/sync/conflicts/': {
+      id: '/_authenticated/sync/conflicts/'
+      path: '/sync/conflicts'
+      fullPath: '/sync/conflicts/'
+      preLoaderRoute: typeof AuthenticatedSyncConflictsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/players/$id/': {
       id: '/_authenticated/players/$id/'
@@ -1836,6 +1856,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
   AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
+  AuthenticatedSyncConflictsIndexRoute: typeof AuthenticatedSyncConflictsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1861,6 +1882,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
   AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
+  AuthenticatedSyncConflictsIndexRoute: AuthenticatedSyncConflictsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
