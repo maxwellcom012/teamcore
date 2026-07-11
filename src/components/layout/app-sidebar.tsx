@@ -15,6 +15,8 @@ import {
   Activity,
   Bandage,
   Sparkles,
+  FileText,
+  CalendarClock,
 } from "lucide-react";
 
 import {
@@ -80,6 +82,8 @@ const squad: NavItem[] = [
     title: "Squad Intelligence",
     url: "/squad-intelligence",
     icon: Sparkles,
+  FileText,
+  CalendarClock,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
   },
 ];
