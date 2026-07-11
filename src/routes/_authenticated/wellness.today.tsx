@@ -198,14 +198,36 @@ function WellnessTodayPage() {
     submit.mutate({ answers: payload, notes: notes.trim() || null });
   };
 
+  const locked = windowState !== null && !windowOpen;
+  const banner =
+    windowState?.status === "before" ? (
+      <div className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-sm text-amber-700">
+        <Clock className="h-4 w-4" />
+        Wellness survey opens at {windowState.startLabel}.
+      </div>
+    ) : windowState?.status === "after" ? (
+      <div className="flex items-center gap-2 rounded-lg border border-red-500/30 bg-red-500/5 p-3 text-sm text-red-700">
+        <Lock className="h-4 w-4" />
+        Today's wellness survey closed at {windowState.endLabel}.
+      </div>
+    ) : null;
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Performance"
         title="Today's check-in"
-        description="Answer each question honestly. One submission per day."
+        description={
+          windowState
+            ? `Submission window: ${windowState.startLabel}–${windowState.endLabel}`
+            : "Answer each question honestly. One submission per day."
+        }
       />
-      <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
+      {banner}
+      <fieldset
+        disabled={locked}
+        className={`flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 ${locked ? "opacity-70" : ""}`}
+      >
         {questions.map((q) => (
           <div key={q.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
             <Label className="text-sm font-medium">
@@ -244,11 +266,11 @@ function WellnessTodayPage() {
           <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
         <div className="flex justify-end">
-          <Button onClick={onSubmit} disabled={submit.isPending}>
+          <Button onClick={onSubmit} disabled={submit.isPending || locked}>
             {submit.isPending ? "Submitting…" : "Submit"}
           </Button>
         </div>
-      </div>
+      </fieldset>
     </div>
   );
 }
