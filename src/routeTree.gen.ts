@@ -42,6 +42,7 @@ import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
 import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
 import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
+import { Route as AuthenticatedAnnouncementsIndexRouteImport } from './routes/_authenticated/announcements.index'
 import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
 import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
 import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
@@ -263,6 +264,12 @@ const AuthenticatedAttendanceIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAnnouncementsIndexRoute =
+  AuthenticatedAnnouncementsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAnnouncementsRoute,
   } as any)
 const AuthenticatedWellnessTodayRoute =
   AuthenticatedWellnessTodayRouteImport.update({
@@ -502,7 +509,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/announcements': typeof AuthenticatedAnnouncementsRoute
+  '/announcements': typeof AuthenticatedAnnouncementsRouteWithChildren
   '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
@@ -543,6 +550,7 @@ export interface FileRoutesByFullPath {
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
@@ -575,7 +583,6 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/announcements': typeof AuthenticatedAnnouncementsRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -603,6 +610,7 @@ export interface FileRoutesByTo {
   '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/announcements': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
@@ -637,7 +645,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
-  '/_authenticated/announcements': typeof AuthenticatedAnnouncementsRoute
+  '/_authenticated/announcements': typeof AuthenticatedAnnouncementsRouteWithChildren
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/_authenticated/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
@@ -678,6 +686,7 @@ export interface FileRoutesById {
   '/_authenticated/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/_authenticated/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/_authenticated/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/_authenticated/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
@@ -753,6 +762,7 @@ export interface FileRouteTypes {
     | '/wellness/history'
     | '/wellness/questions'
     | '/wellness/today'
+    | '/announcements/'
     | '/attendance/'
     | '/corrective-programs/'
     | '/injuries/'
@@ -785,7 +795,6 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
-    | '/announcements'
     | '/audit-logs'
     | '/availability-dashboard'
     | '/dashboard'
@@ -813,6 +822,7 @@ export interface FileRouteTypes {
     | '/wellness/history'
     | '/wellness/questions'
     | '/wellness/today'
+    | '/announcements'
     | '/attendance'
     | '/corrective-programs'
     | '/injuries'
@@ -887,6 +897,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wellness/history'
     | '/_authenticated/wellness/questions'
     | '/_authenticated/wellness/today'
+    | '/_authenticated/announcements/'
     | '/_authenticated/attendance/'
     | '/_authenticated/corrective-programs/'
     | '/_authenticated/injuries/'
@@ -1155,6 +1166,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/attendance/'
       preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
       parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/announcements/': {
+      id: '/_authenticated/announcements/'
+      path: '/'
+      fullPath: '/announcements/'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsIndexRouteImport
+      parentRoute: typeof AuthenticatedAnnouncementsRoute
     }
     '/_authenticated/wellness/today': {
       id: '/_authenticated/wellness/today'
@@ -1431,6 +1449,20 @@ declare module '@tanstack/react-router' {
     }
   }
 }
+
+interface AuthenticatedAnnouncementsRouteChildren {
+  AuthenticatedAnnouncementsIndexRoute: typeof AuthenticatedAnnouncementsIndexRoute
+}
+
+const AuthenticatedAnnouncementsRouteChildren: AuthenticatedAnnouncementsRouteChildren =
+  {
+    AuthenticatedAnnouncementsIndexRoute: AuthenticatedAnnouncementsIndexRoute,
+  }
+
+const AuthenticatedAnnouncementsRouteWithChildren =
+  AuthenticatedAnnouncementsRoute._addFileChildren(
+    AuthenticatedAnnouncementsRouteChildren,
+  )
 
 interface AuthenticatedAttendanceIdRouteChildren {
   AuthenticatedAttendanceIdEditRoute: typeof AuthenticatedAttendanceIdEditRoute
@@ -1721,7 +1753,7 @@ const AuthenticatedWellnessRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedAnnouncementsRoute: typeof AuthenticatedAnnouncementsRoute
+  AuthenticatedAnnouncementsRoute: typeof AuthenticatedAnnouncementsRouteWithChildren
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
   AuthenticatedAvailabilityDashboardRoute: typeof AuthenticatedAvailabilityDashboardRoute
@@ -1743,7 +1775,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedAnnouncementsRoute: AuthenticatedAnnouncementsRoute,
+  AuthenticatedAnnouncementsRoute: AuthenticatedAnnouncementsRouteWithChildren,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
   AuthenticatedAvailabilityDashboardRoute:
