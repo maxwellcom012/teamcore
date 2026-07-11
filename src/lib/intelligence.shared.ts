@@ -203,3 +203,139 @@ export function computeLoadFromDaily(dailyByDate: Map<string, number>): {
     daily,
   };
 }
+
+/* -------------------- Rule-based squad insights -------------------- */
+
+export type SquadInsightSeverity = "info" | "warning" | "critical";
+export type SquadInsightCategory =
+  | "load"
+  | "wellness"
+  | "injury"
+  | "corrective"
+  | "availability";
+
+export type SquadInsight = {
+  id: string;
+  category: SquadInsightCategory;
+  severity: SquadInsightSeverity;
+  message: string;
+};
+
+export type SquadInsightInput = {
+  totals: { available: number; monitor: number; limited: number; unavailable: number };
+  load: {
+    high_acwr_players: number;
+    high_monotony_players: number;
+    spike_players: number;
+  };
+  wellness: { red_flag_players_7d: number };
+  injuries: {
+    active_players: number;
+    concentrated_positions: Array<{ position: string | null; count: number }>;
+  };
+  corrective: { low_compliance_players: number };
+};
+
+function plural(n: number, singular: string, plural: string): string {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/** Deterministic, rule-based insights derived only from already-computed metrics. */
+export function buildSquadInsights(x: SquadInsightInput): SquadInsight[] {
+  const out: SquadInsight[] = [];
+
+  if (x.totals.unavailable > 0) {
+    out.push({
+      id: "availability.unavailable",
+      category: "availability",
+      severity: "critical",
+      message: `${plural(x.totals.unavailable, "player is", "players are")} currently unavailable.`,
+    });
+  }
+  if (x.injuries.active_players > 0) {
+    out.push({
+      id: "injury.active",
+      category: "injury",
+      severity: x.injuries.active_players >= 3 ? "critical" : "warning",
+      message: `${plural(x.injuries.active_players, "player", "players")} currently ${
+        x.injuries.active_players === 1 ? "has" : "have"
+      } an active injury.`,
+    });
+  }
+  if (x.totals.limited > 0) {
+    out.push({
+      id: "availability.limited",
+      category: "availability",
+      severity: "warning",
+      message: `${plural(x.totals.limited, "player is", "players are")} on limited availability.`,
+    });
+  }
+  if (x.load.high_acwr_players > 0) {
+    out.push({
+      id: "load.high_acwr",
+      category: "load",
+      severity: "warning",
+      message: `${plural(x.load.high_acwr_players, "player", "players")} currently ${
+        x.load.high_acwr_players === 1 ? "has" : "have"
+      } ACWR above 1.5.`,
+    });
+  }
+  if (x.load.spike_players > 0) {
+    out.push({
+      id: "load.spike",
+      category: "load",
+      severity: "warning",
+      message: `${plural(x.load.spike_players, "player", "players")} show${
+        x.load.spike_players === 1 ? "s" : ""
+      } an acute training-load spike (acute > chronic × 1.5).`,
+    });
+  }
+  if (x.wellness.red_flag_players_7d > 0) {
+    out.push({
+      id: "wellness.red_flags",
+      category: "wellness",
+      severity: "warning",
+      message: `${plural(x.wellness.red_flag_players_7d, "player", "players")} recorded wellness red flags in the last 7 days.`,
+    });
+  }
+  if (x.corrective.low_compliance_players > 0) {
+    out.push({
+      id: "corrective.low_compliance",
+      category: "corrective",
+      severity: "warning",
+      message: `${plural(x.corrective.low_compliance_players, "player", "players")} ${
+        x.corrective.low_compliance_players === 1 ? "has" : "have"
+      } high corrective-compliance risk.`,
+    });
+  }
+  if (x.load.high_monotony_players > 0) {
+    out.push({
+      id: "load.monotony",
+      category: "load",
+      severity: "info",
+      message: `${plural(x.load.high_monotony_players, "player", "players")} ${
+        x.load.high_monotony_players === 1 ? "has" : "have"
+      } training monotony above 2.`,
+    });
+  }
+
+  const top = x.injuries.concentrated_positions[0];
+  const next = x.injuries.concentrated_positions[1];
+  if (
+    top &&
+    top.position &&
+    top.position !== "Unassigned" &&
+    top.count >= 2 &&
+    (!next || next.count < top.count)
+  ) {
+    out.push({
+      id: "injury.concentration",
+      category: "injury",
+      severity: "info",
+      message: `${top.position} currently accounts for the highest injury concentration (${plural(top.count, "player", "players")}).`,
+    });
+  }
+
+  const order: Record<SquadInsightSeverity, number> = { critical: 0, warning: 1, info: 2 };
+  return out.sort((a, b) => order[a.severity] - order[b.severity]);
+}
