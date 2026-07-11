@@ -428,6 +428,46 @@ function PlayerProfilePage() {
         </Card>
 
         <Card className="lg:col-span-3">
+          <CardHeader className="flex-row items-center justify-between">
+            <CardTitle className="text-sm">Wellness history</CardTitle>
+            {canViewWellness && (
+              <Button asChild size="sm" variant="ghost">
+                <Link to="/wellness/dashboard">View team wellness</Link>
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            {!canViewWellness ? (
+              <p className="text-sm text-muted-foreground">
+                You lack permission to view wellness.
+              </p>
+            ) : wellnessQuery.isLoading ? (
+              <LoadingRows rows={3} />
+            ) : (wellnessQuery.data ?? []).length === 0 ? (
+              <p className="text-sm text-muted-foreground">No wellness submissions yet.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {(wellnessQuery.data ?? []).map((row) => (
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                  >
+                    <div className="flex flex-col leading-tight">
+                      <span className="font-medium">{row.submission_date}</span>
+                      {row.notes && (
+                        <span className="text-xs text-muted-foreground">{row.notes}</span>
+                      )}
+                    </div>
+                    <ScoreBadge score={row.score} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+
+
+        <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle className="text-sm">Audit summary</CardTitle>
           </CardHeader>
