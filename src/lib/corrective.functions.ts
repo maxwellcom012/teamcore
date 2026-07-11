@@ -81,7 +81,7 @@ export type CorrectiveAssignmentDetail = CorrectiveAssignmentListItem & {
     exercise_name: string;
     week: number;
     day: number;
-    order: number;
+    sort_order: number;
     sets: number | null;
     reps: number | null;
     duration_seconds: number | null;
@@ -496,7 +496,7 @@ export const addProgramExercise = createServerFn({ method: "POST" })
       exercise_id: string;
       week: number;
       day: number;
-      order: number;
+      sort_order: number;
       sets: number | null;
       reps: number | null;
       duration_seconds: number | null;
@@ -508,7 +508,8 @@ export const addProgramExercise = createServerFn({ method: "POST" })
     await requirePermission(supabase, userId, "corrective.manage");
     const { error } = await supabase
       .from("corrective_program_exercises")
-      .insert({ ...data, created_by: userId, updated_by: userId });
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .insert(data as any);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
