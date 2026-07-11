@@ -37,7 +37,9 @@ type NavItem = {
   permission?: string | string[];
   module?: string;
   playerAccess?: boolean;
+  hideIfAnyPermission?: string[];
 };
+
 
 const overview: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
