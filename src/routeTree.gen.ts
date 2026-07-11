@@ -36,6 +36,7 @@ import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authentic
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
 import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
+import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
 import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
 import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
@@ -47,6 +48,9 @@ import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_au
 import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
+import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
+import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './routes/_authenticated/notifications.schedules'
+import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_authenticated/notifications.admin'
 import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
 import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -60,11 +64,17 @@ import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authen
 import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
 import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
+import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './routes/_authenticated/notifications.templates.index'
+import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
 import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
 import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
+import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './routes/_authenticated/notifications.templates.new'
+import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
+import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
+import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
 import { Route as AuthenticatedCorrectiveProgramsProgramsIdRouteImport } from './routes/_authenticated/corrective-programs.programs.$id'
 import { Route as AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport } from './routes/_authenticated/corrective-programs.assignments.$id'
@@ -217,6 +227,12 @@ const AuthenticatedPlayersIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedPlayersRoute,
   } as any)
+const AuthenticatedNotificationsIndexRoute =
+  AuthenticatedNotificationsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
 const AuthenticatedMyCorrectivesIndexRoute =
   AuthenticatedMyCorrectivesIndexRouteImport.update({
     id: '/',
@@ -281,6 +297,24 @@ const AuthenticatedPlayersIdRoute = AuthenticatedPlayersIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedPlayersRoute,
 } as any)
+const AuthenticatedNotificationsTemplatesRoute =
+  AuthenticatedNotificationsTemplatesRouteImport.update({
+    id: '/templates',
+    path: '/templates',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesRoute =
+  AuthenticatedNotificationsSchedulesRouteImport.update({
+    id: '/schedules',
+    path: '/schedules',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedNotificationsAdminRoute =
+  AuthenticatedNotificationsAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
 const AuthenticatedMyCorrectivesHistoryRoute =
   AuthenticatedMyCorrectivesHistoryRouteImport.update({
     id: '/history',
@@ -358,6 +392,18 @@ const AuthenticatedPlayersIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedPlayersIdRoute,
   } as any)
+const AuthenticatedNotificationsTemplatesIndexRoute =
+  AuthenticatedNotificationsTemplatesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesIndexRoute =
+  AuthenticatedNotificationsSchedulesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
+  } as any)
 const AuthenticatedInjuriesIdIndexRoute =
   AuthenticatedInjuriesIdIndexRouteImport.update({
     id: '/',
@@ -387,6 +433,30 @@ const AuthenticatedPlayersIdAvailabilityRoute =
     id: '/availability',
     path: '/availability',
     getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
+const AuthenticatedNotificationsTemplatesNewRoute =
+  AuthenticatedNotificationsTemplatesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
+  } as any)
+const AuthenticatedNotificationsTemplatesIdRoute =
+  AuthenticatedNotificationsTemplatesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesNewRoute =
+  AuthenticatedNotificationsSchedulesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesIdRoute =
+  AuthenticatedNotificationsSchedulesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
   } as any)
 const AuthenticatedInjuriesIdEditRoute =
   AuthenticatedInjuriesIdEditRouteImport.update({
@@ -433,7 +503,7 @@ export interface FileRoutesByFullPath {
   '/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
-  '/notifications': typeof AuthenticatedNotificationsRoute
+  '/notifications': typeof AuthenticatedNotificationsRouteWithChildren
   '/players': typeof AuthenticatedPlayersRouteWithChildren
   '/preferences': typeof AuthenticatedPreferencesRoute
   '/roles': typeof AuthenticatedRolesRoute
@@ -455,6 +525,9 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
+  '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
+  '/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -466,6 +539,7 @@ export interface FileRoutesByFullPath {
   '/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
+  '/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
   '/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness/': typeof AuthenticatedWellnessIndexRoute
@@ -474,11 +548,17 @@ export interface FileRoutesByFullPath {
   '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
+  '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
+  '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
+  '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
+  '/notifications/templates/new': typeof AuthenticatedNotificationsTemplatesNewRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
+  '/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
+  '/notifications/templates/': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -491,7 +571,6 @@ export interface FileRoutesByTo {
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
-  '/notifications': typeof AuthenticatedNotificationsRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
   '/roles': typeof AuthenticatedRolesRoute
   '/seasons': typeof AuthenticatedSeasonsRoute
@@ -508,6 +587,7 @@ export interface FileRoutesByTo {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
@@ -518,6 +598,7 @@ export interface FileRoutesByTo {
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesIndexRoute
+  '/notifications': typeof AuthenticatedNotificationsIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
   '/training-load': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness': typeof AuthenticatedWellnessIndexRoute
@@ -526,11 +607,17 @@ export interface FileRoutesByTo {
   '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
+  '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
+  '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
+  '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
+  '/notifications/templates/new': typeof AuthenticatedNotificationsTemplatesNewRoute
   '/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdIndexRoute
+  '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesIndexRoute
+  '/notifications/templates': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/players/$id': typeof AuthenticatedPlayersIdIndexRoute
 }
 export interface FileRoutesById {
@@ -549,7 +636,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/_authenticated/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/_authenticated/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
-  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRouteWithChildren
   '/_authenticated/players': typeof AuthenticatedPlayersRouteWithChildren
   '/_authenticated/preferences': typeof AuthenticatedPreferencesRoute
   '/_authenticated/roles': typeof AuthenticatedRolesRoute
@@ -571,6 +658,9 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/_authenticated/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
+  '/_authenticated/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
+  '/_authenticated/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
+  '/_authenticated/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
   '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -582,6 +672,7 @@ export interface FileRoutesById {
   '/_authenticated/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/_authenticated/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
+  '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
   '/_authenticated/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/_authenticated/wellness/': typeof AuthenticatedWellnessIndexRoute
@@ -590,11 +681,17 @@ export interface FileRoutesById {
   '/_authenticated/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
   '/_authenticated/corrective-programs/programs/$id': typeof AuthenticatedCorrectiveProgramsProgramsIdRoute
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
+  '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
+  '/_authenticated/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
+  '/_authenticated/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
+  '/_authenticated/notifications/templates/new': typeof AuthenticatedNotificationsTemplatesNewRoute
   '/_authenticated/players/$id/availability': typeof AuthenticatedPlayersIdAvailabilityRoute
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/_authenticated/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
+  '/_authenticated/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
+  '/_authenticated/notifications/templates/': typeof AuthenticatedNotificationsTemplatesIndexRoute
   '/_authenticated/players/$id/': typeof AuthenticatedPlayersIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -635,6 +732,9 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/my-correctives/$id'
     | '/my-correctives/history'
+    | '/notifications/admin'
+    | '/notifications/schedules'
+    | '/notifications/templates'
     | '/players/$id'
     | '/players/new'
     | '/training-load/submit'
@@ -646,6 +746,7 @@ export interface FileRouteTypes {
     | '/corrective-programs/'
     | '/injuries/'
     | '/my-correctives/'
+    | '/notifications/'
     | '/players/'
     | '/training-load/'
     | '/wellness/'
@@ -654,11 +755,17 @@ export interface FileRouteTypes {
     | '/corrective-programs/assignments/$id'
     | '/corrective-programs/programs/$id'
     | '/injuries/$id/edit'
+    | '/notifications/schedules/$id'
+    | '/notifications/schedules/new'
+    | '/notifications/templates/$id'
+    | '/notifications/templates/new'
     | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/attendance/$id/'
     | '/injuries/$id/'
+    | '/notifications/schedules/'
+    | '/notifications/templates/'
     | '/players/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -671,7 +778,6 @@ export interface FileRouteTypes {
     | '/availability-dashboard'
     | '/dashboard'
     | '/module-settings'
-    | '/notifications'
     | '/preferences'
     | '/roles'
     | '/seasons'
@@ -688,6 +794,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/my-correctives/$id'
     | '/my-correctives/history'
+    | '/notifications/admin'
     | '/players/new'
     | '/training-load/submit'
     | '/wellness/dashboard'
@@ -698,6 +805,7 @@ export interface FileRouteTypes {
     | '/corrective-programs'
     | '/injuries'
     | '/my-correctives'
+    | '/notifications'
     | '/players'
     | '/training-load'
     | '/wellness'
@@ -706,11 +814,17 @@ export interface FileRouteTypes {
     | '/corrective-programs/assignments/$id'
     | '/corrective-programs/programs/$id'
     | '/injuries/$id/edit'
+    | '/notifications/schedules/$id'
+    | '/notifications/schedules/new'
+    | '/notifications/templates/$id'
+    | '/notifications/templates/new'
     | '/players/$id/availability'
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/attendance/$id'
     | '/injuries/$id'
+    | '/notifications/schedules'
+    | '/notifications/templates'
     | '/players/$id'
   id:
     | '__root__'
@@ -750,6 +864,9 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/my-correctives/$id'
     | '/_authenticated/my-correctives/history'
+    | '/_authenticated/notifications/admin'
+    | '/_authenticated/notifications/schedules'
+    | '/_authenticated/notifications/templates'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
     | '/_authenticated/training-load/submit'
@@ -761,6 +878,7 @@ export interface FileRouteTypes {
     | '/_authenticated/corrective-programs/'
     | '/_authenticated/injuries/'
     | '/_authenticated/my-correctives/'
+    | '/_authenticated/notifications/'
     | '/_authenticated/players/'
     | '/_authenticated/training-load/'
     | '/_authenticated/wellness/'
@@ -769,11 +887,17 @@ export interface FileRouteTypes {
     | '/_authenticated/corrective-programs/assignments/$id'
     | '/_authenticated/corrective-programs/programs/$id'
     | '/_authenticated/injuries/$id/edit'
+    | '/_authenticated/notifications/schedules/$id'
+    | '/_authenticated/notifications/schedules/new'
+    | '/_authenticated/notifications/templates/$id'
+    | '/_authenticated/notifications/templates/new'
     | '/_authenticated/players/$id/availability'
     | '/_authenticated/players/$id/edit'
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/attendance/$id/'
     | '/_authenticated/injuries/$id/'
+    | '/_authenticated/notifications/schedules/'
+    | '/_authenticated/notifications/templates/'
     | '/_authenticated/players/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -977,6 +1101,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlayersIndexRouteImport
       parentRoute: typeof AuthenticatedPlayersRoute
     }
+    '/_authenticated/notifications/': {
+      id: '/_authenticated/notifications/'
+      path: '/'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof AuthenticatedNotificationsIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
     '/_authenticated/my-correctives/': {
       id: '/_authenticated/my-correctives/'
       path: '/'
@@ -1053,6 +1184,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/players/$id'
       preLoaderRoute: typeof AuthenticatedPlayersIdRouteImport
       parentRoute: typeof AuthenticatedPlayersRoute
+    }
+    '/_authenticated/notifications/templates': {
+      id: '/_authenticated/notifications/templates'
+      path: '/templates'
+      fullPath: '/notifications/templates'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/notifications/schedules': {
+      id: '/_authenticated/notifications/schedules'
+      path: '/schedules'
+      fullPath: '/notifications/schedules'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/notifications/admin': {
+      id: '/_authenticated/notifications/admin'
+      path: '/admin'
+      fullPath: '/notifications/admin'
+      preLoaderRoute: typeof AuthenticatedNotificationsAdminRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
     }
     '/_authenticated/my-correctives/history': {
       id: '/_authenticated/my-correctives/history'
@@ -1145,6 +1297,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedPlayersIdIndexRouteImport
       parentRoute: typeof AuthenticatedPlayersIdRoute
     }
+    '/_authenticated/notifications/templates/': {
+      id: '/_authenticated/notifications/templates/'
+      path: '/'
+      fullPath: '/notifications/templates/'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    }
+    '/_authenticated/notifications/schedules/': {
+      id: '/_authenticated/notifications/schedules/'
+      path: '/'
+      fullPath: '/notifications/schedules/'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
+    }
     '/_authenticated/injuries/$id/': {
       id: '/_authenticated/injuries/$id/'
       path: '/'
@@ -1179,6 +1345,34 @@ declare module '@tanstack/react-router' {
       fullPath: '/players/$id/availability'
       preLoaderRoute: typeof AuthenticatedPlayersIdAvailabilityRouteImport
       parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
+    '/_authenticated/notifications/templates/new': {
+      id: '/_authenticated/notifications/templates/new'
+      path: '/new'
+      fullPath: '/notifications/templates/new'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesNewRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    }
+    '/_authenticated/notifications/templates/$id': {
+      id: '/_authenticated/notifications/templates/$id'
+      path: '/$id'
+      fullPath: '/notifications/templates/$id'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIdRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    }
+    '/_authenticated/notifications/schedules/new': {
+      id: '/_authenticated/notifications/schedules/new'
+      path: '/new'
+      fullPath: '/notifications/schedules/new'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesNewRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
+    }
+    '/_authenticated/notifications/schedules/$id': {
+      id: '/_authenticated/notifications/schedules/$id'
+      path: '/$id'
+      fullPath: '/notifications/schedules/$id'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
     }
     '/_authenticated/injuries/$id/edit': {
       id: '/_authenticated/injuries/$id/edit'
@@ -1368,6 +1562,70 @@ const AuthenticatedMyCorrectivesRouteWithChildren =
     AuthenticatedMyCorrectivesRouteChildren,
   )
 
+interface AuthenticatedNotificationsSchedulesRouteChildren {
+  AuthenticatedNotificationsSchedulesIdRoute: typeof AuthenticatedNotificationsSchedulesIdRoute
+  AuthenticatedNotificationsSchedulesNewRoute: typeof AuthenticatedNotificationsSchedulesNewRoute
+  AuthenticatedNotificationsSchedulesIndexRoute: typeof AuthenticatedNotificationsSchedulesIndexRoute
+}
+
+const AuthenticatedNotificationsSchedulesRouteChildren: AuthenticatedNotificationsSchedulesRouteChildren =
+  {
+    AuthenticatedNotificationsSchedulesIdRoute:
+      AuthenticatedNotificationsSchedulesIdRoute,
+    AuthenticatedNotificationsSchedulesNewRoute:
+      AuthenticatedNotificationsSchedulesNewRoute,
+    AuthenticatedNotificationsSchedulesIndexRoute:
+      AuthenticatedNotificationsSchedulesIndexRoute,
+  }
+
+const AuthenticatedNotificationsSchedulesRouteWithChildren =
+  AuthenticatedNotificationsSchedulesRoute._addFileChildren(
+    AuthenticatedNotificationsSchedulesRouteChildren,
+  )
+
+interface AuthenticatedNotificationsTemplatesRouteChildren {
+  AuthenticatedNotificationsTemplatesIdRoute: typeof AuthenticatedNotificationsTemplatesIdRoute
+  AuthenticatedNotificationsTemplatesNewRoute: typeof AuthenticatedNotificationsTemplatesNewRoute
+  AuthenticatedNotificationsTemplatesIndexRoute: typeof AuthenticatedNotificationsTemplatesIndexRoute
+}
+
+const AuthenticatedNotificationsTemplatesRouteChildren: AuthenticatedNotificationsTemplatesRouteChildren =
+  {
+    AuthenticatedNotificationsTemplatesIdRoute:
+      AuthenticatedNotificationsTemplatesIdRoute,
+    AuthenticatedNotificationsTemplatesNewRoute:
+      AuthenticatedNotificationsTemplatesNewRoute,
+    AuthenticatedNotificationsTemplatesIndexRoute:
+      AuthenticatedNotificationsTemplatesIndexRoute,
+  }
+
+const AuthenticatedNotificationsTemplatesRouteWithChildren =
+  AuthenticatedNotificationsTemplatesRoute._addFileChildren(
+    AuthenticatedNotificationsTemplatesRouteChildren,
+  )
+
+interface AuthenticatedNotificationsRouteChildren {
+  AuthenticatedNotificationsAdminRoute: typeof AuthenticatedNotificationsAdminRoute
+  AuthenticatedNotificationsSchedulesRoute: typeof AuthenticatedNotificationsSchedulesRouteWithChildren
+  AuthenticatedNotificationsTemplatesRoute: typeof AuthenticatedNotificationsTemplatesRouteWithChildren
+  AuthenticatedNotificationsIndexRoute: typeof AuthenticatedNotificationsIndexRoute
+}
+
+const AuthenticatedNotificationsRouteChildren: AuthenticatedNotificationsRouteChildren =
+  {
+    AuthenticatedNotificationsAdminRoute: AuthenticatedNotificationsAdminRoute,
+    AuthenticatedNotificationsSchedulesRoute:
+      AuthenticatedNotificationsSchedulesRouteWithChildren,
+    AuthenticatedNotificationsTemplatesRoute:
+      AuthenticatedNotificationsTemplatesRouteWithChildren,
+    AuthenticatedNotificationsIndexRoute: AuthenticatedNotificationsIndexRoute,
+  }
+
+const AuthenticatedNotificationsRouteWithChildren =
+  AuthenticatedNotificationsRoute._addFileChildren(
+    AuthenticatedNotificationsRouteChildren,
+  )
+
 interface AuthenticatedPlayersIdRouteChildren {
   AuthenticatedPlayersIdAvailabilityRoute: typeof AuthenticatedPlayersIdAvailabilityRoute
   AuthenticatedPlayersIdEditRoute: typeof AuthenticatedPlayersIdEditRoute
@@ -1451,7 +1709,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedInjuriesRoute: typeof AuthenticatedInjuriesRouteWithChildren
   AuthenticatedModuleSettingsRoute: typeof AuthenticatedModuleSettingsRoute
   AuthenticatedMyCorrectivesRoute: typeof AuthenticatedMyCorrectivesRouteWithChildren
-  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRouteWithChildren
   AuthenticatedPlayersRoute: typeof AuthenticatedPlayersRouteWithChildren
   AuthenticatedPreferencesRoute: typeof AuthenticatedPreferencesRoute
   AuthenticatedRolesRoute: typeof AuthenticatedRolesRoute
@@ -1474,7 +1732,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedInjuriesRoute: AuthenticatedInjuriesRouteWithChildren,
   AuthenticatedModuleSettingsRoute: AuthenticatedModuleSettingsRoute,
   AuthenticatedMyCorrectivesRoute: AuthenticatedMyCorrectivesRouteWithChildren,
-  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRouteWithChildren,
   AuthenticatedPlayersRoute: AuthenticatedPlayersRouteWithChildren,
   AuthenticatedPreferencesRoute: AuthenticatedPreferencesRoute,
   AuthenticatedRolesRoute: AuthenticatedRolesRoute,

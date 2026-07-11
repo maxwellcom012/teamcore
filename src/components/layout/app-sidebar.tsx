@@ -15,6 +15,8 @@ import {
   Activity,
   Bandage,
   Sparkles,
+  FileText,
+  CalendarClock,
 } from "lucide-react";
 
 import {
@@ -126,9 +128,27 @@ const wellbeing: NavItem[] = [
 
 const comms: NavItem[] = [
   {
-    title: "Notifications",
+    title: "Inbox",
     url: "/notifications",
     icon: Bell,
+  },
+  {
+    title: "Templates",
+    url: "/notifications/templates",
+    icon: FileText,
+    permission: ["notifications.view", "notifications.manage"],
+  },
+  {
+    title: "Schedules",
+    url: "/notifications/schedules",
+    icon: CalendarClock,
+    permission: ["notifications.view", "notifications.manage"],
+  },
+  {
+    title: "Admin",
+    url: "/notifications/admin",
+    icon: LayoutDashboard,
+    permission: ["notifications.view", "notifications.manage"],
   },
 ];
 
