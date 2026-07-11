@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -16,8 +17,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
 import { qk } from "@/lib/query-keys";
-import { getPlayerLoadAnalytics } from "@/lib/srpe.functions";
+import { getPlayerLoadAnalytics, type LoadVariant, type LoadMetrics } from "@/lib/srpe.functions";
 
 function riskColor(risk: "low" | "moderate" | "high") {
   if (risk === "high") return "bg-destructive text-destructive-foreground";
@@ -32,90 +34,137 @@ function acwrColor(flag: "low" | "ok" | "high" | "very_high" | null) {
   return "";
 }
 
+const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
+  { key: "combined", label: "Combined" },
+  { key: "training", label: "Training" },
+  { key: "match", label: "Match" },
+];
+
 export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
+  const [variant, setVariant] = useState<LoadVariant>("combined");
   const q = useQuery({
     queryKey: qk.analytics.load(playerId),
     queryFn: () => getPlayerLoadAnalytics({ data: { playerId } }),
   });
 
+  const metrics: LoadMetrics | null = q.data ? q.data[variant] : null;
+  const hasAny = !!q.data && q.data.combined.totals.sessions > 0;
+
   return (
     <Card className="lg:col-span-3">
-      <CardHeader className="flex-row items-center justify-between">
+      <CardHeader className="flex-row items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-muted-foreground" />
           <CardTitle className="text-sm">Training load analytics</CardTitle>
         </div>
+        {q.data && hasAny && (
+          <div className="flex rounded-md border border-border p-0.5">
+            {VARIANTS.map((v) => (
+              <button
+                key={v.key}
+                type="button"
+                onClick={() => setVariant(v.key)}
+                className={`rounded-sm px-2.5 py-1 text-xs font-medium transition ${
+                  variant === v.key
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                {v.label}
+              </button>
+            ))}
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         {q.isLoading ? (
           <LoadingRows rows={4} />
         ) : q.error ? (
           <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
-        ) : !q.data ? null : (
+        ) : !q.data || !metrics ? null : !hasAny ? (
+          <EmptyState
+            icon={Activity}
+            title="No training load data yet"
+            description="Once attendance is marked and players submit RPE, load metrics will appear here."
+          />
+        ) : (
           <div className="flex flex-col gap-6">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-              <Metric label="Acute (7d)" value={q.data.acute_7d.toLocaleString()} />
-              <Metric label="Chronic (28d)" value={q.data.chronic_28d.toLocaleString()} />
+              <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
+              <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
               <Metric
                 label="ACWR"
                 value={
                   <div className="flex items-center gap-2">
-                    <span>{q.data.acwr !== null ? q.data.acwr.toFixed(2) : "—"}</span>
-                    {q.data.risk.acwr_flag && (
-                      <Badge className={acwrColor(q.data.risk.acwr_flag)}>
-                        {q.data.risk.acwr_flag}
+                    <span>{metrics.acwr !== null ? metrics.acwr.toFixed(2) : "—"}</span>
+                    {metrics.risk.acwr_flag && (
+                      <Badge className={acwrColor(metrics.risk.acwr_flag)}>
+                        {metrics.risk.acwr_flag}
                       </Badge>
                     )}
                   </div>
                 }
               />
-              <Metric label="Weekly load" value={q.data.weekly_load.toLocaleString()} />
+              <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
               <Metric
                 label="Monotony"
-                value={q.data.monotony !== null ? q.data.monotony.toFixed(2) : "—"}
+                value={metrics.monotony !== null ? metrics.monotony.toFixed(2) : "—"}
               />
               <Metric
                 label="Strain"
-                value={q.data.strain !== null ? q.data.strain.toLocaleString() : "—"}
+                value={metrics.strain !== null ? metrics.strain.toLocaleString() : "—"}
               />
             </div>
 
             <div className="flex items-center gap-2 text-xs">
               <span className="text-muted-foreground">Overall risk:</span>
-              <Badge className={riskColor(q.data.risk.overall)}>{q.data.risk.overall}</Badge>
+              <Badge className={riskColor(metrics.risk.overall)}>{metrics.risk.overall}</Badge>
               <span className="text-muted-foreground">
-                · {q.data.totals.sessions} sessions, total load {q.data.totals.total_load.toLocaleString()}
+                · {metrics.totals.sessions} sessions, total load{" "}
+                {metrics.totals.total_load.toLocaleString()}
               </span>
             </div>
 
             <div>
               <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
-                Daily load — last 30 days
+                Daily load — last 30 days ({variant})
               </div>
-              <ResponsiveContainer width="100%" height={180}>
-                <AreaChart data={q.data.daily}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Area type="monotone" dataKey="load" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" />
-                </AreaChart>
-              </ResponsiveContainer>
+              {metrics.daily.some((d) => d.load > 0) ? (
+                <ResponsiveContainer width="100%" height={180}>
+                  <AreaChart data={metrics.daily}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Area type="monotone" dataKey="load" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              ) : (
+                <p className="rounded-md border border-dashed border-border/60 px-3 py-6 text-center text-xs text-muted-foreground">
+                  No {variant === "combined" ? "" : variant + " "}load in the last 30 days.
+                </p>
+              )}
             </div>
 
             <div>
               <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
-                Weekly load — last 12 weeks
+                Weekly load — last 12 weeks ({variant})
               </div>
-              <ResponsiveContainer width="100%" height={180}>
-                <BarChart data={q.data.weekly}>
-                  <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                  <XAxis dataKey="week" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip />
-                  <Bar dataKey="load" fill="hsl(var(--primary))" />
-                </BarChart>
-              </ResponsiveContainer>
+              {metrics.weekly.length > 0 ? (
+                <ResponsiveContainer width="100%" height={180}>
+                  <BarChart data={metrics.weekly}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
+                    <XAxis dataKey="week" tick={{ fontSize: 10 }} />
+                    <YAxis tick={{ fontSize: 10 }} />
+                    <Tooltip />
+                    <Bar dataKey="load" fill="hsl(var(--primary))" />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <p className="rounded-md border border-dashed border-border/60 px-3 py-6 text-center text-xs text-muted-foreground">
+                  No weekly {variant} data yet.
+                </p>
+              )}
             </div>
 
             {q.data.recent.length > 0 && (
