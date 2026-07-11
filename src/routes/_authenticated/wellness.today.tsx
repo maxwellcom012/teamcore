@@ -112,6 +112,7 @@ function WellnessTodayPage() {
       qc.invalidateQueries({ queryKey: qk.notifications.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Wellness submitted");
     },
     onError: (e: Error) => toast.error(e.message),
