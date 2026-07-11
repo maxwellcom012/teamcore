@@ -82,8 +82,6 @@ const squad: NavItem[] = [
     title: "Squad Intelligence",
     url: "/squad-intelligence",
     icon: Sparkles,
-  FileText,
-  CalendarClock,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
   },
 ];
