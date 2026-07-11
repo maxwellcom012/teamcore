@@ -36,6 +36,7 @@ import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authenticated/announcements'
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
 import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
+import { Route as AuthenticatedSyncIndexRouteImport } from './routes/_authenticated/sync.index'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
 import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
 import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
@@ -231,6 +232,11 @@ const AuthenticatedTrainingLoadIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
+const AuthenticatedSyncIndexRoute = AuthenticatedSyncIndexRouteImport.update({
+  id: '/sync/',
+  path: '/sync/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedPlayersIndexRoute =
   AuthenticatedPlayersIndexRouteImport.update({
     id: '/',
@@ -573,6 +579,7 @@ export interface FileRoutesByFullPath {
   '/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
   '/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
+  '/sync/': typeof AuthenticatedSyncIndexRoute
   '/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -635,6 +642,7 @@ export interface FileRoutesByTo {
   '/my-correctives': typeof AuthenticatedMyCorrectivesIndexRoute
   '/notifications': typeof AuthenticatedNotificationsIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
+  '/sync': typeof AuthenticatedSyncIndexRoute
   '/training-load': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -713,6 +721,7 @@ export interface FileRoutesById {
   '/_authenticated/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
+  '/_authenticated/sync/': typeof AuthenticatedSyncIndexRoute
   '/_authenticated/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/_authenticated/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -791,6 +800,7 @@ export interface FileRouteTypes {
     | '/my-correctives/'
     | '/notifications/'
     | '/players/'
+    | '/sync/'
     | '/training-load/'
     | '/wellness/'
     | '/attendance/$id/edit'
@@ -853,6 +863,7 @@ export interface FileRouteTypes {
     | '/my-correctives'
     | '/notifications'
     | '/players'
+    | '/sync'
     | '/training-load'
     | '/wellness'
     | '/attendance/$id/edit'
@@ -930,6 +941,7 @@ export interface FileRouteTypes {
     | '/_authenticated/my-correctives/'
     | '/_authenticated/notifications/'
     | '/_authenticated/players/'
+    | '/_authenticated/sync/'
     | '/_authenticated/training-load/'
     | '/_authenticated/wellness/'
     | '/_authenticated/attendance/$id/edit'
@@ -1150,6 +1162,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/training-load/'
       preLoaderRoute: typeof AuthenticatedTrainingLoadIndexRouteImport
       parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/sync/': {
+      id: '/_authenticated/sync/'
+      path: '/sync'
+      fullPath: '/sync/'
+      preLoaderRoute: typeof AuthenticatedSyncIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/players/': {
       id: '/_authenticated/players/'
@@ -1816,6 +1835,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRouteWithChildren
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
+  AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -1840,6 +1860,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRouteWithChildren,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
+  AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
