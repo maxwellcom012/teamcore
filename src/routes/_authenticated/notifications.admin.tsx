@@ -64,9 +64,29 @@ function formatDateTime(iso: string | null): string {
 }
 
 function NotificationsAdminPage() {
+  const qc = useQueryClient();
+  const { hasPermission } = usePermissions();
+  const canManage = hasPermission("notifications.manage");
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.notifications.admin(),
     queryFn: () => getNotificationsAdminSummary(),
+  });
+
+  const dispatcher = useQuery({
+    queryKey: qk.notifications.dispatcher(),
+    queryFn: () => getDispatcherStatus(),
+  });
+
+  const runDispatcher = useMutation({
+    mutationFn: () => dispatchDueNotifications(),
+    onSuccess: (r) => {
+      toast.success(
+        `Dispatcher run: ${r.schedules_processed} schedules · ${r.notifications_created} notifications`,
+      );
+      qc.invalidateQueries({ queryKey: qk.notifications.all });
+    },
+    onError: (e) => toast.error((e as Error).message),
   });
 
   return (
@@ -75,7 +95,20 @@ function NotificationsAdminPage() {
         eyebrow="Notifications"
         title="Admin"
         description="Operational overview for notification templates and schedules."
+        actions={
+          canManage ? (
+            <Button
+              size="sm"
+              onClick={() => runDispatcher.mutate(undefined)}
+              disabled={runDispatcher.isPending}
+            >
+              <Play className="mr-1 h-4 w-4" />
+              {runDispatcher.isPending ? "Running…" : "Run dispatcher now"}
+            </Button>
+          ) : null
+        }
       />
+
 
       {isLoading ? (
         <LoadingRows rows={4} />
