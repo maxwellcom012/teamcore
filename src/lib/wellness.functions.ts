@@ -202,19 +202,23 @@ export const submitWellness = createServerFn({ method: "POST" })
       if (ansErr) throw new Error(ansErr.message);
     }
 
-    // Availability integration
+    // Availability integration.
+    // Precedence (strongest → weakest): injured > suspended > unavailable > modified_training > available.
+    // Wellness may ONLY create/replace when current state is null, available, or modified_training,
+    // and never overwrites a stronger state (injured / suspended / unavailable).
     let availability_state: "unavailable" | "modified_training" | null = null;
     if (score !== null) {
       if (score < thresholds.amber) availability_state = "unavailable";
       else if (score < thresholds.green) availability_state = "modified_training";
     }
     if (availability_state) {
-      // Skip if currently injured/suspended (stronger states take precedence)
       const { data: current } = await supabase.rpc("get_current_availability", {
         _player_id: playerId,
       });
       const cur = current as string | null;
-      if (cur !== "injured" && cur !== "suspended" && cur !== "unavailable") {
+      const canReplace = cur === null || cur === "available" || cur === "modified_training";
+      // Skip when a stronger state is active, or when the state would not change.
+      if (canReplace && cur !== availability_state) {
         await supabase.from("player_availability").insert({
           player_id: playerId,
           state: availability_state,
