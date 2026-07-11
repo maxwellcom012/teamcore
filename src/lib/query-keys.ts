@@ -59,6 +59,7 @@ export const qk = {
     myHistory: (limit?: number) => ["wellness", "my-history", limit ?? 60] as const,
     dashboard: (date?: string) => ["wellness", "dashboard", date ?? "today"] as const,
     forPlayer: (playerId: string) => ["wellness", "for-player", playerId] as const,
+    window: ["wellness", "window"] as const,
   },
   notifications: {
     all: ["notifications"] as const,
