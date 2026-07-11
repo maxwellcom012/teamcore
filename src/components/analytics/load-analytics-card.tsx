@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import { useQuery } from "@tanstack/react-query";
 import {
   Area,
@@ -135,7 +136,7 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
                     <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Area type="monotone" dataKey="load" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -156,7 +157,7 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                     <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Bar dataKey="load" fill="hsl(var(--primary))" />
                   </BarChart>
                 </ResponsiveContainer>

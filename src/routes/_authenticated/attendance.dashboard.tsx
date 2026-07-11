@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -119,7 +120,7 @@ function AttendanceDashboardPage() {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                     <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Bar dataKey="present" stackId="a" fill="hsl(var(--primary))" />
                     <Bar dataKey="late" stackId="a" fill="#f59e0b" />
                     <Bar dataKey="absent" stackId="a" fill="hsl(var(--destructive))" />

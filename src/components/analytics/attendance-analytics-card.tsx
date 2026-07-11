@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import {
   Bar,
   BarChart,
@@ -55,7 +56,7 @@ export function AttendanceAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
                     <Bar dataKey="present" stackId="a" fill="hsl(160 84% 39%)" />
                     <Bar dataKey="late" stackId="a" fill="hsl(38 92% 50%)" />
@@ -84,7 +85,7 @@ export function AttendanceAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                     <XAxis dataKey="type" tick={{ fontSize: 11 }} />
                     <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
                     <Bar dataKey="present" stackId="b" fill="hsl(160 84% 39%)" />
                     <Bar dataKey="missed" stackId="b" fill="hsl(0 84% 60%)" />

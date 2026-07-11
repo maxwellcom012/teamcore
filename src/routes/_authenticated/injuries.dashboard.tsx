@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -140,7 +141,7 @@ function InjuryDashboardPage() {
                       <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
                       <XAxis dataKey="month" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
-                      <Tooltip />
+                      <Tooltip {...chartTooltipProps} />
                       <Bar dataKey="new_injuries" fill="hsl(var(--destructive))" />
                     </BarChart>
                   </ResponsiveContainer>

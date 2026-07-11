@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import {
   Cell,
   Pie,
@@ -101,7 +102,7 @@ export function InjuryAnalyticsCard({ playerId }: { playerId: string }) {
                           <Cell key={d.state} fill={STATE_COLORS[d.state] ?? "hsl(215 15% 55%)"} />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip {...chartTooltipProps} />
                     </PieChart>
                   </ResponsiveContainer>
                 )}
