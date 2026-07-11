@@ -31,7 +31,9 @@ import {
 import { listInjuriesForPlayer } from "@/lib/injuries.functions";
 import { listPlayerAvailability } from "@/lib/availability.functions";
 import { getPlayerAttendanceHistory } from "@/lib/attendance.functions";
+import { getPlayerWellnessHistory } from "@/lib/wellness.functions";
 import { AttendanceStatusBadge, SessionTypeBadge } from "@/components/attendance/attendance-badges";
+import { ScoreBadge } from "@/components/wellness/score-badge";
 import { qk } from "@/lib/query-keys";
 import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge, SourceBadge } from "@/components/players/availability-badge";
