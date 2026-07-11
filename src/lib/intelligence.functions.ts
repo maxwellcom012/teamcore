@@ -103,6 +103,70 @@ export type SquadAvailabilityDashboard = {
   rows: SquadAvailabilityRow[];
 };
 
+export type SquadIntelligence = {
+  generated_at: string;
+  totals: {
+    players: number;
+    available: number;
+    monitor: number;
+    limited: number;
+    unavailable: number;
+  };
+  readiness: {
+    squad_readiness_score: number;
+    availability_rate: number;
+  };
+  load: {
+    avg_acwr: number | null;
+    high_acwr_players: number;
+    avg_monotony: number | null;
+    high_monotony_players: number;
+    spike_players: number;
+    top_load_risks: Array<{
+      player_id: string;
+      player_name: string;
+      acwr: number | null;
+      monotony: number | null;
+    }>;
+  };
+  wellness: {
+    red_flag_players_7d: number;
+    avg_red_flag_days: number;
+    top_wellness_concerns: Array<{
+      player_id: string;
+      player_name: string;
+      red_flag_days: number;
+    }>;
+  };
+  injuries: {
+    active_players: number;
+    recovering_players: number;
+    by_severity: Record<string, number>;
+    concentrated_positions: Array<{ position: string | null; count: number }>;
+  };
+  corrective: {
+    players_with_active_assignments: number;
+    avg_completion_pct: number;
+    low_compliance_players: number;
+    top_low_compliance: Array<{
+      player_id: string;
+      player_name: string;
+      completion_pct: number;
+      active: number;
+    }>;
+  };
+  availability: {
+    top_concerns: Array<{
+      player_id: string;
+      player_name: string;
+      category: AvailabilityCategory;
+      score: number;
+      primary_reason: string;
+    }>;
+  };
+  insights: SquadInsight[];
+};
+
 /* -------------------- Small helpers -------------------- */
 
 async function loadWellnessThresholds(
