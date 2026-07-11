@@ -1,5 +1,5 @@
 import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
-import { HeartPulse, ClipboardList, LineChart, ListChecks, Users } from "lucide-react";
+import { ClipboardList, LineChart, ListChecks, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,8 @@ function WellnessIndex() {
 
   const canView = hasAnyPermission(["wellness.view", "wellness.manage"]);
   const canSubmit = hasPermission("wellness.submit");
+  const canManage = hasPermission("wellness.manage");
 
-  // Staff → dashboard, Players → today
   if (canView) return <Navigate to="/wellness/dashboard" replace />;
   if (canSubmit) return <Navigate to="/wellness/today" replace />;
 
@@ -28,51 +28,41 @@ function WellnessIndex() {
         description="Daily wellness check-ins and team insights."
       />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Tile
-          icon={ClipboardList}
-          title="Today's check-in"
-          description="Fill in your daily wellness form."
-          to="/wellness/today"
-          disabled={!canSubmit}
-        />
-        <Tile
-          icon={LineChart}
-          title="History"
-          description="See your submission trends."
-          to="/wellness/history"
-          disabled={!canSubmit}
-        />
-        <Tile
-          icon={Users}
-          title="Team dashboard"
-          description="Staff view of team wellness."
-          to="/wellness/dashboard"
-          disabled={!canView}
-        />
-        <Tile
-          icon={ListChecks}
-          title="Questions"
-          description="Configure wellness questions."
-          to="/wellness/questions"
-          disabled={!hasPermission("wellness.manage")}
-        />
+        <Card icon={ClipboardList} title="Today" description="Submit today's check-in.">
+          <Button asChild size="sm" disabled={!canSubmit}>
+            <Link to="/wellness/today">Open</Link>
+          </Button>
+        </Card>
+        <Card icon={LineChart} title="My history" description="See your submission history.">
+          <Button asChild size="sm" disabled={!canSubmit}>
+            <Link to="/wellness/history">Open</Link>
+          </Button>
+        </Card>
+        <Card icon={Users} title="Team dashboard" description="Staff-only overview.">
+          <Button asChild size="sm" disabled={!canView}>
+            <Link to="/wellness/dashboard">Open</Link>
+          </Button>
+        </Card>
+        <Card icon={ListChecks} title="Questions" description="Manage questions.">
+          <Button asChild size="sm" disabled={!canManage}>
+            <Link to="/wellness/questions">Open</Link>
+          </Button>
+        </Card>
       </div>
     </div>
   );
 }
 
-function Tile({
+function Card({
   icon: Icon,
   title,
   description,
-  to,
-  disabled,
+  children,
 }: {
-  icon: typeof HeartPulse;
+  icon: typeof ClipboardList;
   title: string;
   description: string;
-  to: string;
-  disabled?: boolean;
+  children: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
@@ -85,9 +75,7 @@ function Tile({
           <p className="text-sm text-muted-foreground">{description}</p>
         </div>
       </div>
-      <Button asChild size="sm" variant="secondary" disabled={disabled}>
-        <Link to={disabled ? "/wellness" : (to as "/wellness/today")}>Open</Link>
-      </Button>
+      {children}
     </div>
   );
 }
