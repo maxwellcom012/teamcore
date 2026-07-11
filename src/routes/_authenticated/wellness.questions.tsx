@@ -239,8 +239,25 @@ function WellnessQuestionsPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-sm text-muted-foreground">
-                    {q.question_type === "scale" ? `${q.scale_min}–${q.scale_max}` : "—"}
-                    {q.invert && q.question_type === "scale" ? " (inv)" : ""}
+                    <div className="flex items-center gap-2">
+                      <span>
+                        {q.question_type === "scale" ? `${q.scale_min}–${q.scale_max}` : "—"}
+                      </span>
+                      {q.question_type === "scale" && (
+                        <Badge variant={q.invert ? "destructive" : "secondary"} className="text-[10px]">
+                          invert: {q.invert ? "on" : "off"}
+                        </Badge>
+                      )}
+                      {q.question_type === "scale" && q.invert && WELLNESS_LABELS[q.key] && (
+                        <span
+                          className="inline-flex items-center gap-1 text-amber-600"
+                          title="Labels for this question already treat higher values as better. Invert should be OFF — turning it ON will score the best answers as 0."
+                        >
+                          <AlertTriangle className="h-3.5 w-3.5" />
+                          <span className="text-[11px]">check direction</span>
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell className="text-sm">{q.weight}</TableCell>
                   <TableCell>
