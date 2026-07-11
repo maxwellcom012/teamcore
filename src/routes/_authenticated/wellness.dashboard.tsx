@@ -191,7 +191,7 @@ function WellnessDashboardPage() {
                           </TableCell>
                         </TableRow>
                         {isOpen && r.submitted && (
-                          <TableRow key={r.player_id + "-detail"}>
+                          <TableRow>
                             <TableCell colSpan={8} className="bg-muted/30">
                               <div className="py-2">
                                 <div className="mb-1 text-xs font-medium text-muted-foreground">
