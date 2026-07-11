@@ -166,7 +166,7 @@ function SyncDashboardPage() {
       />
 
       {dashboard.isLoading ? (
-        <LoadingRows count={2} />
+        <LoadingRows rows={2} />
       ) : dashboard.error ? (
         <ErrorState message={(dashboard.error as Error).message} />
       ) : d ? (
@@ -272,11 +272,11 @@ function SyncDashboardPage() {
         </div>
 
         {queue.isLoading ? (
-          <LoadingRows count={4} />
+          <LoadingRows rows={4} />
         ) : queue.error ? (
           <ErrorState message={(queue.error as Error).message} />
         ) : !queue.data || queue.data.length === 0 ? (
-          <EmptyState title="No queue items" description="Nothing has been queued yet." />
+          <EmptyState icon={Activity} title="No queue items" description="Nothing has been queued yet." />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm">
