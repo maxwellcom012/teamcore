@@ -12,7 +12,7 @@ import { qk } from "@/lib/query-keys";
 import { listMyNotifications, markNotificationOpened } from "@/lib/notifications.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 
-export const Route = createFileRoute("/_authenticated/notifications")({
+export const Route = createFileRoute("/_authenticated/notifications/")({
   component: NotificationsPage,
 });
 
