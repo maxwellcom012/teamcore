@@ -57,11 +57,13 @@ function PlayersIndex() {
   const seasonsQuery = useQuery({
     queryKey: qk.seasons,
     queryFn: () => listSeasons(),
+    enabled: !!me,
   });
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.players.list({ q, status, position, seasonId }),
     queryFn: () => listPlayers({ data: filters }),
+    enabled: !!me,
   });
 
   const total = data?.total ?? 0;
