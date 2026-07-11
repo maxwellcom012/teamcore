@@ -132,14 +132,27 @@ export const getAuditLog = createServerFn({ method: "GET" })
     await requirePermission(supabase, userId, "audit.view");
     const { data: row, error } = await supabase
       .from("audit_logs")
-      .select(
-        "*, profiles:actor_id(full_name, display_name, email)",
-      )
+      .select("*")
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) throw new Error("Audit log not found");
-    const p = (row as { profiles?: { full_name?: string | null; display_name?: string | null; email?: string | null } | null }).profiles ?? null;
+    let p: { full_name: string | null; display_name: string | null; email: string | null } | null = null;
+    if (row.actor_id) {
+      const { data: prof } = await supabase
+        .from("profiles")
+        .select("full_name, display_name, email")
+        .eq("id", row.actor_id)
+        .maybeSingle();
+      if (prof) {
+        p = {
+          full_name: (prof.full_name as string | null) ?? null,
+          display_name: (prof.display_name as string | null) ?? null,
+          email: (prof.email as string | null) ?? null,
+        };
+      }
+    }
+
     return {
       id: row.id,
       entity_type: row.entity_type,
