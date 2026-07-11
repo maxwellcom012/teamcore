@@ -1273,7 +1273,310 @@ export const getRecommendedPrograms = createServerFn({ method: "GET" })
       .slice(0, 5);
   });
 
-/* -------------------- Player Corrective Analytics -------------------- */
+
+export type RecommendedExercise = {
+  exercise_id: string;
+  name: string;
+  category: string | null;
+  body_area: string | null;
+  tags: string[];
+  score: number;
+  reasons: string[];
+  phase_match: boolean;
+};
+
+export const getRecommendedExercises = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { injuryId: string; phase?: "early" | "mid" | "late" | null }) => input)
+  .handler(async ({ data, context }): Promise<RecommendedExercise[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["corrective.view", "corrective.manage"]);
+
+    const { data: inj, error: iErr } = await supabase
+      .from("injuries")
+      .select("id,injury_type,body_area,severity")
+      .eq("id", data.injuryId)
+      .maybeSingle();
+    if (iErr) throw new Error(iErr.message);
+    if (!inj) return [];
+    const injury = inj as { injury_type: string; body_area: string | null; severity: string };
+
+    const terms = new Set<string>([
+      ...synonymsFor(injury.injury_type),
+      ...synonymsFor(injury.body_area),
+    ]);
+    const phase = data.phase ?? null;
+
+    const { data: exs, error: eErr } = await supabase
+      .from("corrective_exercises")
+      .select("id,name,category,body_area,tags,description")
+      .is("deleted_at", null)
+      .eq("is_active", true)
+      .limit(500);
+    if (eErr) throw new Error(eErr.message);
+
+    const bodyLc = (injury.body_area ?? "").toLowerCase();
+    const typeLc = (injury.injury_type ?? "").toLowerCase();
+
+    const scored: RecommendedExercise[] = ((exs ?? []) as Array<{
+      id: string;
+      name: string;
+      category: string | null;
+      body_area: string | null;
+      tags: string[] | null;
+      description: string | null;
+    }>).map((e) => {
+      const tags = (e.tags ?? []).map((t) => t.toLowerCase());
+      const reasons: string[] = [];
+      let score = 0;
+
+      if (e.body_area && bodyLc && e.body_area.toLowerCase() === bodyLc) {
+        score += 4;
+        reasons.push(`Targets ${e.body_area}`);
+      } else if (e.body_area && bodyLc && e.body_area.toLowerCase().includes(bodyLc)) {
+        score += 2;
+        reasons.push(`Related to ${e.body_area}`);
+      }
+
+      const haystack = `${e.name} ${e.description ?? ""} ${tags.join(" ")}`.toLowerCase();
+      let termHits = 0;
+      for (const t of terms) {
+        if (!t) continue;
+        if (haystack.includes(t)) termHits += 1;
+      }
+      if (termHits > 0) {
+        score += Math.min(3, termHits);
+        reasons.push(`${termHits} injury-term match${termHits === 1 ? "" : "es"}`);
+      }
+
+      if (typeLc && haystack.includes(typeLc)) {
+        score += 1;
+      }
+
+      const phase_match = !!phase && tags.includes(phase);
+      if (phase_match) {
+        score += 5;
+        reasons.push(`Matches rehab phase: ${phase}`);
+      }
+
+      return {
+        exercise_id: e.id,
+        name: e.name,
+        category: e.category,
+        body_area: e.body_area,
+        tags: e.tags ?? [],
+        score,
+        reasons,
+        phase_match,
+      };
+    });
+
+    return scored
+      .filter((r) => r.score > 0)
+      .sort((a, b) => (b.phase_match ? 1 : 0) - (a.phase_match ? 1 : 0) || b.score - a.score)
+      .slice(0, 20);
+  });
+
+/* -------------------- Custom Assignment (direct exercise selection) -------------------- */
+
+type CustomAssignmentInput = {
+  player_ids: string[];
+  exercises: Array<{ exercise_id: string; day?: number | null }>;
+  start_date: string;
+  end_date: string | null;
+  injury_id: string | null;
+  season_id: string | null;
+  notes: string | null;
+  save_as_program?: boolean;
+  program_name?: string | null;
+  confirm_duplicate?: boolean;
+};
+
+export const createCustomAssignment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: CustomAssignmentInput) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "corrective.manage");
+    if (!data.player_ids.length) throw new Error("Select at least one player");
+    if (!data.exercises.length) throw new Error("Select at least one exercise");
+
+    // Duplicate safety when linked to an injury.
+    if (data.injury_id && !data.confirm_duplicate) {
+      const { data: existing, error: exErr } = await supabase
+        .from("corrective_assignments")
+        .select("player_id")
+        .eq("injury_id", data.injury_id)
+        .in("player_id", data.player_ids)
+        .in("status", ["pending", "in_progress"])
+        .is("deleted_at", null);
+      if (exErr) throw new Error(exErr.message);
+      if ((existing ?? []).length > 0) {
+        const dupPlayerIds = Array.from(
+          new Set(((existing ?? []) as Array<{ player_id: string }>).map((r) => r.player_id)),
+        );
+        throw new Error(`duplicate_active_assignment:${dupPlayerIds.join(",")}`);
+      }
+    }
+
+    // Load exercise defaults for the selected ids.
+    const exIds = data.exercises.map((e) => e.exercise_id);
+    const { data: exRows, error: exErr } = await supabase
+      .from("corrective_exercises")
+      .select("id,default_sets,default_reps,default_duration_seconds")
+      .in("id", exIds);
+    if (exErr) throw new Error(exErr.message);
+    const defaults = new Map<
+      string,
+      { sets: number | null; reps: number | null; duration: number | null }
+    >();
+    for (const r of (exRows ?? []) as Array<{
+      id: string;
+      default_sets: number | null;
+      default_reps: number | null;
+      default_duration_seconds: number | null;
+    }>) {
+      defaults.set(r.id, {
+        sets: r.default_sets,
+        reps: r.default_reps,
+        duration: r.default_duration_seconds,
+      });
+    }
+
+    // Compute total_weeks from max requested day (default 1).
+    const maxDay = data.exercises.reduce((m, e) => Math.max(m, Math.max(1, e.day ?? 1)), 1);
+    const totalWeeks = Math.max(1, Math.ceil(maxDay / 7));
+
+    const saved = !!data.save_as_program;
+    const stamp = new Date().toISOString().slice(0, 10);
+    const programName =
+      (data.program_name?.trim() || null) ?? (saved ? `Custom program ${stamp}` : `Custom · ${stamp}`);
+    const tags = saved ? ["custom", "saved"] : ["custom"];
+
+    // Create backing program.
+    const { data: progRow, error: progErr } = await supabase
+      .from("corrective_programs")
+      .insert({
+        name: programName,
+        description: data.notes ?? null,
+        level: "beginner",
+        total_weeks: totalWeeks,
+        is_template: false,
+        is_active: saved,
+        tags,
+        created_by: userId,
+        updated_by: userId,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any)
+      .select("id")
+      .single();
+    if (progErr) throw new Error(progErr.message);
+    const programId = progRow.id as string;
+
+    // Insert program exercises with per-item day scheduling.
+    const peInserts = data.exercises.map((e, idx) => {
+      const requestedDay = Math.max(1, e.day ?? 1);
+      const week = Math.ceil(requestedDay / 7);
+      const day = ((requestedDay - 1) % 7) + 1;
+      const def = defaults.get(e.exercise_id);
+      return {
+        program_id: programId,
+        exercise_id: e.exercise_id,
+        week,
+        day,
+        sort_order: idx,
+        sets: def?.sets ?? null,
+        reps: def?.reps ?? null,
+        duration_seconds: def?.duration ?? null,
+        notes: null,
+      };
+    });
+    const { error: peErr } = await supabase
+      .from("corrective_program_exercises")
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .insert(peInserts as any);
+    if (peErr) throw new Error(peErr.message);
+
+    // Insert one assignment per player.
+    const inserts = data.player_ids.map((pid) => ({
+      program_id: programId,
+      player_id: pid,
+      injury_id: data.injury_id,
+      season_id: data.season_id,
+      start_date: data.start_date,
+      end_date: data.end_date,
+      notes: data.notes,
+      status: "pending" as const,
+      completion_pct: 0,
+      assigned_by: userId,
+      updated_by: userId,
+    }));
+    const { data: created, error: aErr } = await supabase
+      .from("corrective_assignments")
+      .insert(inserts)
+      .select("id,player_id");
+    if (aErr) throw new Error(aErr.message);
+
+    for (const row of (created ?? []) as Array<{ id: string; player_id: string }>) {
+      await seedProgressForAssignment(supabase, row.id, programId, userId);
+    }
+
+    // Best-effort assignment notifications (mirrors createAssignments).
+    const { data: template } = await supabase
+      .from("notification_templates")
+      .select("id,title_template,message_template,default_channels")
+      .eq("key", "corrective.assigned")
+      .maybeSingle();
+    if (template && (created ?? []).length > 0) {
+      const { data: playerProfiles } = await supabase
+        .from("players")
+        .select("id,profile_id,first_name,full_name")
+        .in("id", data.player_ids);
+      for (const created_row of (created ?? []) as Array<{ id: string; player_id: string }>) {
+        const p = ((playerProfiles ?? []) as Array<{
+          id: string;
+          profile_id: string;
+          first_name: string;
+          full_name: string | null;
+        }>).find((x) => x.id === created_row.player_id);
+        if (!p) continue;
+        const first = p.first_name || p.full_name?.split(/\s+/)[0] || "there";
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const t = template as any;
+        const title = String(t.title_template).replace("{{program_name}}", programName);
+        const message = String(t.message_template)
+          .replace("{{player_first_name}}", first)
+          .replace("{{program_name}}", programName)
+          .replace("{{start_date}}", data.start_date)
+          .replace("{{end_date}}", data.end_date ?? "");
+        await supabase.from("notifications").insert({
+          recipient_user_id: p.profile_id,
+          type: "corrective_assigned",
+          template_id: t.id,
+          title,
+          message,
+          channel: ((t.default_channels?.[0] as string) ?? "inapp") as "inapp",
+          status: "sent",
+          related_type: "corrective_assignment",
+          related_id: created_row.id,
+          module_key: "corrective",
+          variables: {
+            program_name: programName,
+            start_date: data.start_date,
+            end_date: data.end_date,
+          },
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        } as any);
+      }
+    }
+
+    return {
+      program_id: programId,
+      assignment_ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id),
+    };
+  });
+
+
 
 async function computeAssignmentAnalytics(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
