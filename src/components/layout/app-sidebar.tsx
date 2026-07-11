@@ -78,6 +78,12 @@ const wellbeing: NavItem[] = [
     permission: ["injuries.view", "injuries.manage"],
   },
   {
+    title: "Injury Dashboard",
+    url: "/injuries/dashboard",
+    icon: Bandage,
+    permission: ["injuries.view", "injuries.manage"],
+  },
+  {
     title: "Wellness",
     url: "/wellness",
     icon: HeartPulse,
