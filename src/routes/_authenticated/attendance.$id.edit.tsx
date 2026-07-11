@@ -55,8 +55,10 @@ function EditAttendancePage() {
     title: data.title,
     session_type: data.session_type,
     session_date: data.session_date,
+    duration_minutes: (data as { duration_minutes: number | null }).duration_minutes ?? null,
     notes: data.notes ?? null,
   };
+
 
   return (
     <div className="flex flex-col gap-6">
