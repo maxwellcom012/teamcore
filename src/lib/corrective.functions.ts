@@ -648,11 +648,11 @@ export const getAssignment = createServerFn({ method: "GET" })
     // Program exercises (for the program editor tab)
     const { data: pxRows, error: pxErr } = await supabase
       .from("corrective_program_exercises")
-      .select("id,program_id,exercise_id,week,day,order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
+      .select("id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
       .eq("program_id", a.program_id)
       .order("week", { ascending: true })
       .order("day", { ascending: true })
-      .order("order", { ascending: true });
+      .order("sort_order", { ascending: true });
     if (pxErr) throw new Error(pxErr.message);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -664,7 +664,7 @@ export const getAssignment = createServerFn({ method: "GET" })
       body_area: r.exercise.body_area,
       week: r.week,
       day: r.day,
-      order: r.order,
+      sort_order: r.sort_order,
       sets: r.sets,
       reps: r.reps,
       duration_seconds: r.duration_seconds,
@@ -680,7 +680,7 @@ export const getAssignment = createServerFn({ method: "GET" })
         exercise_name: p.program_exercise.exercise.name as string,
         week: p.program_exercise.week as number,
         day: p.program_exercise.day as number,
-        order: p.program_exercise.order as number,
+        sort_order: p.program_exercise.sort_order as number,
         sets: p.program_exercise.sets as number | null,
         reps: p.program_exercise.reps as number | null,
         duration_seconds: p.program_exercise.duration_seconds as number | null,
@@ -689,7 +689,11 @@ export const getAssignment = createServerFn({ method: "GET" })
         notes: p.notes as string | null,
       }))
       .sort((x, y) =>
-        x.week !== y.week ? x.week - y.week : x.day !== y.day ? x.day - y.day : x.order - y.order,
+        x.week !== y.week
+          ? x.week - y.week
+          : x.day !== y.day
+            ? x.day - y.day
+            : x.sort_order - y.sort_order,
       );
 
     const today = todayIso();
