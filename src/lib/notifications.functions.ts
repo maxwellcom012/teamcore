@@ -1,10 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
-import type {
-  ScheduleInput,
-  TemplateInput,
+import {
+  computeNextExecution,
+  computePreviousOccurrence,
+  renderTemplate,
+  scheduleOccurrenceKey,
+  type ScheduleAudience,
+  type ScheduleInput,
+  type TemplateInput,
 } from "@/lib/notifications.shared";
+import type { Database } from "@/integrations/supabase/types";
+
+type SupabaseCtx = Parameters<Parameters<typeof requireAnyPermission>[0] extends never ? never : never>[0];
+type NotificationType = Database["public"]["Enums"]["notification_type"];
+type NotificationChannel = Database["public"]["Enums"]["notification_channel"];
+type ModuleKey = Database["public"]["Enums"]["module_key"];
 
 export type MyNotification = {
   id: string;
