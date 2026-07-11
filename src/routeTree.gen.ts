@@ -36,6 +36,7 @@ import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authentic
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
 import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
+import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
 import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
@@ -185,6 +186,12 @@ const AuthenticatedInjuriesIdRoute = AuthenticatedInjuriesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AuthenticatedInjuriesRoute,
 } as any)
+const AuthenticatedAttendanceNewRoute =
+  AuthenticatedAttendanceNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
 const AuthenticatedPlayersIdIndexRoute =
   AuthenticatedPlayersIdIndexRouteImport.update({
     id: '/',
@@ -236,6 +243,7 @@ export interface FileRoutesByFullPath {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
@@ -266,6 +274,7 @@ export interface FileRoutesByTo {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRoute
+  '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
@@ -299,6 +308,7 @@ export interface FileRoutesById {
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRoute
+  '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/_authenticated/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
@@ -334,6 +344,7 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/attendance/new'
     | '/injuries/$id'
     | '/injuries/new'
     | '/players/$id'
@@ -364,6 +375,7 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/users'
     | '/wellness'
+    | '/attendance/new'
     | '/injuries/new'
     | '/players/new'
     | '/attendance'
@@ -396,6 +408,7 @@ export interface FileRouteTypes {
     | '/_authenticated/site-settings'
     | '/_authenticated/users'
     | '/_authenticated/wellness'
+    | '/_authenticated/attendance/new'
     | '/_authenticated/injuries/$id'
     | '/_authenticated/injuries/new'
     | '/_authenticated/players/$id'
@@ -610,6 +623,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInjuriesIdRouteImport
       parentRoute: typeof AuthenticatedInjuriesRoute
     }
+    '/_authenticated/attendance/new': {
+      id: '/_authenticated/attendance/new'
+      path: '/new'
+      fullPath: '/attendance/new'
+      preLoaderRoute: typeof AuthenticatedAttendanceNewRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
     '/_authenticated/players/$id/': {
       id: '/_authenticated/players/$id/'
       path: '/'
@@ -649,11 +669,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAttendanceRouteChildren {
+  AuthenticatedAttendanceNewRoute: typeof AuthenticatedAttendanceNewRoute
   AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
 }
 
 const AuthenticatedAttendanceRouteChildren: AuthenticatedAttendanceRouteChildren =
   {
+    AuthenticatedAttendanceNewRoute: AuthenticatedAttendanceNewRoute,
     AuthenticatedAttendanceIndexRoute: AuthenticatedAttendanceIndexRoute,
   }
 
