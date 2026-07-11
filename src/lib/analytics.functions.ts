@@ -518,7 +518,7 @@ export type TeamAttendanceDashboard = {
     late_pct: number | null;
   };
   weekly_trend: Array<{ week: string; present: number; late: number; absent: number; excused: number; injured: number }>;
-  top_absentees: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; absences: number; late: number; total: number; attendance_pct: number | null }>;
+  top_absentees: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; absent: number; late: number; total: number; attendance_pct: number | null }>;
   ranking: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; present: number; late: number; absent: number; total: number; attendance_pct: number | null; current_streak_absent: number }>;
   by_position: Array<{ position: string; present: number; late: number; absent: number; total: number; attendance_pct: number | null }>;
   consecutive_absences: Array<{ player_id: string; player_name: string; jersey_number: number | null; streak: number; since: string }>;
