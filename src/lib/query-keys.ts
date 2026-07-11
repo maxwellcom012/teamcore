@@ -106,5 +106,12 @@ export const qk = {
     duplicateCheck: (playerId: string, injuryId: string) =>
       ["corrective", "duplicate-check", playerId, injuryId] as const,
   },
+  },
+  intelligence: {
+    all: ["intelligence"] as const,
+    player: (playerId: string) => ["intelligence", "player", playerId] as const,
+    timeline: (playerId: string) => ["intelligence", "timeline", playerId] as const,
+    availabilityDashboard: () => ["intelligence", "availability-dashboard"] as const,
+  },
 };
 
