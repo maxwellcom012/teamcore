@@ -379,7 +379,7 @@ export const resolveSyncConflict = createServerFn({ method: "POST" })
     if (conflict.queue_id) {
       const nextStatus: SyncStatus =
         dbResolution === "server_wins" ? "synced" : "pending";
-      const patch: Record<string, unknown> = { status: nextStatus };
+      const patch: SyncQueueUpdate = { status: nextStatus };
       if (nextStatus === "synced") patch.synced_at = new Date().toISOString();
       if (nextStatus === "pending") {
         patch.last_error = null;
