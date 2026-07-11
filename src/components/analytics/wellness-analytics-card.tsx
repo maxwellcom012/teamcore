@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import {
   Area,
   AreaChart,
@@ -73,7 +74,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Area
                       type="monotone"
                       dataKey="score"
@@ -91,7 +92,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                     <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                     <Line type="monotone" dataKey="avg7" stroke="hsl(var(--primary))" dot={false} connectNulls />
                   </LineChart>
                 </ResponsiveContainer>
@@ -115,7 +116,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                         <Cell key={k} fill={BAND_COLORS[k]} />
                       ))}
                     </Pie>
-                    <Tooltip />
+                    <Tooltip {...chartTooltipProps} />
                   </PieChart>
                 </ResponsiveContainer>
               </ChartBox>
