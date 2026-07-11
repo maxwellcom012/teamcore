@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutDashboard, Download, AlertTriangle } from "lucide-react";
+import { LayoutDashboard, Download, AlertTriangle, Clock, CheckCircle2, ClipboardList } from "lucide-react";
 import {
   Bar,
   BarChart,
