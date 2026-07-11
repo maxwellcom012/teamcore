@@ -290,7 +290,7 @@ export const archiveInjury = createServerFn({ method: "POST" })
       // without opening a new one (opening one would close a still-needed row).
       await supabase
         .from("player_availability")
-        .update({ effective_to: nowIso, updated_by: userId })
+        .update({ effective_to: nowIso })
         .eq("related_injury_id", existing.id)
         .is("effective_to", null)
         .is("deleted_at", null);
