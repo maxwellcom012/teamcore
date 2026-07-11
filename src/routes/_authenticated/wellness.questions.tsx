@@ -108,6 +108,7 @@ function WellnessQuestionsPage() {
   const canManage = hasPermission("wellness.manage");
   const [editing, setEditing] = useState<WellnessQuestion | null>(null);
   const [creating, setCreating] = useState(false);
+  const [deleting, setDeleting] = useState<WellnessQuestion | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.wellness.questions,
