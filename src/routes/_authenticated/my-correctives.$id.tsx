@@ -73,17 +73,17 @@ function MyAssignmentDetail() {
           <CardHeader><CardTitle className="text-sm">{key}</CardTitle></CardHeader>
           <CardContent className="flex flex-col gap-2">
             {list.map((p) => (
-              <div key={p.id} className="flex items-center justify-between gap-3 rounded-md border border-border/60 px-3 py-2">
-                <div className="flex min-w-0 items-center gap-3">
+              <div key={p.id} className="flex flex-col gap-3 rounded-md border border-border/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
                   {p.image_url ? (
                     <img
                       src={p.image_url}
                       alt={p.exercise_name}
                       loading="lazy"
-                      className="h-14 w-14 shrink-0 rounded-md object-cover"
+                      className="h-48 w-full shrink-0 rounded-md bg-muted object-contain sm:h-32 sm:w-32"
                     />
                   ) : (
-                    <div className="h-14 w-14 shrink-0 rounded-md bg-muted" aria-hidden="true" />
+                    <div className="h-48 w-full shrink-0 rounded-md bg-muted sm:h-32 sm:w-32" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
                     <div className="truncate font-medium">{p.exercise_name}</div>
