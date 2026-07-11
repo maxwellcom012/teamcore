@@ -209,6 +209,86 @@ function NotificationsAdminPage() {
               </div>
             )}
           </section>
+
+          {dispatcher.data && (
+            <>
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Dispatcher</h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <StatCard
+                    icon={Power}
+                    label="Active schedules"
+                    primary={dispatcher.data.active_schedules}
+                  />
+                  <StatCard
+                    icon={PowerOff}
+                    label="Disabled schedules"
+                    primary={dispatcher.data.disabled_schedules}
+                  />
+                  <StatCard
+                    icon={Bell}
+                    label="Notifications today"
+                    primary={dispatcher.data.notifications_today}
+                  />
+                  <StatCard
+                    icon={CalendarClock}
+                    label="Notifications this week"
+                    primary={dispatcher.data.notifications_this_week}
+                  />
+                  <StatCard
+                    icon={PieChart}
+                    label="Open rate"
+                    primary={`${dispatcher.data.open_rate_pct}%`}
+                  />
+                  <StatCard
+                    icon={Clock}
+                    label="Last dispatcher run"
+                    primary={formatDateTime(dispatcher.data.last_dispatcher_run_at)}
+                  />
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Recent schedule executions</h2>
+                {dispatcher.data.recent_executions.length === 0 ? (
+                  <EmptyState
+                    icon={CalendarClock}
+                    title="No executions yet"
+                    description="Run the dispatcher to materialize scheduled notifications."
+                  />
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/30 text-xs uppercase text-muted-foreground">
+                        <tr>
+                          <th className="px-3 py-2 text-left">Schedule</th>
+                          <th className="px-3 py-2 text-left">Template</th>
+                          <th className="px-3 py-2 text-left">Recipients</th>
+                          <th className="px-3 py-2 text-left">Executed at</th>
+                          <th className="px-3 py-2 text-left">Notifications</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {dispatcher.data.recent_executions.map((e) => (
+                          <tr key={`${e.schedule_id}:${e.executed_at}`}>
+                            <td className="px-3 py-2">{e.schedule_name ?? "—"}</td>
+                            <td className="px-3 py-2 text-muted-foreground">
+                              {e.template_name ?? "—"}
+                            </td>
+                            <td className="px-3 py-2">{e.recipients}</td>
+                            <td className="px-3 py-2 text-muted-foreground">
+                              {formatDateTime(e.executed_at || null)}
+                            </td>
+                            <td className="px-3 py-2">{e.recipients}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </>
       ) : null}
     </div>
