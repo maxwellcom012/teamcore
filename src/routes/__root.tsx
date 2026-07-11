@@ -98,10 +98,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       {
         property: "og:description",
         content:
-          "Manage players, attendance, wellness monitoring, and corrective programs in one clean, mobile-first platform.",
+          "TeamCore is a professional football team management platform for players, attendance, wellness, corrective programs, and club operations.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "TeamCore — Football Club Operations" },
+      { name: "twitter:description", content: "TeamCore is a professional football team management platform for players, attendance, wellness, corrective programs, and club operations." },
+      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png" },
+      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
