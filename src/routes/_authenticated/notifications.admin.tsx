@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarClock, FileText } from "lucide-react";
+import { Bell, CalendarClock, FileText, MailOpen, Send, PieChart } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -38,6 +38,11 @@ function StatCard({
     </div>
   );
   return to ? <Link to={to}>{content}</Link> : content;
+}
+
+function formatDateTime(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString();
 }
 
 function NotificationsAdminPage() {
@@ -83,9 +88,27 @@ function NotificationsAdminPage() {
             />
             <StatCard
               icon={Bell}
-              label="Recent activity"
-              primary={data.recent.length}
-              secondary="Latest 10 entries"
+              label="Total notifications"
+              primary={data.total_notifications}
+              secondary="All-time"
+            />
+            <StatCard
+              icon={Send}
+              label="Sent (unopened)"
+              primary={data.sent_count}
+              secondary="Delivered, not yet opened"
+            />
+            <StatCard
+              icon={MailOpen}
+              label="Opened"
+              primary={data.opened_count}
+              secondary="Recipients acknowledged"
+            />
+            <StatCard
+              icon={PieChart}
+              label="Open rate"
+              primary={`${data.open_rate_pct}%`}
+              secondary="opened / total"
             />
           </div>
 
@@ -99,22 +122,39 @@ function NotificationsAdminPage() {
               />
             ) : (
               <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
-                {data.recent.map((n) => (
-                  <div
-                    key={n.id}
-                    className="flex flex-wrap items-center justify-between gap-2 p-3 text-sm"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate font-medium">{n.title}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {n.type}
-                        {n.module_key ? ` · ${n.module_key}` : ""} ·{" "}
-                        {new Date(n.created_at).toLocaleString()}
+                {data.recent.map((n) => {
+                  const recipientName = n.recipient?.name ?? "Unknown recipient";
+                  const roles = n.recipient?.roles ?? [];
+                  const opened = !!n.opened_at;
+                  return (
+                    <div
+                      key={n.id}
+                      className="flex flex-wrap items-start justify-between gap-3 p-3 text-sm"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">
+                          {n.title}
+                          <span className="text-muted-foreground"> — {recipientName}</span>
+                        </div>
+                        {n.message && (
+                          <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                            {n.message}
+                          </div>
+                        )}
+                        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                          <span>{n.type}</span>
+                          {n.module_key && <span>· {n.module_key}</span>}
+                          {roles.length > 0 && <span>· {roles.join(", ")}</span>}
+                          <span>· Sent: {formatDateTime(n.sent_at ?? n.created_at)}</span>
+                          <span>· Opened: {formatDateTime(n.opened_at)}</span>
+                        </div>
                       </div>
+                      <Badge variant={opened ? "default" : "secondary"}>
+                        {opened ? `Opened • ${formatDateTime(n.opened_at)}` : "Sent"}
+                      </Badge>
                     </div>
-                    <Badge variant="secondary">{n.status}</Badge>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </section>
