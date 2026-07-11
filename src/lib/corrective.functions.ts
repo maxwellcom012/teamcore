@@ -45,7 +45,7 @@ export type CorrectiveProgramExercise = {
   body_area: string | null;
   week: number;
   day: number;
-  order: number;
+  sort_order: number;
   sets: number | null;
   reps: number | null;
   duration_seconds: number | null;
