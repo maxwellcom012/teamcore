@@ -42,6 +42,8 @@ export const qk = {
       ["injuries", "list", filters] as const,
     detail: (id: string) => ["injuries", "detail", id] as const,
     forPlayer: (playerId: string) => ["injuries", "for-player", playerId] as const,
+    dashboard: (range?: { fromDate?: string; toDate?: string }) =>
+      ["injuries", "dashboard", range ?? {}] as const,
   },
   attendance: {
     all: ["attendance"] as const,
@@ -51,6 +53,8 @@ export const qk = {
     records: (sessionId: string) => ["attendance", "records", sessionId] as const,
     marking: (sessionId: string) => ["attendance", "marking", sessionId] as const,
     forPlayer: (playerId: string) => ["attendance", "for-player", playerId] as const,
+    dashboard: (range?: { fromDate?: string; toDate?: string }) =>
+      ["attendance", "dashboard", range ?? {}] as const,
   },
   wellness: {
     all: ["wellness"] as const,
