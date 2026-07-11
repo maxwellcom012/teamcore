@@ -47,20 +47,29 @@ function MyCorrectiveHistory() {
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
           {(q.data ?? []).map((r) => (
-            <Card key={r.id}>
-              <CardContent className="py-4">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <div className="font-medium">{r.program_name}</div>
-                    <div className="text-xs text-muted-foreground">{r.start_date} → {r.end_date ?? "—"}</div>
+            <Link key={r.id} to="/my-correctives/$id" params={{ id: r.id }}>
+              <Card className="transition hover:border-primary/40">
+                <CardContent className="py-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <div className="font-medium">{r.program_name}</div>
+                      <div className="text-xs text-muted-foreground">{r.start_date} → {r.end_date ?? "—"}</div>
+                    </div>
+                    <div className="flex flex-col items-end">
+                      <Badge variant="outline" className="capitalize">{r.status.replace("_", " ")}</Badge>
+                      <span className="mt-1 font-mono text-xs">{r.completion_pct.toFixed(0)}%</span>
+                    </div>
                   </div>
-                  <div className="flex flex-col items-end">
-                    <Badge variant="outline" className="capitalize">{r.status.replace("_", " ")}</Badge>
-                    <span className="mt-1 text-xs font-mono">{r.completion_pct.toFixed(0)}%</span>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full bg-primary"
+                      style={{ width: `${Math.min(100, Math.max(0, r.completion_pct))}%` }}
+                    />
                   </div>
-                </div>
-              </CardContent>
-            </Card>
+                  <div className="mt-2 text-xs text-primary">عرض التفاصيل →</div>
+                </CardContent>
+              </Card>
+            </Link>
           ))}
         </div>
       )}
