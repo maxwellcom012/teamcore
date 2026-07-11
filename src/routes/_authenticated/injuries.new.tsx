@@ -50,6 +50,7 @@ function NewInjuryPage() {
       qc.invalidateQueries({ queryKey: qk.injuries.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.availability.all });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Injury recorded");
       navigate({ to: "/injuries/$id", params: { id: res.id } });
     },

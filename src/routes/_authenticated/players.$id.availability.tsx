@@ -88,6 +88,7 @@ function PlayerAvailabilityPage() {
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.players.detail(id) });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Availability updated");
       setOpen(false);
       setNotes("");
@@ -100,6 +101,7 @@ function PlayerAvailabilityPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.availability.all });
       qc.invalidateQueries({ queryKey: qk.players.detail(id) });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Availability period closed");
     },
     onError: (e: Error) => toast.error(e.message),

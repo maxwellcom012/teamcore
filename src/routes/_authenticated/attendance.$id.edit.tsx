@@ -39,6 +39,7 @@ function EditAttendancePage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
       qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
+      qc.invalidateQueries({ queryKey: qk.analytics.all });
       toast.success("Session updated");
       navigate({ to: "/attendance/$id", params: { id } });
     },
