@@ -1,5 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
+import type {
+  ScheduleInput,
+  TemplateInput,
+} from "@/lib/notifications.shared";
 
 export type MyNotification = {
   id: string;
