@@ -500,3 +500,351 @@ export const getPlayerWellnessInjuryCorrelation = createServerFn({ method: "GET"
       thresholds,
     };
   });
+
+/* -------------------- Team Attendance Dashboard -------------------- */
+
+export type TeamAttendanceDashboard = {
+  from_date: string;
+  to_date: string;
+  totals: {
+    records: number;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    injured: number;
+    attendance_pct: number | null;
+    absence_pct: number | null;
+    late_pct: number | null;
+  };
+  weekly_trend: Array<{ week: string; present: number; late: number; absent: number; excused: number; injured: number }>;
+  top_absentees: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; absences: number; late: number; total: number; attendance_pct: number | null }>;
+  ranking: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; present: number; late: number; absent: number; total: number; attendance_pct: number | null; current_streak_absent: number }>;
+  by_position: Array<{ position: string; present: number; late: number; absent: number; total: number; attendance_pct: number | null }>;
+  consecutive_absences: Array<{ player_id: string; player_name: string; jersey_number: number | null; streak: number; since: string }>;
+};
+
+export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { fromDate?: string; toDate?: string } | undefined) => input ?? {})
+  .handler(async ({ data, context }): Promise<TeamAttendanceDashboard> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["attendance.view", "attendance.manage"]);
+
+    const toDate = data.toDate ?? new Date().toISOString().slice(0, 10);
+    const from = new Date();
+    from.setUTCDate(from.getUTCDate() - 90);
+    const fromDate = data.fromDate ?? from.toISOString().slice(0, 10);
+
+    const [playersRes, recordsRes] = await Promise.all([
+      supabase
+        .from("players")
+        .select("id,full_name,first_name,last_name,jersey_number,primary_position")
+        .is("deleted_at", null),
+      supabase
+        .from("attendance_records")
+        .select("player_id,status,session:attendance_sessions!inner(session_date,session_type,deleted_at)")
+        .is("session.deleted_at", null)
+        .gte("session.session_date", fromDate)
+        .lte("session.session_date", toDate),
+    ]);
+    if (playersRes.error) throw new Error(playersRes.error.message);
+    if (recordsRes.error) throw new Error(recordsRes.error.message);
+
+    type Player = { id: string; full_name: string | null; first_name: string; last_name: string; jersey_number: number | null; primary_position: string | null };
+    type Rec = { player_id: string; status: "present" | "late" | "absent" | "excused" | "injured"; session: { session_date: string; session_type: string } };
+
+    const players = (playersRes.data ?? []) as Player[];
+    const records = (recordsRes.data ?? []) as unknown as Rec[];
+
+    const totals = { records: 0, present: 0, late: 0, absent: 0, excused: 0, injured: 0 };
+    const weekMap = new Map<string, { present: number; late: number; absent: number; excused: number; injured: number }>();
+    const perPlayer = new Map<string, { present: number; late: number; absent: number; excused: number; injured: number; total: number; dates: Array<{ date: string; status: Rec["status"] }> }>();
+    const posMap = new Map<string, { present: number; late: number; absent: number; total: number }>();
+    const playerPos = new Map<string, Player>();
+    for (const p of players) playerPos.set(p.id, p);
+
+    function weekKey(dateStr: string): string {
+      // ISO week
+      const d = new Date(dateStr + "T00:00:00Z");
+      const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+      const dayNum = (target.getUTCDay() + 6) % 7;
+      target.setUTCDate(target.getUTCDate() - dayNum + 3);
+      const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4));
+      const week = 1 + Math.round(((target.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+      return `${target.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
+    }
+
+    for (const r of records) {
+      totals.records += 1;
+      totals[r.status] += 1;
+      const wk = weekKey(r.session.session_date);
+      const w = weekMap.get(wk) ?? { present: 0, late: 0, absent: 0, excused: 0, injured: 0 };
+      w[r.status] += 1;
+      weekMap.set(wk, w);
+
+      const pp = perPlayer.get(r.player_id) ?? { present: 0, late: 0, absent: 0, excused: 0, injured: 0, total: 0, dates: [] };
+      pp[r.status] += 1;
+      pp.total += 1;
+      pp.dates.push({ date: r.session.session_date, status: r.status });
+      perPlayer.set(r.player_id, pp);
+
+      const p = playerPos.get(r.player_id);
+      if (p) {
+        const posKey = p.primary_position ?? "unassigned";
+        const pos = posMap.get(posKey) ?? { present: 0, late: 0, absent: 0, total: 0 };
+        pos.total += 1;
+        if (r.status === "present") pos.present += 1;
+        else if (r.status === "late") pos.late += 1;
+        else if (r.status === "absent") pos.absent += 1;
+        posMap.set(posKey, pos);
+      }
+    }
+
+    const pct = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 10000) / 100 : null);
+    const presentish = totals.present + totals.late;
+
+    const weekly_trend = Array.from(weekMap.entries())
+      .map(([week, v]) => ({ week, ...v }))
+      .sort((a, b) => a.week.localeCompare(b.week))
+      .slice(-12);
+
+    const ranking = players.map((p) => {
+      const pp = perPlayer.get(p.id) ?? { present: 0, late: 0, absent: 0, excused: 0, injured: 0, total: 0, dates: [] };
+      const sorted = [...pp.dates].sort((a, b) => (a.date < b.date ? 1 : -1));
+      let streak = 0;
+      for (const d of sorted) {
+        if (d.status === "absent") streak += 1;
+        else break;
+      }
+      return {
+        player_id: p.id,
+        player_name: p.full_name || `${p.first_name} ${p.last_name}`.trim(),
+        jersey_number: p.jersey_number,
+        primary_position: p.primary_position,
+        present: pp.present,
+        late: pp.late,
+        absent: pp.absent,
+        total: pp.total,
+        attendance_pct: pct(pp.present + pp.late, pp.total),
+        current_streak_absent: streak,
+      };
+    });
+
+    const top_absentees = [...ranking]
+      .filter((r) => r.total > 0)
+      .sort((a, b) => (b.absent - a.absent) || ((a.attendance_pct ?? 100) - (b.attendance_pct ?? 100)))
+      .slice(0, 10);
+
+    const consecutive_absences = ranking
+      .filter((r) => r.current_streak_absent >= 2)
+      .map((r) => {
+        const pp = perPlayer.get(r.player_id)!;
+        const sorted = [...pp.dates].sort((a, b) => (a.date < b.date ? 1 : -1));
+        const first = sorted.slice(0, r.current_streak_absent).at(-1)?.date ?? sorted[0].date;
+        return {
+          player_id: r.player_id,
+          player_name: r.player_name,
+          jersey_number: r.jersey_number,
+          streak: r.current_streak_absent,
+          since: first,
+        };
+      })
+      .sort((a, b) => b.streak - a.streak);
+
+    const by_position = Array.from(posMap.entries())
+      .map(([position, v]) => ({
+        position,
+        present: v.present,
+        late: v.late,
+        absent: v.absent,
+        total: v.total,
+        attendance_pct: pct(v.present + v.late, v.total),
+      }))
+      .sort((a, b) => a.position.localeCompare(b.position));
+
+    return {
+      from_date: fromDate,
+      to_date: toDate,
+      totals: {
+        ...totals,
+        attendance_pct: pct(presentish, totals.records),
+        absence_pct: pct(totals.absent, totals.records),
+        late_pct: pct(totals.late, totals.records),
+      },
+      weekly_trend,
+      top_absentees,
+      ranking: ranking.sort((a, b) => (b.attendance_pct ?? 0) - (a.attendance_pct ?? 0)),
+      by_position,
+      consecutive_absences,
+    };
+  });
+
+/* -------------------- Team Injury Dashboard -------------------- */
+
+export type TeamInjuryDashboard = {
+  from_date: string;
+  to_date: string;
+  active_count: number;
+  overdue_count: number;
+  total_days_lost: number;
+  severity_distribution: Array<{ severity: string; count: number }>;
+  monthly_trend: Array<{ month: string; new_injuries: number }>;
+  upcoming_returns: Array<{ injury_id: string; player_id: string; player_name: string; expected_return_date: string; days_until: number; injury_type: string; severity: string }>;
+  overdue: Array<{ injury_id: string; player_id: string; player_name: string; expected_return_date: string; days_overdue: number; injury_type: string; severity: string; status: string }>;
+  incidence_by_position: Array<{ position: string; injuries: number; participations: number; incidence_per_100: number | null }>;
+};
+
+export const getTeamInjuryDashboard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { fromDate?: string; toDate?: string } | undefined) => input ?? {})
+  .handler(async ({ data, context }): Promise<TeamInjuryDashboard> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["injuries.view", "injuries.manage"]);
+
+    const toDate = data.toDate ?? new Date().toISOString().slice(0, 10);
+    const fromD = new Date();
+    fromD.setUTCDate(fromD.getUTCDate() - 365);
+    const fromDate = data.fromDate ?? fromD.toISOString().slice(0, 10);
+    const today = new Date().toISOString().slice(0, 10);
+
+    const [playersRes, injuriesRes, recordsRes] = await Promise.all([
+      supabase
+        .from("players")
+        .select("id,full_name,first_name,last_name,primary_position")
+        .is("deleted_at", null),
+      supabase
+        .from("injuries")
+        .select("id,player_id,injury_type,severity,status,injured_on,expected_return_date,actual_return_date")
+        .is("deleted_at", null)
+        .gte("injured_on", fromDate)
+        .lte("injured_on", toDate),
+      supabase
+        .from("attendance_records")
+        .select("player_id,session:attendance_sessions!inner(session_date,deleted_at)")
+        .is("session.deleted_at", null)
+        .in("status", ["present", "late"])
+        .gte("session.session_date", fromDate)
+        .lte("session.session_date", toDate),
+    ]);
+    if (playersRes.error) throw new Error(playersRes.error.message);
+    if (injuriesRes.error) throw new Error(injuriesRes.error.message);
+    if (recordsRes.error) throw new Error(recordsRes.error.message);
+
+    type Player = { id: string; full_name: string | null; first_name: string; last_name: string; primary_position: string | null };
+    type Injury = { id: string; player_id: string; injury_type: string; severity: string; status: string; injured_on: string; expected_return_date: string | null; actual_return_date: string | null };
+    type Rec = { player_id: string; session: { session_date: string } };
+
+    const players = (playersRes.data ?? []) as Player[];
+    const injuries = (injuriesRes.data ?? []) as Injury[];
+    const records = (recordsRes.data ?? []) as unknown as Rec[];
+    const playerMap = new Map<string, Player>();
+    for (const p of players) playerMap.set(p.id, p);
+
+    let active_count = 0;
+    let total_days_lost = 0;
+    const sevMap = new Map<string, number>();
+    const monthMap = new Map<string, number>();
+    const upcoming_returns: TeamInjuryDashboard["upcoming_returns"] = [];
+    const overdue: TeamInjuryDashboard["overdue"] = [];
+
+    const dayMs = 86400000;
+    const nowMs = Date.parse(today + "T00:00:00Z");
+
+    // Position participations from attendance
+    const posParticipations = new Map<string, number>();
+    for (const r of records) {
+      const p = playerMap.get(r.player_id);
+      const pos = p?.primary_position ?? "unassigned";
+      posParticipations.set(pos, (posParticipations.get(pos) ?? 0) + 1);
+    }
+
+    // Position injury counts
+    const posInjuries = new Map<string, number>();
+
+    for (const i of injuries) {
+      sevMap.set(i.severity, (sevMap.get(i.severity) ?? 0) + 1);
+      const monthKey = i.injured_on.slice(0, 7);
+      monthMap.set(monthKey, (monthMap.get(monthKey) ?? 0) + 1);
+
+      const p = playerMap.get(i.player_id);
+      const pos = p?.primary_position ?? "unassigned";
+      posInjuries.set(pos, (posInjuries.get(pos) ?? 0) + 1);
+
+      const open = i.status === "active" || i.status === "recovering";
+      if (open) active_count += 1;
+
+      // Days lost: min(actual_return, today) - injured_on
+      const start = Date.parse(i.injured_on + "T00:00:00Z");
+      const endStr = i.actual_return_date ?? today;
+      const end = Date.parse(endStr + "T00:00:00Z");
+      if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+        total_days_lost += Math.round((end - start) / dayMs);
+      }
+
+      if (open && i.expected_return_date) {
+        const expTs = Date.parse(i.expected_return_date + "T00:00:00Z");
+        const diffDays = Math.round((expTs - nowMs) / dayMs);
+        const player_name = p ? p.full_name || `${p.first_name} ${p.last_name}`.trim() : "Unknown";
+        if (i.expected_return_date < today) {
+          overdue.push({
+            injury_id: i.id,
+            player_id: i.player_id,
+            player_name,
+            expected_return_date: i.expected_return_date,
+            days_overdue: -diffDays,
+            injury_type: i.injury_type,
+            severity: i.severity,
+            status: i.status,
+          });
+        } else if (diffDays <= 30) {
+          upcoming_returns.push({
+            injury_id: i.id,
+            player_id: i.player_id,
+            player_name,
+            expected_return_date: i.expected_return_date,
+            days_until: diffDays,
+            injury_type: i.injury_type,
+            severity: i.severity,
+          });
+        }
+      }
+    }
+
+    const severity_distribution = Array.from(sevMap.entries())
+      .map(([severity, count]) => ({ severity, count }))
+      .sort((a, b) => b.count - a.count);
+
+    const monthly_trend = Array.from(monthMap.entries())
+      .map(([month, new_injuries]) => ({ month, new_injuries }))
+      .sort((a, b) => a.month.localeCompare(b.month))
+      .slice(-12);
+
+    const positions = new Set<string>([...posInjuries.keys(), ...posParticipations.keys()]);
+    const incidence_by_position = Array.from(positions)
+      .map((position) => {
+        const injuriesN = posInjuries.get(position) ?? 0;
+        const participations = posParticipations.get(position) ?? 0;
+        const incidence = participations > 0
+          ? Math.round((injuriesN / participations) * 100 * 100) / 100
+          : null;
+        return { position, injuries: injuriesN, participations, incidence_per_100: incidence };
+      })
+      .sort((a, b) => (b.incidence_per_100 ?? -1) - (a.incidence_per_100 ?? -1));
+
+    upcoming_returns.sort((a, b) => a.days_until - b.days_until);
+    overdue.sort((a, b) => b.days_overdue - a.days_overdue);
+
+    return {
+      from_date: fromDate,
+      to_date: toDate,
+      active_count,
+      overdue_count: overdue.length,
+      total_days_lost,
+      severity_distribution,
+      monthly_trend,
+      upcoming_returns,
+      overdue,
+      incidence_by_position,
+    };
+  });
