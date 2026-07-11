@@ -102,3 +102,58 @@ export function formatFrequency(reminderTimes: string[], daysOfWeek: number[]): 
             .join(", ");
   return `${days} · ${times}`;
 }
+
+/**
+ * Compute the latest occurrence at or before `now` for a schedule.
+ * Returns null if no matching (day, time) exists in the trailing week.
+ */
+export function computePreviousOccurrence(
+  reminderTimes: string[],
+  daysOfWeek: number[],
+  now: Date = new Date(),
+): Date | null {
+  if (!reminderTimes.length || !daysOfWeek.length) return null;
+  const times = reminderTimes
+    .map((t) => {
+      const [h, m] = t.split(":").map((x) => Number.parseInt(x, 10));
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return { h, m };
+    })
+    .filter((v): v is { h: number; m: number } => !!v)
+    .sort((a, b) => b.h * 60 + b.m - (a.h * 60 + a.m));
+  if (!times.length) return null;
+  const days = new Set(daysOfWeek);
+  for (let offset = 0; offset < 8; offset++) {
+    const candidate = new Date(now);
+    candidate.setDate(candidate.getDate() - offset);
+    if (!days.has(candidate.getDay())) continue;
+    for (const t of times) {
+      const d = new Date(candidate);
+      d.setHours(t.h, t.m, 0, 0);
+      if (d <= now) return d;
+    }
+  }
+  return null;
+}
+
+/** Simple {{var}} placeholder substitution used by dispatcher + preview. */
+export function renderTemplate(template: string, vars: Record<string, string>): string {
+  if (!template) return "";
+  return template.replace(/\{\{\s*([a-zA-Z0-9_.]+)\s*\}\}/g, (_m, key: string) => {
+    const v = vars[key];
+    return v === undefined || v === null ? "" : String(v);
+  });
+}
+
+/** Audience config JSON stored on notification_schedules.audience. */
+export type ScheduleAudience = {
+  user_ids?: string[];
+  role_keys?: string[];
+  all_players?: boolean;
+  all_users?: boolean;
+};
+
+/** Deterministic dedupe key for one occurrence of a schedule. */
+export function scheduleOccurrenceKey(scheduleId: string, occurrence: Date): string {
+  return `sched:${scheduleId}:${occurrence.toISOString()}`;
+}

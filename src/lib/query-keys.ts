@@ -74,6 +74,8 @@ export const qk = {
     schedules: (filters?: unknown) => ["notifications", "schedules", filters ?? {}] as const,
     schedule: (id: string) => ["notifications", "schedule", id] as const,
     admin: () => ["notifications", "admin"] as const,
+    preview: (scheduleId: string) => ["notifications", "preview", scheduleId] as const,
+    dispatcher: () => ["notifications", "dispatcher"] as const,
   },
   analytics: {
     all: ["analytics"] as const,

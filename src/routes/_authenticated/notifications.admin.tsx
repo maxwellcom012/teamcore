@@ -1,14 +1,32 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Bell, CalendarClock, FileText, MailOpen, Send, PieChart } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  Bell,
+  CalendarClock,
+  FileText,
+  MailOpen,
+  Send,
+  PieChart,
+  Power,
+  PowerOff,
+  Play,
+  Clock,
+} from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { qk } from "@/lib/query-keys";
-import { getNotificationsAdminSummary } from "@/lib/notifications.functions";
+import {
+  dispatchDueNotifications,
+  getDispatcherStatus,
+  getNotificationsAdminSummary,
+} from "@/lib/notifications.functions";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/notifications/admin")({
   component: NotificationsAdminPage,
@@ -46,9 +64,29 @@ function formatDateTime(iso: string | null): string {
 }
 
 function NotificationsAdminPage() {
+  const qc = useQueryClient();
+  const { hasPermission } = usePermissions();
+  const canManage = hasPermission("notifications.manage");
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.notifications.admin(),
     queryFn: () => getNotificationsAdminSummary(),
+  });
+
+  const dispatcher = useQuery({
+    queryKey: qk.notifications.dispatcher(),
+    queryFn: () => getDispatcherStatus(),
+  });
+
+  const runDispatcher = useMutation({
+    mutationFn: () => dispatchDueNotifications(),
+    onSuccess: (r) => {
+      toast.success(
+        `Dispatcher run: ${r.schedules_processed} schedules · ${r.notifications_created} notifications`,
+      );
+      qc.invalidateQueries({ queryKey: qk.notifications.all });
+    },
+    onError: (e) => toast.error((e as Error).message),
   });
 
   return (
@@ -57,7 +95,20 @@ function NotificationsAdminPage() {
         eyebrow="Notifications"
         title="Admin"
         description="Operational overview for notification templates and schedules."
+        actions={
+          canManage ? (
+            <Button
+              size="sm"
+              onClick={() => runDispatcher.mutate(undefined)}
+              disabled={runDispatcher.isPending}
+            >
+              <Play className="mr-1 h-4 w-4" />
+              {runDispatcher.isPending ? "Running…" : "Run dispatcher now"}
+            </Button>
+          ) : null
+        }
       />
+
 
       {isLoading ? (
         <LoadingRows rows={4} />
@@ -158,6 +209,86 @@ function NotificationsAdminPage() {
               </div>
             )}
           </section>
+
+          {dispatcher.data && (
+            <>
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Dispatcher</h2>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <StatCard
+                    icon={Power}
+                    label="Active schedules"
+                    primary={dispatcher.data.active_schedules}
+                  />
+                  <StatCard
+                    icon={PowerOff}
+                    label="Disabled schedules"
+                    primary={dispatcher.data.disabled_schedules}
+                  />
+                  <StatCard
+                    icon={Bell}
+                    label="Notifications today"
+                    primary={dispatcher.data.notifications_today}
+                  />
+                  <StatCard
+                    icon={CalendarClock}
+                    label="Notifications this week"
+                    primary={dispatcher.data.notifications_this_week}
+                  />
+                  <StatCard
+                    icon={PieChart}
+                    label="Open rate"
+                    primary={`${dispatcher.data.open_rate_pct}%`}
+                  />
+                  <StatCard
+                    icon={Clock}
+                    label="Last dispatcher run"
+                    primary={formatDateTime(dispatcher.data.last_dispatcher_run_at)}
+                  />
+                </div>
+              </section>
+
+              <section className="flex flex-col gap-3">
+                <h2 className="text-lg font-semibold">Recent schedule executions</h2>
+                {dispatcher.data.recent_executions.length === 0 ? (
+                  <EmptyState
+                    icon={CalendarClock}
+                    title="No executions yet"
+                    description="Run the dispatcher to materialize scheduled notifications."
+                  />
+                ) : (
+                  <div className="overflow-x-auto rounded-lg border border-border bg-card">
+                    <table className="w-full text-sm">
+                      <thead className="bg-muted/30 text-xs uppercase text-muted-foreground">
+                        <tr>
+                          <th className="px-3 py-2 text-left">Schedule</th>
+                          <th className="px-3 py-2 text-left">Template</th>
+                          <th className="px-3 py-2 text-left">Recipients</th>
+                          <th className="px-3 py-2 text-left">Executed at</th>
+                          <th className="px-3 py-2 text-left">Notifications</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border">
+                        {dispatcher.data.recent_executions.map((e) => (
+                          <tr key={`${e.schedule_id}:${e.executed_at}`}>
+                            <td className="px-3 py-2">{e.schedule_name ?? "—"}</td>
+                            <td className="px-3 py-2 text-muted-foreground">
+                              {e.template_name ?? "—"}
+                            </td>
+                            <td className="px-3 py-2">{e.recipients}</td>
+                            <td className="px-3 py-2 text-muted-foreground">
+                              {formatDateTime(e.executed_at || null)}
+                            </td>
+                            <td className="px-3 py-2">{e.recipients}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </section>
+            </>
+          )}
         </>
       ) : null}
     </div>

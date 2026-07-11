@@ -1,10 +1,20 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
-import type {
-  ScheduleInput,
-  TemplateInput,
+import {
+  computeNextExecution,
+  computePreviousOccurrence,
+  renderTemplate,
+  scheduleOccurrenceKey,
+  type ScheduleAudience,
+  type ScheduleInput,
+  type TemplateInput,
 } from "@/lib/notifications.shared";
+import type { Database } from "@/integrations/supabase/types";
+
+type NotificationType = Database["public"]["Enums"]["notification_type"];
+type NotificationChannel = Database["public"]["Enums"]["notification_channel"];
+type ModuleKey = Database["public"]["Enums"]["module_key"];
 
 export type MyNotification = {
   id: string;
@@ -470,5 +480,420 @@ export const getNotificationsAdminSummary = createServerFn({ method: "GET" })
       opened_count: opened,
       open_rate_pct: openRate,
       recent: enrichedRecent,
+    };
+  });
+
+/* -------------------- Dispatcher -------------------- */
+
+type ScheduleRow = {
+  id: string;
+  name: string;
+  type: NotificationType;
+  module_key: ModuleKey | null;
+  template_id: string | null;
+  reminder_times: string[];
+  days_of_week: number[];
+  timezone: string | null;
+  is_active: boolean;
+  audience: unknown;
+  template: {
+    id: string;
+    title_template: string;
+    message_template: string;
+    default_channels: NotificationChannel[];
+    module_key: ModuleKey | null;
+    type: NotificationType;
+  } | null;
+};
+
+
+async function resolveAudience(
+  // biome-ignore lint/suspicious/noExplicitAny: pass-through supabase client
+  supabase: any,
+  audience: ScheduleAudience | null,
+): Promise<string[]> {
+  if (!audience) return [];
+  if (audience.user_ids?.length) return Array.from(new Set(audience.user_ids));
+  if (audience.role_keys?.length) {
+    const { data, error } = await supabase
+      .from("user_roles")
+      .select("user_id,role:roles!inner(key)")
+      .in("role.key", audience.role_keys);
+    if (error) throw new Error(error.message);
+    return Array.from(new Set((data ?? []).map((r: { user_id: string }) => r.user_id)));
+  }
+  if (audience.all_players) {
+    const { data, error } = await supabase
+      .from("players")
+      .select("profile_id")
+      .is("deleted_at", null)
+      .not("profile_id", "is", null);
+    if (error) throw new Error(error.message);
+    return Array.from(
+      new Set(
+        (data ?? [])
+          .map((r: { profile_id: string | null }) => r.profile_id)
+          .filter((v: string | null): v is string => !!v),
+      ),
+    );
+  }
+  if (audience.all_users) {
+    const { data, error } = await supabase.from("profiles").select("id");
+    if (error) throw new Error(error.message);
+    return Array.from(new Set((data ?? []).map((r: { id: string }) => r.id)));
+  }
+  return [];
+}
+
+function parseAudience(raw: unknown): ScheduleAudience | null {
+  if (!raw || typeof raw !== "object") return null;
+  return raw as ScheduleAudience;
+}
+
+export type DispatchResult = {
+  schedules_processed: number;
+  notifications_created: number;
+  errors: Array<{ schedule_id: string; message: string }>;
+};
+
+export const dispatchDueNotifications = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<DispatchResult> => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+
+    const { data: schedules, error } = await supabase
+      .from("notification_schedules")
+      .select(
+        "id,name,type,module_key,template_id,reminder_times,days_of_week,timezone,is_active,audience," +
+          "template:notification_templates(id,title_template,message_template,default_channels,module_key,type)",
+      )
+      .eq("is_active", true);
+    if (error) throw new Error(error.message);
+
+    const now = new Date();
+    const result: DispatchResult = {
+      schedules_processed: 0,
+      notifications_created: 0,
+      errors: [],
+    };
+
+    for (const s of (schedules ?? []) as unknown as ScheduleRow[]) {
+      result.schedules_processed++;
+      try {
+        const occurrence = computePreviousOccurrence(s.reminder_times, s.days_of_week, now);
+        if (!occurrence) continue;
+
+        // Only fire if the occurrence is within the last hour — treats stale
+        // occurrences (dispatcher hasn't run in days) as already-missed.
+        if (now.getTime() - occurrence.getTime() > 60 * 60 * 1000) continue;
+
+        const dedupeKey = scheduleOccurrenceKey(s.id, occurrence);
+        const { data: existing, error: exErr } = await supabase
+          .from("notifications")
+          .select("id")
+          .eq("completion_key", dedupeKey)
+          .limit(1);
+        if (exErr) throw new Error(exErr.message);
+        if (existing && existing.length > 0) continue;
+
+        const audience = parseAudience(s.audience);
+        const recipientIds = await resolveAudience(supabase, audience);
+        if (recipientIds.length === 0) continue;
+
+        // Fetch recipient names for placeholder rendering
+        const { data: profiles, error: pErr } = await supabase
+          .from("profiles")
+          .select("id,full_name,display_name,email")
+          .in("id", recipientIds);
+        if (pErr) throw new Error(pErr.message);
+        const nameById = new Map<string, string>();
+        for (const p of profiles ?? []) {
+          nameById.set(
+            p.id as string,
+            (p.full_name as string | null) ??
+              (p.display_name as string | null) ??
+              (p.email as string | null) ??
+              "there",
+          );
+        }
+
+        const channel: NotificationChannel =
+          s.template?.default_channels?.[0] ?? ("inapp" as NotificationChannel);
+        const type: NotificationType = s.template?.type ?? s.type;
+        const moduleKey: ModuleKey | null = s.template?.module_key ?? s.module_key;
+        const titleTpl = s.template?.title_template ?? s.name;
+        const messageTpl = s.template?.message_template ?? "";
+
+        const nowIso = occurrence.toISOString();
+        const rows = recipientIds.map((rid) => {
+          const vars = {
+            recipient_name: nameById.get(rid) ?? "there",
+            schedule_name: s.name,
+            date: occurrence.toISOString().slice(0, 10),
+            time: occurrence.toTimeString().slice(0, 5),
+          };
+          return {
+            recipient_user_id: rid,
+            title: renderTemplate(titleTpl, vars) || s.name,
+            message: renderTemplate(messageTpl, vars),
+            type,
+            module_key: moduleKey,
+            channel,
+            status: "sent" as Database["public"]["Enums"]["notification_status"],
+            template_id: s.template_id,
+            schedule_id: s.id,
+            scheduled_for: nowIso,
+            sent_at: new Date().toISOString(),
+            completion_key: dedupeKey,
+            variables: vars,
+          };
+        });
+
+        const { data: inserted, error: insErr } = await supabase
+          .from("notifications")
+          .insert(rows)
+          .select("id");
+        if (insErr) throw new Error(insErr.message);
+        result.notifications_created += inserted?.length ?? 0;
+      } catch (e) {
+        result.errors.push({
+          schedule_id: s.id,
+          message: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+
+    return result;
+  });
+
+/* -------------------- Preview -------------------- */
+
+export type SchedulePreview = {
+  schedule: {
+    id: string;
+    name: string;
+    is_active: boolean;
+    reminder_times: string[];
+    days_of_week: number[];
+    next_execution_at: string | null;
+  };
+  estimated_recipients: number;
+  sample_notifications: Array<{
+    recipient_user_id: string;
+    recipient_name: string | null;
+    title: string;
+    message: string;
+  }>;
+};
+
+export const previewNotificationSchedule = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { scheduleId: string }) => input)
+  .handler(async ({ data, context }): Promise<SchedulePreview> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+
+    const { data: schedule, error } = await supabase
+      .from("notification_schedules")
+      .select(
+        "id,name,is_active,reminder_times,days_of_week,audience,module_key,type,template_id," +
+          "template:notification_templates(title_template,message_template)",
+      )
+      .eq("id", data.scheduleId)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!schedule) throw new Error("Schedule not found");
+
+    const s = schedule as unknown as {
+      id: string;
+      name: string;
+      is_active: boolean;
+      reminder_times: string[];
+      days_of_week: number[];
+      audience: unknown;
+      template: { title_template: string; message_template: string } | null;
+    };
+
+    const audience = parseAudience(s.audience);
+    const recipients = await resolveAudience(supabase, audience);
+
+    const sampleIds = recipients.slice(0, 3);
+    const nameById = new Map<string, string | null>();
+    if (sampleIds.length) {
+      const { data: profs, error: pErr } = await supabase
+        .from("profiles")
+        .select("id,full_name,display_name,email")
+        .in("id", sampleIds);
+      if (pErr) throw new Error(pErr.message);
+      for (const p of profs ?? []) {
+        nameById.set(
+          p.id as string,
+          (p.full_name as string | null) ??
+            (p.display_name as string | null) ??
+            (p.email as string | null),
+        );
+      }
+    }
+
+    const now = new Date();
+    const occurrence = computePreviousOccurrence(s.reminder_times, s.days_of_week, now) ?? now;
+    const titleTpl = s.template?.title_template ?? s.name;
+    const messageTpl = s.template?.message_template ?? "";
+    const samples = sampleIds.map((rid) => {
+      const vars = {
+        recipient_name: nameById.get(rid) ?? "there",
+        schedule_name: s.name,
+        date: occurrence.toISOString().slice(0, 10),
+        time: occurrence.toTimeString().slice(0, 5),
+      };
+      return {
+        recipient_user_id: rid,
+        recipient_name: nameById.get(rid) ?? null,
+        title: renderTemplate(titleTpl, vars) || s.name,
+        message: renderTemplate(messageTpl, vars),
+      };
+    });
+
+    const next = computeNextExecution(s.reminder_times, s.days_of_week, now);
+    return {
+      schedule: {
+        id: s.id,
+        name: s.name,
+        is_active: s.is_active,
+        reminder_times: s.reminder_times,
+        days_of_week: s.days_of_week,
+        next_execution_at: next ? next.toISOString() : null,
+      },
+      estimated_recipients: recipients.length,
+      sample_notifications: samples,
+    };
+  });
+
+/* -------------------- Dispatcher status + execution history -------------------- */
+
+export type DispatcherStatus = {
+  active_schedules: number;
+  disabled_schedules: number;
+  notifications_today: number;
+  notifications_this_week: number;
+  open_rate_pct: number;
+  last_dispatcher_run_at: string | null;
+  recent_executions: Array<{
+    schedule_id: string;
+    schedule_name: string | null;
+    template_name: string | null;
+    executed_at: string;
+    recipients: number;
+  }>;
+};
+
+export const getDispatcherStatus = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<DispatcherStatus> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+
+    const now = new Date();
+    const startOfDay = new Date(now);
+    startOfDay.setHours(0, 0, 0, 0);
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+    const [sActive, sDisabled, nToday, nWeek, nTotal, nOpened, execRows, lastRun] =
+      await Promise.all([
+        supabase
+          .from("notification_schedules")
+          .select("id", { count: "exact", head: true })
+          .eq("is_active", true),
+        supabase
+          .from("notification_schedules")
+          .select("id", { count: "exact", head: true })
+          .eq("is_active", false),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", startOfDay.toISOString()),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .gte("created_at", weekAgo.toISOString()),
+        supabase.from("notifications").select("id", { count: "exact", head: true }),
+        supabase
+          .from("notifications")
+          .select("id", { count: "exact", head: true })
+          .not("opened_at", "is", null),
+        supabase
+          .from("notifications")
+          .select(
+            "schedule_id,scheduled_for,completion_key," +
+              "schedule:notification_schedules(name,template:notification_templates(name))",
+          )
+          .not("schedule_id", "is", null)
+          .not("completion_key", "is", null)
+          .order("scheduled_for", { ascending: false })
+          .limit(200),
+        supabase
+          .from("notifications")
+          .select("sent_at")
+          .not("schedule_id", "is", null)
+          .not("sent_at", "is", null)
+          .order("sent_at", { ascending: false })
+          .limit(1),
+      ]);
+
+    for (const r of [sActive, sDisabled, nToday, nWeek, nTotal, nOpened, execRows, lastRun]) {
+      if (r.error) throw new Error(r.error.message);
+    }
+
+    const total = nTotal.count ?? 0;
+    const opened = nOpened.count ?? 0;
+    const openRate = total > 0 ? Math.round((opened / total) * 1000) / 10 : 0;
+
+    // Group execution rows by (schedule_id, completion_key) — one execution per key.
+    type ExecRow = {
+      schedule_id: string;
+      scheduled_for: string | null;
+      completion_key: string | null;
+      schedule: { name: string | null; template: { name: string | null } | null } | null;
+    };
+    const grouped = new Map<
+      string,
+      {
+        schedule_id: string;
+        schedule_name: string | null;
+        template_name: string | null;
+        executed_at: string;
+        recipients: number;
+      }
+    >();
+    for (const row of (execRows.data ?? []) as unknown as ExecRow[]) {
+      const key = `${row.schedule_id}:${row.completion_key}`;
+      const existing = grouped.get(key);
+      if (existing) {
+        existing.recipients++;
+      } else {
+        grouped.set(key, {
+          schedule_id: row.schedule_id,
+          schedule_name: row.schedule?.name ?? null,
+          template_name: row.schedule?.template?.name ?? null,
+          executed_at: row.scheduled_for ?? "",
+          recipients: 1,
+        });
+      }
+    }
+    const executions = Array.from(grouped.values())
+      .sort((a, b) => (a.executed_at < b.executed_at ? 1 : -1))
+      .slice(0, 20);
+
+    const lastRunAt = (lastRun.data?.[0]?.sent_at as string | undefined) ?? null;
+
+    return {
+      active_schedules: sActive.count ?? 0,
+      disabled_schedules: sDisabled.count ?? 0,
+      notifications_today: nToday.count ?? 0,
+      notifications_this_week: nWeek.count ?? 0,
+      open_rate_pct: openRate,
+      last_dispatcher_run_at: lastRunAt,
+      recent_executions: executions,
     };
   });
