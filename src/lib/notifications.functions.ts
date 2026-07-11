@@ -113,3 +113,283 @@ export const markNotificationOpened = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+/* -------------------- Templates Admin -------------------- */
+
+export type NotificationTemplateRow = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  type: string;
+  module_key: string | null;
+  title_template: string;
+  message_template: string;
+  default_channels: string[];
+  supported_variables: string[];
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+const READ_PERMS = ["notifications.view", "notifications.manage"];
+
+export const listNotificationTemplates = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" } | undefined) =>
+      input ?? {},
+  )
+  .handler(async ({ data, context }): Promise<NotificationTemplateRow[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+    let q = supabase
+      .from("notification_templates")
+      .select(
+        "id,key,name,description,type,module_key,title_template,message_template,default_channels,supported_variables,is_active,created_at,updated_at",
+      )
+      .order("name", { ascending: true });
+    if (data.q) {
+      const term = `%${data.q}%`;
+      q = q.or(`name.ilike.${term},key.ilike.${term},description.ilike.${term}`);
+    }
+    if (data.type) q = q.eq("type", data.type);
+    if (data.module_key) q = q.eq("module_key", data.module_key);
+    if (data.status === "active") q = q.eq("is_active", true);
+    if (data.status === "inactive") q = q.eq("is_active", false);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as NotificationTemplateRow[];
+  });
+
+export const getNotificationTemplate = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }): Promise<NotificationTemplateRow> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+    const { data: row, error } = await supabase
+      .from("notification_templates")
+      .select("*")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) throw new Error("Template not found");
+    return row as NotificationTemplateRow;
+  });
+
+export const createNotificationTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: TemplateInput) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { data: row, error } = await supabase
+      .from("notification_templates")
+      .insert({
+        key: data.key,
+        name: data.name,
+        description: data.description,
+        type: data.type,
+        module_key: data.module_key,
+        title_template: data.title_template,
+        message_template: data.message_template,
+        default_channels: data.default_channels,
+        supported_variables: data.supported_variables,
+        is_active: data.is_active,
+        created_by: userId,
+        updated_by: userId,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: row.id as string };
+  });
+
+export const updateNotificationTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: TemplateInput & { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { id, ...rest } = data;
+    const { error } = await supabase
+      .from("notification_templates")
+      .update({
+        key: rest.key,
+        name: rest.name,
+        description: rest.description,
+        type: rest.type,
+        module_key: rest.module_key,
+        title_template: rest.title_template,
+        message_template: rest.message_template,
+        default_channels: rest.default_channels,
+        supported_variables: rest.supported_variables,
+        is_active: rest.is_active,
+        updated_by: userId,
+      })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/* -------------------- Schedules Admin -------------------- */
+
+export type NotificationScheduleRow = {
+  id: string;
+  name: string;
+  type: string;
+  module_key: string | null;
+  template_id: string | null;
+  reminder_times: string[];
+  days_of_week: number[];
+  timezone: string | null;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+  template?: { id: string; name: string; key: string } | null;
+};
+
+export const listNotificationSchedules = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" } | undefined) =>
+      input ?? {},
+  )
+  .handler(async ({ data, context }): Promise<NotificationScheduleRow[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+    let q = supabase
+      .from("notification_schedules")
+      .select(
+        "id,name,type,module_key,template_id,reminder_times,days_of_week,timezone,is_active,created_at,updated_at,template:notification_templates(id,name,key)",
+      )
+      .order("name", { ascending: true });
+    if (data.q) q = q.ilike("name", `%${data.q}%`);
+    if (data.type) q = q.eq("type", data.type);
+    if (data.module_key) q = q.eq("module_key", data.module_key);
+    if (data.status === "active") q = q.eq("is_active", true);
+    if (data.status === "inactive") q = q.eq("is_active", false);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as unknown as NotificationScheduleRow[];
+  });
+
+export const getNotificationSchedule = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }): Promise<NotificationScheduleRow> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+    const { data: row, error } = await supabase
+      .from("notification_schedules")
+      .select(
+        "id,name,type,module_key,template_id,reminder_times,days_of_week,timezone,is_active,created_at,updated_at,template:notification_templates(id,name,key)",
+      )
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) throw new Error("Schedule not found");
+    return row as unknown as NotificationScheduleRow;
+  });
+
+export const createNotificationSchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: ScheduleInput) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { data: row, error } = await supabase
+      .from("notification_schedules")
+      .insert({
+        name: data.name,
+        type: data.type,
+        module_key: data.module_key,
+        template_id: data.template_id,
+        reminder_times: data.reminder_times,
+        days_of_week: data.days_of_week,
+        timezone: data.timezone,
+        is_active: data.is_active,
+        created_by: userId,
+        updated_by: userId,
+      })
+      .select("id")
+      .single();
+    if (error) throw new Error(error.message);
+    return { id: row.id as string };
+  });
+
+export const updateNotificationSchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: ScheduleInput & { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { id, ...rest } = data;
+    const { error } = await supabase
+      .from("notification_schedules")
+      .update({
+        name: rest.name,
+        type: rest.type,
+        module_key: rest.module_key,
+        template_id: rest.template_id,
+        reminder_times: rest.reminder_times,
+        days_of_week: rest.days_of_week,
+        timezone: rest.timezone,
+        is_active: rest.is_active,
+        updated_by: userId,
+      })
+      .eq("id", id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/* -------------------- Admin dashboard -------------------- */
+
+export type NotificationsAdminSummary = {
+  templates: { total: number; active: number };
+  schedules: { total: number; active: number };
+  notificationsToday: number;
+  recent: Array<{
+    id: string;
+    title: string;
+    type: string;
+    status: string;
+    module_key: string | null;
+    created_at: string;
+    recipient_user_id: string;
+  }>;
+};
+
+export const getNotificationsAdminSummary = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<NotificationsAdminSummary> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, READ_PERMS);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const startIso = startOfDay.toISOString();
+
+    const [tTotal, tActive, sTotal, sActive, nToday, recent] = await Promise.all([
+      supabase.from("notification_templates").select("id", { count: "exact", head: true }),
+      supabase.from("notification_templates").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabase.from("notification_schedules").select("id", { count: "exact", head: true }),
+      supabase.from("notification_schedules").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabase.from("notifications").select("id", { count: "exact", head: true }).gte("created_at", startIso),
+      supabase
+        .from("notifications")
+        .select("id,title,type,status,module_key,created_at,recipient_user_id")
+        .order("created_at", { ascending: false })
+        .limit(10),
+    ]);
+
+    for (const r of [tTotal, tActive, sTotal, sActive, nToday, recent]) {
+      if (r.error) throw new Error(r.error.message);
+    }
+
+    return {
+      templates: { total: tTotal.count ?? 0, active: tActive.count ?? 0 },
+      schedules: { total: sTotal.count ?? 0, active: sActive.count ?? 0 },
+      notificationsToday: nToday.count ?? 0,
+      recent: (recent.data ?? []) as NotificationsAdminSummary["recent"],
+    };
+  });
