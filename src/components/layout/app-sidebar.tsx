@@ -37,7 +37,9 @@ type NavItem = {
   permission?: string | string[];
   module?: string;
   playerAccess?: boolean;
+  hideIfAnyPermission?: string[];
 };
+
 
 const overview: NavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
@@ -104,7 +106,9 @@ const wellbeing: NavItem[] = [
     icon: Dumbbell,
     module: "corrective",
     playerAccess: true,
+    hideIfAnyPermission: ["corrective.view", "corrective.manage"],
   },
+
 ];
 
 const comms: NavItem[] = [
@@ -140,13 +144,17 @@ function Group({
   isPlayer: boolean;
 }) {
   const visible = items.filter((it) => {
+    if (it.hideIfAnyPermission && it.hideIfAnyPermission.some(hasPermission)) return false;
     if (it.permission) {
       const req = Array.isArray(it.permission) ? it.permission : [it.permission];
       if (!req.some(hasPermission) && !(it.playerAccess && isPlayer)) return false;
+    } else if (it.playerAccess && !isPlayer) {
+      return false;
     }
     if (it.module && !isModuleActive(it.module)) return false;
     return true;
   });
+
   if (!visible.length) return null;
   const isActive = (p: string) => currentPath === p || currentPath.startsWith(p + "/");
   return (
