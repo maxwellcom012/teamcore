@@ -88,6 +88,8 @@ export type CorrectiveAssignmentDetail = CorrectiveAssignmentListItem & {
     status: CorrectiveProgressStatus;
     completed_at: string | null;
     notes: string | null;
+    image_url: string | null;
+    video_url: string | null;
   }>;
   linked_injury: {
     id: string;
