@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Activity, Send } from "lucide-react";
@@ -18,7 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
-import { getTeamLoadDashboard } from "@/lib/srpe.functions";
+import { getTeamLoadDashboard, type LoadVariant } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/training-load/")({
@@ -35,15 +36,24 @@ function riskBadge(risk: "low" | "moderate" | "high") {
   return <Badge className={cls}>{risk}</Badge>;
 }
 
+const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
+  { key: "combined", label: "Combined" },
+  { key: "training", label: "Training" },
+  { key: "match", label: "Match" },
+];
+
 function TrainingLoadIndex() {
   const { hasAnyPermission, player } = usePermissions();
   const canViewTeam = hasAnyPermission(["srpe.view", "srpe.manage", "load.view"]);
+  const [variant, setVariant] = useState<LoadVariant>("combined");
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
     queryFn: () => getTeamLoadDashboard(),
     enabled: canViewTeam,
   });
+
+  const view = q.data ? q.data[variant] : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -76,28 +86,50 @@ function TrainingLoadIndex() {
         <LoadingRows rows={6} />
       ) : q.error ? (
         <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
-      ) : !q.data ? null : (
+      ) : !view ? null : (
         <>
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex rounded-md border border-border p-0.5">
+              {VARIANTS.map((v) => (
+                <button
+                  key={v.key}
+                  type="button"
+                  onClick={() => setVariant(v.key)}
+                  className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
+                    variant === v.key
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  {v.label}
+                </button>
+              ))}
+            </div>
+            <span className="text-xs text-muted-foreground">
+              Filter switches instantly — data preloaded in one request.
+            </span>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-            <KPI label="Team avg acute (7d)" value={q.data.team_avg_acute.toLocaleString()} />
-            <KPI label="Team avg chronic (28d)" value={q.data.team_avg_chronic.toLocaleString()} />
+            <KPI label={`Team avg acute (7d) · ${variant}`} value={view.team_avg_acute.toLocaleString()} />
+            <KPI label={`Team avg chronic (28d) · ${variant}`} value={view.team_avg_chronic.toLocaleString()} />
             <KPI
-              label="Team avg ACWR"
-              value={q.data.team_avg_acwr !== null ? q.data.team_avg_acwr.toFixed(2) : "—"}
+              label={`Team avg ACWR · ${variant}`}
+              value={view.team_avg_acwr !== null ? view.team_avg_acwr.toFixed(2) : "—"}
             />
-            <KPI label="High risk" value={q.data.high_risk_count} tone="red" />
-            <KPI label="Moderate risk" value={q.data.moderate_risk_count} tone="amber" />
+            <KPI label="High risk" value={view.high_risk_count} tone="red" />
+            <KPI label="Moderate risk" value={view.moderate_risk_count} tone="amber" />
           </div>
 
           <Card>
             <CardHeader>
-              <CardTitle className="text-sm">Player load</CardTitle>
+              <CardTitle className="text-sm">Player load ({variant})</CardTitle>
             </CardHeader>
             <CardContent>
-              {q.data.rows.length === 0 ? (
+              {view.rows.length === 0 || view.rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
                 <EmptyState
                   icon={Activity}
-                  title="No sRPE data yet"
+                  title={`No ${variant === "combined" ? "" : variant + " "}sRPE data yet`}
                   description="Players will appear here once attendance is marked and RPE is submitted."
                 />
               ) : (
@@ -115,7 +147,7 @@ function TrainingLoadIndex() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {q.data.rows.map((r) => (
+                    {view.rows.map((r) => (
                       <TableRow key={r.player_id}>
                         <TableCell>
                           <Link
