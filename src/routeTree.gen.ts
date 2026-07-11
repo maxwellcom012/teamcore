@@ -34,6 +34,7 @@ import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
 import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
+import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -183,6 +184,12 @@ const AuthenticatedWellnessTodayRoute =
     path: '/today',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
+const AuthenticatedWellnessHistoryRoute =
+  AuthenticatedWellnessHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => AuthenticatedWellnessRoute,
+  } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -291,6 +298,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
@@ -324,6 +332,7 @@ export interface FileRoutesByTo {
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
@@ -366,6 +375,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/wellness/history': typeof AuthenticatedWellnessHistoryRoute
   '/_authenticated/wellness/today': typeof AuthenticatedWellnessTodayRoute
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/players/$id'
     | '/players/new'
+    | '/wellness/history'
     | '/wellness/today'
     | '/attendance/'
     | '/injuries/'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/attendance/new'
     | '/injuries/new'
     | '/players/new'
+    | '/wellness/history'
     | '/wellness/today'
     | '/attendance'
     | '/injuries'
@@ -482,6 +494,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
+    | '/_authenticated/wellness/history'
     | '/_authenticated/wellness/today'
     | '/_authenticated/attendance/'
     | '/_authenticated/injuries/'
@@ -681,6 +694,13 @@ declare module '@tanstack/react-router' {
       path: '/today'
       fullPath: '/wellness/today'
       preLoaderRoute: typeof AuthenticatedWellnessTodayRouteImport
+      parentRoute: typeof AuthenticatedWellnessRoute
+    }
+    '/_authenticated/wellness/history': {
+      id: '/_authenticated/wellness/history'
+      path: '/history'
+      fullPath: '/wellness/history'
+      preLoaderRoute: typeof AuthenticatedWellnessHistoryRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
     '/_authenticated/players/new': {
@@ -888,11 +908,13 @@ const AuthenticatedPlayersRouteWithChildren =
   AuthenticatedPlayersRoute._addFileChildren(AuthenticatedPlayersRouteChildren)
 
 interface AuthenticatedWellnessRouteChildren {
+  AuthenticatedWellnessHistoryRoute: typeof AuthenticatedWellnessHistoryRoute
   AuthenticatedWellnessTodayRoute: typeof AuthenticatedWellnessTodayRoute
   AuthenticatedWellnessIndexRoute: typeof AuthenticatedWellnessIndexRoute
 }
 
 const AuthenticatedWellnessRouteChildren: AuthenticatedWellnessRouteChildren = {
+  AuthenticatedWellnessHistoryRoute: AuthenticatedWellnessHistoryRoute,
   AuthenticatedWellnessTodayRoute: AuthenticatedWellnessTodayRoute,
   AuthenticatedWellnessIndexRoute: AuthenticatedWellnessIndexRoute,
 }
