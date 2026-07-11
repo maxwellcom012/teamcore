@@ -386,3 +386,117 @@ export const getPlayerInjuryAnalytics = createServerFn({ method: "GET" })
       availability_distribution,
     };
   });
+
+/* -------------------- Wellness ↔ Injury Correlation -------------------- */
+
+export type WellnessInjuryCorrelation = {
+  window_days: number;
+  avg_wellness: number | null;
+  red_flag_days: number;
+  injury_events: Array<{
+    id: string;
+    injured_on: string;
+    injury_type: string;
+    severity: string;
+    preceding_red_flags: number; // red-band days in the 3 days before injury
+    preceding_avg: number | null; // avg wellness in the 3 days before injury
+  }>;
+  red_flags_before_injury: number;
+  thresholds: { green: number; amber: number };
+};
+
+export const getPlayerWellnessInjuryCorrelation = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { playerId: string; windowDays?: number }) => input)
+  .handler(async ({ data, context }): Promise<WellnessInjuryCorrelation> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "wellness.view",
+      "wellness.manage",
+      "injuries.view",
+      "injuries.manage",
+      "players.view",
+      "players.manage",
+    ]);
+
+    const windowDays = data.windowDays ?? 90;
+    const from = isoDaysAgo(windowDays);
+
+    const [subsRes, injRes, settingRes] = await Promise.all([
+      supabase
+        .from("wellness_submissions")
+        .select("submission_date,score")
+        .eq("player_id", data.playerId)
+        .gte("submission_date", from)
+        .order("submission_date", { ascending: true }),
+      supabase
+        .from("injuries")
+        .select("id,injury_type,severity,injured_on")
+        .eq("player_id", data.playerId)
+        .is("deleted_at", null)
+        .gte("injured_on", from)
+        .order("injured_on", { ascending: false }),
+      supabase.from("site_settings").select("value").eq("key", "wellness_scoring").maybeSingle(),
+    ]);
+    if (subsRes.error) throw new Error(subsRes.error.message);
+    if (injRes.error) throw new Error(injRes.error.message);
+
+    const cfg = (settingRes.data?.value ?? {}) as { thresholds?: { green?: number; amber?: number } };
+    const thresholds = {
+      green: Number(cfg.thresholds?.green ?? 75),
+      amber: Number(cfg.thresholds?.amber ?? 50),
+    };
+
+    const subs = (subsRes.data ?? []) as Array<{ submission_date: string; score: number | null }>;
+    const byDate = new Map<string, number>();
+    let sum = 0, n = 0, redFlagDays = 0;
+    for (const s of subs) {
+      if (s.score === null) continue;
+      const score = Number(s.score);
+      byDate.set(s.submission_date, score);
+      sum += score; n += 1;
+      if (score < thresholds.amber) redFlagDays += 1;
+    }
+
+    const injuries = (injRes.data ?? []) as Array<{
+      id: string;
+      injury_type: string;
+      severity: string;
+      injured_on: string;
+    }>;
+
+    const dayMs = 86400000;
+    let redFlagsBeforeInjury = 0;
+    const injury_events = injuries.map((i) => {
+      const injuredTs = new Date(i.injured_on + "T00:00:00Z").getTime();
+      let preceding_red_flags = 0;
+      let pSum = 0;
+      let pN = 0;
+      for (let k = 1; k <= 3; k++) {
+        const d = new Date(injuredTs - k * dayMs).toISOString().slice(0, 10);
+        const score = byDate.get(d);
+        if (score === undefined) continue;
+        pSum += score;
+        pN += 1;
+        if (score < thresholds.amber) preceding_red_flags += 1;
+      }
+      redFlagsBeforeInjury += preceding_red_flags;
+      return {
+        id: i.id,
+        injured_on: i.injured_on,
+        injury_type: i.injury_type,
+        severity: i.severity,
+        preceding_red_flags,
+        preceding_avg: pN > 0 ? Math.round((pSum / pN) * 100) / 100 : null,
+      };
+    });
+
+    return {
+      window_days: windowDays,
+      avg_wellness: n > 0 ? Math.round((sum / n) * 100) / 100 : null,
+      red_flag_days: redFlagDays,
+      injury_events,
+      red_flags_before_injury: redFlagsBeforeInjury,
+      thresholds,
+    };
+  });
