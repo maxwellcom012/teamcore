@@ -12,8 +12,8 @@ export type ClubBranding = {
 };
 
 const DEFAULTS: ClubBranding = {
-  name: "TeamCore",
-  tagline: "Club Operations",
+  name: "Club",
+  tagline: "",
   logoUrl: null,
   theme: "pitch",
 };

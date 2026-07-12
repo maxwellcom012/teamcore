@@ -25,9 +25,9 @@ export const getPublicBranding = createServerFn({ method: "GET" }).handler(
     const { data } = await (supabaseAdmin as any).rpc("get_public_branding");
     const raw = (data ?? {}) as Record<string, unknown>;
 
-    const asString = (v: unknown) => (typeof v === "string" && v.trim() ? v : undefined);
-    const name = asString(raw.name) ?? "TeamCore";
-    const tagline = asString(raw.tagline) ?? "Club Operations";
+    const asString = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+    const name = asString(raw.name) ?? "Club";
+    const tagline = asString(raw.tagline) ?? "";
     const themeRaw = asString(raw.theme) as (typeof VALID_THEMES)[number] | undefined;
     const theme = themeRaw && VALID_THEMES.includes(themeRaw) ? themeRaw : "pitch";
 
