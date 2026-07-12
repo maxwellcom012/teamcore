@@ -1,11 +1,12 @@
 /**
  * Server-only Web Push helpers. Import from server functions or server routes only.
  *
- * Uses standards-based VAPID via the `web-push` npm package. No FCM, no paid services.
+ * Uses standards-based VAPID via `@block65/webcrypto-web-push` — a Web Crypto +
+ * fetch implementation that runs on Cloudflare Workers (workerd). The
+ * classic `web-push` npm package depends on Node's `https` module + agents
+ * and does not work reliably in Workers.
  */
-import webpush from "web-push";
-
-let configured = false;
+import { buildPushPayload, type PushSubscription } from "@block65/webcrypto-web-push";
 
 const PLACEHOLDER_SUBJECT = "mailto:notifications@example.com";
 
@@ -37,23 +38,6 @@ export function isVapidConfigured(): boolean {
   );
 }
 
-function configure() {
-  if (configured) return;
-  const pub = process.env.VAPID_PUBLIC_KEY;
-  const priv = process.env.VAPID_PRIVATE_KEY;
-  const subj = process.env.VAPID_SUBJECT;
-  if (!pub || !priv) {
-    throw new Error("VAPID keys are not configured on the server.");
-  }
-  if (!isVapidSubjectValid(subj)) {
-    throw new Error(
-      "VAPID_SUBJECT is missing or uses a placeholder. Set a real mailto: or https:// contact URL.",
-    );
-  }
-  webpush.setVapidDetails(subj as string, pub, priv);
-  configured = true;
-}
-
 export type WebPushSubscription = {
   endpoint: string;
   keys: { p256dh: string; auth: string };
@@ -68,10 +52,6 @@ export type WebPushPayload = {
   tag?: string;
 };
 
-export function generateWebPushPayload(payload: WebPushPayload): string {
-  return JSON.stringify(payload);
-}
-
 export type SendResult = {
   ok: boolean;
   statusCode?: number;
@@ -80,7 +60,7 @@ export type SendResult = {
   error?: string;
 };
 
-export type PushUrgency = "very-low" | "low" | "normal" | "high";
+export type PushUrgency = "low" | "normal" | "high";
 
 export type SendOptions = {
   /** Time-to-live in seconds. Defaults to 1 hour. */
@@ -100,9 +80,7 @@ export function isSafeNotificationUrl(url: string | undefined): boolean {
   if (typeof url !== "string") return false;
   const trimmed = url.trim();
   if (!trimmed.startsWith("/")) return false;
-  // Reject protocol-relative URLs like "//evil.com/path"
   if (trimmed.startsWith("//")) return false;
-  // Reject any control characters or embedded schemes
   if (/[\u0000-\u001f\s]/.test(trimmed)) return false;
   return true;
 }
@@ -112,7 +90,9 @@ export async function sendWebPushNotification(
   payload: WebPushPayload,
   options: SendOptions = {},
 ): Promise<SendResult> {
-  configure();
+  if (!isVapidConfigured()) {
+    return { ok: false, gone: false, error: "VAPID keys are not configured on the server." };
+  }
   if (payload.url && !isSafeNotificationUrl(payload.url)) {
     return {
       ok: false,
@@ -120,25 +100,52 @@ export async function sendWebPushNotification(
       error: "Rejected: notification url must be a same-origin path starting with '/'.",
     };
   }
+
   const ttl = Math.max(0, Math.floor(options.ttl ?? DEFAULT_TTL_SECONDS));
   const urgency: PushUrgency = options.urgency ?? "normal";
+
+  const sub: PushSubscription = {
+    endpoint: subscription.endpoint,
+    expirationTime: null,
+    keys: { auth: subscription.keys.auth, p256dh: subscription.keys.p256dh },
+  };
+
   try {
-    const res = await webpush.sendNotification(
-      subscription,
-      generateWebPushPayload(payload),
-      { TTL: ttl, urgency },
+    const built = await buildPushPayload(
+      { data: payload, options: { ttl, urgency } },
+      sub,
+      {
+        subject: process.env.VAPID_SUBJECT,
+        publicKey: process.env.VAPID_PUBLIC_KEY,
+        privateKey: process.env.VAPID_PRIVATE_KEY,
+      },
     );
-    return { ok: true, statusCode: res.statusCode, gone: false };
-  } catch (err: unknown) {
-    const e = err as { statusCode?: number; body?: string; message?: string };
-    const status = typeof e?.statusCode === "number" ? e.statusCode : 0;
-    const gone = status === 404 || status === 410;
+
+    const res = await fetch(subscription.endpoint, {
+      method: built.method,
+      headers: built.headers,
+      body: built.body as BodyInit,
+    });
+
+    if (res.ok || res.status === 201 || res.status === 202) {
+      return { ok: true, statusCode: res.status, gone: false };
+    }
+    const gone = res.status === 404 || res.status === 410;
+    let errBody = "";
+    try {
+      errBody = await res.text();
+    } catch {
+      /* ignore */
+    }
     return {
       ok: false,
-      statusCode: status || undefined,
+      statusCode: res.status,
       gone,
-      error: e?.body || e?.message || "Push delivery failed",
+      error: errBody || `Push endpoint responded ${res.status}`,
     };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "Push delivery failed";
+    return { ok: false, gone: false, error: message };
   }
 }
 
