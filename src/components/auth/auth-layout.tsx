@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useClubBranding } from "@/hooks/use-club-branding";
 
 interface AuthLayoutProps {
   title: string;
@@ -7,9 +8,16 @@ interface AuthLayoutProps {
 }
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
+  const { name, tagline, logoUrl } = useClubBranding();
+  const initials = (name || "TC")
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background p-4">
-      {/* Pitch pattern backdrop */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.05]"
         style={{
@@ -24,14 +32,18 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
 
       <div className="relative w-full max-w-md">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-pitch shadow-glow">
-            <span className="font-display text-xl font-bold text-primary-foreground">TC</span>
+          <div className="flex h-14 w-14 items-center justify-center overflow-hidden rounded-2xl bg-gradient-pitch shadow-glow">
+            {logoUrl ? (
+              <img src={logoUrl} alt={name} className="h-full w-full object-cover" />
+            ) : (
+              <span className="font-display text-xl font-bold text-primary-foreground">
+                {initials}
+              </span>
+            )}
           </div>
           <div>
-            <h1 className="font-display text-2xl font-bold tracking-tight">TeamCore</h1>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground">
-              Football Club Operations
-            </p>
+            <h1 className="font-display text-2xl font-bold tracking-tight">{name}</h1>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground">{tagline}</p>
           </div>
         </div>
 
@@ -44,7 +56,7 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
         </div>
 
         <p className="mt-6 text-center text-xs text-muted-foreground">
-          © {new Date().getFullYear()} TeamCore. All rights reserved.
+          © {new Date().getFullYear()} {name}. All rights reserved.
         </p>
       </div>
     </div>
