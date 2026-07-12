@@ -232,7 +232,13 @@ export function AppSidebar() {
   const branding = useClubBranding();
   const isPlayer = !!player;
 
-  const badge = (branding.shortName || branding.name || "TC").slice(0, 3).toUpperCase();
+  const badge = (branding.name || "TC")
+    .split(/\s+/)
+    .map((w) => w[0])
+    .join("")
+    .slice(0, 3)
+    .toUpperCase();
+
 
   return (
     <Sidebar collapsible="icon">
