@@ -10,7 +10,7 @@ import {
   Bandage,
   Dumbbell,
   ArrowUpRight,
-  Dumbbell as DumbbellIcon,
+  
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
