@@ -245,6 +245,39 @@ export type Database = {
         }
         Relationships: []
       }
+      auth_settings: {
+        Row: {
+          allow_password_reset: boolean
+          allow_signup: boolean
+          id: boolean
+          maintenance_mode: boolean
+          min_password_length: number
+          sign_in_message: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          allow_password_reset?: boolean
+          allow_signup?: boolean
+          id?: boolean
+          maintenance_mode?: boolean
+          min_password_length?: number
+          sign_in_message?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          allow_password_reset?: boolean
+          allow_signup?: boolean
+          id?: boolean
+          maintenance_mode?: boolean
+          min_password_length?: number
+          sign_in_message?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       corrective_assignment_progress: {
         Row: {
           assignment_id: string
@@ -1845,6 +1878,7 @@ export type Database = {
         Returns: Database["public"]["Enums"]["availability_state"]
       }
       get_current_season: { Args: never; Returns: string }
+      get_public_branding: { Args: never; Returns: Json }
       has_permission: {
         Args: { _permission_key: string; _user_id: string }
         Returns: boolean
