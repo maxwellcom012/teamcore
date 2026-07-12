@@ -216,7 +216,7 @@ export function EnablePushCard() {
         <p className="text-sm text-muted-foreground">{state.description}</p>
         <div className="flex flex-wrap gap-2">
           <Button
-            onClick={() => enableMutation.mutate()}
+            onClick={handleEnableClick}
             disabled={
               !supported ||
               !configQuery.data?.configured ||
