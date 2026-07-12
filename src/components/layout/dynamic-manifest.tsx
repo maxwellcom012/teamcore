@@ -11,13 +11,13 @@ export function DynamicManifest() {
   useEffect(() => {
     if (typeof document === "undefined") return;
 
-    const shortName = (name || "TeamCore").slice(0, 12);
+    const shortName = (name || "Club").slice(0, 12);
     const iconUrl = logoUrl || "/icons/icon-512.png";
     const icon192 = logoUrl || "/icons/icon-192.png";
 
     const manifest = {
       id: "/",
-      name: name || "TeamCore",
+      name: name || "Club",
       short_name: shortName,
       description: tagline || "Club Operations",
       start_url: "/",
@@ -62,7 +62,7 @@ export function DynamicManifest() {
       title.name = "apple-mobile-web-app-title";
       document.head.appendChild(title);
     }
-    title.content = name || "TeamCore";
+    title.content = name || "Club";
 
     return () => {
       if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);

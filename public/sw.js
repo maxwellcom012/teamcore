@@ -2,9 +2,9 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "teamcore-shell-v2";
+const CACHE_VERSION = "club-shell-v3";
 const OFFLINE_URL = "/offline.html";
-const APP_SHELL = ["/", "/manifest.webmanifest", "/favicon.ico", OFFLINE_URL];
+const APP_SHELL = [OFFLINE_URL];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
       const keys = await caches.keys();
       await Promise.all(
         keys
-          .filter((k) => k.startsWith("teamcore-shell-") && k !== CACHE_VERSION)
+          .filter((k) => /^(teamcore-shell-|club-shell-)/.test(k) && k !== CACHE_VERSION)
           .map((k) => caches.delete(k)),
       );
       await self.clients.claim();
@@ -47,8 +47,6 @@ self.addEventListener("fetch", (event) => {
         } catch {
           const cache = await caches.open(CACHE_VERSION);
           return (
-            (await cache.match(req)) ||
-            (await cache.match("/")) ||
             (await cache.match(OFFLINE_URL)) ||
             new Response("Offline", { status: 503, statusText: "Offline" })
           );
@@ -81,10 +79,10 @@ self.addEventListener("push", (event) => {
   try {
     payload = event.data ? event.data.json() : {};
   } catch {
-    payload = { title: "TeamCore", body: event.data ? event.data.text() : "" };
+    payload = { title: "SHABANA FC", body: event.data ? event.data.text() : "" };
   }
 
-  const title = payload.title || "TeamCore";
+  const title = payload.title || "SHABANA FC";
   const options = {
     body: payload.body || "",
     icon: payload.icon || "/icons/icon-192.png",

@@ -350,7 +350,7 @@ function getStateLabel(args: {
   return {
     label: "Not enabled",
     description:
-      "Click Enable to allow this device to receive push notifications from TeamCore.",
+      "Click Enable to allow this device to receive push notifications from the club app.",
     tone: "warn",
   };
 }

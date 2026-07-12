@@ -12,8 +12,10 @@ import {
   triggerInstallPrompt,
 } from "@/lib/pwa";
 import { qk } from "@/lib/query-keys";
+import { useClubBranding } from "@/hooks/use-club-branding";
 
 export function InstallAppCard() {
+  const { name } = useClubBranding();
   const { data: status, refetch } = useQuery({
     queryKey: qk.pwa.status(),
     queryFn: () => readPwaStatus(),
@@ -36,7 +38,7 @@ export function InstallAppCard() {
 
   async function onInstall() {
     const outcome = await triggerInstallPrompt();
-    if (outcome === "accepted") toast.success("Installing TeamCore…");
+    if (outcome === "accepted") toast.success(`Installing ${name}…`);
     else if (outcome === "dismissed") toast.info("Install dismissed");
     else
       toast.info(
@@ -54,7 +56,7 @@ export function InstallAppCard() {
         <div className="flex-1">
           <CardTitle className="font-display">Install app</CardTitle>
           <CardDescription>
-            Install TeamCore on your phone or desktop for a full-screen, app-like experience.
+            Install {name} on your phone or desktop for a full-screen, app-like experience.
           </CardDescription>
         </div>
         {installed ? (
@@ -75,7 +77,7 @@ export function InstallAppCard() {
           <>
             <Button onClick={onInstall} disabled={!canPrompt} className="w-fit">
               <Download className="mr-2 h-4 w-4" />
-              Install TeamCore
+              Install {name}
             </Button>
             {!canPrompt && (
               <p className="text-xs text-muted-foreground">
