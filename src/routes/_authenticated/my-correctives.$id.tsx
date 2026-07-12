@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, Check, Circle, PlayCircle } from "lucide-react";
+import { ChevronLeft, CheckCircle2 } from "lucide-react";
+import { SlideToComplete } from "@/components/corrective/slide-to-complete";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
