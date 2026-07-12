@@ -99,7 +99,6 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             tag: "srpe-reminder",
           });
 
-          void playerIds;
           return Response.json({
             ok: true,
             sessions: validSessionIds.length,
