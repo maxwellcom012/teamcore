@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "teamcore-shell-v1";
+const CACHE_VERSION = "teamcore-shell-v2";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/favicon.ico", OFFLINE_URL];
 
