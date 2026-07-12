@@ -1,8 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Save, Settings, Upload, X, Palette } from "lucide-react";
+import { Loader2, Save, Settings, Upload, X, Palette, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  getPublicAuthSettings,
+  updateAuthSettings,
+  type PublicAuthSettings,
+} from "@/lib/public-branding.functions";
 
 import { PageHeader } from "@/components/common/page-header";
 import { ErrorState } from "@/components/common/error-state";
