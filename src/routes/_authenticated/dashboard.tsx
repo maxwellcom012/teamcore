@@ -316,7 +316,7 @@ function AvailabilityRow({
   );
 }
 
-function PlayerDashboard() {
+function PlayerDashboard({ firstName }: { firstName: string | null }) {
   const tiles: Array<{
     label: string;
     hint: string;
@@ -330,16 +330,16 @@ function PlayerDashboard() {
       to: "/wellness/today",
     },
     {
+      label: "Training load",
+      hint: "Rate today's session (sRPE) & view your load",
+      icon: Activity,
+      to: "/training-load",
+    },
+    {
       label: "My correctives",
       hint: "View your assigned exercises",
       icon: Dumbbell,
       to: "/my-correctives",
-    },
-    {
-      label: "My availability",
-      hint: "See your current status",
-      icon: Activity,
-      to: "/players",
     },
     {
       label: "Notifications",
@@ -356,7 +356,7 @@ function PlayerDashboard() {
           Overview
         </span>
         <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-          Welcome back
+          {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
         </h1>
         <p className="text-sm text-muted-foreground">
           Your personal dashboard — check in, review your program, and stay up to date.
