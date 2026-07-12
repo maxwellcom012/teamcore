@@ -79,7 +79,7 @@ async function deliverToUser(
     }),
   );
 
-  return { total: subs?.length ?? 0, sent, failed, removed };
+  return { total: subs?.length ?? 0, sent, failed, removed, errors };
 }
 
 /**
