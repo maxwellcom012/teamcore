@@ -115,6 +115,7 @@ export const getPushStatus = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     return {
       deviceCount: count ?? 0,
-      configured: Boolean(getPublicVapidKey() && process.env.VAPID_PRIVATE_KEY),
+      configured: isVapidConfigured(),
+      vapidConfigured: isVapidConfigured(),
     };
   });
