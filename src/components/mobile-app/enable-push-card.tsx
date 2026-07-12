@@ -15,6 +15,18 @@ import { usePermissions } from "@/hooks/use-permissions";
 
 type Perm = NotificationPermission | "unsupported";
 
+function isIosDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(ua);
+  // iPadOS 13+ reports as Mac; detect by touch support.
+  const isIPadOs =
+    /Macintosh/i.test(ua) &&
+    typeof document !== "undefined" &&
+    "ontouchend" in document;
+  return isIPhoneOrIPad || isIPadOs;
+}
+
 function detectDevice(): { deviceType: string; deviceName: string; userAgent: string } {
   const ua = navigator.userAgent;
   let deviceType = "desktop";
