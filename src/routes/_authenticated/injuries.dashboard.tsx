@@ -31,7 +31,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { getTeamInjuryDashboard } from "@/lib/analytics.functions";
 import { usePermissions } from "@/hooks/use-permissions";
-import { downloadCsv } from "@/lib/csv";
+import { downloadXlsx } from "@/lib/xlsx-export";
 
 export const Route = createFileRoute("/_authenticated/injuries/dashboard")({
   component: InjuryDashboardPage,
