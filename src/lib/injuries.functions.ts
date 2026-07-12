@@ -157,6 +157,29 @@ export const createInjury = createServerFn({ method: "POST" })
         .eq("id", data.player_id);
     }
 
+    // Web-push to staff (best-effort).
+    try {
+      const { notifyPermission } = await import("@/lib/push-triggers.server");
+      const { data: player } = await supabase
+        .from("players")
+        .select("full_name,first_name,last_name")
+        .eq("id", data.player_id)
+        .maybeSingle();
+      const pl = player as { full_name?: string; first_name?: string; last_name?: string } | null;
+      const name =
+        pl?.full_name || [pl?.first_name, pl?.last_name].filter(Boolean).join(" ") || "A player";
+      await notifyPermission("injuries.manage", {
+        title: "New injury reported",
+        body: `${name} — ${data.injury_type} (${data.severity})`,
+        url: `/injuries/${row.id}`,
+        tag: `injury-created-${row.id}`,
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+      });
+    } catch (err) {
+      console.warn("[injuries] push notify failed", (err as Error).message);
+    }
+
     return { id: row.id as string };
   });
 
