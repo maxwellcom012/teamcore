@@ -64,6 +64,7 @@ function MobileAppDevicesPage() {
                 subscriptionId: id,
                 title: "Daily wellness check-in",
                 body: "Tap to complete today's wellness check-in.",
+                url: "/wellness/today",
               }
             : { subscriptionId: id },
       }),
