@@ -271,7 +271,27 @@ function getStateLabel(args: {
   permission: Perm;
   subscribed: boolean | null;
   configured: boolean;
+  isIos: boolean;
+  installed: boolean;
 }): { label: string; description: string; tone: "ok" | "warn" } {
+  // iOS Safari only exposes Web Push inside an installed PWA on iOS 16.4+.
+  // Show a targeted message so users know to Add to Home Screen first.
+  if (args.isIos && !args.installed) {
+    return {
+      label: "Install required",
+      description:
+        "On iPhone and iPad, push notifications only work after you add this app to your Home Screen. In Safari, tap the Share button, choose 'Add to Home Screen', then open the app from the new icon and come back here.",
+      tone: "warn",
+    };
+  }
+  if (args.isIos && args.installed && !args.supported) {
+    return {
+      label: "Update iOS",
+      description:
+        "This installed app can't access notifications on your iOS version. Update to iOS 16.4 or later, then reopen the app from the Home Screen.",
+      tone: "warn",
+    };
+  }
   if (!args.supported) {
     return {
       label: "Not supported",
