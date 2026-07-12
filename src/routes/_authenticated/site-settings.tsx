@@ -201,7 +201,7 @@ function SettingField({ setting }: { setting: SiteSetting }) {
     mutationFn: (payload: string) =>
       updateSiteSetting({ data: { id: setting.id, value: payload || null } }),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.settings.site });
+      qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success(`Updated ${spec.label}`);
     },
     onError: (e) => toast.error((e as Error).message),
@@ -283,7 +283,7 @@ function LogoCard() {
       });
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.settings.site });
+      qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success("Logo updated");
     },
     onError: (e) => toast.error((e as Error).message),
@@ -292,7 +292,7 @@ function LogoCard() {
   const clear = useMutation({
     mutationFn: () => clearClubLogo(),
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.settings.site });
+      qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success("Logo removed");
     },
     onError: (e) => toast.error((e as Error).message),
@@ -386,7 +386,7 @@ function ThemeCard({
       });
     },
     onSuccess: (_r, theme) => {
-      qc.invalidateQueries({ queryKey: qk.settings.site });
+      qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success(`Theme set to ${theme}`);
     },
     onError: (e) => toast.error((e as Error).message),
