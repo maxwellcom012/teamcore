@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Bell, BellOff, CheckCircle2, Send, XCircle } from "lucide-react";
@@ -77,6 +77,25 @@ export function EnablePushCard() {
   const register = useServerFn(registerPushSubscription);
   const testPush = useServerFn(sendTestPush);
 
+  const registerSubscriptionWithServer = useCallback(async (sub: PushSubscription) => {
+    const json = sub.toJSON();
+    const p256dh = json.keys?.p256dh;
+    const auth = json.keys?.auth;
+    if (!p256dh || !auth) throw new Error("Missing subscription keys.");
+
+    const device = detectDevice();
+    await register({
+      data: {
+        endpoint: sub.endpoint,
+        p256dh,
+        auth,
+        deviceType: device.deviceType,
+        deviceName: device.deviceName,
+        userAgent: device.userAgent,
+      },
+    });
+  }, [register]);
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
@@ -88,6 +107,13 @@ export function EnablePushCard() {
         const reg = await navigator.serviceWorker.getRegistration("/");
         const sub = await reg?.pushManager.getSubscription();
         if (!cancelled) setSubscribed(Boolean(sub));
+        if (sub) {
+          await registerSubscriptionWithServer(sub);
+          if (!cancelled) {
+            queryClient.invalidateQueries({ queryKey: qk.push.all });
+            queryClient.invalidateQueries({ queryKey: qk.pushSubscriptions.all });
+          }
+        }
       } catch {
         if (!cancelled) setSubscribed(false);
       }
@@ -95,7 +121,7 @@ export function EnablePushCard() {
     return () => {
       cancelled = true;
     };
-  }, [supported]);
+  }, [queryClient, registerSubscriptionWithServer, supported]);
 
   const enableMutation = useMutation({
     // Receives a permission promise that MUST have been created synchronously
@@ -132,22 +158,7 @@ export function EnablePushCard() {
         });
       }
 
-      const json = sub.toJSON();
-      const p256dh = json.keys?.p256dh;
-      const auth = json.keys?.auth;
-      if (!p256dh || !auth) throw new Error("Missing subscription keys.");
-
-      const device = detectDevice();
-      await register({
-        data: {
-          endpoint: sub.endpoint,
-          p256dh,
-          auth,
-          deviceType: device.deviceType,
-          deviceName: device.deviceName,
-          userAgent: device.userAgent,
-        },
-      });
+      await registerSubscriptionWithServer(sub);
     },
     onSuccess: () => {
       toast.success("Notifications enabled on this device");

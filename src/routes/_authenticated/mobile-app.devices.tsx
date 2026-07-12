@@ -20,9 +20,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  listMyPushSubscriptions,
+  listPushSubscriptionsForAdmin,
   removePushSubscription,
-  type PushSubscriptionRow,
+  type PushSubscriptionAdminRow,
 } from "@/lib/push-subscriptions.functions";
 import { qk } from "@/lib/query-keys";
 
@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/mobile-app/devices")({
 
 function MobileAppDevicesPage() {
   const queryClient = useQueryClient();
-  const list = useServerFn(listMyPushSubscriptions);
+  const list = useServerFn(listPushSubscriptionsForAdmin);
   const remove = useServerFn(removePushSubscription);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
@@ -57,8 +57,8 @@ function MobileAppDevicesPage() {
       <CardHeader>
         <CardTitle className="font-display">Registered devices</CardTitle>
         <CardDescription>
-          Devices that have registered for push notifications on your account. Removing a device
-          stops future notifications on that browser or installed app.
+          Devices that have registered for push notifications. Removing a device stops future
+          notifications on that browser or installed app.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -81,6 +81,7 @@ function MobileAppDevicesPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Device</TableHead>
+                  <TableHead>Owner</TableHead>
                   <TableHead>Type</TableHead>
                   <TableHead>Last seen</TableHead>
                   <TableHead>Registered</TableHead>
@@ -88,7 +89,7 @@ function MobileAppDevicesPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map((row: PushSubscriptionRow) => (
+                {data.map((row: PushSubscriptionAdminRow) => (
                   <TableRow key={row.id}>
                     <TableCell className="max-w-xs">
                       <div className="font-medium">{row.device_name ?? "Unnamed device"}</div>
@@ -97,6 +98,10 @@ function MobileAppDevicesPage() {
                           {row.user_agent}
                         </div>
                       )}
+                    </TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      <div className="font-medium text-foreground">{row.user_name ?? "Unknown user"}</div>
+                      {row.user_email && <div className="mt-0.5 text-xs">{row.user_email}</div>}
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline" className="capitalize">
