@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
-import { Smartphone, Trash2 } from "lucide-react";
+import { Send, Smartphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/common/empty-state";
@@ -19,11 +19,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { sendTestPushToSubscription } from "@/lib/push.functions";
 import {
   listPushSubscriptionsForAdmin,
   removePushSubscription,
   type PushSubscriptionAdminRow,
 } from "@/lib/push-subscriptions.functions";
+
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/mobile-app/devices")({
