@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -12,11 +12,14 @@ import {
   YAxis,
 } from "recharts";
 import { CalendarCheck, Download } from "lucide-react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
@@ -30,12 +33,22 @@ import {
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
 import { getTeamAttendanceDashboard } from "@/lib/analytics.functions";
+import { exportAttendanceReport } from "@/lib/attendance.functions";
 import { usePermissions } from "@/hooks/use-permissions";
-import { downloadCsv } from "@/lib/csv";
+import { downloadXlsx } from "@/lib/xlsx-export";
 
 export const Route = createFileRoute("/_authenticated/attendance/dashboard")({
   component: AttendanceDashboardPage,
 });
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10);
+}
+function isoDaysAgo(n: number) {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() - n);
+  return d.toISOString().slice(0, 10);
+}
 
 function AttendanceDashboardPage() {
   const { hasAnyPermission } = usePermissions();
@@ -46,20 +59,92 @@ function AttendanceDashboardPage() {
     queryFn: () => getTeamAttendanceDashboard(),
   });
 
-  const csvRows = useMemo(() => {
-    if (!q.data) return [];
-    return q.data.ranking.map((r) => ({
-      player: r.player_name,
-      jersey: r.jersey_number ?? "",
-      position: r.primary_position ?? "",
-      present: r.present,
-      late: r.late,
-      absent: r.absent,
-      total: r.total,
-      attendance_pct: r.attendance_pct ?? "",
-      current_streak_absent: r.current_streak_absent,
-    }));
-  }, [q.data]);
+  const [fromDate, setFromDate] = useState(isoDaysAgo(30));
+  const [toDate, setToDate] = useState(todayIso());
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport() {
+    try {
+      setExporting(true);
+      const report = await exportAttendanceReport({ data: { fromDate, toDate } });
+      if (report.sessions.length === 0) {
+        toast.info("No sessions found in the selected range.");
+        return;
+      }
+
+      // Per-player summary
+      const perPlayer = new Map<
+        string,
+        { player: string; jersey: number | null; position: string | null; present: number; absent: number; late: number; excused: number; injured: number; total: number }
+      >();
+      for (const r of report.records) {
+        const key = r.player_id;
+        const cur =
+          perPlayer.get(key) ??
+          { player: r.player_name, jersey: r.jersey_number, position: r.position, present: 0, absent: 0, late: 0, excused: 0, injured: 0, total: 0 };
+        cur[r.status] += 1;
+        cur.total += 1;
+        perPlayer.set(key, cur);
+      }
+      const summaryRows = Array.from(perPlayer.values())
+        .sort((a, b) => a.player.localeCompare(b.player))
+        .map((r) => ({
+          Player: r.player,
+          Jersey: r.jersey ?? "",
+          Position: r.position ?? "",
+          Present: r.present,
+          Absent: r.absent,
+          Late: r.late,
+          Excused: r.excused,
+          Injured: r.injured,
+          Total: r.total,
+          "Attendance %": r.total > 0 ? +(((r.present + r.late) / r.total) * 100).toFixed(1) : 0,
+        }));
+
+      const filterByStatus = (status: string) =>
+        report.records
+          .filter((r) => r.status === status)
+          .sort((a, b) => (a.session_date < b.session_date ? -1 : 1))
+          .map((r) => ({
+            Date: r.session_date,
+            Player: r.player_name,
+            Jersey: r.jersey_number ?? "",
+            Position: r.position ?? "",
+            Session: r.session_title,
+            Type: r.session_type,
+            Notes: r.notes ?? "",
+          }));
+
+      downloadXlsx(`attendance-report_${fromDate}_to_${toDate}`, [
+        { name: "Summary", rows: summaryRows, colWidths: [24, 8, 14, 8, 8, 8, 8, 8, 8, 12] },
+        { name: "Present", rows: filterByStatus("present"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        { name: "Absent", rows: filterByStatus("absent"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        { name: "Late", rows: filterByStatus("late"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        { name: "Excused", rows: filterByStatus("excused"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        { name: "Injured", rows: filterByStatus("injured"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        {
+          name: "Sessions",
+          rows: report.sessions.map((s) => ({
+            Date: s.date,
+            Title: s.title,
+            Type: s.type,
+            Present: s.present,
+            Absent: s.absent,
+            Late: s.late,
+            Excused: s.excused,
+            Injured: s.injured,
+            Total: s.total,
+          })),
+          colWidths: [12, 30, 10, 8, 8, 8, 8, 8, 8],
+        },
+      ]);
+      toast.success("Excel report downloaded");
+    } catch (err) {
+      toast.error((err as Error).message || "Export failed");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -69,19 +154,47 @@ function AttendanceDashboardPage() {
         description={
           q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Loading…"
         }
-        actions={
-          canExport && q.data ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadCsv("attendance-ranking.csv", csvRows)}
-            >
-              <Download className="mr-1.5 h-4 w-4" />
-              Export CSV
-            </Button>
-          ) : undefined
-        }
       />
+
+      {canExport && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-sm">Export detailed report</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <Label htmlFor="from-date" className="text-xs">From</Label>
+                <Input
+                  id="from-date"
+                  type="date"
+                  value={fromDate}
+                  onChange={(e) => setFromDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <div>
+                <Label htmlFor="to-date" className="text-xs">To</Label>
+                <Input
+                  id="to-date"
+                  type="date"
+                  value={toDate}
+                  onChange={(e) => setToDate(e.target.value)}
+                  className="w-40"
+                />
+              </div>
+              <Button size="sm" onClick={handleExport} disabled={exporting}>
+                <Download className="mr-1.5 h-4 w-4" />
+                {exporting ? "Preparing…" : "Export Excel"}
+              </Button>
+            </div>
+            <p className="mt-2 text-xs text-muted-foreground">
+              Multi-sheet workbook: per-player summary, and one sheet each for present, absent, late, excused, injured, plus a sessions overview.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
 
       {q.isLoading ? (
         <LoadingRows rows={6} />
