@@ -1,9 +1,8 @@
 /* TeamCore app-shell service worker.
- * Kept intentionally small: precache a tiny shell + navigation-safe runtime cache.
- * No push handlers, no sync, no offline queue. Registration is guarded in src/lib/pwa.ts
- * so this file never runs in Lovable preview/dev.
+ * App-shell caching + Web Push handlers. Registration is guarded in
+ * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "teamcore-shell-v1";
+const CACHE_VERSION = "teamcore-shell-v2";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = ["/", "/manifest.webmanifest", "/favicon.ico", OFFLINE_URL];
 
@@ -71,6 +70,63 @@ self.addEventListener("fetch", (event) => {
         })
         .catch(() => cached);
       return cached || network;
+    })(),
+  );
+});
+
+/* ---------------- Web Push ---------------- */
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try {
+    payload = event.data ? event.data.json() : {};
+  } catch {
+    payload = { title: "TeamCore", body: event.data ? event.data.text() : "" };
+  }
+
+  const title = payload.title || "TeamCore";
+  const options = {
+    body: payload.body || "",
+    icon: payload.icon || "/icons/icon-192.png",
+    badge: payload.badge || "/icons/icon-192.png",
+    tag: payload.tag || undefined,
+    data: { url: payload.url || "/" },
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetUrl = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    (async () => {
+      const allClients = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      const origin = self.location.origin;
+      const absolute = new URL(targetUrl, origin).href;
+
+      for (const client of allClients) {
+        try {
+          const clientUrl = new URL(client.url);
+          if (clientUrl.origin === origin) {
+            await client.focus();
+            if ("navigate" in client && client.url !== absolute) {
+              try {
+                await client.navigate(absolute);
+              } catch {
+                /* ignore navigate failures on cross-scope clients */
+              }
+            }
+            return;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      await self.clients.openWindow(absolute);
     })(),
   );
 });

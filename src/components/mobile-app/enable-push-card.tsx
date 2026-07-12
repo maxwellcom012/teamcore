@@ -1,0 +1,280 @@
+import { useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Bell, BellOff, CheckCircle2, Send, XCircle } from "lucide-react";
+import { toast } from "sonner";
+
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { supportsPushNotifications, supportsServiceWorker } from "@/lib/pwa";
+import { getPushConfig, getPushStatus, sendTestPush } from "@/lib/push.functions";
+import { registerPushSubscription } from "@/lib/push-subscriptions.functions";
+import { qk } from "@/lib/query-keys";
+import { usePermissions } from "@/hooks/use-permissions";
+
+type Perm = NotificationPermission | "unsupported";
+
+function detectDevice(): { deviceType: string; deviceName: string; userAgent: string } {
+  const ua = navigator.userAgent;
+  let deviceType = "desktop";
+  if (/Android/i.test(ua)) deviceType = "android";
+  else if (/iPhone|iPad|iPod/i.test(ua)) deviceType = "ios";
+  else if (/Mobile/i.test(ua)) deviceType = "mobile";
+  const nameMatch =
+    ua.match(/\((?:[^)]+;\s*)?([^)]+)\)/)?.[1]?.split(";")[0]?.trim() ?? "";
+  return { deviceType, deviceName: nameMatch || deviceType, userAgent: ua };
+}
+
+function urlBase64ToUint8Array(base64String: string): BufferSource {
+  const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  const raw = atob(base64);
+  const buf = new ArrayBuffer(raw.length);
+  const view = new Uint8Array(buf);
+  for (let i = 0; i < raw.length; ++i) view[i] = raw.charCodeAt(i);
+  return buf;
+}
+
+
+export function EnablePushCard() {
+  const queryClient = useQueryClient();
+  const { hasPermission } = usePermissions();
+  const canManage = hasPermission("notifications.manage");
+
+
+  const [supported] = useState(() => supportsPushNotifications());
+  const [permission, setPermission] = useState<Perm>(() =>
+    typeof window !== "undefined" && "Notification" in window
+      ? Notification.permission
+      : "unsupported",
+  );
+  const [subscribed, setSubscribed] = useState<boolean | null>(null);
+
+  const configQuery = useQuery({
+    queryKey: qk.push.config(),
+    queryFn: () => getPushConfig(),
+    staleTime: 60_000,
+  });
+  const statusQuery = useQuery({
+    queryKey: qk.push.status(),
+    queryFn: () => getPushStatus(),
+    staleTime: 10_000,
+  });
+
+  const register = useServerFn(registerPushSubscription);
+  const testPush = useServerFn(sendTestPush);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      if (!supported || !supportsServiceWorker()) {
+        if (!cancelled) setSubscribed(false);
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        const sub = await reg?.pushManager.getSubscription();
+        if (!cancelled) setSubscribed(Boolean(sub));
+      } catch {
+        if (!cancelled) setSubscribed(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [supported]);
+
+  const enableMutation = useMutation({
+    mutationFn: async () => {
+      if (!supported) throw new Error("This browser doesn't support push notifications.");
+      const vapid = configQuery.data?.vapidPublicKey;
+      if (!vapid) throw new Error("Server VAPID key isn't configured yet.");
+
+      let reg = await navigator.serviceWorker.getRegistration("/");
+      if (!reg) {
+        try {
+          reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+        } catch (e) {
+          throw new Error(
+            "Service worker could not be registered. Push notifications only work on the published app, not the preview.",
+          );
+        }
+      }
+      await navigator.serviceWorker.ready;
+
+      const perm = await Notification.requestPermission();
+      setPermission(perm);
+      if (perm !== "granted") throw new Error("Notification permission was not granted.");
+
+      let sub = await reg.pushManager.getSubscription();
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlBase64ToUint8Array(vapid),
+        });
+      }
+
+      const json = sub.toJSON();
+      const p256dh = json.keys?.p256dh;
+      const auth = json.keys?.auth;
+      if (!p256dh || !auth) throw new Error("Missing subscription keys.");
+
+      const device = detectDevice();
+      await register({
+        data: {
+          endpoint: sub.endpoint,
+          p256dh,
+          auth,
+          deviceType: device.deviceType,
+          deviceName: device.deviceName,
+          userAgent: device.userAgent,
+        },
+      });
+    },
+    onSuccess: () => {
+      toast.success("Notifications enabled on this device");
+      setSubscribed(true);
+      queryClient.invalidateQueries({ queryKey: qk.push.all });
+      queryClient.invalidateQueries({ queryKey: qk.pushSubscriptions.all });
+      queryClient.invalidateQueries({ queryKey: qk.pwa.all });
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to enable notifications");
+    },
+  });
+
+  const testMutation = useMutation({
+    mutationFn: () => testPush({ data: {} }),
+    onSuccess: (res) => {
+      toast.success(`Test sent: ${res.sent} delivered, ${res.removed} removed, ${res.failed} failed`);
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to send test");
+    },
+  });
+
+  const state = getStateLabel({
+    supported,
+    permission,
+    subscribed,
+    configured: configQuery.data?.configured ?? false,
+  });
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="flex flex-row items-start gap-3">
+        <div className="rounded-md bg-muted p-2">
+          {state.tone === "ok" ? (
+            <Bell className="h-5 w-5 text-emerald-600" />
+          ) : (
+            <BellOff className="h-5 w-5 text-muted-foreground" />
+          )}
+        </div>
+        <div className="flex-1">
+          <CardTitle className="font-display">Enable notifications</CardTitle>
+          <CardDescription>
+            Turn on push notifications for this browser or installed app. Each device you enable
+            appears in the Devices tab.
+          </CardDescription>
+        </div>
+        <Badge variant={state.tone === "ok" ? "default" : "outline"} className="ml-auto">
+          {state.tone === "ok" ? (
+            <CheckCircle2 className="mr-1 h-3 w-3" />
+          ) : (
+            <XCircle className="mr-1 h-3 w-3" />
+          )}
+          {state.label}
+        </Badge>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-sm text-muted-foreground">{state.description}</p>
+        <div className="flex flex-wrap gap-2">
+          <Button
+            onClick={() => enableMutation.mutate()}
+            disabled={
+              !supported ||
+              !configQuery.data?.configured ||
+              permission === "denied" ||
+              enableMutation.isPending ||
+              subscribed === true
+            }
+          >
+            <Bell className="mr-2 h-4 w-4" />
+            {subscribed ? "Notifications enabled" : "Enable notifications"}
+          </Button>
+          {canManage && (
+            <Button
+              variant="outline"
+              onClick={() => testMutation.mutate()}
+              disabled={
+                testMutation.isPending ||
+                !supported ||
+                subscribed !== true ||
+                (statusQuery.data?.deviceCount ?? 0) === 0
+              }
+            >
+              <Send className="mr-2 h-4 w-4" />
+              Send test notification
+            </Button>
+          )}
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Devices registered on this account: {statusQuery.data?.deviceCount ?? 0}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
+function getStateLabel(args: {
+  supported: boolean;
+  permission: Perm;
+  subscribed: boolean | null;
+  configured: boolean;
+}): { label: string; description: string; tone: "ok" | "warn" } {
+  if (!args.supported) {
+    return {
+      label: "Not supported",
+      description:
+        "This browser doesn't support Web Push. Use a recent version of Chrome, Edge, Firefox, or Samsung Internet, or install the app on Android.",
+      tone: "warn",
+    };
+  }
+  if (!args.configured) {
+    return {
+      label: "Server not configured",
+      description: "VAPID keys aren't set on the server. Ask an administrator to configure them.",
+      tone: "warn",
+    };
+  }
+  if (args.permission === "denied") {
+    return {
+      label: "Permission blocked",
+      description:
+        "You blocked notifications for this site. Update site permissions in your browser to re-enable.",
+      tone: "warn",
+    };
+  }
+  if (args.subscribed) {
+    return {
+      label: "Subscribed",
+      description: "This device is subscribed and will receive push notifications.",
+      tone: "ok",
+    };
+  }
+  if (args.permission === "granted") {
+    return {
+      label: "Not subscribed",
+      description:
+        "Permission is granted but this device isn't subscribed yet. Click Enable to subscribe.",
+      tone: "warn",
+    };
+  }
+  return {
+    label: "Not enabled",
+    description:
+      "Click Enable to allow this device to receive push notifications from TeamCore.",
+    tone: "warn",
+  };
+}

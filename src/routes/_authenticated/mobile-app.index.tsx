@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
-  AlertCircle,
   Bell,
   CheckCircle2,
   FileText,
@@ -10,9 +9,10 @@ import {
 } from "lucide-react";
 
 import { ErrorState } from "@/components/common/error-state";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { InstallAppCard } from "@/components/pwa/install-app-card";
+import { EnablePushCard } from "@/components/mobile-app/enable-push-card";
 import { readPwaStatus } from "@/lib/pwa";
 import { qk } from "@/lib/query-keys";
 
@@ -30,43 +30,19 @@ function MobileAppStatusPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <AppStatusCard status={status} />
         <ManifestStatusCard />
         <ServiceWorkerStatusCard status={status} />
+        <PushPermissionCard status={status} />
       </div>
 
       <InstallAppCard />
-
-      <Card className="shadow-card">
-        <CardHeader className="flex flex-row items-start gap-3">
-          <div className="rounded-md bg-muted p-2">
-            <Bell className="h-5 w-5 text-muted-foreground" />
-          </div>
-          <div className="flex-1">
-            <CardTitle className="font-display">Push readiness</CardTitle>
-            <CardDescription>
-              Web Push isn&rsquo;t wired up yet. When it&rsquo;s enabled, per-user push toggles
-              will appear in each user&rsquo;s preferences.
-            </CardDescription>
-          </div>
-          <Badge variant="outline" className="ml-auto">
-            {status?.pushSupported ? "Browser ready" : "Not supported"}
-          </Badge>
-        </CardHeader>
-        <CardContent>
-          <div className="flex items-start gap-3 rounded-md border border-dashed border-border p-3 text-sm text-muted-foreground">
-            <AlertCircle className="mt-0.5 h-4 w-4" />
-            <p>
-              Enabling push requires VAPID keys and a delivery worker. Nothing is being sent
-              today; this card will light up once a push transport is added.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+      <EnablePushCard />
     </div>
   );
 }
+
 
 type PwaStatus = Awaited<ReturnType<typeof readPwaStatus>> | undefined;
 
@@ -146,3 +122,31 @@ function ServiceWorkerStatusCard({ status }: { status: PwaStatus }) {
     </Card>
   );
 }
+
+function PushPermissionCard({ status }: { status: PwaStatus }) {
+  const perm = status?.notificationPermission ?? "unsupported";
+  const ok = perm === "granted";
+  const label =
+    perm === "granted"
+      ? "Granted"
+      : perm === "denied"
+        ? "Blocked"
+        : perm === "default"
+          ? "Not asked"
+          : "Not supported";
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+          <Bell className="h-4 w-4" />
+          Push permission
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <p className="font-display text-lg">{label}</p>
+        <StatusPill ok={ok} okText="Ready to receive" badText="Not receiving" />
+      </CardContent>
+    </Card>
+  );
+}
+
