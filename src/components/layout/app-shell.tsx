@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import { LogOut, User as UserIcon, Settings, Bell } from "lucide-react";
+import { LogOut, User as UserIcon, Bell } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -112,11 +112,6 @@ function TopBar() {
           <DropdownMenuItem asChild>
             <Link to="/preferences" className="flex items-center gap-2">
               <UserIcon className="h-4 w-4" /> Profile & preferences
-            </Link>
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/preferences" className="flex items-center gap-2">
-              <Settings className="h-4 w-4" /> Settings
             </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
