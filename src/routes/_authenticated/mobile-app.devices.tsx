@@ -56,7 +56,17 @@ function MobileAppDevicesPage() {
   });
 
   const testMutation = useMutation({
-    mutationFn: (subscriptionId: string) => testOne({ data: { subscriptionId } }),
+    mutationFn: ({ id, variant }: { id: string; variant: "generic" | "wellness" }) =>
+      testOne({
+        data:
+          variant === "wellness"
+            ? {
+                subscriptionId: id,
+                title: "Daily wellness check-in",
+                body: "Tap to complete today's wellness check-in.",
+              }
+            : { subscriptionId: id },
+      }),
     onSuccess: (res) => {
       if (res.ok) {
         toast.success("Test notification sent to device");
