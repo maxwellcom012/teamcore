@@ -107,11 +107,34 @@ function MyAssignmentDetail() {
                     )}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <StatusBtn active={p.status === "pending"} onClick={() => mark.mutate({ progress_id: p.id, status: "pending" })} icon={Circle} label="Todo" />
-                  <StatusBtn active={p.status === "in_progress"} onClick={() => mark.mutate({ progress_id: p.id, status: "in_progress" })} icon={PlayCircle} label="Doing" />
-                  <StatusBtn active={p.status === "completed"} onClick={() => mark.mutate({ progress_id: p.id, status: "completed" })} icon={Check} label="Done" />
+                <div className="flex shrink-0 items-center gap-2 sm:w-72">
+                  {p.status === "completed" ? (
+                    <div className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Completed
+                    </div>
+                  ) : (
+                    <SlideToComplete
+                      loading={mark.isPending && mark.variables?.progress_id === p.id}
+                      onComplete={() =>
+                        mark.mutate({ progress_id: p.id, status: "completed" })
+                      }
+                      label="Slide when done"
+                    />
+                  )}
                 </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function _Unused() {
+  return null;
+}
               </div>
             ))}
           </CardContent>
