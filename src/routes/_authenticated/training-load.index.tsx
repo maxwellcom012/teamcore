@@ -250,14 +250,17 @@ function PlayerTrainingLoadView({ playerId }: { playerId: string }) {
         title="My training load"
         description="Rate today's sessions and track your load over time."
         actions={
-          items.length > 0 ? (
-            <Button asChild size="sm">
-              <Link to="/training-load/submit">
-                <Send className="mr-1.5 h-4 w-4" />
-                {hasPending ? "Submit RPE" : "Review RPE"}
-              </Link>
-            </Button>
-          ) : undefined
+          <div className="flex items-center gap-2">
+            <PlayerLoadGuideButton />
+            {items.length > 0 ? (
+              <Button asChild size="sm">
+                <Link to="/training-load/submit">
+                  <Send className="mr-1.5 h-4 w-4" />
+                  {hasPending ? "Submit RPE" : "Review RPE"}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
