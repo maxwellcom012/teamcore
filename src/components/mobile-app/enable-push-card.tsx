@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supportsPushNotifications, supportsServiceWorker } from "@/lib/pwa";
+import { isPwaInstalled, supportsPushNotifications, supportsServiceWorker } from "@/lib/pwa";
 import { getPushConfig, getPushStatus, sendTestPush } from "@/lib/push.functions";
 import { registerPushSubscription } from "@/lib/push-subscriptions.functions";
 import { qk } from "@/lib/query-keys";
