@@ -22,6 +22,7 @@ import { qk } from "@/lib/query-keys";
 import { getTeamLoadDashboard, getMySrpeQueue, type LoadVariant } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
+import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
 
 export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
@@ -45,8 +46,9 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
 
 function TrainingLoadIndex() {
   const { hasAnyPermission, player } = usePermissions();
-  const canViewTeam = hasAnyPermission(["srpe.view", "srpe.manage", "load.view"]);
-  // Players without team-view perms see their personal training-load view.
+  // Only managers/coaches see the team dashboard. Players — even if their role
+  // technically has srpe.view — always see their own personal load view.
+  const canViewTeam = hasAnyPermission(["srpe.manage", "load.manage"]);
   const isPlayerView = !!player && !canViewTeam;
 
   if (isPlayerView) {
@@ -249,14 +251,17 @@ function PlayerTrainingLoadView({ playerId }: { playerId: string }) {
         title="My training load"
         description="Rate today's sessions and track your load over time."
         actions={
-          items.length > 0 ? (
-            <Button asChild size="sm">
-              <Link to="/training-load/submit">
-                <Send className="mr-1.5 h-4 w-4" />
-                {hasPending ? "Submit RPE" : "Review RPE"}
-              </Link>
-            </Button>
-          ) : undefined
+          <div className="flex items-center gap-2">
+            <PlayerLoadGuideButton />
+            {items.length > 0 ? (
+              <Button asChild size="sm">
+                <Link to="/training-load/submit">
+                  <Send className="mr-1.5 h-4 w-4" />
+                  {hasPending ? "Submit RPE" : "Review RPE"}
+                </Link>
+              </Button>
+            ) : null}
+          </div>
         }
       />
 

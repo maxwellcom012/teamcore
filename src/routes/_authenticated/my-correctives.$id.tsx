@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ChevronLeft, Check, Circle, PlayCircle } from "lucide-react";
+import { ChevronLeft, CheckCircle2 } from "lucide-react";
+import { SlideToComplete } from "@/components/corrective/slide-to-complete";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -106,10 +107,21 @@ function MyAssignmentDetail() {
                     )}
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-1">
-                  <StatusBtn active={p.status === "pending"} onClick={() => mark.mutate({ progress_id: p.id, status: "pending" })} icon={Circle} label="Todo" />
-                  <StatusBtn active={p.status === "in_progress"} onClick={() => mark.mutate({ progress_id: p.id, status: "in_progress" })} icon={PlayCircle} label="Doing" />
-                  <StatusBtn active={p.status === "completed"} onClick={() => mark.mutate({ progress_id: p.id, status: "completed" })} icon={Check} label="Done" />
+                <div className="flex shrink-0 items-center gap-2 sm:w-72">
+                  {p.status === "completed" ? (
+                    <div className="flex w-full items-center justify-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-sm font-medium text-emerald-600">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Completed
+                    </div>
+                  ) : (
+                    <SlideToComplete
+                      loading={mark.isPending && mark.variables?.progress_id === p.id}
+                      onComplete={() =>
+                        mark.mutate({ progress_id: p.id, status: "completed" })
+                      }
+                      label="Slide when done"
+                    />
+                  )}
                 </div>
               </div>
             ))}
@@ -117,31 +129,5 @@ function MyAssignmentDetail() {
         </Card>
       ))}
     </div>
-  );
-}
-
-function StatusBtn({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      className={`flex h-8 items-center gap-1 rounded-md px-2 text-xs transition ${
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
-      }`}
-    >
-      <Icon className="h-4 w-4" />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
   );
 }

@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { registerAppServiceWorker } from "@/lib/pwa";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import { ThemeApplier } from "@/components/layout/theme-applier";
+import { DynamicManifest } from "@/components/layout/dynamic-manifest";
 
 
 
@@ -172,6 +173,7 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <ThemeApplier />
+      <DynamicManifest />
       <SplashScreen />
       <Outlet />
       <Toaster />
