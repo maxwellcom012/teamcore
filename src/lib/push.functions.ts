@@ -136,10 +136,12 @@ export const getPushStatus = createServerFn({ method: "GET" })
  */
 export const sendTestPushToSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { subscriptionId: string; title?: string; body?: string }) => {
-    if (!input?.subscriptionId) throw new Error("subscriptionId is required");
-    return input;
-  })
+  .inputValidator(
+    (input: { subscriptionId: string; title?: string; body?: string; url?: string }) => {
+      if (!input?.subscriptionId) throw new Error("subscriptionId is required");
+      return input;
+    },
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "notifications.manage");
