@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useClubBranding } from "@/hooks/use-club-branding";
+import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding";
 
 /**
  * Full-screen splash shown briefly on first mount. Displays the club logo,
