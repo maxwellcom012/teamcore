@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
-import { useMemo } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
