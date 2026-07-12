@@ -320,6 +320,64 @@ export const bulkMarkAttendance = createServerFn({ method: "POST" })
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       .upsert(rows as any, { onConflict: "session_id,player_id" });
     if (error) throw new Error(error.message);
+
+    // Web-push notifications (best-effort).
+    try {
+      const { data: session } = await supabase
+        .from("attendance_sessions")
+        .select("id,title,session_date,session_type")
+        .eq("id", data.sessionId)
+        .maybeSingle();
+      const sess = session as
+        | { id: string; title: string; session_date: string; session_type: string }
+        | null;
+      if (sess) {
+        const { notifyPlayer, notifyPermission } = await import(
+          "@/lib/push-triggers.server"
+        );
+
+        // 1) Notify each player marked absent or late.
+        const flagged = data.entries.filter(
+          (e) => e.status === "absent" || e.status === "late",
+        );
+        await Promise.all(
+          flagged.map((e) =>
+            notifyPlayer(e.player_id, {
+              title: e.status === "absent" ? "You were marked absent" : "You were marked late",
+              body: `${sess.title} — ${sess.session_date}`,
+              url: `/attendance/${sess.id}`,
+              tag: `attendance-${sess.id}-${e.player_id}`,
+              icon: "/icons/icon-192.png",
+              badge: "/icons/icon-192.png",
+            }),
+          ),
+        );
+
+        // 2) Summary push to attendance managers.
+        const counts = data.entries.reduce(
+          (acc, e) => {
+            acc[e.status] = (acc[e.status] ?? 0) + 1;
+            return acc;
+          },
+          {} as Record<string, number>,
+        );
+        const summary = ["present", "absent", "late", "excused", "injured"]
+          .filter((k) => counts[k])
+          .map((k) => `${counts[k]} ${k}`)
+          .join(", ");
+        await notifyPermission("attendance.manage", {
+          title: `Attendance recorded: ${sess.title}`,
+          body: summary || `${data.entries.length} records saved`,
+          url: `/attendance/${sess.id}`,
+          tag: `attendance-summary-${sess.id}`,
+          icon: "/icons/icon-192.png",
+          badge: "/icons/icon-192.png",
+        });
+      }
+    } catch (err) {
+      console.warn("[attendance] push notify failed", (err as Error).message);
+    }
+
     return { ok: true, count: rows.length };
   });
 
