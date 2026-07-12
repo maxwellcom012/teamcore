@@ -132,40 +132,4 @@ function MyAssignmentDetail() {
   );
 }
 
-function _Unused() {
-  return null;
-}
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
-function StatusBtn({
-  active,
-  onClick,
-  icon: Icon,
-  label,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={label}
-      className={`flex h-8 items-center gap-1 rounded-md px-2 text-xs transition ${
-        active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent"
-      }`}
-    >
-      <Icon className="h-4 w-4" />
-      <span className="hidden sm:inline">{label}</span>
-    </button>
-  );
 }
