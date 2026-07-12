@@ -10,6 +10,7 @@ import {
   Bandage,
   Dumbbell,
   ArrowUpRight,
+  
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,6 +23,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { getDashboardOverview } from "@/lib/dashboard.functions";
 import { qk } from "@/lib/query-keys";
+import { usePermissions } from "@/hooks/use-permissions";
+
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
@@ -45,6 +48,7 @@ const MODULE_LABELS: Record<string, string> = {
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
+  const { hasRole, hasAnyPermission, isLoading: permsLoading } = usePermissions();
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
@@ -60,11 +64,36 @@ function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Players (without staff-level permissions) see a personal dashboard —
+  // no team-wide aggregates, activity feed, or squad availability.
+  const isPlayerOnly =
+    hasRole("player") &&
+    !hasAnyPermission([
+      "players.view",
+      "players.manage",
+      "attendance.view",
+      "wellness.view",
+      "injuries.view",
+      "corrective.view",
+      "notifications.manage",
+      "settings.manage",
+    ]);
+
   const { data, isLoading, error } = useQuery({
     queryKey: qk.dashboard.overview(),
     queryFn: () => getDashboardOverview(),
     staleTime: 60_000,
+    enabled: !permsLoading && !isPlayerOnly,
   });
+
+  if (permsLoading) {
+    return <LoadingRows />;
+  }
+  if (isPlayerOnly) {
+    return <PlayerDashboard />;
+  }
+
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -284,3 +313,80 @@ function AvailabilityRow({
     </div>
   );
 }
+
+function PlayerDashboard() {
+  const tiles: Array<{
+    label: string;
+    hint: string;
+    icon: React.ComponentType<{ className?: string }>;
+    to: string;
+  }> = [
+    {
+      label: "Wellness today",
+      hint: "Submit your daily check-in",
+      icon: HeartPulse,
+      to: "/wellness/today",
+    },
+    {
+      label: "My correctives",
+      hint: "View your assigned exercises",
+      icon: Dumbbell,
+      to: "/my-correctives",
+    },
+    {
+      label: "My availability",
+      hint: "See your current status",
+      icon: Activity,
+      to: "/players",
+    },
+    {
+      label: "Notifications",
+      hint: "Announcements and updates",
+      icon: Bell,
+      to: "/notifications",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+          Overview
+        </span>
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+          Welcome back
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Your personal dashboard — check in, review your program, and stay up to date.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {tiles.map((t) => (
+          <Card key={t.to} className="shadow-card">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t.label}
+              </CardTitle>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
+                <t.icon className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
+                <span>{t.hint}</span>
+                <Link
+                  to={t.to}
+                  className="inline-flex items-center gap-0.5 hover:text-foreground"
+                >
+                  Open <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+

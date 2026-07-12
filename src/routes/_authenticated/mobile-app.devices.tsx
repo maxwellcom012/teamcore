@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { formatDistanceToNow } from "date-fns";
-import { Smartphone, Trash2 } from "lucide-react";
+import { Send, Smartphone, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/common/empty-state";
@@ -19,11 +19,13 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { sendTestPushToSubscription } from "@/lib/push.functions";
 import {
   listPushSubscriptionsForAdmin,
   removePushSubscription,
   type PushSubscriptionAdminRow,
 } from "@/lib/push-subscriptions.functions";
+
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/mobile-app/devices")({
@@ -35,6 +37,7 @@ function MobileAppDevicesPage() {
   const queryClient = useQueryClient();
   const list = useServerFn(listPushSubscriptionsForAdmin);
   const remove = useServerFn(removePushSubscription);
+  const testOne = useServerFn(sendTestPushToSubscription);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.pushSubscriptions.list(),
@@ -51,6 +54,24 @@ function MobileAppDevicesPage() {
       toast.error(err instanceof Error ? err.message : "Failed to remove device");
     },
   });
+
+  const testMutation = useMutation({
+    mutationFn: (subscriptionId: string) => testOne({ data: { subscriptionId } }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        toast.success("Test notification sent to device");
+      } else if (res.gone) {
+        toast.error(res.error ?? "Subscription no longer valid; removed.");
+        queryClient.invalidateQueries({ queryKey: qk.pushSubscriptions.all });
+      } else {
+        toast.error(`[${res.statusCode ?? "?"}] ${res.error ?? "Push service rejected the notification."}`);
+      }
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to send test");
+    },
+  });
+
 
   return (
     <Card className="shadow-card">
@@ -115,16 +136,29 @@ function MobileAppDevicesPage() {
                       {formatRelative(row.created_at)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeMutation.mutate(row.id)}
-                        disabled={removeMutation.isPending}
-                      >
-                        <Trash2 className="mr-1 h-4 w-4" />
-                        Remove
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => testMutation.mutate(row.id)}
+                          disabled={testMutation.isPending}
+                          title="Send a test push to this specific device"
+                        >
+                          <Send className="mr-1 h-4 w-4" />
+                          Test
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeMutation.mutate(row.id)}
+                          disabled={removeMutation.isPending}
+                        >
+                          <Trash2 className="mr-1 h-4 w-4" />
+                          Remove
+                        </Button>
+                      </div>
                     </TableCell>
+
                   </TableRow>
                 ))}
               </TableBody>
