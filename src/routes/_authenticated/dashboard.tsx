@@ -79,6 +79,13 @@ function DashboardPage() {
       "settings.manage",
     ]);
 
+  const { data, isLoading, error } = useQuery({
+    queryKey: qk.dashboard.overview(),
+    queryFn: () => getDashboardOverview(),
+    staleTime: 60_000,
+    enabled: !permsLoading && !isPlayerOnly,
+  });
+
   if (permsLoading) {
     return <LoadingRows />;
   }
@@ -86,11 +93,6 @@ function DashboardPage() {
     return <PlayerDashboard />;
   }
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: qk.dashboard.overview(),
-    queryFn: () => getDashboardOverview(),
-    staleTime: 60_000,
-  });
 
 
   return (
