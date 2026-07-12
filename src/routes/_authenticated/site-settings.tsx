@@ -159,8 +159,154 @@ function ClubSettingsPage() {
             settings={pick(IDENTITY_KEYS)}
           />
           <ThemeCard currentTheme={currentTheme} settingId={themeSetting?.id ?? null} />
+          <AuthSettingsCard />
         </>
       )}
+    </div>
+  );
+}
+
+function AuthSettingsCard() {
+  const qc = useQueryClient();
+  const { data, isLoading } = useQuery({
+    queryKey: qk.settings.auth,
+    queryFn: () => getPublicAuthSettings(),
+  });
+  const [draft, setDraft] = useState<PublicAuthSettings | null>(null);
+  useEffect(() => {
+    if (data) setDraft(data);
+  }, [data]);
+
+  const save = useMutation({
+    mutationFn: (patch: Partial<PublicAuthSettings>) => updateAuthSettings({ data: patch }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.settings.auth });
+      toast.success("Auth settings saved");
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  if (isLoading || !draft) {
+    return (
+      <Card className="shadow-card">
+        <CardHeader>
+          <CardTitle className="font-display flex items-center gap-2">
+            <ShieldCheck className="h-4 w-4" /> Sign-in & registration
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <LoadingRows />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const dirty =
+    !!data &&
+    (draft.allow_signup !== data.allow_signup ||
+      draft.allow_password_reset !== data.allow_password_reset ||
+      draft.min_password_length !== data.min_password_length ||
+      draft.maintenance_mode !== data.maintenance_mode ||
+      (draft.sign_in_message ?? "") !== (data.sign_in_message ?? ""));
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <CardTitle className="font-display flex items-center gap-2">
+          <ShieldCheck className="h-4 w-4" /> Sign-in & registration
+        </CardTitle>
+        <CardDescription>
+          Control who can sign up, reset passwords, and what appears on the login page.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <ToggleRow
+          label="Allow new sign-ups"
+          help="When off, the Create account page is disabled."
+          checked={draft.allow_signup}
+          onChange={(v) => setDraft({ ...draft, allow_signup: v })}
+        />
+        <ToggleRow
+          label="Allow password reset"
+          help="Show the Forgot password link and email flow."
+          checked={draft.allow_password_reset}
+          onChange={(v) => setDraft({ ...draft, allow_password_reset: v })}
+        />
+        <ToggleRow
+          label="Maintenance mode"
+          help="Blocks new sign-ins and shows a maintenance banner."
+          checked={draft.maintenance_mode}
+          onChange={(v) => setDraft({ ...draft, maintenance_mode: v })}
+        />
+        <div className="grid grid-cols-1 items-start gap-3 rounded-lg border border-border p-3 md:grid-cols-[220px_1fr]">
+          <div>
+            <Label className="text-sm font-medium">Minimum password length</Label>
+            <p className="mt-1 text-xs text-muted-foreground">Between 6 and 72 characters.</p>
+          </div>
+          <Input
+            type="number"
+            min={6}
+            max={72}
+            value={draft.min_password_length}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                min_password_length: Math.max(6, Math.min(72, Number(e.target.value) || 8)),
+              })
+            }
+          />
+        </div>
+        <div className="grid grid-cols-1 items-start gap-3 rounded-lg border border-border p-3 md:grid-cols-[220px_1fr]">
+          <div>
+            <Label className="text-sm font-medium">Sign-in banner message</Label>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Optional notice shown above the sign-in form.
+            </p>
+          </div>
+          <Textarea
+            rows={2}
+            value={draft.sign_in_message ?? ""}
+            onChange={(e) => setDraft({ ...draft, sign_in_message: e.target.value })}
+            placeholder="e.g. Welcome back — pre-season starts Aug 1."
+          />
+        </div>
+        <div className="flex justify-end">
+          <Button
+            size="sm"
+            disabled={!dirty || save.isPending}
+            onClick={() => save.mutate(draft)}
+          >
+            {save.isPending ? (
+              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="mr-1 h-3.5 w-3.5" />
+            )}
+            Save
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function ToggleRow({
+  label,
+  help,
+  checked,
+  onChange,
+}: {
+  label: string;
+  help: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
+      <div>
+        <p className="text-sm font-medium">{label}</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{help}</p>
+      </div>
+      <Switch checked={checked} onCheckedChange={onChange} />
     </div>
   );
 }
