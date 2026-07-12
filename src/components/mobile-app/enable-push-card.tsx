@@ -196,6 +196,8 @@ export function EnablePushCard() {
     permission,
     subscribed,
     configured: configQuery.data?.configured ?? false,
+    isIos: isIosDevice(),
+    installed: isPwaInstalled(),
   });
 
   return (
