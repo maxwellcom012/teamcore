@@ -161,7 +161,7 @@ export const sendTestPushToSubscription = createServerFn({ method: "POST" })
       body:
         data.body?.trim() ||
         `If you can see this, push notifications are working on ${sub.device_name ?? "this device"}.`,
-      url: "/mobile-app",
+      url: data.url ?? "/mobile-app",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: "teamcore-test",
