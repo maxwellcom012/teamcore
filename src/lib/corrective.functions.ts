@@ -1213,6 +1213,27 @@ export const markProgress = createServerFn({ method: "POST" })
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any);
         }
+
+        // Web-push to staff (assigned_by + everyone with corrective.manage).
+        try {
+          const { notifyUserIds, usersWithPermission } = await import(
+            "@/lib/push-triggers.server"
+          );
+          const managerIds = await usersWithPermission("corrective.manage");
+          const targets = Array.from(new Set([p.assigned_by, ...managerIds].filter(Boolean)));
+          const programName = p.program?.name ?? "corrective program";
+          const playerName = p.player?.full_name || p.player?.first_name || "A player";
+          await notifyUserIds(targets, {
+            title: "Corrective program completed",
+            body: `${playerName} finished ${programName}.`,
+            url: `/corrective-programs/assignments/${p.id}`,
+            tag: `corrective-completed-${p.id}`,
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+          });
+        } catch (err) {
+          console.warn("[corrective] completion push failed", (err as Error).message);
+        }
       }
     }
     return { ok: true };
