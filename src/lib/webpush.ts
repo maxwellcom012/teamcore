@@ -124,7 +124,7 @@ export async function sendWebPushNotification(
     const res = await fetch(subscription.endpoint, {
       method: built.method,
       headers: built.headers,
-      body: built.body,
+      body: built.body as BodyInit,
     });
 
     if (res.ok || res.status === 201 || res.status === 202) {
