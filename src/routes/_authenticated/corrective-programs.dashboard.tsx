@@ -1,4 +1,3 @@
-import { useMemo } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { LayoutDashboard, Download, AlertTriangle, Clock, CheckCircle2, ClipboardList } from "lucide-react";
@@ -25,7 +24,7 @@ import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getTeamCorrectiveDashboard } from "@/lib/corrective.functions";
 import { ComplianceRiskBadge } from "@/components/corrective/compliance-risk-badge";
-import { downloadCsv } from "@/lib/csv";
+import { downloadXlsx } from "@/lib/xlsx-export";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/dashboard")({
   component: DashboardPage,
@@ -39,17 +38,92 @@ function DashboardPage() {
     queryFn: () => getTeamCorrectiveDashboard(),
   });
 
-  const positionCsv = useMemo(
-    () =>
-      (q.data?.compliance_by_position ?? []).map((r) => ({
-        position: r.position,
-        players: r.players,
-        avg_completion_pct: r.avg_completion_pct ?? "",
-        avg_adherence_pct: r.avg_adherence_pct ?? "",
-        overdue: r.overdue,
-      })),
-    [q.data],
-  );
+  const handleExport = () => {
+    if (!q.data) return;
+    const d = q.data;
+    downloadXlsx(`corrective-report_${d.from_date}_to_${d.to_date}`, [
+      {
+        name: "Summary",
+        rows: [
+          { Metric: "Window from", Value: d.from_date },
+          { Metric: "Window to", Value: d.to_date },
+          { Metric: "Total assignments", Value: d.totals.total_assignments },
+          { Metric: "Active", Value: d.totals.active },
+          { Metric: "Completed", Value: d.totals.completed },
+          { Metric: "Cancelled", Value: d.totals.cancelled },
+          { Metric: "Overdue", Value: d.totals.overdue },
+          { Metric: "Team completion rate", Value: d.team_completion_rate ?? "" },
+          { Metric: "Team adherence rate", Value: d.team_adherence_rate ?? "" },
+          { Metric: "Overdue rate", Value: d.overdue_rate ?? "" },
+        ],
+        colWidths: [28, 16],
+      },
+      {
+        name: "By position",
+        rows: d.compliance_by_position.map((r) => ({
+          Position: r.position,
+          Players: r.players,
+          "Avg completion %": r.avg_completion_pct ?? "",
+          "Avg adherence %": r.avg_adherence_pct ?? "",
+          Overdue: r.overdue,
+        })),
+      },
+      {
+        name: "By injury type",
+        rows: d.compliance_by_injury_type.map((r) => ({
+          "Injury type": r.injury_type,
+          Assignments: r.assignments,
+          Completed: r.completed,
+          Overdue: r.overdue,
+          "Avg completion %": r.avg_completion_pct ?? "",
+        })),
+      },
+      {
+        name: "Active assignments",
+        rows: d.active_assignments.map((r) => ({
+          Player: r.player_name,
+          Program: r.program_name,
+          Status: r.status,
+          "Completion %": r.completion_pct,
+          "Adherence %": r.adherence_pct ?? "",
+          Risk: r.compliance_risk.level,
+          Start: r.start_date,
+          End: r.end_date ?? "",
+          "Days overdue": r.days_overdue,
+        })),
+        colWidths: [24, 24, 12, 12, 12, 10, 12, 12, 12],
+      },
+      {
+        name: "Overdue",
+        rows: d.overdue_assignments.map((r) => ({
+          Player: r.player_name,
+          Program: r.program_name,
+          "End date": r.end_date,
+          "Days overdue": r.days_overdue,
+          Risk: r.compliance_risk.level,
+        })),
+      },
+      {
+        name: "Recently completed",
+        rows: d.recently_completed.map((r) => ({
+          Player: r.player_name,
+          Program: r.program_name,
+          "Completion %": r.completion_pct,
+          "Completed at": r.completed_at,
+        })),
+      },
+      {
+        name: "At-risk players",
+        rows: d.at_risk_players.map((r) => ({
+          Player: r.player_name,
+          "Active assignments": r.active_assignments,
+          Overdue: r.overdue,
+          "Avg completion %": r.avg_completion_pct,
+          Risk: r.compliance_risk.level,
+        })),
+      },
+    ]);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -59,16 +133,13 @@ function DashboardPage() {
         description={q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Last 90 days"}
         actions={
           canExport && q.data ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadCsv("corrective-compliance-by-position.csv", positionCsv)}
-            >
-              <Download className="mr-1.5 h-4 w-4" /> Export CSV
+            <Button size="sm" variant="outline" onClick={handleExport}>
+              <Download className="mr-1.5 h-4 w-4" /> Export Excel
             </Button>
           ) : undefined
         }
       />
+
 
       {q.isLoading ? (
         <LoadingRows rows={6} />

@@ -1,90 +1,87 @@
-# Sync Infrastructure Audit
+## Goal
+1. Trigger real push notifications on key domain events.
+2. Replace CSV exports with structured multi-sheet Excel reports.
 
-Read-only audit of `sync_queue` and `sync_conflicts`. No code changes.
+---
 
-## 1. Schema
+## Part 1 — Push notification triggers
 
-### `sync_queue` (21 cols)
-Identity: `id`, `user_id` (FK `auth.users`, CASCADE), `client_op_id` (text), unique `(user_id, client_op_id)` → idempotency key.
-Entity target: `entity_type` (text, NOT NULL), `entity_id` (uuid, nullable — for creates before server ID), `server_entity_id` (uuid, nullable — set after server insert), `action` (`sync_action` enum: create | update | delete).
-Payload: `payload` jsonb NOT NULL default `{}`, `metadata` jsonb NOT NULL default `{}`.
-Lifecycle: `status` (`sync_status` enum: pending | syncing | synced | failed | conflict, default pending), `retry_count` int default 0, `last_error` text, `client_created_at`, `queued_at`, `last_attempt_at`, `synced_at`.
-Client context: `device_id`, `client_id`, `app_version` (all text).
-Timestamps: `created_at`, `updated_at`.
+Add a shared helper `deliverPushToUsers(supabase, userIds[], payload)` in `src/lib/push.functions.ts` (internal, not exported as server fn). Then wire triggers into existing server functions:
 
-### `sync_conflicts` (14 cols)
-Link: `queue_id` FK → `sync_queue(id)` ON DELETE SET NULL (conflict survives queue prune).
-Ownership: `user_id` FK `auth.users` (SET NULL), `entity_type`, `entity_id`.
-Payloads: `incoming` jsonb, `current` jsonb (both NOT NULL, default `{}`).
-Resolution: `resolution` (`sync_conflict_resolution` enum: server_wins | client_wins | manual | unresolved, default `server_wins` — noted: real default should probably be `unresolved`), `resolved_by` FK `auth.users`, `resolved_at`, `reason` text, `metadata` jsonb.
-Timestamps: `created_at`, `updated_at`.
+### Corrective programs
+- **On assignment created** (`createCorrectiveAssignment`): notify the assigned player → "New corrective program assigned" → deep-link `/my-correctives/:id`.
+- **On assignment completed** (status transitions to `completed` in progress recompute, or when `updateCorrectiveAssignment` sets status=completed): notify all users with `corrective.manage` permission → "Player X completed their corrective program".
 
-### Enums present
-`sync_action` (create/update/delete), `sync_status` (pending/syncing/synced/failed/conflict), `sync_conflict_resolution` (server_wins/client_wins/manual/unresolved).
+### Attendance
+- **On session records saved** (`saveAttendanceRecords` / mark endpoint):
+  - For each record where `status ∈ {absent, late}` → push to that player's user → "You were marked absent/late for {session title}".
+  - Also send one summary push to users with `attendance.manage` permission → "Attendance recorded for {session}: X present, Y absent, Z late" → link `/attendance/:id`.
 
-## 2. Indexes
-`sync_queue`: PK, unique `(user_id, client_op_id)`, `(user_id, status)`, `(status)`, `(entity_type, entity_id)`, partial `(queued_at) WHERE status='pending'`, partial `(device_id) WHERE device_id IS NOT NULL`.
-`sync_conflicts`: PK, `(queue_id)`, `(entity_type, entity_id)`, `(user_id)`, `(resolution)`.
-Coverage is solid for dispatcher scans and per-user views.
+### Injuries
+- **On injury created** (`createInjury`): push all users with `injuries.manage` permission (admin/coach) → "New injury reported: {player} — {type} ({severity})" → link `/injuries/:id`.
 
-## 3. RLS Policies
-Both tables have RLS enabled with per-op policies scoped to `authenticated` role.
+### Wellness
+- Already has scheduled reminders via notification schedules; keep existing behavior. Add on-demand admin trigger already in devices page.
 
-`sync_queue`:
-- INSERT — self only (`user_id = auth.uid()`).
-- SELECT — self OR `has_permission('sync.view')`.
-- UPDATE — self OR `has_permission('sync.manage')`.
-- No DELETE policy → clients cannot delete; only service_role can prune.
+### Helper details
+- Look up user IDs for a permission via existing `role_permissions`/`user_roles` join (SQL RPC or select). Use a small helper `getUsersWithPermission(supabase, key)`.
+- Player→user mapping via `players.profile_id`.
+- All pushes use `urgency: "high"`.
+- Failures logged, never block the primary write.
 
-`sync_conflicts`:
-- INSERT — self OR `has_permission('sync.manage')` (allows server-side conflict recording under user context).
-- SELECT — self OR `has_permission('sync.view')`.
-- UPDATE — `has_permission('sync.manage')` only (users cannot self-resolve).
-- No DELETE policy.
+---
 
-Permissions `sync.view` / `sync.manage` are referenced but must be verified in the `permissions` catalog before the admin UI is built.
+## Part 2 — Excel exports
 
-## 4. Triggers
-Only `update_updated_at_column` BEFORE UPDATE on each table.
-Missing: audit trigger (`log_audit_event`) is NOT attached to either table, unlike most domain tables. Sync ops therefore leave no audit trail today.
+Add `xlsx` dependency (`bun add xlsx`). Create `src/lib/xlsx-export.ts` with `downloadXlsx(filename, sheets: {name, rows}[])`.
 
-## 5. Constraints / FKs
-`sync_queue.user_id` → `auth.users` CASCADE (queue purged on user delete).
-`sync_conflicts.queue_id` → `sync_queue` SET NULL, `user_id` SET NULL, `resolved_by` no action.
-No CHECK constraints on retry_count, status transitions, or payload shape.
+Replace CSV export buttons with Excel exports on these pages:
 
-## 6. Current Usage
-Codebase-wide search: **zero references** outside `src/integrations/supabase/types.ts` (generated). No server functions, no hooks, no UI, no dispatcher, no client enqueuer, no query keys. Row counts: both tables empty.
+### Attendance report (new page or enhanced dashboard export)
+Add an "Export Excel" action on `attendance.index.tsx` (and/or `attendance.dashboard.tsx`) with date-range picker. Report contains multiple sheets:
+- **Summary** — per player: total sessions, present, absent, late, excused, attendance %.
+- **Present days** — rows: player, date, session title, type.
+- **Absent days** — rows: player, date, session, notes.
+- **Late days** — rows: player, date, session, notes.
+- **Sessions** — rows: session date, title, type, counts.
 
-The infrastructure is provisioned but entirely unused — a greenfield surface ready for the Offline Sync phase.
+Server function `exportAttendanceReport({ fromDate, toDate })` gathers data via existing tables.
 
-## 7. Gaps to Address in the Offline Sync Phase
+### Injuries export
+On `injuries.dashboard.tsx` replace CSV with Excel with sheets:
+- **Summary** (KPIs)
+- **All injuries** (player, type, body part, severity, status, injury_date, expected/actual return, days_lost)
+- **Overdue RTP**
+- **Upcoming RTP**
+- **Incidence by position**
 
-1. **Permission catalog check** — confirm `sync.view` and `sync.manage` exist in `permissions` and are assigned to admin/staff roles; add if missing (permission-catalog migration, not schema).
-2. **Missing DELETE policies** — decide whether users may cancel their own pending queue rows; if yes, add a scoped DELETE policy (`user_id = auth.uid() AND status = 'pending'`). Otherwise leave prune to service_role.
-3. **Conflict default** — `sync_conflicts.resolution` defaults to `server_wins`; conflicts should be recorded as `unresolved` until reviewed. Consider a migration to change default.
-4. **Audit coverage** — attach existing `log_audit_event` trigger to both tables so resolutions and manual overrides land in `audit_logs`.
-5. **Status transition guard** — no trigger prevents illegal transitions (e.g. synced → pending). Optional lightweight validation trigger.
-6. **Retention** — no TTL for `synced` rows; plan a scheduled prune (e.g. `synced_at < now() - interval '30 days'`) once dispatcher exists.
-7. **Realtime** — decide whether to enable `supabase_realtime` publication on `sync_queue` so devices see status flips without polling.
+### Wellness export
+On `wellness.dashboard.tsx` (if export exists) — sheets: Summary, Daily scores per player, Per-question breakdown.
 
-## 8. Recommended Implementation Order (next phase, not now)
+### Corrective export
+On `corrective-programs.dashboard.tsx` — sheets: Assignments overview, Completed, In-progress, Overdue, Compliance by player.
 
-```text
-1. Permission catalog: ensure sync.view / sync.manage exist and are granted.
-2. Small schema polish migration:
-   - default resolution -> 'unresolved'
-   - attach log_audit_event trigger on both tables
-   - optional DELETE policy for own pending queue rows
-3. shared/enums module: mirror sync_action / sync_status / sync_conflict_resolution.
-4. Server functions (src/lib/sync.functions.ts):
-   - enqueueOperation, listMyQueue, retryOperation, cancelOperation
-   - listConflicts, getConflict, resolveConflict (manager)
-   - dispatchSyncQueue (permission-gated, mirrors notifications dispatcher shape)
-5. Client enqueuer + device_id/app_version capture (client-side utility).
-6. Admin UI under /sync: queue table, conflict inbox, resolution modal.
-7. Player-facing "My sync status" surface (optional, later).
-```
+---
 
-## 9. Non-goals for this audit
-No code, no migrations, no permission changes executed. Deliverable is this plan only.
+## Technical notes
+- `xlsx` (SheetJS) works fully client-side; no server change needed for export generation.
+- Data-fetching server fns return plain arrays; client composes sheets and calls `downloadXlsx`.
+- Push helper is best-effort: wrap in try/catch, log, never throw to caller.
+- All strings in English only (existing project rule).
+
+---
+
+## Files to add
+- `src/lib/xlsx-export.ts`
+- `src/lib/push-triggers.ts` (internal helpers)
+
+## Files to edit
+- `src/lib/push.functions.ts` — add `deliverPushToUsers`, `getUsersWithPermission`, `notifyPlayerByPlayerId`.
+- `src/lib/corrective.functions.ts` — trigger on create/complete.
+- `src/lib/attendance.functions.ts` — trigger on mark.
+- `src/lib/injuries.functions.ts` — trigger on create.
+- `src/lib/analytics.functions.ts` — new `exportAttendanceReport`, `exportInjuriesReport`, etc. (server fns returning row arrays).
+- Dashboards: attendance, injuries, wellness, corrective — swap CSV button for Excel button with sheet composition.
+- `package.json` — add `xlsx`.
+
+Scope: no schema changes. All within TanStack server fns + client components.

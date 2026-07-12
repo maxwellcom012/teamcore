@@ -983,6 +983,27 @@ export const createAssignments = createServerFn({ method: "POST" })
         } as any);
       }
     }
+
+    // Web-push to each assigned player (best-effort).
+    try {
+      const { notifyPlayer } = await import("@/lib/push-triggers.server");
+      const programName =
+        (prog as { name?: string } | null)?.name ?? "New corrective program";
+      await Promise.all(
+        ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
+          notifyPlayer(row.player_id, {
+            title: "New corrective program assigned",
+            body: `${programName} — starts ${data.start_date}`,
+            url: `/my-correctives/${row.id}`,
+            tag: `corrective-assigned-${row.id}`,
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+          }),
+        ),
+      );
+    } catch (err) {
+      console.warn("[corrective] push notify failed", (err as Error).message);
+    }
     return { ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id) };
   });
 
@@ -1191,6 +1212,27 @@ export const markProgress = createServerFn({ method: "POST" })
             },
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
           } as any);
+        }
+
+        // Web-push to staff (assigned_by + everyone with corrective.manage).
+        try {
+          const { notifyUserIds, usersWithPermission } = await import(
+            "@/lib/push-triggers.server"
+          );
+          const managerIds = await usersWithPermission("corrective.manage");
+          const targets = Array.from(new Set([p.assigned_by, ...managerIds].filter(Boolean)));
+          const programName = p.program?.name ?? "corrective program";
+          const playerName = p.player?.full_name || p.player?.first_name || "A player";
+          await notifyUserIds(targets, {
+            title: "Corrective program completed",
+            body: `${playerName} finished ${programName}.`,
+            url: `/corrective-programs/assignments/${p.id}`,
+            tag: `corrective-completed-${p.id}`,
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+          });
+        } catch (err) {
+          console.warn("[corrective] completion push failed", (err as Error).message);
         }
       }
     }
@@ -1639,6 +1681,25 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } as any);
       }
+    }
+
+    // Web-push to each assigned player (best-effort).
+    try {
+      const { notifyPlayer } = await import("@/lib/push-triggers.server");
+      await Promise.all(
+        ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
+          notifyPlayer(row.player_id, {
+            title: "New corrective program assigned",
+            body: `${programName} — starts ${data.start_date}`,
+            url: `/my-correctives/${row.id}`,
+            tag: `corrective-assigned-${row.id}`,
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+          }),
+        ),
+      );
+    } catch (err) {
+      console.warn("[corrective] push notify failed", (err as Error).message);
     }
 
     return {

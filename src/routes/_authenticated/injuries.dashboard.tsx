@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
-import { useMemo } from "react";
+
 import { useQuery } from "@tanstack/react-query";
 import {
   Bar,
@@ -31,7 +31,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { getTeamInjuryDashboard } from "@/lib/analytics.functions";
 import { usePermissions } from "@/hooks/use-permissions";
-import { downloadCsv } from "@/lib/csv";
+import { downloadXlsx } from "@/lib/xlsx-export";
 
 export const Route = createFileRoute("/_authenticated/injuries/dashboard")({
   component: InjuryDashboardPage,
@@ -46,15 +46,65 @@ function InjuryDashboardPage() {
     queryFn: () => getTeamInjuryDashboard(),
   });
 
-  const csvRows = useMemo(() => {
-    if (!q.data) return [];
-    return q.data.incidence_by_position.map((r) => ({
-      position: r.position,
-      injuries: r.injuries,
-      attendance_participations: r.participations,
-      incidence_per_100_participations: r.incidence_per_100 ?? "",
-    }));
-  }, [q.data]);
+  const handleExport = () => {
+    if (!q.data) return;
+    const d = q.data;
+    downloadXlsx(`injuries-report_${d.from_date}_to_${d.to_date}`, [
+      {
+        name: "Summary",
+        rows: [
+          { Metric: "Window from", Value: d.from_date },
+          { Metric: "Window to", Value: d.to_date },
+          { Metric: "Active injuries", Value: d.active_count },
+          { Metric: "Overdue return", Value: d.overdue_count },
+          { Metric: "Total days lost (window)", Value: d.total_days_lost },
+          { Metric: "Upcoming RTP (30d)", Value: d.upcoming_returns.length },
+        ],
+        colWidths: [30, 20],
+      },
+      {
+        name: "Severity",
+        rows: d.severity_distribution.map((r) => ({ Severity: r.severity, Count: r.count })),
+      },
+      {
+        name: "Monthly trend",
+        rows: d.monthly_trend.map((r) => ({ Month: r.month, "New injuries": r.new_injuries })),
+      },
+      {
+        name: "Overdue RTP",
+        rows: d.overdue.map((r) => ({
+          Player: r.player_name,
+          Injury: r.injury_type,
+          Severity: r.severity,
+          Status: r.status,
+          "Expected return": r.expected_return_date,
+          "Days overdue": r.days_overdue,
+        })),
+        colWidths: [24, 18, 12, 12, 14, 12],
+      },
+      {
+        name: "Upcoming RTP",
+        rows: d.upcoming_returns.map((r) => ({
+          Player: r.player_name,
+          Injury: r.injury_type,
+          Severity: r.severity,
+          "Expected return": r.expected_return_date,
+          "Days until": r.days_until,
+        })),
+        colWidths: [24, 18, 12, 14, 12],
+      },
+      {
+        name: "Incidence by position",
+        rows: d.incidence_by_position.map((r) => ({
+          Position: r.position,
+          Injuries: r.injuries,
+          Participations: r.participations,
+          "Incidence per 100": r.incidence_per_100 ?? "",
+        })),
+        colWidths: [14, 10, 16, 18],
+      },
+    ]);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -64,17 +114,14 @@ function InjuryDashboardPage() {
         description={q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Loading…"}
         actions={
           canExport && q.data ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => downloadCsv("injury-incidence.csv", csvRows)}
-            >
+            <Button size="sm" variant="outline" onClick={handleExport}>
               <Download className="mr-1.5 h-4 w-4" />
-              Export CSV
+              Export Excel
             </Button>
           ) : undefined
         }
       />
+
 
       {q.isLoading ? (
         <LoadingRows rows={6} />
