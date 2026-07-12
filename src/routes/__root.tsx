@@ -171,6 +171,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeApplier />
+      <SplashScreen />
       <Outlet />
       <Toaster />
     </QueryClientProvider>
