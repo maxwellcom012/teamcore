@@ -56,7 +56,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             return Response.json({ ok: true, sessions: validSessionIds.length, reminders: 0 });
           }
 
-          const playerIds = Array.from(new Set(attendees.map((r) => r.player_id as string)));
+          // (unique attendee player ids are derived below from pending set)
 
           // Existing submissions today
           const { data: subs, error: subErr } = await supabaseAdmin
