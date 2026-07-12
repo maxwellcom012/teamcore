@@ -16,6 +16,8 @@ export const qk = {
     site: ["settings", "site"] as const,
     modules: ["settings", "modules"] as const,
     trainingLoad: ["settings", "training-load"] as const,
+    auth: ["settings", "auth"] as const,
+    publicBranding: ["settings", "public-branding"] as const,
   },
   seasons: ["seasons"] as const,
   preferences: ["preferences", "me"] as const,

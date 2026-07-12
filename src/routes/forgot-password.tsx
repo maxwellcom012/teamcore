@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { ArrowLeft, Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
@@ -8,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { getPublicAuthSettings } from "@/lib/public-branding.functions";
+import { qk } from "@/lib/query-keys";
 
 import { redirectIfAuthenticated } from "@/lib/redirect-if-authenticated";
 
@@ -21,6 +24,11 @@ function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const { data: settings } = useQuery({
+    queryKey: qk.settings.auth,
+    queryFn: () => getPublicAuthSettings(),
+    staleTime: 60_000,
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -34,6 +42,19 @@ function ForgotPasswordPage() {
       return;
     }
     setSent(true);
+  }
+
+  if (settings?.allow_password_reset === false) {
+    return (
+      <AuthLayout title="Password reset disabled" subtitle="Contact your club administrator for help.">
+        <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+          <p>Password reset is currently disabled by your club.</p>
+          <Button asChild variant="outline">
+            <Link to="/auth"><ArrowLeft className="mr-2 h-4 w-4" /> Back to sign in</Link>
+          </Button>
+        </div>
+      </AuthLayout>
+    );
   }
 
   return (
