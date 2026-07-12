@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
@@ -9,12 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-
-const schema = z.object({
-  full_name: z.string().trim().min(2, "Enter your full name").max(120),
-  email: z.string().trim().email("Enter a valid email").max(255),
-  password: z.string().min(8, "Password must be at least 8 characters").max(72),
-});
+import { getPublicAuthSettings } from "@/lib/public-branding.functions";
+import { qk } from "@/lib/query-keys";
 
 import { redirectIfAuthenticated } from "@/lib/redirect-if-authenticated";
 
@@ -31,9 +28,28 @@ function SignUpPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { data: settings, isLoading: settingsLoading } = useQuery({
+    queryKey: qk.settings.auth,
+    queryFn: () => getPublicAuthSettings(),
+    staleTime: 60_000,
+  });
+
+  const minLen = settings?.min_password_length ?? 8;
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (settings?.allow_signup === false) {
+      toast.error("Sign-ups are currently disabled.");
+      return;
+    }
+    const schema = z.object({
+      full_name: z.string().trim().min(2, "Enter your full name").max(120),
+      email: z.string().trim().email("Enter a valid email").max(255),
+      password: z
+        .string()
+        .min(minLen, `Password must be at least ${minLen} characters`)
+        .max(72),
+    });
     const parsed = schema.safeParse({ full_name, email, password });
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -60,11 +76,21 @@ function SignUpPage() {
     navigate({ to: "/dashboard" });
   }
 
+  if (settings?.allow_signup === false) {
+    return (
+      <AuthLayout title="Sign-ups closed" subtitle="Contact your club administrator for access.">
+        <div className="flex flex-col gap-3 text-sm text-muted-foreground">
+          <p>New account registration is currently disabled by your club.</p>
+          <Button asChild variant="outline">
+            <Link to="/auth">Back to sign in</Link>
+          </Button>
+        </div>
+      </AuthLayout>
+    );
+  }
+
   return (
-    <AuthLayout
-      title="Create your TeamCore account"
-      subtitle="Start managing your club in minutes."
-    >
+    <AuthLayout title="Create your account" subtitle="Start managing your club in minutes.">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="full_name">Full name</Label>
@@ -99,9 +125,12 @@ function SignUpPage() {
             onChange={(e) => setPassword(e.target.value)}
             aria-invalid={!!errors.password}
           />
+          <p className="text-[11px] text-muted-foreground">
+            Minimum {minLen} characters.
+          </p>
           {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
         </div>
-        <Button type="submit" disabled={loading} className="mt-2 w-full">
+        <Button type="submit" disabled={loading || settingsLoading} className="mt-2 w-full">
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           Create account
         </Button>

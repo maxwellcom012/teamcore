@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
+import { Loader2, AlertTriangle } from "lucide-react";
 import { z } from "zod";
+import { useQuery } from "@tanstack/react-query";
 
 import { AuthLayout } from "@/components/auth/auth-layout";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { getPublicAuthSettings } from "@/lib/public-branding.functions";
+import { qk } from "@/lib/query-keys";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
@@ -29,9 +32,18 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const { data: settings } = useQuery({
+    queryKey: qk.settings.auth,
+    queryFn: () => getPublicAuthSettings(),
+    staleTime: 60_000,
+  });
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (settings?.maintenance_mode) {
+      toast.error("Sign-in is temporarily disabled for maintenance.");
+      return;
+    }
     const parsed = schema.safeParse({ email, password });
     if (!parsed.success) {
       const errs: Record<string, string> = {};
@@ -53,9 +65,20 @@ function AuthPage() {
 
   return (
     <AuthLayout
-      title="Sign in to TeamCore"
+      title="Sign in"
       subtitle="Manage your squad, sessions and performance in one place."
     >
+      {settings?.sign_in_message && (
+        <div className="mb-4 rounded-md border border-border bg-muted/40 p-3 text-xs text-muted-foreground">
+          {settings.sign_in_message}
+        </div>
+      )}
+      {settings?.maintenance_mode && (
+        <div className="mb-4 flex items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>Sign-in is temporarily disabled for maintenance. Please try again later.</span>
+        </div>
+      )}
       <form onSubmit={handleSubmit} className="flex flex-col gap-4" noValidate>
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
@@ -73,12 +96,14 @@ function AuthPage() {
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <Label htmlFor="password">Password</Label>
-            <Link
-              to="/forgot-password"
-              className="text-xs font-medium text-primary hover:underline"
-            >
-              Forgot?
-            </Link>
+            {settings?.allow_password_reset !== false && (
+              <Link
+                to="/forgot-password"
+                className="text-xs font-medium text-primary hover:underline"
+              >
+                Forgot?
+              </Link>
+            )}
           </div>
           <Input
             id="password"
@@ -91,16 +116,22 @@ function AuthPage() {
           />
           {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
         </div>
-        <Button type="submit" disabled={loading} className="mt-2 w-full">
+        <Button
+          type="submit"
+          disabled={loading || settings?.maintenance_mode}
+          className="mt-2 w-full"
+        >
           {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
           Sign in
         </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          New to TeamCore?{" "}
-          <Link to="/sign-up" className="font-medium text-primary hover:underline">
-            Create an account
-          </Link>
-        </p>
+        {settings?.allow_signup !== false && (
+          <p className="text-center text-xs text-muted-foreground">
+            New here?{" "}
+            <Link to="/sign-up" className="font-medium text-primary hover:underline">
+              Create an account
+            </Link>
+          </p>
+        )}
       </form>
     </AuthLayout>
   );
