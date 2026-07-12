@@ -136,10 +136,12 @@ export const getPushStatus = createServerFn({ method: "GET" })
  */
 export const sendTestPushToSubscription = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { subscriptionId: string; title?: string; body?: string }) => {
-    if (!input?.subscriptionId) throw new Error("subscriptionId is required");
-    return input;
-  })
+  .inputValidator(
+    (input: { subscriptionId: string; title?: string; body?: string; url?: string }) => {
+      if (!input?.subscriptionId) throw new Error("subscriptionId is required");
+      return input;
+    },
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "notifications.manage");
@@ -159,7 +161,7 @@ export const sendTestPushToSubscription = createServerFn({ method: "POST" })
       body:
         data.body?.trim() ||
         `If you can see this, push notifications are working on ${sub.device_name ?? "this device"}.`,
-      url: "/mobile-app",
+      url: data.url ?? "/mobile-app",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
       tag: "teamcore-test",

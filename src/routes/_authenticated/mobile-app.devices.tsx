@@ -56,7 +56,18 @@ function MobileAppDevicesPage() {
   });
 
   const testMutation = useMutation({
-    mutationFn: (subscriptionId: string) => testOne({ data: { subscriptionId } }),
+    mutationFn: ({ id, variant }: { id: string; variant: "generic" | "wellness" }) =>
+      testOne({
+        data:
+          variant === "wellness"
+            ? {
+                subscriptionId: id,
+                title: "Daily wellness check-in",
+                body: "Tap to complete today's wellness check-in.",
+                url: "/wellness/today",
+              }
+            : { subscriptionId: id },
+      }),
     onSuccess: (res) => {
       if (res.ok) {
         toast.success("Test notification sent to device");
@@ -140,12 +151,22 @@ function MobileAppDevicesPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => testMutation.mutate(row.id)}
+                          onClick={() => testMutation.mutate({ id: row.id, variant: "generic" })}
                           disabled={testMutation.isPending}
                           title="Send a test push to this specific device"
                         >
                           <Send className="mr-1 h-4 w-4" />
                           Test
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => testMutation.mutate({ id: row.id, variant: "wellness" })}
+                          disabled={testMutation.isPending}
+                          title="Send a wellness reminder push to this device"
+                        >
+                          <Send className="mr-1 h-4 w-4" />
+                          Wellness
                         </Button>
                         <Button
                           variant="ghost"

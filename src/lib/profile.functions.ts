@@ -80,3 +80,80 @@ export const getAvatarSignedUrl = createServerFn({ method: "POST" })
     if (error) return { url: null };
     return { url: signed?.signedUrl ?? null };
   });
+
+// -------------------- Player self-service --------------------
+
+export type MyPlayerRow = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string | null;
+  date_of_birth: string | null;
+  nationality: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  preferred_foot: "left" | "right" | "both" | null;
+  primary_position: string | null;
+  secondary_position: string | null;
+  jersey_number: number | null;
+  status: string;
+  joined_at: string | null;
+};
+
+export const getMyPlayer = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<MyPlayerRow | null> => {
+    const { supabase, userId } = context;
+    const { data, error } = await supabase
+      .from("players")
+      .select(
+        "id,first_name,last_name,display_name,date_of_birth,nationality,height_cm,weight_kg,preferred_foot,primary_position,secondary_position,jersey_number,status,joined_at",
+      )
+      .eq("profile_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return (data as MyPlayerRow | null) ?? null;
+  });
+
+/**
+ * Player self-update: only personal attributes. Position, jersey number,
+ * and status remain staff-managed via /players.
+ */
+export const updateMyPlayer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      date_of_birth: string | null;
+      nationality: string | null;
+      height_cm: number | null;
+      weight_kg: number | null;
+      preferred_foot: "left" | "right" | "both" | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: player, error: findErr } = await supabaseAdmin
+      .from("players")
+      .select("id")
+      .eq("profile_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (findErr) throw new Error(findErr.message);
+    if (!player) throw new Error("No player profile linked to your account");
+
+    const { error } = await supabaseAdmin
+      .from("players")
+      .update({
+        date_of_birth: data.date_of_birth,
+        nationality: data.nationality,
+        height_cm: data.height_cm,
+        weight_kg: data.weight_kg,
+        preferred_foot: data.preferred_foot,
+        updated_by: userId,
+      })
+      .eq("id", player.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
