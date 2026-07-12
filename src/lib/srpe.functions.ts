@@ -445,12 +445,7 @@ export const submitSrpe = createServerFn({ method: "POST" })
     if (pErr) throw new Error(pErr.message);
     if (!player) throw new Error("Only players can submit RPE for themselves");
 
-    // Manager override permission (edit window bypass)
-    const { data: canManage } = await supabase.rpc("has_permission", {
-      _user_id: userId,
-      _permission_key: "srpe.manage",
-    });
-    const canOverrideEdit = !!canManage;
+    // (canOverrideEdit already resolved above)
 
     // Verify the player actually attended
     const { data: attendance, error: aErr } = await supabase
