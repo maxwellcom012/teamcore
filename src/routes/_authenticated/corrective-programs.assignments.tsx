@@ -77,19 +77,25 @@ function AssignmentsPage() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
 
-  const csvRows = useMemo(
-    () =>
-      rows.map((r) => ({
-        program: r.program_name,
-        player: r.player_name,
-        start_date: r.start_date,
-        end_date: r.end_date ?? "",
-        status: r.status,
-        completion_pct: r.completion_pct,
-        overdue: r.is_overdue ? "yes" : "no",
-      })),
-    [rows],
-  );
+  const handleExport = () => {
+    const groupBy = (status: string) => rows.filter((r) => r.status === status);
+    const map = (r: CorrectiveAssignmentListItem) => ({
+      Player: r.player_name,
+      Program: r.program_name,
+      "Start date": r.start_date,
+      "End date": r.end_date ?? "",
+      Status: r.status,
+      "Completion %": r.completion_pct,
+      Overdue: r.is_overdue ? "yes" : "no",
+    });
+    downloadXlsx(`corrective-assignments_${new Date().toISOString().slice(0, 10)}`, [
+      { name: "All", rows: rows.map(map), colWidths: [24, 24, 12, 12, 12, 12, 10] },
+      { name: "Active", rows: [...groupBy("pending"), ...groupBy("in_progress")].map(map) },
+      { name: "Completed", rows: groupBy("completed").map(map) },
+      { name: "Cancelled", rows: groupBy("cancelled").map(map) },
+      { name: "Overdue", rows: overdue.map(map) },
+    ]);
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -100,12 +106,8 @@ function AssignmentsPage() {
         actions={
           <div className="flex gap-2">
             {canExport && rows.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => downloadCsv("corrective-assignments.csv", csvRows)}
-              >
-                <Download className="mr-1.5 h-4 w-4" /> Export CSV
+              <Button size="sm" variant="outline" onClick={handleExport}>
+                <Download className="mr-1.5 h-4 w-4" /> Export Excel
               </Button>
             )}
             {canManage && (
