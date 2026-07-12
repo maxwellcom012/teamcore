@@ -36,13 +36,12 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           if (todaysSessions.length === 0) {
             return Response.json({ ok: true, sessions: 0, reminders: 0 });
           }
-          const sessionIds = todaysSessions.map((s) => s.id as string);
           // Skip sessions with no duration — can't compute load anyway.
           const validSessionIds = todaysSessions
             .filter((s) => (s.duration_minutes as number | null) && (s.duration_minutes as number) > 0)
             .map((s) => s.id as string);
           if (validSessionIds.length === 0) {
-            return Response.json({ ok: true, sessions: sessionIds.length, reminders: 0 });
+            return Response.json({ ok: true, sessions: todaysSessions.length, reminders: 0 });
           }
 
           // Attendance records: present/late players for today's sessions
