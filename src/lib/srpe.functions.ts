@@ -268,7 +268,9 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
     const canOverrideEdit = !!canManage;
 
     const today = todayIso();
-    const from = isoDaysAgo(settings.submission_days);
+    // Player queue is scoped to today only: sRPE opens after the session ends
+    // and closes at end of the same day.
+    const from = today;
 
     const [recordsRes, availRes] = await Promise.all([
       supabase
