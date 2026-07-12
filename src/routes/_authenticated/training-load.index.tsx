@@ -22,6 +22,7 @@ import { qk } from "@/lib/query-keys";
 import { getTeamLoadDashboard, getMySrpeQueue, type LoadVariant } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
+import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
 
 export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
