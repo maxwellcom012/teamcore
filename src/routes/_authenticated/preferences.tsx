@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { LoadingForm } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { AvatarUploader } from "@/components/common/avatar-uploader";
+import { EnablePushCard } from "@/components/mobile-app/enable-push-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -272,6 +273,8 @@ function PreferencesPage() {
           )}
         </CardContent>
       </Card>
+
+      <EnablePushCard />
     </div>
   );
 }

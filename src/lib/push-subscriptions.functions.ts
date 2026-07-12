@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { requirePermission } from "@/lib/require-permission";
+import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
 
 /**
  * Web Push subscription management.
@@ -25,6 +25,11 @@ export type PushSubscriptionRow = {
   deleted_at: string | null;
 };
 
+export type PushSubscriptionAdminRow = PushSubscriptionRow & {
+  user_email: string | null;
+  user_name: string | null;
+};
+
 export type PushSubscriptionStats = {
   total_subscriptions: number;
   active_subscriptions: number;
@@ -41,22 +46,50 @@ export type RegisterPushInput = {
   userAgent?: string | null;
 };
 
-const SELECT_COLUMNS =
-  "id, user_id, endpoint, p256dh, auth, device_type, device_name, user_agent, last_seen_at, created_at, updated_at, deleted_at";
-
 /** List the caller's active (non-deleted) push subscriptions. */
 export const listMyPushSubscriptions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const { supabase, userId } = context;
+    const selectColumns =
+      "id, user_id, endpoint, p256dh, auth, device_type, device_name, user_agent, last_seen_at, created_at, updated_at, deleted_at";
     const { data, error } = await supabase
       .from("push_subscriptions")
-      .select(SELECT_COLUMNS)
+      .select(selectColumns)
       .eq("user_id", userId)
       .is("deleted_at", null)
       .order("last_seen_at", { ascending: false });
     if (error) throw new Error(error.message);
     return (data ?? []) as PushSubscriptionRow[];
+  });
+
+/** List active subscriptions for notification/mobile-app administrators. */
+export const listPushSubscriptionsForAdmin = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["notifications.manage", "settings.manage"]);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const selectColumns =
+      "id, user_id, endpoint, p256dh, auth, device_type, device_name, user_agent, last_seen_at, created_at, updated_at, deleted_at";
+
+    const { data, error } = await supabaseAdmin
+      .from("push_subscriptions")
+      .select(`${selectColumns}, profiles:user_id(email, full_name, display_name)`)
+      .is("deleted_at", null)
+      .order("last_seen_at", { ascending: false });
+    if (error) throw new Error(error.message);
+
+    return (data ?? []).map((row) => {
+      const profile = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+      const userName = profile?.display_name || profile?.full_name || null;
+      const { profiles: _profiles, ...subscription } = row;
+      return {
+        ...subscription,
+        user_email: profile?.email ?? null,
+        user_name: userName,
+      };
+    }) as PushSubscriptionAdminRow[];
   });
 
 /**
@@ -81,6 +114,8 @@ export const registerPushSubscription = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const now = new Date().toISOString();
+    const selectColumns =
+      "id, user_id, endpoint, p256dh, auth, device_type, device_name, user_agent, last_seen_at, created_at, updated_at, deleted_at";
 
     // Look up existing row by endpoint (unique).
     const { data: existing, error: findErr } = await supabase
@@ -107,7 +142,7 @@ export const registerPushSubscription = createServerFn({ method: "POST" })
           deleted_at: null,
         })
         .eq("id", existing.id)
-        .select(SELECT_COLUMNS)
+        .select(selectColumns)
         .single();
       if (updErr) throw new Error(updErr.message);
       return updated as PushSubscriptionRow;
@@ -125,7 +160,7 @@ export const registerPushSubscription = createServerFn({ method: "POST" })
         user_agent: data.userAgent ?? null,
         last_seen_at: now,
       })
-      .select(SELECT_COLUMNS)
+      .select(selectColumns)
       .single();
     if (insErr) throw new Error(insErr.message);
     return inserted as PushSubscriptionRow;
@@ -159,11 +194,24 @@ export const removePushSubscription = createServerFn({ method: "POST" })
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase
+    const { data: ownRows, error: ownErr } = await supabase
       .from("push_subscriptions")
       .update({ deleted_at: new Date().toISOString() })
       .eq("id", data.subscriptionId)
       .eq("user_id", userId)
+      .is("deleted_at", null)
+      .select("id");
+    if (ownErr) throw new Error(ownErr.message);
+    if ((ownRows ?? []).length > 0) {
+      return { ok: true };
+    }
+
+    await requireAnyPermission(supabase, userId, ["notifications.manage", "settings.manage"]);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("push_subscriptions")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", data.subscriptionId)
       .is("deleted_at", null);
     if (error) throw new Error(error.message);
     return { ok: true };
