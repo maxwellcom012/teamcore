@@ -37,6 +37,7 @@ function MobileAppDevicesPage() {
   const queryClient = useQueryClient();
   const list = useServerFn(listPushSubscriptionsForAdmin);
   const remove = useServerFn(removePushSubscription);
+  const testOne = useServerFn(sendTestPushToSubscription);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: qk.pushSubscriptions.list(),
@@ -53,6 +54,24 @@ function MobileAppDevicesPage() {
       toast.error(err instanceof Error ? err.message : "Failed to remove device");
     },
   });
+
+  const testMutation = useMutation({
+    mutationFn: (subscriptionId: string) => testOne({ data: { subscriptionId } }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        toast.success("Test notification sent to device");
+      } else if (res.gone) {
+        toast.error(res.error ?? "Subscription no longer valid; removed.");
+        queryClient.invalidateQueries({ queryKey: qk.pushSubscriptions.all });
+      } else {
+        toast.error(`[${res.statusCode ?? "?"}] ${res.error ?? "Push service rejected the notification."}`);
+      }
+    },
+    onError: (err: unknown) => {
+      toast.error(err instanceof Error ? err.message : "Failed to send test");
+    },
+  });
+
 
   return (
     <Card className="shadow-card">
