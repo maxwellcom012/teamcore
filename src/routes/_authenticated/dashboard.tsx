@@ -48,6 +48,7 @@ const MODULE_LABELS: Record<string, string> = {
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
+  const { hasRole, hasAnyPermission, isLoading: permsLoading } = usePermissions();
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
@@ -63,11 +64,34 @@ function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Players (without staff-level permissions) see a personal dashboard —
+  // no team-wide aggregates, activity feed, or squad availability.
+  const isPlayerOnly =
+    hasRole("player") &&
+    !hasAnyPermission([
+      "players.view",
+      "players.manage",
+      "attendance.view",
+      "wellness.view",
+      "injuries.view",
+      "corrective.view",
+      "notifications.manage",
+      "settings.manage",
+    ]);
+
+  if (permsLoading) {
+    return <LoadingRows />;
+  }
+  if (isPlayerOnly) {
+    return <PlayerDashboard />;
+  }
+
   const { data, isLoading, error } = useQuery({
     queryKey: qk.dashboard.overview(),
     queryFn: () => getDashboardOverview(),
     staleTime: 60_000,
   });
+
 
   return (
     <div className="flex flex-col gap-6">
