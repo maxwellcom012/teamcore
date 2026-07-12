@@ -983,6 +983,27 @@ export const createAssignments = createServerFn({ method: "POST" })
         } as any);
       }
     }
+
+    // Web-push to each assigned player (best-effort).
+    try {
+      const { notifyPlayer } = await import("@/lib/push-triggers.server");
+      const programName =
+        (prog as { name?: string } | null)?.name ?? "New corrective program";
+      await Promise.all(
+        ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
+          notifyPlayer(row.player_id, {
+            title: "New corrective program assigned",
+            body: `${programName} — starts ${data.start_date}`,
+            url: `/my-correctives/${row.id}`,
+            tag: `corrective-assigned-${row.id}`,
+            icon: "/icons/icon-192.png",
+            badge: "/icons/icon-192.png",
+          }),
+        ),
+      );
+    } catch (err) {
+      console.warn("[corrective] push notify failed", (err as Error).message);
+    }
     return { ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id) };
   });
 
