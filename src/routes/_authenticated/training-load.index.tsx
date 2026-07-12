@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Send } from "lucide-react";
+import { Activity, Send, CheckCircle2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,8 +19,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
-import { getTeamLoadDashboard, type LoadVariant } from "@/lib/srpe.functions";
+import { getTeamLoadDashboard, getMySrpeQueue, type LoadVariant } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 
 export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
@@ -45,7 +46,25 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
 function TrainingLoadIndex() {
   const { hasAnyPermission, player } = usePermissions();
   const canViewTeam = hasAnyPermission(["srpe.view", "srpe.manage", "load.view"]);
+  // Players without team-view perms see their personal training-load view.
+  const isPlayerView = !!player && !canViewTeam;
+
+  if (isPlayerView) {
+    return <PlayerTrainingLoadView playerId={player.id} />;
+  }
+
+  return <TeamTrainingLoadView player={player} canViewTeam={canViewTeam} />;
+}
+
+function TeamTrainingLoadView({
+  player,
+  canViewTeam,
+}: {
+  player: { id: string } | null;
+  canViewTeam: boolean;
+}) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
+
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
