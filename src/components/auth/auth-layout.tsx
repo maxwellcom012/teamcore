@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useClubBranding } from "@/hooks/use-club-branding";
+import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding";
 
 interface AuthLayoutProps {
   title: string;
@@ -9,6 +9,10 @@ interface AuthLayoutProps {
 
 export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   const { name, tagline, logoUrl } = useClubBranding();
+  const ready = useClubBrandingReady();
+  if (!ready) {
+    return <div className="min-h-screen bg-background" aria-hidden />;
+  }
   const initials = (name || "TC")
     .split(/\s+/)
     .map((w) => w[0])

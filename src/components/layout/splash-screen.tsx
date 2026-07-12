@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useClubBranding } from "@/hooks/use-club-branding";
+import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding";
 
 /**
  * Full-screen splash shown briefly on first mount. Displays the club logo,
@@ -7,10 +7,12 @@ import { useClubBranding } from "@/hooks/use-club-branding";
  */
 export function SplashScreen() {
   const branding = useClubBranding();
+  const ready = useClubBrandingReady();
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
 
   useEffect(() => {
+    if (!ready) return;
     const key = "teamcore.splash.shownAt";
     if (typeof window === "undefined") return;
     // Show at most once per 5 minutes per tab
@@ -30,9 +32,11 @@ export function SplashScreen() {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
     };
-  }, []);
+  }, [ready]);
 
   if (!visible) return null;
+  // Don't flash defaults — wait until branding is loaded (cache or server).
+  if (!ready) return null;
 
   const initials = (branding.name || "TC")
     .split(/\s+/)
