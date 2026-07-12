@@ -122,3 +122,31 @@ function ServiceWorkerStatusCard({ status }: { status: PwaStatus }) {
     </Card>
   );
 }
+
+function PushPermissionCard({ status }: { status: PwaStatus }) {
+  const perm = status?.notificationPermission ?? "unsupported";
+  const ok = perm === "granted";
+  const label =
+    perm === "granted"
+      ? "Granted"
+      : perm === "denied"
+        ? "Blocked"
+        : perm === "default"
+          ? "Not asked"
+          : "Not supported";
+  return (
+    <Card className="shadow-card">
+      <CardHeader className="pb-2">
+        <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+          <Bell className="h-4 w-4" />
+          Push permission
+        </div>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-2">
+        <p className="font-display text-lg">{label}</p>
+        <StatusPill ok={ok} okText="Ready to receive" badText="Not receiving" />
+      </CardContent>
+    </Card>
+  );
+}
+
