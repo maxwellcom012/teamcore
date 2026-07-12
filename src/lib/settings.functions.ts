@@ -53,9 +53,15 @@ export const updateSiteSetting = createServerFn({ method: "POST" })
 export const upsertSiteSetting = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (input: { category: string; key: string; value: any; description?: string }) => input,
+    (input: {
+      category: "branding" | "club" | "notifications_behavior" | "security" | "system";
+      key: string;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      value: any;
+      description?: string;
+    }) => input,
   )
+
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "settings.manage");
