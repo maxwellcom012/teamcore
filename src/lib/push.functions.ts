@@ -47,11 +47,16 @@ async function deliverToUser(
   let removed = 0;
   const now = new Date().toISOString();
 
+  const errors: string[] = [];
   await Promise.all(
     (subs ?? []).map(async (s: PushRow) => {
       const res = await sendWebPushNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         payload,
+        // iOS (Apple Push Service) reliably delivers foreground/background
+        // notifications only when Urgency is "high". Normal urgency can be
+        // silently dropped when the device is idle.
+        { urgency: "high", ttl: 60 },
       );
       if (res.ok) {
         sent += 1;
@@ -67,11 +72,14 @@ async function deliverToUser(
           .eq("id", s.id);
       } else {
         failed += 1;
+        if (res.error) {
+          errors.push(`[${res.statusCode ?? "?"}] ${res.error.slice(0, 200)}`);
+        }
       }
     }),
   );
 
-  return { total: subs?.length ?? 0, sent, failed, removed };
+  return { total: subs?.length ?? 0, sent, failed, removed, errors };
 }
 
 /**
