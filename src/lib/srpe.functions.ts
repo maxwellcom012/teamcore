@@ -401,7 +401,6 @@ export const submitSrpe = createServerFn({ method: "POST" })
 
     const settings = await loadTrainingLoadSettings(supabase);
     const today = todayIso();
-    const earliest = isoDaysAgo(settings.submission_days);
 
     // Load session (title, date, type, duration)
     const { data: session, error: sErr } = await supabase
@@ -417,14 +416,23 @@ export const submitSrpe = createServerFn({ method: "POST" })
       );
     }
 
-    // Submission window
-    if (session.session_date > today) {
-      throw new Error("Cannot submit RPE for a future session.");
-    }
-    if (session.session_date < earliest) {
-      throw new Error(
-        `Submission window closed — sessions must be within the last ${settings.submission_days} days.`,
-      );
+    // Manager override permission (edit window + late submission bypass)
+    const { data: canManage } = await supabase.rpc("has_permission", {
+      _user_id: userId,
+      _permission_key: "srpe.manage",
+    });
+    const canOverrideEdit = !!canManage;
+
+    // Submission window — players can only rate today's session; it closes at end of day.
+    if (!canOverrideEdit) {
+      if (session.session_date > today) {
+        throw new Error("Cannot submit RPE for a future session.");
+      }
+      if (session.session_date < today) {
+        throw new Error(
+          "Submission closed — sRPE can only be submitted on the same day as the session.",
+        );
+      }
     }
 
     // Locate caller's player row
