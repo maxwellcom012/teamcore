@@ -136,16 +136,29 @@ function MobileAppDevicesPage() {
                       {formatRelative(row.created_at)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => removeMutation.mutate(row.id)}
-                        disabled={removeMutation.isPending}
-                      >
-                        <Trash2 className="mr-1 h-4 w-4" />
-                        Remove
-                      </Button>
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => testMutation.mutate(row.id)}
+                          disabled={testMutation.isPending}
+                          title="Send a test push to this specific device"
+                        >
+                          <Send className="mr-1 h-4 w-4" />
+                          Test
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => removeMutation.mutate(row.id)}
+                          disabled={removeMutation.isPending}
+                        >
+                          <Trash2 className="mr-1 h-4 w-4" />
+                          Remove
+                        </Button>
+                      </div>
                     </TableCell>
+
                   </TableRow>
                 ))}
               </TableBody>
