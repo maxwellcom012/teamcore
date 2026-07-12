@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, Send } from "lucide-react";
+import { Activity, Send, CheckCircle2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,8 +19,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
-import { getTeamLoadDashboard, type LoadVariant } from "@/lib/srpe.functions";
+import { getTeamLoadDashboard, getMySrpeQueue, type LoadVariant } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 
 export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
@@ -45,7 +46,25 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
 function TrainingLoadIndex() {
   const { hasAnyPermission, player } = usePermissions();
   const canViewTeam = hasAnyPermission(["srpe.view", "srpe.manage", "load.view"]);
+  // Players without team-view perms see their personal training-load view.
+  const isPlayerView = !!player && !canViewTeam;
+
+  if (isPlayerView) {
+    return <PlayerTrainingLoadView playerId={player.id} />;
+  }
+
+  return <TeamTrainingLoadView player={player} canViewTeam={canViewTeam} />;
+}
+
+function TeamTrainingLoadView({
+  player,
+  canViewTeam,
+}: {
+  player: { id: string } | null;
+  canViewTeam: boolean;
+}) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
+
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
@@ -210,6 +229,86 @@ function KPI({
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
       <div className={`mt-1 text-2xl font-semibold ${toneCls}`}>{value}</div>
+    </div>
+  );
+}
+
+function PlayerTrainingLoadView({ playerId }: { playerId: string }) {
+  const q = useQuery({
+    queryKey: qk.srpe.myQueue,
+    queryFn: () => getMySrpeQueue(),
+  });
+  const items = q.data?.items ?? [];
+  const excluded = q.data?.excluded ?? [];
+  const hasPending = items.some((it) => !it.submitted);
+
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        eyebrow="Performance"
+        title="My training load"
+        description="Rate today's sessions and track your load over time."
+        actions={
+          items.length > 0 ? (
+            <Button asChild size="sm">
+              <Link to="/training-load/submit">
+                <Send className="mr-1.5 h-4 w-4" />
+                {hasPending ? "Submit RPE" : "Review RPE"}
+              </Link>
+            </Button>
+          ) : undefined
+        }
+      />
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Today&rsquo;s sessions</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {q.isLoading ? (
+            <LoadingRows rows={2} />
+          ) : q.error ? (
+            <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
+          ) : items.length === 0 && excluded.length === 0 ? (
+            <EmptyState
+              icon={Activity}
+              title="No session today"
+              description="Enjoy your rest 💪 — sRPE opens on training or match days after your session ends."
+            />
+          ) : items.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              You were marked unavailable for today&rsquo;s session — nothing to rate.
+            </p>
+          ) : (
+            <ul className="flex flex-col gap-2">
+              {items.map((it) => (
+                <li
+                  key={it.session_id}
+                  className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                >
+                  <div className="flex flex-col leading-tight">
+                    <span className="font-medium">{it.title}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {it.session_date} · {it.session_type} ·{" "}
+                      {it.duration_minutes ? `${it.duration_minutes} min` : "no duration"}
+                    </span>
+                  </div>
+                  {it.submitted ? (
+                    <Badge className="bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+                      <CheckCircle2 className="mr-1 h-3 w-3" />
+                      RPE {it.rpe}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline">Pending</Badge>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardContent>
+      </Card>
+
+      <LoadAnalyticsCard playerId={playerId} />
     </div>
   );
 }

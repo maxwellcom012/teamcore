@@ -48,7 +48,7 @@ const MODULE_LABELS: Record<string, string> = {
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
-  const { hasRole, hasAnyPermission, isLoading: permsLoading } = usePermissions();
+  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile } = usePermissions();
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
@@ -64,8 +64,6 @@ function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Players (without staff-level permissions) see a personal dashboard —
-  // no team-wide aggregates, activity feed, or squad availability.
   const isPlayerOnly =
     hasRole("player") &&
     !hasAnyPermission([
@@ -90,7 +88,11 @@ function DashboardPage() {
     return <LoadingRows />;
   }
   if (isPlayerOnly) {
-    return <PlayerDashboard />;
+    const firstName =
+      (profile?.display_name || profile?.full_name || profile?.email || "")
+        .trim()
+        .split(/\s+/)[0] || null;
+    return <PlayerDashboard firstName={firstName} />;
   }
 
 
@@ -314,7 +316,7 @@ function AvailabilityRow({
   );
 }
 
-function PlayerDashboard() {
+function PlayerDashboard({ firstName }: { firstName: string | null }) {
   const tiles: Array<{
     label: string;
     hint: string;
@@ -328,16 +330,16 @@ function PlayerDashboard() {
       to: "/wellness/today",
     },
     {
+      label: "Training load",
+      hint: "Rate today's session (sRPE) & view your load",
+      icon: Activity,
+      to: "/training-load",
+    },
+    {
       label: "My correctives",
       hint: "View your assigned exercises",
       icon: Dumbbell,
       to: "/my-correctives",
-    },
-    {
-      label: "My availability",
-      hint: "See your current status",
-      icon: Activity,
-      to: "/players",
     },
     {
       label: "Notifications",
@@ -354,7 +356,7 @@ function PlayerDashboard() {
           Overview
         </span>
         <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-          Welcome back
+          {firstName ? `Welcome back, ${firstName}` : "Welcome back"}
         </h1>
         <p className="text-sm text-muted-foreground">
           Your personal dashboard — check in, review your program, and stay up to date.
