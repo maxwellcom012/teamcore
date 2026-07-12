@@ -313,3 +313,80 @@ function AvailabilityRow({
     </div>
   );
 }
+
+function PlayerDashboard() {
+  const tiles: Array<{
+    label: string;
+    hint: string;
+    icon: React.ComponentType<{ className?: string }>;
+    to: string;
+  }> = [
+    {
+      label: "Wellness today",
+      hint: "Submit your daily check-in",
+      icon: HeartPulse,
+      to: "/wellness/today",
+    },
+    {
+      label: "My correctives",
+      hint: "View your assigned exercises",
+      icon: Dumbbell,
+      to: "/my-correctives",
+    },
+    {
+      label: "My availability",
+      hint: "See your current status",
+      icon: Activity,
+      to: "/players",
+    },
+    {
+      label: "Notifications",
+      hint: "Announcements and updates",
+      icon: Bell,
+      to: "/notifications",
+    },
+  ];
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <span className="text-xs font-semibold uppercase tracking-wider text-primary">
+          Overview
+        </span>
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
+          Welcome back
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          Your personal dashboard — check in, review your program, and stay up to date.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {tiles.map((t) => (
+          <Card key={t.to} className="shadow-card">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium text-muted-foreground">
+                {t.label}
+              </CardTitle>
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
+                <t.icon className="h-4 w-4 text-primary" />
+              </div>
+            </CardHeader>
+            <CardContent>
+              <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
+                <span>{t.hint}</span>
+                <Link
+                  to={t.to}
+                  className="inline-flex items-center gap-0.5 hover:text-foreground"
+                >
+                  Open <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </div>
+  );
+}
+
