@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useClubBranding } from "@/hooks/use-club-branding";
+import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding";
 
 interface AuthLayoutProps {
   title: string;
