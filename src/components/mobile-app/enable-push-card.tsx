@@ -195,7 +195,13 @@ export function EnablePushCard() {
   const testMutation = useMutation({
     mutationFn: () => testPush({ data: {} }),
     onSuccess: (res) => {
-      toast.success(`Test sent: ${res.sent} delivered, ${res.removed} removed, ${res.failed} failed`);
+      if (res.failed > 0 && res.errors && res.errors.length > 0) {
+        toast.error(`Test failed on ${res.failed} device(s): ${res.errors[0]}`);
+      } else {
+        toast.success(
+          `Test sent: ${res.sent} delivered, ${res.removed} removed, ${res.failed} failed`,
+        );
+      }
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : "Failed to send test");
