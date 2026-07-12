@@ -147,6 +147,11 @@ export const qk = {
     all: ["pwa"] as const,
     status: () => ["pwa", "status"] as const,
   },
+  pushSubscriptions: {
+    all: ["push-subscriptions"] as const,
+    list: () => ["push-subscriptions", "list"] as const,
+    stats: () => ["push-subscriptions", "stats"] as const,
+  },
 };
 
 
