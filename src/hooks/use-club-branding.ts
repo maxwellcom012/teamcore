@@ -1,20 +1,24 @@
 import { useQuery } from "@tanstack/react-query";
-import { getSiteSettings } from "@/lib/settings.functions";
+import { getSiteSettings, getClubLogoUrl } from "@/lib/settings.functions";
 import { qk } from "@/lib/query-keys";
+
+export type ClubTheme = "pitch" | "midnight" | "sunset" | "ocean";
 
 export type ClubBranding = {
   name: string;
-  shortName: string;
   tagline: string;
-  logoUrl: string;
+  logoUrl: string | null;
+  theme: ClubTheme;
 };
 
 const DEFAULTS: ClubBranding = {
   name: "TeamCore",
-  shortName: "TC",
   tagline: "Club Operations",
-  logoUrl: "",
+  logoUrl: null,
+  theme: "pitch",
 };
+
+const VALID_THEMES: ClubTheme[] = ["pitch", "midnight", "sunset", "ocean"];
 
 export function useClubBranding(): ClubBranding {
   const { data } = useQuery({
@@ -23,16 +27,25 @@ export function useClubBranding(): ClubBranding {
     staleTime: 60_000,
   });
 
+  const { data: logoData } = useQuery({
+    queryKey: [...qk.settings.site, "logo-url"],
+    queryFn: () => getClubLogoUrl(),
+    staleTime: 5 * 60_000,
+  });
+
   const read = (key: string): string | undefined => {
     const row = data?.find((s) => s.category === "club" && s.key === key);
     const v = row?.value;
     return typeof v === "string" && v.trim() ? v : undefined;
   };
 
+  const themeRaw = read("theme") as ClubTheme | undefined;
+  const theme: ClubTheme = themeRaw && VALID_THEMES.includes(themeRaw) ? themeRaw : "pitch";
+
   return {
     name: read("name") ?? DEFAULTS.name,
-    shortName: read("short_name") ?? DEFAULTS.shortName,
     tagline: read("tagline") ?? DEFAULTS.tagline,
-    logoUrl: read("logo_url") ?? DEFAULTS.logoUrl,
+    logoUrl: logoData?.url ?? null,
+    theme,
   };
 }

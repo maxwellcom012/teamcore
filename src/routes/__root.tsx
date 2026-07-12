@@ -14,6 +14,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { registerAppServiceWorker } from "@/lib/pwa";
+import { SplashScreen } from "@/components/layout/splash-screen";
+import { ThemeApplier } from "@/components/layout/theme-applier";
 
 
 
@@ -169,6 +171,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ThemeApplier />
+      <SplashScreen />
       <Outlet />
       <Toaster />
     </QueryClientProvider>
