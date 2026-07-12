@@ -63,7 +63,7 @@ function MobileAppDevicesPage() {
       </CardHeader>
       <CardContent>
         {isLoading ? (
-          <LoadingState label="Loading devices…" />
+          <LoadingRows rows={3} />
         ) : isError ? (
           <ErrorState
             message={error instanceof Error ? error.message : "Failed to load devices"}
