@@ -7,13 +7,25 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { supportsPushNotifications, supportsServiceWorker } from "@/lib/pwa";
+import { isPwaInstalled, supportsPushNotifications, supportsServiceWorker } from "@/lib/pwa";
 import { getPushConfig, getPushStatus, sendTestPush } from "@/lib/push.functions";
 import { registerPushSubscription } from "@/lib/push-subscriptions.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 
 type Perm = NotificationPermission | "unsupported";
+
+function isIosDevice(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ua = navigator.userAgent;
+  const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(ua);
+  // iPadOS 13+ reports as Mac; detect by touch support.
+  const isIPadOs =
+    /Macintosh/i.test(ua) &&
+    typeof document !== "undefined" &&
+    "ontouchend" in document;
+  return isIPhoneOrIPad || isIPadOs;
+}
 
 function detectDevice(): { deviceType: string; deviceName: string; userAgent: string } {
   const ua = navigator.userAgent;
@@ -184,6 +196,8 @@ export function EnablePushCard() {
     permission,
     subscribed,
     configured: configQuery.data?.configured ?? false,
+    isIos: isIosDevice(),
+    installed: isPwaInstalled(),
   });
 
   return (
@@ -257,7 +271,27 @@ function getStateLabel(args: {
   permission: Perm;
   subscribed: boolean | null;
   configured: boolean;
+  isIos: boolean;
+  installed: boolean;
 }): { label: string; description: string; tone: "ok" | "warn" } {
+  // iOS Safari only exposes Web Push inside an installed PWA on iOS 16.4+.
+  // Show a targeted message so users know to Add to Home Screen first.
+  if (args.isIos && !args.installed) {
+    return {
+      label: "Install required",
+      description:
+        "On iPhone and iPad, push notifications only work after you add this app to your Home Screen. In Safari, tap the Share button, choose 'Add to Home Screen', then open the app from the new icon and come back here.",
+      tone: "warn",
+    };
+  }
+  if (args.isIos && args.installed && !args.supported) {
+    return {
+      label: "Update iOS",
+      description:
+        "This installed app can't access notifications on your iOS version. Update to iOS 16.4 or later, then reopen the app from the Home Screen.",
+      tone: "warn",
+    };
+  }
   if (!args.supported) {
     return {
       label: "Not supported",
