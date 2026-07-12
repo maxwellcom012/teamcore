@@ -4,6 +4,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requirePermission } from "@/lib/require-permission";
 import {
   getPublicVapidKey,
+  isVapidConfigured,
   sendWebPushNotification,
   type WebPushPayload,
 } from "@/lib/webpush";
@@ -12,9 +13,11 @@ import {
  * Return the VAPID public key so browsers can subscribe. Safe to expose.
  */
 export const getPushConfig = createServerFn({ method: "GET" }).handler(async () => {
+  const vapidConfigured = isVapidConfigured();
   return {
     vapidPublicKey: getPublicVapidKey(),
-    configured: Boolean(getPublicVapidKey() && process.env.VAPID_PRIVATE_KEY),
+    configured: vapidConfigured,
+    vapidConfigured,
   };
 });
 
