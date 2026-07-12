@@ -126,4 +126,76 @@ export const getPushStatus = createServerFn({ method: "GET" })
       configured: isVapidConfigured(),
       vapidConfigured: isVapidConfigured(),
     };
+});
+
+/**
+ * Admin-only: send a test push to a specific subscription (by id), regardless
+ * of which user owns it. Useful for verifying delivery to a specific device
+ * (e.g. an iPhone registered under a different account) from the admin
+ * dashboard.
+ */
+export const sendTestPushToSubscription = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { subscriptionId: string; title?: string; body?: string }) => {
+    if (!input?.subscriptionId) throw new Error("subscriptionId is required");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: sub, error } = await supabaseAdmin
+      .from("push_subscriptions")
+      .select("id, endpoint, p256dh, auth, device_name")
+      .eq("id", data.subscriptionId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!sub) throw new Error("Subscription not found or has been removed.");
+
+    const payload: WebPushPayload = {
+      title: data.title?.trim() || "TeamCore test notification",
+      body:
+        data.body?.trim() ||
+        `If you can see this, push notifications are working on ${sub.device_name ?? "this device"}.`,
+      url: "/mobile-app",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: "teamcore-test",
+    };
+
+    const res = await sendWebPushNotification(
+      { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+      payload,
+      { urgency: "high", ttl: 60 },
+    );
+
+    const now = new Date().toISOString();
+    if (res.ok) {
+      await supabaseAdmin
+        .from("push_subscriptions")
+        .update({ last_seen_at: now })
+        .eq("id", sub.id);
+      return { ok: true, gone: false, statusCode: res.statusCode ?? 201, error: null as string | null };
+    }
+    if (res.gone) {
+      await supabaseAdmin
+        .from("push_subscriptions")
+        .update({ deleted_at: now })
+        .eq("id", sub.id);
+      return {
+        ok: false,
+        gone: true,
+        statusCode: res.statusCode ?? 410,
+        error: "This subscription is no longer valid and has been removed.",
+      };
+    }
+    return {
+      ok: false,
+      gone: false,
+      statusCode: res.statusCode ?? 0,
+      error: res.error ?? "Push service rejected the notification.",
+    };
   });
+
