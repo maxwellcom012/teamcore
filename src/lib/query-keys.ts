@@ -152,6 +152,13 @@ export const qk = {
     list: () => ["push-subscriptions", "list"] as const,
     stats: () => ["push-subscriptions", "stats"] as const,
   },
+  push: {
+    all: ["push"] as const,
+    config: () => ["push", "config"] as const,
+    status: () => ["push", "status"] as const,
+    test: () => ["push", "test"] as const,
+  },
 };
+
 
 
