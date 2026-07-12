@@ -60,6 +60,7 @@ import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './route
 import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_authenticated/notifications.admin'
 import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
 import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
+import { Route as AuthenticatedMobileAppDevicesRouteImport } from './routes/_authenticated/mobile-app.devices'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
 import { Route as AuthenticatedInjuriesDashboardRouteImport } from './routes/_authenticated/injuries.dashboard'
 import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
@@ -378,6 +379,12 @@ const AuthenticatedMyCorrectivesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedMyCorrectivesRoute,
   } as any)
+const AuthenticatedMobileAppDevicesRoute =
+  AuthenticatedMobileAppDevicesRouteImport.update({
+    id: '/devices',
+    path: '/devices',
+    getParentRoute: () => AuthenticatedMobileAppRoute,
+  } as any)
 const AuthenticatedInjuriesNewRoute =
   AuthenticatedInjuriesNewRouteImport.update({
     id: '/new',
@@ -602,6 +609,7 @@ export interface FileRoutesByFullPath {
   '/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
+  '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
@@ -673,6 +681,7 @@ export interface FileRoutesByTo {
   '/corrective-programs/programs': typeof AuthenticatedCorrectiveProgramsProgramsRouteWithChildren
   '/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
+  '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
@@ -755,6 +764,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/$id': typeof AuthenticatedInjuriesIdRouteWithChildren
   '/_authenticated/injuries/dashboard': typeof AuthenticatedInjuriesDashboardRoute
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
+  '/_authenticated/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/_authenticated/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/_authenticated/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/_authenticated/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
@@ -840,6 +850,7 @@ export interface FileRouteTypes {
     | '/injuries/$id'
     | '/injuries/dashboard'
     | '/injuries/new'
+    | '/mobile-app/devices'
     | '/my-correctives/$id'
     | '/my-correctives/history'
     | '/notifications/admin'
@@ -911,6 +922,7 @@ export interface FileRouteTypes {
     | '/corrective-programs/programs'
     | '/injuries/dashboard'
     | '/injuries/new'
+    | '/mobile-app/devices'
     | '/my-correctives/$id'
     | '/my-correctives/history'
     | '/notifications/admin'
@@ -992,6 +1004,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/$id'
     | '/_authenticated/injuries/dashboard'
     | '/_authenticated/injuries/new'
+    | '/_authenticated/mobile-app/devices'
     | '/_authenticated/my-correctives/$id'
     | '/_authenticated/my-correctives/history'
     | '/_authenticated/notifications/admin'
@@ -1406,6 +1419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyCorrectivesIdRouteImport
       parentRoute: typeof AuthenticatedMyCorrectivesRoute
     }
+    '/_authenticated/mobile-app/devices': {
+      id: '/_authenticated/mobile-app/devices'
+      path: '/devices'
+      fullPath: '/mobile-app/devices'
+      preLoaderRoute: typeof AuthenticatedMobileAppDevicesRouteImport
+      parentRoute: typeof AuthenticatedMobileAppRoute
+    }
     '/_authenticated/injuries/new': {
       id: '/_authenticated/injuries/new'
       path: '/new'
@@ -1776,11 +1796,13 @@ const AuthenticatedInjuriesRouteWithChildren =
   )
 
 interface AuthenticatedMobileAppRouteChildren {
+  AuthenticatedMobileAppDevicesRoute: typeof AuthenticatedMobileAppDevicesRoute
   AuthenticatedMobileAppIndexRoute: typeof AuthenticatedMobileAppIndexRoute
 }
 
 const AuthenticatedMobileAppRouteChildren: AuthenticatedMobileAppRouteChildren =
   {
+    AuthenticatedMobileAppDevicesRoute: AuthenticatedMobileAppDevicesRoute,
     AuthenticatedMobileAppIndexRoute: AuthenticatedMobileAppIndexRoute,
   }
 
