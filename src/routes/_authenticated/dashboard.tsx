@@ -10,6 +10,7 @@ import {
   Bandage,
   Dumbbell,
   ArrowUpRight,
+  Dumbbell as DumbbellIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -22,6 +23,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { getDashboardOverview } from "@/lib/dashboard.functions";
 import { qk } from "@/lib/query-keys";
+import { usePermissions } from "@/hooks/use-permissions";
+
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
