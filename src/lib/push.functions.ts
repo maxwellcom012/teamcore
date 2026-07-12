@@ -97,14 +97,14 @@ export const sendTestPush = createServerFn({ method: "POST" })
     }
 
     const payload: WebPushPayload = {
-      title: data.title?.trim() || "TeamCore test notification",
+      title: data.title?.trim() || "Club app test notification",
       body:
         data.body?.trim() ||
         "If you can see this, push notifications are working on this device.",
       url: "/mobile-app",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      tag: "teamcore-test",
+      tag: "club-app-test",
     };
 
     return await deliverToUser(supabase, target, payload);
@@ -157,14 +157,14 @@ export const sendTestPushToSubscription = createServerFn({ method: "POST" })
     if (!sub) throw new Error("Subscription not found or has been removed.");
 
     const payload: WebPushPayload = {
-      title: data.title?.trim() || "TeamCore test notification",
+      title: data.title?.trim() || "Club app test notification",
       body:
         data.body?.trim() ||
         `If you can see this, push notifications are working on ${sub.device_name ?? "this device"}.`,
       url: data.url ?? "/mobile-app",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
-      tag: "teamcore-test",
+      tag: "club-app-test",
     };
 
     const res = await sendWebPushNotification(

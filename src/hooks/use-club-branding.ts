@@ -19,14 +19,24 @@ const DEFAULTS: ClubBranding = {
 };
 
 const CACHE_KEY = "teamcore.branding.v1";
+const CACHE_TTL_MS = 5 * 60_000;
+
+type CachedBranding = ClubBranding & { cachedAt?: number };
 
 function readCache(): ClubBranding | null {
   if (typeof window === "undefined") return null;
   try {
     const raw = localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as ClubBranding;
-    if (parsed && typeof parsed.name === "string") return parsed;
+    const parsed = JSON.parse(raw) as CachedBranding;
+    if (!parsed || typeof parsed.name !== "string") return null;
+    if (!parsed.cachedAt || Date.now() - parsed.cachedAt > CACHE_TTL_MS) return null;
+    return {
+      name: parsed.name,
+      tagline: parsed.tagline,
+      logoUrl: parsed.logoUrl,
+      theme: parsed.theme,
+    };
   } catch {
     /* ignore */
   }
@@ -36,7 +46,7 @@ function readCache(): ClubBranding | null {
 function writeCache(b: ClubBranding) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(b));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ...b, cachedAt: Date.now() }));
   } catch {
     /* ignore */
   }

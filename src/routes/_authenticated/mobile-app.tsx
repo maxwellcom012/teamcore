@@ -25,7 +25,7 @@ function MobileAppLayout() {
       <PageHeader
         eyebrow="Administration"
         title="Mobile app"
-        description="Manage how TeamCore behaves when installed on players' and staff phones."
+        description="Manage how the club app behaves when installed on players' and staff phones."
       />
 
       <div className="flex flex-wrap gap-1 border-b border-border">
