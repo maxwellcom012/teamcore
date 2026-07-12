@@ -86,10 +86,19 @@ export function EnablePushCard() {
   }, [supported]);
 
   const enableMutation = useMutation({
-    mutationFn: async () => {
+    // Receives a permission promise that MUST have been created synchronously
+    // inside the user's click handler. iOS Safari (16.4+) only honors
+    // Notification.requestPermission() when it is called during the user
+    // gesture; awaiting anything else first breaks the gesture and the
+    // permission prompt is silently denied.
+    mutationFn: async (permissionPromise: Promise<NotificationPermission>) => {
       if (!supported) throw new Error("This browser doesn't support push notifications.");
       const vapid = configQuery.data?.vapidPublicKey;
       if (!vapid) throw new Error("Server VAPID key isn't configured yet.");
+
+      const perm = await permissionPromise;
+      setPermission(perm);
+      if (perm !== "granted") throw new Error("Notification permission was not granted.");
 
       let reg = await navigator.serviceWorker.getRegistration("/");
       if (!reg) {
@@ -102,10 +111,6 @@ export function EnablePushCard() {
         }
       }
       await navigator.serviceWorker.ready;
-
-      const perm = await Notification.requestPermission();
-      setPermission(perm);
-      if (perm !== "granted") throw new Error("Notification permission was not granted.");
 
       let sub = await reg.pushManager.getSubscription();
       if (!sub) {
@@ -143,6 +148,26 @@ export function EnablePushCard() {
       toast.error(err instanceof Error ? err.message : "Failed to enable notifications");
     },
   });
+
+  // MUST run synchronously in the click handler so iOS Safari treats the
+  // permission request as part of the user gesture.
+  const handleEnableClick = () => {
+    if (!supported) {
+      toast.error("This browser doesn't support push notifications.");
+      return;
+    }
+    if (!("Notification" in window)) {
+      toast.error("Notifications API unavailable.");
+      return;
+    }
+    try {
+      // Fire synchronously — no awaits before this line.
+      const permissionPromise = Promise.resolve(Notification.requestPermission());
+      enableMutation.mutate(permissionPromise);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to request permission");
+    }
+  };
 
   const testMutation = useMutation({
     mutationFn: () => testPush({ data: {} }),
