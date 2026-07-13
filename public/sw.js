@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v3";
+const CACHE_VERSION = "club-shell-v4";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [OFFLINE_URL];
 
@@ -84,14 +84,29 @@ self.addEventListener("push", (event) => {
 
   const title = payload.title || "SHABANA FC";
   const options = {
-    body: payload.body || "",
+    body: payload.body || "New notification",
     icon: payload.icon || "/icons/icon-192.png",
     badge: payload.badge || "/icons/icon-192.png",
     tag: payload.tag || undefined,
+    // iOS 16.4+ requires the notification to be user-visible. requireInteraction
+    // and renotify improve reliability of display on iOS installed PWAs.
+    requireInteraction: false,
+    renotify: Boolean(payload.tag),
     data: { url: payload.url || "/" },
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    self.registration.showNotification(title, options).catch((err) => {
+      // As a last-resort fallback show a generic notification so iOS never
+      // silently drops the push (which counts against the site's quota).
+      console.warn("[sw] showNotification failed", err);
+      return self.registration.showNotification("SHABANA FC", {
+        body: "You have a new update.",
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+      });
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (event) => {
