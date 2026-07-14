@@ -1,13 +1,15 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 /**
- * sRPE reminder cron.
+ * sRPE reminder cron — every 10 minutes.
  *
- * Called every 30 minutes. Finds players marked present/late for a session
- * whose date is today AND for whom no srpe_submission exists yet, then
- * sends a push reminder. Best-effort — silent failures are logged.
+ * For each of today's attendance sessions, finds players marked present/late
+ * who have NOT submitted an sRPE for that specific session, and sends a
+ * personalized push. Reminders keep flowing every 10 min per player-session
+ * until the player submits; once submitted, that pair is excluded. Applies
+ * a soft quiet window (07:00–22:00 UTC) to avoid overnight pings.
  *
- * Called by pg_cron. Auth: apikey header must match SUPABASE_PUBLISHABLE_KEY.
+ * Called by pg_cron. Auth: `apikey` header must equal SUPABASE_PUBLISHABLE_KEY.
  */
 export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
   server: {
@@ -20,12 +22,17 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
         }
 
         try {
+          const now = new Date();
+          const hourUtc = now.getUTCHours();
+          if (hourUtc < 7 || hourUtc >= 22) {
+            return Response.json({ ok: true, skipped: "quiet-hours" });
+          }
+
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const { notifyUserIds } = await import("@/lib/push-triggers.server");
+          const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
 
-          const today = new Date().toISOString().slice(0, 10);
+          const today = now.toISOString().slice(0, 10);
 
-          // Today's sessions
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
             .select("id,title,session_type,session_date,duration_minutes")
@@ -36,15 +43,24 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           if (todaysSessions.length === 0) {
             return Response.json({ ok: true, sessions: 0, reminders: 0 });
           }
-          // Skip sessions with no duration — can't compute load anyway.
           const validSessionIds = todaysSessions
-            .filter((s) => (s.duration_minutes as number | null) && (s.duration_minutes as number) > 0)
+            .filter(
+              (s) =>
+                (s.duration_minutes as number | null) &&
+                (s.duration_minutes as number) > 0,
+            )
             .map((s) => s.id as string);
           if (validSessionIds.length === 0) {
             return Response.json({ ok: true, sessions: todaysSessions.length, reminders: 0 });
           }
+          const sessionMeta = new Map<string, { title: string; type: string }>();
+          for (const s of todaysSessions) {
+            sessionMeta.set(s.id as string, {
+              title: (s.title as string | null) ?? "",
+              type: (s.session_type as string | null) ?? "training",
+            });
+          }
 
-          // Attendance records: present/late players for today's sessions
           const { data: records, error: rErr } = await supabaseAdmin
             .from("attendance_records")
             .select("session_id,player_id,status")
@@ -56,9 +72,6 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             return Response.json({ ok: true, sessions: validSessionIds.length, reminders: 0 });
           }
 
-          // (unique attendee player ids are derived below from pending set)
-
-          // Existing submissions today
           const { data: subs, error: subErr } = await supabaseAdmin
             .from("srpe_submissions")
             .select("player_id,attendance_session_id")
@@ -68,41 +81,60 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             (subs ?? []).map((s) => `${s.player_id}:${s.attendance_session_id}`),
           );
 
-          // Players that still owe at least one submission today
-          const pendingPlayerIds = new Set<string>();
+          // player_id -> earliest pending session id
+          const pending = new Map<string, string>();
           for (const rec of attendees) {
-            const key = `${rec.player_id}:${rec.session_id}`;
-            if (!submittedSet.has(key)) pendingPlayerIds.add(rec.player_id as string);
+            const pid = rec.player_id as string;
+            const sid = rec.session_id as string;
+            if (submittedSet.has(`${pid}:${sid}`)) continue;
+            if (!pending.has(pid)) pending.set(pid, sid);
           }
-          if (pendingPlayerIds.size === 0) {
+          if (pending.size === 0) {
             return Response.json({ ok: true, sessions: validSessionIds.length, reminders: 0 });
           }
 
-          // Map players → user (profile) ids
           const { data: playerRows, error: pErr } = await supabaseAdmin
             .from("players")
             .select("id,profile_id")
-            .in("id", Array.from(pendingPlayerIds));
+            .in("id", Array.from(pending.keys()));
           if (pErr) throw pErr;
-          const userIds = (playerRows ?? [])
-            .map((p) => p.profile_id as string | null)
-            .filter((v): v is string => !!v);
 
-          if (userIds.length === 0) {
+          type Target = { userId: string; sessionId: string };
+          const targets: Target[] = [];
+          for (const row of playerRows ?? []) {
+            const pid = row.id as string;
+            const profileId = row.profile_id as string | null;
+            const sid = pending.get(pid);
+            if (!profileId || !sid) continue;
+            targets.push({ userId: profileId, sessionId: sid });
+          }
+          if (targets.length === 0) {
             return Response.json({ ok: true, sessions: validSessionIds.length, reminders: 0 });
           }
 
-          await notifyUserIds(userIds, {
-            title: "Rate today's session",
-            body: "Don't forget to submit your sRPE for today's training.",
-            url: "/training-load/submit",
-            tag: "srpe-reminder",
-          });
+          // Group targets by session so message can name the session cleanly
+          const bySession = new Map<string, string[]>();
+          for (const t of targets) {
+            const arr = bySession.get(t.sessionId) ?? [];
+            arr.push(t.userId);
+            bySession.set(t.sessionId, arr);
+          }
+
+          for (const [sid, userIds] of bySession) {
+            const meta = sessionMeta.get(sid);
+            const label = meta?.title?.trim() || meta?.type || "training";
+            await notifyUserIdsPersonalized(userIds, (first) => ({
+              title: `${first}, rate today's session`,
+              body: `Please submit your sRPE for ${label}.`,
+              url: `/training-load/submit?session=${sid}`,
+              tag: `srpe-${sid}`,
+            }));
+          }
 
           return Response.json({
             ok: true,
             sessions: validSessionIds.length,
-            reminders: userIds.length,
+            reminders: targets.length,
           });
         } catch (err) {
           console.error("[srpe-reminders]", err);

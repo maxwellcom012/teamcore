@@ -222,8 +222,85 @@ export const createAnnouncement = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
-    return { id: row.id as string };
+    const id = row.id as string;
+
+    if (publishedAt) {
+      // Best-effort push fan-out (never blocks the response)
+      void (async () => {
+        try {
+          const { notifyUserIds } = await import("@/lib/push-triggers.server");
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const targets = await resolveAnnouncementAudienceUserIds(
+            supabaseAdmin,
+            data.audience,
+            data.audience_roles,
+          );
+          if (targets.length === 0) return;
+          const preview = data.body.replace(/\s+/g, " ").trim().slice(0, 140);
+          await notifyUserIds(targets, {
+            title: data.title,
+            body: preview || "New announcement",
+            url: `/announcements/${id}`,
+            tag: `announcement-${id}`,
+          });
+        } catch (err) {
+          console.warn("[announcements] push fan-out failed", (err as Error).message);
+        }
+      })();
+    }
+    return { id };
   });
+
+async function resolveAnnouncementAudienceUserIds(
+  admin: unknown,
+  audience: AnnouncementAudience,
+  roles: string[],
+): Promise<string[]> {
+  const client = admin as import("@supabase/supabase-js").SupabaseClient;
+  if (audience === "players") {
+    const { data } = await client
+      .from("players")
+      .select("profile_id")
+      .is("deleted_at", null)
+      .not("profile_id", "is", null);
+    return ((data ?? []) as Array<{ profile_id: string | null }>)
+      .map((r) => r.profile_id)
+      .filter((v): v is string => !!v);
+  }
+  if (audience === "staff") {
+    const { data: playerIds } = await client
+      .from("players")
+      .select("profile_id")
+      .not("profile_id", "is", null);
+    const excluded = new Set(
+      ((playerIds ?? []) as Array<{ profile_id: string }>).map((r) => r.profile_id),
+    );
+    const { data: profs } = await client.from("profiles").select("id");
+    return ((profs ?? []) as Array<{ id: string }>)
+      .map((r) => r.id)
+      .filter((id) => !excluded.has(id));
+  }
+  if (audience === "role" && roles.length > 0) {
+    const { data: roleRows } = await client
+      .from("roles")
+      .select("id,key")
+      .in("key", roles);
+    const roleIds = ((roleRows ?? []) as Array<{ id: string }>).map((r) => r.id);
+    if (roleIds.length === 0) return [];
+    const { data: urRows } = await client
+      .from("user_roles")
+      .select("user_id")
+      .in("role_id", roleIds);
+    return Array.from(
+      new Set(
+        ((urRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id).filter(Boolean),
+      ),
+    );
+  }
+  // audience === "all" (or fallback)
+  const { data: profs } = await client.from("profiles").select("id");
+  return ((profs ?? []) as Array<{ id: string }>).map((r) => r.id);
+}
 
 export const updateAnnouncement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

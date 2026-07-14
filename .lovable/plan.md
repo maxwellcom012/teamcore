@@ -1,55 +1,87 @@
-# Plan: Fix iOS PWA Background Push Notifications
+# Notifications overhaul plan
 
-## Problem
+Cross-device by design: all reminders go through **web-push (VAPID)**, the same path already working on your iPhone 16 Pro. Same code delivers to Android Chrome/Firefox/Samsung, desktop browsers, and iOS 16.4+ PWAs — no per-OS branching. Requires user to have installed the PWA (iOS) and granted notification permission (already handled by `enable-push-card`).
 
-On iPhone (iOS 18), push notifications only appear while the installed PWA is open in the foreground. When the app is closed or backgrounded, no notification is delivered — even though the server reports a successful send (201 from Apple's push service).
+---
 
-## Root Cause Analysis
+## 1. Wellness reminders — every 10 min until submitted or window closes
 
-iOS is uniquely strict about Web Push. The most common causes of "works in foreground only" behaviour are:
+**Window source:** `site_settings.wellness_window` already stores daily `start_time`/`end_time`.
 
-1. **Silent push rejection by iOS** — every push payload must produce a user-visible notification. If the `push` handler in `sw.js` fails to call `showNotification` synchronously inside `event.waitUntil`, iOS silently drops the notification when the app is closed (foreground shows nothing needed, so it "works"). Our current handler wraps `showNotification` in a `.catch()` that returns another `showNotification`, which can race the `waitUntil` promise on iOS.
-2. **VAPID `TTL` / `Urgency` headers** — iOS requires a non-zero TTL and rejects `urgency: very-low`. If TTL is 0 while the phone is asleep, Apple drops the message.
-3. **Service worker not actually installed for the standalone app** — iOS installs a *separate* SW instance for the Home Screen app vs. Safari. If the user enabled notifications from Safari (not the installed PWA), the subscription endpoint belongs to Safari and never fires when the installed app is closed.
-4. **Subscription endpoint reused across contexts** — if we re-use an existing `PushSubscription` from Safari inside the standalone PWA, background delivery breaks on iOS.
-5. **`payload.aps` shape** — Apple's web push bridge expects a standards-compliant encrypted payload; missing `title` at top level or oversized body can cause silent drops.
+**New cron `/api/public/hooks/wellness-reminders`, runs `*/10 * * * *`:**
+1. Read current club time + wellness window; exit if outside window.
+2. List active players (with `profile_id`).
+3. Skip any player who already has a `wellness_submissions` row for today.
+4. Push to remaining players: `"{first_name}, complete today's wellness check"` → deep-link `/wellness/today`.
+5. Auto-stops once submitted OR window closes (re-evaluated each tick). Resets next day automatically.
 
-## Investigation Steps (before coding)
+---
 
-1. Read `src/lib/push.functions.ts` and `src/lib/webpush.ts` end-to-end to confirm TTL, urgency, and payload shape sent to Apple.
-2. Read the push subscription flow in `src/components/mobile-app/enable-push-card.tsx` to check whether we detect standalone vs. Safari and re-subscribe when the context changes.
-3. Read current `public/sw.js` `push` handler and confirm `event.waitUntil` wraps the entire promise chain, and that a notification is *always* shown (even on malformed payload) synchronously.
-4. Query `push_subscriptions` for user `xml_55@hotmail.com` to inspect endpoint host (`web.push.apple.com` vs other) and `user_agent` — verify subscription was created from the installed PWA, not Safari.
-5. Check server logs of the last test send to confirm 201 response and TTL/urgency headers actually sent.
+## 2. sRPE reminders — every 10 min after session ends, per player, until answered
 
-## Fix (planned changes)
+**Current state:** existing cron sends one generic push per player per day, no per-session, no personalization.
 
-### 1. Service worker `push` handler (`public/sw.js`)
-- Guarantee `event.waitUntil(showNotification(...))` is the single top-level promise; move the fallback into the same chain via `.catch` returning another `showNotification` (already partially done — verify no early return path).
-- Always show a notification even when `event.data` is empty (iOS sends "wake" pushes).
-- Bump `CACHE_VERSION` to `v5` so iOS reinstalls the worker.
+**Rewrite `/api/public/hooks/srpe-reminders.ts` (keep endpoint):**
+1. Every 10 min, load today's `attendance_sessions` where `session_start_time + duration_minutes <= now` (session finished).
+2. For each finished session, list players with attendance `present`/`late` who have NO `srpe_submissions` row for that `attendance_session_id`.
+3. Send personalized push: `"{first_name}, please rate today's {session_type}"` → deep-link `/training-load/submit?session={id}`.
+4. Once player submits → next tick excludes them automatically.
+5. New session tomorrow (any type from attendance) → cycle restarts.
 
-### 2. Server-side send (`src/lib/webpush.ts`)
-- Force `TTL >= 60` and `urgency: "high"` for iOS endpoints (`web.push.apple.com`).
-- Ensure payload includes both `title` and `body` as top-level strings and stays under 3KB.
-- Log Apple's response headers (`apns-id`, `apns-unique-id`) into server logs so we can trace delivery.
+Change cron from 30 min → `*/10 * * * *`.
 
-### 3. Subscription lifecycle (`src/components/mobile-app/enable-push-card.tsx` + `src/lib/push.functions.ts`)
-- Detect `display-mode: standalone` when subscribing; refuse to save an iOS subscription created outside the installed PWA and prompt the user to open the Home Screen app first.
-- On enable, always call `pushManager.getSubscription()` → `unsubscribe()` → `subscribe()` to guarantee a fresh endpoint bound to the installed SW.
-- Store `is_standalone` + `platform` (`ios` / `android` / `desktop`) columns on `push_subscriptions` for future debugging (migration adds nullable columns; no data loss).
+---
 
-### 4. User-facing guidance (`src/components/mobile-app/enable-push-card.tsx`)
-- On iOS, show a short checklist before the Enable button: (1) install to Home Screen, (2) open from Home Screen icon, (3) allow notifications, (4) keep Focus Mode off.
+## 3. Corrective program notifications
 
-### 5. Verification
-- After deploy, from the user's iPhone: uninstall the PWA, reinstall, enable notifications, close the app fully, send a test from another device — expect banner within a few seconds.
-- Confirm server logs show `apns-id` header and 201 status.
+**a) On assignment created** (`corrective_assignments` INSERT with a `player_id`):
+- Migration adds `AFTER INSERT` trigger using `pg_net.http_post` → new endpoint `/api/public/hooks/corrective-assigned`.
+- Endpoint pushes to that player: `"{first_name}, coach assigned you a new corrective program: {program_name}"` → opens `/my-correctives/{assignment_id}`.
 
-## Out of Scope
-- No changes to unrelated notification schedules, templates, or admin UI.
-- No changes to Android / desktop push flow beyond the shared TTL/urgency fix (which is safe for both).
+**b) Reminder loop until player completes:**
+- New cron `/api/public/hooks/corrective-reminders`, runs every 10 min (see Q1 below).
+- For each assignment where `status NOT IN ('completed','cancelled')` AND `deleted_at IS NULL`, send push to the player.
+- Reminders stop the moment player taps **Complete** (status → `completed`, already handled by `recompute_corrective_assignment_progress`). Merely opening the program does NOT stop reminders — only completion does, matching your requirement.
 
-## Technical Notes
-- iOS 16.4+ requires: installed PWA, user gesture to request permission, `showNotification` called on every push, non-zero TTL, valid VAPID subject (already fine).
-- Endpoint host for Apple is `https://web.push.apple.com/...`; use this to key the iOS-specific TTL/urgency policy server-side.
+**c) On completion** (status transitions to `completed`):
+- Migration adds `AFTER UPDATE` trigger → new endpoint `/api/public/hooks/corrective-completed`.
+- Fan-out via `notifyPermission("corrective.manage")` to all coaches/admins: `"{player_name} completed the {program_name} corrective program"` → opens `/corrective-programs/assignments/{id}` (has links to player + program from there).
+
+---
+
+## 4. General broadcast notifications — status answer
+
+**Not currently wired to push.** `announcements` table + UI exist, but creating one only stores in-app; no fan-out.
+
+**Fix:** inside `createAnnouncement` server-fn, after insert call `notifyUserIds()` with the target audience (respecting the announcement's existing `audience` field: players / staff / all). Payload uses announcement title/body, deep-links to `/announcements/{id}`.
+
+Result: admins can send a real-time general push to everyone from the existing "New announcement" screen — no new UI.
+
+---
+
+## Technical layout
+
+**New files:**
+- `src/routes/api/public/hooks/wellness-reminders.ts`
+- `src/routes/api/public/hooks/corrective-assigned.ts`
+- `src/routes/api/public/hooks/corrective-reminders.ts`
+- `src/routes/api/public/hooks/corrective-completed.ts`
+
+**Changed files:**
+- `src/routes/api/public/hooks/srpe-reminders.ts` — per-session, per-player, personalized
+- `src/lib/push-triggers.server.ts` — add `getPlayerFirstNames(userIds)` helper for personalization
+- `src/lib/announcements.functions.ts` — add push fan-out inside create
+
+**Database:**
+- Migration: 2 triggers on `corrective_assignments` (INSERT + status-change UPDATE) using `pg_net`
+- pg_cron: schedule wellness (`*/10 * * * *`), sRPE (change 30-min → `*/10 * * * *`), corrective (see Q1)
+
+All endpoints keep the `apikey` header auth already used by `srpe-reminders.ts`.
+
+---
+
+## Questions before I build
+
+1. **Corrective reminder frequency** — every 10 min matches wellness/sRPE, but corrective programs are usually multi-day. Suggested default: **every 4 hours during 08:00–20:00**. Force 10 min instead?
+2. **Quiet hours** — should wellness/sRPE reminders be suppressed outside e.g. 07:00–22:00 club time, even if the window is open? Suggested default: **yes**.
+3. **Announcement audience** — respect the announcement's existing `audience` field, or always push to everyone? Suggested default: **respect audience field**.
