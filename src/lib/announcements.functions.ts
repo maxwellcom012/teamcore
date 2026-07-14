@@ -252,29 +252,10 @@ export const createAnnouncement = createServerFn({ method: "POST" })
   });
 
 async function resolveAnnouncementAudienceUserIds(
-  admin: Awaited<
-    ReturnType<typeof import("@/integrations/supabase/client.server").getSupabaseAdmin extends never
-      ? never
-      : never>
-  > extends never
-    ? never
-    : never,
-  audience: AnnouncementAudience,
-  roles: string[],
-): Promise<string[]>;
-async function resolveAnnouncementAudienceUserIds(
   admin: unknown,
   audience: AnnouncementAudience,
   roles: string[],
 ): Promise<string[]> {
-  const a = admin as {
-    from: (t: string) => {
-      select: (c: string) => {
-        in?: (col: string, vals: string[]) => Promise<{ data: unknown }>;
-        not?: (col: string, op: string, val: unknown) => { data: Promise<unknown> } | unknown;
-      };
-    };
-  };
   const client = admin as import("@supabase/supabase-js").SupabaseClient;
   if (audience === "players") {
     const { data } = await client
@@ -319,7 +300,6 @@ async function resolveAnnouncementAudienceUserIds(
   // audience === "all" (or fallback)
   const { data: profs } = await client.from("profiles").select("id");
   return ((profs ?? []) as Array<{ id: string }>).map((r) => r.id);
-  void a;
 }
 
 export const updateAnnouncement = createServerFn({ method: "POST" })
