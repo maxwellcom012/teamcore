@@ -23,10 +23,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
 
         try {
           const now = new Date();
-          const hourUtc = now.getUTCHours();
-          if (hourUtc < 7 || hourUtc >= 22) {
-            return Response.json({ ok: true, skipped: "quiet-hours" });
-          }
+
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
