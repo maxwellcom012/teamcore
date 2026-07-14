@@ -82,6 +82,7 @@ import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_au
 import { Route as ApiPublicHooksWellnessRemindersRouteImport } from './routes/api/public/hooks/wellness-reminders'
 import { Route as ApiPublicHooksSrpeRemindersRouteImport } from './routes/api/public/hooks/srpe-reminders'
 import { Route as ApiPublicHooksCorrectiveRemindersRouteImport } from './routes/api/public/hooks/corrective-reminders'
+import { Route as ApiPublicHooksCorrectiveCompletedRouteImport } from './routes/api/public/hooks/corrective-completed'
 import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
 import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
@@ -514,6 +515,12 @@ const ApiPublicHooksCorrectiveRemindersRoute =
     path: '/api/public/hooks/corrective-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksCorrectiveCompletedRoute =
+  ApiPublicHooksCorrectiveCompletedRouteImport.update({
+    id: '/api/public/hooks/corrective-completed',
+    path: '/api/public/hooks/corrective-completed',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksCorrectiveAssignedRoute =
   ApiPublicHooksCorrectiveAssignedRouteImport.update({
     id: '/api/public/hooks/corrective-assigned',
@@ -677,6 +684,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
+  '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
@@ -750,6 +758,7 @@ export interface FileRoutesByTo {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
+  '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
@@ -840,6 +849,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
+  '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
@@ -930,6 +940,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/corrective-assigned'
+    | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
@@ -1003,6 +1014,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/corrective-assigned'
+    | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
@@ -1092,6 +1104,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/sync/conflicts/$id'
     | '/api/public/hooks/corrective-assigned'
+    | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
@@ -1111,6 +1124,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
   ApiPublicHooksCorrectiveAssignedRoute: typeof ApiPublicHooksCorrectiveAssignedRoute
+  ApiPublicHooksCorrectiveCompletedRoute: typeof ApiPublicHooksCorrectiveCompletedRoute
   ApiPublicHooksCorrectiveRemindersRoute: typeof ApiPublicHooksCorrectiveRemindersRoute
   ApiPublicHooksSrpeRemindersRoute: typeof ApiPublicHooksSrpeRemindersRoute
   ApiPublicHooksWellnessRemindersRoute: typeof ApiPublicHooksWellnessRemindersRoute
@@ -1629,6 +1643,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksCorrectiveRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/corrective-completed': {
+      id: '/api/public/hooks/corrective-completed'
+      path: '/api/public/hooks/corrective-completed'
+      fullPath: '/api/public/hooks/corrective-completed'
+      preLoaderRoute: typeof ApiPublicHooksCorrectiveCompletedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/corrective-assigned': {
       id: '/api/public/hooks/corrective-assigned'
       path: '/api/public/hooks/corrective-assigned'
@@ -2122,6 +2143,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
   ApiPublicHooksCorrectiveAssignedRoute: ApiPublicHooksCorrectiveAssignedRoute,
+  ApiPublicHooksCorrectiveCompletedRoute:
+    ApiPublicHooksCorrectiveCompletedRoute,
   ApiPublicHooksCorrectiveRemindersRoute:
     ApiPublicHooksCorrectiveRemindersRoute,
   ApiPublicHooksSrpeRemindersRoute: ApiPublicHooksSrpeRemindersRoute,
