@@ -368,6 +368,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
       pendingCta: "Answer now",
       doneText: "Today's check-in submitted ✓ — view results",
       doneCta: "View",
+      doneTo: "/wellness/history",
     },
     {
       key: "srpe",
