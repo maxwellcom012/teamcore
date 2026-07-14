@@ -20,8 +20,21 @@ export function PlayerPhoto({ path, fallbackText, className }: PlayerPhotoProps)
   });
 
   return (
-    <Avatar className={cn("h-10 w-10 border border-border", className)}>
-      {data?.url ? <AvatarImage src={data.url} alt={fallbackText ?? "Player"} /> : null}
+    <Avatar
+      className={cn(
+        "h-10 w-10 aspect-square shrink-0 overflow-hidden border border-border",
+        className,
+      )}
+    >
+      {data?.url ? (
+        <AvatarImage
+          src={data.url}
+          alt={fallbackText ?? "Player"}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover"
+        />
+      ) : null}
       <AvatarFallback>
         {fallbackText ? (
           fallbackText.slice(0, 2).toUpperCase()

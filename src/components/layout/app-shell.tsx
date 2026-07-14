@@ -75,7 +75,15 @@ function TopBar() {
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-border bg-background/80 px-3 backdrop-blur md:h-16 md:px-6">
+    <header
+      className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-background/90 px-3 backdrop-blur md:px-6"
+      style={{
+        paddingTop: "max(0.5rem, env(safe-area-inset-top))",
+        paddingLeft: "max(0.75rem, env(safe-area-inset-left))",
+        paddingRight: "max(0.75rem, env(safe-area-inset-right))",
+        minHeight: "calc(3.5rem + env(safe-area-inset-top))",
+      }}
+    >
       <SidebarTrigger className="shrink-0" />
       <div className="flex-1" />
 
