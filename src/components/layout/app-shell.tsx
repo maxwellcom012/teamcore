@@ -101,8 +101,16 @@ function TopBar() {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <button className="flex items-center gap-2 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring">
-            <Avatar className="h-9 w-9 border border-border">
-              {signed?.url ? <AvatarImage src={signed.url} alt="Profile" /> : null}
+            <Avatar className="h-9 w-9 aspect-square shrink-0 overflow-hidden border border-border">
+              {signed?.url ? (
+                <AvatarImage
+                  src={signed.url}
+                  alt="Profile"
+                  loading="lazy"
+                  decoding="async"
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
           </button>

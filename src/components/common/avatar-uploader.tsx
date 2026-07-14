@@ -117,8 +117,16 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
 
   return (
     <div className="flex items-center gap-4">
-      <Avatar className="h-20 w-20 border border-border">
-        {signed?.url ? <AvatarImage src={signed.url} alt="Avatar" /> : null}
+      <Avatar className="h-20 w-20 aspect-square shrink-0 overflow-hidden border border-border">
+        {signed?.url ? (
+          <AvatarImage
+            src={signed.url}
+            alt="Avatar"
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        ) : null}
         <AvatarFallback>
           {fallbackText ? (
             fallbackText.slice(0, 2).toUpperCase()
@@ -157,7 +165,7 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">PNG or JPG, up to 2 MB.</p>
+        <p className="text-xs text-muted-foreground">PNG, JPG or WebP. Auto-compressed on upload.</p>
       </div>
 
       <input
