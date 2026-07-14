@@ -81,6 +81,7 @@ import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_auth
 import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
 import { Route as ApiPublicHooksWellnessRemindersRouteImport } from './routes/api/public/hooks/wellness-reminders'
 import { Route as ApiPublicHooksSrpeRemindersRouteImport } from './routes/api/public/hooks/srpe-reminders'
+import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
 import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
@@ -506,6 +507,12 @@ const ApiPublicHooksSrpeRemindersRoute =
     path: '/api/public/hooks/srpe-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksCorrectiveAssignedRoute =
+  ApiPublicHooksCorrectiveAssignedRouteImport.update({
+    id: '/api/public/hooks/corrective-assigned',
+    path: '/api/public/hooks/corrective-assigned',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedSyncConflictsIdRoute =
   AuthenticatedSyncConflictsIdRouteImport.update({
     id: '/sync/conflicts/$id',
@@ -662,6 +669,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
@@ -733,6 +741,7 @@ export interface FileRoutesByTo {
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
@@ -821,6 +830,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
   '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
@@ -909,6 +919,7 @@ export interface FileRouteTypes {
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
+    | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
     | '/attendance/$id/'
@@ -980,6 +991,7 @@ export interface FileRouteTypes {
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
+    | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
     | '/attendance/$id'
@@ -1067,6 +1079,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/edit'
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/sync/conflicts/$id'
+    | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/srpe-reminders'
     | '/api/public/hooks/wellness-reminders'
     | '/_authenticated/attendance/$id/'
@@ -1084,6 +1097,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
+  ApiPublicHooksCorrectiveAssignedRoute: typeof ApiPublicHooksCorrectiveAssignedRoute
   ApiPublicHooksSrpeRemindersRoute: typeof ApiPublicHooksSrpeRemindersRoute
   ApiPublicHooksWellnessRemindersRoute: typeof ApiPublicHooksWellnessRemindersRoute
 }
@@ -1594,6 +1608,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSrpeRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/corrective-assigned': {
+      id: '/api/public/hooks/corrective-assigned'
+      path: '/api/public/hooks/corrective-assigned'
+      fullPath: '/api/public/hooks/corrective-assigned'
+      preLoaderRoute: typeof ApiPublicHooksCorrectiveAssignedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/sync/conflicts/$id': {
       id: '/_authenticated/sync/conflicts/$id'
       path: '/sync/conflicts/$id'
@@ -2079,6 +2100,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
+  ApiPublicHooksCorrectiveAssignedRoute: ApiPublicHooksCorrectiveAssignedRoute,
   ApiPublicHooksSrpeRemindersRoute: ApiPublicHooksSrpeRemindersRoute,
   ApiPublicHooksWellnessRemindersRoute: ApiPublicHooksWellnessRemindersRoute,
 }
