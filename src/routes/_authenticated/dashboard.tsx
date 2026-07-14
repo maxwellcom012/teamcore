@@ -21,7 +21,11 @@ import { Badge } from "@/components/ui/badge";
 import { LoadingRows } from "@/components/common/loading-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
+import { cn } from "@/lib/utils";
 import { getDashboardOverview } from "@/lib/dashboard.functions";
+import { getMyTodaySubmission } from "@/lib/wellness.functions";
+import { getMySrpeQueue } from "@/lib/srpe.functions";
+import { getMyCorrectiveQueue } from "@/lib/corrective.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -317,37 +321,93 @@ function AvailabilityRow({
 }
 
 function PlayerDashboard({ firstName }: { firstName: string | null }) {
-  const tiles: Array<{
+  const wellness = useQuery({
+    queryKey: qk.wellness.today,
+    queryFn: () => getMyTodaySubmission(),
+    staleTime: 60_000,
+  });
+  const srpe = useQuery({
+    queryKey: qk.srpe.myQueue,
+    queryFn: () => getMySrpeQueue(),
+    staleTime: 60_000,
+  });
+  const correctives = useQuery({
+    queryKey: qk.corrective.myQueue,
+    queryFn: () => getMyCorrectiveQueue(),
+    staleTime: 60_000,
+  });
+
+  // Pending = server responded and there is still something to do today.
+  const wellnessPending = wellness.isSuccess && wellness.data == null;
+  const srpePending =
+    srpe.isSuccess && (srpe.data?.items ?? []).some((i) => !i.submission);
+  const correctivesPending =
+    correctives.isSuccess && (correctives.data ?? []).length > 0;
+
+  type Tile = {
+    key: string;
     label: string;
-    hint: string;
     icon: React.ComponentType<{ className?: string }>;
     to: string;
-  }> = [
+    pending: boolean;
+    pendingText: string;
+    pendingCta: string;
+    doneText: string;
+    doneCta: string;
+    doneTo: string;
+  };
+
+  const tiles: Tile[] = [
     {
+      key: "wellness",
       label: "Wellness today",
-      hint: "Submit your daily check-in",
       icon: HeartPulse,
       to: "/wellness/today",
+      pending: wellnessPending,
+      pendingText: "لم تُجب على استبيان اليوم — اضغط للإجابة الآن",
+      pendingCta: "أجب الآن",
+      doneText: "تم إرسال إجابات اليوم ✓ — عرض النتائج",
+      doneCta: "عرض",
+      doneTo: "/wellness/history",
     },
     {
+      key: "srpe",
       label: "Training load",
-      hint: "Rate today's session (sRPE) & view your load",
       icon: Activity,
-      to: "/training-load",
+      to: "/training-load/submit",
+      pending: srpePending,
+      pendingText: "لم تُقيّم تمرين اليوم — أضف تقييم الجهد (sRPE)",
+      pendingCta: "قيّم الآن",
+      doneText: "تم تسجيل تقييمك اليوم ✓ — عرض حِمل التدريب",
+      doneCta: "عرض",
+      doneTo: "/training-load",
     },
     {
+      key: "correctives",
       label: "My correctives",
-      hint: "View your assigned exercises",
       icon: Dumbbell,
       to: "/my-correctives",
-    },
-    {
-      label: "Notifications",
-      hint: "Announcements and updates",
-      icon: Bell,
-      to: "/notifications",
+      pending: correctivesPending,
+      pendingText: "لديك برنامج علاجي لم يكتمل — تابع التمارين اليوم",
+      pendingCta: "تابع الآن",
+      doneText: "أكملت تمارينك ✓ — عرض السجل",
+      doneCta: "عرض",
+      doneTo: "/my-correctives/history",
     },
   ];
+
+  const notifications: Tile = {
+    key: "notifications",
+    label: "Notifications",
+    icon: Bell,
+    to: "/notifications",
+    pending: false,
+    pendingText: "",
+    pendingCta: "",
+    doneText: "Announcements and updates",
+    doneCta: "Open",
+    doneTo: "/notifications",
+  };
 
   return (
     <div className="flex flex-col gap-6">
@@ -364,29 +424,61 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {tiles.map((t) => (
-          <Card key={t.to} className="shadow-card">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {t.label}
-              </CardTitle>
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
-                <t.icon className="h-4 w-4 text-primary" />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-                <span>{t.hint}</span>
-                <Link
-                  to={t.to}
-                  className="inline-flex items-center gap-0.5 hover:text-foreground"
+        {[...tiles, notifications].map((t) => {
+          const to = t.pending ? t.to : t.doneTo;
+          const text = t.pending ? t.pendingText : t.doneText;
+          const cta = t.pending ? t.pendingCta : t.doneCta;
+          return (
+            <Card
+              key={t.key}
+              className={cn(
+                "relative shadow-card transition-shadow",
+                t.pending &&
+                  "ring-2 ring-primary/70 shadow-glow before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-primary/[0.04]",
+              )}
+            >
+              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                <CardTitle className="text-sm font-medium text-muted-foreground">
+                  {t.label}
+                </CardTitle>
+                <div
+                  className={cn(
+                    "relative flex h-9 w-9 items-center justify-center rounded-lg bg-accent",
+                    t.pending && "animate-pulse",
+                  )}
                 >
-                  Open <ArrowUpRight className="h-3 w-3" />
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+                  <t.icon className="h-4 w-4 text-primary" />
+                  {t.pending && (
+                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-background" />
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <p
+                  className={cn(
+                    "text-sm",
+                    t.pending ? "font-medium text-foreground" : "text-muted-foreground",
+                  )}
+                >
+                  {text}
+                </p>
+                <div className="mt-3">
+                  <Link
+                    to={to}
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors",
+                      t.pending
+                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {cta} <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
     </div>
   );
