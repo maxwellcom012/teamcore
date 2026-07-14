@@ -37,6 +37,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { cn } from "@/lib/utils";
+import { compressImage } from "@/lib/image-compress";
 
 export const Route = createFileRoute("/_authenticated/site-settings")({
   beforeLoad: ({ context }) =>
