@@ -127,6 +127,17 @@ export async function sendWebPushNotification(
       body: built.body as BodyInit,
     });
 
+    // Apple's web push bridge returns tracing headers useful for debugging.
+    const isApple = /(^|\.)push\.apple\.com$/i.test(new URL(subscription.endpoint).hostname);
+    if (isApple) {
+      console.log("[webpush] apple response", {
+        status: res.status,
+        apnsId: res.headers.get("apns-id"),
+        apnsUniqueId: res.headers.get("apns-unique-id"),
+        reason: res.headers.get("apns-reason"),
+      });
+    }
+
     if (res.ok || res.status === 201 || res.status === 202) {
       return { ok: true, statusCode: res.status, gone: false };
     }
