@@ -6,8 +6,18 @@ import { meQueryOptions } from "@/hooks/use-permissions";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async ({ context }) => {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const cachedUser = sessionData.session?.user;
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+
+    if (offline && cachedUser) {
+      return { user: cachedUser };
+    }
+
     const { data, error } = await supabase.auth.getUser();
-    if (error || !data.user) {
+    const user = data.user ?? cachedUser;
+
+    if ((error && !cachedUser) || !user) {
       throw redirect({ to: "/auth" });
     }
     // Warm the me cache so sidebar, badge, guards render immediately.
@@ -15,7 +25,7 @@ export const Route = createFileRoute("/_authenticated")({
     await context.queryClient
       .ensureQueryData(meQueryOptions())
       .catch(() => undefined);
-    return { user: data.user };
+    return { user };
   },
   component: AuthenticatedLayout,
 });
