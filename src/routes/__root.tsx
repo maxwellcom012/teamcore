@@ -18,6 +18,7 @@ import { startSessionKeepalive } from "@/lib/session-keepalive";
 import { SplashScreen } from "@/components/layout/splash-screen";
 import { ThemeApplier } from "@/components/layout/theme-applier";
 import { DynamicManifest } from "@/components/layout/dynamic-manifest";
+import { InstallPrompt } from "@/components/layout/install-prompt";
 
 
 
@@ -92,7 +93,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { name: "theme-color", content: "#0f1720" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-status-bar-style", content: "default" },
+      { name: "mobile-web-app-capable", content: "yes" },
+      { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
+      { name: "format-detection", content: "telephone=no" },
+      { name: "application-name", content: "SHABANA FC" },
       { name: "apple-mobile-web-app-title", content: "SHABANA FC" },
       { title: "SHABANA FC — Football Club Operations" },
       {
@@ -118,7 +122,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "manifest", href: "/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
+      { rel: "apple-touch-icon", sizes: "180x180", href: "/icons/apple-touch-icon-180.png" },
+      { rel: "apple-touch-icon", sizes: "192x192", href: "/icons/icon-192.png" },
+      { rel: "apple-touch-startup-image", href: "/icons/icon-512.png" },
       {
         rel: "preconnect",
         href: "https://fonts.googleapis.com",
@@ -181,6 +187,7 @@ function RootComponent() {
       <DynamicManifest />
       <SplashScreen />
       <Outlet />
+      <InstallPrompt />
       <Toaster />
     </QueryClientProvider>
   );
