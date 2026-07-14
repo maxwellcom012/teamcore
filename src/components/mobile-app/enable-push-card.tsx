@@ -263,6 +263,18 @@ export function EnablePushCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{state.description}</p>
+        {isIosDevice() && (
+          <div className="rounded-md border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
+            <p className="mb-1 font-medium text-foreground">iPhone / iPad checklist</p>
+            <ol className="list-decimal space-y-0.5 pl-4">
+              <li>Add this app to your Home Screen (Share ▸ Add to Home Screen).</li>
+              <li>Open the app from the new Home Screen icon — not Safari.</li>
+              <li>Tap Enable notifications below and allow the prompt.</li>
+              <li>In iOS Settings ▸ Notifications ▸ SHABANA FC, allow Banners, Sounds &amp; Badges.</li>
+              <li>Make sure Focus / Do Not Disturb is off.</li>
+            </ol>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleEnableClick}
