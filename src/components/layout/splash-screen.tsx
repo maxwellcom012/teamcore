@@ -8,14 +8,18 @@ import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding
 export function SplashScreen() {
   const branding = useClubBranding();
   const ready = useClubBrandingReady();
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!ready) return;
     const key = "teamcore.splash.shownAt";
     if (typeof window === "undefined") return;
-    // Show at most once per 5 minutes per tab
     try {
       const last = Number(sessionStorage.getItem(key) || 0);
       if (Date.now() - last < 5 * 60_000) {
@@ -34,8 +38,9 @@ export function SplashScreen() {
     };
   }, [ready]);
 
+  // Avoid SSR/client hydration mismatch: render nothing on the server pass.
+  if (!mounted) return null;
   if (!visible) return null;
-  // Don't flash defaults — wait until branding is loaded (cache or server).
   if (!ready) return null;
 
   const initials = (branding.name || "TC")
