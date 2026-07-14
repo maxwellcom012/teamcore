@@ -340,7 +340,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
   // Pending = server responded and there is still something to do today.
   const wellnessPending = wellness.isSuccess && wellness.data == null;
   const srpePending =
-    srpe.isSuccess && (srpe.data?.items ?? []).some((i) => !i.submission);
+    srpe.isSuccess && (srpe.data?.items ?? []).some((i) => !i.submitted);
   const correctivesPending =
     correctives.isSuccess && (correctives.data ?? []).length > 0;
 
