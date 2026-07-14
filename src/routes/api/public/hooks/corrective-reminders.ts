@@ -23,11 +23,8 @@ export const Route = createFileRoute("/api/public/hooks/corrective-reminders")({
           return new Response("Unauthorized", { status: 401 });
         }
         try {
-          const now = new Date();
-          const hourUtc = now.getUTCHours();
-          if (hourUtc < 8 || hourUtc >= 20) {
-            return Response.json({ ok: true, skipped: "quiet-hours" });
-          }
+
+
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
