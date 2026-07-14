@@ -134,6 +134,16 @@ export function EnablePushCard() {
       const vapid = configQuery.data?.vapidPublicKey;
       if (!vapid) throw new Error("Server VAPID key isn't configured yet.");
 
+      // On iOS the subscription is scoped per SW instance. The installed PWA
+      // and Safari have DIFFERENT service worker registrations, so a Safari
+      // subscription never fires when the installed app is closed. Refuse
+      // to subscribe outside the standalone context on iOS.
+      if (isIosDevice() && !isPwaInstalled()) {
+        throw new Error(
+          "On iPhone, open this app from the Home Screen icon first, then enable notifications from inside the installed app.",
+        );
+      }
+
       const perm = await permissionPromise;
       setPermission(perm);
       if (perm !== "granted") throw new Error("Notification permission was not granted.");
@@ -150,13 +160,21 @@ export function EnablePushCard() {
       }
       await navigator.serviceWorker.ready;
 
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapid),
-        });
+      // Always force a fresh subscription bound to THIS SW instance.
+      // Reusing an old sub across contexts (Safari -> installed PWA) is the
+      // most common reason iOS pushes never arrive when the app is closed.
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        try {
+          await existing.unsubscribe();
+        } catch {
+          /* ignore */
+        }
       }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapid),
+      });
 
       await registerSubscriptionWithServer(sub);
     },
