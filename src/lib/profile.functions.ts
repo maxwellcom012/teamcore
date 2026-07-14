@@ -35,13 +35,47 @@ export const setMyAvatar = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     // enforce path prefix belongs to this user
     if (!data.path.startsWith(`${userId}/`)) {
+      // Best-effort cleanup of the just-uploaded object before rejecting.
+      await supabase.storage.from("avatars").remove([data.path]).catch(() => {});
       throw new Error("Invalid avatar path");
     }
+
+    // Verify the newly uploaded file actually exists in storage before
+    // committing the DB pointer. Prevents the DB from pointing at a
+    // missing object if the client thought upload succeeded but it didn't.
+    const { data: signedProbe, error: probeErr } = await supabase.storage
+      .from("avatars")
+      .createSignedUrl(data.path, 60);
+    if (probeErr || !signedProbe?.signedUrl) {
+      throw new Error("Uploaded avatar not found in storage");
+    }
+
+    // Fetch previous avatar so we can delete it after a successful update.
+    const { data: prev } = await supabase
+      .from("profiles")
+      .select("avatar_url")
+      .eq("id", userId)
+      .maybeSingle();
+
     const { error } = await supabase
       .from("profiles")
       .update({ avatar_url: data.path })
       .eq("id", userId);
-    if (error) throw new Error(error.message);
+    if (error) {
+      // Roll back the uploaded file so we don't accumulate orphans.
+      await supabase.storage.from("avatars").remove([data.path]).catch(() => {});
+      throw new Error(error.message);
+    }
+
+    // Delete previous file (only if owned by this user and different path).
+    if (
+      prev?.avatar_url &&
+      prev.avatar_url !== data.path &&
+      prev.avatar_url.startsWith(`${userId}/`)
+    ) {
+      await supabase.storage.from("avatars").remove([prev.avatar_url]).catch(() => {});
+    }
+
     return { ok: true, path: data.path };
   });
 

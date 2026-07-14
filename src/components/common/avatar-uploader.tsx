@@ -43,6 +43,7 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
     mutationFn: (path: string) => setMyAvatar({ data: { path } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.me });
+      qc.invalidateQueries({ queryKey: ["avatar"] });
       toast.success("Avatar updated");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -52,6 +53,7 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
     mutationFn: () => clearMyAvatar(),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.me });
+      qc.invalidateQueries({ queryKey: ["avatar"] });
       toast.success("Avatar removed");
     },
     onError: (e: Error) => toast.error(e.message),
@@ -68,17 +70,36 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
       return;
     }
     setBusy(true);
+    const ext = file.name.split(".").pop() ?? "png";
+    const path = `${user.id}/avatar-${Date.now()}.${ext}`;
+    let uploaded = false;
     try {
-      const ext = file.name.split(".").pop() ?? "png";
-      const path = `${user.id}/avatar-${Date.now()}.${ext}`;
-      const { error } = await supabase.storage.from("avatars").upload(path, file, {
-        cacheControl: "3600",
-        upsert: false,
-        contentType: file.type,
-      });
-      if (error) throw error;
+      // Upload with retry (transient network / iOS PWA hiccups).
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { error } = await supabase.storage.from("avatars").upload(path, file, {
+          cacheControl: "3600",
+          upsert: false,
+          contentType: file.type,
+        });
+        if (!error) {
+          uploaded = true;
+          lastErr = null;
+          break;
+        }
+        lastErr = error;
+        // Small backoff before retrying.
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
+      }
+      if (!uploaded) throw lastErr instanceof Error ? lastErr : new Error("Upload failed");
+
+      // Commit DB pointer. Server verifies the object exists and rolls back on failure.
       await setAvatar.mutateAsync(path);
     } catch (e) {
+      // If DB commit failed but the file was uploaded, remove the orphan.
+      if (uploaded) {
+        await supabase.storage.from("avatars").remove([path]).catch(() => {});
+      }
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
       setBusy(false);
