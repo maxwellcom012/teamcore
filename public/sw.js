@@ -2,9 +2,10 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v5";
+const CACHE_VERSION = "club-shell-v7";
 const OFFLINE_URL = "/offline.html";
-const APP_SHELL = [OFFLINE_URL];
+const APP_SHELL_URL = "/";
+const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -37,15 +38,23 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // HTML navigations: network-first, fall back to cached shell or offline page.
+  // HTML navigations: network-first, fall back to cached same-URL, then app shell, then offline page.
   if (req.mode === "navigate") {
     event.respondWith(
       (async () => {
+        const cache = await caches.open(CACHE_VERSION);
         try {
           const fresh = await fetch(req);
+          // Opportunistically cache successful navigations so the app can re-open offline.
+          if (fresh && fresh.ok && fresh.type === "basic") {
+            cache.put(req, fresh.clone()).catch(() => {});
+          }
           return fresh;
         } catch {
-          const cache = await caches.open(CACHE_VERSION);
+          const cachedExact = await cache.match(req, { ignoreSearch: true });
+          if (cachedExact) return cachedExact;
+          const shell = await cache.match(APP_SHELL_URL);
+          if (shell) return shell;
           return (
             (await cache.match(OFFLINE_URL)) ||
             new Response("Offline", { status: 503, statusText: "Offline" })
@@ -63,7 +72,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(req);
       const network = fetch(req)
         .then((res) => {
-          if (res.ok && res.type === "basic") cache.put(req, res.clone());
+          if (res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {});
           return res;
         })
         .catch(() => cached);
