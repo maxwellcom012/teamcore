@@ -11,10 +11,11 @@ import {
   getAvatarSignedUrl,
   setMyAvatar,
 } from "@/lib/profile.functions";
+import { compressImage } from "@/lib/image-compress";
 import { qk } from "@/lib/query-keys";
 import { useAuth } from "@/hooks/use-auth";
 
-const MAX_BYTES = 2 * 1024 * 1024;
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB source; we compress before upload.
 
 interface AvatarUploaderProps {
   avatarPath: string | null;
@@ -66,21 +67,28 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
       return;
     }
     if (file.size > MAX_BYTES) {
-      toast.error("Image is larger than 2 MB");
+      toast.error("Image is larger than 5 MB");
       return;
     }
     setBusy(true);
-    const ext = file.name.split(".").pop() ?? "png";
+    // Compress client-side to ~512px WebP for fast, consistent avatars.
+    let upload = file;
+    try {
+      upload = await compressImage(file, { maxDim: 512, quality: 0.82 });
+    } catch {
+      /* fall back to original */
+    }
+    const ext = upload.name.split(".").pop() ?? "webp";
     const path = `${user.id}/avatar-${Date.now()}.${ext}`;
     let uploaded = false;
     try {
       // Upload with retry (transient network / iOS PWA hiccups).
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < 3; attempt++) {
-        const { error } = await supabase.storage.from("avatars").upload(path, file, {
+        const { error } = await supabase.storage.from("avatars").upload(path, upload, {
           cacheControl: "3600",
           upsert: false,
-          contentType: file.type,
+          contentType: upload.type,
         });
         if (!error) {
           uploaded = true;
