@@ -134,6 +134,16 @@ export function EnablePushCard() {
       const vapid = configQuery.data?.vapidPublicKey;
       if (!vapid) throw new Error("Server VAPID key isn't configured yet.");
 
+      // On iOS the subscription is scoped per SW instance. The installed PWA
+      // and Safari have DIFFERENT service worker registrations, so a Safari
+      // subscription never fires when the installed app is closed. Refuse
+      // to subscribe outside the standalone context on iOS.
+      if (isIosDevice() && !isPwaInstalled()) {
+        throw new Error(
+          "On iPhone, open this app from the Home Screen icon first, then enable notifications from inside the installed app.",
+        );
+      }
+
       const perm = await permissionPromise;
       setPermission(perm);
       if (perm !== "granted") throw new Error("Notification permission was not granted.");
@@ -150,13 +160,21 @@ export function EnablePushCard() {
       }
       await navigator.serviceWorker.ready;
 
-      let sub = await reg.pushManager.getSubscription();
-      if (!sub) {
-        sub = await reg.pushManager.subscribe({
-          userVisibleOnly: true,
-          applicationServerKey: urlBase64ToUint8Array(vapid),
-        });
+      // Always force a fresh subscription bound to THIS SW instance.
+      // Reusing an old sub across contexts (Safari -> installed PWA) is the
+      // most common reason iOS pushes never arrive when the app is closed.
+      const existing = await reg.pushManager.getSubscription();
+      if (existing) {
+        try {
+          await existing.unsubscribe();
+        } catch {
+          /* ignore */
+        }
       }
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapid),
+      });
 
       await registerSubscriptionWithServer(sub);
     },
@@ -245,6 +263,18 @@ export function EnablePushCard() {
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">{state.description}</p>
+        {isIosDevice() && (
+          <div className="rounded-md border border-border/60 bg-muted/40 p-3 text-xs text-muted-foreground">
+            <p className="mb-1 font-medium text-foreground">iPhone / iPad checklist</p>
+            <ol className="list-decimal space-y-0.5 pl-4">
+              <li>Add this app to your Home Screen (Share ▸ Add to Home Screen).</li>
+              <li>Open the app from the new Home Screen icon — not Safari.</li>
+              <li>Tap Enable notifications below and allow the prompt.</li>
+              <li>In iOS Settings ▸ Notifications ▸ SHABANA FC, allow Banners, Sounds &amp; Badges.</li>
+              <li>Make sure Focus / Do Not Disturb is off.</li>
+            </ol>
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button
             onClick={handleEnableClick}

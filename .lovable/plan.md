@@ -1,87 +1,55 @@
-## Goal
-1. Trigger real push notifications on key domain events.
-2. Replace CSV exports with structured multi-sheet Excel reports.
+# Plan: Fix iOS PWA Background Push Notifications
 
----
+## Problem
 
-## Part 1 — Push notification triggers
+On iPhone (iOS 18), push notifications only appear while the installed PWA is open in the foreground. When the app is closed or backgrounded, no notification is delivered — even though the server reports a successful send (201 from Apple's push service).
 
-Add a shared helper `deliverPushToUsers(supabase, userIds[], payload)` in `src/lib/push.functions.ts` (internal, not exported as server fn). Then wire triggers into existing server functions:
+## Root Cause Analysis
 
-### Corrective programs
-- **On assignment created** (`createCorrectiveAssignment`): notify the assigned player → "New corrective program assigned" → deep-link `/my-correctives/:id`.
-- **On assignment completed** (status transitions to `completed` in progress recompute, or when `updateCorrectiveAssignment` sets status=completed): notify all users with `corrective.manage` permission → "Player X completed their corrective program".
+iOS is uniquely strict about Web Push. The most common causes of "works in foreground only" behaviour are:
 
-### Attendance
-- **On session records saved** (`saveAttendanceRecords` / mark endpoint):
-  - For each record where `status ∈ {absent, late}` → push to that player's user → "You were marked absent/late for {session title}".
-  - Also send one summary push to users with `attendance.manage` permission → "Attendance recorded for {session}: X present, Y absent, Z late" → link `/attendance/:id`.
+1. **Silent push rejection by iOS** — every push payload must produce a user-visible notification. If the `push` handler in `sw.js` fails to call `showNotification` synchronously inside `event.waitUntil`, iOS silently drops the notification when the app is closed (foreground shows nothing needed, so it "works"). Our current handler wraps `showNotification` in a `.catch()` that returns another `showNotification`, which can race the `waitUntil` promise on iOS.
+2. **VAPID `TTL` / `Urgency` headers** — iOS requires a non-zero TTL and rejects `urgency: very-low`. If TTL is 0 while the phone is asleep, Apple drops the message.
+3. **Service worker not actually installed for the standalone app** — iOS installs a *separate* SW instance for the Home Screen app vs. Safari. If the user enabled notifications from Safari (not the installed PWA), the subscription endpoint belongs to Safari and never fires when the installed app is closed.
+4. **Subscription endpoint reused across contexts** — if we re-use an existing `PushSubscription` from Safari inside the standalone PWA, background delivery breaks on iOS.
+5. **`payload.aps` shape** — Apple's web push bridge expects a standards-compliant encrypted payload; missing `title` at top level or oversized body can cause silent drops.
 
-### Injuries
-- **On injury created** (`createInjury`): push all users with `injuries.manage` permission (admin/coach) → "New injury reported: {player} — {type} ({severity})" → link `/injuries/:id`.
+## Investigation Steps (before coding)
 
-### Wellness
-- Already has scheduled reminders via notification schedules; keep existing behavior. Add on-demand admin trigger already in devices page.
+1. Read `src/lib/push.functions.ts` and `src/lib/webpush.ts` end-to-end to confirm TTL, urgency, and payload shape sent to Apple.
+2. Read the push subscription flow in `src/components/mobile-app/enable-push-card.tsx` to check whether we detect standalone vs. Safari and re-subscribe when the context changes.
+3. Read current `public/sw.js` `push` handler and confirm `event.waitUntil` wraps the entire promise chain, and that a notification is *always* shown (even on malformed payload) synchronously.
+4. Query `push_subscriptions` for user `xml_55@hotmail.com` to inspect endpoint host (`web.push.apple.com` vs other) and `user_agent` — verify subscription was created from the installed PWA, not Safari.
+5. Check server logs of the last test send to confirm 201 response and TTL/urgency headers actually sent.
 
-### Helper details
-- Look up user IDs for a permission via existing `role_permissions`/`user_roles` join (SQL RPC or select). Use a small helper `getUsersWithPermission(supabase, key)`.
-- Player→user mapping via `players.profile_id`.
-- All pushes use `urgency: "high"`.
-- Failures logged, never block the primary write.
+## Fix (planned changes)
 
----
+### 1. Service worker `push` handler (`public/sw.js`)
+- Guarantee `event.waitUntil(showNotification(...))` is the single top-level promise; move the fallback into the same chain via `.catch` returning another `showNotification` (already partially done — verify no early return path).
+- Always show a notification even when `event.data` is empty (iOS sends "wake" pushes).
+- Bump `CACHE_VERSION` to `v5` so iOS reinstalls the worker.
 
-## Part 2 — Excel exports
+### 2. Server-side send (`src/lib/webpush.ts`)
+- Force `TTL >= 60` and `urgency: "high"` for iOS endpoints (`web.push.apple.com`).
+- Ensure payload includes both `title` and `body` as top-level strings and stays under 3KB.
+- Log Apple's response headers (`apns-id`, `apns-unique-id`) into server logs so we can trace delivery.
 
-Add `xlsx` dependency (`bun add xlsx`). Create `src/lib/xlsx-export.ts` with `downloadXlsx(filename, sheets: {name, rows}[])`.
+### 3. Subscription lifecycle (`src/components/mobile-app/enable-push-card.tsx` + `src/lib/push.functions.ts`)
+- Detect `display-mode: standalone` when subscribing; refuse to save an iOS subscription created outside the installed PWA and prompt the user to open the Home Screen app first.
+- On enable, always call `pushManager.getSubscription()` → `unsubscribe()` → `subscribe()` to guarantee a fresh endpoint bound to the installed SW.
+- Store `is_standalone` + `platform` (`ios` / `android` / `desktop`) columns on `push_subscriptions` for future debugging (migration adds nullable columns; no data loss).
 
-Replace CSV export buttons with Excel exports on these pages:
+### 4. User-facing guidance (`src/components/mobile-app/enable-push-card.tsx`)
+- On iOS, show a short checklist before the Enable button: (1) install to Home Screen, (2) open from Home Screen icon, (3) allow notifications, (4) keep Focus Mode off.
 
-### Attendance report (new page or enhanced dashboard export)
-Add an "Export Excel" action on `attendance.index.tsx` (and/or `attendance.dashboard.tsx`) with date-range picker. Report contains multiple sheets:
-- **Summary** — per player: total sessions, present, absent, late, excused, attendance %.
-- **Present days** — rows: player, date, session title, type.
-- **Absent days** — rows: player, date, session, notes.
-- **Late days** — rows: player, date, session, notes.
-- **Sessions** — rows: session date, title, type, counts.
+### 5. Verification
+- After deploy, from the user's iPhone: uninstall the PWA, reinstall, enable notifications, close the app fully, send a test from another device — expect banner within a few seconds.
+- Confirm server logs show `apns-id` header and 201 status.
 
-Server function `exportAttendanceReport({ fromDate, toDate })` gathers data via existing tables.
+## Out of Scope
+- No changes to unrelated notification schedules, templates, or admin UI.
+- No changes to Android / desktop push flow beyond the shared TTL/urgency fix (which is safe for both).
 
-### Injuries export
-On `injuries.dashboard.tsx` replace CSV with Excel with sheets:
-- **Summary** (KPIs)
-- **All injuries** (player, type, body part, severity, status, injury_date, expected/actual return, days_lost)
-- **Overdue RTP**
-- **Upcoming RTP**
-- **Incidence by position**
-
-### Wellness export
-On `wellness.dashboard.tsx` (if export exists) — sheets: Summary, Daily scores per player, Per-question breakdown.
-
-### Corrective export
-On `corrective-programs.dashboard.tsx` — sheets: Assignments overview, Completed, In-progress, Overdue, Compliance by player.
-
----
-
-## Technical notes
-- `xlsx` (SheetJS) works fully client-side; no server change needed for export generation.
-- Data-fetching server fns return plain arrays; client composes sheets and calls `downloadXlsx`.
-- Push helper is best-effort: wrap in try/catch, log, never throw to caller.
-- All strings in English only (existing project rule).
-
----
-
-## Files to add
-- `src/lib/xlsx-export.ts`
-- `src/lib/push-triggers.ts` (internal helpers)
-
-## Files to edit
-- `src/lib/push.functions.ts` — add `deliverPushToUsers`, `getUsersWithPermission`, `notifyPlayerByPlayerId`.
-- `src/lib/corrective.functions.ts` — trigger on create/complete.
-- `src/lib/attendance.functions.ts` — trigger on mark.
-- `src/lib/injuries.functions.ts` — trigger on create.
-- `src/lib/analytics.functions.ts` — new `exportAttendanceReport`, `exportInjuriesReport`, etc. (server fns returning row arrays).
-- Dashboards: attendance, injuries, wellness, corrective — swap CSV button for Excel button with sheet composition.
-- `package.json` — add `xlsx`.
-
-Scope: no schema changes. All within TanStack server fns + client components.
+## Technical Notes
+- iOS 16.4+ requires: installed PWA, user gesture to request permission, `showNotification` called on every push, non-zero TTL, valid VAPID subject (already fine).
+- Endpoint host for Apple is `https://web.push.apple.com/...`; use this to key the iOS-specific TTL/urgency policy server-side.

@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v4";
+const CACHE_VERSION = "club-shell-v5";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL = [OFFLINE_URL];
 
@@ -75,38 +75,50 @@ self.addEventListener("fetch", (event) => {
 /* ---------------- Web Push ---------------- */
 
 self.addEventListener("push", (event) => {
-  let payload = {};
-  try {
-    payload = event.data ? event.data.json() : {};
-  } catch {
-    payload = { title: "SHABANA FC", body: event.data ? event.data.text() : "" };
-  }
+  // iOS is uniquely strict: every push MUST synchronously call
+  // showNotification inside event.waitUntil, or iOS silently drops future
+  // pushes when the app is closed. We always show *something*, even on
+  // malformed or empty payloads, and we do it as the single top-level
+  // promise passed to waitUntil.
+  const shownPromise = (async () => {
+    let payload = {};
+    try {
+      if (event.data) {
+        try {
+          payload = event.data.json();
+        } catch {
+          payload = { title: "SHABANA FC", body: event.data.text() };
+        }
+      }
+    } catch {
+      payload = {};
+    }
 
-  const title = payload.title || "SHABANA FC";
-  const options = {
-    body: payload.body || "New notification",
-    icon: payload.icon || "/icons/icon-192.png",
-    badge: payload.badge || "/icons/icon-192.png",
-    tag: payload.tag || undefined,
-    // iOS 16.4+ requires the notification to be user-visible. requireInteraction
-    // and renotify improve reliability of display on iOS installed PWAs.
-    requireInteraction: false,
-    renotify: Boolean(payload.tag),
-    data: { url: payload.url || "/" },
-  };
+    const title = (payload && payload.title) || "SHABANA FC";
+    const options = {
+      body: (payload && payload.body) || "New notification",
+      icon: (payload && payload.icon) || "/icons/icon-192.png",
+      badge: (payload && payload.badge) || "/icons/icon-192.png",
+      tag: (payload && payload.tag) || undefined,
+      requireInteraction: false,
+      renotify: Boolean(payload && payload.tag),
+      data: { url: (payload && payload.url) || "/" },
+    };
 
-  event.waitUntil(
-    self.registration.showNotification(title, options).catch((err) => {
-      // As a last-resort fallback show a generic notification so iOS never
-      // silently drops the push (which counts against the site's quota).
+    try {
+      await self.registration.showNotification(title, options);
+    } catch (err) {
+      // Last-resort fallback — iOS penalises silent pushes.
       console.warn("[sw] showNotification failed", err);
-      return self.registration.showNotification("SHABANA FC", {
+      await self.registration.showNotification("SHABANA FC", {
         body: "You have a new update.",
         icon: "/icons/icon-192.png",
         badge: "/icons/icon-192.png",
       });
-    }),
-  );
+    }
+  })();
+
+  event.waitUntil(shownPromise);
 });
 
 self.addEventListener("notificationclick", (event) => {
