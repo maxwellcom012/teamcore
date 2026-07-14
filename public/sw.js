@@ -1,20 +1,32 @@
-/* TeamCore app-shell service worker.
+/* SHABANA FC app-shell service worker.
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v7";
+const CACHE_VERSION = "club-shell-v8";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
 
+async function cacheCleanResponse(cache, request, response) {
+  // Safari/iOS rejects redirected Responses returned from a service worker.
+  // Never cache a response that was produced by an HTTP redirect chain.
+  if (!response || !response.ok || response.type !== "basic" || response.redirected) return;
+  await cache.put(request, response.clone());
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(CACHE_VERSION)
-      .then((cache) =>
-        Promise.allSettled(APP_SHELL.map((url) => cache.add(new Request(url, { cache: "reload" })))),
-      )
-      .then(() => self.skipWaiting()),
+    (async () => {
+      const cache = await caches.open(CACHE_VERSION);
+      await Promise.allSettled(
+        APP_SHELL.map(async (url) => {
+          const request = new Request(url, { cache: "reload" });
+          const response = await fetch(request);
+          await cacheCleanResponse(cache, request, response);
+        }),
+      );
+      await self.skipWaiting();
+    })(),
   );
 });
 
@@ -46,9 +58,7 @@ self.addEventListener("fetch", (event) => {
         try {
           const fresh = await fetch(req);
           // Opportunistically cache successful navigations so the app can re-open offline.
-          if (fresh && fresh.ok && fresh.type === "basic") {
-            cache.put(req, fresh.clone()).catch(() => {});
-          }
+          cacheCleanResponse(cache, req, fresh).catch(() => {});
           return fresh;
         } catch {
           const cachedExact = await cache.match(req, { ignoreSearch: true });
@@ -72,7 +82,7 @@ self.addEventListener("fetch", (event) => {
       const cached = await cache.match(req);
       const network = fetch(req)
         .then((res) => {
-          if (res.ok && res.type === "basic") cache.put(req, res.clone()).catch(() => {});
+          cacheCleanResponse(cache, req, res).catch(() => {});
           return res;
         })
         .catch(() => cached);
