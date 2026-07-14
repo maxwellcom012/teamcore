@@ -79,6 +79,7 @@ import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './
 import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
 import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
 import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
+import { Route as ApiPublicHooksWellnessRemindersRouteImport } from './routes/api/public/hooks/wellness-reminders'
 import { Route as ApiPublicHooksSrpeRemindersRouteImport } from './routes/api/public/hooks/srpe-reminders'
 import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
@@ -493,6 +494,12 @@ const AuthenticatedAttendanceIdIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
+const ApiPublicHooksWellnessRemindersRoute =
+  ApiPublicHooksWellnessRemindersRouteImport.update({
+    id: '/api/public/hooks/wellness-reminders',
+    path: '/api/public/hooks/wellness-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksSrpeRemindersRoute =
   ApiPublicHooksSrpeRemindersRouteImport.update({
     id: '/api/public/hooks/srpe-reminders',
@@ -656,6 +663,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
+  '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -726,6 +734,7 @@ export interface FileRoutesByTo {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
+  '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdIndexRoute
   '/injuries/$id': typeof AuthenticatedInjuriesIdIndexRoute
   '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -813,6 +822,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/srpe-reminders': typeof ApiPublicHooksSrpeRemindersRoute
+  '/api/public/hooks/wellness-reminders': typeof ApiPublicHooksWellnessRemindersRoute
   '/_authenticated/attendance/$id/': typeof AuthenticatedAttendanceIdIndexRoute
   '/_authenticated/injuries/$id/': typeof AuthenticatedInjuriesIdIndexRoute
   '/_authenticated/notifications/schedules/': typeof AuthenticatedNotificationsSchedulesIndexRoute
@@ -900,6 +910,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/srpe-reminders'
+    | '/api/public/hooks/wellness-reminders'
     | '/attendance/$id/'
     | '/injuries/$id/'
     | '/notifications/schedules/'
@@ -970,6 +981,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/srpe-reminders'
+    | '/api/public/hooks/wellness-reminders'
     | '/attendance/$id'
     | '/injuries/$id'
     | '/notifications/schedules'
@@ -1056,6 +1068,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/sync/conflicts/$id'
     | '/api/public/hooks/srpe-reminders'
+    | '/api/public/hooks/wellness-reminders'
     | '/_authenticated/attendance/$id/'
     | '/_authenticated/injuries/$id/'
     | '/_authenticated/notifications/schedules/'
@@ -1072,6 +1085,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
   ApiPublicHooksSrpeRemindersRoute: typeof ApiPublicHooksSrpeRemindersRoute
+  ApiPublicHooksWellnessRemindersRoute: typeof ApiPublicHooksWellnessRemindersRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -1566,6 +1580,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
       parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
+    '/api/public/hooks/wellness-reminders': {
+      id: '/api/public/hooks/wellness-reminders'
+      path: '/api/public/hooks/wellness-reminders'
+      fullPath: '/api/public/hooks/wellness-reminders'
+      preLoaderRoute: typeof ApiPublicHooksWellnessRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/srpe-reminders': {
       id: '/api/public/hooks/srpe-reminders'
       path: '/api/public/hooks/srpe-reminders'
@@ -2059,6 +2080,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
   ApiPublicHooksSrpeRemindersRoute: ApiPublicHooksSrpeRemindersRoute,
+  ApiPublicHooksWellnessRemindersRoute: ApiPublicHooksWellnessRemindersRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
