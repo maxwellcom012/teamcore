@@ -37,6 +37,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { cn } from "@/lib/utils";
+import { compressImage } from "@/lib/image-compress";
 
 export const Route = createFileRoute("/_authenticated/site-settings")({
   beforeLoad: ({ context }) =>
@@ -421,7 +422,12 @@ function LogoCard() {
   });
 
   const upload = useMutation({
-    mutationFn: async (file: File) => {
+    mutationFn: async (rawFile: File) => {
+      // Compress non-SVG bitmaps client-side so the logo loads quickly.
+      const file =
+        rawFile.type === "image/svg+xml"
+          ? rawFile
+          : await compressImage(rawFile, { maxDim: 1024, quality: 0.85 });
       const buf = await file.arrayBuffer();
       const bytes = new Uint8Array(buf);
       let bin = "";
@@ -460,11 +466,17 @@ function LogoCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-        <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-gradient-pitch shadow-glow">
+        <div className="flex h-24 w-24 aspect-square shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-border bg-gradient-pitch shadow-glow">
           {logo?.url ? (
-            <img src={logo.url} alt="Club logo" className="h-full w-full object-cover" />
+            <img
+              src={logo.url}
+              alt="Club logo"
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain p-1"
+            />
           ) : (
-            <span className="font-display text-2xl font-bold text-primary-foreground">TC</span>
+            <span className="font-display text-2xl font-bold text-primary-foreground">FC</span>
           )}
         </div>
         <div className="flex flex-col gap-2">

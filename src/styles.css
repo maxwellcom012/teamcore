@@ -218,6 +218,23 @@
   }
 }
 
+/* iOS notch / Android display-cutout safe areas. Required because the app
+ * uses apple-mobile-web-app-status-bar-style=black-translucent and
+ * viewport-fit=cover — without these paddings, the top bar renders under the
+ * status bar and its buttons become untappable. */
+@supports (padding: env(safe-area-inset-top)) {
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-x {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
 @utility bg-gradient-pitch {
   background-image: var(--gradient-pitch);
 }
