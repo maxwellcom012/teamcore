@@ -1929,6 +1929,7 @@ export type Database = {
         | "srpe"
         | "training_load"
         | "gps"
+        | "injuries"
       notification_channel: "push" | "inapp" | "email" | "sms"
       notification_status:
         | "pending"
@@ -2140,6 +2141,7 @@ export const Constants = {
         "srpe",
         "training_load",
         "gps",
+        "injuries",
       ],
       notification_channel: ["push", "inapp", "email", "sms"],
       notification_status: [
