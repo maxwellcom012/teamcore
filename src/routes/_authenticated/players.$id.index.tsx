@@ -148,11 +148,14 @@ function PlayerProfilePage() {
   async function handleFile(file: File) {
     if (!file.type.startsWith("image/")) return toast.error("Choose an image file");
     if (file.size > MAX_BYTES) return toast.error("Image is larger than 4 MB");
-    const ext = file.name.split(".").pop() ?? "png";
+    const upload = file.type === "image/svg+xml"
+      ? file
+      : await compressImage(file, { maxDim: 1024, quality: 0.82 });
+    const ext = upload.name.split(".").pop() ?? "jpg";
     const path = `${id}/photo-${Date.now()}.${ext}`;
     const { error } = await supabase.storage
       .from("player-photos")
-      .upload(path, file, { upsert: false, contentType: file.type, cacheControl: "3600" });
+      .upload(path, upload, { upsert: false, contentType: upload.type, cacheControl: "3600" });
     if (error) return toast.error(error.message);
     await setPhoto.mutateAsync(path);
     if (fileRef.current) fileRef.current.value = "";
