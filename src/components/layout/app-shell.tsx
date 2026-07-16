@@ -20,6 +20,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { getAvatarSignedUrl } from "@/lib/profile.functions";
 import { qk } from "@/lib/query-keys";
 import { listMyNotifications } from "@/lib/notifications.functions";
+import { sendReloginPush } from "@/lib/push.functions";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
