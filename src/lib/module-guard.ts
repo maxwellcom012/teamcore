@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
-import { meQueryOptions } from "@/hooks/use-permissions";
+import { meQueryOptions, readOfflineMe } from "@/hooks/use-permissions";
 
 /**
  * Use inside a route's beforeLoad to redirect to /dashboard when a module is disabled.
@@ -11,7 +11,14 @@ export async function guardRoute(opts: {
   module?: string;
   permission?: string | string[];
 }) {
-  const me = await opts.queryClient.ensureQueryData(meQueryOptions());
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const me = offline
+    ? (opts.queryClient.getQueryData(meQueryOptions().queryKey) ?? readOfflineMe())
+    : await opts.queryClient.ensureQueryData(meQueryOptions());
+
+  if (!me) {
+    throw redirect({ to: "/dashboard" });
+  }
 
   if (opts.module && !me.activeModules.includes(opts.module)) {
     throw redirect({

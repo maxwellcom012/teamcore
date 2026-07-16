@@ -1,10 +1,14 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { meQueryOptions } from "@/hooks/use-permissions";
+import { meQueryOptions, readOfflineMe } from "@/hooks/use-permissions";
 import { WellnessNav } from "@/components/wellness/wellness-nav";
 
 export const Route = createFileRoute("/_authenticated/wellness")({
   beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.ensureQueryData(meQueryOptions());
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const me = offline
+      ? (context.queryClient.getQueryData(meQueryOptions().queryKey) ?? readOfflineMe())
+      : await context.queryClient.ensureQueryData(meQueryOptions());
+    if (!me) throw redirect({ to: "/dashboard" });
     if (!me.activeModules.includes("wellness")) {
       throw redirect({
         to: "/dashboard",

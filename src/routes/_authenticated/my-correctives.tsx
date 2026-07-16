@@ -1,9 +1,13 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { meQueryOptions } from "@/hooks/use-permissions";
+import { meQueryOptions, readOfflineMe } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/my-correctives")({
   beforeLoad: async ({ context }) => {
-    const me = await context.queryClient.ensureQueryData(meQueryOptions());
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const me = offline
+      ? (context.queryClient.getQueryData(meQueryOptions().queryKey) ?? readOfflineMe())
+      : await context.queryClient.ensureQueryData(meQueryOptions());
+    if (!me) throw redirect({ to: "/dashboard" });
     if (!me.activeModules.includes("corrective")) {
       throw redirect({ to: "/dashboard", search: { moduleDisabled: "corrective" } as never });
     }

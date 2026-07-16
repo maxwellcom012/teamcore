@@ -4,10 +4,40 @@ import { getMe, type Me } from "@/lib/me.functions";
 import { qk } from "@/lib/query-keys";
 import { supabase } from "@/integrations/supabase/client";
 
+export const OFFLINE_ME_STORAGE_KEY = "SHABANA_FC_OFFLINE_ME";
+
+export function readOfflineMe(): Me | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_ME_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Me) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function writeOfflineMe(me: Me | undefined) {
+  if (typeof window === "undefined" || !me) return;
+  try {
+    window.localStorage.setItem(OFFLINE_ME_STORAGE_KEY, JSON.stringify(me));
+  } catch {
+    // Storage can be unavailable/private; the app still works online.
+  }
+}
+
 export const meQueryOptions = () =>
   queryOptions({
     queryKey: qk.me,
-    queryFn: () => getMe(),
+    queryFn: async () => {
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      if (offline) {
+        const cached = readOfflineMe();
+        if (cached) return cached;
+      }
+      const me = await getMe();
+      writeOfflineMe(me);
+      return me;
+    },
     staleTime: 60_000,
     retry: false,
   });
@@ -55,7 +85,8 @@ export function usePermissions() {
     ...meQueryOptions(),
     enabled: hasSession,
   });
-  return { ...build(data), isLoading, error, refetch };
+  const offlineData = data ?? readOfflineMe();
+  return { ...build(offlineData), isLoading: isLoading && !offlineData, error, refetch };
 }
 
 export function usePermissionsSuspense() {
