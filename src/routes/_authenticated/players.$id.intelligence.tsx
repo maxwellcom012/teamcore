@@ -147,24 +147,26 @@ function PlayerIntelligencePage() {
 
 
 
-            <SectionCard title="Medical" icon={Bandage}>
-              <KV
-                label="Active injury"
-                value={intel.data.injury.active_injury?.injury_type ?? "None"}
-                tone={intel.data.injury.active_injury ? "danger" : undefined}
-              />
-              <KV
-                label="Recovering"
-                value={intel.data.injury.recovering_injury?.injury_type ?? "—"}
-              />
-              <KV label="History count" value={intel.data.injury.injury_history_count} />
-              {intel.data.injury.active_injury?.expected_return_date && (
+            {injuriesActive && (
+              <SectionCard title="Medical" icon={Bandage}>
                 <KV
-                  label="Expected return"
-                  value={intel.data.injury.active_injury.expected_return_date}
+                  label="Active injury"
+                  value={intel.data.injury.active_injury?.injury_type ?? "None"}
+                  tone={intel.data.injury.active_injury ? "danger" : undefined}
                 />
-              )}
-            </SectionCard>
+                <KV
+                  label="Recovering"
+                  value={intel.data.injury.recovering_injury?.injury_type ?? "—"}
+                />
+                <KV label="History count" value={intel.data.injury.injury_history_count} />
+                {intel.data.injury.active_injury?.expected_return_date && (
+                  <KV
+                    label="Expected return"
+                    value={intel.data.injury.active_injury.expected_return_date}
+                  />
+                )}
+              </SectionCard>
+            )}
 
             <SectionCard title="Correctives" icon={Dumbbell}>
               <KV label="Active assignments" value={intel.data.corrective.active_assignments} />
