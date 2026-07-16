@@ -40,6 +40,10 @@ function PlayerIntelligencePage() {
     queryKey: qk.intelligence.timeline(id),
     queryFn: () => getPlayerTimeline({ data: { playerId: id, limit: 60 } }),
   });
+  const wi = useQuery({
+    queryKey: qk.intelligence.wellnessPlayer(id),
+    queryFn: () => getPlayerWellnessIntelligence({ data: { playerId: id } }),
+  });
 
   return (
     <div className="flex flex-col gap-6">
