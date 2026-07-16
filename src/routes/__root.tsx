@@ -1,4 +1,6 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
+import { PersistQueryClientProvider, removeOldestQuery } from "@tanstack/react-query-persist-client";
+import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import {
   Outlet,
   Link,
@@ -21,6 +23,13 @@ import { DynamicManifest } from "@/components/layout/dynamic-manifest";
 import { InstallPrompt } from "@/components/layout/install-prompt";
 
 
+
+const queryPersister = createSyncStoragePersister({
+  storage: typeof window === "undefined" ? undefined : window.localStorage,
+  key: "SHABANA_FC_OFFLINE_QUERY_CACHE",
+  throttleTime: 2_000,
+  retry: removeOldestQuery,
+});
 
 
 function NotFoundComponent() {
@@ -182,13 +191,20 @@ function RootComponent() {
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={{
+        persister: queryPersister,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        buster: "shabana-fc-offline-v1",
+      }}
+    >
       <ThemeApplier />
       <DynamicManifest />
       <SplashScreen />
       <Outlet />
       <InstallPrompt />
       <Toaster />
-    </QueryClientProvider>
+    </PersistQueryClientProvider>
   );
 }
