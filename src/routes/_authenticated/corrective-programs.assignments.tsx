@@ -469,27 +469,29 @@ function AssignmentWizard({
 
           {/* Shared header (injury + dates + notes) */}
           <div className="mt-4 grid grid-cols-2 gap-3">
-            <div className="col-span-2">
-              <Label>Link to injury (optional)</Label>
-              <Select
-                value={injuryId}
-                onValueChange={(v) => {
-                  setInjuryId(v);
-                  setConfirmDuplicate(false);
-                  setDuplicateWarning(null);
-                }}
-              >
-                <SelectTrigger><SelectValue placeholder="Select injury…" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">— none —</SelectItem>
-                  {(injuriesQ.data ?? []).map((i) => (
-                    <SelectItem key={i.id} value={i.id}>
-                      {i.player_name} · {i.injury_type} ({i.severity})
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {injuriesActive && (
+              <div className="col-span-2">
+                <Label>Link to injury (optional)</Label>
+                <Select
+                  value={injuryId}
+                  onValueChange={(v) => {
+                    setInjuryId(v);
+                    setConfirmDuplicate(false);
+                    setDuplicateWarning(null);
+                  }}
+                >
+                  <SelectTrigger><SelectValue placeholder="Select injury…" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none">— none —</SelectItem>
+                    {(injuriesQ.data ?? []).map((i) => (
+                      <SelectItem key={i.id} value={i.id}>
+                        {i.player_name} · {i.injury_type} ({i.severity})
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div>
               <Label>Start date</Label>
               <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
