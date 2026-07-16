@@ -47,6 +47,7 @@ import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 
 import { usePermissions } from "@/hooks/use-permissions";
 import { format } from "date-fns";
+import { compressImage } from "@/lib/image-compress";
 
 export const Route = createFileRoute("/_authenticated/players/$id/")({
   component: PlayerProfilePage,
