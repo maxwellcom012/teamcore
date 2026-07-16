@@ -5,7 +5,6 @@ import {
   Bandage,
   Dumbbell,
   Flag,
-  Flag,
   ShieldCheck,
   Clock,
 } from "lucide-react";
