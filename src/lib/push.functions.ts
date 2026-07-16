@@ -110,6 +110,32 @@ export const sendTestPush = createServerFn({ method: "POST" })
     return await deliverToUser(supabase, target, payload);
   });
 
+/**
+ * Send a "please sign back in" push to the caller's own devices. Called from
+ * the app immediately BEFORE `supabase.auth.signOut()` so we still have an
+ * authenticated context to identify the user's subscriptions.
+ */
+export const sendReloginPush = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    const payload: WebPushPayload = {
+      title: "You've been signed out",
+      body: "Tap to sign back in to SHABANA FC.",
+      url: "/auth",
+      icon: "/icons/icon-192.png",
+      badge: "/icons/icon-192.png",
+      tag: "shabana-relogin",
+    };
+    try {
+      return await deliverToUser(supabase, userId, payload);
+    } catch (err) {
+      // Never block sign-out on push delivery failures.
+      console.warn("[sendReloginPush] failed", (err as Error).message);
+      return { total: 0, sent: 0, failed: 0, removed: 0, errors: [(err as Error).message] };
+    }
+  });
+
 /** Push status for the currently signed-in user (device count only). */
 export const getPushStatus = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])

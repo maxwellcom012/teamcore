@@ -20,6 +20,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { getAvatarSignedUrl } from "@/lib/profile.functions";
 import { qk } from "@/lib/query-keys";
 import { listMyNotifications } from "@/lib/notifications.functions";
+import { sendReloginPush } from "@/lib/push.functions";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -69,6 +70,8 @@ function TopBar() {
 
   async function signOut() {
     await qc.cancelQueries();
+    // Fire the "please sign back in" push while we still have a session.
+    try { await sendReloginPush(); } catch { /* best-effort */ }
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
