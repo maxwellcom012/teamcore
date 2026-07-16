@@ -56,7 +56,7 @@ export const getPublicAuthSettings = createServerFn({ method: "GET" }).handler(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data } = await (supabaseAdmin as any)
       .from("auth_settings")
-      .select("allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message")
+      .select("allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message,require_admin_approval")
       .eq("id", true)
       .maybeSingle();
     return {
@@ -65,6 +65,7 @@ export const getPublicAuthSettings = createServerFn({ method: "GET" }).handler(
       min_password_length: data?.min_password_length ?? 8,
       maintenance_mode: data?.maintenance_mode ?? false,
       sign_in_message: data?.sign_in_message ?? null,
+      require_admin_approval: data?.require_admin_approval ?? false,
     };
   },
 );
