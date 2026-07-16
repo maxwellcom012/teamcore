@@ -89,6 +89,8 @@ function StatTile({ label, value }: { label: string; value: string | number }) {
 }
 
 function SquadIntelligencePage() {
+  const { isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const q = useQuery({
     queryKey: qk.intelligence.squad(),
     queryFn: () => getSquadIntelligence(),
