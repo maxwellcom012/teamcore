@@ -19,10 +19,12 @@ import { qk } from "@/lib/query-keys";
 import {
   getPlayerIntelligence,
   getPlayerTimeline,
+  getPlayerWellnessIntelligence,
 } from "@/lib/intelligence.functions";
 import { AvailabilityCategoryBadge } from "@/components/intelligence/availability-category-badge";
 import { RiskIndicatorBadge } from "@/components/intelligence/risk-indicator-badge";
 import { PlayerTimeline } from "@/components/intelligence/player-timeline";
+import { WellnessIntelligenceSection } from "@/components/intelligence/wellness-intelligence-section";
 
 export const Route = createFileRoute("/_authenticated/players/$id/intelligence")({
   component: PlayerIntelligencePage,
