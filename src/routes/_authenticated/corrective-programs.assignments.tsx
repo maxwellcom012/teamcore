@@ -277,7 +277,7 @@ function AssignmentWizard({
   const injuriesQ = useQuery({
     queryKey: qk.injuries.list({ status: "open" }),
     queryFn: () => listInjuries({ data: { status: "active" } }),
-    enabled: open,
+    enabled: open && injuriesActive,
   });
   const exercisesQ = useQuery({
     queryKey: qk.corrective.exercises({ includeArchived: false }),
