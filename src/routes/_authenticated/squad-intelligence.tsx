@@ -28,6 +28,7 @@ import { guardRoute } from "@/lib/module-guard";
 import { getSquadIntelligence } from "@/lib/intelligence.functions";
 import type { SquadInsight, SquadInsightSeverity } from "@/lib/intelligence.shared";
 import { AvailabilityCategoryBadge } from "@/components/intelligence/availability-category-badge";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/squad-intelligence")({
   beforeLoad: ({ context }) =>
