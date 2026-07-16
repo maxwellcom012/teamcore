@@ -13,6 +13,7 @@ export type PublicAuthSettings = {
   min_password_length: number;
   maintenance_mode: boolean;
   sign_in_message: string | null;
+  require_admin_approval: boolean;
 };
 
 const VALID_THEMES = ["pitch", "midnight", "sunset", "ocean"] as const;
