@@ -47,6 +47,7 @@ const MODULE_LABELS: Record<string, string> = {
   srpe: "sRPE",
   gps: "GPS",
   training_load: "Training Load",
+  injuries: "Injuries",
 };
 
 function DashboardPage() {
