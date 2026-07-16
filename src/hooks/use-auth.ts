@@ -3,6 +3,7 @@ import type { User } from "@supabase/supabase-js";
 import { useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { sendReloginPush } from "@/lib/push.functions";
 
 export function useAuth() {
   const [user, setUser] = useState<User | null>(null);
