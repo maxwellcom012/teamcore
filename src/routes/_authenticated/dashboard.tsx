@@ -159,13 +159,15 @@ function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard
-              label="Active injuries"
-              value={String(data.injuries.active)}
-              hint={`${data.injuries.recovering} recovering`}
-              icon={Bandage}
-              to="/injuries"
-            />
+            {injuriesActive && (
+              <StatCard
+                label="Active injuries"
+                value={String(data.injuries.active)}
+                hint={`${data.injuries.recovering} recovering`}
+                icon={Bandage}
+                to="/injuries"
+              />
+            )}
             <StatCard
               label="Corrective assignments"
               value={String(data.corrective.active_assignments)}
