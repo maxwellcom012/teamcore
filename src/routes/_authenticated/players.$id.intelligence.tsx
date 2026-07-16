@@ -4,7 +4,7 @@ import {
   Activity,
   Bandage,
   Dumbbell,
-  HeartPulse,
+  Flag,
   Flag,
   ShieldCheck,
   Clock,
