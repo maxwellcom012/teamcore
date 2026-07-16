@@ -1,5 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import type { SquadIntelligence } from "@/lib/intelligence.functions";
+import {
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import {
   Activity,
   AlertTriangle,
