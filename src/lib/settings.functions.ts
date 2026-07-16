@@ -111,7 +111,7 @@ export const uploadClubLogo = createServerFn({ method: "POST" })
 
     const { error: upErr } = await supabase.storage
       .from("club-assets")
-      .upload(path, bytes, { contentType: data.contentType, upsert: true });
+      .upload(path, bytes, { contentType: data.contentType, upsert: true, cacheControl: "31536000" });
     if (upErr) throw new Error(upErr.message);
 
     // Store the storage path in club.logo_url (via upsert)

@@ -86,7 +86,7 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
       let lastErr: unknown = null;
       for (let attempt = 0; attempt < 3; attempt++) {
         const { error } = await supabase.storage.from("avatars").upload(path, upload, {
-          cacheControl: "3600",
+          cacheControl: "31536000",
           upsert: false,
           contentType: upload.type,
         });
