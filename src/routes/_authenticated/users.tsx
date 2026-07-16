@@ -246,7 +246,14 @@ function UsersPage() {
                         Manage
                       </Button>
                       {canManage &&
-                        (u.status === "suspended" ? (
+                        (u.status === "invited" ? (
+                          <Button
+                            size="sm"
+                            onClick={() => setConfirm({ id: u.id, action: "activate" })}
+                          >
+                            <ShieldCheck className="mr-1 h-4 w-4" /> Approve
+                          </Button>
+                        ) : u.status === "suspended" ? (
                           <Button
                             size="sm"
                             onClick={() => setConfirm({ id: u.id, action: "activate" })}
