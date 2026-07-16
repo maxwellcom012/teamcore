@@ -20,6 +20,8 @@ export function useAuth() {
 
   async function signOut() {
     await queryClient.cancelQueries();
+    // Fire the "please sign back in" push while we still have a session.
+    try { await sendReloginPush(); } catch { /* best-effort */ }
     queryClient.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
