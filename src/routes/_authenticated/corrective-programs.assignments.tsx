@@ -241,6 +241,8 @@ function AssignmentWizard({
   onCreated: () => void;
 }) {
   // Shared across both modes.
+  const { isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const [mode, setMode] = useState<"program" | "custom">("program");
   const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
   const [injuryId, setInjuryId] = useState<string>("__none");
