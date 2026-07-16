@@ -21,6 +21,7 @@ import { SplashScreen } from "@/components/layout/splash-screen";
 import { ThemeApplier } from "@/components/layout/theme-applier";
 import { DynamicManifest } from "@/components/layout/dynamic-manifest";
 import { InstallPrompt } from "@/components/layout/install-prompt";
+import { startSyncEngine } from "@/lib/offline/sync-engine";
 
 
 
@@ -189,6 +190,10 @@ function RootComponent() {
   useEffect(() => {
     return startSessionKeepalive();
   }, []);
+
+  useEffect(() => {
+    startSyncEngine(queryClient);
+  }, [queryClient]);
 
   return (
     <PersistQueryClientProvider
