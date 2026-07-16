@@ -53,6 +53,12 @@ import { listRoles } from "@/lib/roles.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { usePermissions } from "@/hooks/use-permissions";
+import { Switch } from "@/components/ui/switch";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getPublicAuthSettings,
+  updateAuthSettings,
+} from "@/lib/public-branding.functions";
 
 export const Route = createFileRoute("/_authenticated/users")({
   beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "users.view" }),
