@@ -142,15 +142,8 @@ function PlayerIntelligencePage() {
               />
             </SectionCard>
 
-            <SectionCard title="Wellness" icon={HeartPulse}>
-              <KV label="Avg (7d)" value={intel.data.wellness.avg7 ?? "—"} />
-              <KV
-                label="Red flags (7d)"
-                value={intel.data.wellness.red_flags_7d}
-                tone={intel.data.wellness.red_flags_7d >= 2 ? "warn" : undefined}
-              />
-              <KV label="Trend" value={intel.data.wellness.trend ?? "—"} />
-            </SectionCard>
+
+
 
             <SectionCard title="Medical" icon={Bandage}>
               <KV
