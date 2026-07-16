@@ -279,7 +279,7 @@ function AttendanceDetailPage() {
         </Card>
       </div>
 
-      <SessionSrpePanel sessionId={id} />
+      {!isLocal && <SessionSrpePanel sessionId={id} />}
     </div>
   );
 }
