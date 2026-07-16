@@ -13,6 +13,7 @@ export type PublicAuthSettings = {
   min_password_length: number;
   maintenance_mode: boolean;
   sign_in_message: string | null;
+  require_admin_approval: boolean;
 };
 
 const VALID_THEMES = ["pitch", "midnight", "sunset", "ocean"] as const;
@@ -55,7 +56,7 @@ export const getPublicAuthSettings = createServerFn({ method: "GET" }).handler(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data } = await (supabaseAdmin as any)
       .from("auth_settings")
-      .select("allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message")
+      .select("allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message,require_admin_approval")
       .eq("id", true)
       .maybeSingle();
     return {
@@ -64,6 +65,7 @@ export const getPublicAuthSettings = createServerFn({ method: "GET" }).handler(
       min_password_length: data?.min_password_length ?? 8,
       maintenance_mode: data?.maintenance_mode ?? false,
       sign_in_message: data?.sign_in_message ?? null,
+      require_admin_approval: data?.require_admin_approval ?? false,
     };
   },
 );
@@ -86,6 +88,8 @@ export const updateAuthSettings = createServerFn({ method: "POST" })
       patch.maintenance_mode = data.maintenance_mode;
     if ("sign_in_message" in data)
       patch.sign_in_message = data.sign_in_message ?? null;
+    if (typeof data.require_admin_approval === "boolean")
+      patch.require_admin_approval = data.require_admin_approval;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from("auth_settings")

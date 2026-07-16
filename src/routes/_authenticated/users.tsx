@@ -53,6 +53,12 @@ import { listRoles } from "@/lib/roles.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { usePermissions } from "@/hooks/use-permissions";
+import { Switch } from "@/components/ui/switch";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getPublicAuthSettings,
+  updateAuthSettings,
+} from "@/lib/public-branding.functions";
 
 export const Route = createFileRoute("/_authenticated/users")({
   beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "users.view" }),
@@ -101,6 +107,22 @@ function UsersPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  // Auth settings (admin-approval toggle)
+  const authSettings = useQuery({
+    queryKey: qk.settings.auth,
+    queryFn: () => getPublicAuthSettings(),
+    staleTime: 30_000,
+  });
+  const updateSettings = useMutation({
+    mutationFn: (patch: { require_admin_approval: boolean }) =>
+      updateAuthSettings({ data: patch }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.settings.auth });
+      toast.success("Settings updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -113,6 +135,37 @@ function UsersPage() {
           </Button>
         }
       />
+
+      {canManage && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base">Account activation</CardTitle>
+            <CardDescription>
+              Choose how new accounts become active.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <label className="flex items-start justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">
+                  Require admin approval for new accounts
+                </span>
+                <span className="text-xs text-muted-foreground">
+                  When enabled, new sign-ups appear here as <strong>Invited</strong> and cannot sign in until you approve them. Email confirmation is skipped.
+                </span>
+              </div>
+              <Switch
+                checked={!!authSettings.data?.require_admin_approval}
+                disabled={authSettings.isLoading || updateSettings.isPending}
+                onCheckedChange={(v) =>
+                  updateSettings.mutate({ require_admin_approval: v })
+                }
+              />
+            </label>
+          </CardContent>
+        </Card>
+      )}
+
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
@@ -193,7 +246,14 @@ function UsersPage() {
                         Manage
                       </Button>
                       {canManage &&
-                        (u.status === "suspended" ? (
+                        (u.status === "invited" ? (
+                          <Button
+                            size="sm"
+                            onClick={() => setConfirm({ id: u.id, action: "activate" })}
+                          >
+                            <ShieldCheck className="mr-1 h-4 w-4" /> Approve
+                          </Button>
+                        ) : u.status === "suspended" ? (
                           <Button
                             size="sm"
                             onClick={() => setConfirm({ id: u.id, action: "activate" })}
