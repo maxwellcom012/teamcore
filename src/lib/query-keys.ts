@@ -123,6 +123,7 @@ export const qk = {
   intelligence: {
     all: ["intelligence"] as const,
     player: (playerId: string) => ["intelligence", "player", playerId] as const,
+    wellnessPlayer: (playerId: string) => ["intelligence", "wellness-player", playerId] as const,
     timeline: (playerId: string) => ["intelligence", "timeline", playerId] as const,
     availabilityDashboard: () => ["intelligence", "availability-dashboard"] as const,
     squad: () => ["intelligence", "squad"] as const,
