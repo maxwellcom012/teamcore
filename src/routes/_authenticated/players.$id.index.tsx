@@ -58,9 +58,11 @@ function PlayerProfilePage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isModuleActive } = usePermissions();
   const canManage = hasPermission("players.manage");
-  const canViewInjuries = hasPermission("injuries.view") || hasPermission("injuries.manage");
+  const canViewInjuries =
+    isModuleActive("injuries") &&
+    (hasPermission("injuries.view") || hasPermission("injuries.manage"));
   const canViewAvailability =
     hasPermission("availability.view") || hasPermission("availability.manage");
   const canViewAttendance =
