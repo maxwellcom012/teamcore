@@ -32,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/players/$id/intelligence")
 
 function PlayerIntelligencePage() {
   const { id } = Route.useParams();
+  const { isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const intel = useQuery({
     queryKey: qk.intelligence.player(id),
     queryFn: () => getPlayerIntelligence({ data: { playerId: id } }),
