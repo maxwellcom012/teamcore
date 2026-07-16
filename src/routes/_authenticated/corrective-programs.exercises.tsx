@@ -469,16 +469,20 @@ function TagPicker({
 }
 
 async function uploadToBucket(file: File, kind: "image" | "video"): Promise<MediaItem> {
-  const ext = file.name.split(".").pop()?.toLowerCase() || (kind === "image" ? "jpg" : "mp4");
+  const upload =
+    kind === "image" && file.type !== "image/svg+xml"
+      ? await compressImage(file, { maxDim: 1280, quality: 0.82 })
+      : file;
+  const ext = upload.name.split(".").pop()?.toLowerCase() || (kind === "image" ? "jpg" : "mp4");
   const path = `${kind}s/${crypto.randomUUID()}.${ext}`;
-  const { error } = await supabase.storage.from(BUCKET).upload(path, file, {
+  const { error } = await supabase.storage.from(BUCKET).upload(path, upload, {
     cacheControl: "3600",
     upsert: false,
-    contentType: file.type || undefined,
+    contentType: upload.type || undefined,
   });
   if (error) throw new Error(error.message);
   const { data: signed } = await supabase.storage.from(BUCKET).createSignedUrl(path, 60 * 60);
-  return { url: path, type: kind, label: file.name, signed_url: signed?.signedUrl };
+  return { url: path, type: kind, label: upload.name, signed_url: signed?.signedUrl };
 }
 
 function MediaUploader({
