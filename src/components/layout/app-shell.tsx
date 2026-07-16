@@ -21,6 +21,7 @@ import { getAvatarSignedUrl } from "@/lib/profile.functions";
 import { qk } from "@/lib/query-keys";
 import { listMyNotifications } from "@/lib/notifications.functions";
 import { sendReloginPush } from "@/lib/push.functions";
+import { SyncStatusBadge } from "./sync-status-badge";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -91,6 +92,8 @@ function TopBar() {
       <div className="flex-1" />
 
       <CurrentSeasonBadge />
+      <SyncStatusBadge />
+
 
       <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
         <Link to="/notifications">

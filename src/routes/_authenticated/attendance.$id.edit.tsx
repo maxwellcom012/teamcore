@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -10,12 +10,15 @@ import type {
   AttendanceSessionFormValues,
   AttendanceSessionSubmitValues,
 } from "@/components/attendance/session-schema";
-import {
-  getAttendanceSession,
-  updateAttendanceSession,
-} from "@/lib/attendance.functions";
+import { getAttendanceSession } from "@/lib/attendance.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
+import {
+  enqueueUpdateSession,
+  getLocalSession,
+  isLocalId,
+} from "@/lib/offline/attendance-outbox";
+import { drainOnce } from "@/lib/offline/sync-engine";
 
 export const Route = createFileRoute("/_authenticated/attendance/$id/edit")({
   beforeLoad: ({ context }) =>
@@ -28,25 +31,57 @@ function EditAttendancePage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
 
+  const isLocal = isLocalId(id);
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.attendance.detail(id),
-    queryFn: () => getAttendanceSession({ data: { id } }),
-  });
-
-  const mutation = useMutation({
-    mutationFn: (v: AttendanceSessionSubmitValues) =>
-      updateAttendanceSession({ data: { id, ...v } }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: qk.attendance.all });
-
-      qc.invalidateQueries({ queryKey: qk.srpe.all });
-      qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
-      qc.invalidateQueries({ queryKey: qk.analytics.all });
-      toast.success("Session updated");
-      navigate({ to: "/attendance/$id", params: { id } });
+    queryFn: async () => {
+      if (isLocal) {
+        const local = await getLocalSession(id);
+        if (!local) throw new Error("Local session not found");
+        return {
+          id: local.id,
+          title: local.title,
+          session_type: local.session_type,
+          session_date: local.session_date,
+          duration_minutes: local.duration_minutes,
+          notes: local.notes,
+        };
+      }
+      // Prefer server; fall back to local cache when offline.
+      try {
+        return await getAttendanceSession({ data: { id } });
+      } catch (err) {
+        const cached = await getLocalSession(id);
+        if (cached) {
+          return {
+            id: cached.id,
+            title: cached.title,
+            session_type: cached.session_type,
+            session_date: cached.session_date,
+            duration_minutes: cached.duration_minutes,
+            notes: cached.notes,
+          };
+        }
+        throw err;
+      }
     },
-    onError: (e: Error) => toast.error(e.message),
+    networkMode: "offlineFirst",
   });
+
+  async function handleSubmit(v: AttendanceSessionSubmitValues) {
+    await enqueueUpdateSession(id, v);
+    qc.invalidateQueries({ queryKey: qk.attendance.all });
+    qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
+    qc.invalidateQueries({ queryKey: ["attendance", "local-sessions"] });
+    if (typeof navigator !== "undefined" && navigator.onLine) {
+      toast.success("Session updated");
+      void drainOnce();
+    } else {
+      toast.success("Update queued — will sync when online");
+    }
+    navigate({ to: "/attendance/$id", params: { id } });
+  }
 
   if (isLoading) return <LoadingForm />;
   if (error)
@@ -57,10 +92,10 @@ function EditAttendancePage() {
     title: data.title,
     session_type: data.session_type,
     session_date: data.session_date,
-    duration_minutes: (data as { duration_minutes: number | null }).duration_minutes ?? null,
+    duration_minutes:
+      (data as { duration_minutes: number | null }).duration_minutes ?? null,
     notes: data.notes ?? null,
   };
-
 
   return (
     <div className="flex flex-col gap-6">
@@ -68,10 +103,7 @@ function EditAttendancePage() {
       <AttendanceSessionForm
         mode="edit"
         defaultValues={initial}
-        submitting={mutation.isPending}
-        onSubmit={async (v) => {
-          await mutation.mutateAsync(v);
-        }}
+        onSubmit={handleSubmit}
         onCancel={() => navigate({ to: "/attendance/$id", params: { id } })}
       />
     </div>

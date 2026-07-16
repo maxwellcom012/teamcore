@@ -30,7 +30,13 @@ import {
 } from "@/components/attendance/attendance-badges";
 import { AvailabilityBadge } from "@/components/players/availability-badge";
 import { usePermissions } from "@/hooks/use-permissions";
-import { CalendarCheck } from "lucide-react";
+import { CalendarCheck, CloudOff } from "lucide-react";
+import {
+  getLocalSession,
+  isLocalId,
+  listCachedPlayers,
+  listLocalRecords,
+} from "@/lib/offline/attendance-outbox";
 
 export const Route = createFileRoute("/_authenticated/attendance/$id/")({
   component: AttendanceDetailPage,
@@ -40,14 +46,64 @@ function AttendanceDetailPage() {
   const { id } = Route.useParams();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("attendance.manage");
+  const isLocal = isLocalId(id);
 
   const sessionQuery = useQuery({
     queryKey: qk.attendance.detail(id),
-    queryFn: () => getAttendanceSession({ data: { id } }),
+    queryFn: async () => {
+      if (isLocal) {
+        const s = await getLocalSession(id);
+        if (!s) throw new Error("Local session not found");
+        return s;
+      }
+      try {
+        return await getAttendanceSession({ data: { id } });
+      } catch (err) {
+        const cached = await getLocalSession(id);
+        if (cached) return cached;
+        throw err;
+      }
+    },
+    networkMode: "offlineFirst",
   });
   const boardQuery = useQuery({
     queryKey: qk.attendance.marking(id),
-    queryFn: () => getMarkingBoard({ data: { sessionId: id } }),
+    queryFn: async () => {
+      if (!isLocal) {
+        try {
+          return await getMarkingBoard({ data: { sessionId: id } });
+        } catch {
+          /* fall through */
+        }
+      }
+      const [players, localRecs] = await Promise.all([
+        listCachedPlayers(),
+        listLocalRecords(id),
+      ]);
+      const recMap = new Map(localRecs.map((r) => [r.player_id, r]));
+      return players.map((p) => ({
+        player_id: p.id,
+        full_name: p.full_name,
+        jersey_number: p.jersey_number,
+        primary_position: p.primary_position,
+        photo_path: p.photo_path,
+        current_availability: p.current_availability,
+        record: recMap.get(p.id)
+          ? {
+              id: `local-${p.id}`,
+              session_id: id,
+              player_id: p.id,
+              status: recMap.get(p.id)!.status as AttendanceStatus,
+              injury_id: null,
+              injury_notes: null,
+              notes: recMap.get(p.id)!.notes,
+              marked_by: null,
+              marked_at: recMap.get(p.id)!.marked_at,
+            }
+          : null,
+      }));
+    },
+    networkMode: "offlineFirst",
   });
 
   if (sessionQuery.isLoading || boardQuery.isLoading) return <LoadingRows rows={8} />;
@@ -113,6 +169,14 @@ function AttendanceDetailPage() {
           </div>
         }
       />
+
+      {isLocal && (
+        <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <CloudOff className="h-4 w-4" />
+          This session was created offline and hasn't synced yet. It will
+          appear on the server once the connection returns.
+        </div>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         <SummaryCard label="Present" value={counts.present} tone="emerald" />
@@ -215,7 +279,7 @@ function AttendanceDetailPage() {
         </Card>
       </div>
 
-      <SessionSrpePanel sessionId={id} />
+      {!isLocal && <SessionSrpePanel sessionId={id} />}
     </div>
   );
 }
