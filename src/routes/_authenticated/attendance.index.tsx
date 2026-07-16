@@ -40,7 +40,7 @@ import {
 } from "@/lib/offline/attendance-outbox";
 import { replacePlayersCache } from "@/lib/offline/attendance-outbox";
 import { useSyncStatus } from "@/hooks/use-sync-status";
-import { useEffect } from "react";
+
 
 export const Route = createFileRoute("/_authenticated/attendance/")({
   component: AttendanceIndex,
