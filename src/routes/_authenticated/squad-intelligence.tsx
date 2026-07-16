@@ -220,6 +220,11 @@ function SquadIntelligencePage() {
               </CardContent>
             </Card>
 
+            {/* Wellness Risk Overview (Phase 3C) */}
+            <WellnessRiskOverviewCard data={q.data.wellness_intelligence} />
+
+
+
             {/* Injuries */}
             <Card>
               <CardHeader className="flex-row items-center gap-2">
