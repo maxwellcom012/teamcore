@@ -88,6 +88,8 @@ export const updateAuthSettings = createServerFn({ method: "POST" })
       patch.maintenance_mode = data.maintenance_mode;
     if ("sign_in_message" in data)
       patch.sign_in_message = data.sign_in_message ?? null;
+    if (typeof data.require_admin_approval === "boolean")
+      patch.require_admin_approval = data.require_admin_approval;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { error } = await (supabase as any)
       .from("auth_settings")
