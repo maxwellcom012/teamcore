@@ -53,7 +53,8 @@ const MODULE_LABELS: Record<string, string> = {
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
-  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile } = usePermissions();
+  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile, isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
