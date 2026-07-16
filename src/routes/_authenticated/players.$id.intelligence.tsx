@@ -207,6 +207,14 @@ function PlayerIntelligencePage() {
             </SectionCard>
           </div>
 
+          <WellnessIntelligenceSection
+            data={wi.data}
+            isLoading={wi.isLoading}
+            error={wi.error as Error | null}
+          />
+
+
+
           <Card>
             <CardHeader className="flex-row items-center gap-2">
               <Clock className="h-4 w-4 text-muted-foreground" />
