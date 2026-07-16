@@ -31,7 +31,8 @@ export const Route = createFileRoute("/_authenticated/corrective-programs/dashbo
 });
 
 function DashboardPage() {
-  const { hasAnyPermission } = usePermissions();
+  const { hasAnyPermission, isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const canExport = hasAnyPermission(["corrective.export", "corrective.manage"]);
   const q = useQuery({
     queryKey: qk.corrective.dashboard(),
