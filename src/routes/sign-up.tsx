@@ -72,6 +72,13 @@ function SignUpPage() {
       toast.error(error.message);
       return;
     }
+    if (settings?.require_admin_approval) {
+      // Trigger set profile.status='invited' — sign out and inform.
+      await supabase.auth.signOut();
+      toast.success("Account created. An administrator must approve it before you can sign in.");
+      navigate({ to: "/auth" });
+      return;
+    }
     toast.success("Account created. Signing you in…");
     navigate({ to: "/dashboard" });
   }
