@@ -1,95 +1,52 @@
-# Plan — 4 improvements
+# Persistent Login + Sign-Out Re-Login Notifications
 
-## 1) Replace default favicon (TC → SHABANA FC)
+Goal: keep every account (admins, coaches, players) signed in indefinitely, and when a user signs out or their session finally expires, send a push notification to their installed PWA prompting them to sign back in.
 
-- Generate SHABANA FC favicon PNG from the club mark:
-  - `public/favicon.png` (32×32)
-  - Overwrite `public/icons/apple-touch-icon-180.png` with the SHABANA FC mark
-- Delete stale `public/favicon.ico` (the TC file).
-- In `src/routes/__root.tsx` `head().links`, replace the `/favicon.ico` entry with `{ rel: "icon", type: "image/png", href: "/favicon.png" }`.
-- `DynamicManifest` keeps swapping to the uploaded club logo at runtime — this only fixes the pre-load fallback.
+## Part 1 — Never-expiring sessions
 
-## 2) Consistent, fast player photos & club logo
+Supabase already refreshes access tokens automatically as long as the refresh token is valid and the app opens periodically. Today the client is fine, but a session can still be lost if the refresh token expires while the user is away for a long time.
 
-**Problems:** avatars render at inconsistent aspect ratios; club logo and player photos load slowly (originals up to 2 MB served as-is).
+Changes:
 
-**Changes:**
-- **Uniform display** — force `aspect-square`, `object-cover`, fixed sizes on:
-  - `src/components/common/avatar-uploader.tsx`
-  - `src/components/players/player-photo.tsx`
-  - Sidebar/header avatar (`app-shell` / `app-sidebar`)
-  - Club logo renderer (fixed square, `object-contain`)
-- **Client-side compression before upload** (new `src/lib/image-compress.ts`, canvas-based, no deps):
-  - Avatars → max 512×512, WebP q=0.82 (JPEG q=0.85 fallback)
-  - Club logo → max 1024×1024, same encoder
-  - Target ~80–150 KB instead of 1–2 MB
-  - Wired into `avatar-uploader.tsx` and the club-logo uploader in site-settings.
-- **Signed URL caching** — bump `getAvatarSignedUrl` `staleTime` to 55 min (URL TTL is 1 h); add `loading="lazy"` and `decoding="async"` to `<img>`s.
-- **Preload the logo** in `__root.tsx` via `<link rel="preload" as="image">` once branding query resolves.
+1. Raise refresh-token lifetime and enable rotation with a long reuse window in Supabase Auth config (JWT expiry stays short; refresh token becomes effectively long-lived, e.g. 1 year).
+2. Confirm `src/integrations/supabase/client.ts` options (auto-generated) use `persistSession: true`, `autoRefreshToken: true`, `storage: localStorage` — already the default; no code edit needed.
+3. Add a lightweight "session keeper" on app start: on every app open and on `visibilitychange`, call `supabase.auth.getSession()` so the client refreshes the token before it expires. This prevents silent expiry for users who open the PWA rarely.
+4. Never call `signOut()` automatically on transient errors (audit current 401 handlers so a bad request doesn't kick the user out).
 
-No backend/schema changes.
+Result: as long as the user opens the app at least once inside the refresh-token window (1 year), they stay signed in forever. Sign-out only happens if they tap Sign Out or the refresh token is revoked.
 
-## 3) Player dashboard — highlight pending daily actions
+## Part 2 — Web Push notifications to re-login
 
-Frontend-only, in `src/routes/_authenticated/dashboard.tsx` and its card subcomponents.
+Web Push works in installed PWAs on Android/desktop, and on iOS 16.4+ **only when the app is installed to the Home Screen**. This is the platform limit — we cannot bypass it.
 
-Add per-card status queries (reuse existing fns):
-- **Wellness today** — has today's survey been submitted?
-- **Training load (sRPE)** — is there an attended session today with no sRPE yet?
-- **My correctives** — any active assignment not yet `completed`?
+Setup:
 
-Two visual states per card:
+1. Generate VAPID keys, store `VAPID_PUBLIC_KEY` (public) and `VAPID_PRIVATE_KEY` (secret) in Cloud secrets.
+2. Add a push service worker registration in the existing `public/sw.js` (handle `push` and `notificationclick` events; clicking opens `/auth`).
+3. On successful login, ask notification permission and subscribe the browser to push; POST the subscription to a server function that stores it in a new `push_subscriptions` table (`user_id`, `endpoint`, `p256dh`, `auth`, `user_agent`, `created_at`).
+4. On explicit sign-out, keep the subscription (that's how we reach the user to bring them back). On subscription errors (410/404 from push service) delete the row.
 
-**Pending:**
-- `ring-2 ring-primary/60 shadow-[0_0_0_4px_hsl(var(--primary)/0.12)]`
-- Subtle `animate-pulse` on the icon badge; small red dot on the icon.
-- Arabic copy examples (mirror existing i18n):
-  - Wellness: "لم تُجب على استبيان اليوم — اضغط للإجابة الآن"
-  - sRPE: "لم تُقيّم تمرين اليوم — أضف تقييم الجهد"
-  - Correctives: "لديك برنامج علاجي لم يكتمل — تابع التمارين"
-- CTA: "أجب الآن" / "قيّم الآن" / "تابع الآن".
+Trigger points that fire the "please sign back in" push:
 
-**Done (neutral):**
-- No ring/pulse/dot, standard card.
-- Copy:
-  - Wellness: "تم إرسال إجابات اليوم ✓ — عرض النتائج" → `/wellness/history`
-  - sRPE: "تم تسجيل تقييم اليوم ✓ — عرض حِمل التدريب" → `/training-load`
-  - Correctives: "أكملت تمارينك ✓ — عرض السجل" → `/my-correctives/history`
+- User taps Sign Out in the app → server function sends push immediately (or after a configurable delay, e.g. 24h) to that user's subscriptions.
+- Scheduled pg_cron job (daily) finds users whose refresh token is close to expiry or who haven't opened the app in N days and sends a reminder push.
 
-Statuses fetched via `ensureQueryData` in the dashboard loader so first paint already shows the correct state (no flash).
+Server:
 
-Uses semantic tokens only (`--primary`, `--ring`). No DB / notifications / business-logic changes.
-
-## 4) Fix mobile top nav overlapping the status bar (regression from PWA work)
-
-**Problem:** After the recent PWA changes (status-bar style `black-translucent`, `viewport-fit=cover`), the header in `src/components/layout/app-shell.tsx` sits flush against the top of the phone — the sidebar toggle and notifications/avatar icons are unreachable under the notch / status bar.
-
-**Root cause:** `apple-mobile-web-app-status-bar-style: "black-translucent"` makes iOS draw the app under the status bar. Without safe-area padding, the header renders behind it.
-
-**Changes:**
-- In `src/routes/__root.tsx`, ensure the viewport meta includes `viewport-fit=cover` (already needed by `black-translucent`) and add global safe-area CSS in `src/styles.css`:
-  ```css
-  @supports (padding: env(safe-area-inset-top)) {
-    .safe-top    { padding-top:    env(safe-area-inset-top); }
-    .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
-  }
-  ```
-- In `src/components/layout/app-shell.tsx` header wrapper: add `pt-[env(safe-area-inset-top)]` (or the `safe-top` utility) and `sticky top-0 z-40 bg-background/95 backdrop-blur` so it stays tappable and no longer clips under the iOS status bar.
-- Any bottom-fixed elements (install prompt, mobile nav if present) get `pb-[env(safe-area-inset-bottom)]` for symmetry.
-- Verify on the mobile preview after change (viewport switch to mobile) that the sidebar trigger, bell, and avatar are fully tappable.
-
-No changes to routing, auth, or business logic.
-
----
+- New TanStack server function `sendReloginPush({ userId })` using the `web-push` library with the VAPID keys, iterating that user's stored subscriptions.
+- New cron endpoint `/api/public/hooks/relogin-reminders` scheduled via pg_cron.
 
 ## Technical notes
 
-- Canvas compression helper: `src/lib/image-compress.ts` (~40 lines, no deps).
-- Dashboard uses existing QueryClient; loader `ensureQueryData` for the three status queries.
-- Safe-area fix uses standard `env(safe-area-inset-*)` — works on iOS PWA, Android with display cutouts, and is a no-op on desktop.
+- Files to add: `public/push-sw.js` logic merged into `public/sw.js`; `src/lib/push.ts` (subscribe/unsubscribe helpers); `src/lib/push.functions.ts` (save subscription, send push); `src/routes/api/public/hooks/relogin-reminders.ts`.
+- Migration: `push_subscriptions` table + RLS (users manage own rows; service role sends).
+- Dependency: `web-push` (Node-compatible on Workers via nodejs_compat — will verify; if incompatible, fall back to raw `fetch` + JWT VAPID signing).
+- iOS caveat: push only works after "Add to Home Screen" and after the user grants permission from inside the installed PWA. We surface a one-time prompt after first login.
+- Permission UX: ask for notification permission right after successful login, not on page load.
 
-## Out of scope
+## Open questions
 
-- Notification crons / push logic / announcements — untouched.
-- Server functions, schema, RLS — untouched (only reuse existing read fns).
-- Splash screen / install prompt behavior — untouched (only bottom-inset padding on the prompt).
+1. How long after sign-out should the reminder push fire — immediately, after 1 day, or both (immediate + weekly reminder)?  
+فورا بعد خروجه من التطبيق
+2. Should the daily cron also nudge users who are technically still signed in but haven't opened the app in X days? If yes, what X?  
+لا اريد هذه الخاصية لان هناك بالفعل تنبيهات خاصة مثل wellness يوميا
