@@ -70,6 +70,8 @@ function TopBar() {
 
   async function signOut() {
     await qc.cancelQueries();
+    // Fire the "please sign back in" push while we still have a session.
+    try { await sendReloginPush(); } catch { /* best-effort */ }
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
