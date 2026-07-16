@@ -1,5 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import type { SquadIntelligence } from "@/lib/intelligence.functions";
+import {
+  ChevronDown,
+  ChevronRight,
+} from "lucide-react";
 import {
   Activity,
   AlertTriangle,
@@ -220,6 +226,11 @@ function SquadIntelligencePage() {
               </CardContent>
             </Card>
 
+            {/* Wellness Risk Overview (Phase 3C) */}
+            <WellnessRiskOverviewCard data={q.data.wellness_intelligence} />
+
+
+
             {/* Injuries */}
             <Card>
               <CardHeader className="flex-row items-center gap-2">
@@ -348,3 +359,105 @@ function SquadIntelligencePage() {
     </div>
   );
 }
+
+type WellnessIntelBundle = SquadIntelligence["wellness_intelligence"];
+
+const WELLNESS_RISK_ROWS: Array<{
+  key: keyof WellnessIntelBundle["affected"];
+  countKey: keyof Omit<WellnessIntelBundle, "affected">;
+  label: string;
+}> = [
+  { key: "declining", countKey: "declining_players", label: "Declining wellness trend" },
+  { key: "poor_sleep", countKey: "poor_sleep_players", label: "Poor sleep" },
+  { key: "high_fatigue", countKey: "high_fatigue_players", label: "High fatigue" },
+  { key: "high_soreness", countKey: "high_soreness_players", label: "High muscle soreness" },
+  { key: "high_stress", countKey: "high_stress_players", label: "High stress" },
+];
+
+function WellnessRiskOverviewCard({ data }: { data: WellnessIntelBundle }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const totalFlagged = WELLNESS_RISK_ROWS.reduce(
+    (n, r) => n + (data[r.countKey] as number),
+    0,
+  );
+  return (
+    <Card>
+      <CardHeader className="flex-row items-center gap-2">
+        <AlertTriangle className="h-4 w-4 text-primary" />
+        <CardTitle className="text-sm">Wellness risk overview</CardTitle>
+        <span className="ml-auto text-[10px] uppercase tracking-wider text-muted-foreground">
+          Advisory · last 14d
+        </span>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-1.5">
+        {totalFlagged === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            No wellness risk flags across the squad.
+          </p>
+        ) : (
+          WELLNESS_RISK_ROWS.map((r) => {
+            const count = data[r.countKey] as number;
+            const players = data.affected[r.key];
+            const isOpen = expanded === r.key;
+            const disabled = count === 0;
+            return (
+              <div key={r.key} className="flex flex-col">
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => setExpanded(isOpen ? null : r.key)}
+                  className={`flex items-center justify-between rounded-md border border-border/60 bg-background/60 p-2 text-sm ${
+                    disabled
+                      ? "cursor-default opacity-60"
+                      : "hover:border-primary/40 hover:bg-primary/5"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    {disabled ? (
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/50" />
+                    ) : isOpen ? (
+                      <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                    ) : (
+                      <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                    )}
+                    {r.label}
+                  </span>
+                  <Badge
+                    variant="outline"
+                    className={
+                      count === 0
+                        ? ""
+                        : count >= 3
+                          ? "border-destructive/40 text-destructive"
+                          : "border-amber-500/40 text-amber-700"
+                    }
+                  >
+                    {count} player{count === 1 ? "" : "s"}
+                  </Badge>
+                </button>
+                {isOpen && players.length > 0 && (
+                  <div className="ml-4 mt-1 flex flex-col gap-1 border-l border-border/40 pl-3">
+                    {players.map((p) => (
+                      <Link
+                        key={p.player_id}
+                        to="/players/$id/intelligence"
+                        params={{ id: p.player_id }}
+                        className="rounded px-2 py-1 text-xs text-muted-foreground hover:bg-primary/5 hover:text-foreground"
+                      >
+                        {p.player_name}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        )}
+        <p className="mt-1 text-[11px] italic text-muted-foreground">
+          Rule-based advisory. Availability decisions remain manual.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+

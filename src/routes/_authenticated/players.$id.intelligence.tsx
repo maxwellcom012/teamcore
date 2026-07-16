@@ -4,7 +4,6 @@ import {
   Activity,
   Bandage,
   Dumbbell,
-  HeartPulse,
   Flag,
   ShieldCheck,
   Clock,
@@ -19,10 +18,12 @@ import { qk } from "@/lib/query-keys";
 import {
   getPlayerIntelligence,
   getPlayerTimeline,
+  getPlayerWellnessIntelligence,
 } from "@/lib/intelligence.functions";
 import { AvailabilityCategoryBadge } from "@/components/intelligence/availability-category-badge";
 import { RiskIndicatorBadge } from "@/components/intelligence/risk-indicator-badge";
 import { PlayerTimeline } from "@/components/intelligence/player-timeline";
+import { WellnessIntelligenceSection } from "@/components/intelligence/wellness-intelligence-section";
 
 export const Route = createFileRoute("/_authenticated/players/$id/intelligence")({
   component: PlayerIntelligencePage,
@@ -37,6 +38,10 @@ function PlayerIntelligencePage() {
   const tl = useQuery({
     queryKey: qk.intelligence.timeline(id),
     queryFn: () => getPlayerTimeline({ data: { playerId: id, limit: 60 } }),
+  });
+  const wi = useQuery({
+    queryKey: qk.intelligence.wellnessPlayer(id),
+    queryFn: () => getPlayerWellnessIntelligence({ data: { playerId: id } }),
   });
 
   return (
@@ -136,15 +141,8 @@ function PlayerIntelligencePage() {
               />
             </SectionCard>
 
-            <SectionCard title="Wellness" icon={HeartPulse}>
-              <KV label="Avg (7d)" value={intel.data.wellness.avg7 ?? "—"} />
-              <KV
-                label="Red flags (7d)"
-                value={intel.data.wellness.red_flags_7d}
-                tone={intel.data.wellness.red_flags_7d >= 2 ? "warn" : undefined}
-              />
-              <KV label="Trend" value={intel.data.wellness.trend ?? "—"} />
-            </SectionCard>
+
+
 
             <SectionCard title="Medical" icon={Bandage}>
               <KV
@@ -207,6 +205,14 @@ function PlayerIntelligencePage() {
               />
             </SectionCard>
           </div>
+
+          <WellnessIntelligenceSection
+            data={wi.data}
+            isLoading={wi.isLoading}
+            error={wi.error as Error | null}
+          />
+
+
 
           <Card>
             <CardHeader className="flex-row items-center gap-2">

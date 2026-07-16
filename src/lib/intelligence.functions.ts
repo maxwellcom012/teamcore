@@ -12,6 +12,17 @@ import {
   computeLoadFromDaily,
   isoDaysAgo,
 } from "@/lib/intelligence.shared";
+import {
+  computeWellnessIntelligence,
+  inferWellnessCategoryFromLabel,
+  WELLNESS_KEY_TO_CATEGORY,
+  type DailyWellness,
+  type WellnessCategory,
+  type WellnessIntelligence,
+} from "@/lib/wellness-intelligence.shared";
+
+export type { WellnessIntelligence } from "@/lib/wellness-intelligence.shared";
+
 
 /* -------------------- Types -------------------- */
 
@@ -138,6 +149,22 @@ export type SquadIntelligence = {
       red_flag_days: number;
     }>;
   };
+  /** Phase 3C — Advanced wellness intelligence (advisory). */
+  wellness_intelligence: {
+    declining_players: number;
+    poor_sleep_players: number;
+    high_fatigue_players: number;
+    high_soreness_players: number;
+    high_stress_players: number;
+    /** Players contributing to each flag (top affected first), for drill-down. */
+    affected: {
+      declining: Array<{ player_id: string; player_name: string }>;
+      poor_sleep: Array<{ player_id: string; player_name: string }>;
+      high_fatigue: Array<{ player_id: string; player_name: string }>;
+      high_soreness: Array<{ player_id: string; player_name: string }>;
+      high_stress: Array<{ player_id: string; player_name: string }>;
+    };
+  };
   injuries: {
     active_players: number;
     recovering_players: number;
@@ -184,6 +211,101 @@ async function loadWellnessThresholds(
     amber: Number(cfg.thresholds?.amber ?? 50),
   };
 }
+
+/* -------------------- Wellness intelligence helpers -------------------- */
+
+type WellnessQuestionMeta = { id: string; key: string; label: string; category: WellnessCategory | null };
+type WellnessAnswerRow = { question_id: string; question_key: string | null; value: number | string | null };
+type WellnessSubmissionRow = {
+  id: string;
+  player_id: string;
+  submission_date: string;
+  score: number | string | null;
+  wellness_answers: WellnessAnswerRow[] | null;
+};
+
+/** Load active wellness_questions and resolve each to a category. */
+async function loadWellnessQuestionMeta(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+): Promise<WellnessQuestionMeta[]> {
+  const { data, error } = await supabase
+    .from("wellness_questions")
+    .select("id,key,label")
+    .eq("is_active", true);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Array<{ id: string; key: string; label: string }>).map((q) => ({
+    id: q.id,
+    key: q.key,
+    label: q.label,
+    category: WELLNESS_KEY_TO_CATEGORY[q.key] ?? inferWellnessCategoryFromLabel(q.label),
+  }));
+}
+
+/** Build DailyWellness rows from submission+answers rows for a single player. */
+function buildDailyWellness(
+  submissions: WellnessSubmissionRow[],
+  questionMeta: WellnessQuestionMeta[],
+): DailyWellness[] {
+  const catByQuestionId = new Map<string, WellnessCategory | null>();
+  const catByQuestionKey = new Map<string, WellnessCategory | null>();
+  for (const q of questionMeta) {
+    catByQuestionId.set(q.id, q.category);
+    catByQuestionKey.set(q.key, q.category);
+  }
+  return submissions.map((s) => {
+    const values: Partial<Record<WellnessCategory, number | null>> = {};
+    for (const a of s.wellness_answers ?? []) {
+      const cat =
+        catByQuestionId.get(a.question_id) ??
+        (a.question_key ? catByQuestionKey.get(a.question_key) : null) ??
+        null;
+      if (!cat) continue;
+      const v = Number(a.value);
+      if (Number.isFinite(v)) values[cat] = v;
+    }
+    return {
+      date: s.submission_date,
+      score: s.score !== null ? Number(s.score) : null,
+      values,
+    };
+  });
+}
+
+/* ============================================================
+ * getPlayerWellnessIntelligence(playerId)
+ * ============================================================ */
+
+export const getPlayerWellnessIntelligence = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { playerId: string }) => input)
+  .handler(async ({ data, context }): Promise<WellnessIntelligence> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["players.view", "players.manage"]);
+
+    const playerId = data.playerId;
+    if (!playerId) throw new Error("playerId is required");
+
+    const cutoff14 = isoDaysAgo(13);
+    const [subsRes, questionMeta, thresholds] = await Promise.all([
+      supabase
+        .from("wellness_submissions")
+        .select("id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)")
+        .eq("player_id", playerId)
+        .gte("submission_date", cutoff14)
+        .order("submission_date", { ascending: true }),
+      loadWellnessQuestionMeta(supabase),
+      loadWellnessThresholds(supabase),
+    ]);
+    if (subsRes.error) throw new Error(subsRes.error.message);
+
+    const daily = buildDailyWellness(
+      (subsRes.data ?? []) as WellnessSubmissionRow[],
+      questionMeta,
+    );
+    return computeWellnessIntelligence(daily, thresholds);
+  });
+
 
 /* ============================================================
  * getPlayerIntelligence(playerId)
@@ -989,6 +1111,66 @@ export const getSquadIntelligence = createServerFn({ method: "GET" })
 
     const totalsFull = { players: total, ...totals };
 
+    // ── Wellness intelligence (Phase 3C) ────────────────────────
+    // Fetch last 14 days of submissions + answers for all players in one
+    // batched pass, then compute per-player intelligence and aggregate.
+    const cutoff14 = isoDaysAgo(13);
+    const [wiSubsRes, wiThresholds, wiQuestions] = await Promise.all([
+      supabase
+        .from("wellness_submissions")
+        .select("id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)")
+        .gte("submission_date", cutoff14),
+      loadWellnessThresholds(supabase),
+      loadWellnessQuestionMeta(supabase),
+    ]);
+    if (wiSubsRes.error) throw new Error(wiSubsRes.error.message);
+    const subsByPlayer = new Map<string, WellnessSubmissionRow[]>();
+    for (const s of (wiSubsRes.data ?? []) as WellnessSubmissionRow[]) {
+      const list = subsByPlayer.get(s.player_id) ?? [];
+      list.push(s);
+      subsByPlayer.set(s.player_id, list);
+    }
+    const wiCounts = {
+      declining_players: 0,
+      poor_sleep_players: 0,
+      high_fatigue_players: 0,
+      high_soreness_players: 0,
+      high_stress_players: 0,
+    };
+    const wiAffected: SquadIntelligence["wellness_intelligence"]["affected"] = {
+      declining: [],
+      poor_sleep: [],
+      high_fatigue: [],
+      high_soreness: [],
+      high_stress: [],
+    };
+    for (const s of signals) {
+      const rows = subsByPlayer.get(s.player.id) ?? [];
+      if (rows.length === 0) continue;
+      const daily = buildDailyWellness(rows, wiQuestions);
+      const wi = computeWellnessIntelligence(daily, wiThresholds);
+      const entry = { player_id: s.player.id, player_name: s.player.name };
+      if (wi.trend.direction === "declining") {
+        wiCounts.declining_players += 1;
+        wiAffected.declining.push(entry);
+      }
+      for (const f of wi.risk_flags) {
+        if (f.key === "POOR_SLEEP") {
+          wiCounts.poor_sleep_players += 1;
+          wiAffected.poor_sleep.push(entry);
+        } else if (f.key === "HIGH_FATIGUE") {
+          wiCounts.high_fatigue_players += 1;
+          wiAffected.high_fatigue.push(entry);
+        } else if (f.key === "HIGH_SORENESS") {
+          wiCounts.high_soreness_players += 1;
+          wiAffected.high_soreness.push(entry);
+        } else if (f.key === "HIGH_STRESS") {
+          wiCounts.high_stress_players += 1;
+          wiAffected.high_stress.push(entry);
+        }
+      }
+    }
+
     const intel: SquadIntelligence = {
       generated_at: new Date().toISOString(),
       totals: totalsFull,
@@ -1008,6 +1190,10 @@ export const getSquadIntelligence = createServerFn({ method: "GET" })
         red_flag_players_7d: redFlagPlayers,
         avg_red_flag_days,
         top_wellness_concerns,
+      },
+      wellness_intelligence: {
+        ...wiCounts,
+        affected: wiAffected,
       },
       injuries: {
         active_players: activeInjuryPlayers,
