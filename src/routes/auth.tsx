@@ -54,12 +54,32 @@ function AuthPage() {
     setErrors({});
     setLoading(true);
     const { error } = await supabase.auth.signInWithPassword(parsed.data);
-    setLoading(false);
     if (error) {
+      setLoading(false);
       toast.error(error.message);
       return;
     }
-    await supabase.rpc("record_login", { _user_id: (await supabase.auth.getUser()).data.user!.id }).then(() => {}, () => {});
+    // Gate: check profile status (admin approval / suspended)
+    const { data: userData } = await supabase.auth.getUser();
+    const uid = userData.user?.id;
+    if (uid) {
+      const { data: statusData } = await supabase.rpc("get_profile_status", { _user_id: uid });
+      const status = (statusData as string | null) ?? "active";
+      if (status === "invited") {
+        await supabase.auth.signOut();
+        setLoading(false);
+        toast.error("Your account is awaiting admin approval.");
+        return;
+      }
+      if (status === "suspended" || status === "archived") {
+        await supabase.auth.signOut();
+        setLoading(false);
+        toast.error("Your account has been deactivated. Contact your administrator.");
+        return;
+      }
+      await supabase.rpc("record_login", { _user_id: uid }).then(() => {}, () => {});
+    }
+    setLoading(false);
     navigate({ to: "/dashboard" });
   }
 
