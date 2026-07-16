@@ -24,6 +24,7 @@ import { AvailabilityCategoryBadge } from "@/components/intelligence/availabilit
 import { RiskIndicatorBadge } from "@/components/intelligence/risk-indicator-badge";
 import { PlayerTimeline } from "@/components/intelligence/player-timeline";
 import { WellnessIntelligenceSection } from "@/components/intelligence/wellness-intelligence-section";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/players/$id/intelligence")({
   component: PlayerIntelligencePage,
@@ -31,6 +32,8 @@ export const Route = createFileRoute("/_authenticated/players/$id/intelligence")
 
 function PlayerIntelligencePage() {
   const { id } = Route.useParams();
+  const { isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const intel = useQuery({
     queryKey: qk.intelligence.player(id),
     queryFn: () => getPlayerIntelligence({ data: { playerId: id } }),
@@ -144,24 +147,26 @@ function PlayerIntelligencePage() {
 
 
 
-            <SectionCard title="Medical" icon={Bandage}>
-              <KV
-                label="Active injury"
-                value={intel.data.injury.active_injury?.injury_type ?? "None"}
-                tone={intel.data.injury.active_injury ? "danger" : undefined}
-              />
-              <KV
-                label="Recovering"
-                value={intel.data.injury.recovering_injury?.injury_type ?? "—"}
-              />
-              <KV label="History count" value={intel.data.injury.injury_history_count} />
-              {intel.data.injury.active_injury?.expected_return_date && (
+            {injuriesActive && (
+              <SectionCard title="Medical" icon={Bandage}>
                 <KV
-                  label="Expected return"
-                  value={intel.data.injury.active_injury.expected_return_date}
+                  label="Active injury"
+                  value={intel.data.injury.active_injury?.injury_type ?? "None"}
+                  tone={intel.data.injury.active_injury ? "danger" : undefined}
                 />
-              )}
-            </SectionCard>
+                <KV
+                  label="Recovering"
+                  value={intel.data.injury.recovering_injury?.injury_type ?? "—"}
+                />
+                <KV label="History count" value={intel.data.injury.injury_history_count} />
+                {intel.data.injury.active_injury?.expected_return_date && (
+                  <KV
+                    label="Expected return"
+                    value={intel.data.injury.active_injury.expected_return_date}
+                  />
+                )}
+              </SectionCard>
+            )}
 
             <SectionCard title="Correctives" icon={Dumbbell}>
               <KV label="Active assignments" value={intel.data.corrective.active_assignments} />

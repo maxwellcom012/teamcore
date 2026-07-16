@@ -31,7 +31,8 @@ export const Route = createFileRoute("/_authenticated/corrective-programs/dashbo
 });
 
 function DashboardPage() {
-  const { hasAnyPermission } = usePermissions();
+  const { hasAnyPermission, isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const canExport = hasAnyPermission(["corrective.export", "corrective.manage"]);
   const q = useQuery({
     queryKey: qk.corrective.dashboard(),
@@ -459,37 +460,39 @@ function DashboardPage() {
               </CardContent>
             </Card>
 
-            <Card>
-              <CardHeader><CardTitle className="text-sm">Compliance by injury type</CardTitle></CardHeader>
-              <CardContent>
-                {q.data.compliance_by_injury_type.length === 0 ? (
-                  <EmptyState icon={LayoutDashboard} title="No injury data" description="Link assignments to injuries to populate this table." />
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Injury type</TableHead>
-                        <TableHead className="text-right">Assignments</TableHead>
-                        <TableHead className="text-right">Avg completion</TableHead>
-                        <TableHead className="text-right">Completed</TableHead>
-                        <TableHead className="text-right">Overdue</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {q.data.compliance_by_injury_type.map((r) => (
-                        <TableRow key={r.injury_type}>
-                          <TableCell>{r.injury_type}</TableCell>
-                          <TableCell className="text-right font-mono">{r.assignments}</TableCell>
-                          <TableCell className="text-right font-mono">{r.avg_completion_pct ?? "—"}%</TableCell>
-                          <TableCell className="text-right font-mono">{r.completed}</TableCell>
-                          <TableCell className="text-right font-mono">{r.overdue}</TableCell>
+            {injuriesActive && (
+              <Card>
+                <CardHeader><CardTitle className="text-sm">Compliance by injury type</CardTitle></CardHeader>
+                <CardContent>
+                  {q.data.compliance_by_injury_type.length === 0 ? (
+                    <EmptyState icon={LayoutDashboard} title="No injury data" description="Link assignments to injuries to populate this table." />
+                  ) : (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Injury type</TableHead>
+                          <TableHead className="text-right">Assignments</TableHead>
+                          <TableHead className="text-right">Avg completion</TableHead>
+                          <TableHead className="text-right">Completed</TableHead>
+                          <TableHead className="text-right">Overdue</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
+                      </TableHeader>
+                      <TableBody>
+                        {q.data.compliance_by_injury_type.map((r) => (
+                          <TableRow key={r.injury_type}>
+                            <TableCell>{r.injury_type}</TableCell>
+                            <TableCell className="text-right font-mono">{r.assignments}</TableCell>
+                            <TableCell className="text-right font-mono">{r.avg_completion_pct ?? "—"}%</TableCell>
+                            <TableCell className="text-right font-mono">{r.completed}</TableCell>
+                            <TableCell className="text-right font-mono">{r.overdue}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         </>
       )}

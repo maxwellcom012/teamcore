@@ -28,6 +28,7 @@ import { guardRoute } from "@/lib/module-guard";
 import { getSquadIntelligence } from "@/lib/intelligence.functions";
 import type { SquadInsight, SquadInsightSeverity } from "@/lib/intelligence.shared";
 import { AvailabilityCategoryBadge } from "@/components/intelligence/availability-category-badge";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/squad-intelligence")({
   beforeLoad: ({ context }) =>
@@ -88,6 +89,8 @@ function StatTile({ label, value }: { label: string; value: string | number }) {
 }
 
 function SquadIntelligencePage() {
+  const { isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
   const q = useQuery({
     queryKey: qk.intelligence.squad(),
     queryFn: () => getSquadIntelligence(),
@@ -232,47 +235,49 @@ function SquadIntelligencePage() {
 
 
             {/* Injuries */}
-            <Card>
-              <CardHeader className="flex-row items-center gap-2">
-                <Bandage className="h-4 w-4 text-primary" />
-                <CardTitle className="text-sm">Injury concentration</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <div className="grid grid-cols-2 gap-2">
-                  <StatTile label="Active" value={q.data.injuries.active_players} />
-                  <StatTile label="Recovering" value={q.data.injuries.recovering_players} />
-                </div>
-                {Object.keys(q.data.injuries.by_severity).length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {Object.entries(q.data.injuries.by_severity).map(([sev, count]) => (
-                      <Badge key={sev} variant="outline" className="text-xs capitalize">
-                        {sev.replace(/_/g, " ")}: {count}
-                      </Badge>
-                    ))}
+            {injuriesActive && (
+              <Card>
+                <CardHeader className="flex-row items-center gap-2">
+                  <Bandage className="h-4 w-4 text-primary" />
+                  <CardTitle className="text-sm">Injury concentration</CardTitle>
+                </CardHeader>
+                <CardContent className="flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <StatTile label="Active" value={q.data.injuries.active_players} />
+                    <StatTile label="Recovering" value={q.data.injuries.recovering_players} />
                   </div>
-                )}
-                {q.data.injuries.concentrated_positions.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
-                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                      Top affected positions
+                  {Object.keys(q.data.injuries.by_severity).length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {Object.entries(q.data.injuries.by_severity).map(([sev, count]) => (
+                        <Badge key={sev} variant="outline" className="text-xs capitalize">
+                          {sev.replace(/_/g, " ")}: {count}
+                        </Badge>
+                      ))}
                     </div>
-                    {q.data.injuries.concentrated_positions.map((p, idx) => (
-                      <div
-                        key={`${p.position ?? "unassigned"}-${idx}`}
-                        className="flex items-center justify-between rounded-md border border-border/60 bg-background/60 p-2 text-sm"
-                      >
-                        <span>{p.position ?? "Unassigned"}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {p.count} player{p.count === 1 ? "" : "s"}
-                        </span>
+                  )}
+                  {q.data.injuries.concentrated_positions.length > 0 ? (
+                    <div className="flex flex-col gap-1.5">
+                      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                        Top affected positions
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-muted-foreground">No injuries currently.</p>
-                )}
-              </CardContent>
-            </Card>
+                      {q.data.injuries.concentrated_positions.map((p, idx) => (
+                        <div
+                          key={`${p.position ?? "unassigned"}-${idx}`}
+                          className="flex items-center justify-between rounded-md border border-border/60 bg-background/60 p-2 text-sm"
+                        >
+                          <span>{p.position ?? "Unassigned"}</span>
+                          <span className="text-xs text-muted-foreground">
+                            {p.count} player{p.count === 1 ? "" : "s"}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No injuries currently.</p>
+                  )}
+                </CardContent>
+              </Card>
+            )}
 
             {/* Corrective */}
             <Card>

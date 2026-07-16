@@ -47,12 +47,14 @@ const MODULE_LABELS: Record<string, string> = {
   srpe: "sRPE",
   gps: "GPS",
   training_load: "Training Load",
+  injuries: "Injuries",
 };
 
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
-  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile } = usePermissions();
+  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile, isModuleActive } = usePermissions();
+  const injuriesActive = isModuleActive("injuries");
 
   useEffect(() => {
     if (!search.forbidden && !search.moduleDisabled) return;
@@ -157,13 +159,15 @@ function DashboardPage() {
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <StatCard
-              label="Active injuries"
-              value={String(data.injuries.active)}
-              hint={`${data.injuries.recovering} recovering`}
-              icon={Bandage}
-              to="/injuries"
-            />
+            {injuriesActive && (
+              <StatCard
+                label="Active injuries"
+                value={String(data.injuries.active)}
+                hint={`${data.injuries.recovering} recovering`}
+                icon={Bandage}
+                to="/injuries"
+              />
+            )}
             <StatCard
               label="Corrective assignments"
               value={String(data.corrective.active_assignments)}

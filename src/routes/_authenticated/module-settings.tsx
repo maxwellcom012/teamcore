@@ -46,7 +46,7 @@ function ModuleSettingsPage() {
 
   const toggle = useMutation({
     mutationFn: (v: { module_key: ModuleSetting["module_key"]; is_active: boolean }) =>
-      toggleModule({ data: v as { module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness"; is_active: boolean } }),
+      toggleModule({ data: v as { module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness" | "injuries"; is_active: boolean } }),
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: qk.settings.modules });
       qc.invalidateQueries({ queryKey: qk.me });
