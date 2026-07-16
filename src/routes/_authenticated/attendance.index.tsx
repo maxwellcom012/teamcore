@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Plus, Search, Pencil, ClipboardCheck, Archive, Eye } from "lucide-react";
+import { CalendarCheck, Plus, Search, Pencil, ClipboardCheck, Archive, Eye, CloudOff } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -26,22 +26,38 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  archiveAttendanceSession,
+  getMarkingBoard,
   listAttendanceSessions,
+  type AttendanceSessionListItem,
 } from "@/lib/attendance.functions";
 import { qk } from "@/lib/query-keys";
 import { SessionTypeBadge } from "@/components/attendance/attendance-badges";
 import { usePermissions } from "@/hooks/use-permissions";
+import {
+  enqueueArchiveSession,
+  listLocalSessions,
+  removeLocalSession,
+} from "@/lib/offline/attendance-outbox";
+import { replacePlayersCache } from "@/lib/offline/attendance-outbox";
+import { useSyncStatus } from "@/hooks/use-sync-status";
+import { useEffect } from "react";
 
 export const Route = createFileRoute("/_authenticated/attendance/")({
   component: AttendanceIndex,
 });
+
+type MergedRow = AttendanceSessionListItem & {
+  is_local?: boolean;
+  is_pending?: boolean;
+  is_failed?: boolean;
+};
 
 function AttendanceIndex() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("attendance.manage");
+  const { online } = useSyncStatus();
 
   const [q, setQ] = useState("");
   const [type, setType] = useState("all");
@@ -58,18 +74,102 @@ function AttendanceIndex() {
     queryKey: qk.attendance.list(filters),
     queryFn: () => listAttendanceSessions({ data: filters }),
     enabled: !!me,
+    // Serve last successful list from persisted cache while offline.
+    networkMode: "offlineFirst",
   });
 
+  // Local (unsynced) sessions from IndexedDB
+  const localSessionsQuery = useQuery({
+    queryKey: ["attendance", "local-sessions"],
+    queryFn: () => listLocalSessions(),
+    refetchInterval: 2000,
+  });
+
+  // Prefetch marking board (players + availability) when online so the
+  // marking screen can be opened offline later.
+  useEffect(() => {
+    if (!online || !canManage) return;
+    // Fetch fresh marking-board snapshot using the "next" session or the
+    // most recent one; we also cache the raw player list separately.
+    const first = data?.[0];
+    if (!first) return;
+    getMarkingBoard({ data: { sessionId: first.id } })
+      .then(async (board) => {
+        await replacePlayersCache(
+          board.map((p) => ({
+            id: p.player_id,
+            full_name: p.full_name,
+            jersey_number: p.jersey_number,
+            primary_position: p.primary_position,
+            photo_path: p.photo_path,
+            current_availability: p.current_availability,
+            cached_at: new Date().toISOString(),
+          })),
+        );
+      })
+      .catch(() => {
+        /* best-effort */
+      });
+  }, [online, canManage, data]);
+
   const archive = useMutation({
-    mutationFn: (id: string) => archiveAttendanceSession({ data: { id } }),
+    mutationFn: async (row: MergedRow) => {
+      if (row.is_local) {
+        // Purely local, never synced — just drop it locally.
+        await removeLocalSession(row.id);
+        return;
+      }
+      await enqueueArchiveSession(row.id);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.attendance.all });
-
+      qc.invalidateQueries({ queryKey: ["attendance", "local-sessions"] });
       qc.invalidateQueries({ queryKey: qk.srpe.all });
-      toast.success("Session archived");
+      toast.success(online ? "Session archived" : "Archive queued — will sync when online");
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  // Merge: server rows + local-only rows (server rows may already include
+  // ex-local rows that were just synced, so dedupe by id).
+  const merged: MergedRow[] = useMemo(() => {
+    const serverRows = data ?? [];
+    const localRows = (localSessionsQuery.data ?? []).filter((s) => s.is_local);
+    const seen = new Set(serverRows.map((r) => r.id));
+    const localAsListRows: MergedRow[] = localRows
+      .filter((s) => !seen.has(s.id))
+      .map((s) => ({
+        id: s.id,
+        session_date: s.session_date,
+        session_type: s.session_type,
+        title: s.title,
+        notes: s.notes,
+        created_by: s.created_by,
+        created_by_name: s.created_by_name,
+        created_at: s.created_at,
+        records_count: s.records_count,
+        is_local: true,
+        is_pending: s.is_pending,
+        is_failed: s.is_failed,
+      }));
+
+    // Attach pending flags to server rows that still have queued updates.
+    const pendingMap = new Map(
+      (localSessionsQuery.data ?? []).map((s) => [s.id, s]),
+    );
+    const serverWithFlags: MergedRow[] = serverRows.map((r) => {
+      const p = pendingMap.get(r.id);
+      return {
+        ...r,
+        is_pending: p?.is_pending,
+        is_failed: p?.is_failed,
+      };
+    });
+
+    return [...localAsListRows, ...serverWithFlags].sort((a, b) =>
+      b.session_date.localeCompare(a.session_date),
+    );
+  }, [data, localSessionsQuery.data]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,6 +185,14 @@ function AttendanceIndex() {
           ) : null
         }
       />
+
+      {!online && (
+        <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
+          <CloudOff className="h-4 w-4" />
+          You are offline. New sessions and attendance changes will be saved
+          locally and synced automatically when the connection returns.
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative w-full max-w-xs">
@@ -122,11 +230,11 @@ function AttendanceIndex() {
         />
       </div>
 
-      {isLoading ? (
+      {isLoading && merged.length === 0 ? (
         <LoadingRows rows={6} />
-      ) : error ? (
+      ) : error && merged.length === 0 ? (
         <ErrorState message={(error as Error).message} reset={() => refetch()} />
-      ) : (data ?? []).length === 0 ? (
+      ) : merged.length === 0 ? (
         <EmptyState
           icon={CalendarCheck}
           title="No attendance sessions found"
@@ -153,17 +261,35 @@ function AttendanceIndex() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {(data ?? []).map((s) => (
+              {merged.map((s) => (
                 <TableRow key={s.id}>
                   <TableCell className="text-sm">{s.session_date}</TableCell>
                   <TableCell>
-                    <Link
-                      to="/attendance/$id"
-                      params={{ id: s.id }}
-                      className="font-medium hover:underline"
-                    >
-                      {s.title}
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      <Link
+                        to="/attendance/$id"
+                        params={{ id: s.id }}
+                        className="font-medium hover:underline"
+                      >
+                        {s.title}
+                      </Link>
+                      {(s.is_local || s.is_pending) && (
+                        <span
+                          className={`rounded px-1.5 py-0.5 text-[10px] font-semibold uppercase ${
+                            s.is_failed
+                              ? "bg-destructive/10 text-destructive"
+                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                          }`}
+                          title={
+                            s.is_failed
+                              ? "Sync failed — will retry"
+                              : "Pending sync"
+                          }
+                        >
+                          {s.is_failed ? "Failed" : s.is_local ? "Offline" : "Pending"}
+                        </span>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell><SessionTypeBadge type={s.session_type} /></TableCell>
                   <TableCell className="text-sm">{s.records_count}</TableCell>
@@ -193,7 +319,7 @@ function AttendanceIndex() {
                             size="sm"
                             variant="ghost"
                             onClick={() => {
-                              if (confirm(`Archive "${s.title}"?`)) archive.mutate(s.id);
+                              if (confirm(`Archive "${s.title}"?`)) archive.mutate(s);
                             }}
                           >
                             <Archive className="h-4 w-4" />
