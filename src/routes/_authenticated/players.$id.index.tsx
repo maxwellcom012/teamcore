@@ -155,7 +155,7 @@ function PlayerProfilePage() {
     const path = `${id}/photo-${Date.now()}.${ext}`;
     const { error } = await supabase.storage
       .from("player-photos")
-      .upload(path, upload, { upsert: false, contentType: upload.type, cacheControl: "3600" });
+      .upload(path, upload, { upsert: false, contentType: upload.type, cacheControl: "31536000" });
     if (error) return toast.error(error.message);
     await setPhoto.mutateAsync(path);
     if (fileRef.current) fileRef.current.value = "";
