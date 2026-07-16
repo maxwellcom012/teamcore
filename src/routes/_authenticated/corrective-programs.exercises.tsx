@@ -58,6 +58,7 @@ import {
   CATEGORIES,
   TAG_SUGGESTIONS,
 } from "@/lib/corrective.taxonomy";
+import { compressImage } from "@/lib/image-compress";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/exercises")({
   component: ExerciseLibraryPage,
