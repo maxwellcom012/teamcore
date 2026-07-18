@@ -308,6 +308,55 @@ export const getPlayerWellnessIntelligence = createServerFn({ method: "GET" })
 
 
 /* ============================================================
+ * getPlayerWellnessCompliance(playerId, days)
+ * Classifies each of the last N days:
+ *   green   — player submitted the survey
+ *   red     — no submit but our push was delivered  (had internet, skipped)
+ *   yellow  — no submit, no push, but heartbeats seen  (opened another day)
+ *   gray    — no submit and no signals (likely offline / phone off)
+ *   unknown — player has no push subscription enrolled
+ * ============================================================ */
+
+export type WellnessComplianceDay = {
+  day: string;
+  submitted: boolean;
+  heartbeat_count: number;
+  push_dispatched: number;
+  push_delivered: number;
+  classification: "green" | "red" | "yellow" | "gray" | "unknown";
+};
+
+export const getPlayerWellnessCompliance = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { playerId: string; days?: number }) => ({
+    playerId: input.playerId,
+    days: Math.min(Math.max(input.days ?? 14, 1), 60),
+  }))
+  .handler(async ({ data, context }): Promise<WellnessComplianceDay[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["players.view", "players.manage"]);
+
+    const to = new Date();
+    const from = new Date();
+    from.setDate(to.getDate() - (data.days - 1));
+    const iso = (d: Date) => d.toISOString().slice(0, 10);
+
+    const { data: rows, error } = await supabase.rpc("get_wellness_compliance", {
+      _player_id: data.playerId,
+      _from: iso(from),
+      _to: iso(to),
+    });
+    if (error) throw new Error(error.message);
+    return ((rows ?? []) as WellnessComplianceDay[]).map((r) => ({
+      ...r,
+      day: String(r.day).slice(0, 10),
+    }));
+  });
+
+
+
+
+/* ============================================================
  * getPlayerIntelligence(playerId)
  * ============================================================ */
 
