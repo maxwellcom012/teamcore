@@ -135,7 +135,22 @@ self.addEventListener("push", (event) => {
         badge: "/icons/icon-192.png",
       });
     }
+
+    // Fire-and-forget presence receipt for wellness dispatches.
+    if (payload && payload.push_id) {
+      try {
+        await fetch("/api/public/hooks/push-received", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ push_id: payload.push_id }),
+          keepalive: true,
+        });
+      } catch (_e) {
+        /* best-effort */
+      }
+    }
   })();
+
 
   event.waitUntil(shownPromise);
 });
