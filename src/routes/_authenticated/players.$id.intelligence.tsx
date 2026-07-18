@@ -24,6 +24,7 @@ import { AvailabilityCategoryBadge } from "@/components/intelligence/availabilit
 import { RiskIndicatorBadge } from "@/components/intelligence/risk-indicator-badge";
 import { PlayerTimeline } from "@/components/intelligence/player-timeline";
 import { WellnessIntelligenceSection } from "@/components/intelligence/wellness-intelligence-section";
+import { WellnessComplianceCard } from "@/components/intelligence/wellness-compliance-card";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/players/$id/intelligence")({
