@@ -218,6 +218,9 @@ function PlayerIntelligencePage() {
             error={wi.error as Error | null}
           />
 
+          <WellnessComplianceCard playerId={id} />
+
+
 
 
           <Card>
