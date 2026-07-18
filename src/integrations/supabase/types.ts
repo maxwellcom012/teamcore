@@ -1144,6 +1144,50 @@ export type Database = {
           },
         ]
       }
+      presence_signals: {
+        Row: {
+          created_at: string
+          id: string
+          occurred_at: string
+          platform: string | null
+          player_id: string | null
+          profile_id: string
+          push_id: string | null
+          signal_type: string
+          user_agent: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          occurred_at?: string
+          platform?: string | null
+          player_id?: string | null
+          profile_id: string
+          push_id?: string | null
+          signal_type: string
+          user_agent?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          occurred_at?: string
+          platform?: string | null
+          player_id?: string | null
+          profile_id?: string
+          push_id?: string | null
+          signal_type?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "presence_signals_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -1754,6 +1798,44 @@ export type Database = {
           },
         ]
       }
+      wellness_push_dispatches: {
+        Row: {
+          created_at: string
+          delivered_at: string | null
+          id: string
+          player_id: string
+          profile_id: string
+          sent_at: string
+          window_date: string
+        }
+        Insert: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          player_id: string
+          profile_id: string
+          sent_at?: string
+          window_date: string
+        }
+        Update: {
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          player_id?: string
+          profile_id?: string
+          sent_at?: string
+          window_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "wellness_push_dispatches_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       wellness_questions: {
         Row: {
           config: Json
@@ -1883,6 +1965,17 @@ export type Database = {
       get_current_season: { Args: never; Returns: string }
       get_profile_status: { Args: { _user_id: string }; Returns: string }
       get_public_branding: { Args: never; Returns: Json }
+      get_wellness_compliance: {
+        Args: { _from: string; _player_id: string; _to: string }
+        Returns: {
+          classification: string
+          day: string
+          heartbeat_count: number
+          push_delivered: number
+          push_dispatched: number
+          submitted: boolean
+        }[]
+      }
       has_permission: {
         Args: { _permission_key: string; _user_id: string }
         Returns: boolean
@@ -1897,6 +1990,7 @@ export type Database = {
       }
       is_player: { Args: { _user_id: string }; Returns: boolean }
       player_has_open_injury: { Args: { _player_id: string }; Returns: boolean }
+      presence_signals_cleanup: { Args: never; Returns: undefined }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }

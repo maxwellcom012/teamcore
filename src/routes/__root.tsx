@@ -22,6 +22,7 @@ import { ThemeApplier } from "@/components/layout/theme-applier";
 import { DynamicManifest } from "@/components/layout/dynamic-manifest";
 import { InstallPrompt } from "@/components/layout/install-prompt";
 import { startSyncEngine } from "@/lib/offline/sync-engine";
+import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 
 
 
@@ -194,6 +195,9 @@ function RootComponent() {
   useEffect(() => {
     startSyncEngine(queryClient);
   }, [queryClient]);
+
+  usePresenceHeartbeat();
+
 
   return (
     <PersistQueryClientProvider

@@ -50,7 +50,9 @@ export type WebPushPayload = {
   icon?: string;
   badge?: string;
   tag?: string;
+  push_id?: string;
 };
+
 
 export type SendResult = {
   ok: boolean;

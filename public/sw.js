@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v8";
+const CACHE_VERSION = "club-shell-v9";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
@@ -135,7 +135,22 @@ self.addEventListener("push", (event) => {
         badge: "/icons/icon-192.png",
       });
     }
+
+    // Fire-and-forget presence receipt for wellness dispatches.
+    if (payload && payload.push_id) {
+      try {
+        await fetch("/api/public/hooks/push-received", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ push_id: payload.push_id }),
+          keepalive: true,
+        });
+      } catch (_e) {
+        /* best-effort */
+      }
+    }
   })();
+
 
   event.waitUntil(shownPromise);
 });

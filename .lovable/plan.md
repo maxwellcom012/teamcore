@@ -1,52 +1,132 @@
-# Persistent Login + Sign-Out Re-Login Notifications
+# خطة: مراقبة التزام اللاعبين بالاستبيان اليومي (Wellness / sRPE)
 
-Goal: keep every account (admins, coaches, players) signed in indefinitely, and when a user signs out or their session finally expires, send a push notification to their installed PWA prompting them to sign back in.
+الاعتماد على مصدرين موثوقين لإثبات الاتصال:
+1. **App Heartbeat** — نبضة عند فتح التطبيق.
+2. **Silent Web Push Receipt** — إشعار صامت يُرسَل خلال النافذة؛ وصوله دليل قوي أن الجهاز كان online.
 
-## Part 1 — Never-expiring sessions
+النتائج **إرشادية فقط** — لا عقوبات آلية، لا تغيير availability.
 
-Supabase already refreshes access tokens automatically as long as the refresh token is valid and the app opens periodically. Today the client is fine, but a session can still be lost if the refresh token expires while the user is away for a long time.
+---
 
-Changes:
+## المعمارية
 
-1. Raise refresh-token lifetime and enable rotation with a long reuse window in Supabase Auth config (JWT expiry stays short; refresh token becomes effectively long-lived, e.g. 1 year).
-2. Confirm `src/integrations/supabase/client.ts` options (auto-generated) use `persistSession: true`, `autoRefreshToken: true`, `storage: localStorage` — already the default; no code edit needed.
-3. Add a lightweight "session keeper" on app start: on every app open and on `visibilitychange`, call `supabase.auth.getSession()` so the client refreshes the token before it expires. This prevents silent expiry for users who open the PWA rarely.
-4. Never call `signOut()` automatically on transient errors (audit current 401 handlers so a bad request doesn't kick the user out).
+```text
+┌──────────────────────────────────────────────────────────┐
+│ نافذة الاستبيان (مثلاً 06:00 → 12:00)                    │
+├──────────────────────────────────────────────────────────┤
+│ 06:00 ─► push #1  ──► SW يستقبل ──► POST /push-received  │
+│ 06:30 ─► push #2                                          │
+│ 07:00 ─► push #3                                          │
+│ ...    (كل 30 دقيقة حتى نهاية النافذة أو إجابة اللاعب)   │
+│                                                           │
+│ متوازيًا: كلما فتح اللاعب التطبيق ─► /wellness-heartbeat │
+└──────────────────────────────────────────────────────────┘
+       │
+       ▼
+تصنيف نهاية اليوم لكل لاعب:
+  ✅ Green    : أجاب
+  ⬜ Gray     : لم يجب، لا نبضات ولا push_receipt → offline محتمل
+  🟡 Yellow   : لم يجب، heartbeat فقط (فتح التطبيق دقائق ثم أغلق)
+  🔴 Red      : لم يجب، وصله push_receipt واحد على الأقل داخل النافذة
+  ❔ Unknown  : لا subscription أصلاً (لم يفعّل الإشعارات / iOS بدون تثبيت)
+```
 
-Result: as long as the user opens the app at least once inside the refresh-token window (1 year), they stay signed in forever. Sign-out only happens if they tap Sign Out or the refresh token is revoked.
+---
 
-## Part 2 — Web Push notifications to re-login
+## المكونات
 
-Web Push works in installed PWAs on Android/desktop, and on iOS 16.4+ **only when the app is installed to the Home Screen**. This is the platform limit — we cannot bypass it.
+### 1) جدول جديد واحد: `presence_signals`
+- `id`, `profile_id`, `player_id`
+- `signal_type`: `heartbeat` | `push_received`
+- `occurred_at` (timestamptz)
+- `push_id` (nullable — يربط الإشعار المُرسَل بالاستلام)
+- `user_agent`, `platform` (اختياري للتشخيص)
+- RLS: اللاعب يُدرج نبضاته فقط. المدرب/الإداري يقرأ لاعبيه.
+- Cron: حذف السجلات الأقدم من 60 يوم.
 
-Setup:
+### 2) جدول جديد: `wellness_push_dispatches`
+- `id`, `player_id`, `scheduled_for`, `sent_at`, `window_date`
+- `delivered_at` (يُملأ عند وصول `/push-received`)
+- للربط بين ما أرسلناه وما وصل فعلاً.
 
-1. Generate VAPID keys, store `VAPID_PUBLIC_KEY` (public) and `VAPID_PRIVATE_KEY` (secret) in Cloud secrets.
-2. Add a push service worker registration in the existing `public/sw.js` (handle `push` and `notificationclick` events; clicking opens `/auth`).
-3. On successful login, ask notification permission and subscribe the browser to push; POST the subscription to a server function that stores it in a new `push_subscriptions` table (`user_id`, `endpoint`, `p256dh`, `auth`, `user_agent`, `created_at`).
-4. On explicit sign-out, keep the subscription (that's how we reach the user to bring them back). On subscription errors (410/404 from push service) delete the row.
+### 3) إعدادات في `module_settings` (Wellness)
+- `survey_window_start` (default 06:00)
+- `survey_window_end` (default 12:00)
+- `push_repeat_minutes` (default 30)
+- `compliance_tracking_enabled` (toggle)
 
-Trigger points that fire the "please sign back in" push:
+### 4) Client-side Heartbeat
+Hook خفيف يعمل داخل `_authenticated` فقط:
+- عند mount، عند `visibilitychange → visible`، وكل 5 دقائق.
+- Throttle: نبضة واحدة كحد أقصى كل 60 ثانية.
+- POST → `/api/public/wellness/heartbeat` مع bearer token.
+- معطّل في preview/dev.
 
-- User taps Sign Out in the app → server function sends push immediately (or after a configurable delay, e.g. 24h) to that user's subscriptions.
-- Scheduled pg_cron job (daily) finds users whose refresh token is close to expiry or who haven't opened the app in N days and sends a reminder push.
+### 5) Service Worker — Silent Push Handler
+- الـ SW الحالي (أو ملف مخصص لو ما فيه) يستقبل الإشعارات.
+- عند وصول push بنوع `wellness-check`:
+  - يستخرج `push_id` من payload.
+  - يرسل `POST /api/public/wellness/push-received` بـ `{ push_id }` باستخدام `event.waitUntil(fetch(...))`.
+  - **لا يعرض إشعار مرئي** (silent) — أو نعرض تذكير لطيف اختياريًا حسب رغبة الأدمن.
+- استخدام مفاتيح `VAPID_*` الموجودة أصلاً.
 
-Server:
+### 6) Cron داخل Postgres (`pg_cron` + `pg_net`)
+- يعمل كل 15 دقيقة بين `survey_window_start` و `survey_window_end`.
+- لكل لاعب لديه `push_subscription` نشط ولم يجب بعد اليوم:
+  - يستدعي `/api/public/wellness/dispatch-push` الذي يرسل web push موقّع بـ VAPID.
+  - يسجّل الإرسال في `wellness_push_dispatches`.
 
-- New TanStack server function `sendReloginPush({ userId })` using the `web-push` library with the VAPID keys, iterating that user's stored subscriptions.
-- New cron endpoint `/api/public/hooks/relogin-reminders` scheduled via pg_cron.
+### 7) Server Routes الجديدة (تحت `/api/public/wellness/`)
+- `POST /heartbeat` — يتطلب bearer، يُدرج `heartbeat`.
+- `POST /push-received` — يُدرج `push_received` ويحدّث `delivered_at`. يقبل الطلب حتى بدون bearer (SW قد لا يملك session جاهزة)، لكن يتحقق من `push_id` صالح وحديث (< 24 ساعة) وغير مُستخدم.
+- `POST /dispatch-push` — يستدعيه cron فقط، محمي بـ `apikey` header (anon key كما في المشروع).
 
-## Technical notes
+### 8) دالة SQL للتصنيف
+`get_wellness_compliance(_player_id, _from, _to)`:
+- تُرجع صف/يوم بحقول: `submitted`, `heartbeat_count`, `push_dispatched`, `push_delivered`, `classification`.
+- تُستخدم في Player Intelligence و Squad Intelligence.
 
-- Files to add: `public/push-sw.js` logic merged into `public/sw.js`; `src/lib/push.ts` (subscribe/unsubscribe helpers); `src/lib/push.functions.ts` (save subscription, send push); `src/routes/api/public/hooks/relogin-reminders.ts`.
-- Migration: `push_subscriptions` table + RLS (users manage own rows; service role sends).
-- Dependency: `web-push` (Node-compatible on Workers via nodejs_compat — will verify; if incompatible, fall back to raw `fetch` + JWT VAPID signing).
-- iOS caveat: push only works after "Add to Home Screen" and after the user grants permission from inside the installed PWA. We surface a one-time prompt after first login.
-- Permission UX: ask for notification permission right after successful login, not on page load.
+### 9) الواجهات
+- **Player Intelligence** → بطاقة جديدة **"Wellness Compliance"**:
+  - شبكة آخر 14 يوم بألوان (أخضر/رمادي/أصفر/أحمر/رمادي فاتح=Unknown).
+  - Tooltip يوضح: "استلم N إشعار — فتح التطبيق M مرة — لم يُقدّم إجابة".
+- **Squad Intelligence** → قسم **"Compliance Watchlist"**:
+  - لاعبون لديهم ≥ 3 أيام حمراء في آخر 14 يوم.
+- **Modal الخصوصية** عند أول دخول بعد التحديث:
+  - "التطبيق يسجّل أوقات فتحك ووصول إشعارات التذكير اليومية لتأكيد التزامك. لا نتتبع موقعك ولا نشاطك خارج التطبيق."
+  - زر قبول/رفض. الرفض = تعطيل الإشعارات لهذا اللاعب.
+- **Module Settings → Wellness**: toggle "Compliance Tracking" + إعدادات النافذة.
 
-## Open questions
+---
 
-1. How long after sign-out should the reminder push fire — immediately, after 1 day, or both (immediate + weekly reminder)?  
-فورا بعد خروجه من التطبيق
-2. Should the daily cron also nudge users who are technically still signed in but haven't opened the app in X days? If yes, what X?  
-لا اريد هذه الخاصية لان هناك بالفعل تنبيهات خاصة مثل wellness يوميا
+## قيود يجب توضيحها للمدرب داخل الواجهة
+
+- **iOS**: يعمل فقط لو ثبّت اللاعب PWA على الشاشة الرئيسية (iOS 16.4+) ووافق على الإشعارات. غير ذلك = Unknown.
+- **Android**: يعمل بشكل موثوق مع أي متصفح حديث.
+- **رفض الإشعارات**: نعرض علامة "لم يفعّل الإشعارات" بدل الأحمر، لتجنّب الظلم.
+- **Push لا يضمن online لحظة الإرسال**: قد يصل متأخرًا عند عودة الاتصال. نعتبر `delivered_at` هو الوقت الفعلي للاتصال، وهو ما يهمنا.
+
+---
+
+## مراحل التنفيذ
+
+1. **Migration**: الجدولان + دالة `get_wellness_compliance` + RLS + GRANTs + cron retention.
+2. **Server routes**: `heartbeat`, `push-received`, `dispatch-push`.
+3. **SW**: تحديث ملف الـ service worker لاستقبال silent push وإرسال receipt.
+4. **Client heartbeat hook** + تسجيله في `_authenticated` layout.
+5. **Privacy modal** + toggle في Module Settings + إعدادات النافذة.
+6. **UI**: بطاقة Compliance في Player Intelligence + Watchlist في Squad Intelligence.
+7. **pg_cron**: جدولة `dispatch-push` كل 15 دقيقة داخل النافذة.
+
+---
+
+## ما تم استبعاده ولماذا
+
+- **تتبع IP/شبكة الجهاز**: مستحيل من الويب وانتهاك خصوصية.
+- **Background Sync API**: غير موثوق على iOS، وقد يوقفه المتصفح لأيام.
+- **Geolocation / أذونات حساسة**: خارج نطاق الرياضة تمامًا.
+- **إشعار مرئي مزعج كل 30 دقيقة**: نستخدم silent push افتراضيًا؛ نترك خيار "تذكير مرئي واحد" للأدمن.
+
+---
+
+هل أبدأ التنفيذ بهذا التصميم؟ أو تريد تعديل النافذة الافتراضية (06:00–12:00) أو الفاصل الزمني للإشعارات (30 دقيقة) قبل البدء؟
