@@ -195,6 +195,9 @@ function RootComponent() {
     startSyncEngine(queryClient);
   }, [queryClient]);
 
+  usePresenceHeartbeat();
+
+
   return (
     <PersistQueryClientProvider
       client={queryClient}
