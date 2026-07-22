@@ -5,6 +5,7 @@ import { CalendarCheck, Plus, Search, Pencil, ClipboardCheck, Archive, Eye, Clou
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
+import { AttendanceTabs } from "@/components/layout/attendance-tabs";
 import { EmptyState } from "@/components/common/empty-state";
 import { ErrorState } from "@/components/common/error-state";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -185,6 +186,9 @@ function AttendanceIndex() {
           ) : null
         }
       />
+      <AttendanceTabs />
+
+
 
       {!online && (
         <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
