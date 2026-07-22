@@ -15,10 +15,23 @@ export const Route = createFileRoute("/_authenticated/matches/new")({
 function NewMatch() {
   const navigate = useNavigate();
   const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
-  const activeSeason = (seasonsQ.data ?? []).find((s) => s.is_active) ?? (seasonsQ.data ?? [])[0];
+  const activeSeason = (seasonsQ.data ?? []).find((s) => s.is_current) ?? (seasonsQ.data ?? [])[0];
 
   const m = useMutation({
-    mutationFn: (v: MatchFormValues) => createMatch({ data: { ...v, season_id: activeSeason!.id } }),
+    mutationFn: (v: MatchFormValues) => {
+      const kickoff_at = new Date(`${v.kickoff_date}T${v.kickoff_time || "18:00"}:00`).toISOString();
+      return createMatch({ data: {
+        opponent_name: v.opponent_name,
+        competition_type: v.competition_type,
+        competition_name: v.competition_name,
+        kickoff_at,
+        venue_type: v.venue_type,
+        venue_name: v.venue_name,
+        formation_own: v.formation_own,
+        notes: v.notes,
+        season_id: activeSeason!.id,
+      } });
+    },
     onSuccess: ({ id }) => { toast.success("Match created"); navigate({ to: "/matches/$id", params: { id } }); },
     onError: (e: Error) => toast.error(e.message),
   });

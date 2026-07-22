@@ -18,7 +18,7 @@ function MatchSquadPage() {
   const matchQ = useQuery({ queryKey: qk.matches.detail(id), queryFn: () => getMatch({ data: { id } }) });
   const squadQ = useQuery({ queryKey: qk.matches.squad(id), queryFn: () => getMatchSquad({ data: { matchId: id } }) });
   const rosterQ = useQuery({
-    queryKey: qk.players.list({ status: "active", pageSize: 200 }),
+    queryKey: qk.players.list({ status: "active" }),
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
   });
 
