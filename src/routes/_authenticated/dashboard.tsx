@@ -325,20 +325,34 @@ function AvailabilityRow({
 }
 
 function PlayerDashboard({ firstName }: { firstName: string | null }) {
+  // Include today's local date in the query key so a persisted cache from
+  // yesterday can't mask a fresh "not submitted yet" state after midnight,
+  // and force a refetch on every mount / focus / reconnect so the dashboard
+  // reflects the latest server state instead of stale PWA cache.
+  const today = new Date().toISOString().slice(0, 10);
   const wellness = useQuery({
-    queryKey: qk.wellness.today,
+    queryKey: [...qk.wellness.today, today] as const,
     queryFn: () => getMyTodaySubmission(),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   const srpe = useQuery({
-    queryKey: qk.srpe.myQueue,
+    queryKey: [...qk.srpe.myQueue, today] as const,
     queryFn: () => getMySrpeQueue(),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
   const correctives = useQuery({
-    queryKey: qk.corrective.myQueue,
+    queryKey: [...qk.corrective.myQueue, today] as const,
     queryFn: () => getMyCorrectiveQueue(),
-    staleTime: 60_000,
+    staleTime: 0,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
+    refetchOnReconnect: true,
   });
 
   // Pending = server responded and there is still something to do today.
