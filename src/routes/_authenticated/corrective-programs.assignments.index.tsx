@@ -51,7 +51,7 @@ import { listInjuries } from "@/lib/injuries.functions";
 import { downloadXlsx } from "@/lib/xlsx-export";
 import { BODY_AREAS, CATEGORIES, REHAB_PHASES, videoThumbnail, type RehabPhase } from "@/lib/corrective.taxonomy";
 
-export const Route = createFileRoute("/_authenticated/corrective-programs/assignments")({
+export const Route = createFileRoute("/_authenticated/corrective-programs/assignments/")({
   component: AssignmentsPage,
 });
 
