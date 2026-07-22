@@ -23,6 +23,7 @@ import {
   type AiAlertSeverity,
   type AiAlertStatus,
 } from "@/lib/ai-assistant.shared";
+import { IntelligenceTabs } from "@/components/layout/intelligence-tabs";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -117,6 +118,7 @@ function AiAssistantPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
+      <IntelligenceTabs />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="rounded-lg bg-primary/10 p-2 text-primary">
