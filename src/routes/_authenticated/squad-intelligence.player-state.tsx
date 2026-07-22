@@ -138,12 +138,12 @@ function PlayerStatePage() {
         </Select>
       </div>
 
-      {squadQuery.isLoading && <LoadingRows count={4} />}
+      {squadQuery.isLoading && <LoadingRows rows={4} />}
       {squadQuery.isError && (
         <ErrorState
           title="Could not load player state"
-          description={(squadQuery.error as Error).message}
-          onRetry={() => squadQuery.refetch()}
+          message={(squadQuery.error as Error).message}
+          reset={() => squadQuery.refetch()}
         />
       )}
 
@@ -461,13 +461,13 @@ function PlayerDrilldown({
     staleTime: 60_000,
   });
 
-  if (query.isLoading) return <LoadingRows count={3} />;
+  if (query.isLoading) return <LoadingRows rows={3} />;
   if (query.isError)
     return (
       <ErrorState
         title="Could not load player detail"
-        description={(query.error as Error).message}
-        onRetry={() => query.refetch()}
+        message={(query.error as Error).message}
+        reset={() => query.refetch()}
       />
     );
   if (!query.data) return null;
