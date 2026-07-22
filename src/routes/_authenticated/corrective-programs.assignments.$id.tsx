@@ -24,8 +24,9 @@ export const Route = createFileRoute("/_authenticated/corrective-programs/assign
 function AssignmentDetailPage() {
   const { id } = Route.useParams();
   const qc = useQueryClient();
-  const { hasPermission } = usePermissions();
+  const { hasPermission, isModuleActive } = usePermissions();
   const canManage = hasPermission("corrective.manage");
+  const injuriesActive = isModuleActive("injuries");
 
   const q = useQuery({
     queryKey: qk.corrective.assignment(id),
