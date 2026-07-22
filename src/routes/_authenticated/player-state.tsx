@@ -54,7 +54,7 @@ import {
 import { guardRoute } from "@/lib/module-guard";
 import { cn } from "@/lib/utils";
 
-export const Route = createFileRoute("/_authenticated/squad-intelligence/player-state")({
+export const Route = createFileRoute("/_authenticated/player-state")({
   beforeLoad: ({ context }) =>
     guardRoute({
       queryClient: context.queryClient,
