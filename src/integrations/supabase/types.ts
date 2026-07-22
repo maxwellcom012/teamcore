@@ -14,6 +14,122 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_alerts: {
+        Row: {
+          acknowledged_at: string | null
+          acknowledged_by: string | null
+          category: Database["public"]["Enums"]["ai_alert_category"]
+          created_at: string
+          evidence: Json
+          id: string
+          player_id: string | null
+          push_sent_at: string | null
+          recommendation: string | null
+          resolved_at: string | null
+          resolved_by: string | null
+          severity: Database["public"]["Enums"]["ai_alert_severity"]
+          snoozed_until: string | null
+          status: Database["public"]["Enums"]["ai_alert_status"]
+          summary: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          category: Database["public"]["Enums"]["ai_alert_category"]
+          created_at?: string
+          evidence?: Json
+          id?: string
+          player_id?: string | null
+          push_sent_at?: string | null
+          recommendation?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity: Database["public"]["Enums"]["ai_alert_severity"]
+          snoozed_until?: string | null
+          status?: Database["public"]["Enums"]["ai_alert_status"]
+          summary: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          acknowledged_at?: string | null
+          acknowledged_by?: string | null
+          category?: Database["public"]["Enums"]["ai_alert_category"]
+          created_at?: string
+          evidence?: Json
+          id?: string
+          player_id?: string | null
+          push_sent_at?: string | null
+          recommendation?: string | null
+          resolved_at?: string | null
+          resolved_by?: string | null
+          severity?: Database["public"]["Enums"]["ai_alert_severity"]
+          snoozed_until?: string | null
+          status?: Database["public"]["Enums"]["ai_alert_status"]
+          summary?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_alerts_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_assistant_settings: {
+        Row: {
+          absence_count_14d: number
+          categories_enabled: Json
+          corrective_lag_day: number
+          corrective_lag_pct: number
+          created_at: string
+          id: boolean
+          late_count_14d: number
+          push_min_severity: Database["public"]["Enums"]["ai_alert_severity"]
+          srpe_monotony_threshold: number
+          srpe_spike_ratio: number
+          updated_at: string
+          wellness_absolute_floor: number
+          wellness_drop_points: number
+        }
+        Insert: {
+          absence_count_14d?: number
+          categories_enabled?: Json
+          corrective_lag_day?: number
+          corrective_lag_pct?: number
+          created_at?: string
+          id?: boolean
+          late_count_14d?: number
+          push_min_severity?: Database["public"]["Enums"]["ai_alert_severity"]
+          srpe_monotony_threshold?: number
+          srpe_spike_ratio?: number
+          updated_at?: string
+          wellness_absolute_floor?: number
+          wellness_drop_points?: number
+        }
+        Update: {
+          absence_count_14d?: number
+          categories_enabled?: Json
+          corrective_lag_day?: number
+          corrective_lag_pct?: number
+          created_at?: string
+          id?: boolean
+          late_count_14d?: number
+          push_min_severity?: Database["public"]["Enums"]["ai_alert_severity"]
+          srpe_monotony_threshold?: number
+          srpe_spike_ratio?: number
+          updated_at?: string
+          wellness_absolute_floor?: number
+          wellness_drop_points?: number
+        }
+        Relationships: []
+      }
       announcements: {
         Row: {
           audience: Database["public"]["Enums"]["announcement_audience"]
@@ -1995,6 +2111,14 @@ export type Database = {
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
     }
     Enums: {
+      ai_alert_category:
+        | "load_spike"
+        | "monotony"
+        | "absence_pattern"
+        | "wellness_drop"
+        | "corrective_lag"
+      ai_alert_severity: "info" | "warning" | "critical"
+      ai_alert_status: "open" | "acknowledged" | "snoozed" | "resolved"
       announcement_audience: "all" | "players" | "staff" | "role"
       attendance_session_type: "training" | "match"
       attendance_status: "present" | "absent" | "late" | "excused" | "injured"
@@ -2206,6 +2330,15 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      ai_alert_category: [
+        "load_spike",
+        "monotony",
+        "absence_pattern",
+        "wellness_drop",
+        "corrective_lag",
+      ],
+      ai_alert_severity: ["info", "warning", "critical"],
+      ai_alert_status: ["open", "acknowledged", "snoozed", "resolved"],
       announcement_audience: ["all", "players", "staff", "role"],
       attendance_session_type: ["training", "match"],
       attendance_status: ["present", "absent", "late", "excused", "injured"],
