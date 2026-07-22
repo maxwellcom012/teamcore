@@ -15,6 +15,7 @@ import { CalendarCheck, Download } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
+import { AttendanceTabs } from "@/components/layout/attendance-tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -155,6 +156,7 @@ function AttendanceDashboardPage() {
           q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Loading…"
         }
       />
+      <AttendanceTabs />
 
       {canExport && (
         <Card>
