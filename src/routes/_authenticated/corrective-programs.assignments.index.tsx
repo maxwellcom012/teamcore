@@ -389,7 +389,7 @@ function AssignmentWizard({
           season_id: null,
           notes: notes.trim() || null,
           save_as_program: saveAsProgram,
-          program_name: saveAsProgram ? customProgramName.trim() || null : null,
+          program_name: customProgramName.trim() || null,
           confirm_duplicate: confirmDuplicate,
         },
       }),
@@ -455,7 +455,7 @@ function AssignmentWizard({
   const selectedCount = Object.keys(selectedExercises).length;
 
   const customDisabled =
-    !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
+    !customProgramName.trim() || !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
   const programDisabled =
     !programId || selectedPlayerIds.length === 0 || createProgramAssignment.isPending;
 
