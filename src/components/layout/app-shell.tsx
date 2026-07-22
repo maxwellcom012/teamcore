@@ -22,6 +22,7 @@ import { qk } from "@/lib/query-keys";
 import { listMyNotifications } from "@/lib/notifications.functions";
 import { sendReloginPush } from "@/lib/push.functions";
 import { SyncStatusBadge } from "./sync-status-badge";
+import { PullToRefresh } from "./pull-to-refresh";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -30,9 +31,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <AppSidebar />
         <div className="flex flex-1 flex-col min-w-0">
           <TopBar />
-          <main className="flex-1 overflow-y-auto">
-            <div className="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">{children}</div>
-          </main>
+          <PullToRefresh className="flex-1">
+            <main>
+              <div className="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">{children}</div>
+            </main>
+          </PullToRefresh>
         </div>
       </div>
     </SidebarProvider>
