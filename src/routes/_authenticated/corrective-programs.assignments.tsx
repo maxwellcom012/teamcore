@@ -165,6 +165,7 @@ function AssignmentsPage() {
                 <TableHead>End</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Completion</TableHead>
+                <TableHead className="w-8" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -191,23 +192,29 @@ function AssignmentsPage() {
 }
 
 function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
+  const navigate = useNavigate();
+  const openDetail = () =>
+    navigate({ to: "/corrective-programs/assignments/$id", params: { id: row.id } });
   return (
-    <TableRow>
-      <TableCell>
+    <TableRow
+      onClick={openDetail}
+      className="cursor-pointer hover:bg-accent/50"
+      role="button"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openDetail();
+        }
+      }}
+    >
+      <TableCell onClick={(e) => e.stopPropagation()}>
         <Link to="/players/$id" params={{ id: row.player_id }} className="hover:underline">
           {row.jersey_number != null ? `#${row.jersey_number} ` : ""}
           {row.player_name}
         </Link>
       </TableCell>
-      <TableCell>
-        <Link
-          to="/corrective-programs/assignments/$id"
-          params={{ id: row.id }}
-          className="hover:underline"
-        >
-          {row.program_name}
-        </Link>
-      </TableCell>
+      <TableCell className="font-medium">{row.program_name}</TableCell>
       <TableCell className="font-mono text-xs">{row.start_date}</TableCell>
       <TableCell className="font-mono text-xs">
         {row.end_date ?? "—"}
@@ -215,6 +222,7 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
       </TableCell>
       <TableCell><Badge variant="outline" className="capitalize">{row.status.replace("_", " ")}</Badge></TableCell>
       <TableCell className="text-right font-mono">{row.completion_pct.toFixed(0)}%</TableCell>
+      <TableCell className="text-muted-foreground"><ChevronRight className="h-4 w-4" /></TableCell>
     </TableRow>
   );
 }
