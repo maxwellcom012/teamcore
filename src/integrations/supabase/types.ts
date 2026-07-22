@@ -2024,6 +2024,7 @@ export type Database = {
         | "training_load"
         | "gps"
         | "injuries"
+        | "ai_assistant"
       notification_channel: "push" | "inapp" | "email" | "sms"
       notification_status:
         | "pending"
@@ -2236,6 +2237,7 @@ export const Constants = {
         "training_load",
         "gps",
         "injuries",
+        "ai_assistant",
       ],
       notification_channel: ["push", "inapp", "email", "sms"],
       notification_status: [
