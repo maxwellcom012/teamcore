@@ -599,19 +599,12 @@ function AssignmentWizard({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
                 <Input
                   placeholder="Search exercises…"
                   value={exQuery}
                   onChange={(e) => setExQuery(e.target.value)}
                 />
-                <Select value={exBodyArea} onValueChange={setExBodyArea}>
-                  <SelectTrigger><SelectValue placeholder="Body area" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All body areas</SelectItem>
-                    {BODY_AREAS.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                  </SelectContent>
-                </Select>
                 <Select value={exCategory} onValueChange={setExCategory}>
                   <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
                   <SelectContent>
