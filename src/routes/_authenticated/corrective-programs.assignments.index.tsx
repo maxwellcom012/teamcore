@@ -797,8 +797,9 @@ function AssignmentWizard({
             )}
           </div>
         </Tabs>
+        </div>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border/60 px-6 py-4">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           {mode === "program" ? (
             <Button onClick={() => createProgramAssignment.mutate()} disabled={programDisabled}>
