@@ -14,9 +14,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import {
   cancelAssignment,
   getAssignment,
-  markProgress,
   reopenAssignment,
-  type CorrectiveProgressStatus,
 } from "@/lib/corrective.functions";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/assignments/$id")({
