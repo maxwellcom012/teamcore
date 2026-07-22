@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { Loader2, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { Loader2, Plus, ShieldCheck, ShieldAlert, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -15,6 +15,13 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +46,7 @@ import {
   getRolePermissions,
   listPermissions,
   listRoles,
+  setRoleModuleAccess,
   toggleRolePermission,
   updateRole,
 } from "@/lib/roles.functions";
@@ -47,10 +55,99 @@ import { guardRoute } from "@/lib/module-guard";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/roles")({
-  beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "roles.view" }),
+  beforeLoad: ({ context }) =>
+    guardRoute({ queryClient: context.queryClient, permission: "roles.view" }),
   component: RolesPage,
   errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
 });
+
+type Permission = {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  module: string;
+};
+
+type Feature = {
+  prefix: string; // e.g. "wellness", "players", "availability"
+  label: string;
+  view?: Permission;
+  manage?: Permission;
+  extras: Permission[];
+};
+
+const MODULE_LABELS: Record<string, string> = {
+  admin: "Administration",
+  attendance: "Attendance",
+  audit: "Audit Logs",
+  corrective: "Corrective Programs",
+  injuries: "Injuries",
+  notifications: "Notifications",
+  players: "Players",
+  seasons: "Seasons",
+  srpe: "sRPE (Training Load)",
+  sync: "Sync Queue",
+  training_load: "Training Load",
+  wellness: "Wellness",
+};
+
+const FEATURE_LABELS: Record<string, string> = {
+  players: "Players",
+  availability: "Player Availability",
+  wellness: "Wellness",
+  srpe: "sRPE",
+  attendance: "Attendance",
+  corrective: "Corrective Programs",
+  injuries: "Injuries",
+  seasons: "Seasons",
+  notifications: "Notifications",
+  sync: "Sync Queue",
+  audit: "Audit Logs",
+  settings: "Settings",
+  users: "Users",
+  roles: "Roles",
+  load: "Training Load",
+};
+
+const EXTRA_LABELS: Record<string, string> = {
+  export: "Export data",
+  submit: "Submit entries",
+  complete: "Mark complete",
+};
+
+function humanizeFeature(prefix: string) {
+  return (
+    FEATURE_LABELS[prefix] ??
+    prefix.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+  );
+}
+
+function groupPermissions(perms: Permission[]) {
+  const byModule = new Map<string, Map<string, Feature>>();
+  for (const p of perms) {
+    const [prefix, action] = p.key.split(".");
+    const modMap = byModule.get(p.module) ?? new Map<string, Feature>();
+    const feat = modMap.get(prefix) ?? {
+      prefix,
+      label: humanizeFeature(prefix),
+      extras: [] as Permission[],
+    };
+    if (action === "view") feat.view = p;
+    else if (action === "manage") feat.manage = p;
+    else feat.extras.push(p);
+    modMap.set(prefix, feat);
+    byModule.set(p.module, modMap);
+  }
+  return Array.from(byModule.entries())
+    .sort(([a], [b]) => (MODULE_LABELS[a] ?? a).localeCompare(MODULE_LABELS[b] ?? b))
+    .map(
+      ([module, feats]) =>
+        [module, Array.from(feats.values()).sort((a, b) => a.label.localeCompare(b.label))] as const,
+    );
+}
+
+type Access = "off" | "view" | "manage";
 
 function RolesPage() {
   const qc = useQueryClient();
@@ -73,6 +170,8 @@ function RolesPage() {
 
   const currentRole = roles?.find((r) => r.id === selected) ?? roles?.[0];
   const currentRoleId = currentRole?.id;
+  const isAdmin = currentRole?.key === "admin";
+  const locked = !canManage || isAdmin;
 
   const { data: rolePerms } = useQuery({
     queryKey: qk.roles.permissions(currentRoleId ?? ""),
@@ -80,17 +179,19 @@ function RolesPage() {
     enabled: !!currentRoleId,
   });
 
-  const grouped = useMemo(() => {
-    const map = new Map<string, typeof permissions>();
-    (permissions ?? []).forEach((p) => {
-      const list = map.get(p.module) ?? [];
-      list.push(p);
-      map.set(p.module, list);
-    });
-    return Array.from(map.entries()).sort(([a], [b]) => a.localeCompare(b));
-  }, [permissions]);
+  const grouped = useMemo(
+    () => groupPermissions((permissions ?? []) as Permission[]),
+    [permissions],
+  );
 
-  const toggle = useMutation({
+  const setAccess = useMutation({
+    mutationFn: (v: { permissionIds: string[]; enabledIds: string[] }) =>
+      setRoleModuleAccess({ data: { roleId: currentRoleId!, ...v } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.roles.permissions(currentRoleId!) }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const toggleExtra = useMutation({
     mutationFn: (v: { permissionId: string; enabled: boolean }) =>
       toggleRolePermission({ data: { roleId: currentRoleId!, ...v } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.roles.permissions(currentRoleId!) }),
@@ -98,7 +199,8 @@ function RolesPage() {
   });
 
   const create = useMutation({
-    mutationFn: () => createRole({ data: { key: form.key, name: form.name, description: form.description } }),
+    mutationFn: () =>
+      createRole({ data: { key: form.key, name: form.name, description: form.description } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.roles.list() });
       toast.success("Role created");
@@ -108,7 +210,10 @@ function RolesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
   const update = useMutation({
-    mutationFn: () => updateRole({ data: { id: dialog!.id!, name: form.name, description: form.description } }),
+    mutationFn: () =>
+      updateRole({
+        data: { id: dialog!.id!, name: form.name, description: form.description },
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.roles.list() });
       toast.success("Role updated");
@@ -126,15 +231,38 @@ function RolesPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  function accessOf(feat: Feature): Access {
+    const has = (p?: Permission) => (p ? rolePerms?.includes(p.id) ?? false : false);
+    if (feat.manage && has(feat.manage)) return "manage";
+    if (feat.view && has(feat.view)) return "view";
+    return "off";
+  }
+
+  function applyAccess(feat: Feature, next: Access) {
+    const ids = [feat.view?.id, feat.manage?.id].filter(Boolean) as string[];
+    const enabled: string[] = [];
+    if (next === "view" && feat.view) enabled.push(feat.view.id);
+    if (next === "manage") {
+      if (feat.view) enabled.push(feat.view.id);
+      if (feat.manage) enabled.push(feat.manage.id);
+    }
+    setAccess.mutate({ permissionIds: ids, enabledIds: enabled });
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Administration"
         title="Roles & Permissions"
-        description="Define role capabilities. System roles are protected and cannot be modified."
+        description="Configure what each role can see and do. The Administrator role always has full access and cannot be modified."
         actions={
           canManage && (
-            <Button onClick={() => { setForm({ key: "", name: "", description: "" }); setDialog({ mode: "create" }); }}>
+            <Button
+              onClick={() => {
+                setForm({ key: "", name: "", description: "" });
+                setDialog({ mode: "create" });
+              }}
+            >
               <Plus className="mr-2 h-4 w-4" /> New role
             </Button>
           )
@@ -148,7 +276,9 @@ function RolesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_1fr]">
           <Card className="shadow-card">
-            <CardHeader><CardTitle className="text-sm">Roles</CardTitle></CardHeader>
+            <CardHeader>
+              <CardTitle className="text-sm">Roles</CardTitle>
+            </CardHeader>
             <CardContent className="p-0">
               <ul>
                 {roles.map((r) => (
@@ -163,7 +293,11 @@ function RolesPage() {
                         <span className="font-medium">{r.name}</span>
                         <span className="text-xs text-muted-foreground">{r.key}</span>
                       </div>
-                      {r.is_system && <Badge variant="outline" className="text-[10px]">system</Badge>}
+                      {r.key === "admin" ? (
+                        <Badge variant="default" className="text-[10px]">admin</Badge>
+                      ) : r.is_system ? (
+                        <Badge variant="outline" className="text-[10px]">system</Badge>
+                      ) : null}
                     </button>
                   </li>
                 ))}
@@ -183,52 +317,112 @@ function RolesPage() {
                     size="sm"
                     variant="outline"
                     onClick={() => {
-                      setForm({ key: currentRole.key, name: currentRole.name, description: currentRole.description ?? "" });
+                      setForm({
+                        key: currentRole.key,
+                        name: currentRole.name,
+                        description: currentRole.description ?? "",
+                      });
                       setDialog({ mode: "edit", id: currentRole.id });
                     }}
                   >
                     Edit
                   </Button>
-                  <Button size="sm" variant="destructive" onClick={() => setPendingDelete(currentRole.id)}>
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => setPendingDelete(currentRole.id)}
+                  >
                     <Trash2 className="mr-1 h-4 w-4" /> Delete
                   </Button>
                 </div>
               )}
             </CardHeader>
             <CardContent>
+              {isAdmin && (
+                <div className="mb-4 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-3 text-sm">
+                  <ShieldAlert className="mt-0.5 h-4 w-4 text-primary" />
+                  <div>
+                    <div className="font-medium">Administrator has full access</div>
+                    <div className="text-xs text-muted-foreground">
+                      This role's permissions are permanent and cannot be modified.
+                    </div>
+                  </div>
+                </div>
+              )}
+
               {!permissions ? (
                 <LoadingRows rows={4} />
               ) : (
                 <div className="flex flex-col gap-6">
-                  {grouped.map(([module, perms]) => (
+                  {grouped.map(([module, features]) => (
                     <div key={module}>
-                      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        {module}
+                      <h4 className="mb-3 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {MODULE_LABELS[module] ?? module}
                       </h4>
-                      <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                        {(perms ?? []).map((p) => {
-                          const enabled = rolePerms?.includes(p.id) ?? false;
-                          const disabled = !canManage || (currentRole?.is_system ?? false);
+                      <div className="flex flex-col gap-3">
+                        {features.map((feat) => {
+                          const access = accessOf(feat);
+                          const hasView = !!feat.view;
+                          const hasManage = !!feat.manage;
                           return (
-                            <label
-                              key={p.id}
-                              className="flex items-start gap-3 rounded-lg border border-border p-3"
+                            <div
+                              key={feat.prefix}
+                              className="rounded-lg border border-border p-3"
                             >
-                              <Checkbox
-                                checked={enabled}
-                                disabled={disabled}
-                                onCheckedChange={(v) =>
-                                  toggle.mutate({ permissionId: p.id, enabled: !!v })
-                                }
-                              />
-                              <div className="flex flex-col">
-                                <span className="text-sm font-medium">{p.name}</span>
-                                <span className="text-xs text-muted-foreground">{p.key}</span>
-                                {p.description && (
-                                  <span className="mt-1 text-xs text-muted-foreground">{p.description}</span>
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                <div className="min-w-0">
+                                  <div className="text-sm font-medium">{feat.label}</div>
+                                  <div className="text-xs text-muted-foreground">
+                                    {[feat.view?.key, feat.manage?.key].filter(Boolean).join(" · ") ||
+                                      feat.extras.map((e) => e.key).join(" · ")}
+                                  </div>
+                                </div>
+                                {(hasView || hasManage) && (
+                                  <Select
+                                    value={access}
+                                    disabled={locked || setAccess.isPending}
+                                    onValueChange={(v) => applyAccess(feat, v as Access)}
+                                  >
+                                    <SelectTrigger className="w-[170px]">
+                                      <SelectValue />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      <SelectItem value="off">Off</SelectItem>
+                                      {hasView && <SelectItem value="view">View only</SelectItem>}
+                                      {hasManage && (
+                                        <SelectItem value="manage">View & Manage</SelectItem>
+                                      )}
+                                    </SelectContent>
+                                  </Select>
                                 )}
                               </div>
-                            </label>
+                              {feat.extras.length > 0 && access !== "off" && (
+                                <div className="mt-3 flex flex-wrap gap-3 border-t border-border pt-3">
+                                  {feat.extras.map((extra) => {
+                                    const action = extra.key.split(".")[1] ?? extra.key;
+                                    const enabled = rolePerms?.includes(extra.id) ?? false;
+                                    return (
+                                      <label
+                                        key={extra.id}
+                                        className="flex items-center gap-2 text-sm"
+                                      >
+                                        <Checkbox
+                                          checked={enabled}
+                                          disabled={locked || toggleExtra.isPending}
+                                          onCheckedChange={(v) =>
+                                            toggleExtra.mutate({
+                                              permissionId: extra.id,
+                                              enabled: !!v,
+                                            })
+                                          }
+                                        />
+                                        <span>{EXTRA_LABELS[action] ?? extra.name}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
                           );
                         })}
                       </div>
@@ -261,20 +455,30 @@ function RolesPage() {
             </div>
             <div>
               <Label>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
             </div>
             <div>
               <Label>Description</Label>
-              <Textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+              <Textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDialog(null)}>
+              Cancel
+            </Button>
             <Button
               onClick={() => (dialog?.mode === "create" ? create.mutate() : update.mutate())}
               disabled={create.isPending || update.isPending}
             >
-              {(create.isPending || update.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {(create.isPending || update.isPending) && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               {dialog?.mode === "create" ? "Create" : "Save"}
             </Button>
           </DialogFooter>
