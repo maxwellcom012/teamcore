@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, Sparkles, Users } from "lucide-react";
+import { Activity, HeartPulse, Sparkles, Users } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 
@@ -30,6 +30,13 @@ export function IntelligenceTabs() {
       label: "Overview",
       icon: Sparkles,
       match: (p: string) => p === "/squad-intelligence",
+      visible: canSquad,
+    },
+    {
+      to: "/player-state",
+      label: "Player State",
+      icon: HeartPulse,
+      match: (p: string) => p === "/player-state",
       visible: canSquad,
     },
     {
