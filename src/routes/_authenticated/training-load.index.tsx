@@ -45,10 +45,13 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
 ];
 
 function TrainingLoadIndex() {
-  const { hasAnyPermission, player } = usePermissions();
+  const { hasAnyPermission, hasPermission, isModuleActive, player } = usePermissions();
   // Only managers/coaches see the team dashboard. Players — even if their role
   // technically has srpe.view — always see their own personal load view.
   const canViewTeam = hasAnyPermission(["srpe.manage", "load.manage"]);
+  const canPlayerState =
+    isModuleActive("player_state") &&
+    (hasPermission("player_state.view") || hasPermission("player_state.manage"));
   const isPlayerView = !!player && !canViewTeam;
 
   if (isPlayerView) {
