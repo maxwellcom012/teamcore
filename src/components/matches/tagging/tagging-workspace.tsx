@@ -1,0 +1,284 @@
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { PageHeader } from "@/components/common/page-header";
+import { MatchClock } from "./match-clock";
+import { EventPalette } from "./event-palette";
+import { PitchCanvas } from "./pitch-canvas";
+import { PlayerSelector } from "./player-selector";
+import { EventDetailsForm, defaultOutcome } from "./event-details-form";
+import { PossessionPanel } from "./possession-panel";
+import { EventTimeline } from "./event-timeline";
+import { DraftRecoveryDialog } from "./draft-recovery-dialog";
+import { readLocal, useTaggingStore, clearLocal } from "./tagging-store";
+import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP, type PossessionPhase } from "@/lib/matches/event-schema";
+import { suggestPossessionChange } from "@/lib/matches/possession-engine";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import {
+  createEvent, deleteEvent, endPossession, listEvents, listPossessions,
+  startPossession, updatePossession, type SquadRow,
+} from "@/lib/matches.functions";
+import { qk } from "@/lib/query-keys";
+import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+
+export function TaggingWorkspace({
+  matchId,
+  opponent,
+  status,
+  formationKey,
+  squad,
+  roster,
+}: {
+  matchId: string;
+  opponent: string;
+  status: string;
+  formationKey: string;
+  squad: SquadRow[];
+  roster: RosterPlayer[];
+}) {
+  const qc = useQueryClient();
+  const cached = readLocal(matchId);
+  const [showRecovery, setShowRecovery] = useState(!!cached);
+  const store = useTaggingStore(matchId, cached ?? undefined);
+  const { state, elapsedMs, minute, second } = store;
+
+  const eventsQ = useQuery({ queryKey: qk.matches.events(matchId), queryFn: () => listEvents({ data: { matchId } }) });
+  const possQ = useQuery({ queryKey: qk.matches.possessions(matchId), queryFn: () => listPossessions({ data: { matchId } }) });
+
+  const events = (eventsQ.data ?? []) as Array<{ id: string; event_type: string; outcome: string; minute: number; second: number; player_id: string | null; related_player_id: string | null; possession_id: string | null }>;
+  const possessions = (possQ.data ?? []) as Array<{ id: string; team: string; metadata: { phase?: string } | null; end_minute: number | null }>;
+
+  const possessionsIndexed = useMemo(() => possessions.map((p, i) => ({ id: p.id, team: p.team, phase: (p.metadata?.phase as string) ?? "build_up", index: i + 1 })), [possessions]);
+  const currentPoss = possessionsIndexed.find((p) => p.id === state.currentPossessionId) ?? null;
+  const currentPossEventCount = events.filter((e) => e.possession_id === state.currentPossessionId).length;
+
+  // --- mutations ---
+  const startPossM = useMutation({
+    mutationFn: (v: { team: "own" | "opponent" | "contested"; phase: PossessionPhase }) => startPossession({ data: {
+      match_id: matchId, team: v.team, period: state.clock.period, start_minute: minute, start_second: second, phase: v.phase,
+    } }),
+    onSuccess: (row) => {
+      qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) });
+      store.setPossession(row.id, row.team as never, ((row.metadata as { phase?: string })?.phase as PossessionPhase) ?? "build_up");
+    },
+  });
+  const endPossM = useMutation({
+    mutationFn: (id: string) => endPossession({ data: { id, end_minute: minute, end_second: second } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) }),
+  });
+  const updatePossM = useMutation({
+    mutationFn: (v: { id: string; team?: "own" | "opponent" | "contested"; phase?: PossessionPhase }) => updatePossession({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) }),
+  });
+
+  const createM = useMutation({
+    mutationFn: (input: Parameters<typeof createEvent>[0]["data"]) => createEvent({ data: input }),
+    onSuccess: (row) => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      store.pushUndo((row as { id: string }).id);
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
+  });
+  const deleteM = useMutation({
+    mutationFn: (id: string) => deleteEvent({ data: { id } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+  });
+
+  // Auto-start first possession when first event begins.
+  async function ensurePossession(actorSide: "own" | "opponent"): Promise<string> {
+    if (state.currentPossessionId) return state.currentPossessionId;
+    const res = await startPossM.mutateAsync({ team: actorSide, phase: "build_up" });
+    return res.id;
+  }
+
+  async function commitPending() {
+    const p = state.pending;
+    if (!p) return;
+    const def = EVENT_DEF_MAP[p.eventType];
+    if (!def) return;
+    if (def.needsPlayer && !p.playerId) { toast.error("Select a player"); return; }
+    if (def.needsStart && p.xStart == null) { toast.error("Pick start location"); return; }
+    if (def.needsEnd && p.xEnd == null) { toast.error("Pick end location"); return; }
+    if (def.needsReceiver && !p.relatedPlayerId) { toast.error("Pick receiver"); return; }
+
+    const actorInSquad = squad.find((s) => s.player_id === p.playerId);
+    const side: "own" | "opponent" = actorInSquad ? "own" : "opponent";
+    const possId = def.needsPlayer ? await ensurePossession(side) : state.currentPossessionId;
+
+    const suggestion = suggestPossessionChange({
+      eventType: p.eventType,
+      outcome: (p.outcome ?? def.outcomes[0]) as never,
+      actorSide: side,
+      currentTeam: state.currentTeam,
+    });
+
+    await createM.mutateAsync({
+      match_id: matchId,
+      event_type: p.eventType,
+      outcome: (p.outcome ?? def.outcomes[0]),
+      side,
+      period: state.clock.period,
+      minute, second,
+      player_id: p.playerId ?? null,
+      related_player_id: p.relatedPlayerId ?? null,
+      x_start: p.xStart ?? null, y_start: p.yStart ?? null,
+      x_end: p.xEnd ?? null,     y_end: p.yEnd ?? null,
+      possession_id: possId ?? null,
+      tags: [],
+      metadata: {},
+    });
+
+    // Suggested possession change → auto-end current + start new.
+    if (suggestion && state.currentPossessionId) {
+      await endPossM.mutateAsync(state.currentPossessionId);
+      await startPossM.mutateAsync({ team: suggestion.team, phase: suggestion.phase });
+      toast.message(`Possession changed: ${suggestion.reason}`);
+    }
+
+    store.clearPending();
+  }
+
+  async function undo() {
+    const top = store.popUndo();
+    if (!top) return;
+    await deleteM.mutateAsync(top.eventId);
+    toast.message("Undid last event");
+  }
+
+  async function handleEndPossession() {
+    if (!state.currentPossessionId) return;
+    await endPossM.mutateAsync(state.currentPossessionId);
+    const nextTeam = state.currentTeam === "own" ? "opponent" : "own";
+    await startPossM.mutateAsync({ team: nextTeam, phase: "build_up" });
+  }
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      if (e.code === "Space") { e.preventDefault(); store.toggleClock(); return; }
+      if (e.key === "Enter" && state.pending) { e.preventDefault(); void commitPending(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); void undo(); return; }
+      // event hotkeys
+      const found = Object.values(EVENT_DEF_MAP).find((d) => d.hotkey && d.hotkey === e.key.toLowerCase());
+      if (found) { e.preventDefault(); store.startEvent(found.type); store.updatePending({ outcome: defaultOutcome(found.type), playerId: state.selectedPlayerId }); }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.pending, state.currentPossessionId, state.selectedPlayerId]);
+
+  // When the user picks an event, pre-fill player from selection.
+  useEffect(() => {
+    if (state.pending && !state.pending.playerId && state.selectedPlayerId) {
+      store.updatePending({ playerId: state.selectedPlayerId });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.pending?.eventType]);
+
+  const readOnly = status === "completed";
+  const timelinePoss = possessionsIndexed.map((p) => ({ id: p.id, team: p.team, phase: p.phase, index: p.index }));
+
+  return (
+    <div className="flex h-[calc(100vh-4rem)] flex-col">
+      <DraftRecoveryDialog
+        open={showRecovery}
+        onResume={() => setShowRecovery(false)}
+        onDiscard={() => { clearLocal(matchId); window.location.reload(); }}
+      />
+
+      {/* Top bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-2">
+        <div className="flex items-center gap-3">
+          <PageHeader title={`vs ${opponent}`} />
+          <MatchStatusBadge status={status} />
+        </div>
+        <MatchClock store={store} />
+      </div>
+
+      <div className="flex min-h-0 flex-1">
+        {/* Left — palette */}
+        <div className="w-64 shrink-0 border-r bg-card">
+          <EventPalette
+            activeType={state.pending?.eventType ?? null}
+            onPick={(t) => {
+              if (readOnly) { toast.error("Match is submitted — read-only"); return; }
+              store.startEvent(t as never);
+              store.updatePending({ outcome: defaultOutcome(t), playerId: state.selectedPlayerId });
+            }}
+          />
+        </div>
+
+        {/* Center — pitch */}
+        <div className="flex min-w-0 flex-1 flex-col p-3">
+          <PitchCanvas
+            start={state.pending?.xStart != null ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 } : null}
+            end={state.pending?.xEnd != null ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 } : null}
+            needsStart={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false}
+            needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
+            onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
+            onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
+          />
+          <div className="mt-2 text-xs text-muted-foreground">
+            Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · letter keys trigger events
+          </div>
+        </div>
+
+        {/* Right — player + details + possession */}
+        <div className="flex w-80 shrink-0 flex-col border-l bg-card">
+          <PlayerSelector
+            squad={squad}
+            roster={roster}
+            formationKey={formationKey}
+            selectedId={state.selectedPlayerId}
+            recentIds={state.recentPlayerIds}
+            viewMode={state.playerViewMode}
+            onViewModeChange={store.setPlayerViewMode}
+            onSelect={(id) => { store.selectPlayer(id); if (state.pending) store.updatePending({ playerId: id }); }}
+          />
+          {state.pending && (
+            <EventDetailsForm
+              pending={state.pending}
+              squad={squad}
+              roster={roster}
+              onChange={(patch) => store.updatePending(patch)}
+              onSave={() => void commitPending()}
+              onCancel={() => store.clearPending()}
+              saving={createM.isPending}
+            />
+          )}
+          <PossessionPanel
+            possessionIndex={currentPoss?.index ?? possessionsIndexed.length + 1}
+            team={state.currentTeam}
+            phase={state.currentPhase}
+            eventCount={currentPossEventCount}
+            onTeamChange={(t) => {
+              store.setPossession(state.currentPossessionId, t, state.currentPhase);
+              if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, team: t });
+            }}
+            onPhaseChange={(p) => {
+              store.setPhase(p);
+              if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, phase: p });
+            }}
+            onEndPossession={() => void handleEndPossession()}
+          />
+        </div>
+      </div>
+
+      {/* Bottom — timeline */}
+      <div className="h-64 shrink-0 overflow-y-auto border-t bg-background">
+        <EventTimeline
+          events={events}
+          possessions={timelinePoss}
+          roster={roster}
+          onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
+          onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
+        />
+      </div>
+    </div>
+  );
+}
+
+// keep a reference to elapsedMs export so tree-shaking doesn't complain
+export const _keep = { elapsedMs: 0 };
