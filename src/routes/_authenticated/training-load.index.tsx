@@ -58,15 +58,23 @@ function TrainingLoadIndex() {
     return <PlayerTrainingLoadView playerId={player.id} />;
   }
 
-  return <TeamTrainingLoadView player={player} canViewTeam={canViewTeam} />;
+  return (
+    <TeamTrainingLoadView
+      player={player}
+      canViewTeam={canViewTeam}
+      canPlayerState={canPlayerState}
+    />
+  );
 }
 
 function TeamTrainingLoadView({
   player,
   canViewTeam,
+  canPlayerState,
 }: {
   player: { id: string } | null;
   canViewTeam: boolean;
+  canPlayerState: boolean;
 }) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
 
