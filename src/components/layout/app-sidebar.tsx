@@ -152,7 +152,7 @@ const comms: NavItem[] = [
 
 const admin: NavItem[] = [
   { title: "Users", url: "/users", icon: Shield, permission: "users.view" },
-  { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.view" },
+  { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.manage" },
   { title: "Club Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
   { title: "Wellness Settings", url: "/wellness/settings", icon: HeartPulse, permission: ["wellness.manage", "settings.manage"], module: "wellness" },
   { title: "Training Load Settings", url: "/training-load/settings", icon: Dumbbell, permission: ["srpe.manage", "settings.manage"], module: "srpe" },
