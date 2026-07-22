@@ -1,57 +1,75 @@
-# Plan: Manageable Role Permissions per Module
+## المساعد الذكي لطاقم العمل — الخطة النهائية
 
-## Goal
-Turn the Roles page into a friendly per-module permissions manager. For every role (except **Admin**, which stays locked with full access), you can:
-- Toggle a whole module on/off for that role.
-- When on, pick an access level: **View only** or **View & Manage** (plus module-specific extras like Export / Submit / Complete when they exist).
+تحويل Squad Intelligence إلى "عضو افتراضي في الطاقم الفني" يراقب اللاعبين يومياً ويرسل تنبيهات لـ Admin و Coach عند وجود حالة خطرة (حِمل sRPE مرتفع، غيابات/تأخيرات متكررة، هبوط في الـ wellness، تأخر في تنفيذ برامج التصحيح…).
 
-## Current state
-- 6 system roles exist: `admin`, `staff`, `coach`, `medical`, `analyst`, `player`.
-- 35 permissions grouped across 12 modules (attendance, corrective, injuries, notifications, players, seasons, srpe, sync, training_load, wellness, admin, audit).
-- Existing UI: flat checkbox grid, ALL system roles are locked (`is_system = true` blocks edits server-side).
-- End goal: user assigns a role to a user and that role's module permissions apply.
+### القرارات المعتمدة
+- **Push notifications**: للحالات **الحرجة (critical) فقط** لتجنب إرهاق التنبيهات.
+- **Coach scope**: يرى كل اللاعبين (النظام حالياً لا يربط coach بفريق فرعي — يمكن التوسع لاحقاً).
+- **لغة النصوص التي يولّدها الذكاء الاصطناعي**: إنجليزية (اتساقاً مع باقي التطبيق).
 
-## Changes
+---
 
-### 1. Backend (single migration)
-- Unlock system roles for editing **except `admin`**:
-  - Update `roles.functions.ts` guards: replace `if (role?.is_system) throw` with `if (role?.key === 'admin') throw new Error('Admin role cannot be modified')` for `toggleRolePermission`, `updateRole`, `deleteRole` (deletion still blocked for all system roles).
-- Ensure the `admin` role always has every permission (idempotent seed inside the migration): `INSERT INTO role_permissions SELECT admin_id, id FROM permissions ON CONFLICT DO NOTHING`.
-- No schema changes needed — existing `permissions.module` and `permissions.key` (`*.view`, `*.manage`, `*.export`, `*.submit`, `*.complete`) already model the levels.
+### 1) موديول جديد قابل للتحكم
+- إضافة قيمة `ai_assistant` إلى enum الخاص بالموديولات + صف افتراضي في `module_settings` (مفعّل).
+- إدراجه في صفحة Modules ليمكن تفعيله/إيقافه.
+- كل UI/API/Cron يخص هذه الميزة يفحص `isModuleActive('ai_assistant')` ويختفي بالكامل عند الإيقاف.
 
-### 2. UI redesign — `src/routes/_authenticated/roles.tsx`
-Replace the flat checkbox grid with a **module list**:
+### 2) صلاحيات ضمن Roles
+صلاحيات جديدة تحت module `ai_assistant`:
+- `ai.view` — عرض التنبيهات وواجهة المساعد
+- `ai.manage` — تعديل الحدود، snooze/dismiss، تشغيل الفحص يدوياً
+- `ai.export` — تصدير سجل التنبيهات
 
-```text
-Coach                                            [Edit] [Delete]
-──────────────────────────────────────────────────────────────
-▸ Attendance                    [ On ⬤ ]   Access: ( ) View  (●) Manage   ☐ Export
-▸ Corrective Programs           [ Off ○ ]
-▸ Injuries                      [ On ⬤ ]   Access: (●) View  ( ) Manage
-▸ Wellness                      [ On ⬤ ]   Access: ( ) View  (●) Manage   ☐ Export ☐ Submit
-...
-```
+الافتراضي:
+- **Admin**: كامل (مقفول)
+- **Coach**: `view` (المستقبِل الرئيسي للتنبيهات)
+- **Staff / Analyst / Player**: لا شيء
 
-Behavior per module row:
-- **Master switch**: off = removes every permission of that module for the role. On = grants at least `<module>.view`.
-- **Access radio**: `View only` (only `.view`) vs `View & Manage` (adds `.manage`, and `availability.manage` for the players module).
-- **Extras** (checkboxes shown only when they exist for the module): `export`, `submit`, `complete`.
-- Admin-only module ("admin" group with `users.*`, `roles.manage`, `settings.*`, `audit.view`) is shown but disabled unless the selected role is a staff-tier role — still editable, just clearly labelled "Administration".
+كل هذا يظهر مباشرة في صفحة Roles الجديدة (Off / View only / View & Manage + إضافات) دون تعديل إضافي عليها.
 
-For the **Admin** role: show a read-only banner "Administrator has full access to all modules and cannot be modified." and render the modules as always-on/disabled.
+### 3) جداول قاعدة البيانات
+- **`ai_alerts`**: severity (info/warning/critical), category (load_spike, monotony, absence_pattern, wellness_drop, corrective_lag), player_id, title, summary (نص يولّده الذكاء الاصطناعي)، evidence (jsonb بالمقاييس)، status (open/acknowledged/snoozed/resolved)، acknowledged_by، snoozed_until.
+- **`ai_alert_recipients`**: صف لكل مستلم (read/unread, notified_at) للتحكم بحالة القراءة لكل مستخدم.
+- **`ai_assistant_settings`**: حدود قابلة للتعديل من `ai.manage`:
+  - نسبة قفزة sRPE (افتراضي > 1.5× متوسط 7 أيام)
+  - Monotony (weekly load / sd)
+  - نمط الغياب (3 غيابات أو 2 تأخير خلال 14 يوم)
+  - هبوط wellness (>15 نقطة عن متوسط 7 أيام أو <50 مطلق)
+  - تأخر برنامج التصحيح (< 40% إتمام في اليوم 5)
+  - فئات مفعلة، حدّ severity للـ push (افتراضي: critical فقط)
 
-Small helper `deriveModuleState(perms, module)` computes `{ enabled, level, extras }` from the set of permission keys, and `computeDiff(oldState, newState)` returns lists of permission IDs to add/remove. Saving a change calls `toggleRolePermission` in a small batch (one call per changed permission — the existing endpoint already handles single toggles, no new server fn required).
+RLS + GRANTs بالنمط المعتاد.
 
-### 3. Copy & polish
-- Page description: "Configure what each role can see and do per module. The Administrator role always has full access."
-- Empty module list item disabled with tooltip "This module has no permissions yet."
-- Keep the create/edit/delete role dialogs; block delete + rename for all system roles as today.
+### 4) محرك الكشف (منطق + صياغة ذكية)
+1. **مسح منطقي (SQL / server function)**: يحسب المقاييس من الجداول الموجودة (`srpe_submissions`, `attendance_records`, `wellness_submissions`, `corrective_assignments`). هذه الطبقة هي التي تقرر متى يوجد تنبيه — رخيصة ومفهومة.
+2. **طبقة الصياغة (Lovable AI, `google/gemini-3.6-flash`)**: تحوّل الأرقام إلى رسالة قصيرة بأسلوب طاقم فني:
+   > "Ahmed's sRPE jumped 62% above his 7-day average yesterday while wellness dropped to 48. Consider a lighter session or recovery check."
+   الذكاء الاصطناعي لا يقرر التنبيه، فقط يصيغه ويقترح الإجراء.
+3. **Dedup**: نفس (player, category) مفتوح خلال 24 ساعة → يُحدَّث بدل التكرار.
 
-## Out of scope
-- No change to how roles are assigned to users (that already works from the Users page).
-- No new permission keys; we only reshape the existing set into a friendlier editor.
+### 5) التوصيل
+- **لوحة Dashboard**: قسم "AI Assistant" لـ Admin/Coach يعرض التنبيهات المفتوحة مصنفة حسب الخطورة، مع أزرار Acknowledge / Snooze / Resolve ورابط لصفحة اللاعب.
+- **جرس التنبيهات**: التنبيهات تدخل نظام الإشعارات القائم فيظهر الشارة على البِل.
+- **Web Push (VAPID)**: يُرسل **فقط** للتنبيهات ذات severity = `critical` (مع احترام تفضيلات المستخدم).
+- **Squad Intelligence**: قسم "Assistant Insights" أعلى الصفحة بملخص آخر 24 ساعة.
+- **Player Intelligence**: عرض التنبيهات المفتوحة الخاصة باللاعب داخل صفحته.
 
-## Files touched
-- `supabase` migration: unlock non-admin system roles + backfill admin permissions.
-- `src/lib/roles.functions.ts`: swap `is_system` guard for `key === 'admin'` guard on toggle/update (keep delete blocking `is_system`).
-- `src/routes/_authenticated/roles.tsx`: full UI rewrite to module-based editor.
+### 6) التحكم اليدوي (لـ `ai.manage`)
+- زر "Run scan now" يستدعي نفس الدالة التي يستخدمها الـ cron.
+- Drawer لضبط الحدود.
+- Snooze لفئة/لاعب لمدة N يوم.
+- سجل تاريخي لكل التنبيهات ونتائجها.
+
+### 7) الجدولة
+`pg_cron` كل ساعة يستدعي `/api/public/hooks/ai-scan` (تأمين بـ anon `apikey` مثل باقي hooks المشروع). المسار يتحقق من تفعيل الموديول قبل أي عمل.
+
+### 8) ترتيب التنفيذ
+1. Migration: enum + module_settings + الجداول الثلاثة + الصلاحيات + منح افتراضي للـ roles.
+2. Backend: دالة الكشف + مساعد الصياغة (AI) + hook عام + جدولة cron.
+3. UI: ربط زر الموديول، قسم Dashboard، قسم Squad Intelligence، تنبيهات داخل Player Intelligence، Drawer الإعدادات.
+4. دمج مع نظام Notifications + Push (critical فقط).
+5. اختبار: فحص يدوي → ظهور تنبيه لـ Admin و Coach → Snooze/Resolve → إيقاف الموديول والتأكد من اختفاء كل شيء.
+
+---
+
+بانتظار موافقتك للبدء بالتنفيذ.
