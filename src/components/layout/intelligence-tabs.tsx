@@ -33,6 +33,13 @@ export function IntelligenceTabs() {
       visible: canSquad,
     },
     {
+      to: "/squad-intelligence/player-state",
+      label: "Player State",
+      icon: HeartPulse,
+      match: (p: string) => p.startsWith("/squad-intelligence/player-state"),
+      visible: canSquad,
+    },
+    {
       to: "/availability-dashboard",
       label: "Availability",
       icon: Users,
