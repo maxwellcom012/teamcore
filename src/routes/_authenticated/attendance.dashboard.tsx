@@ -330,7 +330,7 @@ function AttendanceDashboardPage() {
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Multi-sheet workbook: per-player summary, and one sheet each for present, absent, late, excused, injured, plus a sessions overview.
+              Workbook includes: Report Info & legend, per-player Summary, Absences & Late (with the exact dates), a full Matrix (players × session dates), long-form Timeline, Sessions overview, and per-status detail sheets.
             </p>
           </CardContent>
         </Card>
