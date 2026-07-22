@@ -73,35 +73,148 @@ function AttendanceDashboardPage() {
         return;
       }
 
-      // Per-player summary
-      const perPlayer = new Map<
-        string,
-        { player: string; jersey: number | null; position: string | null; present: number; absent: number; late: number; excused: number; injured: number; total: number }
-      >();
+      const STATUS_CODE: Record<string, string> = {
+        present: "P",
+        absent: "A",
+        late: "L",
+        excused: "E",
+        injured: "I",
+      };
+
+      // ---- Per-player aggregate ----
+      type PlayerAgg = {
+        player: string;
+        jersey: number | null;
+        position: string | null;
+        present: number;
+        absent: number;
+        late: number;
+        excused: number;
+        injured: number;
+        total: number;
+        absentDates: string[];
+        lateDates: string[];
+        excusedDates: string[];
+        injuredDates: string[];
+      };
+      const perPlayer = new Map<string, PlayerAgg>();
       for (const r of report.records) {
         const key = r.player_id;
         const cur =
           perPlayer.get(key) ??
-          { player: r.player_name, jersey: r.jersey_number, position: r.position, present: 0, absent: 0, late: 0, excused: 0, injured: 0, total: 0 };
+          {
+            player: r.player_name,
+            jersey: r.jersey_number,
+            position: r.position,
+            present: 0, absent: 0, late: 0, excused: 0, injured: 0, total: 0,
+            absentDates: [], lateDates: [], excusedDates: [], injuredDates: [],
+          };
         cur[r.status] += 1;
         cur.total += 1;
+        if (r.status === "absent") cur.absentDates.push(r.session_date);
+        if (r.status === "late") cur.lateDates.push(r.session_date);
+        if (r.status === "excused") cur.excusedDates.push(r.session_date);
+        if (r.status === "injured") cur.injuredDates.push(r.session_date);
         perPlayer.set(key, cur);
       }
-      const summaryRows = Array.from(perPlayer.values())
-        .sort((a, b) => a.player.localeCompare(b.player))
+      const players = Array.from(perPlayer.values()).sort((a, b) =>
+        a.player.localeCompare(b.player),
+      );
+
+      // ---- Sheet 1: Summary ----
+      const summaryRows = players.map((r) => ({
+        Player: r.player,
+        Jersey: r.jersey ?? "",
+        Position: r.position ?? "",
+        "Sessions Held": r.total,
+        Present: r.present,
+        Absent: r.absent,
+        Late: r.late,
+        Excused: r.excused,
+        Injured: r.injured,
+        "Attendance %":
+          r.total > 0 ? +(((r.present + r.late) / r.total) * 100).toFixed(1) : 0,
+        "Absence Rate %":
+          r.total > 0 ? +((r.absent / r.total) * 100).toFixed(1) : 0,
+      }));
+
+      // ---- Sheet 2: Absences & Late by date (long list per player) ----
+      const absencesRows: Array<Record<string, unknown>> = [];
+      for (const p of players) {
+        if (p.absentDates.length === 0 && p.lateDates.length === 0 && p.excusedDates.length === 0 && p.injuredDates.length === 0) continue;
+        absencesRows.push({
+          Player: p.player,
+          Jersey: p.jersey ?? "",
+          Position: p.position ?? "",
+          "Absent (count)": p.absent,
+          "Absent dates": p.absentDates.sort().join(", "),
+          "Late (count)": p.late,
+          "Late dates": p.lateDates.sort().join(", "),
+          "Excused (count)": p.excused,
+          "Excused dates": p.excusedDates.sort().join(", "),
+          "Injured (count)": p.injured,
+          "Injured dates": p.injuredDates.sort().join(", "),
+        });
+      }
+
+      // ---- Sheet 3: Attendance Matrix (players × session dates) ----
+      const sortedSessions = [...report.sessions].sort((a, b) =>
+        a.date < b.date ? -1 : a.date > b.date ? 1 : a.title.localeCompare(b.title),
+      );
+      // Build lookup: player_id -> session_id -> status
+      const grid = new Map<string, Map<string, string>>();
+      for (const r of report.records) {
+        let m = grid.get(r.player_id);
+        if (!m) { m = new Map(); grid.set(r.player_id, m); }
+        m.set(r.session_id, STATUS_CODE[r.status] ?? r.status);
+      }
+      const playerIdByName = new Map<string, string>();
+      for (const r of report.records) playerIdByName.set(r.player_name + "\u0000" + (r.jersey_number ?? ""), r.player_id);
+
+      const matrixRows: Array<Record<string, unknown>> = [];
+      for (const p of players) {
+        const pid = playerIdByName.get(p.player + "\u0000" + (p.jersey ?? "")) ?? "";
+        const row: Record<string, unknown> = {
+          Player: p.player,
+          Jersey: p.jersey ?? "",
+          Position: p.position ?? "",
+        };
+        for (const s of sortedSessions) {
+          const col = `${s.date} · ${s.title}`;
+          row[col] = grid.get(pid)?.get(s.id) ?? "";
+        }
+        row["Present"] = p.present;
+        row["Absent"] = p.absent;
+        row["Late"] = p.late;
+        row["Attendance %"] =
+          p.total > 0 ? +(((p.present + p.late) / p.total) * 100).toFixed(1) : 0;
+        matrixRows.push(row);
+      }
+      const matrixColWidths = [
+        24, 8, 14,
+        ...sortedSessions.map(() => 22),
+        8, 8, 8, 12,
+      ];
+
+      // ---- Sheet 4: Player Timeline (long form, sorted by player+date) ----
+      const timelineRows = [...report.records]
+        .sort((a, b) => {
+          const n = a.player_name.localeCompare(b.player_name);
+          if (n !== 0) return n;
+          return a.session_date < b.session_date ? -1 : 1;
+        })
         .map((r) => ({
-          Player: r.player,
-          Jersey: r.jersey ?? "",
+          Player: r.player_name,
+          Jersey: r.jersey_number ?? "",
           Position: r.position ?? "",
-          Present: r.present,
-          Absent: r.absent,
-          Late: r.late,
-          Excused: r.excused,
-          Injured: r.injured,
-          Total: r.total,
-          "Attendance %": r.total > 0 ? +(((r.present + r.late) / r.total) * 100).toFixed(1) : 0,
+          Date: r.session_date,
+          Session: r.session_title,
+          Type: r.session_type,
+          Status: r.status.charAt(0).toUpperCase() + r.status.slice(1),
+          Notes: r.notes ?? "",
         }));
 
+      // ---- Sheet 5+: Per-status detailed lists ----
       const filterByStatus = (status: string) =>
         report.records
           .filter((r) => r.status === status)
@@ -116,28 +229,54 @@ function AttendanceDashboardPage() {
             Notes: r.notes ?? "",
           }));
 
+      // ---- Sessions overview ----
+      const sessionsSheet = sortedSessions.map((s) => ({
+        Date: s.date,
+        Title: s.title,
+        Type: s.type,
+        Present: s.present,
+        Absent: s.absent,
+        Late: s.late,
+        Excused: s.excused,
+        Injured: s.injured,
+        Total: s.total,
+        "Attendance %":
+          s.total > 0 ? +(((s.present + s.late) / s.total) * 100).toFixed(1) : 0,
+      }));
+
+      // ---- Report info / legend ----
+      const infoRows = [
+        { Field: "Report", Value: "Team Attendance Report" },
+        { Field: "From", Value: report.from_date },
+        { Field: "To", Value: report.to_date },
+        { Field: "Generated at", Value: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC" },
+        { Field: "Players", Value: players.length },
+        { Field: "Sessions", Value: sortedSessions.length },
+        { Field: "", Value: "" },
+        { Field: "Legend — Matrix codes", Value: "" },
+        { Field: "P", Value: "Present" },
+        { Field: "A", Value: "Absent" },
+        { Field: "L", Value: "Late" },
+        { Field: "E", Value: "Excused" },
+        { Field: "I", Value: "Injured" },
+        { Field: "(blank)", Value: "No record for that session" },
+        { Field: "", Value: "" },
+        { Field: "Attendance %", Value: "(Present + Late) / Sessions Held" },
+        { Field: "Absence Rate %", Value: "Absent / Sessions Held" },
+      ];
+
       downloadXlsx(`attendance-report_${fromDate}_to_${toDate}`, [
-        { name: "Summary", rows: summaryRows, colWidths: [24, 8, 14, 8, 8, 8, 8, 8, 8, 12] },
-        { name: "Present", rows: filterByStatus("present"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        { name: "Report Info", rows: infoRows, colWidths: [24, 60] },
+        { name: "Summary", rows: summaryRows, colWidths: [24, 8, 14, 12, 10, 10, 8, 10, 10, 14, 16] },
+        { name: "Absences & Late", rows: absencesRows.length ? absencesRows : [{ Info: "No absences, late, excused, or injured records in this range." }], colWidths: [24, 8, 14, 12, 60, 10, 60, 12, 60, 12, 60] },
+        { name: "Matrix", rows: matrixRows, colWidths: matrixColWidths },
+        { name: "Timeline", rows: timelineRows, colWidths: [24, 8, 14, 12, 24, 10, 10, 40] },
+        { name: "Sessions", rows: sessionsSheet, colWidths: [12, 30, 10, 8, 8, 8, 8, 8, 8, 14] },
         { name: "Absent", rows: filterByStatus("absent"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
         { name: "Late", rows: filterByStatus("late"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
         { name: "Excused", rows: filterByStatus("excused"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
         { name: "Injured", rows: filterByStatus("injured"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
-        {
-          name: "Sessions",
-          rows: report.sessions.map((s) => ({
-            Date: s.date,
-            Title: s.title,
-            Type: s.type,
-            Present: s.present,
-            Absent: s.absent,
-            Late: s.late,
-            Excused: s.excused,
-            Injured: s.injured,
-            Total: s.total,
-          })),
-          colWidths: [12, 30, 10, 8, 8, 8, 8, 8, 8],
-        },
+        { name: "Present", rows: filterByStatus("present"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
       ]);
       toast.success("Excel report downloaded");
     } catch (err) {
