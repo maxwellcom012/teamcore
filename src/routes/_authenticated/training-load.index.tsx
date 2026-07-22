@@ -142,16 +142,34 @@ function TeamTrainingLoadView({
             </span>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <KPI label={`Team avg acute (7d) · ${variant}`} value={view.team_avg_acute.toLocaleString()} />
             <KPI label={`Team avg chronic (28d) · ${variant}`} value={view.team_avg_chronic.toLocaleString()} />
-            <KPI
-              label={`Team avg ACWR · ${variant}`}
-              value={view.team_avg_acwr !== null ? view.team_avg_acwr.toFixed(2) : "—"}
-            />
-            <KPI label="High risk" value={view.high_risk_count} tone="red" />
-            <KPI label="Moderate risk" value={view.moderate_risk_count} tone="amber" />
+            <KPI label="Weekly team load" value={view.rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()} />
           </div>
+
+          {canPlayerState ? (
+            <Link
+              to="/player-state"
+              className="group flex items-center justify-between gap-3 rounded-lg border border-border/60 bg-muted/40 px-4 py-3 transition hover:bg-muted/70"
+            >
+              <div className="flex items-center gap-3">
+                <div className="rounded-md bg-primary/10 p-2 text-primary">
+                  <HeartPulse className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-sm font-medium">Risk analysis lives in Player State</div>
+                  <div className="text-xs text-muted-foreground">
+                    ACWR, Monotony, Strain and readiness-adjusted load — combined with Wellness.
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-1 text-xs font-medium text-primary">
+                Open Player State
+                <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-0.5" />
+              </div>
+            </Link>
+          ) : null}
 
           <Card>
             <CardHeader>
@@ -172,10 +190,6 @@ function TeamTrainingLoadView({
                       <TableHead className="text-right">Weekly</TableHead>
                       <TableHead className="text-right">Acute (7d)</TableHead>
                       <TableHead className="text-right">Chronic (28d)</TableHead>
-                      <TableHead className="text-right">ACWR</TableHead>
-                      <TableHead className="text-right">Monotony</TableHead>
-                      <TableHead className="text-right">Strain</TableHead>
-                      <TableHead>Risk</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -200,16 +214,6 @@ function TeamTrainingLoadView({
                         <TableCell className="text-right font-mono">
                           {r.chronic_28d.toLocaleString()}
                         </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {r.acwr !== null ? r.acwr.toFixed(2) : "—"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {r.monotony !== null ? r.monotony.toFixed(2) : "—"}
-                        </TableCell>
-                        <TableCell className="text-right font-mono">
-                          {r.strain !== null ? r.strain.toLocaleString() : "—"}
-                        </TableCell>
-                        <TableCell>{riskBadge(r.risk)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
