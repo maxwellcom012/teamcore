@@ -54,6 +54,7 @@ import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_auth
 import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_authenticated/wellness.dashboard'
 import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
 import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
+import { Route as AuthenticatedSquadIntelligencePlayerStateRouteImport } from './routes/_authenticated/squad-intelligence.player-state'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
@@ -354,6 +355,12 @@ const AuthenticatedTrainingLoadSettingsRoute =
     id: '/settings',
     path: '/settings',
     getParentRoute: () => AuthenticatedTrainingLoadRoute,
+  } as any)
+const AuthenticatedSquadIntelligencePlayerStateRoute =
+  AuthenticatedSquadIntelligencePlayerStateRouteImport.update({
+    id: '/player-state',
+    path: '/player-state',
+    getParentRoute: () => AuthenticatedSquadIntelligenceRoute,
   } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   id: '/new',
@@ -663,7 +670,7 @@ export interface FileRoutesByFullPath {
   '/roles': typeof AuthenticatedRolesRoute
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
-  '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRouteWithChildren
   '/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
   '/wellness': typeof AuthenticatedWellnessRouteWithChildren
@@ -687,6 +694,7 @@ export interface FileRoutesByFullPath {
   '/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/squad-intelligence/player-state': typeof AuthenticatedSquadIntelligencePlayerStateRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
@@ -749,7 +757,7 @@ export interface FileRoutesByTo {
   '/roles': typeof AuthenticatedRolesRoute
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
-  '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
@@ -765,6 +773,7 @@ export interface FileRoutesByTo {
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/squad-intelligence/player-state': typeof AuthenticatedSquadIntelligencePlayerStateRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
@@ -837,7 +846,7 @@ export interface FileRoutesById {
   '/_authenticated/roles': typeof AuthenticatedRolesRoute
   '/_authenticated/seasons': typeof AuthenticatedSeasonsRoute
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
-  '/_authenticated/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/_authenticated/squad-intelligence': typeof AuthenticatedSquadIntelligenceRouteWithChildren
   '/_authenticated/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/_authenticated/users': typeof AuthenticatedUsersRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRouteWithChildren
@@ -861,6 +870,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/squad-intelligence/player-state': typeof AuthenticatedSquadIntelligencePlayerStateRoute
   '/_authenticated/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
   '/_authenticated/wellness/dashboard': typeof AuthenticatedWellnessDashboardRoute
@@ -957,6 +967,7 @@ export interface FileRouteTypes {
     | '/notifications/templates'
     | '/players/$id'
     | '/players/new'
+    | '/squad-intelligence/player-state'
     | '/training-load/settings'
     | '/training-load/submit'
     | '/wellness/dashboard'
@@ -1035,6 +1046,7 @@ export interface FileRouteTypes {
     | '/my-correctives/history'
     | '/notifications/admin'
     | '/players/new'
+    | '/squad-intelligence/player-state'
     | '/training-load/settings'
     | '/training-load/submit'
     | '/wellness/dashboard'
@@ -1130,6 +1142,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications/templates'
     | '/_authenticated/players/$id'
     | '/_authenticated/players/new'
+    | '/_authenticated/squad-intelligence/player-state'
     | '/_authenticated/training-load/settings'
     | '/_authenticated/training-load/submit'
     | '/_authenticated/wellness/dashboard'
@@ -1511,6 +1524,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/training-load/settings'
       preLoaderRoute: typeof AuthenticatedTrainingLoadSettingsRouteImport
       parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/squad-intelligence/player-state': {
+      id: '/_authenticated/squad-intelligence/player-state'
+      path: '/player-state'
+      fullPath: '/squad-intelligence/player-state'
+      preLoaderRoute: typeof AuthenticatedSquadIntelligencePlayerStateRouteImport
+      parentRoute: typeof AuthenticatedSquadIntelligenceRoute
     }
     '/_authenticated/players/new': {
       id: '/_authenticated/players/new'
@@ -2139,6 +2159,21 @@ const AuthenticatedPlayersRouteChildren: AuthenticatedPlayersRouteChildren = {
 const AuthenticatedPlayersRouteWithChildren =
   AuthenticatedPlayersRoute._addFileChildren(AuthenticatedPlayersRouteChildren)
 
+interface AuthenticatedSquadIntelligenceRouteChildren {
+  AuthenticatedSquadIntelligencePlayerStateRoute: typeof AuthenticatedSquadIntelligencePlayerStateRoute
+}
+
+const AuthenticatedSquadIntelligenceRouteChildren: AuthenticatedSquadIntelligenceRouteChildren =
+  {
+    AuthenticatedSquadIntelligencePlayerStateRoute:
+      AuthenticatedSquadIntelligencePlayerStateRoute,
+  }
+
+const AuthenticatedSquadIntelligenceRouteWithChildren =
+  AuthenticatedSquadIntelligenceRoute._addFileChildren(
+    AuthenticatedSquadIntelligenceRouteChildren,
+  )
+
 interface AuthenticatedTrainingLoadRouteChildren {
   AuthenticatedTrainingLoadSettingsRoute: typeof AuthenticatedTrainingLoadSettingsRoute
   AuthenticatedTrainingLoadSubmitRoute: typeof AuthenticatedTrainingLoadSubmitRoute
@@ -2199,7 +2234,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRolesRoute: typeof AuthenticatedRolesRoute
   AuthenticatedSeasonsRoute: typeof AuthenticatedSeasonsRoute
   AuthenticatedSiteSettingsRoute: typeof AuthenticatedSiteSettingsRoute
-  AuthenticatedSquadIntelligenceRoute: typeof AuthenticatedSquadIntelligenceRoute
+  AuthenticatedSquadIntelligenceRoute: typeof AuthenticatedSquadIntelligenceRouteWithChildren
   AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRouteWithChildren
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
@@ -2228,7 +2263,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedRolesRoute: AuthenticatedRolesRoute,
   AuthenticatedSeasonsRoute: AuthenticatedSeasonsRoute,
   AuthenticatedSiteSettingsRoute: AuthenticatedSiteSettingsRoute,
-  AuthenticatedSquadIntelligenceRoute: AuthenticatedSquadIntelligenceRoute,
+  AuthenticatedSquadIntelligenceRoute:
+    AuthenticatedSquadIntelligenceRouteWithChildren,
   AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRouteWithChildren,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
