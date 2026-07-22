@@ -142,36 +142,28 @@ function AssignmentDetailPage() {
           {Array.from(groups.entries()).map(([key, list]) => (
             <div key={key} className="rounded-md border border-border/60 p-2">
               <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{key}</div>
-              <ul className="flex flex-col gap-1">
+              <ul className="flex flex-col gap-2">
                 {list.map((p) => (
-                  <li key={p.id} className="flex items-center justify-between gap-2 rounded border border-border/40 px-2 py-1.5 text-sm">
-                    <div>
-                      <div className="font-medium">{p.exercise_name}</div>
+                  <li key={p.id} className="flex items-center gap-3 rounded border border-border/40 p-2 text-sm">
+                    {p.image_url ? (
+                      <img
+                        src={p.image_url}
+                        alt={p.exercise_name}
+                        loading="lazy"
+                        className="h-16 w-16 shrink-0 rounded-md bg-muted object-contain"
+                      />
+                    ) : (
+                      <div className="h-16 w-16 shrink-0 rounded-md bg-muted" aria-hidden="true" />
+                    )}
+                    <div className="min-w-0">
+                      <div className="truncate font-medium">{p.exercise_name}</div>
                       <div className="text-xs text-muted-foreground">
                         {[
                           p.sets ? `${p.sets}×` : null,
                           p.reps ? `${p.reps} reps` : null,
                           p.duration_seconds ? `${p.duration_seconds}s` : null,
-                        ].filter(Boolean).join(" · ")}
-                        {p.completed_at ? ` · completed ${p.completed_at.slice(0, 10)}` : ""}
+                        ].filter(Boolean).join(" · ") || "—"}
                       </div>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <StatusButton
-                        active={p.status === "pending"}
-                        onClick={() => mark.mutate({ progress_id: p.id, status: "pending" })}
-                        icon={Circle}
-                      />
-                      <StatusButton
-                        active={p.status === "in_progress"}
-                        onClick={() => mark.mutate({ progress_id: p.id, status: "in_progress" })}
-                        icon={PlayCircle}
-                      />
-                      <StatusButton
-                        active={p.status === "completed"}
-                        onClick={() => mark.mutate({ progress_id: p.id, status: "completed" })}
-                        icon={Check}
-                      />
                     </div>
                   </li>
                 ))}
@@ -193,26 +185,3 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
   );
 }
 
-function StatusButton({
-  active,
-  onClick,
-  icon: Icon,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ComponentType<{ className?: string }>;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex h-7 w-7 items-center justify-center rounded-md transition ${
-        active
-          ? "bg-primary text-primary-foreground"
-          : "text-muted-foreground hover:bg-accent"
-      }`}
-    >
-      <Icon className="h-4 w-4" />
-    </button>
-  );
-}
