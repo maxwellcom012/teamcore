@@ -1,56 +1,57 @@
-# Plan — Populate Exercise Library from PDF (4 sections only)
+# Plan: Manageable Role Permissions per Module
 
-## Sections used
-Only the four PDF sections — no others:
-- **Mobility**
-- **Strength**
-- **Stability**
-- **Technique** (used as its own category in the app)
+## Goal
+Turn the Roles page into a friendly per-module permissions manager. For every role (except **Admin**, which stays locked with full access), you can:
+- Toggle a whole module on/off for that role.
+- When on, pick an access level: **View only** or **View & Manage** (plus module-specific extras like Export / Submit / Complete when they exist).
 
-I'll add `"Technique"` to `CATEGORIES` in `src/lib/corrective.taxonomy.ts` so the picker matches the PDF exactly. No `Plyometric` / no extra sections.
+## Current state
+- 6 system roles exist: `admin`, `staff`, `coach`, `medical`, `analyst`, `player`.
+- 35 permissions grouped across 12 modules (attendance, corrective, injuries, notifications, players, seasons, srpe, sync, training_load, wellness, admin, audit).
+- Existing UI: flat checkbox grid, ALL system roles are locked (`is_system = true` blocks edits server-side).
+- End goal: user assigns a role to a user and that role's module permissions apply.
 
-## Deduplication
-The PDF repeats codes across Levels 1–3. Each unique `EXxxx` code is inserted **once** and placed in the section where it first appears in the PDF. `EX001` already exists in the DB → skipped.
+## Changes
 
-### Unique exercises per section (~46 new)
+### 1. Backend (single migration)
+- Unlock system roles for editing **except `admin`**:
+  - Update `roles.functions.ts` guards: replace `if (role?.is_system) throw` with `if (role?.key === 'admin') throw new Error('Admin role cannot be modified')` for `toggleRolePermission`, `updateRole`, `deleteRole` (deletion still blocked for all system roles).
+- Ensure the `admin` role always has every permission (idempotent seed inside the migration): `INSERT INTO role_permissions SELECT admin_id, id FROM permissions ON CONFLICT DO NOTHING`.
+- No schema changes needed — existing `permissions.module` and `permissions.key` (`*.view`, `*.manage`, `*.export`, `*.submit`, `*.complete`) already model the levels.
 
-- **Mobility**: EX003, EX006, EX008, EX090, EX096, EX224, EX259, EX225, EX048, EX061, EX216, EX049, EX063, EX070, EX050, EX253, EX071
-- **Strength**: EX013, EX016, EX020, EX036, EX039, EX043, EX094, EX100, EX264, EX230, EX017, EX021, EX241, EX040, EX045, EX265, EX232, EX233, EX022, EX243, EX041, EX245, EX266
-- **Stability**: EX026, EX032, EX057, EX065, EX092, EX098, EX027, EX209, EX058, EX066, EX028, EX030, EX059, EX067
-- **Technique**: EX074, EX075, EX076, EX078, EX083, EX085, EX087
+### 2. UI redesign — `src/routes/_authenticated/roles.tsx`
+Replace the flat checkbox grid with a **module list**:
 
-(A code that appears in multiple sections is kept only in its first-seen section — no duplicate images or entries.)
+```text
+Coach                                            [Edit] [Delete]
+──────────────────────────────────────────────────────────────
+▸ Attendance                    [ On ⬤ ]   Access: ( ) View  (●) Manage   ☐ Export
+▸ Corrective Programs           [ Off ○ ]
+▸ Injuries                      [ On ⬤ ]   Access: (●) View  ( ) Manage
+▸ Wellness                      [ On ⬤ ]   Access: ( ) View  (●) Manage   ☐ Export ☐ Submit
+...
+```
 
-## Image cropping
-1. Render each PDF page at 300 DPI with `pdftoppm`.
-2. Use the fixed 3-column tile grid of the PDF to compute each tile's bbox.
-3. For every unique code, take **one canonical crop** the first time it appears — same style as the reference `27d91076-…jpg`: title bar + illustration, cropped above the sets/reps footer so the tile matches the sample.
-4. Visual QA each crop with `code--view`; retighten any that clip the figure or bleed into a neighbor.
-5. Save each as `EXxxx.jpg` (JPEG q85).
+Behavior per module row:
+- **Master switch**: off = removes every permission of that module for the role. On = grants at least `<module>.view`.
+- **Access radio**: `View only` (only `.view`) vs `View & Manage` (adds `.manage`, and `availability.manage` for the players module).
+- **Extras** (checkboxes shown only when they exist for the module): `export`, `submit`, `complete`.
+- Admin-only module ("admin" group with `users.*`, `roles.manage`, `settings.*`, `audit.view`) is shown but disabled unless the selected role is a staff-tier role — still editable, just clearly labelled "Administration".
 
-## Upload + insert
-- Upload every crop to the existing `corrective-media` storage bucket via `supabase--storage_upload`, use the public URL.
-- One `supabase--insert` operation:
-  ```sql
-  INSERT INTO public.corrective_exercises (code, name, category, body_area, default_sets, default_reps, default_duration_seconds, image_url, tags, is_active)
-  VALUES ...
-  ON CONFLICT (code) DO NOTHING;
-  ```
-- Fields per row:
-  - `name`: title-cased from PDF (e.g. "Frankenstein's With Snap Back").
-  - `category`: one of Mobility / Strength / Stability / Technique.
-  - `body_area`: inferred from the exercise name using the existing `BODY_AREAS` list (e.g. `CALF STRETCH` → Calf, `HIP FLEXOR` → Hip, `SHOULDER ROTATION` → Shoulder, otherwise Full Body).
-  - `default_sets` / `default_reps` / `default_duration_seconds`: from the Level 1 prescription for that code.
-  - `tags`: `["rehab"]`.
-  - `is_active`: `true`.
+For the **Admin** role: show a read-only banner "Administrator has full access to all modules and cannot be modified." and render the modules as always-on/disabled.
 
-## Small code change
-Update `src/lib/corrective.taxonomy.ts` so `CATEGORIES` becomes exactly:
-`["Mobility", "Strength", "Stability", "Technique"]`
-(removes categories the club doesn't want; existing rows keep their free-text category values, so nothing breaks — the picker just narrows).
+Small helper `deriveModuleState(perms, module)` computes `{ enabled, level, extras }` from the set of permission keys, and `computeDiff(oldState, newState)` returns lists of permission IDs to add/remove. Saving a change calls `toggleRolePermission` in a small batch (one call per changed permission — the existing endpoint already handles single toggles, no new server fn required).
 
-If you'd rather keep the other category options in the picker for future use and only *add* Technique (without removing anything), tell me and I'll do that instead.
+### 3. Copy & polish
+- Page description: "Configure what each role can see and do per module. The Administrator role always has full access."
+- Empty module list item disabled with tooltip "This module has no permissions yet."
+- Keep the create/edit/delete role dialogs; block delete + rename for all system roles as today.
 
 ## Out of scope
-- Building programs or assignments from the new library.
-- Level/week prescriptions inside program templates.
+- No change to how roles are assigned to users (that already works from the Users page).
+- No new permission keys; we only reshape the existing set into a friendlier editor.
+
+## Files touched
+- `supabase` migration: unlock non-admin system roles + backfill admin permissions.
+- `src/lib/roles.functions.ts`: swap `is_system` guard for `key === 'admin'` guard on toggle/update (keep delete blocking `is_system`).
+- `src/routes/_authenticated/roles.tsx`: full UI rewrite to module-based editor.
