@@ -61,10 +61,10 @@ export const toggleRolePermission = createServerFn({ method: "POST" })
 
     const { data: role } = await supabase
       .from("roles")
-      .select("is_system,key")
+      .select("key")
       .eq("id", data.roleId)
       .maybeSingle();
-    if (role?.is_system) throw new Error("System roles cannot be modified.");
+    if (role?.key === "admin") throw new Error("The Administrator role cannot be modified.");
 
     if (data.enabled) {
       const { error } = await supabase
@@ -77,6 +77,41 @@ export const toggleRolePermission = createServerFn({ method: "POST" })
         .delete()
         .eq("role_id", data.roleId)
         .eq("permission_id", data.permissionId);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+export const setRoleModuleAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { roleId: string; permissionIds: string[]; enabledIds: string[] }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "roles.manage");
+
+    const { data: role } = await supabase
+      .from("roles")
+      .select("key")
+      .eq("id", data.roleId)
+      .maybeSingle();
+    if (role?.key === "admin") throw new Error("The Administrator role cannot be modified.");
+
+    const toRemove = data.permissionIds.filter((id) => !data.enabledIds.includes(id));
+    if (toRemove.length) {
+      const { error } = await supabase
+        .from("role_permissions")
+        .delete()
+        .eq("role_id", data.roleId)
+        .in("permission_id", toRemove);
+      if (error) throw new Error(error.message);
+    }
+    if (data.enabledIds.length) {
+      const rows = data.enabledIds.map((pid) => ({ role_id: data.roleId, permission_id: pid }));
+      const { error } = await supabase
+        .from("role_permissions")
+        .upsert(rows, { onConflict: "role_id,permission_id", ignoreDuplicates: true });
       if (error) throw new Error(error.message);
     }
     return { ok: true };
