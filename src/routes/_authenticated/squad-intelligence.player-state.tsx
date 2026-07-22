@@ -174,6 +174,7 @@ function SquadOverview({
   if (data.rows.length === 0) {
     return (
       <EmptyState
+        icon={Activity}
         title="No player data yet"
         description="Player State needs Wellness or sRPE submissions in the selected window."
       />
