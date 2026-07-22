@@ -23,6 +23,7 @@ import {
   type AiAlertSeverity,
   type AiAlertStatus,
 } from "@/lib/ai-assistant.shared";
+import { IntelligenceTabs } from "@/components/layout/intelligence-tabs";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
