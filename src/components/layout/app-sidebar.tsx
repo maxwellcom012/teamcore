@@ -61,13 +61,6 @@ const squad: NavItem[] = [
     module: "attendance",
   },
   {
-    title: "Attendance Dashboard",
-    url: "/attendance/dashboard",
-    icon: CalendarCheck,
-    permission: ["attendance.view", "attendance.manage"],
-    module: "attendance",
-  },
-  {
     title: "Training Load",
     url: "/training-load",
     icon: Activity,
@@ -76,23 +69,10 @@ const squad: NavItem[] = [
     playerAccess: true,
   },
   {
-    title: "Squad Availability",
-    url: "/availability-dashboard",
-    icon: Activity,
-    permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
-  },
-  {
     title: "Squad Intelligence",
     url: "/squad-intelligence",
     icon: Sparkles,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
-  },
-  {
-    title: "AI Assistant",
-    url: "/ai-assistant",
-    icon: Sparkles,
-    permission: ["ai.view", "ai.manage"],
-    module: "ai_assistant",
   },
 ];
 
