@@ -19,6 +19,7 @@ import {
   CalendarClock,
   Megaphone,
   Smartphone,
+  ClipboardList,
 } from "lucide-react";
 
 import {
@@ -73,6 +74,13 @@ const squad: NavItem[] = [
     url: "/squad-intelligence",
     icon: Sparkles,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
+  },
+  {
+    title: "Matches",
+    url: "/matches",
+    icon: ClipboardList,
+    permission: ["match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review"],
+    module: "match_analysis",
   },
 ];
 
