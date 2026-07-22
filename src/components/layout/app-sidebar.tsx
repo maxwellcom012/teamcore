@@ -86,13 +86,6 @@ const wellbeing: NavItem[] = [
     module: "injuries",
   },
   {
-    title: "Injury Dashboard",
-    url: "/injuries/dashboard",
-    icon: Bandage,
-    permission: ["injuries.view", "injuries.manage"],
-    module: "injuries",
-  },
-  {
     title: "Wellness",
     url: "/wellness",
     icon: HeartPulse,
@@ -153,6 +146,7 @@ const comms: NavItem[] = [
 const admin: NavItem[] = [
   { title: "Users", url: "/users", icon: Shield, permission: "users.view" },
   { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.manage" },
+  { title: "AI Assistant", url: "/ai-assistant", icon: Sparkles, permission: ["ai.view", "ai.manage"], module: "ai_assistant" },
   { title: "Club Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
   { title: "Wellness Settings", url: "/wellness/settings", icon: HeartPulse, permission: ["wellness.manage", "settings.manage"], module: "wellness" },
   { title: "Training Load Settings", url: "/training-load/settings", icon: Dumbbell, permission: ["srpe.manage", "settings.manage"], module: "srpe" },
