@@ -51,7 +51,6 @@ function AssignmentDetailPage() {
     onSuccess: () => { invalidate(); toast.success("Assignment reopened"); },
     onError: (e: Error) => toast.error(e.message),
   });
-  });
 
   if (q.isLoading) return <LoadingRows rows={6} />;
   if (q.error) return <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />;
