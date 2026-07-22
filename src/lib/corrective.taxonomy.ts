@@ -26,17 +26,9 @@ export const BODY_AREAS = [
 
 export const CATEGORIES = [
   "Mobility",
-  "Stability",
   "Strength",
-  "Activation",
-  "Stretching",
-  "Balance",
-  "Plyometric",
-  "Endurance",
-  "Neuromuscular",
-  "Isometric",
-  "Proprioception",
-  "Cardio",
+  "Stability",
+  "Technique",
 ] as const;
 
 export const REHAB_PHASES = ["early", "mid", "late"] as const;
