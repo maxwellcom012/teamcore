@@ -389,7 +389,7 @@ function AssignmentWizard({
           season_id: null,
           notes: notes.trim() || null,
           save_as_program: saveAsProgram,
-          program_name: saveAsProgram ? customProgramName.trim() || null : null,
+          program_name: customProgramName.trim() || null,
           confirm_duplicate: confirmDuplicate,
         },
       }),
@@ -455,20 +455,21 @@ function AssignmentWizard({
   const selectedCount = Object.keys(selectedExercises).length;
 
   const customDisabled =
-    !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
+    !customProgramName.trim() || !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
   const programDisabled =
     !programId || selectedPlayerIds.length === 0 || createProgramAssignment.isPending;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 p-0 sm:w-full">
+        <DialogHeader className="shrink-0 border-b border-border/60 px-6 pt-6 pb-4">
           <DialogTitle>New corrective assignment</DialogTitle>
           <DialogDescription>
             All recommendations are advisory — medical staff choose the final program or exercises.
           </DialogDescription>
         </DialogHeader>
 
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <Tabs value={mode} onValueChange={(v) => setMode(v as "program" | "custom")}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="program">Assign existing program</TabsTrigger>
@@ -557,6 +558,24 @@ function AssignmentWizard({
 
           <TabsContent value="custom" className="mt-4">
             <div className="grid gap-4">
+              <div>
+                <Label htmlFor="custom-program-title">
+                  Program title <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="custom-program-title"
+                  className="mt-1"
+                  placeholder="e.g. Hamstring rehab · Week 1"
+                  value={customProgramName}
+                  onChange={(e) => setCustomProgramName(e.target.value)}
+                  maxLength={120}
+                  required
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Shown as the assignment title and used if you save it as a reusable program below.
+                </p>
+              </div>
+
               {injuryChosen && (
                 <div>
                   <Label>Rehab phase (advisory)</Label>
@@ -725,21 +744,19 @@ function AssignmentWizard({
               )}
 
               <div className="rounded-md border border-border/60 p-3">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-start gap-2 text-sm">
                   <Checkbox
                     checked={saveAsProgram}
                     onCheckedChange={(v) => setSaveAsProgram(!!v)}
+                    className="mt-0.5"
                   />
-                  Save selection as new Program
+                  <span>
+                    Also save this selection as a reusable Program
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      Uses the title above so you can assign the same set to other players later.
+                    </span>
+                  </span>
                 </label>
-                {saveAsProgram && (
-                  <Input
-                    className="mt-2"
-                    placeholder="Program name"
-                    value={customProgramName}
-                    onChange={(e) => setCustomProgramName(e.target.value)}
-                  />
-                )}
               </div>
             </div>
           </TabsContent>
@@ -778,8 +795,9 @@ function AssignmentWizard({
             )}
           </div>
         </Tabs>
+        </div>
 
-        <DialogFooter>
+        <DialogFooter className="shrink-0 border-t border-border/60 px-6 py-4">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
           {mode === "program" ? (
             <Button onClick={() => createProgramAssignment.mutate()} disabled={programDisabled}>
