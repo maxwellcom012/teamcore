@@ -51,11 +51,6 @@ function AssignmentDetailPage() {
     onSuccess: () => { invalidate(); toast.success("Assignment reopened"); },
     onError: (e: Error) => toast.error(e.message),
   });
-  const mark = useMutation({
-    mutationFn: (v: { progress_id: string; status: CorrectiveProgressStatus }) =>
-      markProgress({ data: v }),
-    onSuccess: () => invalidate(),
-    onError: (e: Error) => toast.error(e.message),
   });
 
   if (q.isLoading) return <LoadingRows rows={6} />;
