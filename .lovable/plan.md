@@ -1,132 +1,56 @@
-# خطة: مراقبة التزام اللاعبين بالاستبيان اليومي (Wellness / sRPE)
+# Plan — Populate Exercise Library from PDF (4 sections only)
 
-الاعتماد على مصدرين موثوقين لإثبات الاتصال:
-1. **App Heartbeat** — نبضة عند فتح التطبيق.
-2. **Silent Web Push Receipt** — إشعار صامت يُرسَل خلال النافذة؛ وصوله دليل قوي أن الجهاز كان online.
+## Sections used
+Only the four PDF sections — no others:
+- **Mobility**
+- **Strength**
+- **Stability**
+- **Technique** (used as its own category in the app)
 
-النتائج **إرشادية فقط** — لا عقوبات آلية، لا تغيير availability.
+I'll add `"Technique"` to `CATEGORIES` in `src/lib/corrective.taxonomy.ts` so the picker matches the PDF exactly. No `Plyometric` / no extra sections.
 
----
+## Deduplication
+The PDF repeats codes across Levels 1–3. Each unique `EXxxx` code is inserted **once** and placed in the section where it first appears in the PDF. `EX001` already exists in the DB → skipped.
 
-## المعمارية
+### Unique exercises per section (~46 new)
 
-```text
-┌──────────────────────────────────────────────────────────┐
-│ نافذة الاستبيان (مثلاً 06:00 → 12:00)                    │
-├──────────────────────────────────────────────────────────┤
-│ 06:00 ─► push #1  ──► SW يستقبل ──► POST /push-received  │
-│ 06:30 ─► push #2                                          │
-│ 07:00 ─► push #3                                          │
-│ ...    (كل 30 دقيقة حتى نهاية النافذة أو إجابة اللاعب)   │
-│                                                           │
-│ متوازيًا: كلما فتح اللاعب التطبيق ─► /wellness-heartbeat │
-└──────────────────────────────────────────────────────────┘
-       │
-       ▼
-تصنيف نهاية اليوم لكل لاعب:
-  ✅ Green    : أجاب
-  ⬜ Gray     : لم يجب، لا نبضات ولا push_receipt → offline محتمل
-  🟡 Yellow   : لم يجب، heartbeat فقط (فتح التطبيق دقائق ثم أغلق)
-  🔴 Red      : لم يجب، وصله push_receipt واحد على الأقل داخل النافذة
-  ❔ Unknown  : لا subscription أصلاً (لم يفعّل الإشعارات / iOS بدون تثبيت)
-```
+- **Mobility**: EX003, EX006, EX008, EX090, EX096, EX224, EX259, EX225, EX048, EX061, EX216, EX049, EX063, EX070, EX050, EX253, EX071
+- **Strength**: EX013, EX016, EX020, EX036, EX039, EX043, EX094, EX100, EX264, EX230, EX017, EX021, EX241, EX040, EX045, EX265, EX232, EX233, EX022, EX243, EX041, EX245, EX266
+- **Stability**: EX026, EX032, EX057, EX065, EX092, EX098, EX027, EX209, EX058, EX066, EX028, EX030, EX059, EX067
+- **Technique**: EX074, EX075, EX076, EX078, EX083, EX085, EX087
 
----
+(A code that appears in multiple sections is kept only in its first-seen section — no duplicate images or entries.)
 
-## المكونات
+## Image cropping
+1. Render each PDF page at 300 DPI with `pdftoppm`.
+2. Use the fixed 3-column tile grid of the PDF to compute each tile's bbox.
+3. For every unique code, take **one canonical crop** the first time it appears — same style as the reference `27d91076-…jpg`: title bar + illustration, cropped above the sets/reps footer so the tile matches the sample.
+4. Visual QA each crop with `code--view`; retighten any that clip the figure or bleed into a neighbor.
+5. Save each as `EXxxx.jpg` (JPEG q85).
 
-### 1) جدول جديد واحد: `presence_signals`
-- `id`, `profile_id`, `player_id`
-- `signal_type`: `heartbeat` | `push_received`
-- `occurred_at` (timestamptz)
-- `push_id` (nullable — يربط الإشعار المُرسَل بالاستلام)
-- `user_agent`, `platform` (اختياري للتشخيص)
-- RLS: اللاعب يُدرج نبضاته فقط. المدرب/الإداري يقرأ لاعبيه.
-- Cron: حذف السجلات الأقدم من 60 يوم.
+## Upload + insert
+- Upload every crop to the existing `corrective-media` storage bucket via `supabase--storage_upload`, use the public URL.
+- One `supabase--insert` operation:
+  ```sql
+  INSERT INTO public.corrective_exercises (code, name, category, body_area, default_sets, default_reps, default_duration_seconds, image_url, tags, is_active)
+  VALUES ...
+  ON CONFLICT (code) DO NOTHING;
+  ```
+- Fields per row:
+  - `name`: title-cased from PDF (e.g. "Frankenstein's With Snap Back").
+  - `category`: one of Mobility / Strength / Stability / Technique.
+  - `body_area`: inferred from the exercise name using the existing `BODY_AREAS` list (e.g. `CALF STRETCH` → Calf, `HIP FLEXOR` → Hip, `SHOULDER ROTATION` → Shoulder, otherwise Full Body).
+  - `default_sets` / `default_reps` / `default_duration_seconds`: from the Level 1 prescription for that code.
+  - `tags`: `["rehab"]`.
+  - `is_active`: `true`.
 
-### 2) جدول جديد: `wellness_push_dispatches`
-- `id`, `player_id`, `scheduled_for`, `sent_at`, `window_date`
-- `delivered_at` (يُملأ عند وصول `/push-received`)
-- للربط بين ما أرسلناه وما وصل فعلاً.
+## Small code change
+Update `src/lib/corrective.taxonomy.ts` so `CATEGORIES` becomes exactly:
+`["Mobility", "Strength", "Stability", "Technique"]`
+(removes categories the club doesn't want; existing rows keep their free-text category values, so nothing breaks — the picker just narrows).
 
-### 3) إعدادات في `module_settings` (Wellness)
-- `survey_window_start` (default 06:00)
-- `survey_window_end` (default 12:00)
-- `push_repeat_minutes` (default 30)
-- `compliance_tracking_enabled` (toggle)
+If you'd rather keep the other category options in the picker for future use and only *add* Technique (without removing anything), tell me and I'll do that instead.
 
-### 4) Client-side Heartbeat
-Hook خفيف يعمل داخل `_authenticated` فقط:
-- عند mount، عند `visibilitychange → visible`، وكل 5 دقائق.
-- Throttle: نبضة واحدة كحد أقصى كل 60 ثانية.
-- POST → `/api/public/wellness/heartbeat` مع bearer token.
-- معطّل في preview/dev.
-
-### 5) Service Worker — Silent Push Handler
-- الـ SW الحالي (أو ملف مخصص لو ما فيه) يستقبل الإشعارات.
-- عند وصول push بنوع `wellness-check`:
-  - يستخرج `push_id` من payload.
-  - يرسل `POST /api/public/wellness/push-received` بـ `{ push_id }` باستخدام `event.waitUntil(fetch(...))`.
-  - **لا يعرض إشعار مرئي** (silent) — أو نعرض تذكير لطيف اختياريًا حسب رغبة الأدمن.
-- استخدام مفاتيح `VAPID_*` الموجودة أصلاً.
-
-### 6) Cron داخل Postgres (`pg_cron` + `pg_net`)
-- يعمل كل 15 دقيقة بين `survey_window_start` و `survey_window_end`.
-- لكل لاعب لديه `push_subscription` نشط ولم يجب بعد اليوم:
-  - يستدعي `/api/public/wellness/dispatch-push` الذي يرسل web push موقّع بـ VAPID.
-  - يسجّل الإرسال في `wellness_push_dispatches`.
-
-### 7) Server Routes الجديدة (تحت `/api/public/wellness/`)
-- `POST /heartbeat` — يتطلب bearer، يُدرج `heartbeat`.
-- `POST /push-received` — يُدرج `push_received` ويحدّث `delivered_at`. يقبل الطلب حتى بدون bearer (SW قد لا يملك session جاهزة)، لكن يتحقق من `push_id` صالح وحديث (< 24 ساعة) وغير مُستخدم.
-- `POST /dispatch-push` — يستدعيه cron فقط، محمي بـ `apikey` header (anon key كما في المشروع).
-
-### 8) دالة SQL للتصنيف
-`get_wellness_compliance(_player_id, _from, _to)`:
-- تُرجع صف/يوم بحقول: `submitted`, `heartbeat_count`, `push_dispatched`, `push_delivered`, `classification`.
-- تُستخدم في Player Intelligence و Squad Intelligence.
-
-### 9) الواجهات
-- **Player Intelligence** → بطاقة جديدة **"Wellness Compliance"**:
-  - شبكة آخر 14 يوم بألوان (أخضر/رمادي/أصفر/أحمر/رمادي فاتح=Unknown).
-  - Tooltip يوضح: "استلم N إشعار — فتح التطبيق M مرة — لم يُقدّم إجابة".
-- **Squad Intelligence** → قسم **"Compliance Watchlist"**:
-  - لاعبون لديهم ≥ 3 أيام حمراء في آخر 14 يوم.
-- **Modal الخصوصية** عند أول دخول بعد التحديث:
-  - "التطبيق يسجّل أوقات فتحك ووصول إشعارات التذكير اليومية لتأكيد التزامك. لا نتتبع موقعك ولا نشاطك خارج التطبيق."
-  - زر قبول/رفض. الرفض = تعطيل الإشعارات لهذا اللاعب.
-- **Module Settings → Wellness**: toggle "Compliance Tracking" + إعدادات النافذة.
-
----
-
-## قيود يجب توضيحها للمدرب داخل الواجهة
-
-- **iOS**: يعمل فقط لو ثبّت اللاعب PWA على الشاشة الرئيسية (iOS 16.4+) ووافق على الإشعارات. غير ذلك = Unknown.
-- **Android**: يعمل بشكل موثوق مع أي متصفح حديث.
-- **رفض الإشعارات**: نعرض علامة "لم يفعّل الإشعارات" بدل الأحمر، لتجنّب الظلم.
-- **Push لا يضمن online لحظة الإرسال**: قد يصل متأخرًا عند عودة الاتصال. نعتبر `delivered_at` هو الوقت الفعلي للاتصال، وهو ما يهمنا.
-
----
-
-## مراحل التنفيذ
-
-1. **Migration**: الجدولان + دالة `get_wellness_compliance` + RLS + GRANTs + cron retention.
-2. **Server routes**: `heartbeat`, `push-received`, `dispatch-push`.
-3. **SW**: تحديث ملف الـ service worker لاستقبال silent push وإرسال receipt.
-4. **Client heartbeat hook** + تسجيله في `_authenticated` layout.
-5. **Privacy modal** + toggle في Module Settings + إعدادات النافذة.
-6. **UI**: بطاقة Compliance في Player Intelligence + Watchlist في Squad Intelligence.
-7. **pg_cron**: جدولة `dispatch-push` كل 15 دقيقة داخل النافذة.
-
----
-
-## ما تم استبعاده ولماذا
-
-- **تتبع IP/شبكة الجهاز**: مستحيل من الويب وانتهاك خصوصية.
-- **Background Sync API**: غير موثوق على iOS، وقد يوقفه المتصفح لأيام.
-- **Geolocation / أذونات حساسة**: خارج نطاق الرياضة تمامًا.
-- **إشعار مرئي مزعج كل 30 دقيقة**: نستخدم silent push افتراضيًا؛ نترك خيار "تذكير مرئي واحد" للأدمن.
-
----
-
-هل أبدأ التنفيذ بهذا التصميم؟ أو تريد تعديل النافذة الافتراضية (06:00–12:00) أو الفاصل الزمني للإشعارات (30 دقيقة) قبل البدء؟
+## Out of scope
+- Building programs or assignments from the new library.
+- Level/week prescriptions inside program templates.
