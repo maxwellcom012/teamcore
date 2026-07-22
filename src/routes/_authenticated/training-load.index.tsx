@@ -29,15 +29,6 @@ export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
 });
 
-function riskBadge(risk: "low" | "moderate" | "high") {
-  const cls =
-    risk === "high"
-      ? "bg-destructive text-destructive-foreground"
-      : risk === "moderate"
-        ? "bg-amber-500/15 text-amber-600 border border-amber-500/30"
-        : "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
-  return <Badge className={cls}>{risk}</Badge>;
-}
 
 const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
   { key: "combined", label: "Combined" },
