@@ -792,6 +792,492 @@ export type Database = {
           },
         ]
       }
+      match_events: {
+        Row: {
+          body_part: string | null
+          client_event_id: string | null
+          clock_ms: number | null
+          created_at: string
+          deleted_at: string | null
+          event_type: Database["public"]["Enums"]["match_event_type"]
+          id: string
+          match_id: string
+          metadata: Json
+          minute: number
+          opponent_player_name: string | null
+          outcome: Database["public"]["Enums"]["match_event_outcome"]
+          period: Database["public"]["Enums"]["match_period"]
+          player_id: string | null
+          possession_id: string | null
+          pressure: boolean
+          related_player_id: string | null
+          second: number
+          sequence_index: number | null
+          set_piece: string | null
+          side: Database["public"]["Enums"]["match_side"]
+          tagged_at: string
+          tagged_by: string | null
+          tags: string[]
+          updated_at: string
+          video_offset_ms: number | null
+          x_end: number | null
+          x_start: number | null
+          xa: number | null
+          xg: number | null
+          y_end: number | null
+          y_start: number | null
+        }
+        Insert: {
+          body_part?: string | null
+          client_event_id?: string | null
+          clock_ms?: number | null
+          created_at?: string
+          deleted_at?: string | null
+          event_type: Database["public"]["Enums"]["match_event_type"]
+          id?: string
+          match_id: string
+          metadata?: Json
+          minute: number
+          opponent_player_name?: string | null
+          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          period?: Database["public"]["Enums"]["match_period"]
+          player_id?: string | null
+          possession_id?: string | null
+          pressure?: boolean
+          related_player_id?: string | null
+          second?: number
+          sequence_index?: number | null
+          set_piece?: string | null
+          side?: Database["public"]["Enums"]["match_side"]
+          tagged_at?: string
+          tagged_by?: string | null
+          tags?: string[]
+          updated_at?: string
+          video_offset_ms?: number | null
+          x_end?: number | null
+          x_start?: number | null
+          xa?: number | null
+          xg?: number | null
+          y_end?: number | null
+          y_start?: number | null
+        }
+        Update: {
+          body_part?: string | null
+          client_event_id?: string | null
+          clock_ms?: number | null
+          created_at?: string
+          deleted_at?: string | null
+          event_type?: Database["public"]["Enums"]["match_event_type"]
+          id?: string
+          match_id?: string
+          metadata?: Json
+          minute?: number
+          opponent_player_name?: string | null
+          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          period?: Database["public"]["Enums"]["match_period"]
+          player_id?: string | null
+          possession_id?: string | null
+          pressure?: boolean
+          related_player_id?: string | null
+          second?: number
+          sequence_index?: number | null
+          set_piece?: string | null
+          side?: Database["public"]["Enums"]["match_side"]
+          tagged_at?: string
+          tagged_by?: string | null
+          tags?: string[]
+          updated_at?: string
+          video_offset_ms?: number | null
+          x_end?: number | null
+          x_start?: number | null
+          xa?: number | null
+          xg?: number | null
+          y_end?: number | null
+          y_start?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_events_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_events_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_events_possession_id_fkey"
+            columns: ["possession_id"]
+            isOneToOne: false
+            referencedRelation: "match_possessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_events_related_player_id_fkey"
+            columns: ["related_player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_player_stats: {
+        Row: {
+          aerials_lost: number
+          aerials_won: number
+          assists: number
+          blocks: number
+          clearances: number
+          computed_at: string
+          created_at: string
+          crosses: number
+          dribbles: number
+          duels_lost: number
+          duels_won: number
+          fouls_committed: number
+          fouls_won: number
+          goals: number
+          id: string
+          interceptions: number
+          key_passes: number
+          match_id: string
+          metadata: Json
+          minutes_played: number
+          passes: number
+          passes_successful: number
+          player_id: string
+          rating: number | null
+          red_cards: number
+          shots: number
+          shots_on_target: number
+          tackles: number
+          turnovers_lost: number
+          turnovers_won: number
+          updated_at: string
+          xa: number
+          xg: number
+          yellow_cards: number
+        }
+        Insert: {
+          aerials_lost?: number
+          aerials_won?: number
+          assists?: number
+          blocks?: number
+          clearances?: number
+          computed_at?: string
+          created_at?: string
+          crosses?: number
+          dribbles?: number
+          duels_lost?: number
+          duels_won?: number
+          fouls_committed?: number
+          fouls_won?: number
+          goals?: number
+          id?: string
+          interceptions?: number
+          key_passes?: number
+          match_id: string
+          metadata?: Json
+          minutes_played?: number
+          passes?: number
+          passes_successful?: number
+          player_id: string
+          rating?: number | null
+          red_cards?: number
+          shots?: number
+          shots_on_target?: number
+          tackles?: number
+          turnovers_lost?: number
+          turnovers_won?: number
+          updated_at?: string
+          xa?: number
+          xg?: number
+          yellow_cards?: number
+        }
+        Update: {
+          aerials_lost?: number
+          aerials_won?: number
+          assists?: number
+          blocks?: number
+          clearances?: number
+          computed_at?: string
+          created_at?: string
+          crosses?: number
+          dribbles?: number
+          duels_lost?: number
+          duels_won?: number
+          fouls_committed?: number
+          fouls_won?: number
+          goals?: number
+          id?: string
+          interceptions?: number
+          key_passes?: number
+          match_id?: string
+          metadata?: Json
+          minutes_played?: number
+          passes?: number
+          passes_successful?: number
+          player_id?: string
+          rating?: number | null
+          red_cards?: number
+          shots?: number
+          shots_on_target?: number
+          tackles?: number
+          turnovers_lost?: number
+          turnovers_won?: number
+          updated_at?: string
+          xa?: number
+          xg?: number
+          yellow_cards?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_player_stats_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_player_stats_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_possessions: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          duration_seconds: number | null
+          end_minute: number | null
+          end_second: number | null
+          end_zone: string | null
+          ended_with: Database["public"]["Enums"]["match_event_type"] | null
+          id: string
+          match_id: string
+          metadata: Json
+          outcome: Database["public"]["Enums"]["match_event_outcome"]
+          pass_count: number
+          period: Database["public"]["Enums"]["match_period"]
+          start_minute: number
+          start_second: number
+          start_zone: string | null
+          team: Database["public"]["Enums"]["match_possession_team"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          duration_seconds?: number | null
+          end_minute?: number | null
+          end_second?: number | null
+          end_zone?: string | null
+          ended_with?: Database["public"]["Enums"]["match_event_type"] | null
+          id?: string
+          match_id: string
+          metadata?: Json
+          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          pass_count?: number
+          period?: Database["public"]["Enums"]["match_period"]
+          start_minute: number
+          start_second?: number
+          start_zone?: string | null
+          team: Database["public"]["Enums"]["match_possession_team"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          duration_seconds?: number | null
+          end_minute?: number | null
+          end_second?: number | null
+          end_zone?: string | null
+          ended_with?: Database["public"]["Enums"]["match_event_type"] | null
+          id?: string
+          match_id?: string
+          metadata?: Json
+          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          pass_count?: number
+          period?: Database["public"]["Enums"]["match_period"]
+          start_minute?: number
+          start_second?: number
+          start_zone?: string | null
+          team?: Database["public"]["Enums"]["match_possession_team"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_possessions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_squads: {
+        Row: {
+          created_at: string
+          deleted_at: string | null
+          id: string
+          is_captain: boolean
+          match_id: string
+          minute_off: number | null
+          minute_on: number | null
+          minutes_played: number
+          notes: string | null
+          player_id: string
+          position_code: string | null
+          role: Database["public"]["Enums"]["match_lineup_role"]
+          shirt_number: number | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_captain?: boolean
+          match_id: string
+          minute_off?: number | null
+          minute_on?: number | null
+          minutes_played?: number
+          notes?: string | null
+          player_id: string
+          position_code?: string | null
+          role?: Database["public"]["Enums"]["match_lineup_role"]
+          shirt_number?: number | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          is_captain?: boolean
+          match_id?: string
+          minute_off?: number | null
+          minute_on?: number | null
+          minutes_played?: number
+          notes?: string | null
+          player_id?: string
+          position_code?: string | null
+          role?: Database["public"]["Enums"]["match_lineup_role"]
+          shirt_number?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_squads_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_squads_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matches: {
+        Row: {
+          competition_name: string | null
+          competition_type: Database["public"]["Enums"]["match_competition_type"]
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          duration_minutes: number
+          formation_opponent: string | null
+          formation_own: string | null
+          id: string
+          kickoff_at: string
+          matchday: string | null
+          notes: string | null
+          opponent_logo_url: string | null
+          opponent_name: string
+          pitch_condition: string | null
+          referee_name: string | null
+          score_opponent: number | null
+          score_own: number | null
+          season_id: string
+          status: Database["public"]["Enums"]["match_status"]
+          updated_at: string
+          venue_name: string | null
+          venue_type: Database["public"]["Enums"]["match_venue_type"]
+          weather: string | null
+        }
+        Insert: {
+          competition_name?: string | null
+          competition_type?: Database["public"]["Enums"]["match_competition_type"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          duration_minutes?: number
+          formation_opponent?: string | null
+          formation_own?: string | null
+          id?: string
+          kickoff_at: string
+          matchday?: string | null
+          notes?: string | null
+          opponent_logo_url?: string | null
+          opponent_name: string
+          pitch_condition?: string | null
+          referee_name?: string | null
+          score_opponent?: number | null
+          score_own?: number | null
+          season_id: string
+          status?: Database["public"]["Enums"]["match_status"]
+          updated_at?: string
+          venue_name?: string | null
+          venue_type?: Database["public"]["Enums"]["match_venue_type"]
+          weather?: string | null
+        }
+        Update: {
+          competition_name?: string | null
+          competition_type?: Database["public"]["Enums"]["match_competition_type"]
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          duration_minutes?: number
+          formation_opponent?: string | null
+          formation_own?: string | null
+          id?: string
+          kickoff_at?: string
+          matchday?: string | null
+          notes?: string | null
+          opponent_logo_url?: string | null
+          opponent_name?: string
+          pitch_condition?: string | null
+          referee_name?: string | null
+          score_opponent?: number | null
+          score_own?: number | null
+          season_id?: string
+          status?: Database["public"]["Enums"]["match_status"]
+          updated_at?: string
+          venue_name?: string | null
+          venue_type?: Database["public"]["Enums"]["match_venue_type"]
+          weather?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       module_settings: {
         Row: {
           config: Json
@@ -2140,6 +2626,80 @@ export type Database = {
       corrective_progress_status: "pending" | "in_progress" | "completed"
       injury_severity: "minor" | "moderate" | "severe" | "season_ending"
       injury_status: "active" | "recovering" | "resolved" | "chronic"
+      match_competition_type:
+        | "league"
+        | "cup"
+        | "friendly"
+        | "tournament"
+        | "training_match"
+      match_event_outcome: "successful" | "unsuccessful" | "neutral"
+      match_event_type:
+        | "pass"
+        | "pass_key"
+        | "shot"
+        | "shot_on_target"
+        | "shot_off_target"
+        | "shot_blocked"
+        | "goal"
+        | "assist"
+        | "own_goal"
+        | "penalty_scored"
+        | "penalty_missed"
+        | "dribble"
+        | "cross"
+        | "tackle"
+        | "interception"
+        | "clearance"
+        | "block"
+        | "foul_committed"
+        | "foul_won"
+        | "offside"
+        | "yellow_card"
+        | "red_card"
+        | "second_yellow"
+        | "save"
+        | "goal_kick"
+        | "throw_in"
+        | "corner_won"
+        | "corner_conceded"
+        | "substitution_in"
+        | "substitution_out"
+        | "turnover_won"
+        | "turnover_lost"
+        | "duel_won"
+        | "duel_lost"
+        | "aerial_won"
+        | "aerial_lost"
+        | "chance_created"
+        | "through_ball"
+        | "long_ball"
+        | "possession_start"
+        | "possession_end"
+        | "note"
+      match_lineup_role:
+        | "starter"
+        | "substitute"
+        | "unused_sub"
+        | "not_in_squad"
+      match_period:
+        | "pre_match"
+        | "first_half"
+        | "half_time"
+        | "second_half"
+        | "extra_time_first"
+        | "extra_time_second"
+        | "penalties"
+        | "full_time"
+      match_possession_team: "own" | "opponent" | "contested"
+      match_side: "own" | "opponent"
+      match_status:
+        | "scheduled"
+        | "live"
+        | "completed"
+        | "postponed"
+        | "cancelled"
+        | "abandoned"
+      match_venue_type: "home" | "away" | "neutral"
       module_key:
         | "attendance"
         | "wellness"
@@ -2364,6 +2924,85 @@ export const Constants = {
       corrective_progress_status: ["pending", "in_progress", "completed"],
       injury_severity: ["minor", "moderate", "severe", "season_ending"],
       injury_status: ["active", "recovering", "resolved", "chronic"],
+      match_competition_type: [
+        "league",
+        "cup",
+        "friendly",
+        "tournament",
+        "training_match",
+      ],
+      match_event_outcome: ["successful", "unsuccessful", "neutral"],
+      match_event_type: [
+        "pass",
+        "pass_key",
+        "shot",
+        "shot_on_target",
+        "shot_off_target",
+        "shot_blocked",
+        "goal",
+        "assist",
+        "own_goal",
+        "penalty_scored",
+        "penalty_missed",
+        "dribble",
+        "cross",
+        "tackle",
+        "interception",
+        "clearance",
+        "block",
+        "foul_committed",
+        "foul_won",
+        "offside",
+        "yellow_card",
+        "red_card",
+        "second_yellow",
+        "save",
+        "goal_kick",
+        "throw_in",
+        "corner_won",
+        "corner_conceded",
+        "substitution_in",
+        "substitution_out",
+        "turnover_won",
+        "turnover_lost",
+        "duel_won",
+        "duel_lost",
+        "aerial_won",
+        "aerial_lost",
+        "chance_created",
+        "through_ball",
+        "long_ball",
+        "possession_start",
+        "possession_end",
+        "note",
+      ],
+      match_lineup_role: [
+        "starter",
+        "substitute",
+        "unused_sub",
+        "not_in_squad",
+      ],
+      match_period: [
+        "pre_match",
+        "first_half",
+        "half_time",
+        "second_half",
+        "extra_time_first",
+        "extra_time_second",
+        "penalties",
+        "full_time",
+      ],
+      match_possession_team: ["own", "opponent", "contested"],
+      match_side: ["own", "opponent"],
+      match_status: [
+        "scheduled",
+        "live",
+        "completed",
+        "postponed",
+        "cancelled",
+        "abandoned",
+      ],
+      match_venue_type: ["home", "away", "neutral"],
       module_key: [
         "attendance",
         "wellness",
