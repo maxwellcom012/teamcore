@@ -117,6 +117,10 @@ function DashboardPage() {
         </p>
       </div>
 
+      <AiAlertsWidget />
+
+
+
       {isLoading ? (
         <LoadingRows />
       ) : error ? (
