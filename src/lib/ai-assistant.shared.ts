@@ -9,6 +9,9 @@ export type AiAlertCategory =
   | "corrective_lag";
 export type AiAlertStatus = "open" | "acknowledged" | "snoozed" | "resolved";
 
+export type AiEvidenceValue = string | number | boolean | null;
+export type AiEvidence = Record<string, AiEvidenceValue>;
+
 export type AiAlert = {
   id: string;
   severity: AiAlertSeverity;
@@ -17,7 +20,7 @@ export type AiAlert = {
   title: string;
   summary: string;
   recommendation: string | null;
-  evidence: Record<string, unknown>;
+  evidence: AiEvidence;
   status: AiAlertStatus;
   acknowledged_by: string | null;
   acknowledged_at: string | null;

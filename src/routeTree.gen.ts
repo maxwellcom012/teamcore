@@ -35,6 +35,7 @@ import { Route as AuthenticatedAvailabilityDashboardRouteImport } from './routes
 import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
 import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
 import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authenticated/announcements'
+import { Route as AuthenticatedAiAssistantRouteImport } from './routes/_authenticated/ai-assistant'
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
 import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
 import { Route as AuthenticatedSyncIndexRouteImport } from './routes/_authenticated/sync.index'
@@ -87,6 +88,7 @@ import { Route as ApiPublicHooksPresenceHeartbeatRouteImport } from './routes/ap
 import { Route as ApiPublicHooksCorrectiveRemindersRouteImport } from './routes/api/public/hooks/corrective-reminders'
 import { Route as ApiPublicHooksCorrectiveCompletedRouteImport } from './routes/api/public/hooks/corrective-completed'
 import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
+import { Route as ApiPublicHooksAiScanRouteImport } from './routes/api/public/hooks/ai-scan'
 import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
 import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
@@ -238,6 +240,12 @@ const AuthenticatedAnnouncementsRoute =
   AuthenticatedAnnouncementsRouteImport.update({
     id: '/announcements',
     path: '/announcements',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAiAssistantRoute =
+  AuthenticatedAiAssistantRouteImport.update({
+    id: '/ai-assistant',
+    path: '/ai-assistant',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedWellnessIndexRoute =
@@ -548,6 +556,11 @@ const ApiPublicHooksCorrectiveAssignedRoute =
     path: '/api/public/hooks/corrective-assigned',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksAiScanRoute = ApiPublicHooksAiScanRouteImport.update({
+  id: '/api/public/hooks/ai-scan',
+  path: '/api/public/hooks/ai-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedSyncConflictsIdRoute =
   AuthenticatedSyncConflictsIdRouteImport.update({
     id: '/sync/conflicts/$id',
@@ -633,6 +646,7 @@ export interface FileRoutesByFullPath {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
+  '/ai-assistant': typeof AuthenticatedAiAssistantRoute
   '/announcements': typeof AuthenticatedAnnouncementsRouteWithChildren
   '/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
@@ -704,6 +718,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -725,6 +740,7 @@ export interface FileRoutesByTo {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
+  '/ai-assistant': typeof AuthenticatedAiAssistantRoute
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
@@ -780,6 +796,7 @@ export interface FileRoutesByTo {
   '/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -803,6 +820,7 @@ export interface FileRoutesById {
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
   '/sign-up': typeof SignUpRoute
+  '/_authenticated/ai-assistant': typeof AuthenticatedAiAssistantRoute
   '/_authenticated/announcements': typeof AuthenticatedAnnouncementsRouteWithChildren
   '/_authenticated/attendance': typeof AuthenticatedAttendanceRouteWithChildren
   '/_authenticated/audit-logs': typeof AuthenticatedAuditLogsRoute
@@ -874,6 +892,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/edit': typeof AuthenticatedPlayersIdEditRoute
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
+  '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -897,6 +916,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
+    | '/ai-assistant'
     | '/announcements'
     | '/attendance'
     | '/audit-logs'
@@ -968,6 +988,7 @@ export interface FileRouteTypes {
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
+    | '/api/public/hooks/ai-scan'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -989,6 +1010,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
+    | '/ai-assistant'
     | '/audit-logs'
     | '/availability-dashboard'
     | '/dashboard'
@@ -1044,6 +1066,7 @@ export interface FileRouteTypes {
     | '/players/$id/edit'
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
+    | '/api/public/hooks/ai-scan'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -1066,6 +1089,7 @@ export interface FileRouteTypes {
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
+    | '/_authenticated/ai-assistant'
     | '/_authenticated/announcements'
     | '/_authenticated/attendance'
     | '/_authenticated/audit-logs'
@@ -1137,6 +1161,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/edit'
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/sync/conflicts/$id'
+    | '/api/public/hooks/ai-scan'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -1160,6 +1185,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
+  ApiPublicHooksAiScanRoute: typeof ApiPublicHooksAiScanRoute
   ApiPublicHooksCorrectiveAssignedRoute: typeof ApiPublicHooksCorrectiveAssignedRoute
   ApiPublicHooksCorrectiveCompletedRoute: typeof ApiPublicHooksCorrectiveCompletedRoute
   ApiPublicHooksCorrectiveRemindersRoute: typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -1351,6 +1377,13 @@ declare module '@tanstack/react-router' {
       path: '/announcements'
       fullPath: '/announcements'
       preLoaderRoute: typeof AuthenticatedAnnouncementsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai-assistant': {
+      id: '/_authenticated/ai-assistant'
+      path: '/ai-assistant'
+      fullPath: '/ai-assistant'
+      preLoaderRoute: typeof AuthenticatedAiAssistantRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/wellness/': {
@@ -1715,6 +1748,13 @@ declare module '@tanstack/react-router' {
       path: '/api/public/hooks/corrective-assigned'
       fullPath: '/api/public/hooks/corrective-assigned'
       preLoaderRoute: typeof ApiPublicHooksCorrectiveAssignedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/ai-scan': {
+      id: '/api/public/hooks/ai-scan'
+      path: '/api/public/hooks/ai-scan'
+      fullPath: '/api/public/hooks/ai-scan'
+      preLoaderRoute: typeof ApiPublicHooksAiScanRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/sync/conflicts/$id': {
@@ -2142,6 +2182,7 @@ const AuthenticatedWellnessRouteWithChildren =
   )
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAiAssistantRoute: typeof AuthenticatedAiAssistantRoute
   AuthenticatedAnnouncementsRoute: typeof AuthenticatedAnnouncementsRouteWithChildren
   AuthenticatedAttendanceRoute: typeof AuthenticatedAttendanceRouteWithChildren
   AuthenticatedAuditLogsRoute: typeof AuthenticatedAuditLogsRoute
@@ -2168,6 +2209,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAiAssistantRoute: AuthenticatedAiAssistantRoute,
   AuthenticatedAnnouncementsRoute: AuthenticatedAnnouncementsRouteWithChildren,
   AuthenticatedAttendanceRoute: AuthenticatedAttendanceRouteWithChildren,
   AuthenticatedAuditLogsRoute: AuthenticatedAuditLogsRoute,
@@ -2205,6 +2247,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
+  ApiPublicHooksAiScanRoute: ApiPublicHooksAiScanRoute,
   ApiPublicHooksCorrectiveAssignedRoute: ApiPublicHooksCorrectiveAssignedRoute,
   ApiPublicHooksCorrectiveCompletedRoute:
     ApiPublicHooksCorrectiveCompletedRoute,
