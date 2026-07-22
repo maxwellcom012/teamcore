@@ -461,14 +461,15 @@ function AssignmentWizard({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[90vh] w-[calc(100vw-2rem)] max-w-3xl flex-col gap-0 p-0 sm:w-full">
+        <DialogHeader className="shrink-0 border-b border-border/60 px-6 pt-6 pb-4">
           <DialogTitle>New corrective assignment</DialogTitle>
           <DialogDescription>
             All recommendations are advisory — medical staff choose the final program or exercises.
           </DialogDescription>
         </DialogHeader>
 
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
         <Tabs value={mode} onValueChange={(v) => setMode(v as "program" | "custom")}>
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="program">Assign existing program</TabsTrigger>
@@ -557,6 +558,24 @@ function AssignmentWizard({
 
           <TabsContent value="custom" className="mt-4">
             <div className="grid gap-4">
+              <div>
+                <Label htmlFor="custom-program-title">
+                  Program title <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="custom-program-title"
+                  className="mt-1"
+                  placeholder="e.g. Hamstring rehab · Week 1"
+                  value={customProgramName}
+                  onChange={(e) => setCustomProgramName(e.target.value)}
+                  maxLength={120}
+                  required
+                />
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  Shown as the assignment title and used if you save it as a reusable program below.
+                </p>
+              </div>
+
               {injuryChosen && (
                 <div>
                   <Label>Rehab phase (advisory)</Label>
