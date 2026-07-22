@@ -87,6 +87,13 @@ const squad: NavItem[] = [
     icon: Sparkles,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
   },
+  {
+    title: "AI Assistant",
+    url: "/ai-assistant",
+    icon: Sparkles,
+    permission: ["ai.view", "ai.manage"],
+    module: "ai_assistant",
+  },
 ];
 
 
