@@ -2636,43 +2636,37 @@ export type Database = {
       match_event_type:
         | "pass"
         | "pass_key"
+        | "cross"
+        | "through_ball"
+        | "long_ball"
+        | "dribble"
+        | "chance_created"
         | "shot"
-        | "shot_on_target"
-        | "shot_off_target"
-        | "shot_blocked"
         | "goal"
         | "assist"
         | "own_goal"
-        | "penalty_scored"
-        | "penalty_missed"
-        | "dribble"
-        | "cross"
+        | "penalty"
         | "tackle"
         | "interception"
         | "clearance"
         | "block"
+        | "save"
+        | "duel"
+        | "aerial_duel"
+        | "turnover_won"
+        | "turnover_lost"
         | "foul_committed"
         | "foul_won"
         | "offside"
         | "yellow_card"
         | "red_card"
         | "second_yellow"
-        | "save"
         | "goal_kick"
         | "throw_in"
         | "corner_won"
         | "corner_conceded"
         | "substitution_in"
         | "substitution_out"
-        | "turnover_won"
-        | "turnover_lost"
-        | "duel_won"
-        | "duel_lost"
-        | "aerial_won"
-        | "aerial_lost"
-        | "chance_created"
-        | "through_ball"
-        | "long_ball"
         | "possession_start"
         | "possession_end"
         | "note"
@@ -2935,43 +2929,37 @@ export const Constants = {
       match_event_type: [
         "pass",
         "pass_key",
+        "cross",
+        "through_ball",
+        "long_ball",
+        "dribble",
+        "chance_created",
         "shot",
-        "shot_on_target",
-        "shot_off_target",
-        "shot_blocked",
         "goal",
         "assist",
         "own_goal",
-        "penalty_scored",
-        "penalty_missed",
-        "dribble",
-        "cross",
+        "penalty",
         "tackle",
         "interception",
         "clearance",
         "block",
+        "save",
+        "duel",
+        "aerial_duel",
+        "turnover_won",
+        "turnover_lost",
         "foul_committed",
         "foul_won",
         "offside",
         "yellow_card",
         "red_card",
         "second_yellow",
-        "save",
         "goal_kick",
         "throw_in",
         "corner_won",
         "corner_conceded",
         "substitution_in",
         "substitution_out",
-        "turnover_won",
-        "turnover_lost",
-        "duel_won",
-        "duel_lost",
-        "aerial_won",
-        "aerial_lost",
-        "chance_created",
-        "through_ball",
-        "long_ball",
         "possession_start",
         "possession_end",
         "note",
