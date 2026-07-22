@@ -744,21 +744,19 @@ function AssignmentWizard({
               )}
 
               <div className="rounded-md border border-border/60 p-3">
-                <label className="flex items-center gap-2 text-sm">
+                <label className="flex items-start gap-2 text-sm">
                   <Checkbox
                     checked={saveAsProgram}
                     onCheckedChange={(v) => setSaveAsProgram(!!v)}
+                    className="mt-0.5"
                   />
-                  Save selection as new Program
+                  <span>
+                    Also save this selection as a reusable Program
+                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                      Uses the title above so you can assign the same set to other players later.
+                    </span>
+                  </span>
                 </label>
-                {saveAsProgram && (
-                  <Input
-                    className="mt-2"
-                    placeholder="Program name"
-                    value={customProgramName}
-                    onChange={(e) => setCustomProgramName(e.target.value)}
-                  />
-                )}
               </div>
             </div>
           </TabsContent>
