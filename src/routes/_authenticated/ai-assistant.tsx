@@ -33,6 +33,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/ai-assistant")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      module: "ai_assistant",
+      permission: ["ai.view", "ai.manage"],
+    }),
   head: () => ({
     meta: [
       { title: "AI Assistant · Shabana FC" },
