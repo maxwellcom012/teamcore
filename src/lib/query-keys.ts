@@ -155,6 +155,14 @@ export const qk = {
     list: () => ["push-subscriptions", "list"] as const,
     stats: () => ["push-subscriptions", "stats"] as const,
   },
+  matches: {
+    all: ["matches"] as const,
+    list: (filters?: { status?: string; q?: string }) => ["matches", "list", filters ?? {}] as const,
+    detail: (id: string) => ["matches", "detail", id] as const,
+    squad: (id: string) => ["matches", "squad", id] as const,
+    events: (id: string) => ["matches", "events", id] as const,
+    possessions: (id: string) => ["matches", "possessions", id] as const,
+  },
   push: {
     all: ["push"] as const,
     config: () => ["push", "config"] as const,
