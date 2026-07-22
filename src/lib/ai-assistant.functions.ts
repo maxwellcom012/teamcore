@@ -46,13 +46,13 @@ export const listAiAlerts = createServerFn({ method: "GET" })
     if (data.status && data.status !== "all") q = q.eq("status", data.status);
     const { data: rows, error } = await q;
     if (error) throw new Error(error.message);
-    return ((rows ?? []) as AiAlert[]).map((r) => ({
+    return ((rows ?? []) as unknown as AiAlert[]).map((r) => ({
       ...r,
       player_name:
-        (r.evidence as Record<string, unknown> | null)?.player_name as
+        ((r.evidence as Record<string, unknown> | null)?.player_name as
           | string
           | null
-          | undefined ?? null,
+          | undefined) ?? null,
     }));
   });
 
@@ -67,8 +67,14 @@ export const updateAiAlertStatus = createServerFn({ method: "POST" })
     await requireModule(supabase, "ai_assistant");
     await requirePermission(supabase, userId, "ai.manage");
     const now = new Date().toISOString();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const patch: Record<string, any> = {};
+    const patch: {
+      status?: AiAlertStatus;
+      acknowledged_by?: string | null;
+      acknowledged_at?: string | null;
+      resolved_by?: string | null;
+      resolved_at?: string | null;
+      snoozed_until?: string | null;
+    } = {};
     if (data.action === "acknowledge") {
       patch.status = "acknowledged";
       patch.acknowledged_by = userId;
