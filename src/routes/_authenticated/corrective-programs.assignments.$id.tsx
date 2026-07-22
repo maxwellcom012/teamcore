@@ -106,6 +106,7 @@ function AssignmentDetailPage() {
           </CardContent>
         </Card>
 
+        {injuriesActive && (
         <Card>
           <CardHeader><CardTitle className="text-sm">Linked injury</CardTitle></CardHeader>
           <CardContent className="text-sm">
@@ -126,6 +127,7 @@ function AssignmentDetailPage() {
             )}
           </CardContent>
         </Card>
+        )}
 
         <Card>
           <CardHeader><CardTitle className="text-sm">Player</CardTitle></CardHeader>
