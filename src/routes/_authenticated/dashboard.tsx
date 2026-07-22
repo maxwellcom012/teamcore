@@ -28,6 +28,7 @@ import { getMySrpeQueue } from "@/lib/srpe.functions";
 import { getMyCorrectiveQueue } from "@/lib/corrective.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { AiAlertsWidget } from "@/components/ai-assistant/ai-alerts-widget";
 
 
 const dashboardSearchSchema = z.object({
@@ -116,6 +117,10 @@ function DashboardPage() {
           Snapshot of your club&rsquo;s day-to-day operations.
         </p>
       </div>
+
+      <AiAlertsWidget />
+
+
 
       {isLoading ? (
         <LoadingRows />

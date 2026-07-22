@@ -214,7 +214,7 @@ export const toggleModule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: {
-      module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness" | "injuries";
+      module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness" | "injuries" | "ai_assistant";
       is_active: boolean;
     }) => input,
   )
