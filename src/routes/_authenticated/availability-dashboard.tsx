@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Activity, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
+import { IntelligenceTabs } from "@/components/layout/intelligence-tabs";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
@@ -58,6 +59,7 @@ function SquadAvailabilityDashboardPage() {
         title="Squad availability"
         description="Category is the primary output. Score is advisory only."
       />
+      <IntelligenceTabs />
 
       {q.isLoading ? (
         <LoadingRows rows={6} />
