@@ -20,6 +20,9 @@ export function IntelligenceTabs() {
     hasPermission("players.manage") ||
     hasPermission("availability.view") ||
     hasPermission("availability.manage");
+  const canPlayerState =
+    isModuleActive("player_state") &&
+    (hasPermission("player_state.view") || hasPermission("player_state.manage"));
   const canAi =
     isModuleActive("ai_assistant") &&
     (hasPermission("ai.view") || hasPermission("ai.manage"));
@@ -37,7 +40,7 @@ export function IntelligenceTabs() {
       label: "Player State",
       icon: HeartPulse,
       match: (p: string) => p === "/player-state",
-      visible: canSquad,
+      visible: canPlayerState,
     },
     {
       to: "/availability-dashboard",

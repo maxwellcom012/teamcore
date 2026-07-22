@@ -58,12 +58,8 @@ export const Route = createFileRoute("/_authenticated/player-state")({
   beforeLoad: ({ context }) =>
     guardRoute({
       queryClient: context.queryClient,
-      permission: [
-        "players.view",
-        "players.manage",
-        "wellness.view",
-        "srpe.view",
-      ],
+      module: "player_state",
+      permission: ["player_state.view", "player_state.manage"],
     }),
   component: PlayerStatePage,
 });
