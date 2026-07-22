@@ -447,54 +447,62 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
           const text = t.pending ? t.pendingText : t.doneText;
           const cta = t.pending ? t.pendingCta : t.doneCta;
           return (
-            <Card
+            <Link
               key={t.key}
-              className={cn(
-                "relative shadow-card transition-shadow",
-                t.pending &&
-                  "ring-2 ring-primary/70 shadow-glow before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-primary/[0.04]",
-              )}
+              to={to}
+              className="group block rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium text-muted-foreground">
-                  {t.label}
-                </CardTitle>
-                <div
-                  className={cn(
-                    "relative flex h-9 w-9 items-center justify-center rounded-lg bg-accent",
-                    t.pending && "animate-pulse",
-                  )}
-                >
-                  <t.icon className="h-4 w-4 text-primary" />
-                  {t.pending && (
-                    <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-background" />
-                  )}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <p
-                  className={cn(
-                    "text-sm",
-                    t.pending ? "font-medium text-foreground" : "text-muted-foreground",
-                  )}
-                >
-                  {text}
-                </p>
-                <div className="mt-3">
-                  <Link
-                    to={to}
+              <Card
+                className={cn(
+                  "relative overflow-hidden shadow-card transition-all duration-150",
+                  "cursor-pointer select-none",
+                  "group-hover:-translate-y-0.5 group-hover:shadow-lg",
+                  "group-active:scale-[0.98] group-active:shadow-sm group-active:brightness-95",
+                  "group-active:backdrop-blur-sm",
+                  t.pending &&
+                    "ring-2 ring-primary/70 shadow-glow before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:bg-primary/[0.04]",
+                )}
+              >
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium text-muted-foreground">
+                    {t.label}
+                  </CardTitle>
+                  <div
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors",
-                      t.pending
-                        ? "bg-primary text-primary-foreground hover:bg-primary/90"
-                        : "text-muted-foreground hover:text-foreground",
+                      "relative flex h-9 w-9 items-center justify-center rounded-lg bg-accent transition-transform group-active:scale-90",
+                      t.pending && "animate-pulse",
                     )}
                   >
-                    {cta} <ArrowUpRight className="h-3 w-3" />
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
+                    <t.icon className="h-4 w-4 text-primary" />
+                    {t.pending && (
+                      <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-destructive ring-2 ring-background" />
+                    )}
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  <p
+                    className={cn(
+                      "text-sm",
+                      t.pending ? "font-medium text-foreground" : "text-muted-foreground",
+                    )}
+                  >
+                    {text}
+                  </p>
+                  <div className="mt-3">
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold transition-colors",
+                        t.pending
+                          ? "bg-primary text-primary-foreground group-hover:bg-primary/90"
+                          : "text-muted-foreground group-hover:text-foreground",
+                      )}
+                    >
+                      {cta} <ArrowUpRight className="h-3 w-3" />
+                    </span>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           );
         })}
       </div>
