@@ -1,5 +1,6 @@
-import { useMemo } from "react";
-import { Trash2, MousePointerClick } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Trash2, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
@@ -34,76 +35,124 @@ export function EventTimeline({
   onDelete: (id: string) => void;
   onJumpTo?: (minute: number, second: number) => void;
 }) {
+  const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const possMap = useMemo(() => new Map(possessions.map((p) => [p.id, p])), [possessions]);
 
-  // Group events by possession, preserving chronological order.
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return events;
+    return events.filter((ev) => {
+      const def = EVENT_DEF_MAP[ev.event_type];
+      const player = ev.player_id ? rosterMap.get(ev.player_id) : null;
+      const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
+      const min = String(ev.minute).padStart(2, "0");
+      const sec = String(ev.second).padStart(2, "0");
+      const hay = [
+        def?.label ?? ev.event_type,
+        ev.event_type,
+        ev.outcome,
+        player?.full_name ?? "",
+        player?.jersey_number != null ? `#${player.jersey_number}` : "",
+        receiver?.full_name ?? "",
+        `${min}:${sec}`,
+        min,
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [events, rosterMap, query]);
+
+  // Group filtered events by possession, preserving chronological order.
   const groups = useMemo(() => {
     const out: { possId: string | null; events: TimelineEvent[] }[] = [];
-    for (const ev of events) {
+    for (const ev of filtered) {
       const last = out[out.length - 1];
       if (last && last.possId === ev.possession_id) last.events.push(ev);
       else out.push({ possId: ev.possession_id, events: [ev] });
     }
     return out;
-  }, [events]);
-
-  if (events.length === 0) {
-    return <div className="p-4 text-center text-xs text-muted-foreground">No events yet. Pick an event from the palette to start tagging.</div>;
-  }
+  }, [filtered]);
 
   return (
-    <div className="divide-y">
-      {groups.map((g, gi) => {
-        const p = g.possId ? possMap.get(g.possId) : null;
-        const phase = p ? POSSESSION_PHASE_MAP[p.phase] : null;
-        const color = phase?.color ?? "#666";
-        return (
-          <div key={gi} className="border-l-4 pl-2" style={{ borderLeftColor: color }}>
-            <div className="flex items-center gap-2 bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground">
-              <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />
-              {p ? <>Poss #{p.index} · {p.team} · {phase?.label ?? p.phase}</> : <>Untracked possession</>}
-              <span className="ml-auto normal-case">{g.events.length} events</span>
-            </div>
-            <div className="divide-y">
-              {g.events.map((ev) => {
-                const def = EVENT_DEF_MAP[ev.event_type];
-                const player = ev.player_id ? rosterMap.get(ev.player_id) : null;
-                const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
-                return (
-                  <div key={ev.id} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted/40">
-                    <button
-                      type="button"
-                      title="Jump to"
-                      onClick={() => onJumpTo?.(ev.minute, ev.second)}
-                      className="font-mono tabular-nums text-muted-foreground hover:text-foreground"
-                    >
-                      {String(ev.minute).padStart(2, "0")}:{String(ev.second).padStart(2, "0")}
-                    </button>
-                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${def?.colorClass ?? ""}`}>
-                      {def?.label ?? ev.event_type}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate">
-                      {player ? `${shortName(player.full_name)}` : "—"}
-                      {receiver ? ` → ${shortName(receiver.full_name)}` : ""}
-                    </span>
-                    <span className="text-[10px] uppercase text-muted-foreground">{ev.outcome}</span>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(ev.id)}
-                      className="rounded p-0.5 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
-                      title="Delete"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                    <MousePointerClick className="hidden h-3 w-3 text-muted-foreground" />
-                  </div>
-                );
-              })}
-            </div>
+    <div className="flex h-full flex-col">
+      <div className="sticky top-0 z-10 flex items-center gap-2 border-b bg-card p-2">
+        <div className="relative flex-1">
+          <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            placeholder="Search by player, minute, or event…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="h-8 pl-7"
+          />
+        </div>
+        <span className="text-[10px] tabular-nums text-muted-foreground">
+          {filtered.length}/{events.length} events
+        </span>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {events.length === 0 ? (
+          <div className="p-4 text-center text-xs text-muted-foreground">
+            No events yet. Pick an event from the palette to start tagging.
           </div>
-        );
-      })}
+        ) : filtered.length === 0 ? (
+          <div className="p-4 text-center text-xs text-muted-foreground">No events match &ldquo;{query}&rdquo;.</div>
+        ) : (
+          <div className="divide-y">
+            {groups.map((g, gi) => {
+              const p = g.possId ? possMap.get(g.possId) : null;
+              const phase = p ? POSSESSION_PHASE_MAP[p.phase] : null;
+              const color = phase?.color ?? "#666";
+              return (
+                <div key={gi} className="border-l-4 pl-2" style={{ borderLeftColor: color }}>
+                  <div className="flex items-center gap-2 bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground">
+                    <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />
+                    {p ? <>Poss #{p.index} · {p.team} · {phase?.label ?? p.phase}</> : <>Untracked possession</>}
+                    <span className="ml-auto normal-case">{g.events.length} events</span>
+                  </div>
+                  <div className="divide-y">
+                    {g.events.map((ev) => {
+                      const def = EVENT_DEF_MAP[ev.event_type];
+                      const player = ev.player_id ? rosterMap.get(ev.player_id) : null;
+                      const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
+                      return (
+                        <div key={ev.id} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted/40">
+                          <button
+                            type="button"
+                            title="Jump to"
+                            onClick={() => onJumpTo?.(ev.minute, ev.second)}
+                            className="font-mono tabular-nums text-muted-foreground hover:text-foreground"
+                          >
+                            {String(ev.minute).padStart(2, "0")}:{String(ev.second).padStart(2, "0")}
+                          </button>
+                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${def?.colorClass ?? ""}`}>
+                            {def?.label ?? ev.event_type}
+                          </span>
+                          <span className="min-w-0 flex-1 truncate">
+                            {player ? `${shortName(player.full_name)}` : "—"}
+                            {receiver ? ` → ${shortName(receiver.full_name)}` : ""}
+                          </span>
+                          <span className="text-[10px] uppercase text-muted-foreground">{ev.outcome}</span>
+                          <button
+                            type="button"
+                            onClick={() => onDelete(ev.id)}
+                            className="rounded p-0.5 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
+                            title="Delete"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
