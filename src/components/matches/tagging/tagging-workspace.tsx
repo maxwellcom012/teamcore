@@ -221,7 +221,33 @@ export function TaggingWorkspace({
           <PageHeader title={`vs ${opponent}`} />
           <MatchStatusBadge status={status} />
         </div>
-        <MatchClock store={store} />
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="rounded border px-2 py-1 text-xs hover:bg-accent"
+            onClick={() => {
+              const payload = {
+                exported_at: new Date().toISOString(),
+                match: { id: matchId, opponent, status, formation: formationKey },
+                squad,
+                possessions,
+                events,
+                counts: { events: events.length, possessions: possessions.length },
+              };
+              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement("a");
+              a.href = url;
+              a.download = `match-${matchId}-${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              toast.success("Exported match JSON");
+            }}
+          >
+            Export JSON
+          </button>
+          <MatchClock store={store} />
+        </div>
       </div>
 
       <div className="flex min-h-0 flex-1">
