@@ -140,7 +140,7 @@ export function SquadPicker({
             const taken = starterEntries.find((e) => e.position_code === slot.code);
             const player = taken ? playerFor(taken.player_id) : null;
             return (
-              <div key={slot.code} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${slot.x}%`, top: `${slot.y}%` }}>
+              <div key={slot.code} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${slot.y}%`, top: `${100 - slot.x}%` }}>
                 {player ? (
                   <div className="flex flex-col items-center gap-1">
                     <button type="button" onClick={() => setCaptain(player.id)} className="relative rounded-full ring-2 ring-white/70 hover:ring-yellow-400">
