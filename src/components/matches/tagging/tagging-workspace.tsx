@@ -294,8 +294,8 @@ export function TaggingWorkspace({
         </div>
       </div>
 
-      {/* Bottom — timeline */}
-      <div className="h-64 shrink-0 overflow-y-auto border-t bg-background">
+      {/* Bottom — timeline (owns its own scroll + sticky search) */}
+      <div className="h-64 shrink-0 border-t bg-background">
         <EventTimeline
           events={events}
           possessions={timelinePoss}
