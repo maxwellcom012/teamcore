@@ -52,22 +52,29 @@ export function PitchCanvas({
 
       {start && (
         <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${start.x}%`, top: `${start.y}%` }}>
-          <div className="h-3 w-3 rounded-full bg-yellow-400 ring-2 ring-black/40" />
+          <div className="h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white shadow-md" />
+          <div className="mt-0.5 rounded bg-red-500 px-1 text-[9px] font-bold text-white shadow">START</div>
         </div>
       )}
       {end && (
         <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${end.x}%`, top: `${end.y}%` }}>
-          <div className="h-3 w-3 rounded-full bg-red-400 ring-2 ring-black/40" />
+          <div className="h-3.5 w-3.5 rounded-full bg-yellow-400 ring-2 ring-black/70 shadow-md" />
+          <div className="mt-0.5 rounded bg-yellow-400 px-1 text-[9px] font-bold text-black shadow">END</div>
         </div>
       )}
       {start && end && (
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full">
-          <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke="white" strokeWidth="0.4" strokeDasharray="1,1" opacity="0.7" />
+          <line x1={start.x} y1={start.y} x2={end.x} y2={end.y} stroke="white" strokeWidth="0.5" strokeDasharray="1.5,1" opacity="0.85" />
         </svg>
       )}
 
-      <div className="pointer-events-none absolute left-2 top-2 rounded bg-black/50 px-1.5 py-0.5 text-[10px] text-white">
-        {needsStart && !start ? "Click START location" : needsEnd && !end ? "Click END location" : "Click to reset"}
+      {/* Legend + hint */}
+      <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-2 rounded bg-black/60 px-2 py-1 text-[10px] text-white">
+        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-red-500 ring-1 ring-white" />Start</span>
+        <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-yellow-400 ring-1 ring-black/70" />End</span>
+        <span className="ml-1 border-l border-white/30 pl-2 font-medium">
+          {needsStart && !start ? "Click to place START" : needsEnd && !end ? "Click to place END" : "Click again to reset"}
+        </span>
       </div>
     </div>
   );
