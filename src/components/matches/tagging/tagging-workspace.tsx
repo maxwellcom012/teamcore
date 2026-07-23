@@ -263,6 +263,7 @@ export function TaggingWorkspace({
             viewMode={state.playerViewMode}
             onViewModeChange={store.setPlayerViewMode}
             onSelect={(id) => { store.selectPlayer(id); if (state.pending) store.updatePending({ playerId: id }); }}
+            playerStats={playerStats}
           />
           {state.pending && (
             <EventDetailsForm
