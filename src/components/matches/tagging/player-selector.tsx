@@ -94,7 +94,7 @@ export function PlayerSelector({
             const s = starters.find((x) => x.position_code === slot.code);
             const p = s ? rosterMap.get(s.player_id) : null;
             if (!s || !p) return (
-              <div key={slot.code} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/30 px-2 py-1 text-[9px] text-white/70" style={{ left: `${slot.y}%`, top: `${100 - slot.x}%` }}>{slot.label}</div>
+              <div key={slot.code} className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/30 px-2 py-1 text-[9px] text-white/70" style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%` }}>{slot.label}</div>
             );
             return (
               <button
