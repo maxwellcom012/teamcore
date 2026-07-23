@@ -73,9 +73,15 @@ export function TaggingWorkspace({
 
   const createM = useMutation({
     mutationFn: (input: Parameters<typeof createEvent>[0]["data"]) => createEvent({ data: input }),
-    onSuccess: (row) => {
+    onSuccess: (row, vars) => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
       store.pushUndo((row as { id: string }).id);
+      const def = EVENT_DEF_MAP[vars.event_type];
+      toast.success(`${def?.label ?? vars.event_type} saved`, { duration: 1500 });
+      // Intelligent next-actor suggestion: after a completed pass, pre-select the receiver.
+      if (def?.needsReceiver && vars.outcome === "successful" && vars.related_player_id) {
+        store.selectPlayer(vars.related_player_id);
+      }
     },
     onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
   });
@@ -83,6 +89,27 @@ export function TaggingWorkspace({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
   });
+
+  // Aggregate per-player stats for hover cards / list badges.
+  const playerStats = useMemo(() => {
+    const m = new Map<string, { events: number; passes: number; recoveries: number; tackles: number; shots: number }>();
+    const bump = (id: string | null, key: "passes" | "recoveries" | "tackles" | "shots" | null) => {
+      if (!id) return;
+      const s = m.get(id) ?? { events: 0, passes: 0, recoveries: 0, tackles: 0, shots: 0 };
+      s.events += 1;
+      if (key) s[key] += 1;
+      m.set(id, s);
+    };
+    for (const ev of events) {
+      let k: "passes" | "recoveries" | "tackles" | "shots" | null = null;
+      if (ev.event_type === "pass" || ev.event_type === "cross" || ev.event_type === "long_ball") k = "passes";
+      else if (ev.event_type === "recovery" || ev.event_type === "interception") k = "recoveries";
+      else if (ev.event_type === "tackle") k = "tackles";
+      else if (ev.event_type === "shot") k = "shots";
+      bump(ev.player_id, k);
+    }
+    return m;
+  }, [events]);
 
   // Auto-start first possession when first event begins.
   async function ensurePossession(actorSide: "own" | "opponent"): Promise<string> {
@@ -236,6 +263,7 @@ export function TaggingWorkspace({
             viewMode={state.playerViewMode}
             onViewModeChange={store.setPlayerViewMode}
             onSelect={(id) => { store.selectPlayer(id); if (state.pending) store.updatePending({ playerId: id }); }}
+            playerStats={playerStats}
           />
           {state.pending && (
             <EventDetailsForm
@@ -266,8 +294,8 @@ export function TaggingWorkspace({
         </div>
       </div>
 
-      {/* Bottom — timeline */}
-      <div className="h-64 shrink-0 overflow-y-auto border-t bg-background">
+      {/* Bottom — timeline (owns its own scroll + sticky search) */}
+      <div className="h-64 shrink-0 border-t bg-background">
         <EventTimeline
           events={events}
           possessions={timelinePoss}

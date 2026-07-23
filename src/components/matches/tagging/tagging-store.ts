@@ -23,6 +23,11 @@ export interface UndoEntry {
   eventId: string;
 }
 
+export interface RecentUsage {
+  playerId: string;
+  ts: number; // epoch ms of usage
+}
+
 export interface TaggingLocalState {
   clock: ClockState;
   currentPossessionId: string | null;
@@ -30,7 +35,8 @@ export interface TaggingLocalState {
   currentPhase: PossessionPhase;
   pending: PendingEvent | null;
   undoStack: UndoEntry[];
-  recentPlayerIds: string[]; // most recently used players (max 5)
+  recentPlayerIds: string[]; // legacy — kept for back-compat, derived from recentUsage
+  recentUsage: RecentUsage[]; // full usage log (max 100), used by smart-recent algorithm
   selectedPlayerId: string | null;
   playerViewMode: "formation" | "list";
 }
@@ -43,9 +49,33 @@ export const INITIAL_LOCAL: TaggingLocalState = {
   pending: null,
   undoStack: [],
   recentPlayerIds: [],
+  recentUsage: [],
   selectedPlayerId: null,
   playerViewMode: "formation",
 };
+
+/**
+ * Smart recent players: weight by frequency in the last WINDOW_MS AND recency.
+ * Score = count_in_window * 2 + (1 / (secondsAgoOfLastUse + 1)) * 20.
+ * Returns up to `max` player ids, most relevant first.
+ */
+export function computeSmartRecent(usage: RecentUsage[], max = 5, windowMs = 3 * 60 * 1000): string[] {
+  if (usage.length === 0) return [];
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const scores = new Map<string, { count: number; last: number }>();
+  for (const u of usage) {
+    const s = scores.get(u.playerId) ?? { count: 0, last: 0 };
+    if (u.ts >= cutoff) s.count += 1;
+    if (u.ts > s.last) s.last = u.ts;
+    scores.set(u.playerId, s);
+  }
+  return [...scores.entries()]
+    .map(([id, s]) => ({ id, score: s.count * 2 + 20 / (((now - s.last) / 1000) + 1) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, max)
+    .map((x) => x.id);
+}
 
 const KEY_PREFIX = "SHABANA_FC_TAG_";
 
@@ -158,8 +188,9 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
     selectPlayer(id: string | null) {
       setState((s) => {
         if (!id) return { ...s, selectedPlayerId: id };
-        const recent = [id, ...s.recentPlayerIds.filter((p) => p !== id)].slice(0, 5);
-        return { ...s, selectedPlayerId: id, recentPlayerIds: recent };
+        const usage: RecentUsage[] = [...s.recentUsage.slice(-99), { playerId: id, ts: Date.now() }];
+        const recent = computeSmartRecent(usage, 5);
+        return { ...s, selectedPlayerId: id, recentUsage: usage, recentPlayerIds: recent };
       });
     },
     setPlayerViewMode(mode: "formation" | "list") {
