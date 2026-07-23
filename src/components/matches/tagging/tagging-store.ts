@@ -188,8 +188,9 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
     selectPlayer(id: string | null) {
       setState((s) => {
         if (!id) return { ...s, selectedPlayerId: id };
-        const recent = [id, ...s.recentPlayerIds.filter((p) => p !== id)].slice(0, 5);
-        return { ...s, selectedPlayerId: id, recentPlayerIds: recent };
+        const usage: RecentUsage[] = [...s.recentUsage.slice(-99), { playerId: id, ts: Date.now() }];
+        const recent = computeSmartRecent(usage, 5);
+        return { ...s, selectedPlayerId: id, recentUsage: usage, recentPlayerIds: recent };
       });
     },
     setPlayerViewMode(mode: "formation" | "list") {
