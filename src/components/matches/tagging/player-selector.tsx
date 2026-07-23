@@ -105,7 +105,7 @@ export function PlayerSelector({
                   "absolute -translate-x-1/2 -translate-y-1/2 rounded-full border-2 px-2 py-1 text-[10px] font-semibold shadow-sm transition",
                   selectedId === p.id ? "border-yellow-400 bg-yellow-400 text-black" : "border-white bg-white/90 text-black hover:bg-white"
                 )}
-                style={{ left: `${slot.y}%`, top: `${100 - slot.x}%` }}
+                style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%` }}
                 title={p.full_name}
               >
                 {p.jersey_number ?? shortName(p.full_name)}
