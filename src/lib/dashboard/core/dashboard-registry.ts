@@ -11,6 +11,9 @@ export function registerDashboardWidget(def: DashboardWidgetDefinition): void {
   if (!def || !def.id) {
     throw new Error("registerDashboardWidget: definition.id is required");
   }
+  if (REGISTRY.has(def.id)) {
+    throw new Error(`registerDashboardWidget: duplicate widget id "${def.id}"`);
+  }
   REGISTRY.set(def.id, def);
 }
 
