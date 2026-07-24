@@ -68,6 +68,14 @@ export function TaggingWorkspace({
   const currentPoss = possessionsIndexed.find((p) => p.id === state.currentPossessionId) ?? null;
   const currentPossEventCount = events.filter((e) => e.possession_id === state.currentPossessionId).length;
 
+  // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
+  const ws = useWorkspaceStore(matchId);
+  const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
+  const filteredEvents = useMemo(() => applyWorkspace(events, ws.state, rosterMap), [events, ws.state, rosterMap]);
+  const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
+  const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
+  const notedSet = useMemo(() => new Set(Object.keys(ws.state.notes)), [ws.state.notes]);
+
   // --- mutations ---
   const startPossM = useMutation({
     mutationFn: (v: { team: "own" | "opponent" | "contested"; phase: PossessionPhase }) => startPossession({ data: {
