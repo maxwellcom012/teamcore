@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Circle, ChevronDown, UserCircle2 } from "lucide-react";
+import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
