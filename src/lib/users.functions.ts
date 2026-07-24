@@ -264,3 +264,26 @@ export const reactivateUser = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+export const setUserPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; password: string }) => {
+    if (!input?.id) throw new Error("User id required");
+    if (typeof input.password !== "string" || input.password.length < 8) {
+      throw new Error("Password must be at least 8 characters");
+    }
+    if (input.password.length > 128) {
+      throw new Error("Password must be at most 128 characters");
+    }
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "users.manage");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.id, {
+      password: data.password,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
