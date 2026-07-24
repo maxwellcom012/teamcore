@@ -1,7 +1,17 @@
 {
   "name": "tanstack_start_ts",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css",
+    "**/maps/maps/**",
+    "**/analytics/metrics/**",
+    "**/intelligence/rules/**",
+    "**/coach-insights/rules/**",
+    "**/profile/profiles/**",
+    "**/report/sections/**",
+    "**/report-template/templates/**",
+    "**/dashboard/widgets/**"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite dev",
