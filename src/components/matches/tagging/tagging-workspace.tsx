@@ -20,6 +20,7 @@ import {
 } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { cn } from "@/lib/utils";
 
 export function TaggingWorkspace({
   matchId,
