@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
-import { Check, Circle, ChevronDown } from "lucide-react";
+import { Check, Circle, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { PendingEvent } from "./tagging-store";
 import type { SquadRow } from "@/lib/matches.functions";
 import { cn } from "@/lib/utils";
+import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 
 interface Step {
   key: string;
