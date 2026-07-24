@@ -20,7 +20,6 @@ export function EventDetailsForm({
   squad,
   roster,
   formationKey,
-  recentIds,
   onChange,
   onSave,
   onCancel,
@@ -30,7 +29,6 @@ export function EventDetailsForm({
   squad: SquadRow[];
   roster: RosterPlayer[];
   formationKey: string;
-  recentIds?: string[];
   onChange: (patch: Partial<PendingEvent>) => void;
   onSave: () => void;
   onCancel: () => void;
