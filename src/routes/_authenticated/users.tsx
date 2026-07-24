@@ -47,6 +47,7 @@ import {
   assignRole,
   revokeRole,
   getUser,
+  setUserPassword,
   type UserListItem,
 } from "@/lib/users.functions";
 import { listRoles } from "@/lib/roles.functions";
