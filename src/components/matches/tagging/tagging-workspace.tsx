@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
 import { MatchClock } from "./match-clock";
 import { EventPalette } from "./event-palette";
@@ -22,6 +25,10 @@ import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { PitchEventsOverlay } from "./pitch-events-overlay";
 import type { OverlayEvent } from "./event-selection";
+import { useWorkspaceStore } from "./workspace-store";
+import { applyWorkspace } from "./event-filters";
+import { WorkspacePanel } from "./workspace-panel";
+import { FocusModeBar } from "./focus-mode-bar";
 
 export function TaggingWorkspace({
   matchId,
