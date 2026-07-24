@@ -8,6 +8,10 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 // no calculations, no aggregation, no mutation. Pointer events are enabled
 // only on the glyph shapes themselves so pitch clicks (placing coordinates)
 // still pass through the empty regions.
+//
+// Phase 6C.2: also receives `bookmarkedIds` and `multiSelectedIds` for
+// decoration. `onSelect` is called with `{additive}` so the workspace can
+// distinguish plain click (edit) from Ctrl/Meta click (multi-select toggle).
 
 export function PitchEventsOverlay({
   events,
@@ -16,14 +20,15 @@ export function PitchEventsOverlay({
   selectedId,
   onHover,
   onSelect,
+  bookmarkedIds,
+  multiSelectedIds,
 }: {
   events: OverlayEvent[];
   roster: RosterPlayer[];
+  bookmarkedIds?: Set<string>;
+  multiSelectedIds?: Set<string>;
 } & SelectionCtx) {
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
-
-  // Only events with a location can be rendered — no calculations, we just
-  // filter what has coordinates. Everything else lives in the timeline.
   const drawable = useMemo(
     () => events.filter((e) => e.x_start != null && e.y_start != null),
     [events],
@@ -41,23 +46,32 @@ export function PitchEventsOverlay({
       >
         {drawable.map((e) => {
           const isActive = activeId === e.id;
-          const isSelected = selectedId === e.id;
+          const isMulti = multiSelectedIds?.has(e.id) ?? false;
+          const isBookmarked = bookmarkedIds?.has(e.id) ?? false;
+          const isSelected = selectedId === e.id || isMulti;
           const isFaded = !!activeId && !isActive;
           return (
-            <EventGlyph
-              key={e.id}
-              id={e.id}
-              eventType={e.event_type}
-              outcome={e.outcome}
-              xStart={e.x_start as number}
-              yStart={e.y_start as number}
-              xEnd={e.x_end ?? null}
-              yEnd={e.y_end ?? null}
-              highlighted={isActive || isSelected}
-              faded={isFaded}
-              onHover={onHover}
-              onSelect={onSelect}
-            />
+            <g key={e.id}>
+              {isBookmarked && (
+                <circle cx={e.x_start as number} cy={e.y_start as number} r={2.4} fill="none" stroke="#eab308" strokeWidth={0.5} strokeDasharray="0.6 0.6" />
+              )}
+              {isMulti && (
+                <circle cx={e.x_start as number} cy={e.y_start as number} r={3.0} fill="none" stroke="#3b82f6" strokeWidth={0.5} />
+              )}
+              <EventGlyph
+                id={e.id}
+                eventType={e.event_type}
+                outcome={e.outcome}
+                xStart={e.x_start as number}
+                yStart={e.y_start as number}
+                xEnd={e.x_end ?? null}
+                yEnd={e.y_end ?? null}
+                highlighted={isActive || isSelected}
+                faded={isFaded}
+                onHover={onHover}
+                onSelect={onSelect}
+              />
+            </g>
           );
         })}
       </svg>

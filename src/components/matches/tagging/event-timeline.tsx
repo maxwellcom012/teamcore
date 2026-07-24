@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2, Search } from "lucide-react";
+import { Trash2, Search, Star, StickyNote } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -33,6 +33,10 @@ export function EventTimeline({
   selectedId,
   onHover,
   onSelect,
+  bookmarkedIds,
+  multiSelectedIds,
+  notedIds,
+  onToggleBookmark,
 }: {
   events: TimelineEvent[];
   possessions: TimelinePossession[];
@@ -42,7 +46,11 @@ export function EventTimeline({
   hoveredId?: string | null;
   selectedId?: string | null;
   onHover?: (id: string | null) => void;
-  onSelect?: (id: string | null) => void;
+  onSelect?: (id: string | null, opts?: { additive?: boolean }) => void;
+  bookmarkedIds?: Set<string>;
+  multiSelectedIds?: Set<string>;
+  notedIds?: Set<string>;
+  onToggleBookmark?: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -135,7 +143,10 @@ export function EventTimeline({
                       const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
                       const isSelected = selectedId === ev.id;
                       const isHovered = hoveredId === ev.id;
-                      const isDim = !!(hoveredId || selectedId) && !isSelected && !isHovered;
+                      const isMulti = multiSelectedIds?.has(ev.id) ?? false;
+                      const isBookmarked = bookmarkedIds?.has(ev.id) ?? false;
+                      const hasNote = notedIds?.has(ev.id) ?? false;
+                      const isDim = !!(hoveredId || selectedId) && !isSelected && !isHovered && !isMulti;
                       return (
                         <div
                           key={ev.id}
@@ -145,10 +156,10 @@ export function EventTimeline({
                           }}
                           onMouseEnter={() => onHover?.(ev.id)}
                           onMouseLeave={() => onHover?.(null)}
-                          onClick={() => onSelect?.(ev.id)}
+                          onClick={(e) => onSelect?.(ev.id, { additive: e.ctrlKey || e.metaKey })}
                           className={cn(
                             "flex cursor-pointer items-center gap-2 px-2 py-1 text-xs transition-colors",
-                            isSelected ? "bg-primary/10" : isHovered ? "bg-muted" : "hover:bg-muted/40",
+                            isSelected ? "bg-primary/10" : isMulti ? "bg-blue-500/10" : isHovered ? "bg-muted" : "hover:bg-muted/40",
                             isDim && "opacity-40",
                           )}
                         >
@@ -168,6 +179,17 @@ export function EventTimeline({
                             {receiver ? ` → ${shortName(receiver.full_name)}` : ""}
                           </span>
                           <span className="text-[10px] uppercase text-muted-foreground">{ev.outcome}</span>
+                          {hasNote && <StickyNote className="h-3 w-3 text-blue-500" />}
+                          {onToggleBookmark && (
+                            <button
+                              type="button"
+                              onClick={(e) => { e.stopPropagation(); onToggleBookmark(ev.id); }}
+                              title="Bookmark"
+                              className={cn("rounded p-0.5", isBookmarked ? "text-yellow-500" : "text-muted-foreground hover:text-yellow-500")}
+                            >
+                              <Star className="h-3 w-3" fill={isBookmarked ? "currentColor" : "none"} />
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); onDelete(ev.id); }}

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
 import { MatchClock } from "./match-clock";
 import { EventPalette } from "./event-palette";
@@ -22,6 +25,10 @@ import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { PitchEventsOverlay } from "./pitch-events-overlay";
 import type { OverlayEvent } from "./event-selection";
+import { useWorkspaceStore } from "./workspace-store";
+import { applyWorkspace } from "./event-filters";
+import { WorkspacePanel } from "./workspace-panel";
+import { FocusModeBar } from "./focus-mode-bar";
 
 export function TaggingWorkspace({
   matchId,
@@ -60,6 +67,14 @@ export function TaggingWorkspace({
   const possessionsIndexed = useMemo(() => possessions.map((p, i) => ({ id: p.id, team: p.team, phase: (p.metadata?.phase as string) ?? "build_up", index: i + 1 })), [possessions]);
   const currentPoss = possessionsIndexed.find((p) => p.id === state.currentPossessionId) ?? null;
   const currentPossEventCount = events.filter((e) => e.possession_id === state.currentPossessionId).length;
+
+  // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
+  const ws = useWorkspaceStore(matchId);
+  const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
+  const filteredEvents = useMemo(() => applyWorkspace(events, ws.state, rosterMap), [events, ws.state, rosterMap]);
+  const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
+  const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
+  const notedSet = useMemo(() => new Set(Object.keys(ws.state.notes)), [ws.state.notes]);
 
   // --- mutations ---
   const startPossM = useMutation({
@@ -244,6 +259,17 @@ export function TaggingWorkspace({
       if (e.code === "Space") { e.preventDefault(); store.toggleClock(); return; }
       if (e.key === "Enter" && state.pending) { e.preventDefault(); void commitPending(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); void undo(); return; }
+      // Workspace shortcuts
+      if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); ws.actions.setPanelOpen(!ws.state.panelOpen); return;
+      }
+      if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.metaKey && selectedEventId) {
+        e.preventDefault(); ws.actions.toggleBookmark(selectedEventId); return;
+      }
+      if (e.key === "Escape") {
+        if (ws.state.focus.kind !== "none") { e.preventDefault(); ws.actions.clearFocus(); return; }
+        if (ws.state.selection.length) { e.preventDefault(); ws.actions.clearSelection(); return; }
+      }
       // event hotkeys
       const found = Object.values(EVENT_DEF_MAP).find((d) => d.hotkey && d.hotkey === e.key.toLowerCase());
       if (found) { e.preventDefault(); store.startEvent(found.type); store.updatePending({ outcome: defaultOutcome(found.type), playerId: state.selectedPlayerId }); }
@@ -251,7 +277,7 @@ export function TaggingWorkspace({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.pending, state.currentPossessionId, state.selectedPlayerId]);
+  }, [state.pending, state.currentPossessionId, state.selectedPlayerId, ws.state.panelOpen, ws.state.focus.kind, ws.state.selection.length, selectedEventId]);
 
   // When the user picks an event, pre-fill player from selection.
   useEffect(() => {
@@ -279,6 +305,23 @@ export function TaggingWorkspace({
           <MatchStatusBadge status={status} />
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="gap-1"
+            onClick={() => ws.actions.setPanelOpen(true)}
+            title="Layers, filters, focus & bookmarks (F)"
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Filters
+            {ws.activeFilterCount > 0 && (
+              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">{ws.activeFilterCount}</Badge>
+            )}
+            {ws.anyLayerOff && (
+              <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title="Some layers hidden" />
+            )}
+          </Button>
           <button
             type="button"
             className="rounded border px-2 py-1 text-xs hover:bg-accent"
@@ -289,6 +332,8 @@ export function TaggingWorkspace({
                 squad,
                 possessions,
                 events,
+                workspace: ws.state,
+                filtered_count: filteredEvents.length,
                 counts: { events: events.length, possessions: possessions.length },
               };
               const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -322,6 +367,7 @@ export function TaggingWorkspace({
 
         {/* Center — pitch */}
         <div className="flex min-w-0 flex-1 flex-col p-3">
+          <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
           <PitchCanvas
             start={state.pending?.xStart != null ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 } : null}
             end={state.pending?.xEnd != null ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 } : null}
@@ -331,16 +377,26 @@ export function TaggingWorkspace({
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
           >
             <PitchEventsOverlay
-              events={events}
+              events={filteredEvents}
               roster={roster}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
+              bookmarkedIds={bookmarksSet}
+              multiSelectedIds={multiSet}
               onHover={setHoveredEventId}
-              onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+              onSelect={(id, opts) => {
+                if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
+                if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+              }}
             />
           </PitchCanvas>
-          <div className="mt-2 text-xs text-muted-foreground">
-            Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · letter keys trigger events
+          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · <kbd className="rounded border px-1">F</kbd> filters · <kbd className="rounded border px-1">B</kbd> bookmark
+            </span>
+            {filteredEvents.length !== events.length && (
+              <span className="tabular-nums">Showing {filteredEvents.length} of {events.length}</span>
+            )}
           </div>
         </div>
 
@@ -399,7 +455,7 @@ export function TaggingWorkspace({
       {/* Keep the timeline compact while editing so the full form stays above the fold. */}
       <div className={state.pending ? "h-28 shrink-0 border-t bg-background" : "h-48 shrink-0 border-t bg-background"}>
         <EventTimeline
-          events={events}
+          events={filteredEvents}
           possessions={timelinePoss}
           roster={roster}
           onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
@@ -407,9 +463,29 @@ export function TaggingWorkspace({
           hoveredId={hoveredEventId}
           selectedId={selectedEventId}
           onHover={setHoveredEventId}
-          onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+          onSelect={(id, opts) => {
+            if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
+            if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+          }}
+          bookmarkedIds={bookmarksSet}
+          multiSelectedIds={multiSet}
+          notedIds={notedSet}
+          onToggleBookmark={(id) => ws.actions.toggleBookmark(id)}
         />
       </div>
+
+      <WorkspacePanel
+        store={ws}
+        roster={roster}
+        events={events}
+        possessions={possessionsIndexed}
+        onJumpTo={(id) => {
+          const ev = events.find((e) => e.id === id);
+          if (!ev) return;
+          setSelectedEventId(id);
+          store.jumpTo(state.clock.period, ev.minute, ev.second);
+        }}
+      />
     </div>
   );
 }

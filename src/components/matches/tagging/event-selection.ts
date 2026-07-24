@@ -24,5 +24,5 @@ export interface SelectionCtx {
   hoveredId: string | null;
   selectedId: string | null;
   onHover: (id: string | null) => void;
-  onSelect: (id: string | null) => void;
+  onSelect: (id: string | null, opts?: { additive?: boolean }) => void;
 }
