@@ -281,7 +281,7 @@ export function TaggingWorkspace({
 
         {/* Right — player + details + possession */}
         <div className="flex w-96 shrink-0 flex-col overflow-hidden border-l bg-card">
-          <div className={cn("flex min-h-0 flex-col", state.pending ? "h-48 shrink-0" : "flex-1")}>
+          <div className={cn("flex min-h-0 flex-col", state.pending ? "h-36 shrink-0" : "flex-1")}>
             <PlayerSelector
               squad={squad}
               roster={roster}
@@ -329,7 +329,7 @@ export function TaggingWorkspace({
       </div>
 
       {/* Bottom — timeline (owns its own scroll + sticky search) */}
-      <div className="h-64 shrink-0 border-t bg-background">
+      <div className="h-48 shrink-0 border-t bg-background">
         <EventTimeline
           events={events}
           possessions={timelinePoss}
