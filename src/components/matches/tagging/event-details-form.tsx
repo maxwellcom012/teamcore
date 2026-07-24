@@ -163,7 +163,7 @@ export function EventDetailsForm({
               excludePlayerId={pending.playerId}
               selectedId={pending.relatedPlayerId}
               onSelect={(id) => onChange({ relatedPlayerId: id })}
-              recentIds={recentIds}
+              
             />
           </div>
         )}
