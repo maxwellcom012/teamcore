@@ -471,6 +471,58 @@ function UserDrawer({
                 </p>
               )}
             </div>
+
+            {canManage && (
+              <div>
+                <h4 className="mb-2 text-sm font-semibold">Reset password</h4>
+                <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+                  <label className="text-xs font-medium">New password
+                    <Input
+                      type="password"
+                      className="mt-1"
+                      placeholder="At least 8 characters"
+                      value={pw.password}
+                      onChange={(e) => setPw({ ...pw, password: e.target.value })}
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  <label className="text-xs font-medium">Confirm password
+                    <Input
+                      type="password"
+                      className="mt-1"
+                      value={pw.confirm}
+                      onChange={(e) => setPw({ ...pw, confirm: e.target.value })}
+                      autoComplete="new-password"
+                    />
+                  </label>
+                  <div>
+                    <Button
+                      variant="secondary"
+                      disabled={
+                        setPassword.isPending ||
+                        pw.password.length < 8 ||
+                        pw.password !== pw.confirm
+                      }
+                      onClick={() => {
+                        if (pw.password !== pw.confirm) {
+                          toast.error("Passwords do not match");
+                          return;
+                        }
+                        setPassword.mutate(pw.password);
+                      }}
+                    >
+                      {setPassword.isPending && (
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      )}
+                      Update password
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    The user's active sessions may remain until they sign out. Share the new password securely.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </SheetContent>
