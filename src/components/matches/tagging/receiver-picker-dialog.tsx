@@ -82,28 +82,6 @@ export function ReceiverPickerDialog({
           </div>
         </DialogHeader>
 
-        {recentIds.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1 border-b bg-muted/30 px-4 py-2">
-            <span className="mr-1 text-[10px] font-semibold uppercase text-muted-foreground">Recent</span>
-            {recentIds.filter((id) => id !== excludePlayerId).map((id) => {
-              const p = rosterMap.get(id);
-              if (!p) return null;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => pick(id)}
-                  className={cn(
-                    "rounded-full border px-2 py-0.5 text-xs transition",
-                    selectedId === id ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
-                  )}
-                >
-                  #{p.jersey_number ?? "-"} {shortName(p.full_name)}
-                </button>
-              );
-            })}
-          </div>
-        )}
 
         {view === "formation" ? (
           <div className="p-4">
