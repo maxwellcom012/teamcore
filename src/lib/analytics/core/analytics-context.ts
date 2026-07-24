@@ -17,6 +17,35 @@ export interface EventPair {
   context: EventContext;
 }
 
+// Optional match metadata, passed through unchanged today. Metrics may ignore
+// this entirely; future metrics/reports can consume it without a new contract.
+export interface AnalyticsMatchInfo {
+  id?: string;
+  date?: string;
+  venue?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface AnalyticsTeamInfo {
+  id?: string;
+  name?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface AnalyticsCompetitionInfo {
+  id?: string;
+  name?: string;
+  season?: string;
+  meta?: Record<string, unknown>;
+}
+
+export interface AnalyticsFormationInfo {
+  // e.g. "4-3-3"; positional map keyed by player id when available.
+  shape?: string;
+  positions?: Record<string, string>;
+  meta?: Record<string, unknown>;
+}
+
 export interface AnalyticsContext {
   // Paired raw event + derived context, aligned by index.
   pairs: EventPair[];
@@ -28,6 +57,15 @@ export interface AnalyticsContext {
   possessions: PossessionContext[];
 
   filters: AnalyticsFilters;
+
+  // Optional pass-through match metadata — safe to omit; existing metrics
+  // do not read these fields.
+  match?: AnalyticsMatchInfo;
+  team?: AnalyticsTeamInfo;
+  opponent?: AnalyticsTeamInfo;
+  competition?: AnalyticsCompetitionInfo;
+  formation?: AnalyticsFormationInfo;
+  metadata?: Record<string, unknown>;
 }
 
 // Predicate helpers exposed to metrics so filtering logic stays consistent.

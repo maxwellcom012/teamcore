@@ -2,6 +2,8 @@
 // consumers (future dashboards, reports, AI) know how to render any metric
 // without knowing what the metric measures.
 
+import type { MetricScope } from "./metric-scope";
+
 export type MetricCategory =
   | "passing"
   | "attacking"
@@ -20,10 +22,30 @@ export interface MetricBreakdown {
   value?: number;     // for continuous metrics (e.g. total distance gain)
 }
 
+// A scoped slice of a metric — same shape as the aggregate MetricResult body,
+// tagged with the scope it represents. Enables one metric implementation to
+// emit per-player / per-unit / per-possession results without a new type.
+export interface ScopedMetricResult {
+  scope: MetricScope;
+  total: number;
+  successful?: number;
+  unsuccessful?: number;
+  value?: number;
+  successRate?: number;
+  breakdownByPlayer?: MetricBreakdown[];
+  breakdownByZone?: MetricBreakdown[];
+  breakdownByPossession?: MetricBreakdown[];
+  meta?: Record<string, unknown>;
+}
+
 export interface MetricResult {
   metricId: string;
   label: string;
   category: MetricCategory;
+
+  // Aggregate scope for this result. When omitted, consumers default to MATCH.
+  // Existing metrics continue to populate the fields below exactly as before.
+  scope?: MetricScope;
 
   total: number;
   successful?: number;
@@ -34,6 +56,11 @@ export interface MetricResult {
   breakdownByPlayer?: MetricBreakdown[];
   breakdownByZone?: MetricBreakdown[];
   breakdownByPossession?: MetricBreakdown[];
+
+  // Optional per-scope slices. Future metrics or wrappers may populate this
+  // to expose the same measurement across TEAM / PLAYER / UNIT / POSSESSION
+  // without changing the metric contract.
+  scopes?: ScopedMetricResult[];
 
   meta?: Record<string, unknown>;
 }
