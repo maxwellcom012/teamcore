@@ -1,13 +1,15 @@
-// Analysis Workspace Engine — Phase 7B.1
+// Analysis Workspace Engine — Phase 7B.1 (refined 7B.1.1)
 //
 // Per-workspace cache. Stores only engine outputs — never raw events.
-// Each slot may be invalidated / refreshed independently.
+// Invalidation ordering is driven by the pipeline manifest, not hardcoded
+// here; the cache itself is a pure key/value store with dependency-aware
+// bulk operations delegated to the caller through `getDownstream`.
 
 import type {
   WorkspaceAnalytics,
+  WorkspaceArtifacts,
   WorkspaceCacheKey,
   WorkspaceCoachInsights,
-  WorkspaceDocuments,
   WorkspaceIntelligence,
   WorkspaceProfiles,
   WorkspaceReport,
@@ -19,7 +21,9 @@ export interface WorkspaceCacheEntries {
   coachInsights?: WorkspaceCoachInsights;
   profiles?: WorkspaceProfiles;
   reportSections?: WorkspaceReport;
-  documents?: WorkspaceDocuments;
+  artifacts?: WorkspaceArtifacts;
+  // "documents" is an alias for "artifacts" — see resolveKey below.
+  documents?: WorkspaceArtifacts;
 }
 
 export interface WorkspaceCache {
@@ -30,48 +34,60 @@ export interface WorkspaceCache {
   ): void;
   has(key: WorkspaceCacheKey): boolean;
   invalidate(key: WorkspaceCacheKey): void;
-  invalidateFrom(key: WorkspaceCacheKey): void; // key + all downstream
+  /** Invalidate `key` and every key downstream of it, per `downstream`. */
+  invalidateFrom(
+    key: WorkspaceCacheKey,
+    downstream: (k: WorkspaceCacheKey) => WorkspaceCacheKey[],
+  ): void;
   clear(): void;
   snapshot(): WorkspaceCacheEntries;
 }
 
-// Downstream ordering — invalidating a slot must also drop everything
-// derived from it, since later layers hold references to earlier outputs.
-const ORDER: WorkspaceCacheKey[] = [
-  "analytics",
-  "intelligence",
-  "coachInsights",
-  "profiles",
-  "reportSections",
-  "documents",
-];
+/** Normalize the "documents" alias to its canonical "artifacts" slot. */
+function resolveKey(key: WorkspaceCacheKey): WorkspaceCacheKey {
+  return key === "documents" ? "artifacts" : key;
+}
 
 export function createWorkspaceCache(): WorkspaceCache {
   const store: WorkspaceCacheEntries = {};
 
   return {
     get<K extends WorkspaceCacheKey>(key: K): WorkspaceCacheEntries[K] {
-      return store[key];
+      const k = resolveKey(key) as K;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (store as any)[k];
     },
     set(key, value) {
+      const k = resolveKey(key);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (store as any)[key] = value;
+      (store as any)[k] = value;
     },
     has(key) {
-      return store[key] !== undefined;
+      const k = resolveKey(key);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (store as any)[k] !== undefined;
     },
     invalidate(key) {
-      delete store[key];
+      const k = resolveKey(key);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      delete (store as any)[k];
     },
-    invalidateFrom(key) {
-      const idx = ORDER.indexOf(key);
-      if (idx < 0) return;
-      for (let i = idx; i < ORDER.length; i++) {
-        delete store[ORDER[i]!];
-      }
+    invalidateFrom(key, downstream) {
+      const seen = new Set<WorkspaceCacheKey>();
+      const visit = (k: WorkspaceCacheKey) => {
+        const c = resolveKey(k);
+        if (seen.has(c)) return;
+        seen.add(c);
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        delete (store as any)[c];
+        for (const next of downstream(c)) visit(next);
+      };
+      visit(key);
     },
     clear() {
-      for (const k of ORDER) delete store[k];
+      for (const k of Object.keys(store) as (keyof WorkspaceCacheEntries)[]) {
+        delete store[k];
+      }
     },
     snapshot() {
       return { ...store };

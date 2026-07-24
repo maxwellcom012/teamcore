@@ -1,23 +1,9 @@
-// Analysis Workspace Engine — Phase 7B.1
+// Analysis Workspace Engine — Phase 7B.1 (refined 7B.1.1)
 //
-// The single entry point for football analysis. Orchestrates every
-// engine below it exactly once, caches their outputs on the workspace,
-// and emits lifecycle events. Never computes football metrics, never
-// interprets football, never reads raw events. Pure orchestration.
-
-import {
-  buildAnalyticsContext,
-  runMetrics,
-} from "@/lib/analytics/core/analytics-engine";
-import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
-import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
-import { runProfiles } from "@/lib/profile/core/profile-engine";
-import { runReport } from "@/lib/report/core/report-engine";
-import {
-  runTemplate,
-  type TemplateRunInput,
-} from "@/lib/report-template/core/template-engine";
-import type { ReportDocument } from "@/lib/report-template/core/template-result";
+// Single entry point for football analysis. Orchestrates every engine
+// below it exactly once per invocation via a declarative pipeline
+// manifest, caches their outputs, records per-stage execution metadata,
+// updates diagnostics, and emits lifecycle events. No football logic.
 
 import {
   buildWorkspaceContext,
@@ -33,16 +19,29 @@ import {
   type WorkspaceEmitter,
   type WorkspaceEventListener,
 } from "./workspace-events";
+import {
+  PIPELINE_MANIFEST,
+  allStageKeys,
+  collectDeps,
+  downstreamKeys,
+  getStage,
+  orderedStages,
+} from "./workspace-manifest";
 import type { AnalysisWorkspace } from "./workspace-result";
 import {
+  PIPELINE_VERSION,
+  SCHEMA_VERSION,
+  WORKSPACE_VERSION,
   WorkspaceStatus,
+  type AnalysisSession,
+  type StageExecutionMeta,
   type WorkspaceCacheKey,
+  type WorkspaceDiagnostics,
   type WorkspaceEventName,
 } from "./workspace-types";
 
 // ------------------------------------------------------------------------
-// Handle — the object callers keep around. Holds the workspace state, its
-// cache, and its emitter.
+// Handle — the object callers keep around.
 // ------------------------------------------------------------------------
 
 export interface WorkspaceHandle {
@@ -51,6 +50,13 @@ export interface WorkspaceHandle {
   readonly emitter: WorkspaceEmitter;
   get(): AnalysisWorkspace;
   on(type: WorkspaceEventName, listener: WorkspaceEventListener): () => void;
+
+  // Explicit cache-invalidation API (7B.1.1). Do not call run() from these —
+  // callers decide when to re-execute the pipeline.
+  invalidate(key: WorkspaceCacheKey): void;
+  invalidateFrom(key: WorkspaceCacheKey): void;
+  invalidateAll(): void;
+  run(): AnalysisWorkspace;
 }
 
 const workspaces = new Map<string, InternalWorkspace>();
@@ -62,16 +68,24 @@ interface InternalWorkspace {
 }
 
 function nextId(): string {
-  // Deterministic-ish, dependency-free id. Uniqueness is enforced by the
-  // registry Map; collisions retry.
   const rand = Math.random().toString(36).slice(2, 10);
   const t = Date.now().toString(36);
   return `ws_${t}_${rand}`;
 }
 
+function emptyDiagnostics(): WorkspaceDiagnostics {
+  return {
+    cacheHits: 0,
+    cacheMisses: 0,
+    failedStages: [],
+    warnings: [],
+    executionDuration: 0,
+    runs: 0,
+  };
+}
+
 // ------------------------------------------------------------------------
-// createWorkspace — allocates state, cache, and emitter. Does not run
-// the pipeline.
+// createWorkspace
 // ------------------------------------------------------------------------
 
 export interface CreateWorkspaceInput extends WorkspaceContextInput {
@@ -91,13 +105,27 @@ export function createWorkspace(input: CreateWorkspaceInput): WorkspaceHandle {
     metricIds: input.metricIds,
   });
 
+  const session: AnalysisSession = Object.freeze({
+    id,
+    createdAt: now,
+    workspaceVersion: WORKSPACE_VERSION,
+    pipelineVersion: PIPELINE_VERSION,
+    schemaVersion: SCHEMA_VERSION,
+  });
+
   const state: AnalysisWorkspace = {
     id,
     match: context.match,
     createdAt: now,
     updatedAt: now,
     status: WorkspaceStatus.Idle,
+    session,
+    workspaceVersion: WORKSPACE_VERSION,
+    pipelineVersion: PIPELINE_VERSION,
+    schemaVersion: SCHEMA_VERSION,
     context,
+    stages: {},
+    diagnostics: emptyDiagnostics(),
     metadata: input.metadata ?? {},
   };
 
@@ -109,211 +137,177 @@ export function createWorkspace(input: CreateWorkspaceInput): WorkspaceHandle {
 
   emitter.emit(makeEvent("workspace:created", id));
 
-  return {
+  const handle: WorkspaceHandle = {
     id,
     cache,
     emitter,
     get: () => workspaces.get(id)!.state,
     on: (type, listener) => emitter.on(type, listener),
+    invalidate: (key) => invalidateWorkspace(handle, key),
+    invalidateFrom: (key) => invalidateWorkspaceFrom(handle, key),
+    invalidateAll: () => invalidateWorkspaceAll(handle),
+    run: () => runWorkspace(handle),
   };
+  return handle;
 }
 
 // ------------------------------------------------------------------------
-// runWorkspace — executes the full pipeline exactly once per invocation
-// and hydrates the workspace's cache and state. If a cache slot is
-// already populated (e.g. after a partial refresh), it is reused.
+// Pipeline execution
 // ------------------------------------------------------------------------
 
 function touch(state: AnalysisWorkspace) {
   state.updatedAt = new Date().toISOString();
 }
 
-function ensureAnalytics(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["analytics"]> {
-  const cached = internal.cache.get("analytics");
-  if (cached) return cached;
-  const ctx = buildAnalyticsContext(internal.state.context.input);
-  const metrics = runMetrics(
-    ctx,
-    internal.state.context.metricIds
-      ? [...internal.state.context.metricIds]
-      : undefined,
-  );
-  const value = { context: ctx, metrics };
-  internal.cache.set("analytics", value);
-  internal.state.analytics = value;
-  return value;
-}
+const STATE_FIELD_BY_KEY: Record<WorkspaceCacheKey, keyof AnalysisWorkspace> = {
+  analytics: "analytics",
+  intelligence: "intelligence",
+  coachInsights: "coachInsights",
+  profiles: "profiles",
+  reportSections: "report",
+  artifacts: "artifacts",
+  documents: "documents",
+};
 
-function ensureIntelligence(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["intelligence"]> {
-  const cached = internal.cache.get("intelligence");
-  if (cached) return cached;
-  const analytics = ensureAnalytics(internal);
-  const { findings } = runIntelligence({
-    analytics: analytics.context,
-    metrics: analytics.metrics,
-    match: internal.state.context.match,
-  });
-  const value = { findings };
-  internal.cache.set("intelligence", value);
-  internal.state.intelligence = value;
-  return value;
-}
-
-function ensureCoachInsights(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["coachInsights"]> {
-  const cached = internal.cache.get("coachInsights");
-  if (cached) return cached;
-  const analytics = ensureAnalytics(internal);
-  const intel = ensureIntelligence(internal);
-  const { insights } = runCoachInsights({
-    findings: intel.findings,
-    metrics: analytics.metrics,
-    match: internal.state.context.match,
-  });
-  const value = { insights };
-  internal.cache.set("coachInsights", value);
-  internal.state.coachInsights = value;
-  return value;
-}
-
-function ensureProfiles(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["profiles"]> {
-  const cached = internal.cache.get("profiles");
-  if (cached) return cached;
-  const analytics = ensureAnalytics(internal);
-  const intel = ensureIntelligence(internal);
-  const coach = ensureCoachInsights(internal);
-  const { profiles } = runProfiles({
-    insights: coach.insights,
-    findings: intel.findings,
-    metrics: analytics.metrics,
-    match: internal.state.context.match,
-  });
-  const value = { profiles };
-  internal.cache.set("profiles", value);
-  internal.state.profiles = value;
-  return value;
-}
-
-function ensureReport(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["report"]> {
-  const cached = internal.cache.get("reportSections");
-  if (cached) return cached;
-  const analytics = ensureAnalytics(internal);
-  const intel = ensureIntelligence(internal);
-  const coach = ensureCoachInsights(internal);
-  const profiles = ensureProfiles(internal);
-  const { sections } = runReport({
-    metrics: analytics.metrics,
-    findings: intel.findings,
-    insights: coach.insights,
-    profiles: profiles.profiles,
-    match: internal.state.context.match,
-  });
-  const value = { sections };
-  internal.cache.set("reportSections", value);
-  internal.state.report = value;
-  return value;
-}
-
-function ensureDocuments(internal: InternalWorkspace): NonNullable<AnalysisWorkspace["documents"]> {
-  const cached = internal.cache.get("documents");
-  if (cached) return cached;
-  const report = ensureReport(internal);
-  const scope = internal.state.context.analysisScope;
-  const documents: ReportDocument[] = [];
-  for (const templateId of scope.templates) {
-    const runInput: TemplateRunInput = {
-      sections: report.sections,
-      match: internal.state.context.match,
-      scope: scope.reportScope,
-    };
-    documents.push(runTemplate(templateId, runInput));
-  }
-  const value = { documents };
-  internal.cache.set("documents", value);
-  internal.state.documents = value;
-  return value;
+function clearStateSlot(state: AnalysisWorkspace, key: WorkspaceCacheKey) {
+  const field = STATE_FIELD_BY_KEY[key];
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (state as any)[field] = undefined;
+  if (key === "artifacts") state.documents = undefined;
+  if (key === "documents") state.artifacts = undefined;
+  delete state.stages[key === "documents" ? "artifacts" : key];
 }
 
 export function runWorkspace(handle: WorkspaceHandle): AnalysisWorkspace {
   const internal = workspaces.get(handle.id);
   if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
 
-  internal.state.status = WorkspaceStatus.Running;
-  internal.state.error = undefined;
-  touch(internal.state);
-  internal.emitter.emit(makeEvent("workspace:running", handle.id));
+  const { state, cache, emitter } = internal;
 
-  let stage: WorkspaceCacheKey = "analytics";
+  state.status = WorkspaceStatus.Running;
+  state.error = undefined;
+  state.diagnostics.runs += 1;
+  touch(state);
+  emitter.emit(makeEvent("workspace:running", handle.id));
+
+  const runStartedAt = Date.now();
+  let currentStage: WorkspaceCacheKey = "analytics";
+
   try {
-    stage = "analytics";       ensureAnalytics(internal);
-    stage = "intelligence";    ensureIntelligence(internal);
-    stage = "coachInsights";   ensureCoachInsights(internal);
-    stage = "profiles";        ensureProfiles(internal);
-    stage = "reportSections";  ensureReport(internal);
-    stage = "documents";       ensureDocuments(internal);
+    for (const stage of orderedStages()) {
+      currentStage = stage.key;
+      const startedAt = new Date();
+      const t0 = Date.now();
 
-    internal.state.status = WorkspaceStatus.Completed;
-    touch(internal.state);
-    internal.emitter.emit(makeEvent("workspace:completed", handle.id));
-    return internal.state;
+      const cached = cache.has(stage.key);
+      let value: unknown;
+      if (cached) {
+        value = cache.get(stage.key);
+        state.diagnostics.cacheHits += 1;
+      } else {
+        const deps = collectDeps(stage, cache);
+        value = stage.compute(state.context, deps);
+        cache.set(stage.key, value as never);
+        state.diagnostics.cacheMisses += 1;
+      }
+      stage.assign(state, value);
+
+      const finishedAt = new Date();
+      const meta: StageExecutionMeta = {
+        key: stage.key,
+        version: stage.version,
+        startedAt: startedAt.toISOString(),
+        finishedAt: finishedAt.toISOString(),
+        duration: Date.now() - t0,
+        cached,
+      };
+      state.stages[stage.key] = meta;
+    }
+
+    state.diagnostics.executionDuration = Date.now() - runStartedAt;
+    state.status = WorkspaceStatus.Completed;
+    touch(state);
+    emitter.emit(makeEvent("workspace:completed", handle.id));
+    return state;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    internal.state.status = WorkspaceStatus.Failed;
-    internal.state.error = { message, stage };
-    touch(internal.state);
-    internal.emitter.emit(
-      makeEvent("workspace:failed", handle.id, { key: stage, error: message }),
+    state.status = WorkspaceStatus.Failed;
+    state.error = { message, stage: currentStage };
+    if (!state.diagnostics.failedStages.includes(currentStage)) {
+      state.diagnostics.failedStages.push(currentStage);
+    }
+    state.stages[currentStage] = {
+      key: currentStage,
+      version: getStage(currentStage)?.version ?? "0.0.0",
+      startedAt: new Date(runStartedAt).toISOString(),
+      finishedAt: new Date().toISOString(),
+      duration: Date.now() - runStartedAt,
+      cached: false,
+      error: message,
+    };
+    state.diagnostics.executionDuration = Date.now() - runStartedAt;
+    touch(state);
+    emitter.emit(
+      makeEvent("workspace:failed", handle.id, {
+        key: currentStage,
+        error: message,
+      }),
     );
-    return internal.state;
+    return state;
   }
 }
 
 // ------------------------------------------------------------------------
-// refreshWorkspace — invalidate one cache slot (and everything downstream
-// derived from it), then re-run the pipeline so the workspace is
-// consistent again. `key === undefined` refreshes everything.
+// Explicit invalidation APIs — no automatic re-run.
+// ------------------------------------------------------------------------
+
+export function invalidateWorkspace(
+  handle: WorkspaceHandle,
+  key: WorkspaceCacheKey,
+): void {
+  const internal = workspaces.get(handle.id);
+  if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
+  internal.cache.invalidate(key);
+  clearStateSlot(internal.state, key);
+  touch(internal.state);
+  internal.emitter.emit(makeEvent("workspace:updated", handle.id, { key }));
+}
+
+export function invalidateWorkspaceFrom(
+  handle: WorkspaceHandle,
+  key: WorkspaceCacheKey,
+): void {
+  const internal = workspaces.get(handle.id);
+  if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
+  internal.cache.invalidateFrom(key, (k) => downstreamKeys(k));
+  clearStateSlot(internal.state, key);
+  for (const k of downstreamKeys(key)) clearStateSlot(internal.state, k);
+  touch(internal.state);
+  internal.emitter.emit(makeEvent("workspace:updated", handle.id, { key }));
+}
+
+export function invalidateWorkspaceAll(handle: WorkspaceHandle): void {
+  const internal = workspaces.get(handle.id);
+  if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
+  internal.cache.clear();
+  for (const k of allStageKeys()) clearStateSlot(internal.state, k);
+  internal.state.stages = {};
+  touch(internal.state);
+  internal.emitter.emit(makeEvent("workspace:updated", handle.id));
+}
+
+// ------------------------------------------------------------------------
+// refreshWorkspace — LEGACY. Kept for backward compatibility. New callers
+// should use invalidate*(...) followed by handle.run(). Behaviour is
+// identical to the pre-refinement implementation.
 // ------------------------------------------------------------------------
 
 export function refreshWorkspace(
   handle: WorkspaceHandle,
   key?: WorkspaceCacheKey,
 ): AnalysisWorkspace {
-  const internal = workspaces.get(handle.id);
-  if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
-
-  if (key) {
-    internal.cache.invalidateFrom(key);
-    // Also drop the mirrored fields on state so downstream reads reflect
-    // the invalidation before the re-run completes.
-    const order: WorkspaceCacheKey[] = [
-      "analytics",
-      "intelligence",
-      "coachInsights",
-      "profiles",
-      "reportSections",
-      "documents",
-    ];
-    const idx = order.indexOf(key);
-    for (let i = idx; i >= 0 && i < order.length; i++) {
-      const k = order[i]!;
-      if (k === "analytics") internal.state.analytics = undefined;
-      else if (k === "intelligence") internal.state.intelligence = undefined;
-      else if (k === "coachInsights") internal.state.coachInsights = undefined;
-      else if (k === "profiles") internal.state.profiles = undefined;
-      else if (k === "reportSections") internal.state.report = undefined;
-      else if (k === "documents") internal.state.documents = undefined;
-    }
-    internal.emitter.emit(makeEvent("workspace:updated", handle.id, { key }));
-  } else {
-    internal.cache.clear();
-    internal.state.analytics = undefined;
-    internal.state.intelligence = undefined;
-    internal.state.coachInsights = undefined;
-    internal.state.profiles = undefined;
-    internal.state.report = undefined;
-    internal.state.documents = undefined;
-    internal.emitter.emit(makeEvent("workspace:updated", handle.id));
-  }
-
+  if (key) invalidateWorkspaceFrom(handle, key);
+  else invalidateWorkspaceAll(handle);
   return runWorkspace(handle);
 }
 
@@ -333,6 +327,11 @@ export function disposeWorkspace(handle: WorkspaceHandle | string): void {
   internal.emitter.clear();
   workspaces.delete(id);
 }
+
+// Re-export the manifest for consumers that want to introspect the pipeline
+// (Dashboard/AI/export can walk stages generically without importing the
+// engine internals).
+export { PIPELINE_MANIFEST, orderedStages };
 
 // Test-only.
 export function __clearWorkspacesForTests(): void {
