@@ -376,6 +376,15 @@ function UserDrawer({
   });
 
   const [form, setForm] = useState({ full_name: "", display_name: "", phone: "" });
+  const [pw, setPw] = useState({ password: "", confirm: "" });
+  const setPassword = useMutation({
+    mutationFn: (password: string) => setUserPassword({ data: { id: userId!, password } }),
+    onSuccess: () => {
+      toast.success("Password updated");
+      setPw({ password: "", confirm: "" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
   const [initId, setInitId] = useState<string | null>(null);
   if (user && user.id !== initId) {
     setForm({
