@@ -367,6 +367,7 @@ export function TaggingWorkspace({
 
         {/* Center — pitch */}
         <div className="flex min-w-0 flex-1 flex-col p-3">
+          <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
           <PitchCanvas
             start={state.pending?.xStart != null ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 } : null}
             end={state.pending?.xEnd != null ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 } : null}
@@ -376,16 +377,26 @@ export function TaggingWorkspace({
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
           >
             <PitchEventsOverlay
-              events={events}
+              events={filteredEvents}
               roster={roster}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
+              bookmarkedIds={bookmarksSet}
+              multiSelectedIds={multiSet}
               onHover={setHoveredEventId}
-              onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+              onSelect={(id, opts) => {
+                if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
+                if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+              }}
             />
           </PitchCanvas>
-          <div className="mt-2 text-xs text-muted-foreground">
-            Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · letter keys trigger events
+          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+            <span>
+              Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · <kbd className="rounded border px-1">F</kbd> filters · <kbd className="rounded border px-1">B</kbd> bookmark
+            </span>
+            {filteredEvents.length !== events.length && (
+              <span className="tabular-nums">Showing {filteredEvents.length} of {events.length}</span>
+            )}
           </div>
         </div>
 
