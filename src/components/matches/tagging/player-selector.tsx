@@ -21,7 +21,6 @@ export function PlayerSelector({
   formationKey,
   selectedId,
   onSelect,
-  onSelect,
   viewMode,
   onViewModeChange,
   playerStats,
@@ -30,7 +29,6 @@ export function PlayerSelector({
   roster: RosterPlayer[];
   formationKey: string;
   selectedId: string | null;
-  recentIds: string[];
   onSelect: (id: string) => void;
   viewMode: "formation" | "list";
   onViewModeChange: (m: "formation" | "list") => void;
