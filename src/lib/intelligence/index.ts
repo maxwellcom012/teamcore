@@ -1,6 +1,6 @@
 // Football Intelligence Engine — Phase 6E.1
 //
-// Pipeline: Analytics Engine → Intelligence Engine → (later) Explainability.
+// Pipeline: Analytics Engine → Intelligence Engine.
 //
 // Pure domain library. No UI, no DB, no React. Rules self-register via a
 // plugin registry and receive only an AnalyticsContext + metric results.
