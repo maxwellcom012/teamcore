@@ -140,3 +140,60 @@ import "./average-team-height";
 import "./average-attacking-height";
 import "./team-width-estimate";
 import "./compactness-estimate";
+
+// --- Phase 6D.5 possession style ---
+import "./possession-pct";
+import "./team-average-possession-duration";
+import "./long-possession-pct";
+import "./short-possession-pct";
+import "./average-passes-per-possession";
+import "./possession-retention-rate";
+
+// --- Phase 6D.5 build-up style ---
+import "./short-build-up-pct";
+import "./direct-build-up-pct";
+import "./mixed-build-up-pct";
+import "./average-goalkeeper-involvement";
+import "./defensive-third-exit-rate";
+import "./central-build-up-pct";
+import "./wide-build-up-pct";
+
+// --- Phase 6D.5 progression style ---
+import "./progressive-pass-ratio";
+import "./progressive-carry-ratio";
+import "./ball-progression-balance";
+import "./verticality-index";
+import "./directness-rating";
+
+// --- Phase 6D.5 attacking style ---
+import "./wing-attacks-pct";
+import "./central-attacks-pct";
+import "./left-side-usage";
+import "./right-side-usage";
+import "./half-space-usage";
+import "./crossing-frequency";
+import "./through-ball-frequency";
+import "./cut-back-frequency";
+
+// --- Phase 6D.5 defensive style ---
+import "./high-press-pct";
+import "./mid-block-pct";
+import "./low-block-pct";
+import "./counter-press-pct";
+import "./pressing-intensity-index";
+import "./defensive-aggression";
+import "./defensive-compactness-index";
+
+// --- Phase 6D.5 transition style ---
+import "./fast-transition-pct";
+import "./slow-transition-pct";
+import "./counter-attack-frequency";
+import "./average-transition-duration";
+import "./transition-directness";
+
+// --- Phase 6D.5 chance profile ---
+import "./cross-created-chances";
+import "./through-ball-chances";
+import "./combination-chances";
+import "./counter-attack-chances";
+import "./set-piece-chances";
