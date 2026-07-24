@@ -35,8 +35,8 @@ function arrowHead(x2: number, y2: number, x1: number, y1: number, size = 1.4) {
 function EventGlyphInner(props: EventGlyphProps) {
   const { id, eventType, outcome, xStart, yStart, xEnd, yEnd, highlighted, faded, onHover, onSelect } = props;
   const spec = resolveGlyph(eventType, outcome);
-  const opacity = faded ? 0.15 : 1;
-  const sw = spec.strokeWidth * (highlighted ? 1.8 : 1);
+  const opacity = faded ? 0.2 : 1;
+  const sw = spec.strokeWidth * (highlighted ? 1.5 : 0.7);
 
   const handlers = {
     onMouseEnter: () => onHover(id),
