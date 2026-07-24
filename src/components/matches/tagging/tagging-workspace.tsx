@@ -145,6 +145,24 @@ export function TaggingWorkspace({
     if (def.needsEnd && p.xEnd == null) { toast.error("Pick end location"); return; }
     if (def.needsReceiver && !p.relatedPlayerId) { toast.error("Pick receiver"); return; }
 
+    // Edit mode: patch the existing event; skip possession auto-flow.
+    if (editingEventId) {
+      await updateEventM.mutateAsync({
+        id: editingEventId,
+        patch: {
+          event_type: p.eventType,
+          outcome: (p.outcome ?? def.outcomes[0]),
+          player_id: p.playerId ?? null,
+          related_player_id: p.relatedPlayerId ?? null,
+          x_start: p.xStart ?? null, y_start: p.yStart ?? null,
+          x_end: p.xEnd ?? null,     y_end: p.yEnd ?? null,
+        },
+      });
+      setEditingEventId(null);
+      store.clearPending();
+      return;
+    }
+
     const actorInSquad = squad.find((s) => s.player_id === p.playerId);
     const side: "own" | "opponent" = actorInSquad ? "own" : "opponent";
     const possId = def.needsPlayer ? await ensurePossession(side) : state.currentPossessionId;
@@ -180,6 +198,28 @@ export function TaggingWorkspace({
     }
 
     store.clearPending();
+  }
+
+  // Load an existing event into the pending form for editing. Reuses the
+  // exact same form the create-flow uses — no modal, no popup.
+  function editEvent(id: string) {
+    const ev = events.find((e) => e.id === id);
+    if (!ev) return;
+    setSelectedEventId(id);
+    setEditingEventId(id);
+    store.setState((s) => ({
+      ...s,
+      pending: {
+        eventType: ev.event_type as never,
+        outcome: (ev.outcome ?? "neutral") as never,
+        playerId: ev.player_id,
+        relatedPlayerId: ev.related_player_id,
+        xStart: ev.x_start ?? null,
+        yStart: ev.y_start ?? null,
+        xEnd: ev.x_end ?? null,
+        yEnd: ev.y_end ?? null,
+      },
+    }));
   }
 
   async function undo() {
