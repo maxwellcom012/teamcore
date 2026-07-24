@@ -42,9 +42,10 @@ export function isPossessionSuccessful(p: PossessionContext): boolean {
 
 // Half classification for a possession, using its first event's start half.
 export function startedInOpponentHalf(p: PossessionAggregate): boolean {
-  return p.pairs[0]?.context.startHalf === "attacking";
+  return p.pairs[0]?.context.startHalf === "opponent";
 }
 
 export function startedInOwnHalf(p: PossessionAggregate): boolean {
-  return p.pairs[0]?.context.startHalf === "defensive";
+  return p.pairs[0]?.context.startHalf === "own";
 }
+
