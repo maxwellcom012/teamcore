@@ -52,6 +52,9 @@ export function PitchCanvas({
         <rect x="93.5" y="36" width="6" height="28" fill="none" stroke="currentColor" strokeWidth="0.3" />
       </svg>
 
+      {children}
+
+
       {start && (
         <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${start.x}%`, top: `${start.y}%` }}>
           <div className="h-3.5 w-3.5 rounded-full bg-red-500 ring-2 ring-white shadow-md" />
