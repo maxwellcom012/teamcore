@@ -284,18 +284,23 @@ export function refreshWorkspace(
     internal.cache.invalidateFrom(key);
     // Also drop the mirrored fields on state so downstream reads reflect
     // the invalidation before the re-run completes.
-    switch (key) {
-      case "analytics":       internal.state.analytics = undefined; /* falls through */
-      // eslint-disable-next-line no-fallthrough
-      case "intelligence":    internal.state.intelligence = undefined; /* falls through */
-      // eslint-disable-next-line no-fallthrough
-      case "coachInsights":   internal.state.coachInsights = undefined; /* falls through */
-      // eslint-disable-next-line no-fallthrough
-      case "profiles":        internal.state.profiles = undefined; /* falls through */
-      // eslint-disable-next-line no-fallthrough
-      case "reportSections":  internal.state.report = undefined; /* falls through */
-      // eslint-disable-next-line no-fallthrough
-      case "documents":       internal.state.documents = undefined; break;
+    const order: WorkspaceCacheKey[] = [
+      "analytics",
+      "intelligence",
+      "coachInsights",
+      "profiles",
+      "reportSections",
+      "documents",
+    ];
+    const idx = order.indexOf(key);
+    for (let i = idx; i >= 0 && i < order.length; i++) {
+      const k = order[i]!;
+      if (k === "analytics") internal.state.analytics = undefined;
+      else if (k === "intelligence") internal.state.intelligence = undefined;
+      else if (k === "coachInsights") internal.state.coachInsights = undefined;
+      else if (k === "profiles") internal.state.profiles = undefined;
+      else if (k === "reportSections") internal.state.report = undefined;
+      else if (k === "documents") internal.state.documents = undefined;
     }
     internal.emitter.emit(makeEvent("workspace:updated", handle.id, { key }));
   } else {
