@@ -37,7 +37,7 @@ function VisualizationPage() {
 
   const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
   const events = eventsQ.data as unknown as OverlayEvent[];
-  const possessions = ((possQ.data as Array<{ id: string; team: string }>) ?? []).map((p, i) => ({ id: p.id, index: i + 1, team: p.team }));
+  const possessions = ((possQ.data as unknown as Array<{ id: string; team: string }>) ?? []).map((p, i) => ({ id: p.id, index: i + 1, team: p.team }));
 
   return (
     <VisualizationWorkspace
