@@ -32,11 +32,13 @@ const DEFINITION: DashboardWidgetDefinition<VisualizationPayload> = {
     // registry lookups, no external imports.
     const maps: VisualizationReference[] = [];
 
-    const reports: VisualizationReference[] = ctx.sections.map((s) => ({
-      id: (s as { id?: string }).id ?? (s as { key?: string }).key ?? "",
-      kind: "report-section",
-      title: (s as { title?: string }).title,
-    })).filter((r) => r.id);
+    const reports: VisualizationReference[] = ctx.sections
+      .map<VisualizationReference>((s) => ({
+        id: (s as { id?: string }).id ?? (s as { key?: string }).key ?? "",
+        kind: "report-section",
+        title: (s as { title?: string }).title,
+      }))
+      .filter((r) => r.id);
 
     const templates: VisualizationReference[] = (ws.context.analysisScope.templates ?? []).map((id) => ({
       id,
