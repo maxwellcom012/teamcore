@@ -103,33 +103,6 @@ export function PlayerSelector({
         </div>
       </div>
 
-      {/* Smart recent players */}
-      {recentIds.length > 0 && (
-        <div className="border-b p-2">
-          <div className="mb-1 flex items-center gap-1 text-[10px] font-semibold uppercase text-muted-foreground">
-            <Clock className="h-3 w-3" /> Recent
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {recentIds.map((id) => {
-              const p = rosterMap.get(id);
-              if (!p) return null;
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => onSelect(id)}
-                  className={cn(
-                    "rounded-full border px-2 py-0.5 text-xs transition",
-                    selectedId === id ? "bg-primary text-primary-foreground" : "bg-muted hover:bg-muted/70",
-                  )}
-                >
-                  #{p.jersey_number ?? "-"} {shortName(p.full_name)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       {viewMode === "formation" ? (
         <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900">
