@@ -16,10 +16,12 @@ import { suggestPossessionChange } from "@/lib/matches/possession-engine";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import {
   createEvent, deleteEvent, endPossession, listEvents, listPossessions,
-  startPossession, updatePossession, type SquadRow,
+  startPossession, updateEvent, updatePossession, type SquadRow,
 } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { PitchEventsOverlay } from "./pitch-events-overlay";
+import type { OverlayEvent } from "./event-selection";
 
 export function TaggingWorkspace({
   matchId,
