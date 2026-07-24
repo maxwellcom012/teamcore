@@ -404,6 +404,10 @@ export function TaggingWorkspace({
           roster={roster}
           onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
           onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
+          hoveredId={hoveredEventId}
+          selectedId={selectedEventId}
+          onHover={setHoveredEventId}
+          onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
         />
       </div>
     </div>
