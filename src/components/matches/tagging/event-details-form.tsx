@@ -59,7 +59,7 @@ export function EventDetailsForm({
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t">
       {/* Body — no scrollbar, fits in view */}
-      <div className="flex-1 overflow-hidden p-3">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
           <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>{def.label}</span>
