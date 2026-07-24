@@ -300,7 +300,7 @@ export function TaggingWorkspace({
                 squad={squad}
                 roster={roster}
                 formationKey={formationKey}
-                recentIds={state.recentPlayerIds}
+                
                 onChange={(patch) => store.updatePending(patch)}
                 onSave={() => void commitPending()}
                 onCancel={() => store.clearPending()}
