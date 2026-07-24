@@ -287,7 +287,6 @@ export function TaggingWorkspace({
               roster={roster}
               formationKey={formationKey}
               selectedId={state.selectedPlayerId}
-              recentIds={state.recentPlayerIds}
               viewMode={state.playerViewMode}
               onViewModeChange={store.setPlayerViewMode}
               onSelect={(id) => { store.selectPlayer(id); if (state.pending) store.updatePending({ playerId: id }); }}
