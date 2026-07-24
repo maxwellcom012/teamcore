@@ -11,7 +11,7 @@ export function OverviewWidget({ title, payload }: OverviewWidgetProps) {
   const rows: Array<[string, string]> = [
     ["Status", payload.status],
     ["Workspace", payload.workspaceId],
-    ["Match", payload.match?.id ?? "—"],
+    ["Match", payload.match?.matchId ?? "—"],
     ["Created", new Date(payload.createdAt).toLocaleString()],
     ["Updated", new Date(payload.updatedAt).toLocaleString()],
     ["Generated", new Date(payload.generatedAt).toLocaleString()],
