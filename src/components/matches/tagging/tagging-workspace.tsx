@@ -259,6 +259,17 @@ export function TaggingWorkspace({
       if (e.code === "Space") { e.preventDefault(); store.toggleClock(); return; }
       if (e.key === "Enter" && state.pending) { e.preventDefault(); void commitPending(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); void undo(); return; }
+      // Workspace shortcuts
+      if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault(); ws.actions.setPanelOpen(!ws.state.panelOpen); return;
+      }
+      if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.metaKey && selectedEventId) {
+        e.preventDefault(); ws.actions.toggleBookmark(selectedEventId); return;
+      }
+      if (e.key === "Escape") {
+        if (ws.state.focus.kind !== "none") { e.preventDefault(); ws.actions.clearFocus(); return; }
+        if (ws.state.selection.length) { e.preventDefault(); ws.actions.clearSelection(); return; }
+      }
       // event hotkeys
       const found = Object.values(EVENT_DEF_MAP).find((d) => d.hotkey && d.hotkey === e.key.toLowerCase());
       if (found) { e.preventDefault(); store.startEvent(found.type); store.updatePending({ outcome: defaultOutcome(found.type), playerId: state.selectedPlayerId }); }
@@ -266,7 +277,7 @@ export function TaggingWorkspace({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.pending, state.currentPossessionId, state.selectedPlayerId]);
+  }, [state.pending, state.currentPossessionId, state.selectedPlayerId, ws.state.panelOpen, ws.state.focus.kind, ws.state.selection.length, selectedEventId]);
 
   // When the user picks an event, pre-fill player from selection.
   useEffect(() => {
