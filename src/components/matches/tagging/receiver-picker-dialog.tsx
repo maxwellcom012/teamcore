@@ -21,7 +21,6 @@ export function ReceiverPickerDialog({
   excludePlayerId,
   selectedId,
   onSelect,
-  recentIds = [],
 }: {
   open: boolean;
   onOpenChange: (v: boolean) => void;
@@ -31,7 +30,6 @@ export function ReceiverPickerDialog({
   excludePlayerId?: string | null;
   selectedId?: string | null;
   onSelect: (id: string) => void;
-  recentIds?: string[];
 }) {
   const [view, setView] = useState<"formation" | "list">("formation");
   const [query, setQuery] = useState("");
