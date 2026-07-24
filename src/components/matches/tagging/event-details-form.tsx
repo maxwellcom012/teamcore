@@ -1,13 +1,12 @@
 import { useMemo, useState } from "react";
-import { Check, Circle, ChevronDown } from "lucide-react";
+import { Check, Circle, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { PendingEvent } from "./tagging-store";
 import type { SquadRow } from "@/lib/matches.functions";
 import { cn } from "@/lib/utils";
+import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 
 interface Step {
   key: string;
@@ -20,6 +19,8 @@ export function EventDetailsForm({
   pending,
   squad,
   roster,
+  formationKey,
+  recentIds,
   onChange,
   onSave,
   onCancel,
@@ -28,6 +29,8 @@ export function EventDetailsForm({
   pending: PendingEvent;
   squad: SquadRow[];
   roster: RosterPlayer[];
+  formationKey: string;
+  recentIds?: string[];
   onChange: (patch: Partial<PendingEvent>) => void;
   onSave: () => void;
   onCancel: () => void;
@@ -35,12 +38,7 @@ export function EventDetailsForm({
 }) {
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
-  const players = useMemo(
-    () => squad.map((s) => ({ s, p: rosterMap.get(s.player_id)! })).filter((x) => x.p),
-    [squad, rosterMap],
-  );
-  const [recvQuery, setRecvQuery] = useState("");
-  const [recvOpen, setRecvOpen] = useState(false);
+  const [receiverOpen, setReceiverOpen] = useState(false);
 
   if (!def) return null;
 
@@ -57,14 +55,8 @@ export function EventDetailsForm({
   if (def.needsReceiver) steps.push({ key: "receiver", label: "Receiver", done: !!pending.relatedPlayerId, required: true });
   steps.push({ key: "save", label: "Save", done: false, required: true });
 
+  const playerPending = pending.playerId ? rosterMap.get(pending.playerId) : null;
   const receiverPlayer = pending.relatedPlayerId ? rosterMap.get(pending.relatedPlayerId) : null;
-  const receiverList = players
-    .filter((x) => x.p.id !== pending.playerId)
-    .filter(({ p }) => {
-      const q = recvQuery.trim().toLowerCase();
-      if (!q) return true;
-      return p.full_name.toLowerCase().includes(q) || String(p.jersey_number ?? "").includes(q);
-    });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t">
@@ -74,6 +66,19 @@ export function EventDetailsForm({
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
           <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>{def.label}</span>
         </div>
+
+        {/* Player summary chip */}
+        {playerPending && (
+          <div className="mt-2 flex items-center gap-2 rounded-md border bg-muted/40 p-2">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border bg-background text-sm font-bold tabular-nums">
+              {playerPending.jersey_number ?? "?"}
+            </span>
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-xs font-semibold">{playerPending.full_name}</div>
+              <div className="text-[10px] uppercase text-muted-foreground">Passer</div>
+            </div>
+          </div>
+        )}
 
         {/* Progress indicator */}
         <div className="mt-3 rounded-md border bg-muted/40 p-2">
@@ -126,63 +131,45 @@ export function EventDetailsForm({
         {def.needsReceiver && (
           <div className="mt-3 space-y-1">
             <label className="text-xs font-medium">Receiver *</label>
-            <Popover open={recvOpen} onOpenChange={setRecvOpen}>
-              <PopoverTrigger asChild>
-                <button
-                  type="button"
-                  className="flex h-9 w-full items-center justify-between rounded-md border bg-background px-2 text-left text-xs hover:bg-muted/50"
-                >
-                  <span className={cn("truncate", !receiverPlayer && "text-muted-foreground")}>
-                    {receiverPlayer
-                      ? `#${receiverPlayer.jersey_number ?? "-"} ${receiverPlayer.full_name}`
-                      : "Choose receiver"}
+            <button
+              type="button"
+              onClick={() => setReceiverOpen(true)}
+              className={cn(
+                "flex h-11 w-full items-center gap-2 rounded-md border px-2 text-left text-xs transition",
+                receiverPlayer ? "bg-primary/10 hover:bg-primary/15" : "bg-background hover:bg-muted/50",
+              )}
+            >
+              {receiverPlayer ? (
+                <>
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border bg-background text-xs font-bold tabular-nums">
+                    {receiverPlayer.jersey_number ?? "?"}
                   </span>
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="truncate text-sm font-medium">{receiverPlayer.full_name}</span>
+                    <span className="truncate text-[10px] uppercase text-muted-foreground">
+                      {receiverPlayer.primary_position ?? "—"} · Tap to change
+                    </span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <UserCircle2 className="h-5 w-5 text-muted-foreground" />
+                  <span className="flex-1 text-muted-foreground">Tap to pick receiver on pitch</span>
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                align="start"
-                side="left"
-                sideOffset={8}
-                className="w-72 p-0"
-              >
-                <div className="border-b p-2">
-                  <Input
-                    autoFocus
-                    placeholder="Search receiver…"
-                    value={recvQuery}
-                    onChange={(e) => setRecvQuery(e.target.value)}
-                    className="h-8"
-                  />
-                </div>
-                <div className="max-h-64 overflow-y-auto">
-                  {receiverList.map(({ s, p }) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      onClick={() => {
-                        onChange({ relatedPlayerId: p.id });
-                        setRecvOpen(false);
-                        setRecvQuery("");
-                      }}
-                      className={cn(
-                        "flex w-full items-center gap-2 border-b px-2 py-1.5 text-left text-xs hover:bg-muted",
-                        pending.relatedPlayerId === p.id && "bg-primary/10",
-                      )}
-                    >
-                      <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border bg-background text-[11px] font-semibold tabular-nums">
-                        {p.jersey_number ?? "?"}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate">{p.full_name}</span>
-                      <span className="text-[10px] uppercase text-muted-foreground">{p.primary_position ?? ""}</span>
-                    </button>
-                  ))}
-                  {receiverList.length === 0 && (
-                    <div className="p-3 text-xs text-muted-foreground">No matching players.</div>
-                  )}
-                </div>
-              </PopoverContent>
-            </Popover>
+                </>
+              )}
+            </button>
+            <ReceiverPickerDialog
+              open={receiverOpen}
+              onOpenChange={setReceiverOpen}
+              squad={squad}
+              roster={roster}
+              formationKey={formationKey}
+              excludePlayerId={pending.playerId}
+              selectedId={pending.relatedPlayerId}
+              onSelect={(id) => onChange({ relatedPlayerId: id })}
+              recentIds={recentIds}
+            />
           </div>
         )}
 
