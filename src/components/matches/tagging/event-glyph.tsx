@@ -134,26 +134,27 @@ function EventGlyphInner(props: EventGlyphProps) {
   return (
     <g opacity={opacity}>
       {hitPad}
-      {/* Start dot — small filled circle, Wyscout convention */}
-      <circle cx={xStart} cy={yStart} r={sw * 0.9} fill={spec.color} {...handlers} />
       <path
         d={pathD}
         fill="none"
         stroke={spec.color}
         strokeWidth={sw}
         strokeDasharray={dash}
-        strokeLinecap="butt"
-        strokeLinejoin="miter"
+        strokeLinecap="round"
+        strokeLinejoin="round"
         {...handlers}
       />
       <path
-        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, sw * 2)}
-        fill={spec.color}
-        stroke="none"
+        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, Math.max(1.2, sw * 1.8))}
+        fill="none"
+        stroke={spec.color}
+        strokeWidth={sw}
+        strokeLinecap="round"
+        strokeLinejoin="round"
         {...handlers}
       />
       {highlighted && (
-        <circle cx={xStart} cy={yStart} r={sw * 1.6} fill="none" stroke={spec.color} strokeWidth={0.4} pointerEvents="none" />
+        <circle cx={xStart} cy={yStart} r={sw * 1.4} fill="none" stroke={spec.color} strokeWidth={0.3} pointerEvents="none" />
       )}
     </g>
   );
