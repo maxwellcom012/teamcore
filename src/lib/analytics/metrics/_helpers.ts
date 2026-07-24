@@ -136,3 +136,11 @@ export function makeScalarResult(
 ): MetricResult {
   return { metricId, label, category, total, value, meta };
 }
+
+// Convert an event's clock position to a single seconds scalar. Returns null
+// when the raw event lacks a minute. Used by any duration-sensitive metric.
+export function eventTimeSeconds(e: { minute?: number; second?: number }): number | null {
+  if (e.minute == null) return null;
+  return e.minute * 60 + (e.second ?? 0);
+}
+
