@@ -7,7 +7,7 @@ registerMap({
   title: "Ball Recoveries Map",
   description: "Turnovers won and interceptions — where possession was regained.",
   category: "defensive",
-  eventTypes: ["turnover_won", "interception", "recovery"],
+  eventTypes: ["turnover_won", "interception"],
   legend: [
     { label: "Turnover won", color: EVENT_COLOR_OVERRIDE.turnover_won, shape: "dot" },
     { label: "Interception", color: EVENT_COLOR_OVERRIDE.interception, shape: "dot" },
