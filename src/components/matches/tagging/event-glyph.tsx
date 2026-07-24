@@ -18,7 +18,7 @@ export interface EventGlyphProps {
   highlighted: boolean;
   faded: boolean;
   onHover: (id: string | null) => void;
-  onSelect: (id: string) => void;
+  onSelect: (id: string, opts?: { additive?: boolean }) => void;
 }
 
 function arrowHead(x2: number, y2: number, x1: number, y1: number, size = 1.4) {
@@ -41,7 +41,7 @@ function EventGlyphInner(props: EventGlyphProps) {
   const handlers = {
     onMouseEnter: () => onHover(id),
     onMouseLeave: () => onHover(null),
-    onClick: (e: React.MouseEvent) => { e.stopPropagation(); onSelect(id); },
+    onClick: (e: React.MouseEvent) => { e.stopPropagation(); onSelect(id, { additive: e.ctrlKey || e.metaKey }); },
     style: { cursor: "pointer" as const, pointerEvents: "auto" as const },
   };
 
