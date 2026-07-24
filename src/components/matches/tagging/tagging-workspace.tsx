@@ -279,22 +279,10 @@ export function TaggingWorkspace({
           </div>
         </div>
 
-        {/* Right — player + details + possession */}
+        {/* Right — focused event editing, otherwise player + possession */}
         <div className="flex w-96 shrink-0 flex-col overflow-hidden border-l bg-card">
-          <div className={cn("flex min-h-0 flex-col", state.pending ? "h-36 shrink-0" : "flex-1")}>
-            <PlayerSelector
-              squad={squad}
-              roster={roster}
-              formationKey={formationKey}
-              selectedId={state.selectedPlayerId}
-              viewMode={state.playerViewMode}
-              onViewModeChange={store.setPlayerViewMode}
-              onSelect={(id) => { store.selectPlayer(id); if (state.pending) store.updatePending({ playerId: id }); }}
-              playerStats={playerStats}
-            />
-          </div>
-          {state.pending && (
-            <div className="flex min-h-0 flex-1 flex-col">
+          {state.pending ? (
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <EventDetailsForm
                 pending={state.pending}
                 squad={squad}
@@ -307,24 +295,39 @@ export function TaggingWorkspace({
                 saving={createM.isPending}
               />
             </div>
+          ) : (
+            <>
+              <div className="flex min-h-0 flex-1 flex-col">
+                <PlayerSelector
+                  squad={squad}
+                  roster={roster}
+                  formationKey={formationKey}
+                  selectedId={state.selectedPlayerId}
+                  viewMode={state.playerViewMode}
+                  onViewModeChange={store.setPlayerViewMode}
+                  onSelect={store.selectPlayer}
+                  playerStats={playerStats}
+                />
+              </div>
+              <div className="shrink-0">
+                <PossessionPanel
+                  possessionIndex={currentPoss?.index ?? possessionsIndexed.length + 1}
+                  team={state.currentTeam}
+                  phase={state.currentPhase}
+                  eventCount={currentPossEventCount}
+                  onTeamChange={(t) => {
+                    store.setPossession(state.currentPossessionId, t, state.currentPhase);
+                    if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, team: t });
+                  }}
+                  onPhaseChange={(p) => {
+                    store.setPhase(p);
+                    if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, phase: p });
+                  }}
+                  onEndPossession={() => void handleEndPossession()}
+                />
+              </div>
+            </>
           )}
-          <div className="shrink-0">
-            <PossessionPanel
-              possessionIndex={currentPoss?.index ?? possessionsIndexed.length + 1}
-              team={state.currentTeam}
-              phase={state.currentPhase}
-              eventCount={currentPossEventCount}
-              onTeamChange={(t) => {
-                store.setPossession(state.currentPossessionId, t, state.currentPhase);
-                if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, team: t });
-              }}
-              onPhaseChange={(p) => {
-                store.setPhase(p);
-                if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, phase: p });
-              }}
-              onEndPossession={() => void handleEndPossession()}
-            />
-          </div>
         </div>
       </div>
 

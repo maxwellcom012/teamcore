@@ -58,8 +58,8 @@ export function EventDetailsForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t">
-      {/* Body — no scrollbar, fits in view */}
-      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+      {/* The workspace gives editing its full rail height; never trap it in an inner scroller. */}
+      <div className="min-h-0 flex-1 overflow-hidden p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
           <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>{def.label}</span>
@@ -184,8 +184,8 @@ export function EventDetailsForm({
         </div>
       </div>
 
-      {/* Sticky footer — save always visible */}
-      <div className="sticky bottom-0 z-10 flex items-center gap-2 border-t bg-background/95 p-2 backdrop-blur">
+      {/* Fixed within the rail so save actions remain visible without scrolling. */}
+      <div className="flex shrink-0 items-center gap-2 border-t bg-background/95 p-2 backdrop-blur">
         <Button size="sm" variant="ghost" onClick={onCancel}>
           Cancel
         </Button>
