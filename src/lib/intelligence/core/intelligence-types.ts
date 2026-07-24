@@ -1,33 +1,16 @@
-// Rule definition + evaluation context for the Football Intelligence Engine.
+// Rule definition contract for the Football Intelligence Engine.
 
-import type { AnalyticsContext } from "@/lib/analytics/core/analytics-context";
-import type { MetricResult } from "@/lib/analytics/core/metric-result";
-import type {
-  IntelligenceCategory,
-  IntelligenceFinding,
-} from "./intelligence-result";
-
-// A read-only view over runEngine() results, indexed by metric id. Rules
-// receive this alongside the AnalyticsContext and never touch anything else.
-export interface IntelligenceContext {
-  analytics: AnalyticsContext;
-  metrics: ReadonlyMap<string, MetricResult>;
-
-  // Convenience readers — pure, side-effect free.
-  get(metricId: string): MetricResult | undefined;
-  value(metricId: string): number | undefined; // value ?? successRate ?? total
-  isHeuristic(metricId: string): boolean;
-}
-
-export type IntelligencePriority = number; // lower = earlier
+import type { IntelligenceContext } from "./intelligence-context";
+import type { IntelligenceFinding } from "./intelligence-result";
 
 export interface IntelligenceRuleDefinition {
   id: string;
-  category: IntelligenceCategory;
-  priority?: IntelligencePriority;
+  title: string;
+  // Optional descriptive metadata — engine does not gate on these.
   description?: string;
-  // Optional list of metrics this rule reads. Purely descriptive — the engine
-  // does not use it to gate evaluation, but tooling can display it.
-  requires?: string[];
-  evaluate: (ctx: IntelligenceContext) => IntelligenceFinding | IntelligenceFinding[] | null | undefined;
+  priority?: number;               // lower runs first; default 100
+  requires?: string[];             // metric ids this rule consults
+
+  // A rule evaluates the context and returns a finding or null.
+  evaluate: (ctx: IntelligenceContext) => IntelligenceFinding | null;
 }
