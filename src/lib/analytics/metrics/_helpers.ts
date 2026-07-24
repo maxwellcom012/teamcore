@@ -17,6 +17,40 @@ export function isFailure(outcome?: string): boolean {
   return outcome === "unsuccessful";
 }
 
+// Predicate reused by many metrics — a pair whose event is a pass of any kind.
+export function isPassPair(p: EventPair): boolean {
+  return isPassType(p.event.event_type);
+}
+
+// Successful pass predicate (used by 3+ metrics: accuracy, entries, switches…).
+export function isSuccessfulPassPair(p: EventPair): boolean {
+  return isPassPair(p) && isSuccess(p.event.outcome);
+}
+
+// Euclidean length of a pass in normalized pitch units (0..100 on each axis).
+// Uses the orientation-normalized coordinates from FootballContext so the value
+// is independent of attacking direction.
+export function passLength(p: EventPair): number | null {
+  const s = p.context.start, e = p.context.end;
+  if (!s || !e) return null;
+  const dx = e.x - s.x, dy = e.y - s.y;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+// Absolute lateral swing on normalized coords. Used for switch-of-play detection.
+export function lateralSwing(p: EventPair): number | null {
+  const s = p.context.start, e = p.context.end;
+  if (!s || !e) return null;
+  return Math.abs(e.x - s.x);
+}
+
+export function mean(values: number[]): number | undefined {
+  if (values.length === 0) return undefined;
+  let sum = 0;
+  for (const v of values) sum += v;
+  return sum / values.length;
+}
+
 export interface CountByOutcome {
   total: number;
   successful: number;
@@ -73,4 +107,32 @@ export function filterPairs(
   predicate: (p: EventPair) => boolean,
 ): EventPair[] {
   return ctx.pairs.filter(predicate);
+}
+
+// Ordered EventPair[] per possession id. Order matches ctx.pairs order, which
+// is the caller-provided event order (chronological in practice). Used by
+// sequence-aware metrics like assists / pre-assists.
+export function pairsByPossession(ctx: AnalyticsContext): Map<string, EventPair[]> {
+  const map = new Map<string, EventPair[]>();
+  for (const p of ctx.pairs) {
+    const pid = p.event.possession_id;
+    if (!pid) continue;
+    const arr = map.get(pid);
+    if (arr) arr.push(p);
+    else map.set(pid, [p]);
+  }
+  return map;
+}
+
+// Aggregate scalar (value) result — for continuous metrics like average lengths
+// or total distance gain. Preserves the standard MetricResult shape.
+export function makeScalarResult(
+  metricId: string,
+  label: string,
+  category: MetricCategory,
+  value: number | undefined,
+  total: number,
+  meta?: Record<string, unknown>,
+): MetricResult {
+  return { metricId, label, category, total, value, meta };
 }
