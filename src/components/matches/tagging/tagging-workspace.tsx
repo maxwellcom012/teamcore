@@ -305,6 +305,23 @@ export function TaggingWorkspace({
           <MatchStatusBadge status={status} />
         </div>
         <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="gap-1"
+            onClick={() => ws.actions.setPanelOpen(true)}
+            title="Layers, filters, focus & bookmarks (F)"
+          >
+            <Filter className="h-3.5 w-3.5" />
+            Filters
+            {ws.activeFilterCount > 0 && (
+              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">{ws.activeFilterCount}</Badge>
+            )}
+            {ws.anyLayerOff && (
+              <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title="Some layers hidden" />
+            )}
+          </Button>
           <button
             type="button"
             className="rounded border px-2 py-1 text-xs hover:bg-accent"
@@ -315,6 +332,8 @@ export function TaggingWorkspace({
                 squad,
                 possessions,
                 events,
+                workspace: ws.state,
+                filtered_count: filteredEvents.length,
                 counts: { events: events.length, possessions: possessions.length },
               };
               const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
