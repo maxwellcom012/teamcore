@@ -44,6 +44,13 @@ export function TaggingWorkspace({
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
+  // Visualization selection state — hovered/selected event id shared between
+  // the pitch overlay and the timeline. Editing id tracks whether the current
+  // `pending` form is editing an existing event instead of creating one.
+  const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+
   const eventsQ = useQuery({ queryKey: qk.matches.events(matchId), queryFn: () => listEvents({ data: { matchId } }) });
   const possQ = useQuery({ queryKey: qk.matches.possessions(matchId), queryFn: () => listPossessions({ data: { matchId } }) });
 
