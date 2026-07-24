@@ -89,3 +89,54 @@ import "./carries-into-penalty-area";
 import "./forward-carries";
 import "./backward-carries";
 import "./lateral-carries";
+
+// --- Phase 6D.4 territory & field control ---
+import "./field-tilt";
+import "./opponent-half-possession-pct";
+import "./defensive-third-possession-pct";
+import "./middle-third-possession-pct";
+import "./final-third-possession-pct";
+import "./territory-gain";
+import "./average-distance-to-goal";
+import "./average-starting-height";
+import "./average-ending-height";
+
+// --- Phase 6D.4 ball progression ---
+import "./vertical-progression-rate";
+import "./forward-progression-pct";
+import "./progressive-possession-pct";
+import "./average-progression-per-possession";
+import "./directness-index";
+import "./ball-advancement-rate";
+
+// --- Phase 6D.4 chance creation ---
+import "./shot-creating-actions";
+import "./goal-creating-actions";
+import "./key-pass-chains";
+import "./final-third-sequences";
+import "./penalty-area-sequences";
+import "./dangerous-possessions";
+
+// --- Phase 6D.4 build-up intelligence ---
+import "./average-build-up-speed";
+import "./build-up-directness";
+import "./build-up-vertical-gain";
+import "./build-up-efficiency";
+import "./possessions-ending-with-shot";
+import "./possessions-ending-in-final-third";
+import "./possessions-ending-in-penalty-area";
+
+// --- Phase 6D.4 possession intelligence ---
+import "./average-events-per-possession";
+import "./average-forward-events";
+import "./average-backward-events";
+import "./average-lateral-events";
+import "./forward-ratio";
+import "./vertical-ratio";
+
+// --- Phase 6D.4 tactical shape (heuristic) ---
+import "./average-defensive-line-height";
+import "./average-team-height";
+import "./average-attacking-height";
+import "./team-width-estimate";
+import "./compactness-estimate";
