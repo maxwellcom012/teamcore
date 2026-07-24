@@ -20,7 +20,7 @@ export function PlayerSelector({
   roster,
   formationKey,
   selectedId,
-  recentIds,
+  onSelect,
   onSelect,
   viewMode,
   onViewModeChange,
