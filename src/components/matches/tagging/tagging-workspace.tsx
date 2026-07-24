@@ -356,8 +356,8 @@ export function TaggingWorkspace({
                 
                 onChange={(patch) => store.updatePending(patch)}
                 onSave={() => void commitPending()}
-                onCancel={() => store.clearPending()}
-                saving={createM.isPending}
+                onCancel={() => { store.clearPending(); setEditingEventId(null); }}
+                saving={createM.isPending || updateEventM.isPending}
               />
             </div>
           ) : (
