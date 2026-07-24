@@ -330,8 +330,8 @@ export function TaggingWorkspace({
         </div>
       </div>
 
-      {/* Bottom — timeline (owns its own scroll + sticky search) */}
-      <div className="h-48 shrink-0 border-t bg-background">
+      {/* Keep the timeline compact while editing so the full form stays above the fold. */}
+      <div className={state.pending ? "h-28 shrink-0 border-t bg-background" : "h-48 shrink-0 border-t bg-background"}>
         <EventTimeline
           events={events}
           possessions={timelinePoss}
