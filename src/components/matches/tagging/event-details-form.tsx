@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Circle, ChevronDown, UserCircle2 } from "lucide-react";
+import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -62,46 +62,43 @@ export function EventDetailsForm({
     <div className="flex min-h-0 flex-1 flex-col border-t">
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto p-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
           <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>{def.label}</span>
         </div>
 
-        {/* Player summary chip */}
+        {/* Compact horizontal progress */}
+        <div className="mt-2 flex items-center gap-1">
+          {steps.map((st, i) => (
+            <div key={st.key} className="flex flex-1 items-center gap-1">
+              <div
+                className={cn(
+                  "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[9px] font-bold",
+                  st.done
+                    ? "bg-emerald-500 text-white"
+                    : "border border-dashed border-muted-foreground/40 text-muted-foreground",
+                )}
+                title={st.label}
+              >
+                {st.done ? <Check className="h-3 w-3" /> : i + 1}
+              </div>
+              <span className={cn("truncate text-[10px]", st.done ? "text-muted-foreground line-through" : "text-foreground/80")}>
+                {st.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Passer inline (only when relevant) */}
         {playerPending && (
-          <div className="mt-2 flex items-center gap-2 rounded-md border bg-muted/40 p-2">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border bg-background text-sm font-bold tabular-nums">
+          <div className="mt-2 flex items-center gap-2 rounded-md border bg-muted/40 px-2 py-1">
+            <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border bg-background text-[11px] font-bold tabular-nums">
               {playerPending.jersey_number ?? "?"}
             </span>
-            <div className="min-w-0 flex-1 leading-tight">
-              <div className="truncate text-xs font-semibold">{playerPending.full_name}</div>
-              <div className="text-[10px] uppercase text-muted-foreground">Passer</div>
-            </div>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">{playerPending.full_name}</span>
+            <span className="text-[9px] uppercase text-muted-foreground">Passer</span>
           </div>
         )}
-
-        {/* Progress indicator */}
-        <div className="mt-3 rounded-md border bg-muted/40 p-2">
-          <div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">
-            Progress · {def.label}
-          </div>
-          <ol className="space-y-1">
-            {steps.map((st) => (
-              <li key={st.key} className="flex items-center gap-2 text-xs">
-                {st.done ? (
-                  <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-white">
-                    <Check className="h-3 w-3" />
-                  </span>
-                ) : (
-                  <Circle className="h-4 w-4 text-muted-foreground" />
-                )}
-                <span className={cn(st.done ? "text-foreground line-through decoration-muted-foreground/50" : "text-foreground/80")}>
-                  {st.label}
-                </span>
-              </li>
-            ))}
-          </ol>
-        </div>
 
         {def.outcomes.length > 1 && (
           <div className="mt-3 space-y-1">
