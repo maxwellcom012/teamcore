@@ -1,0 +1,236 @@
+// Football Context — pure derivation layer.
+//
+// Events → Pitch Orientation Engine → Football Context → Analytics
+//
+// Analytics MUST NOT re-derive thirds, zones, entries, progression,
+// direction of play, or distance to goal. They call into this module and
+// consume the derived context instead. This guarantees every metric uses
+// identical football definitions.
+//
+// No I/O. No DB access. No mutation of input events.
+
+import {
+  type AttackingDirection,
+  type FieldHalf,
+  type MatchPeriod,
+  type PeriodOrientationConfig,
+  type PitchLayout,
+  type PitchThird,
+  type Point,
+  type SegmentId,
+  type SegmentedOrientation,
+  crossedMiddleThird,
+  crossedThird,
+  distanceToOpponentGoal,
+  distanceTowardsGoal,
+  enteredFinalThird,
+  enteredPenaltyArea,
+  enteredOwnPenaltyArea,
+  getFieldHalf,
+  getPitchThird,
+  getSegmentDirection,
+  inOpponentPenaltyArea,
+  inOwnPenaltyArea,
+  isBackwardAction,
+  isForwardAction,
+  isLateralAction,
+  isProgressiveAction,
+  isValidPoint,
+  leftDefensiveThird,
+  normalizeCoordinates,
+  segmentsFromPeriods,
+  THIRDS_LAYOUT,
+} from "@/lib/pitch-orientation";
+
+// -- Minimal event shape the context layer needs ---------------------------
+// This is intentionally a structural subtype: raw DB rows, in-memory drafts,
+// and future data sources all satisfy it as long as they expose these fields.
+export interface ContextEvent {
+  id: string;
+  segmentId: SegmentId;              // e.g. "first_half", "clip_3", "training_1"
+  x_start: number | null;
+  y_start: number | null;
+  x_end: number | null;
+  y_end: number | null;
+  // Optional pass-throughs used by higher-level analytics (never mutated here):
+  event_type?: string;
+  outcome?: string;
+  player_id?: string | null;
+  possession_id?: string | null;
+  minute?: number;
+  second?: number;
+}
+
+// -- Direction of play -----------------------------------------------------
+export type PlayDirection = "forward" | "backward" | "lateral";
+
+// -- Derived context per event --------------------------------------------
+export interface EventContext {
+  eventId: string;
+  segmentId: SegmentId;
+  attackingDirection: AttackingDirection;
+
+  // Normalized frame (our team attacks toward y=100). Always present when
+  // the raw event has valid coordinates; null otherwise.
+  start: Point | null;
+  end: Point | null;
+
+  // Zone classifications (default = thirds; override via options.layout).
+  startThird: PitchThird | null;
+  endThird: PitchThird | null;
+  startHalf: FieldHalf | null;
+  endHalf: FieldHalf | null;
+  startZone: string | null;   // from configured layout
+  endZone: string | null;
+
+  // Motion classifiers (only meaningful when both start and end exist).
+  playDirection: PlayDirection | null;
+  isProgressive: boolean;
+  distanceGain: number | null;         // signed progress toward opp goal
+  distanceToGoalStart: number | null;
+  distanceToGoalEnd: number | null;
+
+  // Boolean tactical facts.
+  inOpponentBoxStart: boolean;
+  inOpponentBoxEnd: boolean;
+  inOwnBoxStart: boolean;
+  inOwnBoxEnd: boolean;
+  enteredFinalThird: boolean;
+  enteredPenaltyArea: boolean;
+  enteredOwnPenaltyArea: boolean;
+  leftDefensiveThird: boolean;
+  crossedMiddleThird: boolean;
+  crossedThird: boolean;
+}
+
+export interface BuildContextOptions {
+  // Pluggable pitch layout for zone classification. Defaults to thirds.
+  layout?: PitchLayout<string>;
+}
+
+// -- Core builder ----------------------------------------------------------
+
+export function buildEventContext(
+  event: ContextEvent,
+  orientation: SegmentedOrientation,
+  opts: BuildContextOptions = {},
+): EventContext {
+  const layout = opts.layout ?? (THIRDS_LAYOUT as PitchLayout<string>);
+  const direction = getSegmentDirection(orientation, event.segmentId);
+
+  const rawStart: Point | null =
+    event.x_start != null && event.y_start != null
+      ? { x: event.x_start, y: event.y_start }
+      : null;
+  const rawEnd: Point | null =
+    event.x_end != null && event.y_end != null
+      ? { x: event.x_end, y: event.y_end }
+      : null;
+
+  const start = isValidPoint(rawStart) ? normalizeCoordinates(rawStart, direction) : null;
+  const end   = isValidPoint(rawEnd)   ? normalizeCoordinates(rawEnd,   direction) : null;
+
+  const hasBoth = start !== null && end !== null;
+
+  const distanceGain = hasBoth ? distanceTowardsGoal(start!, end!) : null;
+  const playDirection: PlayDirection | null = !hasBoth
+    ? null
+    : isForwardAction(start!, end!)  ? "forward"
+    : isBackwardAction(start!, end!) ? "backward"
+    : isLateralAction(start!, end!)  ? "lateral"
+    : "lateral";
+
+  return {
+    eventId: event.id,
+    segmentId: event.segmentId,
+    attackingDirection: direction,
+
+    start,
+    end,
+
+    startThird: start ? getPitchThird(start) : null,
+    endThird:   end   ? getPitchThird(end)   : null,
+    startHalf:  start ? getFieldHalf(start)  : null,
+    endHalf:    end   ? getFieldHalf(end)    : null,
+    startZone:  start ? layout.classify(start) : null,
+    endZone:    end   ? layout.classify(end)   : null,
+
+    playDirection,
+    isProgressive:      hasBoth ? isProgressiveAction(start!, end!) : false,
+    distanceGain,
+    distanceToGoalStart: start ? distanceToOpponentGoal(start) : null,
+    distanceToGoalEnd:   end   ? distanceToOpponentGoal(end)   : null,
+
+    inOpponentBoxStart: start ? inOpponentPenaltyArea(start) : false,
+    inOpponentBoxEnd:   end   ? inOpponentPenaltyArea(end)   : false,
+    inOwnBoxStart:      start ? inOwnPenaltyArea(start)      : false,
+    inOwnBoxEnd:        end   ? inOwnPenaltyArea(end)        : false,
+    enteredFinalThird:      hasBoth ? enteredFinalThird(start!, end!)     : false,
+    enteredPenaltyArea:     hasBoth ? enteredPenaltyArea(start!, end!)    : false,
+    enteredOwnPenaltyArea:  hasBoth ? enteredOwnPenaltyArea(start!, end!) : false,
+    leftDefensiveThird:     hasBoth ? leftDefensiveThird(start!, end!)    : false,
+    crossedMiddleThird:     hasBoth ? crossedMiddleThird(start!, end!)    : false,
+    crossedThird:           hasBoth ? crossedThird(start!, end!)          : false,
+  };
+}
+
+export function buildEventContexts(
+  events: ContextEvent[],
+  orientation: SegmentedOrientation,
+  opts: BuildContextOptions = {},
+): EventContext[] {
+  return events.map((e) => buildEventContext(e, orientation, opts));
+}
+
+// -- Real-match adapter ----------------------------------------------------
+// Convenience for the current match schema (periods → segments). Analytics
+// modules built on top of match_events can call this directly instead of
+// materializing a SegmentedOrientation themselves.
+export function buildEventContextsFromPeriods<T extends {
+  id: string;
+  period: MatchPeriod;
+  x_start: number | null; y_start: number | null;
+  x_end:   number | null; y_end:   number | null;
+}>(
+  events: T[],
+  periodOrientation: PeriodOrientationConfig,
+  opts: BuildContextOptions = {},
+): EventContext[] {
+  const orientation = segmentsFromPeriods(periodOrientation);
+  return events.map((e) =>
+    buildEventContext(
+      { id: e.id, segmentId: e.period, x_start: e.x_start, y_start: e.y_start, x_end: e.x_end, y_end: e.y_end },
+      orientation,
+      opts,
+    ),
+  );
+}
+
+// -- Indexed view ----------------------------------------------------------
+// Utility for analytics that need O(1) lookup by event id or grouping by
+// possession. All values reference the same EventContext instances.
+export interface ContextIndex {
+  byEventId: Map<string, EventContext>;
+  byPossession: Map<string, EventContext[]>;
+  all: EventContext[];
+}
+
+export function indexContexts(
+  contexts: EventContext[],
+  events: ContextEvent[],
+): ContextIndex {
+  const byEventId = new Map<string, EventContext>();
+  const byPossession = new Map<string, EventContext[]>();
+  const eventById = new Map(events.map((e) => [e.id, e]));
+
+  for (const ctx of contexts) {
+    byEventId.set(ctx.eventId, ctx);
+    const possId = eventById.get(ctx.eventId)?.possession_id ?? null;
+    if (possId) {
+      const arr = byPossession.get(possId) ?? [];
+      arr.push(ctx);
+      byPossession.set(possId, arr);
+    }
+  }
+  return { byEventId, byPossession, all: contexts };
+}
