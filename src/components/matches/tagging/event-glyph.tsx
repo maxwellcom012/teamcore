@@ -60,12 +60,12 @@ function EventGlyphInner(props: EventGlyphProps) {
   if (spec.kind === "icon" || (xEnd == null && spec.kind !== "marker")) {
     const key = spec.iconKey ?? eventType;
     const icon = EVENT_ICONS[key];
-    const scale = highlighted ? 0.17 : 0.14;
+    const scale = highlighted ? 0.14 : 0.11;
     const size = 24 * scale;
     if (!icon) {
       return (
         <g opacity={opacity}>
-          <circle cx={xStart} cy={yStart} r={1} fill={spec.color} {...handlers} />
+          <circle cx={xStart} cy={yStart} r={0.8} fill={spec.color} {...handlers} />
         </g>
       );
     }
@@ -76,7 +76,7 @@ function EventGlyphInner(props: EventGlyphProps) {
             d={icon.d}
             fill={icon.stroke ? "none" : spec.color}
             stroke={spec.color}
-            strokeWidth={icon.stroke ? 2.2 : 0.4}
+            strokeWidth={icon.stroke ? 1.6 : 0.3}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
