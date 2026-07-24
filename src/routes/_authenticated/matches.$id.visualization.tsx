@@ -1,0 +1,50 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
+import { VisualizationWorkspace } from "@/components/matches/maps/visualization-workspace";
+import { getMatch, listEvents, listPossessions, getMatchSquad } from "@/lib/matches.functions";
+import { listPlayers } from "@/lib/players.functions";
+import { qk } from "@/lib/query-keys";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
+export const Route = createFileRoute("/_authenticated/matches/$id/visualization")({
+  head: () => ({
+    meta: [
+      { title: "Match Visualization — SHABANA FC" },
+      { name: "description", content: "Football maps engine — pass, shot, defensive and set piece maps for tagged match events." },
+      { property: "og:title", content: "Match Visualization — SHABANA FC" },
+      { property: "og:description", content: "Football maps engine — pass, shot, defensive and set piece maps for tagged match events." },
+    ],
+  }),
+  component: VisualizationPage,
+});
+
+function VisualizationPage() {
+  const { id } = Route.useParams();
+  const matchQ = useQuery({ queryKey: qk.matches.detail(id), queryFn: () => getMatch({ data: { id } }) });
+  const eventsQ = useQuery({ queryKey: qk.matches.events(id), queryFn: () => listEvents({ data: { matchId: id } }) });
+  const possQ = useQuery({ queryKey: qk.matches.possessions(id), queryFn: () => listPossessions({ data: { matchId: id } }) });
+  const rosterQ = useQuery({
+    queryKey: qk.players.list({ status: "active" }),
+    queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
+  });
+  // Load the squad so filters can restrict to players who actually played.
+  const squadQ = useQuery({ queryKey: qk.matches.squad(id), queryFn: () => getMatchSquad({ data: { matchId: id } }) });
+
+  if (!matchQ.data || !eventsQ.data || !rosterQ.data || !possQ.data || !squadQ.data) {
+    return <div className="p-6 text-sm text-muted-foreground">Loading visualization…</div>;
+  }
+
+  const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
+  const events = eventsQ.data as unknown as OverlayEvent[];
+  const possessions = (possQ.data as Array<{ id: string; index: number; team: string }>) ?? [];
+
+  return (
+    <VisualizationWorkspace
+      matchId={id}
+      events={events}
+      roster={roster}
+      possessions={possessions}
+    />
+  );
+}
