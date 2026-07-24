@@ -329,7 +329,16 @@ export function TaggingWorkspace({
             needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
             onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
-          />
+          >
+            <PitchEventsOverlay
+              events={events}
+              roster={roster}
+              hoveredId={hoveredEventId}
+              selectedId={selectedEventId}
+              onHover={setHoveredEventId}
+              onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+            />
+          </PitchCanvas>
           <div className="mt-2 text-xs text-muted-foreground">
             Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · letter keys trigger events
           </div>
