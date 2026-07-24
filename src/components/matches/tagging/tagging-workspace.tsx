@@ -94,6 +94,14 @@ export function TaggingWorkspace({
     },
     onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
   });
+  const updateEventM = useMutation({
+    mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      toast.success("Event updated", { duration: 1200 });
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed to update event"),
+  });
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
