@@ -1,214 +1,78 @@
-// Attacking Identity rules.
+// Attacking Style — classifies the team's chance-creation lanes.
 
-import { registerIntelligenceRule } from "../core/intelligence-registry";
-import {
-  WING_ATTACKS_PCT_HI,
-  CENTRAL_ATTACKS_PCT_HI,
-  SIDE_BIAS_GAP,
-  HALF_SPACE_USAGE_HI,
-  CROSSING_FREQUENCY_HI,
-  THROUGH_BALL_FREQUENCY_HI,
-  CUT_BACK_FREQUENCY_HI,
-  CONFIDENCE_SPAN_DEFAULT,
-  CONFIDENCE_SPAN_TIGHT,
-} from "../helpers/thresholds";
-import { confidenceFromThreshold, clamp01 } from "../helpers/confidence";
-import { buildFinding, readMetric, support } from "../helpers/scoring";
+import { registerIntelligence } from "../core/intelligence-registry";
+import { distanceConfidence, fmtPct, readValue, toPct100 } from "./_utils";
 
-registerIntelligenceRule({
-  id: "attacking.wide_attacking",
-  category: "attacking",
+const EVIDENCE = [
+  "wing_attacks_pct",
+  "central_attacks_pct",
+  "half_space_usage",
+  "crossing_frequency",
+  "through_ball_frequency",
+  "cut_back_frequency",
+  "left_side_usage",
+  "right_side_usage",
+];
+
+registerIntelligence({
+  id: "attacking_style",
+  title: "Attacking Style",
+  description: "Classifies the team's preferred attacking channels.",
+  requires: EVIDENCE,
   evaluate: (ctx) => {
-    const v = readMetric(ctx, "wing_attacks_pct");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, WING_ATTACKS_PCT_HI, "above");
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.wide_attacking",
-      category: "attacking",
-      title: "Wide Attacking Team",
-      description: "Generates the majority of attacks through the flanks.",
-      confidence,
-      supporting: [
-        support(ctx, "wing_attacks_pct"),
-        support(ctx, "crossing_frequency"),
-      ],
-    });
-  },
-});
+    const wing = readValue(ctx, "wing_attacks_pct");
+    const central = readValue(ctx, "central_attacks_pct");
+    const half = readValue(ctx, "half_space_usage");
+    const crosses = readValue(ctx, "crossing_frequency");
+    const through = readValue(ctx, "through_ball_frequency");
+    const left = readValue(ctx, "left_side_usage");
+    const right = readValue(ctx, "right_side_usage");
+    if (wing == null && central == null) return null;
 
-registerIntelligenceRule({
-  id: "attacking.central_attacking",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const v = readMetric(ctx, "central_attacks_pct");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, CENTRAL_ATTACKS_PCT_HI, "above");
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.central_attacking",
-      category: "attacking",
-      title: "Central Attacking Team",
-      description: "Progresses primarily through the central channels.",
-      confidence,
-      supporting: [
-        support(ctx, "central_attacks_pct"),
-        support(ctx, "half_space_usage"),
-      ],
-    });
-  },
-});
+    const cWing = wing != null ? distanceConfidence(wing, 0.55, "above") : 0;
+    const cCentral = central != null ? distanceConfidence(central, 0.55, "above") : 0;
+    const cHalf = half != null ? distanceConfidence(half, 0.28, "above") : 0;
 
-registerIntelligenceRule({
-  id: "attacking.left_side_bias",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const left = readMetric(ctx, "left_side_usage");
-    const right = readMetric(ctx, "right_side_usage");
-    if (left == null || right == null) return null;
-    const gap = left - right;
-    const confidence = confidenceFromThreshold(gap, SIDE_BIAS_GAP, "above", CONFIDENCE_SPAN_TIGHT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.left_side_bias",
-      category: "attacking",
-      title: "Strong Left-side Bias",
-      description: "Attacks are skewed toward the left channel.",
-      confidence,
-      supporting: [
-        support(ctx, "left_side_usage"),
-        support(ctx, "right_side_usage"),
-      ],
-      meta: { gap },
-    });
-  },
-});
+    let title = "Balanced Attack";
+    let summary = "Distributes attacks across wide and central channels.";
+    let confidence = 40;
 
-registerIntelligenceRule({
-  id: "attacking.right_side_bias",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const left = readMetric(ctx, "left_side_usage");
-    const right = readMetric(ctx, "right_side_usage");
-    if (left == null || right == null) return null;
-    const gap = right - left;
-    const confidence = confidenceFromThreshold(gap, SIDE_BIAS_GAP, "above", CONFIDENCE_SPAN_TIGHT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.right_side_bias",
-      category: "attacking",
-      title: "Strong Right-side Bias",
-      description: "Attacks are skewed toward the right channel.",
-      confidence,
-      supporting: [
-        support(ctx, "right_side_usage"),
-        support(ctx, "left_side_usage"),
-      ],
-      meta: { gap },
-    });
-  },
-});
+    if (cWing > cCentral && cWing > 0.2) {
+      title = "Wide Attacking";
+      summary = "Attacks primarily through the flanks with crosses and overlaps.";
+      confidence = toPct100(cWing);
+    } else if (cCentral > cWing && cCentral > 0.2) {
+      title = "Central Attacking";
+      summary = "Threatens through central combinations and through balls.";
+      confidence = toPct100(cCentral);
+    } else if (cHalf > 0.3) {
+      title = "Half-space Attacking";
+      summary = "Focuses attacks through the half-spaces between full-backs and centre-backs.";
+      confidence = toPct100(cHalf);
+    }
 
-registerIntelligenceRule({
-  id: "attacking.balanced_sides",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const left = readMetric(ctx, "left_side_usage");
-    const right = readMetric(ctx, "right_side_usage");
-    if (left == null || right == null) return null;
-    const gap = Math.abs(left - right);
-    if (gap > SIDE_BIAS_GAP * 0.5) return null;
-    const confidence = clamp01(1 - gap / (SIDE_BIAS_GAP * 0.5));
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.balanced_sides",
-      category: "attacking",
-      title: "Balanced Side Usage",
-      description: "Distributes attacks evenly between left and right flanks.",
-      confidence,
-      supporting: [
-        support(ctx, "left_side_usage"),
-        support(ctx, "right_side_usage"),
-      ],
-    });
-  },
-});
+    const details: string[] = [];
+    if (wing != null) details.push(`Wide attacks: ${fmtPct(wing)}.`);
+    if (central != null) details.push(`Central attacks: ${fmtPct(central)}.`);
+    if (half != null) details.push(`Half-space usage: ${fmtPct(half)}.`);
+    if (crosses != null) details.push(`Crossing frequency: ${crosses.toFixed(2)}.`);
+    if (through != null) details.push(`Through-ball frequency: ${through.toFixed(2)}.`);
+    if (left != null && right != null) {
+      const gap = left - right;
+      if (Math.abs(gap) >= 0.15) {
+        details.push(`Side bias: ${gap > 0 ? "left" : "right"}-heavy build.`);
+      }
+    }
 
-registerIntelligenceRule({
-  id: "attacking.half_space_specialist",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const v = readMetric(ctx, "half_space_usage");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, HALF_SPACE_USAGE_HI, "above", CONFIDENCE_SPAN_DEFAULT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.half_space_specialist",
-      category: "attacking",
-      title: "Half-space Oriented",
-      description: "Uses inside channels heavily to break the last line.",
+    return {
+      id: "attacking_style",
+      title,
+      category: "style",
       confidence,
-      supporting: [support(ctx, "half_space_usage")],
-    });
-  },
-});
-
-registerIntelligenceRule({
-  id: "attacking.high_crossing_team",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const v = readMetric(ctx, "crossing_frequency");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, CROSSING_FREQUENCY_HI, "above", CONFIDENCE_SPAN_TIGHT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.high_crossing_team",
-      category: "attacking",
-      title: "High Crossing Team",
-      description: "Attacks the box frequently via crosses from wide areas.",
-      confidence,
-      supporting: [
-        support(ctx, "crossing_frequency"),
-        support(ctx, "wing_attacks_pct"),
-      ],
-    });
-  },
-});
-
-registerIntelligenceRule({
-  id: "attacking.through_ball_oriented",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const v = readMetric(ctx, "through_ball_frequency");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, THROUGH_BALL_FREQUENCY_HI, "above", CONFIDENCE_SPAN_TIGHT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.through_ball_oriented",
-      category: "attacking",
-      title: "Through-ball Oriented",
-      description: "Regularly attempts vertical passes in behind the defensive line.",
-      confidence,
-      supporting: [support(ctx, "through_ball_frequency")],
-    });
-  },
-});
-
-registerIntelligenceRule({
-  id: "attacking.cut_back_oriented",
-  category: "attacking",
-  evaluate: (ctx) => {
-    const v = readMetric(ctx, "cut_back_frequency");
-    if (v == null) return null;
-    const confidence = confidenceFromThreshold(v, CUT_BACK_FREQUENCY_HI, "above", CONFIDENCE_SPAN_TIGHT);
-    if (confidence <= 0) return null;
-    return buildFinding({
-      ruleId: "attacking.cut_back_oriented",
-      category: "attacking",
-      title: "Cut-back Oriented",
-      description: "Frequently pulls the ball back from the byline into dangerous zones.",
-      confidence,
-      supporting: [support(ctx, "cut_back_frequency")],
-    });
+      summary,
+      details,
+      evidence: EVIDENCE,
+      meta: { cWing, cCentral, cHalf },
+    };
   },
 });

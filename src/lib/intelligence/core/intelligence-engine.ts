@@ -2,10 +2,11 @@
 //
 // Sits above the Analytics Engine. Consumes only:
 //   - AnalyticsContext
-//   - MetricResult[] produced by runEngine()
+//   - MetricResult[] produced by the analytics engine
+//   - Optional match metadata
 //
-// Executes every registered rule against that data. Pure, deterministic,
-// no I/O, no LLM, no UI. Rules self-register via the intelligence registry.
+// Executes every registered rule and returns their findings. Pure,
+// deterministic, no I/O, no LLM, no UI.
 
 import {
   buildAnalyticsContext,
@@ -14,16 +15,18 @@ import {
 } from "@/lib/analytics/core/analytics-engine";
 import type { AnalyticsContext } from "@/lib/analytics/core/analytics-context";
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
-import { listIntelligenceRules } from "./intelligence-registry";
-import type {
-  IntelligenceContext,
-  IntelligenceRuleDefinition,
-} from "./intelligence-types";
+import { listIntelligence } from "./intelligence-registry";
+import {
+  buildIntelligenceContext,
+  type IntelligenceContext,
+  type MatchMetadata,
+} from "./intelligence-context";
 import type { IntelligenceFinding } from "./intelligence-result";
 
 export interface IntelligenceEngineInput {
   analytics: AnalyticsContext;
   metrics: MetricResult[];
+  match?: MatchMetadata;
 }
 
 export interface IntelligenceRunResult {
@@ -32,68 +35,40 @@ export interface IntelligenceRunResult {
   emittedRules: number;
 }
 
-// Build an IntelligenceContext from analytics + metric outputs. Pure.
-export function buildIntelligenceContext(
-  input: IntelligenceEngineInput,
-): IntelligenceContext {
-  const byId = new Map<string, MetricResult>();
-  for (const m of input.metrics) byId.set(m.metricId, m);
-
-  return {
-    analytics: input.analytics,
-    metrics: byId,
-    get(id) {
-      return byId.get(id);
-    },
-    value(id) {
-      const m = byId.get(id);
-      if (!m) return undefined;
-      if (typeof m.value === "number" && Number.isFinite(m.value)) return m.value;
-      if (typeof m.successRate === "number" && Number.isFinite(m.successRate)) return m.successRate;
-      if (typeof m.total === "number" && Number.isFinite(m.total)) return m.total;
-      return undefined;
-    },
-    isHeuristic(id) {
-      const m = byId.get(id);
-      return Boolean(m?.meta && (m.meta as Record<string, unknown>).heuristic);
-    },
-  };
-}
-
 function evaluateRule(
-  rule: IntelligenceRuleDefinition,
+  rule: ReturnType<typeof listIntelligence>[number],
   ctx: IntelligenceContext,
-): IntelligenceFinding[] {
-  let out: IntelligenceFinding | IntelligenceFinding[] | null | undefined;
+): IntelligenceFinding | null {
   try {
-    out = rule.evaluate(ctx);
+    return rule.evaluate(ctx) ?? null;
   } catch {
-    return []; // rule failures must never crash the engine
+    return null; // rule failures must never crash the engine
   }
-  if (!out) return [];
-  return Array.isArray(out) ? out.filter(Boolean) : [out];
 }
 
-// Run every registered rule against pre-computed analytics + metrics.
+// Run every registered rule against pre-computed analytics.
 export function runIntelligence(input: IntelligenceEngineInput): IntelligenceRunResult {
   const ctx = buildIntelligenceContext(input);
-  const rules = listIntelligenceRules();
+  const rules = listIntelligence();
   const findings: IntelligenceFinding[] = [];
   let emitted = 0;
   for (const rule of rules) {
-    const emittedFindings = evaluateRule(rule, ctx);
-    if (emittedFindings.length > 0) emitted++;
-    for (const f of emittedFindings) findings.push(f);
+    const finding = evaluateRule(rule, ctx);
+    if (finding) {
+      findings.push(finding);
+      emitted++;
+    }
   }
   return { findings, evaluatedRules: rules.length, emittedRules: emitted };
 }
 
-// One-shot convenience: run the analytics engine, then the intelligence engine.
-export function runIntelligenceFromEvents(
+// One-shot convenience — runs the analytics engine, then the intelligence
+// engine. Mirrors runEngine() from analytics.
+export function runEngine(
   input: EngineInput,
-  metricIds?: string[],
+  options?: { metricIds?: string[]; match?: MatchMetadata },
 ): IntelligenceRunResult {
   const analytics = buildAnalyticsContext(input);
-  const metrics = runMetrics(analytics, metricIds);
-  return runIntelligence({ analytics, metrics });
+  const metrics = runMetrics(analytics, options?.metricIds);
+  return runIntelligence({ analytics, metrics, match: options?.match });
 }
