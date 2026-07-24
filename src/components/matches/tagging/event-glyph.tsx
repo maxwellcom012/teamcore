@@ -55,31 +55,27 @@ function EventGlyphInner(props: EventGlyphProps) {
     </g>
   );
 
-  // Icon-only (single position) events
+  // Icon-only (single position) events — plain Wyscout-style markers.
   if (spec.kind === "icon" || (xEnd == null && spec.kind !== "marker")) {
     const key = spec.iconKey ?? eventType;
     const icon = EVENT_ICONS[key];
-    // Scale 24x24 → ~4 pitch units so icons remain visible.
-    const scale = highlighted ? 0.22 : 0.18;
+    const scale = highlighted ? 0.17 : 0.14;
     const size = 24 * scale;
     if (!icon) {
       return (
         <g opacity={opacity}>
-          <circle cx={xStart} cy={yStart} r={1.2} fill={spec.color} stroke="white" strokeWidth={0.2} {...handlers} />
+          <circle cx={xStart} cy={yStart} r={1} fill={spec.color} {...handlers} />
         </g>
       );
     }
     return (
       <g opacity={opacity}>
         <g transform={`translate(${xStart - size / 2} ${yStart - size / 2}) scale(${scale})`} {...handlers}>
-          {highlighted && (
-            <circle cx={12} cy={12} r={14} fill={spec.color} opacity={0.15} />
-          )}
           <path
             d={icon.d}
             fill={icon.stroke ? "none" : spec.color}
             stroke={spec.color}
-            strokeWidth={icon.stroke ? 2 : 0.5}
+            strokeWidth={icon.stroke ? 2.2 : 0.4}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -137,31 +133,26 @@ function EventGlyphInner(props: EventGlyphProps) {
   return (
     <g opacity={opacity}>
       {hitPad}
+      {/* Start dot — small filled circle, Wyscout convention */}
+      <circle cx={xStart} cy={yStart} r={sw * 0.9} fill={spec.color} {...handlers} />
       <path
         d={pathD}
         fill="none"
         stroke={spec.color}
         strokeWidth={sw}
         strokeDasharray={dash}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        strokeLinecap="butt"
+        strokeLinejoin="miter"
         {...handlers}
       />
       <path
-        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, sw * 2.2)}
+        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, sw * 2)}
         fill={spec.color}
-        stroke={spec.color}
-        strokeWidth={0.15}
+        stroke="none"
         {...handlers}
       />
-      {spec.kind === "arrow_shot" && (
-        <circle cx={xEnd} cy={yEnd} r={sw * 1.4} fill={spec.color} stroke="white" strokeWidth={0.25} {...handlers} />
-      )}
       {highlighted && (
-        <>
-          <circle cx={xStart} cy={yStart} r={1.4} fill="white" stroke={spec.color} strokeWidth={0.35} pointerEvents="none" />
-          <circle cx={xEnd} cy={yEnd} r={1.2} fill={spec.color} stroke="white" strokeWidth={0.35} pointerEvents="none" />
-        </>
+        <circle cx={xStart} cy={yStart} r={sw * 1.6} fill="none" stroke={spec.color} strokeWidth={0.4} pointerEvents="none" />
       )}
     </g>
   );
