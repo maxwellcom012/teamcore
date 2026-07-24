@@ -1,0 +1,48 @@
+// Phase 6C.3 — Football Maps Engine
+// Public contract shared by every map plugin. Kept intentionally small: a
+// MapDefinition is the only surface a new visualization has to fill in.
+// Layers are an internal composition detail (see ./layers/*) and are NOT
+// part of this API — plugins can use them, ignore them, or add new ones.
+
+import type { ComponentType } from "react";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import type { MatchEventType } from "@/lib/matches/event-schema";
+
+export interface LegendItem {
+  label: string;
+  color: string;
+  shape?: "dot" | "line" | "dashed" | "arrow" | "x";
+}
+
+export type MapCategory =
+  | "passing"
+  | "attacking"
+  | "defensive"
+  | "set_pieces"
+  | "goalkeeping"
+  | "custom";
+
+/** Props the engine hands to every map plugin's render component. */
+export interface MapRenderProps {
+  /** Events already narrowed by the engine using the map's eventTypes
+   *  allow-list AND the shared workspace filters/layers/focus. */
+  events: OverlayEvent[];
+  roster: Map<string, RosterPlayer>;
+  hoveredId: string | null;
+  selectedIds: Set<string>;
+  bookmarkedIds: Set<string>;
+  onHover: (id: string | null) => void;
+  onSelect: (id: string, opts?: { additive?: boolean }) => void;
+}
+
+/** Everything a map plugin declares. Registered once via `registerMap`. */
+export interface MapDefinition {
+  id: string;
+  title: string;
+  description?: string;
+  category: MapCategory;
+  eventTypes: readonly MatchEventType[];
+  legend?: LegendItem[];
+  render: ComponentType<MapRenderProps>;
+}

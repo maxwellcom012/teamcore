@@ -1,0 +1,22 @@
+import { registerMap } from "../map-engine/map-registry";
+import { StartPointsLayer, SelectionLayer, BookmarksLayer } from "../map-engine/layers";
+import { EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
+
+registerMap({
+  id: "ball-recoveries-map",
+  title: "Ball Recoveries Map",
+  description: "Turnovers won and interceptions — where possession was regained.",
+  category: "defensive",
+  eventTypes: ["turnover_won", "interception"],
+  legend: [
+    { label: "Turnover won", color: EVENT_COLOR_OVERRIDE.turnover_won, shape: "dot" },
+    { label: "Interception", color: EVENT_COLOR_OVERRIDE.interception, shape: "dot" },
+  ],
+  render: () => (
+    <>
+      <StartPointsLayer />
+      <BookmarksLayer />
+      <SelectionLayer />
+    </>
+  ),
+});

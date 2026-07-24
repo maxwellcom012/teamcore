@@ -102,6 +102,7 @@ import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './ro
 import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
 import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
 import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
+import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
@@ -643,6 +644,12 @@ const AuthenticatedNotificationsSchedulesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
   } as any)
+const AuthenticatedMatchesIdVisualizationRoute =
+  AuthenticatedMatchesIdVisualizationRouteImport.update({
+    id: '/visualization',
+    path: '/visualization',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
 const AuthenticatedMatchesIdTagRoute =
   AuthenticatedMatchesIdTagRouteImport.update({
     id: '/tag',
@@ -763,6 +770,7 @@ export interface FileRoutesByFullPath {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -847,6 +855,7 @@ export interface FileRoutesByTo {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -950,6 +959,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/_authenticated/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/_authenticated/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/_authenticated/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -1053,6 +1063,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
+    | '/matches/$id/visualization'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1137,6 +1148,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
+    | '/matches/$id/visualization'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1239,6 +1251,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
+    | '/_authenticated/matches/$id/visualization'
     | '/_authenticated/notifications/schedules/$id'
     | '/_authenticated/notifications/schedules/new'
     | '/_authenticated/notifications/templates/$id'
@@ -1934,6 +1947,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
       parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
     }
+    '/_authenticated/matches/$id/visualization': {
+      id: '/_authenticated/matches/$id/visualization'
+      path: '/visualization'
+      fullPath: '/matches/$id/visualization'
+      preLoaderRoute: typeof AuthenticatedMatchesIdVisualizationRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
     '/_authenticated/matches/$id/tag': {
       id: '/_authenticated/matches/$id/tag'
       path: '/tag'
@@ -2141,12 +2161,15 @@ const AuthenticatedInjuriesRouteWithChildren =
 interface AuthenticatedMatchesIdRouteChildren {
   AuthenticatedMatchesIdSquadRoute: typeof AuthenticatedMatchesIdSquadRoute
   AuthenticatedMatchesIdTagRoute: typeof AuthenticatedMatchesIdTagRoute
+  AuthenticatedMatchesIdVisualizationRoute: typeof AuthenticatedMatchesIdVisualizationRoute
 }
 
 const AuthenticatedMatchesIdRouteChildren: AuthenticatedMatchesIdRouteChildren =
   {
     AuthenticatedMatchesIdSquadRoute: AuthenticatedMatchesIdSquadRoute,
     AuthenticatedMatchesIdTagRoute: AuthenticatedMatchesIdTagRoute,
+    AuthenticatedMatchesIdVisualizationRoute:
+      AuthenticatedMatchesIdVisualizationRoute,
   }
 
 const AuthenticatedMatchesIdRouteWithChildren =
@@ -2431,13 +2454,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

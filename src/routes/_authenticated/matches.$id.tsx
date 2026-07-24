@@ -21,6 +21,7 @@ function MatchLayout() {
   const matches = useMatches();
   const inTagView = matches.some((m) => m.routeId.endsWith("matches/$id/tag"));
   const inSquadView = matches.some((m) => m.routeId.endsWith("matches/$id/squad"));
+  const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
 
   const matchQ = useQuery({
     queryKey: qk.matches.detail(id),
@@ -66,6 +67,9 @@ function MatchLayout() {
             <Link to="/matches/$id/tag" params={{ id }}>Open tagging workspace</Link>
           </Button>
         )}
+        <Button asChild variant={inVizView ? "default" : "outline"} size="sm">
+          <Link to="/matches/$id/visualization" params={{ id }}>Visualization</Link>
+        </Button>
       </div>
       <Outlet />
     </div>
