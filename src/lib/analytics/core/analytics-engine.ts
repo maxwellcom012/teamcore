@@ -13,7 +13,15 @@ import {
   type RawMatchEventRow,
 } from "@/lib/football-context";
 import type { PeriodOrientationConfig } from "@/lib/pitch-orientation";
-import type { AnalyticsContext, AnalyticsFilters, EventPair } from "./analytics-context";
+import type {
+  AnalyticsCompetitionInfo,
+  AnalyticsContext,
+  AnalyticsFilters,
+  AnalyticsFormationInfo,
+  AnalyticsMatchInfo,
+  AnalyticsTeamInfo,
+  EventPair,
+} from "./analytics-context";
 import { matchesFilters } from "./analytics-context";
 import { getMetric, listMetrics } from "./metric-registry";
 import type { MetricDefinition } from "./metric-types";
@@ -23,6 +31,13 @@ export interface EngineInput {
   events: RawMatchEventRow[];
   orientation: PeriodOrientationConfig;
   filters?: AnalyticsFilters;
+  // Optional pass-through metadata — attached to AnalyticsContext unchanged.
+  match?: AnalyticsMatchInfo;
+  team?: AnalyticsTeamInfo;
+  opponent?: AnalyticsTeamInfo;
+  competition?: AnalyticsCompetitionInfo;
+  formation?: AnalyticsFormationInfo;
+  metadata?: Record<string, unknown>;
 }
 
 // Build a fully-populated AnalyticsContext once — reused across every metric.
@@ -45,7 +60,20 @@ export function buildAnalyticsContext(input: EngineInput): AnalyticsContext {
     ])),
   );
 
-  return { pairs, events, contexts: ctxs, index, possessions, filters };
+  return {
+    pairs,
+    events,
+    contexts: ctxs,
+    index,
+    possessions,
+    filters,
+    match: input.match,
+    team: input.team,
+    opponent: input.opponent,
+    competition: input.competition,
+    formation: input.formation,
+    metadata: input.metadata,
+  };
 }
 
 // Run a single metric.
