@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { LayoutGrid, List, Clock } from "lucide-react";
+import { LayoutGrid, List } from "lucide-react";
 import { getFormation } from "./formations";
 import { cn } from "@/lib/utils";
 import type { SquadRow } from "@/lib/matches.functions";
