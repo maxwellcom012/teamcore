@@ -47,7 +47,7 @@ export function TaggingWorkspace({
   const eventsQ = useQuery({ queryKey: qk.matches.events(matchId), queryFn: () => listEvents({ data: { matchId } }) });
   const possQ = useQuery({ queryKey: qk.matches.possessions(matchId), queryFn: () => listPossessions({ data: { matchId } }) });
 
-  const events = (eventsQ.data ?? []) as Array<{ id: string; event_type: string; outcome: string; minute: number; second: number; player_id: string | null; related_player_id: string | null; possession_id: string | null }>;
+  const events = (eventsQ.data ?? []) as OverlayEvent[];
   const possessions = (possQ.data ?? []) as Array<{ id: string; team: string; metadata: { phase?: string } | null; end_minute: number | null }>;
 
   const possessionsIndexed = useMemo(() => possessions.map((p, i) => ({ id: p.id, team: p.team, phase: (p.metadata?.phase as string) ?? "build_up", index: i + 1 })), [possessions]);
