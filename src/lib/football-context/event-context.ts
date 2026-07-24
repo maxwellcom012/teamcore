@@ -61,6 +61,42 @@ export interface ContextEvent {
   second?: number;
 }
 
+// -- Adapter: raw match_events row → ContextEvent --------------------------
+// Canonical bridge from the current DB schema (periods, x_start / y_start /
+// x_end / y_end) into the shape the context layer consumes. Analytics call
+// `events.map(toContextEvent)` and never handle raw rows themselves.
+export interface RawMatchEventRow {
+  id: string;
+  period: MatchPeriod;
+  x_start: number | null;
+  y_start: number | null;
+  x_end: number | null;
+  y_end: number | null;
+  event_type?: string;
+  outcome?: string;
+  player_id?: string | null;
+  possession_id?: string | null;
+  minute?: number;
+  second?: number;
+}
+
+export function toContextEvent(row: RawMatchEventRow): ContextEvent {
+  return {
+    id: row.id,
+    segmentId: row.period,
+    x_start: row.x_start,
+    y_start: row.y_start,
+    x_end: row.x_end,
+    y_end: row.y_end,
+    event_type: row.event_type,
+    outcome: row.outcome,
+    player_id: row.player_id ?? null,
+    possession_id: row.possession_id ?? null,
+    minute: row.minute,
+    second: row.second,
+  };
+}
+
 // -- Direction of play -----------------------------------------------------
 export type PlayDirection = "forward" | "backward" | "lateral";
 
