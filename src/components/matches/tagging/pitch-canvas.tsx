@@ -10,6 +10,7 @@ export function PitchCanvas({
   onEndPick,
   needsStart,
   needsEnd,
+  children,
 }: {
   start?: PitchPoint | null;
   end?: PitchPoint | null;
@@ -17,6 +18,7 @@ export function PitchCanvas({
   onEndPick?: (p: PitchPoint) => void;
   needsStart?: boolean;
   needsEnd?: boolean;
+  children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
