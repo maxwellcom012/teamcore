@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Trash2, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
+import { cn } from "@/lib/utils";
 
 export interface TimelineEvent {
   id: string;
@@ -28,16 +29,25 @@ export function EventTimeline({
   roster,
   onDelete,
   onJumpTo,
+  hoveredId,
+  selectedId,
+  onHover,
+  onSelect,
 }: {
   events: TimelineEvent[];
   possessions: TimelinePossession[];
   roster: RosterPlayer[];
   onDelete: (id: string) => void;
   onJumpTo?: (minute: number, second: number) => void;
+  hoveredId?: string | null;
+  selectedId?: string | null;
+  onHover?: (id: string | null) => void;
+  onSelect?: (id: string | null) => void;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const possMap = useMemo(() => new Map(possessions.map((p) => [p.id, p])), [possessions]);
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -64,7 +74,6 @@ export function EventTimeline({
     });
   }, [events, rosterMap, query]);
 
-  // Group filtered events by possession, preserving chronological order.
   const groups = useMemo(() => {
     const out: { possId: string | null; events: TimelineEvent[] }[] = [];
     for (const ev of filtered) {
@@ -74,6 +83,13 @@ export function EventTimeline({
     }
     return out;
   }, [filtered]);
+
+  // Scroll the selected event into view when it changes from the pitch.
+  useEffect(() => {
+    if (!selectedId) return;
+    const el = rowRefs.current.get(selectedId);
+    if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [selectedId]);
 
   return (
     <div className="flex h-full flex-col">
@@ -117,12 +133,29 @@ export function EventTimeline({
                       const def = EVENT_DEF_MAP[ev.event_type];
                       const player = ev.player_id ? rosterMap.get(ev.player_id) : null;
                       const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
+                      const isSelected = selectedId === ev.id;
+                      const isHovered = hoveredId === ev.id;
+                      const isDim = !!(hoveredId || selectedId) && !isSelected && !isHovered;
                       return (
-                        <div key={ev.id} className="flex items-center gap-2 px-2 py-1 text-xs hover:bg-muted/40">
+                        <div
+                          key={ev.id}
+                          ref={(el) => {
+                            if (el) rowRefs.current.set(ev.id, el);
+                            else rowRefs.current.delete(ev.id);
+                          }}
+                          onMouseEnter={() => onHover?.(ev.id)}
+                          onMouseLeave={() => onHover?.(null)}
+                          onClick={() => onSelect?.(ev.id)}
+                          className={cn(
+                            "flex cursor-pointer items-center gap-2 px-2 py-1 text-xs transition-colors",
+                            isSelected ? "bg-primary/10" : isHovered ? "bg-muted" : "hover:bg-muted/40",
+                            isDim && "opacity-40",
+                          )}
+                        >
                           <button
                             type="button"
                             title="Jump to"
-                            onClick={() => onJumpTo?.(ev.minute, ev.second)}
+                            onClick={(e) => { e.stopPropagation(); onJumpTo?.(ev.minute, ev.second); }}
                             className="font-mono tabular-nums text-muted-foreground hover:text-foreground"
                           >
                             {String(ev.minute).padStart(2, "0")}:{String(ev.second).padStart(2, "0")}
@@ -137,7 +170,7 @@ export function EventTimeline({
                           <span className="text-[10px] uppercase text-muted-foreground">{ev.outcome}</span>
                           <button
                             type="button"
-                            onClick={() => onDelete(ev.id)}
+                            onClick={(e) => { e.stopPropagation(); onDelete(ev.id); }}
                             className="rounded p-0.5 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
                             title="Delete"
                           >

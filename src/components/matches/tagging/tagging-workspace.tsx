@@ -16,10 +16,12 @@ import { suggestPossessionChange } from "@/lib/matches/possession-engine";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import {
   createEvent, deleteEvent, endPossession, listEvents, listPossessions,
-  startPossession, updatePossession, type SquadRow,
+  startPossession, updateEvent, updatePossession, type SquadRow,
 } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { PitchEventsOverlay } from "./pitch-events-overlay";
+import type { OverlayEvent } from "./event-selection";
 
 export function TaggingWorkspace({
   matchId,
@@ -42,10 +44,17 @@ export function TaggingWorkspace({
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
+  // Visualization selection state — hovered/selected event id shared between
+  // the pitch overlay and the timeline. Editing id tracks whether the current
+  // `pending` form is editing an existing event instead of creating one.
+  const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [editingEventId, setEditingEventId] = useState<string | null>(null);
+
   const eventsQ = useQuery({ queryKey: qk.matches.events(matchId), queryFn: () => listEvents({ data: { matchId } }) });
   const possQ = useQuery({ queryKey: qk.matches.possessions(matchId), queryFn: () => listPossessions({ data: { matchId } }) });
 
-  const events = (eventsQ.data ?? []) as Array<{ id: string; event_type: string; outcome: string; minute: number; second: number; player_id: string | null; related_player_id: string | null; possession_id: string | null }>;
+  const events = (eventsQ.data ?? []) as OverlayEvent[];
   const possessions = (possQ.data ?? []) as Array<{ id: string; team: string; metadata: { phase?: string } | null; end_minute: number | null }>;
 
   const possessionsIndexed = useMemo(() => possessions.map((p, i) => ({ id: p.id, team: p.team, phase: (p.metadata?.phase as string) ?? "build_up", index: i + 1 })), [possessions]);
@@ -84,6 +93,14 @@ export function TaggingWorkspace({
       }
     },
     onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
+  });
+  const updateEventM = useMutation({
+    mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      toast.success("Event updated", { duration: 1200 });
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Failed to update event"),
   });
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
@@ -128,6 +145,24 @@ export function TaggingWorkspace({
     if (def.needsEnd && p.xEnd == null) { toast.error("Pick end location"); return; }
     if (def.needsReceiver && !p.relatedPlayerId) { toast.error("Pick receiver"); return; }
 
+    // Edit mode: patch the existing event; skip possession auto-flow.
+    if (editingEventId) {
+      await updateEventM.mutateAsync({
+        id: editingEventId,
+        patch: {
+          event_type: p.eventType,
+          outcome: (p.outcome ?? def.outcomes[0]),
+          player_id: p.playerId ?? null,
+          related_player_id: p.relatedPlayerId ?? null,
+          x_start: p.xStart ?? null, y_start: p.yStart ?? null,
+          x_end: p.xEnd ?? null,     y_end: p.yEnd ?? null,
+        },
+      });
+      setEditingEventId(null);
+      store.clearPending();
+      return;
+    }
+
     const actorInSquad = squad.find((s) => s.player_id === p.playerId);
     const side: "own" | "opponent" = actorInSquad ? "own" : "opponent";
     const possId = def.needsPlayer ? await ensurePossession(side) : state.currentPossessionId;
@@ -163,6 +198,28 @@ export function TaggingWorkspace({
     }
 
     store.clearPending();
+  }
+
+  // Load an existing event into the pending form for editing. Reuses the
+  // exact same form the create-flow uses — no modal, no popup.
+  function editEvent(id: string) {
+    const ev = events.find((e) => e.id === id);
+    if (!ev) return;
+    setSelectedEventId(id);
+    setEditingEventId(id);
+    store.setState((s) => ({
+      ...s,
+      pending: {
+        eventType: ev.event_type as never,
+        outcome: (ev.outcome ?? "neutral") as never,
+        playerId: ev.player_id,
+        relatedPlayerId: ev.related_player_id,
+        xStart: ev.x_start ?? null,
+        yStart: ev.y_start ?? null,
+        xEnd: ev.x_end ?? null,
+        yEnd: ev.y_end ?? null,
+      },
+    }));
   }
 
   async function undo() {
@@ -272,7 +329,16 @@ export function TaggingWorkspace({
             needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
             onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
-          />
+          >
+            <PitchEventsOverlay
+              events={events}
+              roster={roster}
+              hoveredId={hoveredEventId}
+              selectedId={selectedEventId}
+              onHover={setHoveredEventId}
+              onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+            />
+          </PitchCanvas>
           <div className="mt-2 text-xs text-muted-foreground">
             Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · letter keys trigger events
           </div>
@@ -290,8 +356,8 @@ export function TaggingWorkspace({
                 
                 onChange={(patch) => store.updatePending(patch)}
                 onSave={() => void commitPending()}
-                onCancel={() => store.clearPending()}
-                saving={createM.isPending}
+                onCancel={() => { store.clearPending(); setEditingEventId(null); }}
+                saving={createM.isPending || updateEventM.isPending}
               />
             </div>
           ) : (
@@ -338,6 +404,10 @@ export function TaggingWorkspace({
           roster={roster}
           onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
           onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
+          hoveredId={hoveredEventId}
+          selectedId={selectedEventId}
+          onHover={setHoveredEventId}
+          onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
         />
       </div>
     </div>

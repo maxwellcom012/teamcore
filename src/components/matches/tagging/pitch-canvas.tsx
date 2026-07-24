@@ -10,6 +10,7 @@ export function PitchCanvas({
   onEndPick,
   needsStart,
   needsEnd,
+  children,
 }: {
   start?: PitchPoint | null;
   end?: PitchPoint | null;
@@ -17,6 +18,7 @@ export function PitchCanvas({
   onEndPick?: (p: PitchPoint) => void;
   needsStart?: boolean;
   needsEnd?: boolean;
+  children?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
 
@@ -49,6 +51,9 @@ export function PitchCanvas({
         <rect x="0.5"  y="36" width="6" height="28" fill="none" stroke="currentColor" strokeWidth="0.3" />
         <rect x="93.5" y="36" width="6" height="28" fill="none" stroke="currentColor" strokeWidth="0.3" />
       </svg>
+
+      {children}
+
 
       {start && (
         <div className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${start.x}%`, top: `${start.y}%` }}>
