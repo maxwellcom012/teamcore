@@ -455,7 +455,7 @@ export function TaggingWorkspace({
       {/* Keep the timeline compact while editing so the full form stays above the fold. */}
       <div className={state.pending ? "h-28 shrink-0 border-t bg-background" : "h-48 shrink-0 border-t bg-background"}>
         <EventTimeline
-          events={events}
+          events={filteredEvents}
           possessions={timelinePoss}
           roster={roster}
           onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
@@ -463,9 +463,29 @@ export function TaggingWorkspace({
           hoveredId={hoveredEventId}
           selectedId={selectedEventId}
           onHover={setHoveredEventId}
-          onSelect={(id) => { if (id && !readOnly) editEvent(id); else setSelectedEventId(id); }}
+          onSelect={(id, opts) => {
+            if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
+            if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+          }}
+          bookmarkedIds={bookmarksSet}
+          multiSelectedIds={multiSet}
+          notedIds={notedSet}
+          onToggleBookmark={(id) => ws.actions.toggleBookmark(id)}
         />
       </div>
+
+      <WorkspacePanel
+        store={ws}
+        roster={roster}
+        events={events}
+        possessions={possessionsIndexed}
+        onJumpTo={(id) => {
+          const ev = events.find((e) => e.id === id);
+          if (!ev) return;
+          setSelectedEventId(id);
+          store.jumpTo(state.clock.period, ev.minute, ev.second);
+        }}
+      />
     </div>
   );
 }
