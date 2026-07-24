@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2, Search } from "lucide-react";
+import { Trash2, Search, Star, StickyNote } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -33,6 +33,10 @@ export function EventTimeline({
   selectedId,
   onHover,
   onSelect,
+  bookmarkedIds,
+  multiSelectedIds,
+  notedIds,
+  onToggleBookmark,
 }: {
   events: TimelineEvent[];
   possessions: TimelinePossession[];
@@ -42,7 +46,11 @@ export function EventTimeline({
   hoveredId?: string | null;
   selectedId?: string | null;
   onHover?: (id: string | null) => void;
-  onSelect?: (id: string | null) => void;
+  onSelect?: (id: string | null, opts?: { additive?: boolean }) => void;
+  bookmarkedIds?: Set<string>;
+  multiSelectedIds?: Set<string>;
+  notedIds?: Set<string>;
+  onToggleBookmark?: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
