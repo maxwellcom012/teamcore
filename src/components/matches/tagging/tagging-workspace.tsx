@@ -281,7 +281,7 @@ export function TaggingWorkspace({
 
         {/* Right — player + details + possession */}
         <div className="flex w-96 shrink-0 flex-col overflow-hidden border-l bg-card">
-          <div className={cn("flex min-h-0 flex-col", state.pending ? "flex-[0_0_30%]" : "flex-1")}>
+          <div className={cn("flex min-h-0 flex-col", state.pending ? "h-48 shrink-0" : "flex-1")}>
             <PlayerSelector
               squad={squad}
               roster={roster}
