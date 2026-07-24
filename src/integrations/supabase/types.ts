@@ -2595,6 +2595,7 @@ export type Database = {
       presence_signals_cleanup: { Args: never; Returns: undefined }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
+      wellness_push_dispatches_cleanup: { Args: never; Returns: undefined }
     }
     Enums: {
       ai_alert_category:
