@@ -25,3 +25,10 @@ export function isPressurePair(p: EventPair): boolean {
 export function isCounterPressPair(p: EventPair): boolean {
   return p.event.event_type === "counter_press";
 }
+export function isPressingActionPair(p: EventPair): boolean {
+  return isDefensiveActionPair(p) || isPressurePair(p) || isCounterPressPair(p);
+}
+export function pressingActionPairs(ctx: AnalyticsContext): EventPair[] {
+  return ctx.pairs.filter(isPressingActionPair);
+}
+
