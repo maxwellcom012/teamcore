@@ -30,8 +30,10 @@ export function PlayerPicker({
   value,
   onChange,
   disabledId,
+  excludeIds,
   placeholder = "Select a player",
 }: PlayerPickerProps) {
+  const excludeSet = new Set(excludeIds ?? []);
   return (
     <div className="flex flex-col gap-1">
       <label className="text-xs uppercase tracking-wider text-muted-foreground">{label}</label>
@@ -44,7 +46,11 @@ export function PlayerPicker({
         </SelectTrigger>
         <SelectContent>
           {options.map((o) => (
-            <SelectItem key={o.id} value={o.id} disabled={o.id === disabledId}>
+            <SelectItem
+              key={o.id}
+              value={o.id}
+              disabled={o.id === disabledId || excludeSet.has(o.id)}
+            >
               {o.name}
             </SelectItem>
           ))}
