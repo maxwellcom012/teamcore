@@ -12,6 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { MatchesTabs } from "@/components/matches/matches-tabs";
 import { listMatches } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -50,6 +51,7 @@ function MatchesIndex() {
           ) : null
         }
       />
+      <MatchesTabs />
       <div className="rounded-md border">
         <Table>
           <TableHeader>
