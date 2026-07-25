@@ -107,7 +107,7 @@ function AnalysisPage() {
       return;
     }
     const match = matchQ.data as { id: string; opponent_name?: string | null };
-    const events = eventsQ.data as unknown as RawMatchEventRow[];
+    const events = normalizeEventRows(eventsQ.data as unknown as unknown[]);
 
     const handle = createWorkspace({
       input: {
