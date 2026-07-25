@@ -91,3 +91,7 @@ export function runMetrics(ctx: AnalyticsContext, ids?: string[]): MetricResult[
 export function runEngine(input: EngineInput, ids?: string[]): MetricResult[] {
   return runMetrics(buildAnalyticsContext(input), ids);
 }
+
+// Ensure built-in metrics self-register whenever this engine module is
+// loaded — including deep imports that bypass the package barrel.
+import "../metrics";

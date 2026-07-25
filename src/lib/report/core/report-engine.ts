@@ -101,3 +101,6 @@ export function runEngine(
     match: options?.match,
   });
 }
+
+// Ensure built-in report sections self-register on deep imports.
+import "../sections";
