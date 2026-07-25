@@ -57,13 +57,14 @@ export function benchmarkPipelineWithMemory(fixture: MatchFixture): BenchmarkRes
     },
     1,
   );
+  const p = pipeline as PipelineBenchmark | null;
   return {
     name: "pipeline",
     dataset: fixture.name,
     timing,
     memory,
-    workspace: pipeline?.workspace,
-    meta: { events: fixture.events.length, stagesByKey: pipeline?.stagesByKey ?? {} },
+    workspace: p?.workspace,
+    meta: { events: fixture.events.length, stagesByKey: p?.stagesByKey ?? {} },
   };
 }
 
