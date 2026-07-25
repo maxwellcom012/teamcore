@@ -21,6 +21,9 @@ function MatchLayout() {
   const matches = useMatches();
   const inTagView = matches.some((m) => m.routeId.endsWith("matches/$id/tag"));
   const inSquadView = matches.some((m) => m.routeId.endsWith("matches/$id/squad"));
+  const inParticipationView = matches.some((m) =>
+    m.routeId.endsWith("matches/$id/participation"),
+  );
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
   const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
 
