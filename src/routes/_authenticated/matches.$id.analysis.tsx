@@ -50,6 +50,38 @@ const DEFAULT_ORIENTATION: PeriodOrientationConfig = {
   secondHalf: "ttb",
 };
 
+// Boundary coercion — the DB returns `numeric` columns (x/y coordinates,
+// xG/xA, etc.) as strings via PostgREST. The Football Context guards
+// coordinates with Number.isFinite, so uncoerced strings silently drop
+// every event and collapse the analytics pipeline to zero metrics.
+// This normalizer is purely a data-shape adapter; no engine logic.
+function toNumberOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === "") return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function normalizeEventRows(rows: readonly unknown[]): RawMatchEventRow[] {
+  return rows.map((raw) => {
+    const r = raw as Record<string, unknown>;
+    return {
+      ...(r as object),
+      id: String(r.id),
+      period: r.period as RawMatchEventRow["period"],
+      x_start: toNumberOrNull(r.x_start),
+      y_start: toNumberOrNull(r.y_start),
+      x_end: toNumberOrNull(r.x_end),
+      y_end: toNumberOrNull(r.y_end),
+      minute: toNumberOrNull(r.minute) ?? undefined,
+      second: toNumberOrNull(r.second) ?? undefined,
+      event_type: r.event_type as string | undefined,
+      outcome: r.outcome as string | undefined,
+      player_id: (r.player_id as string | null) ?? null,
+      possession_id: (r.possession_id as string | null) ?? null,
+    } as RawMatchEventRow;
+  });
+}
+
 function AnalysisPage() {
   const { id } = Route.useParams();
 
