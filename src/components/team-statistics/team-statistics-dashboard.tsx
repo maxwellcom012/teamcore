@@ -125,6 +125,7 @@ export function TeamStatisticsDashboard() {
 
       {isEmpty ? (
         <EmptyState
+          icon={BarChart3}
           title="No matches match these filters"
           description="Adjust the season, competition, venue, or date range to see team statistics."
         />
