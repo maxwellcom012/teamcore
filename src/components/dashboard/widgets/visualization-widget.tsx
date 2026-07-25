@@ -1,11 +1,20 @@
 // Renders the VisualizationPayload via reusable visualization primitives.
-// Reference-only listing; never renders visualizations themselves.
+// Presentation only — never computes, never fabricates football data.
+//
+// When map references are present in the payload, wire the reusable
+// FootballPitch shell + PitchLegend to visualize them. Layer data
+// (heatmap cells, passes, shots, etc.) is NOT synthesized here: layers
+// are rendered only when the payload actually provides their data.
+// Missing payloads render <EmptyState /> as required by Phase 8C.1.
+
 import type {
   VisualizationPayload,
   VisualizationReference,
 } from "@/lib/dashboard/widgets/visualization-widget";
 import { DashboardWidget } from "../dashboard-widget";
 import { SectionCard, ReportList, EmptyState } from "../visualizations";
+import { FootballPitch, PitchLegend } from "../football";
+import type { PitchLegendItem } from "../football";
 
 export interface VisualizationWidgetProps {
   title: string;
@@ -17,6 +26,15 @@ function refItems(items: VisualizationReference[]) {
     id: `${r.kind}:${r.id}`,
     title: r.title ?? r.id,
     badge: r.kind,
+  }));
+}
+
+function mapsToLegend(maps: VisualizationReference[]): PitchLegendItem[] {
+  return maps.map((m) => ({
+    id: m.id,
+    label: m.title ?? m.id,
+    color: "hsl(var(--primary))",
+    shape: "square",
   }));
 }
 
@@ -39,10 +57,18 @@ export function VisualizationWidget({
       ) : (
         <div className="flex flex-col gap-3">
           <SectionCard title={`Maps (${payload.maps.length})`}>
-            <ReportList
-              items={refItems(payload.maps)}
-              emptyMessage="No maps available."
-            />
+            {payload.maps.length === 0 ? (
+              <EmptyState message="No maps available." />
+            ) : (
+              <div className="flex flex-col gap-3">
+                <FootballPitch ariaLabel="Visualization maps pitch" />
+                <PitchLegend items={mapsToLegend(payload.maps)} />
+                <ReportList
+                  items={refItems(payload.maps)}
+                  emptyMessage="No maps available."
+                />
+              </div>
+            )}
           </SectionCard>
           <SectionCard title={`Report sections (${payload.reports.length})`}>
             <ReportList
