@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { label: "Profile", to: "/team/profile" as const },
   { label: "Statistics", to: "/team" as const },
+  { label: "Compare", to: "/team/compare" as const },
 ];
 
 export function TeamNav() {
