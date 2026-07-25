@@ -416,6 +416,16 @@ export function PlayerComparisonView({
               />
             );
           })}
+          <RadarView
+            input={radarFromPlayerComparison(comparison, playerLabels)}
+            categoryLabels={{ creation: "Passing & Creation" }}
+            positionMismatchMessage={
+              positionMismatch
+                ? "Comparing players from different position groups. The radar still renders; interpret with care."
+                : null
+            }
+            title="Radar"
+          />
         </div>
       ) : null}
     </div>
