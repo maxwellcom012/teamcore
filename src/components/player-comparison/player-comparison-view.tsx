@@ -57,6 +57,8 @@ import {
   MultiComparisonTable,
   type ComparisonSortMode,
 } from "./multi-comparison-table";
+import { radarFromPlayerComparison } from "@/lib/radar";
+import { RadarView } from "@/components/radar";
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
