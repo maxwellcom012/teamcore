@@ -88,3 +88,6 @@ export function runEngine(
     match: options?.match,
   });
 }
+
+// Ensure built-in tactical profiles self-register on deep imports.
+import "../profiles";

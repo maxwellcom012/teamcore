@@ -72,3 +72,6 @@ export function runEngine(
   const metrics = runMetrics(analytics, options?.metricIds);
   return runIntelligence({ analytics, metrics, match: options?.match });
 }
+
+// Ensure built-in rules self-register on deep imports.
+import "../rules";

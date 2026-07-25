@@ -85,3 +85,6 @@ export function runEngine(
 
 // Re-exported so callers can compose the full pipeline manually if desired.
 export { runIntelligenceEngine };
+
+// Ensure built-in coach-insight rules self-register on deep imports.
+import "../rules";
