@@ -1,7 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { GitCompare } from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/page-header";
-import { Button } from "@/components/ui/button";
 import { StatisticsNav } from "@/components/matches/statistics-nav";
 import { StatisticsPage } from "@/components/match-statistics";
 
@@ -31,13 +29,6 @@ function MatchStatisticsRoute() {
         eyebrow="Match Analysis"
         title="Statistics"
         description="Historical team and player statistics across matches."
-        actions={
-          <Button asChild variant="outline" size="sm">
-            <Link to="/players/compare">
-              <GitCompare className="mr-1.5 h-4 w-4" /> Compare Players
-            </Link>
-          </Button>
-        }
       />
       <StatisticsNav active="overview" />
       <StatisticsPage />
