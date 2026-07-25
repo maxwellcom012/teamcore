@@ -139,7 +139,10 @@ function ScheduleDetailPage() {
           {preview.isLoading ? (
             <LoadingRows rows={3} />
           ) : preview.error ? (
-            <ErrorState message={(preview.error as Error).message} reset={() => preview.refetch()} />
+            <ErrorState
+              message={(preview.error as Error).message}
+              reset={() => preview.refetch()}
+            />
           ) : preview.data ? (
             <div className="flex flex-col gap-3 text-sm">
               <div>

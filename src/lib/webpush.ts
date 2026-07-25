@@ -33,8 +33,8 @@ export function isVapidSubjectValid(subj: string | undefined | null): boolean {
 export function isVapidConfigured(): boolean {
   return Boolean(
     process.env.VAPID_PUBLIC_KEY &&
-      process.env.VAPID_PRIVATE_KEY &&
-      isVapidSubjectValid(process.env.VAPID_SUBJECT),
+    process.env.VAPID_PRIVATE_KEY &&
+    isVapidSubjectValid(process.env.VAPID_SUBJECT),
   );
 }
 
@@ -52,7 +52,6 @@ export type WebPushPayload = {
   tag?: string;
   push_id?: string;
 };
-
 
 export type SendResult = {
   ok: boolean;
@@ -113,15 +112,11 @@ export async function sendWebPushNotification(
   };
 
   try {
-    const built = await buildPushPayload(
-      { data: payload, options: { ttl, urgency } },
-      sub,
-      {
-        subject: process.env.VAPID_SUBJECT,
-        publicKey: process.env.VAPID_PUBLIC_KEY,
-        privateKey: process.env.VAPID_PRIVATE_KEY,
-      },
-    );
+    const built = await buildPushPayload({ data: payload, options: { ttl, urgency } }, sub, {
+      subject: process.env.VAPID_SUBJECT,
+      publicKey: process.env.VAPID_PUBLIC_KEY,
+      privateKey: process.env.VAPID_PRIVATE_KEY,
+    });
 
     const res = await fetch(subscription.endpoint, {
       method: built.method,

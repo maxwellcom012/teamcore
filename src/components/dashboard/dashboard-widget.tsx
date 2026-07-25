@@ -10,19 +10,12 @@ export interface DashboardWidgetProps {
   children: ReactNode;
 }
 
-export function DashboardWidget({
-  title,
-  description,
-  className,
-  children,
-}: DashboardWidgetProps) {
+export function DashboardWidget({ title, description, className, children }: DashboardWidgetProps) {
   return (
     <Card className={cn("shadow-card", className)}>
       <CardHeader>
         <CardTitle className="font-display text-base">{title}</CardTitle>
-        {description ? (
-          <p className="text-xs text-muted-foreground">{description}</p>
-        ) : null}
+        {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
       </CardHeader>
       <CardContent>{children}</CardContent>
     </Card>

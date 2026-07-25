@@ -32,7 +32,7 @@ registerProfile({
     } else if (vertical != null && vertical > 0.5) {
       style = "Vertical";
       description = "Team prefers vertical progression through the lines.";
-    } else if (possession != null && possession > 0.6 && (lateral != null && lateral > 0.5)) {
+    } else if (possession != null && possession > 0.6 && lateral != null && lateral > 0.5) {
       style = "Possession";
       description = "Team progresses slowly by circulating possession until openings appear.";
     }

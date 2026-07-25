@@ -4,7 +4,10 @@
 // the report or reruns the workspace.
 
 import { describe, it, expect } from "vitest";
-import { runExporter, runEngine as runExportOneShot } from "@/lib/export-manager/core/export-engine";
+import {
+  runExporter,
+  runEngine as runExportOneShot,
+} from "@/lib/export-manager/core/export-engine";
 import { listExporters, findExportersForReport } from "@/lib/export-manager/core/export-registry";
 import "@/lib/export-manager"; // ensure exporter registry populated
 import { runTestWorkspace } from "@/tests/helpers";

@@ -37,9 +37,7 @@ function emptyContext(): WorkspaceContext {
   });
 }
 
-export function buildWorkspaceShell(
-  overrides: Partial<AnalysisWorkspace> = {},
-): AnalysisWorkspace {
+export function buildWorkspaceShell(overrides: Partial<AnalysisWorkspace> = {}): AnalysisWorkspace {
   const now = new Date().toISOString();
   const id = overrides.id ?? "ws_test";
   const session: AnalysisSession = Object.freeze({

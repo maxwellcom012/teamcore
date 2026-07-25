@@ -38,10 +38,7 @@ export type DashboardPageDescriptor = {
   component: ComponentType<any>;
 };
 
-export const DASHBOARD_PAGE_REGISTRY: Record<
-  DashboardPageType,
-  DashboardPageDescriptor
-> = {
+export const DASHBOARD_PAGE_REGISTRY: Record<DashboardPageType, DashboardPageDescriptor> = {
   home: {
     type: "home",
     label: "Home",
@@ -117,14 +114,10 @@ export const DASHBOARD_PAGE_ORDER: DashboardPageType[] = [
   "scouting",
 ];
 
-export function getDashboardPageDescriptor(
-  type: DashboardPageType,
-): DashboardPageDescriptor {
+export function getDashboardPageDescriptor(type: DashboardPageType): DashboardPageDescriptor {
   return DASHBOARD_PAGE_REGISTRY[type];
 }
 
-export function getDashboardPageComponent(
-  type: DashboardPageType,
-): ComponentType<any> {
+export function getDashboardPageComponent(type: DashboardPageType): ComponentType<any> {
   return DASHBOARD_PAGE_REGISTRY[type].component;
 }

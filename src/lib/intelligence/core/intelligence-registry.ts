@@ -23,9 +23,7 @@ export function hasIntelligence(id: string): boolean {
 }
 
 export function listIntelligence(): IntelligenceRuleDefinition[] {
-  return Array.from(registry.values()).sort(
-    (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
-  );
+  return Array.from(registry.values()).sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 // Test-only. Never called from production code.

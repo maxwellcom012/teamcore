@@ -27,12 +27,7 @@ export function DashboardActions({
         </Button>
       ) : null}
       {onRefreshDashboard ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onRefreshDashboard}
-          disabled={disabled}
-        >
+        <Button size="sm" variant="outline" onClick={onRefreshDashboard} disabled={disabled}>
           Refresh
         </Button>
       ) : null}

@@ -50,7 +50,13 @@ export function AvailabilityTimelineCard({ playerId }: { playerId: string }) {
       .map((r) => {
         const start = new Date(r.effective_from).getTime();
         const end = r.effective_to ? new Date(r.effective_to).getTime() : now;
-        return { state: r.state, source: r.source, start: Math.max(start, windowStart), end: Math.min(end, now), rawStart: start };
+        return {
+          state: r.state,
+          source: r.source,
+          start: Math.max(start, windowStart),
+          end: Math.min(end, now),
+          rawStart: start,
+        };
       })
       .filter((r) => r.end > r.start)
       .sort((a, b) => a.start - b.start);
@@ -68,7 +74,11 @@ export function AvailabilityTimelineCard({ playerId }: { playerId: string }) {
       dist.set(r.state, (dist.get(r.state) ?? 0) + (r.end - r.start));
     }
     const distribution = Array.from(dist.entries())
-      .map(([state, ms]) => ({ state, days: Math.round(ms / 86400000), pct: Math.round((ms / totalMs) * 100) }))
+      .map(([state, ms]) => ({
+        state,
+        days: Math.round(ms / 86400000),
+        pct: Math.round((ms / totalMs) * 100),
+      }))
       .sort((a, b) => b.days - a.days);
 
     return { segments, distribution };
@@ -119,10 +129,17 @@ export function AvailabilityTimelineCard({ playerId }: { playerId: string }) {
             </div>
             <div className="flex flex-wrap gap-2">
               {distribution.map((d) => (
-                <div key={d.state} className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-xs">
-                  <span className={`inline-block h-3 w-3 rounded-sm ${STATE_COLORS[d.state] ?? "bg-slate-400"}`} />
+                <div
+                  key={d.state}
+                  className="flex items-center gap-2 rounded-md border border-border bg-card px-2 py-1 text-xs"
+                >
+                  <span
+                    className={`inline-block h-3 w-3 rounded-sm ${STATE_COLORS[d.state] ?? "bg-slate-400"}`}
+                  />
                   <AvailabilityBadge state={d.state} />
-                  <span className="text-muted-foreground">{d.days}d · {d.pct}%</span>
+                  <span className="text-muted-foreground">
+                    {d.days}d · {d.pct}%
+                  </span>
                 </div>
               ))}
             </div>

@@ -14,16 +14,16 @@ export type ProfileCategory =
   | "possession";
 
 export interface ProfileDefinition {
-  id: string;                        // stable profile id
-  title: string;                     // short human label
-  category: ProfileCategory;         // which identity dimension it emits
+  id: string; // stable profile id
+  title: string; // short human label
+  category: ProfileCategory; // which identity dimension it emits
   description?: string;
-  priority?: number;                 // registry sort order; lower runs first
+  priority?: number; // registry sort order; lower runs first
 
   // Optional descriptive metadata — engine does not gate on these.
-  requiresInsights?: string[];       // coach insight ids consulted
-  requiresFindings?: string[];       // intelligence rule ids consulted
-  requiresMetrics?: string[];        // metric ids consulted
+  requiresInsights?: string[]; // coach insight ids consulted
+  requiresFindings?: string[]; // intelligence rule ids consulted
+  requiresMetrics?: string[]; // metric ids consulted
 
   // Emits zero or one tactical profile for its category.
   evaluate: (ctx: ProfileContext) => TacticalProfile | null;

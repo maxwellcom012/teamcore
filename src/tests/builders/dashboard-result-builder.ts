@@ -1,11 +1,12 @@
 // Builder for DashboardResult.
 
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
-import type { DashboardWidget, DashboardWidgetCategory } from "@/lib/dashboard/core/dashboard-types";
+import type {
+  DashboardWidget,
+  DashboardWidgetCategory,
+} from "@/lib/dashboard/core/dashboard-types";
 
-export function buildDashboardWidget(
-  overrides: Partial<DashboardWidget> = {},
-): DashboardWidget {
+export function buildDashboardWidget(overrides: Partial<DashboardWidget> = {}): DashboardWidget {
   return {
     id: "widget_test",
     title: "Test Widget",
@@ -17,9 +18,7 @@ export function buildDashboardWidget(
   };
 }
 
-export function buildDashboardResult(
-  overrides: Partial<DashboardResult> = {},
-): DashboardResult {
+export function buildDashboardResult(overrides: Partial<DashboardResult> = {}): DashboardResult {
   return {
     widgets: [buildDashboardWidget()],
     generatedAt: new Date().toISOString(),

@@ -13,9 +13,15 @@ export function LayerManager({ store }: { store: WorkspaceStoreApi }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
-        <Button size="sm" variant="outline" onClick={() => actions.setLayersAll(true)}>Show all</Button>
-        <Button size="sm" variant="outline" onClick={() => actions.setLayersAll(false)}>Hide all</Button>
-        <Button size="sm" variant="ghost" onClick={actions.resetLayers}>Reset</Button>
+        <Button size="sm" variant="outline" onClick={() => actions.setLayersAll(true)}>
+          Show all
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => actions.setLayersAll(false)}>
+          Hide all
+        </Button>
+        <Button size="sm" variant="ghost" onClick={actions.resetLayers}>
+          Reset
+        </Button>
       </div>
       {EVENT_CATEGORIES.map((cat) => {
         const types = EVENT_DEFS.filter((d) => d.category === cat.key);
@@ -34,13 +40,20 @@ export function LayerManager({ store }: { store: WorkspaceStoreApi }) {
               {types.map((d) => {
                 const on = state.layers.types[d.type] && catOn;
                 return (
-                  <label key={d.type} className={"flex items-center gap-1.5 text-[11px] " + (catOn ? "" : "opacity-50")}>
+                  <label
+                    key={d.type}
+                    className={
+                      "flex items-center gap-1.5 text-[11px] " + (catOn ? "" : "opacity-50")
+                    }
+                  >
                     <Checkbox
                       checked={!!state.layers.types[d.type]}
                       onCheckedChange={() => actions.toggleType(d.type)}
                       disabled={!catOn}
                     />
-                    <span className={on ? "" : "line-through text-muted-foreground"}>{d.label}</span>
+                    <span className={on ? "" : "line-through text-muted-foreground"}>
+                      {d.label}
+                    </span>
                   </label>
                 );
               })}

@@ -44,13 +44,22 @@ export function SelectionPanel({
               {sec.label} ({sec.ids.length})
             </span>
             {sec.ids.length > 0 && sec.key !== "notes" && (
-              <Button size="sm" variant="ghost" className="ml-auto h-6 px-2 text-[10px]" onClick={sec.clear}>Clear</Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ml-auto h-6 px-2 text-[10px]"
+                onClick={sec.clear}
+              >
+                Clear
+              </Button>
             )}
           </div>
           {sec.ids.length === 0 ? (
             <p className="text-muted-foreground">
-              {sec.key === "selection" && "Ctrl/Cmd + click events on the pitch or timeline to multi-select."}
-              {sec.key === "bookmarks" && "Press B while an event is selected, or click the star in the timeline."}
+              {sec.key === "selection" &&
+                "Ctrl/Cmd + click events on the pitch or timeline to multi-select."}
+              {sec.key === "bookmarks" &&
+                "Press B while an event is selected, or click the star in the timeline."}
               {sec.key === "notes" && "Open an event and write a note to remember why it matters."}
             </p>
           ) : (
@@ -70,7 +79,9 @@ export function SelectionPanel({
                       >
                         {String(ev.minute).padStart(2, "0")}:{String(ev.second).padStart(2, "0")}
                       </button>
-                      <span className={"rounded border px-1 text-[10px] " + (def?.colorClass ?? "")}>
+                      <span
+                        className={"rounded border px-1 text-[10px] " + (def?.colorClass ?? "")}
+                      >
                         {def?.label ?? ev.event_type}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{player?.full_name ?? "—"}</span>
@@ -78,15 +89,28 @@ export function SelectionPanel({
                         type="button"
                         onClick={() => actions.toggleBookmark(id)}
                         title="Bookmark"
-                        className={"rounded p-0.5 " + (state.bookmarks.includes(id) ? "text-yellow-500" : "text-muted-foreground hover:text-yellow-500")}
+                        className={
+                          "rounded p-0.5 " +
+                          (state.bookmarks.includes(id)
+                            ? "text-yellow-500"
+                            : "text-muted-foreground hover:text-yellow-500")
+                        }
                       >
-                        <Star className="h-3 w-3" fill={state.bookmarks.includes(id) ? "currentColor" : "none"} />
+                        <Star
+                          className="h-3 w-3"
+                          fill={state.bookmarks.includes(id) ? "currentColor" : "none"}
+                        />
                       </button>
                       <button
                         type="button"
                         onClick={() => setOpenNoteFor(openNoteFor === id ? null : id)}
                         title="Note"
-                        className={"rounded p-0.5 " + (state.notes[id] ? "text-blue-500" : "text-muted-foreground hover:text-blue-500")}
+                        className={
+                          "rounded p-0.5 " +
+                          (state.notes[id]
+                            ? "text-blue-500"
+                            : "text-muted-foreground hover:text-blue-500")
+                        }
                       >
                         <StickyNote className="h-3 w-3" />
                       </button>
@@ -111,7 +135,9 @@ export function SelectionPanel({
                       />
                     )}
                     {state.notes[id] && openNoteFor !== id && (
-                      <p className="mt-1 whitespace-pre-wrap text-[10px] text-muted-foreground">{state.notes[id]}</p>
+                      <p className="mt-1 whitespace-pre-wrap text-[10px] text-muted-foreground">
+                        {state.notes[id]}
+                      </p>
                     )}
                   </div>
                 );

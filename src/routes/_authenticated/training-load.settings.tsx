@@ -94,8 +94,7 @@ function TrainingLoadSettingsPage() {
               max={168}
               onChange={setEditHours}
               onSave={() =>
-                editSetting &&
-                save.mutate({ id: editSetting.id, value: { hours: editHours } })
+                editSetting && save.mutate({ id: editSetting.id, value: { hours: editHours } })
               }
               disabled={!editSetting || save.isPending}
               saving={save.isPending}
@@ -109,8 +108,7 @@ function TrainingLoadSettingsPage() {
               max={90}
               onChange={setSubmitDays}
               onSave={() =>
-                submitSetting &&
-                save.mutate({ id: submitSetting.id, value: { days: submitDays } })
+                submitSetting && save.mutate({ id: submitSetting.id, value: { days: submitDays } })
               }
               disabled={!submitSetting || save.isPending}
               saving={save.isPending}

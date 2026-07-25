@@ -118,8 +118,7 @@ const EXTRA_LABELS: Record<string, string> = {
 
 function humanizeFeature(prefix: string) {
   return (
-    FEATURE_LABELS[prefix] ??
-    prefix.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+    FEATURE_LABELS[prefix] ?? prefix.replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
   );
 }
 
@@ -143,7 +142,10 @@ function groupPermissions(perms: Permission[]) {
     .sort(([a], [b]) => (MODULE_LABELS[a] ?? a).localeCompare(MODULE_LABELS[b] ?? b))
     .map(
       ([module, feats]) =>
-        [module, Array.from(feats.values()).sort((a, b) => a.label.localeCompare(b.label))] as const,
+        [
+          module,
+          Array.from(feats.values()).sort((a, b) => a.label.localeCompare(b.label)),
+        ] as const,
     );
 }
 
@@ -232,7 +234,7 @@ function RolesPage() {
   });
 
   function accessOf(feat: Feature): Access {
-    const has = (p?: Permission) => (p ? rolePerms?.includes(p.id) ?? false : false);
+    const has = (p?: Permission) => (p ? (rolePerms?.includes(p.id) ?? false) : false);
     if (feat.manage && has(feat.manage)) return "manage";
     if (feat.view && has(feat.view)) return "view";
     return "off";
@@ -294,9 +296,13 @@ function RolesPage() {
                         <span className="text-xs text-muted-foreground">{r.key}</span>
                       </div>
                       {r.key === "admin" ? (
-                        <Badge variant="default" className="text-[10px]">admin</Badge>
+                        <Badge variant="default" className="text-[10px]">
+                          admin
+                        </Badge>
                       ) : r.is_system ? (
-                        <Badge variant="outline" className="text-[10px]">system</Badge>
+                        <Badge variant="outline" className="text-[10px]">
+                          system
+                        </Badge>
                       ) : null}
                     </button>
                   </li>
@@ -365,16 +371,14 @@ function RolesPage() {
                           const hasView = !!feat.view;
                           const hasManage = !!feat.manage;
                           return (
-                            <div
-                              key={feat.prefix}
-                              className="rounded-lg border border-border p-3"
-                            >
+                            <div key={feat.prefix} className="rounded-lg border border-border p-3">
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                 <div className="min-w-0">
                                   <div className="text-sm font-medium">{feat.label}</div>
                                   <div className="text-xs text-muted-foreground">
-                                    {[feat.view?.key, feat.manage?.key].filter(Boolean).join(" · ") ||
-                                      feat.extras.map((e) => e.key).join(" · ")}
+                                    {[feat.view?.key, feat.manage?.key]
+                                      .filter(Boolean)
+                                      .join(" · ") || feat.extras.map((e) => e.key).join(" · ")}
                                   </div>
                                 </div>
                                 {(hasView || hasManage) && (

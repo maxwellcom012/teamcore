@@ -68,9 +68,7 @@ async function loadPlayerNames(ids: string[]): Promise<Map<string, string>> {
   }>) {
     map.set(
       p.id,
-      p.display_name ||
-        [p.first_name, p.last_name].filter(Boolean).join(" ") ||
-        "Player",
+      p.display_name || [p.first_name, p.last_name].filter(Boolean).join(" ") || "Player",
     );
   }
   return map;
@@ -89,10 +87,7 @@ async function detectLoadSpike(s: AiAssistantSettings): Promise<Finding[]> {
     .gte("session_date", iso(from))
     .lte("session_date", iso(today));
 
-  const perPlayer = new Map<
-    string,
-    { recent: number[]; base: number[] }
-  >();
+  const perPlayer = new Map<string, { recent: number[]; base: number[] }>();
   const cutoff = new Date(today);
   cutoff.setDate(cutoff.getDate() - 7);
   const cutoffStr = iso(cutoff);
@@ -120,8 +115,7 @@ async function detectLoadSpike(s: AiAssistantSettings): Promise<Finding[]> {
     if (avgB <= 0) continue;
     const ratio = avgR / avgB;
     if (ratio < s.srpe_spike_ratio) continue;
-    const severity: AiAlertSeverity =
-      ratio >= s.srpe_spike_ratio + 0.5 ? "critical" : "warning";
+    const severity: AiAlertSeverity = ratio >= s.srpe_spike_ratio + 0.5 ? "critical" : "warning";
     const name = names.get(pid) ?? "Player";
     findings.push({
       category: "load_spike",
@@ -175,8 +169,7 @@ async function detectMonotony(s: AiAssistantSettings): Promise<Finding[]> {
   for (const [pid, loads] of perPlayer) {
     if (loads.length < 4) continue;
     const mean = loads.reduce((a, b) => a + b, 0) / loads.length;
-    const variance =
-      loads.reduce((a, b) => a + (b - mean) ** 2, 0) / loads.length;
+    const variance = loads.reduce((a, b) => a + (b - mean) ** 2, 0) / loads.length;
     const sd = Math.sqrt(variance);
     if (sd === 0) continue;
     const monotony = mean / sd;
@@ -233,9 +226,8 @@ async function detectAbsencePattern(s: AiAssistantSettings): Promise<Finding[]> 
     const trippedLate = c.late >= s.late_count_14d;
     if (!trippedAbsent && !trippedLate) continue;
     const name = names.get(pid) ?? "Player";
-    const severity: AiAlertSeverity = trippedAbsent && c.absent >= s.absence_count_14d + 2
-      ? "critical"
-      : "warning";
+    const severity: AiAlertSeverity =
+      trippedAbsent && c.absent >= s.absence_count_14d + 2 ? "critical" : "warning";
     findings.push({
       category: "absence_pattern",
       severity,
@@ -267,10 +259,7 @@ async function detectWellnessDrop(s: AiAssistantSettings): Promise<Finding[]> {
     .lte("submission_date", iso(today))
     .not("score", "is", null);
 
-  const perPlayer = new Map<
-    string,
-    { recent: number[]; base: number[] }
-  >();
+  const perPlayer = new Map<string, { recent: number[]; base: number[] }>();
   const cutoff = new Date(today);
   cutoff.setDate(cutoff.getDate() - 3);
   const cutoffStr = iso(cutoff);
@@ -295,9 +284,8 @@ async function detectWellnessDrop(s: AiAssistantSettings): Promise<Finding[]> {
     const drop = avgB - avgR;
     const belowFloor = avgR < s.wellness_absolute_floor;
     if (drop < s.wellness_drop_points && !belowFloor) continue;
-    const severity: AiAlertSeverity = belowFloor || drop >= s.wellness_drop_points + 10
-      ? "critical"
-      : "warning";
+    const severity: AiAlertSeverity =
+      belowFloor || drop >= s.wellness_drop_points + 10 ? "critical" : "warning";
     const name = names.get(pid) ?? "Player";
     findings.push({
       category: "wellness_drop",
@@ -349,9 +337,8 @@ async function detectCorrectiveLag(s: AiAssistantSettings): Promise<Finding[]> {
     const pct = a.completion_pct ?? 0;
     if (pct >= s.corrective_lag_pct) continue;
     const name = names.get(a.player_id) ?? "Player";
-    const severity: AiAlertSeverity = pct < 10 && daysIn >= s.corrective_lag_day + 2
-      ? "critical"
-      : "warning";
+    const severity: AiAlertSeverity =
+      pct < 10 && daysIn >= s.corrective_lag_day + 2 ? "critical" : "warning";
     findings.push({
       category: "corrective_lag",
       severity,
@@ -390,12 +377,9 @@ export async function runAiAssistantScan(): Promise<ScanResult> {
 
   if (enabled.has("load_spike")) findings.push(...(await detectLoadSpike(s)));
   if (enabled.has("monotony")) findings.push(...(await detectMonotony(s)));
-  if (enabled.has("absence_pattern"))
-    findings.push(...(await detectAbsencePattern(s)));
-  if (enabled.has("wellness_drop"))
-    findings.push(...(await detectWellnessDrop(s)));
-  if (enabled.has("corrective_lag"))
-    findings.push(...(await detectCorrectiveLag(s)));
+  if (enabled.has("absence_pattern")) findings.push(...(await detectAbsencePattern(s)));
+  if (enabled.has("wellness_drop")) findings.push(...(await detectWellnessDrop(s)));
+  if (enabled.has("corrective_lag")) findings.push(...(await detectCorrectiveLag(s)));
 
   // Dedupe: skip if an OPEN alert with the same evidence.dedupe_key already exists.
   const { data: openAlerts } = await supabaseAdmin

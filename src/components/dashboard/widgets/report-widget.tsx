@@ -19,11 +19,7 @@ export function ReportWidget({ title, payload }: ReportWidgetProps) {
       ) : (
         <div className="flex flex-col gap-3">
           {payload.documents.map((d) => (
-            <SectionCard
-              key={d.id}
-              title={d.title}
-              description={d.template}
-            >
+            <SectionCard key={d.id} title={d.title} description={d.template}>
               <ReportList
                 items={d.sections.map((s) => ({
                   id: s.id,

@@ -1,17 +1,15 @@
 import { registerExporter } from "../core/export-registry";
 import type { ExportArtifact } from "../core/export-result";
-import {
-  runEngine as runPptxEngine,
-  findPptxTemplatesForReport,
-} from "@/lib/pptx-export/core";
+import { runEngine as runPptxEngine, findPptxTemplatesForReport } from "@/lib/pptx-export/core";
 import "@/lib/pptx-export/templates";
 
 function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    || "report";
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "report"
+  );
 }
 
 registerExporter({
@@ -19,8 +17,7 @@ registerExporter({
   title: "PPTX Exporter",
   description: "Produces an abstract PowerPoint presentation definition.",
   format: "pptx",
-  mimeType:
-    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
   fileExtension: "pptx",
   priority: 20,
   supportedReportTemplates: [
@@ -41,8 +38,7 @@ registerExporter({
       exporterId: "pptx_exporter",
       format: "pptx",
       filename: `${slugify(doc.title)}.pptx`,
-      mimeType:
-        "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
       document: pptxDoc,
       metadata: {
         title: doc.title,

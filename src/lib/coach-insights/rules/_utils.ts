@@ -25,10 +25,7 @@ export function readMetric(ctx: InsightContext, id: string): number | undefined 
 }
 
 // Read a finding's confidence (0..100). Returns undefined if missing.
-export function readFindingConfidence(
-  ctx: InsightContext,
-  ruleId: string,
-): number | undefined {
+export function readFindingConfidence(ctx: InsightContext, ruleId: string): number | undefined {
   return ctx.confidenceOf(ruleId);
 }
 

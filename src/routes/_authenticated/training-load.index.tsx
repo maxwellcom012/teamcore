@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/training-load/")({
   component: TrainingLoadIndex,
 });
 
-
 const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
   { key: "combined", label: "Combined" },
   { key: "training", label: "Training" },
@@ -69,7 +68,6 @@ function TeamTrainingLoadView({
   canPlayerState: boolean;
 }) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
-
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
@@ -135,9 +133,18 @@ function TeamTrainingLoadView({
           </div>
 
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <KPI label={`Team avg acute (7d) · ${variant}`} value={view.team_avg_acute.toLocaleString()} />
-            <KPI label={`Team avg chronic (28d) · ${variant}`} value={view.team_avg_chronic.toLocaleString()} />
-            <KPI label="Weekly team load" value={view.rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()} />
+            <KPI
+              label={`Team avg acute (7d) · ${variant}`}
+              value={view.team_avg_acute.toLocaleString()}
+            />
+            <KPI
+              label={`Team avg chronic (28d) · ${variant}`}
+              value={view.team_avg_chronic.toLocaleString()}
+            />
+            <KPI
+              label="Weekly team load"
+              value={view.rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()}
+            />
           </div>
 
           {canPlayerState ? (
@@ -168,7 +175,8 @@ function TeamTrainingLoadView({
               <CardTitle className="text-sm">Player load ({variant})</CardTitle>
             </CardHeader>
             <CardContent>
-              {view.rows.length === 0 || view.rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
+              {view.rows.length === 0 ||
+              view.rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
                 <EmptyState
                   icon={Activity}
                   title={`No ${variant === "combined" ? "" : variant + " "}sRPE data yet`}
@@ -229,11 +237,7 @@ function KPI({
   tone?: "red" | "amber";
 }) {
   const toneCls =
-    tone === "red"
-      ? "text-destructive"
-      : tone === "amber"
-        ? "text-amber-600"
-        : "text-foreground";
+    tone === "red" ? "text-destructive" : tone === "amber" ? "text-amber-600" : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>

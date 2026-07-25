@@ -8,7 +8,8 @@ registerMetric({
   label: "Progressive Pass Distance",
   category: "passing",
   tags: ["progression", "distance"],
-  description: "Total distance (normalized units) gained by progressive passes toward the opponent goal.",
+  description:
+    "Total distance (normalized units) gained by progressive passes toward the opponent goal.",
   compute: (ctx) => {
     const pairs = filterPairs(ctx, (p) => isPassPair(p) && p.context.isProgressive);
     let value = 0;

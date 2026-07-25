@@ -7,17 +7,17 @@ import { InsightPriority } from "./insight-types";
 export { InsightPriority };
 
 export interface CoachInsight {
-  id: string;                     // stable rule id
-  title: string;                  // short label ("Increase build-up width")
-  summary: string;                // one-sentence observation
-  explanation: string;            // why this is happening / what it means
-  recommendation: string;         // what the coach should do about it
-  priority: InsightPriority;      // Low / Medium / High / Critical
-  confidence: number;             // 0..100 integer
+  id: string; // stable rule id
+  title: string; // short label ("Increase build-up width")
+  summary: string; // one-sentence observation
+  explanation: string; // why this is happening / what it means
+  recommendation: string; // what the coach should do about it
+  priority: InsightPriority; // Low / Medium / High / Critical
+  confidence: number; // 0..100 integer
 
   // Traceability — plain-data pointers, no I/O.
-  supportingFindings: string[];   // intelligence rule ids consulted
-  supportingMetrics: string[];    // metric ids consulted
+  supportingFindings: string[]; // intelligence rule ids consulted
+  supportingMetrics: string[]; // metric ids consulted
 
   meta?: Record<string, unknown>;
 }

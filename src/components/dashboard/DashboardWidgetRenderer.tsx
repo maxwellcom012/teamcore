@@ -29,29 +29,14 @@ import type { TimelinePayload } from "@/lib/dashboard/widgets/timeline-widget";
 import type { VisualizationPayload } from "@/lib/dashboard/widgets/visualization-widget";
 
 const RENDERERS: Record<string, (w: DashboardWidget) => ReactNode> = {
-  overview: (w) => (
-    <OverviewWidget title={w.title} payload={w.payload as OverviewPayload} />
-  ),
-  metrics: (w) => (
-    <MetricsWidget title={w.title} payload={w.payload as MetricsPayload} />
-  ),
-  profiles: (w) => (
-    <ProfilesWidget title={w.title} payload={w.payload as ProfilesPayload} />
-  ),
-  insights: (w) => (
-    <InsightsWidget title={w.title} payload={w.payload as InsightsPayload} />
-  ),
-  report: (w) => (
-    <ReportWidget title={w.title} payload={w.payload as ReportPayload} />
-  ),
-  timeline: (w) => (
-    <TimelineWidget title={w.title} payload={w.payload as TimelinePayload} />
-  ),
+  overview: (w) => <OverviewWidget title={w.title} payload={w.payload as OverviewPayload} />,
+  metrics: (w) => <MetricsWidget title={w.title} payload={w.payload as MetricsPayload} />,
+  profiles: (w) => <ProfilesWidget title={w.title} payload={w.payload as ProfilesPayload} />,
+  insights: (w) => <InsightsWidget title={w.title} payload={w.payload as InsightsPayload} />,
+  report: (w) => <ReportWidget title={w.title} payload={w.payload as ReportPayload} />,
+  timeline: (w) => <TimelineWidget title={w.title} payload={w.payload as TimelinePayload} />,
   visualization: (w) => (
-    <VisualizationWidget
-      title={w.title}
-      payload={w.payload as VisualizationPayload}
-    />
+    <VisualizationWidget title={w.title} payload={w.payload as VisualizationPayload} />
   ),
 };
 
@@ -59,9 +44,7 @@ export interface DashboardWidgetRendererProps {
   widget: DashboardWidget;
 }
 
-export function DashboardWidgetRenderer({
-  widget,
-}: DashboardWidgetRendererProps) {
+export function DashboardWidgetRenderer({ widget }: DashboardWidgetRendererProps) {
   const render = RENDERERS[widget.category];
   if (render) return <>{render(widget)}</>;
   return (

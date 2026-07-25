@@ -23,7 +23,12 @@ export function FilterPresets({ store }: { store: WorkspaceStoreApi }) {
         />
         <Button
           size="sm"
-          onClick={() => { if (name.trim()) { actions.savePreset(name.trim()); setName(""); } }}
+          onClick={() => {
+            if (name.trim()) {
+              actions.savePreset(name.trim());
+              setName("");
+            }
+          }}
           disabled={!name.trim()}
         >
           <Save className="mr-1 h-3 w-3" /> Save current

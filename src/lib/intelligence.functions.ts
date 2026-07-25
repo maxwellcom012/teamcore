@@ -23,7 +23,6 @@ import {
 
 export type { WellnessIntelligence } from "@/lib/wellness-intelligence.shared";
 
-
 /* -------------------- Types -------------------- */
 
 export type PlayerIntelligence = {
@@ -214,8 +213,17 @@ async function loadWellnessThresholds(
 
 /* -------------------- Wellness intelligence helpers -------------------- */
 
-type WellnessQuestionMeta = { id: string; key: string; label: string; category: WellnessCategory | null };
-type WellnessAnswerRow = { question_id: string; question_key: string | null; value: number | string | null };
+type WellnessQuestionMeta = {
+  id: string;
+  key: string;
+  label: string;
+  category: WellnessCategory | null;
+};
+type WellnessAnswerRow = {
+  question_id: string;
+  question_key: string | null;
+  value: number | string | null;
+};
 type WellnessSubmissionRow = {
   id: string;
   player_id: string;
@@ -290,7 +298,9 @@ export const getPlayerWellnessIntelligence = createServerFn({ method: "GET" })
     const [subsRes, questionMeta, thresholds] = await Promise.all([
       supabase
         .from("wellness_submissions")
-        .select("id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)")
+        .select(
+          "id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)",
+        )
         .eq("player_id", playerId)
         .gte("submission_date", cutoff14)
         .order("submission_date", { ascending: true }),
@@ -299,13 +309,9 @@ export const getPlayerWellnessIntelligence = createServerFn({ method: "GET" })
     ]);
     if (subsRes.error) throw new Error(subsRes.error.message);
 
-    const daily = buildDailyWellness(
-      (subsRes.data ?? []) as WellnessSubmissionRow[],
-      questionMeta,
-    );
+    const daily = buildDailyWellness((subsRes.data ?? []) as WellnessSubmissionRow[], questionMeta);
     return computeWellnessIntelligence(daily, thresholds);
   });
-
 
 /* ============================================================
  * getPlayerWellnessCompliance(playerId, days)
@@ -352,9 +358,6 @@ export const getPlayerWellnessCompliance = createServerFn({ method: "GET" })
       day: String(r.day).slice(0, 10),
     }));
   });
-
-
-
 
 /* ============================================================
  * getPlayerIntelligence(playerId)
@@ -434,7 +437,7 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const avail = (availRes.data as any[])?.[0] ?? null;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const openInjuries = ((injuryRes.data ?? []) as any[]) as Array<{
+    const openInjuries = (injuryRes.data ?? []) as any[] as Array<{
       id: string;
       injury_type: string;
       severity: string;
@@ -445,11 +448,17 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
     const injuryHistoryCount = injuryCountRes.count ?? 0;
 
     // ── Wellness ────────────────────────────────────────────────
-    const wellnessRows = ((wellnessRes.data ?? []) as Array<{
-      submission_date: string;
-      score: number | null;
-    }>).filter((r) => r.score !== null);
-    let sum7 = 0, n7 = 0, sumPrev7 = 0, nPrev7 = 0, redFlags7 = 0;
+    const wellnessRows = (
+      (wellnessRes.data ?? []) as Array<{
+        submission_date: string;
+        score: number | null;
+      }>
+    ).filter((r) => r.score !== null);
+    let sum7 = 0,
+      n7 = 0,
+      sumPrev7 = 0,
+      nPrev7 = 0,
+      redFlags7 = 0;
     for (const w of wellnessRows) {
       const s = Number(w.score);
       if (w.submission_date >= seven) {
@@ -481,11 +490,13 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
     const load = computeLoadFromDaily(dailyByDate);
 
     // ── Corrective (lightweight — uses assignment aggregates only) ─
-    const assignments = ((assignmentsRes.data ?? []) as Array<{
-      id: string;
-      status: "pending" | "in_progress" | "completed" | "cancelled";
-      completion_pct: number | string | null;
-    }>).map((a) => ({ ...a, completion_pct: Number(a.completion_pct ?? 0) }));
+    const assignments = (
+      (assignmentsRes.data ?? []) as Array<{
+        id: string;
+        status: "pending" | "in_progress" | "completed" | "cancelled";
+        completion_pct: number | string | null;
+      }>
+    ).map((a) => ({ ...a, completion_pct: Number(a.completion_pct ?? 0) }));
     const activeAssignments = assignments.filter(
       (a) => a.status === "pending" || a.status === "in_progress",
     );
@@ -499,11 +510,10 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
     // Corrective compliance risk (lightweight version of ComplianceRisk).
     // We use overall_completion + overdue count from assignments only.
     // Adherence is approximated as completion% here (progress-level data not fetched).
-    const complianceScore =
-      Math.round(
-        0.6 * (100 - Math.max(0, Math.min(100, completionAvg))) +
-          0.4 * Math.min(activeAssignments.length * 20, 100),
-      );
+    const complianceScore = Math.round(
+      0.6 * (100 - Math.max(0, Math.min(100, completionAvg))) +
+        0.4 * Math.min(activeAssignments.length * 20, 100),
+    );
     const correctiveRisk: "low" | "moderate" | "high" | null =
       assignments.length === 0
         ? null
@@ -515,8 +525,9 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
 
     // ── RTP: derive readiness score without fanning out ───────────
     // Use the same weights as getRtpReadiness but with the data we already have.
-    const injury_component = openInjuries.length > 0
-      ? (openInjuries[0].expected_return_date
+    const injury_component =
+      openInjuries.length > 0
+        ? openInjuries[0].expected_return_date
           ? Math.max(
               0,
               Math.min(
@@ -534,12 +545,9 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
             )
           : openInjuries[0].status === "recovering"
             ? 30
-            : 0)
-      : 100;
-    const wellness_component = Math.max(
-      0,
-      Math.min(100, (avg7 ?? 60) - redFlags7 * 10),
-    );
+            : 0
+        : 100;
+    const wellness_component = Math.max(0, Math.min(100, (avg7 ?? 60) - redFlags7 * 10));
     let load_component = 100;
     if (load.acwr !== null) {
       if (load.acwr < 0.8 || load.acwr > 1.5) load_component -= 40;
@@ -554,9 +562,16 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
         0.2 * load_component +
         0.2 * corrective_component,
     );
-    const readinessLevel: PlayerIntelligence["rtp"]["readiness_level"] = openInjuries.length > 0
-      ? (readinessOverall < 40 ? "not_ready" : "monitor")
-      : (readinessOverall < 40 ? "not_ready" : readinessOverall < 70 ? "monitor" : "ready");
+    const readinessLevel: PlayerIntelligence["rtp"]["readiness_level"] =
+      openInjuries.length > 0
+        ? readinessOverall < 40
+          ? "not_ready"
+          : "monitor"
+        : readinessOverall < 40
+          ? "not_ready"
+          : readinessOverall < 70
+            ? "monitor"
+            : "ready";
 
     // ── Availability assessment ─────────────────────────────────
     const assessment: AvailabilityAssessment = assessAvailability({
@@ -638,7 +653,9 @@ export const getPlayerIntelligence = createServerFn({ method: "GET" })
 
 export const getPlayerTimeline = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { playerId: string; limit?: number } | undefined) => input ?? { playerId: "" })
+  .inputValidator(
+    (input: { playerId: string; limit?: number } | undefined) => input ?? { playerId: "" },
+  )
   .handler(async ({ data, context }): Promise<PlayerTimelineEvent[]> => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["players.view", "players.manage"]);
@@ -656,9 +673,7 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
         .limit(50),
       supabase
         .from("corrective_assignments")
-        .select(
-          "id,status,start_date,updated_at,completion_pct,program:corrective_programs(name)",
-        )
+        .select("id,status,start_date,updated_at,completion_pct,program:corrective_programs(name)")
         .eq("player_id", playerId)
         .is("deleted_at", null)
         .order("start_date", { ascending: false })
@@ -678,14 +693,14 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
 
     const events: PlayerTimelineEvent[] = [];
 
-    for (const i of ((injuryRes.data ?? []) as Array<{
+    for (const i of (injuryRes.data ?? []) as Array<{
       id: string;
       injury_type: string;
       severity: string;
       status: string;
       injured_on: string;
       actual_return_date: string | null;
-    }>)) {
+    }>) {
       events.push({
         at: i.injured_on,
         type: "injury_opened",
@@ -705,14 +720,14 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
       }
     }
 
-    for (const a of ((assignmentsRes.data ?? []) as Array<{
+    for (const a of (assignmentsRes.data ?? []) as Array<{
       id: string;
       status: string;
       start_date: string;
       updated_at: string;
       completion_pct: number | string | null;
       program: { name: string } | null;
-    }>)) {
+    }>) {
       const programName = a.program?.name ?? "Corrective program";
       events.push({
         at: a.start_date,
@@ -734,10 +749,10 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
     }
 
     // Wellness red-flag days
-    for (const w of ((wellnessRes.data ?? []) as Array<{
+    for (const w of (wellnessRes.data ?? []) as Array<{
       submission_date: string;
       score: number | null;
-    }>)) {
+    }>) {
       if (w.score !== null && Number(w.score) < thresholds.amber) {
         events.push({
           at: w.submission_date,
@@ -751,10 +766,10 @@ export const getPlayerTimeline = createServerFn({ method: "GET" })
 
     // Training-load spikes: acute (trailing 7d) > chronic (trailing 28d) * 1.5
     const daily = new Map<string, number>();
-    for (const r of ((srpeRes.data ?? []) as Array<{
+    for (const r of (srpeRes.data ?? []) as Array<{
       session_date: string;
       session_load: number | string | null;
-    }>)) {
+    }>) {
       daily.set(r.session_date, (daily.get(r.session_date) ?? 0) + Number(r.session_load ?? 0));
     }
     const dates = Array.from(daily.keys()).sort();
@@ -855,7 +870,7 @@ async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]
   }));
 
   const availByPlayer = new Map<string, { state: string }>();
-  for (const r of ((availRes.data ?? []) as Array<{ player_id: string; state: string }>)) {
+  for (const r of (availRes.data ?? []) as Array<{ player_id: string; state: string }>) {
     if (!availByPlayer.has(r.player_id)) availByPlayer.set(r.player_id, { state: r.state });
   }
 
@@ -863,11 +878,11 @@ async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]
     string,
     Array<{ status: "active" | "recovering"; severity: string }>
   >();
-  for (const r of ((injuriesRes.data ?? []) as Array<{
+  for (const r of (injuriesRes.data ?? []) as Array<{
     player_id: string;
     status: "active" | "recovering";
     severity: string;
-  }>)) {
+  }>) {
     const list = injuriesByPlayer.get(r.player_id) ?? [];
     list.push({ status: r.status, severity: r.severity });
     injuriesByPlayer.set(r.player_id, list);
@@ -875,11 +890,11 @@ async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]
 
   type CAgg = { active: number; sumCompletion: number; count: number };
   const correctiveByPlayer = new Map<string, CAgg>();
-  for (const r of ((assignmentsRes.data ?? []) as Array<{
+  for (const r of (assignmentsRes.data ?? []) as Array<{
     player_id: string;
     status: string;
     completion_pct: number | string | null;
-  }>)) {
+  }>) {
     const cur = correctiveByPlayer.get(r.player_id) ?? { active: 0, sumCompletion: 0, count: 0 };
     cur.sumCompletion += Number(r.completion_pct ?? 0);
     cur.count += 1;
@@ -888,11 +903,11 @@ async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]
   }
 
   const redFlagsByPlayer = new Map<string, number>();
-  for (const r of ((wellnessRes.data ?? []) as Array<{
+  for (const r of (wellnessRes.data ?? []) as Array<{
     player_id: string;
     submission_date: string;
     score: number | null;
-  }>)) {
+  }>) {
     if (r.score === null) continue;
     if (Number(r.score) < thresholds.amber) {
       redFlagsByPlayer.set(r.player_id, (redFlagsByPlayer.get(r.player_id) ?? 0) + 1);
@@ -900,11 +915,11 @@ async function aggregateSquadSignals(supabase: any): Promise<SquadPlayerSignal[]
   }
 
   const dailyByPlayer = new Map<string, Map<string, number>>();
-  for (const r of ((srpeRes.data ?? []) as Array<{
+  for (const r of (srpeRes.data ?? []) as Array<{
     player_id: string;
     session_date: string;
     session_load: number | string | null;
-  }>)) {
+  }>) {
     const m = dailyByPlayer.get(r.player_id) ?? new Map<string, number>();
     m.set(r.session_date, (m.get(r.session_date) ?? 0) + Number(r.session_load ?? 0));
     dailyByPlayer.set(r.player_id, m);
@@ -1153,9 +1168,8 @@ export const getSquadIntelligence = createServerFn({ method: "GET" })
 
     const avg_red_flag_days =
       redFlagDaysArr.length > 0
-        ? Math.round(
-            (redFlagDaysArr.reduce((a, b) => a + b, 0) / redFlagDaysArr.length) * 100,
-          ) / 100
+        ? Math.round((redFlagDaysArr.reduce((a, b) => a + b, 0) / redFlagDaysArr.length) * 100) /
+          100
         : 0;
 
     const totalsFull = { players: total, ...totals };
@@ -1167,7 +1181,9 @@ export const getSquadIntelligence = createServerFn({ method: "GET" })
     const [wiSubsRes, wiThresholds, wiQuestions] = await Promise.all([
       supabase
         .from("wellness_submissions")
-        .select("id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)")
+        .select(
+          "id,player_id,submission_date,score,wellness_answers(question_id,question_key,value)",
+        )
         .gte("submission_date", cutoff14),
       loadWellnessThresholds(supabase),
       loadWellnessQuestionMeta(supabase),

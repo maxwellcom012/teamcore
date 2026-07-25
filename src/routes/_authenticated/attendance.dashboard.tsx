@@ -2,15 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { CalendarCheck, Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -100,15 +92,21 @@ function AttendanceDashboardPage() {
       const perPlayer = new Map<string, PlayerAgg>();
       for (const r of report.records) {
         const key = r.player_id;
-        const cur =
-          perPlayer.get(key) ??
-          {
-            player: r.player_name,
-            jersey: r.jersey_number,
-            position: r.position,
-            present: 0, absent: 0, late: 0, excused: 0, injured: 0, total: 0,
-            absentDates: [], lateDates: [], excusedDates: [], injuredDates: [],
-          };
+        const cur = perPlayer.get(key) ?? {
+          player: r.player_name,
+          jersey: r.jersey_number,
+          position: r.position,
+          present: 0,
+          absent: 0,
+          late: 0,
+          excused: 0,
+          injured: 0,
+          total: 0,
+          absentDates: [],
+          lateDates: [],
+          excusedDates: [],
+          injuredDates: [],
+        };
         cur[r.status] += 1;
         cur.total += 1;
         if (r.status === "absent") cur.absentDates.push(r.session_date);
@@ -132,16 +130,20 @@ function AttendanceDashboardPage() {
         Late: r.late,
         Excused: r.excused,
         Injured: r.injured,
-        "Attendance %":
-          r.total > 0 ? +(((r.present + r.late) / r.total) * 100).toFixed(1) : 0,
-        "Absence Rate %":
-          r.total > 0 ? +((r.absent / r.total) * 100).toFixed(1) : 0,
+        "Attendance %": r.total > 0 ? +(((r.present + r.late) / r.total) * 100).toFixed(1) : 0,
+        "Absence Rate %": r.total > 0 ? +((r.absent / r.total) * 100).toFixed(1) : 0,
       }));
 
       // ---- Sheet 2: Absences & Late by date (long list per player) ----
       const absencesRows: Array<Record<string, unknown>> = [];
       for (const p of players) {
-        if (p.absentDates.length === 0 && p.lateDates.length === 0 && p.excusedDates.length === 0 && p.injuredDates.length === 0) continue;
+        if (
+          p.absentDates.length === 0 &&
+          p.lateDates.length === 0 &&
+          p.excusedDates.length === 0 &&
+          p.injuredDates.length === 0
+        )
+          continue;
         absencesRows.push({
           Player: p.player,
           Jersey: p.jersey ?? "",
@@ -165,11 +167,15 @@ function AttendanceDashboardPage() {
       const grid = new Map<string, Map<string, string>>();
       for (const r of report.records) {
         let m = grid.get(r.player_id);
-        if (!m) { m = new Map(); grid.set(r.player_id, m); }
+        if (!m) {
+          m = new Map();
+          grid.set(r.player_id, m);
+        }
         m.set(r.session_id, STATUS_CODE[r.status] ?? r.status);
       }
       const playerIdByName = new Map<string, string>();
-      for (const r of report.records) playerIdByName.set(r.player_name + "\u0000" + (r.jersey_number ?? ""), r.player_id);
+      for (const r of report.records)
+        playerIdByName.set(r.player_name + "\u0000" + (r.jersey_number ?? ""), r.player_id);
 
       const matrixRows: Array<Record<string, unknown>> = [];
       for (const p of players) {
@@ -190,11 +196,7 @@ function AttendanceDashboardPage() {
           p.total > 0 ? +(((p.present + p.late) / p.total) * 100).toFixed(1) : 0;
         matrixRows.push(row);
       }
-      const matrixColWidths = [
-        24, 8, 14,
-        ...sortedSessions.map(() => 22),
-        8, 8, 8, 12,
-      ];
+      const matrixColWidths = [24, 8, 14, ...sortedSessions.map(() => 22), 8, 8, 8, 12];
 
       // ---- Sheet 4: Player Timeline (long form, sorted by player+date) ----
       const timelineRows = [...report.records]
@@ -240,8 +242,7 @@ function AttendanceDashboardPage() {
         Excused: s.excused,
         Injured: s.injured,
         Total: s.total,
-        "Attendance %":
-          s.total > 0 ? +(((s.present + s.late) / s.total) * 100).toFixed(1) : 0,
+        "Attendance %": s.total > 0 ? +(((s.present + s.late) / s.total) * 100).toFixed(1) : 0,
       }));
 
       // ---- Report info / legend ----
@@ -249,7 +250,10 @@ function AttendanceDashboardPage() {
         { Field: "Report", Value: "Team Attendance Report" },
         { Field: "From", Value: report.from_date },
         { Field: "To", Value: report.to_date },
-        { Field: "Generated at", Value: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC" },
+        {
+          Field: "Generated at",
+          Value: new Date().toISOString().replace("T", " ").slice(0, 19) + " UTC",
+        },
         { Field: "Players", Value: players.length },
         { Field: "Sessions", Value: sortedSessions.length },
         { Field: "", Value: "" },
@@ -267,16 +271,38 @@ function AttendanceDashboardPage() {
 
       downloadXlsx(`attendance-report_${fromDate}_to_${toDate}`, [
         { name: "Report Info", rows: infoRows, colWidths: [24, 60] },
-        { name: "Summary", rows: summaryRows, colWidths: [24, 8, 14, 12, 10, 10, 8, 10, 10, 14, 16] },
-        { name: "Absences & Late", rows: absencesRows.length ? absencesRows : [{ Info: "No absences, late, excused, or injured records in this range." }], colWidths: [24, 8, 14, 12, 60, 10, 60, 12, 60, 12, 60] },
+        {
+          name: "Summary",
+          rows: summaryRows,
+          colWidths: [24, 8, 14, 12, 10, 10, 8, 10, 10, 14, 16],
+        },
+        {
+          name: "Absences & Late",
+          rows: absencesRows.length
+            ? absencesRows
+            : [{ Info: "No absences, late, excused, or injured records in this range." }],
+          colWidths: [24, 8, 14, 12, 60, 10, 60, 12, 60, 12, 60],
+        },
         { name: "Matrix", rows: matrixRows, colWidths: matrixColWidths },
         { name: "Timeline", rows: timelineRows, colWidths: [24, 8, 14, 12, 24, 10, 10, 40] },
         { name: "Sessions", rows: sessionsSheet, colWidths: [12, 30, 10, 8, 8, 8, 8, 8, 8, 14] },
         { name: "Absent", rows: filterByStatus("absent"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
         { name: "Late", rows: filterByStatus("late"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
-        { name: "Excused", rows: filterByStatus("excused"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
-        { name: "Injured", rows: filterByStatus("injured"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
-        { name: "Present", rows: filterByStatus("present"), colWidths: [12, 24, 8, 14, 24, 10, 30] },
+        {
+          name: "Excused",
+          rows: filterByStatus("excused"),
+          colWidths: [12, 24, 8, 14, 24, 10, 30],
+        },
+        {
+          name: "Injured",
+          rows: filterByStatus("injured"),
+          colWidths: [12, 24, 8, 14, 24, 10, 30],
+        },
+        {
+          name: "Present",
+          rows: filterByStatus("present"),
+          colWidths: [12, 24, 8, 14, 24, 10, 30],
+        },
       ]);
       toast.success("Excel report downloaded");
     } catch (err) {
@@ -291,9 +317,7 @@ function AttendanceDashboardPage() {
       <PageHeader
         eyebrow="Attendance"
         title="Team Attendance Dashboard"
-        description={
-          q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Loading…"
-        }
+        description={q.data ? `Window: ${q.data.from_date} → ${q.data.to_date}` : "Loading…"}
       />
       <AttendanceTabs />
 
@@ -305,7 +329,9 @@ function AttendanceDashboardPage() {
           <CardContent>
             <div className="flex flex-wrap items-end gap-3">
               <div>
-                <Label htmlFor="from-date" className="text-xs">From</Label>
+                <Label htmlFor="from-date" className="text-xs">
+                  From
+                </Label>
                 <Input
                   id="from-date"
                   type="date"
@@ -315,7 +341,9 @@ function AttendanceDashboardPage() {
                 />
               </div>
               <div>
-                <Label htmlFor="to-date" className="text-xs">To</Label>
+                <Label htmlFor="to-date" className="text-xs">
+                  To
+                </Label>
                 <Input
                   id="to-date"
                   type="date"
@@ -330,12 +358,13 @@ function AttendanceDashboardPage() {
               </Button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-              Workbook includes: Report Info & legend, per-player Summary, Absences & Late (with the exact dates), a full Matrix (players × session dates), long-form Timeline, Sessions overview, and per-status detail sheets.
+              Workbook includes: Report Info & legend, per-player Summary, Absences & Late (with the
+              exact dates), a full Matrix (players × session dates), long-form Timeline, Sessions
+              overview, and per-status detail sheets.
             </p>
           </CardContent>
         </Card>
       )}
-
 
       {q.isLoading ? (
         <LoadingRows rows={6} />
@@ -355,7 +384,11 @@ function AttendanceDashboardPage() {
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <KPI label="Attendance %" value={q.data.totals.attendance_pct?.toFixed(1) ?? "—"} />
-            <KPI label="Absence %" value={q.data.totals.absence_pct?.toFixed(1) ?? "—"} tone="red" />
+            <KPI
+              label="Absence %"
+              value={q.data.totals.absence_pct?.toFixed(1) ?? "—"}
+              tone="red"
+            />
             <KPI label="Late %" value={q.data.totals.late_pct?.toFixed(1) ?? "—"} tone="amber" />
             <KPI label="Records" value={q.data.totals.records.toLocaleString()} />
             <KPI label="Absent (total)" value={q.data.totals.absent.toLocaleString()} />
@@ -367,7 +400,11 @@ function AttendanceDashboardPage() {
             </CardHeader>
             <CardContent>
               {q.data.weekly_trend.length === 0 ? (
-                <EmptyState icon={CalendarCheck} title="No trend data" description="Not enough sessions to render a trend." />
+                <EmptyState
+                  icon={CalendarCheck}
+                  title="No trend data"
+                  description="Not enough sessions to render a trend."
+                />
               ) : (
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={q.data.weekly_trend}>
@@ -391,7 +428,11 @@ function AttendanceDashboardPage() {
               </CardHeader>
               <CardContent>
                 {q.data.top_absentees.length === 0 ? (
-                  <EmptyState icon={CalendarCheck} title="No absences" description="Nobody has been marked absent in this window." />
+                  <EmptyState
+                    icon={CalendarCheck}
+                    title="No absences"
+                    description="Nobody has been marked absent in this window."
+                  />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -406,12 +447,18 @@ function AttendanceDashboardPage() {
                       {q.data.top_absentees.map((r) => (
                         <TableRow key={r.player_id}>
                           <TableCell>
-                            <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
+                            <Link
+                              to="/players/$id"
+                              params={{ id: r.player_id }}
+                              className="hover:underline"
+                            >
                               {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                               {r.player_name}
                             </Link>
                             {r.primary_position && (
-                              <span className="ml-2 text-xs text-muted-foreground">{r.primary_position}</span>
+                              <span className="ml-2 text-xs text-muted-foreground">
+                                {r.primary_position}
+                              </span>
                             )}
                           </TableCell>
                           <TableCell className="text-right font-mono">{r.absent}</TableCell>
@@ -433,7 +480,11 @@ function AttendanceDashboardPage() {
               </CardHeader>
               <CardContent>
                 {q.data.consecutive_absences.length === 0 ? (
-                  <EmptyState icon={CalendarCheck} title="No streaks" description="No player has 2+ consecutive absences." />
+                  <EmptyState
+                    icon={CalendarCheck}
+                    title="No streaks"
+                    description="No player has 2+ consecutive absences."
+                  />
                 ) : (
                   <ul className="flex flex-col gap-1.5">
                     {q.data.consecutive_absences.map((r) => (
@@ -442,7 +493,11 @@ function AttendanceDashboardPage() {
                         className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
                       >
                         <div>
-                          <Link to="/players/$id" params={{ id: r.player_id }} className="font-medium hover:underline">
+                          <Link
+                            to="/players/$id"
+                            params={{ id: r.player_id }}
+                            className="font-medium hover:underline"
+                          >
                             {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                             {r.player_name}
                           </Link>
@@ -463,7 +518,11 @@ function AttendanceDashboardPage() {
             </CardHeader>
             <CardContent>
               {q.data.by_position.length === 0 ? (
-                <EmptyState icon={CalendarCheck} title="No positional data" description="Assign primary positions to see this breakdown." />
+                <EmptyState
+                  icon={CalendarCheck}
+                  title="No positional data"
+                  description="Assign primary positions to see this breakdown."
+                />
               ) : (
                 <Table>
                   <TableHeader>
@@ -513,7 +572,11 @@ function AttendanceDashboardPage() {
                   {q.data.ranking.map((r) => (
                     <TableRow key={r.player_id}>
                       <TableCell>
-                        <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
+                        <Link
+                          to="/players/$id"
+                          params={{ id: r.player_id }}
+                          className="hover:underline"
+                        >
                           {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                           {r.player_name}
                         </Link>
@@ -537,8 +600,17 @@ function AttendanceDashboardPage() {
   );
 }
 
-function KPI({ label, value, tone }: { label: string; value: string | number; tone?: "red" | "amber" }) {
-  const cls = tone === "red" ? "text-destructive" : tone === "amber" ? "text-amber-600" : "text-foreground";
+function KPI({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  tone?: "red" | "amber";
+}) {
+  const cls =
+    tone === "red" ? "text-destructive" : tone === "amber" ? "text-amber-600" : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>

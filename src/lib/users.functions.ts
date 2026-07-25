@@ -28,9 +28,7 @@ export type UserListItem = {
 
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { q?: string; status?: string; role?: string }) => input ?? {},
-  )
+  .inputValidator((input: { q?: string; status?: string; role?: string }) => input ?? {})
   .handler(async ({ data, context }): Promise<UserListItem[]> => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "users.view");
@@ -173,8 +171,10 @@ export const revokeRole = createServerFn({ method: "POST" })
         .from("user_roles")
         .select("user_id,role:roles!inner(key)")
         .eq("role.key", "admin");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+
+      const adminUserIds = Array.from(
+        new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)),
+      );
       let activeAdminIds = new Set<string>();
       if (adminUserIds.length) {
         const { data: activeProfiles } = await supabase
@@ -227,8 +227,10 @@ export const deactivateUser = createServerFn({ method: "POST" })
         .from("user_roles")
         .select("user_id,role:roles!inner(key)")
         .eq("role.key", "admin");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const adminUserIds = Array.from(new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)));
+
+      const adminUserIds = Array.from(
+        new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)),
+      );
       let activeCount = 0;
       if (adminUserIds.length) {
         const { count } = await supabase

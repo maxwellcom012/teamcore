@@ -9,7 +9,8 @@ registerMetric({
   compute: (ctx) => {
     let best: number | undefined;
     for (const a of buildPossessionAggregates(ctx)) {
-      if (a.durationSeconds != null && (best === undefined || a.durationSeconds < best)) best = a.durationSeconds;
+      if (a.durationSeconds != null && (best === undefined || a.durationSeconds < best))
+        best = a.durationSeconds;
     }
     return {
       metricId: "shortest_possession",

@@ -49,8 +49,7 @@ function TopBar() {
 
   const { data: signed } = useQuery({
     queryKey: qk.avatar(profile?.avatar_url ?? null),
-    queryFn: () =>
-      getAvatarSignedUrl({ data: { path: profile?.avatar_url ?? null } }),
+    queryFn: () => getAvatarSignedUrl({ data: { path: profile?.avatar_url ?? null } }),
     enabled: !!profile?.avatar_url,
     staleTime: 30 * 60_000,
   });
@@ -64,18 +63,21 @@ function TopBar() {
 
   const hasUnreadNotifications = (notifications ?? []).some((n) => !n.opened_at);
 
-  const initials =
-    (profile?.display_name || profile?.full_name || profile?.email || "?")
-      .split(/\s+/)
-      .map((p) => p[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
+  const initials = (profile?.display_name || profile?.full_name || profile?.email || "?")
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 
   async function signOut() {
     await qc.cancelQueries();
     // Fire the "please sign back in" push while we still have a session.
-    try { await sendReloginPush(); } catch { /* best-effort */ }
+    try {
+      await sendReloginPush();
+    } catch {
+      /* best-effort */
+    }
     qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
@@ -96,7 +98,6 @@ function TopBar() {
 
       <CurrentSeasonBadge />
       <SyncStatusBadge />
-
 
       <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
         <Link to="/notifications">
@@ -129,9 +130,7 @@ function TopBar() {
             <span className="text-sm font-medium">
               {profile?.display_name || profile?.full_name || profile?.email}
             </span>
-            <span className="text-xs text-muted-foreground">
-              {roleKeys[0] ?? "member"}
-            </span>
+            <span className="text-xs text-muted-foreground">{roleKeys[0] ?? "member"}</span>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem asChild>

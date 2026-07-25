@@ -11,7 +11,8 @@ registerMetric({
   description: `Share of possessions lasting ≥ ${LONG_POSSESSION_MIN_SECONDS}s (0..1).`,
   compute: (ctx) => {
     const aggs = buildPossessionAggregates(ctx);
-    let n = 0, denom = 0;
+    let n = 0,
+      denom = 0;
     for (const a of aggs) {
       if (a.durationSeconds == null) continue;
       denom++;

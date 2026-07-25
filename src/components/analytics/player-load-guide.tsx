@@ -32,8 +32,8 @@ export function PlayerLoadGuideButton() {
             Understanding your training load
           </DialogTitle>
           <DialogDescription>
-            A short guide to what these numbers mean — and why honest answers
-            protect you from injury.
+            A short guide to what these numbers mean — and why honest answers protect you from
+            injury.
           </DialogDescription>
         </DialogHeader>
 
@@ -44,24 +44,42 @@ export function PlayerLoadGuideButton() {
               Session load = RPE × duration
             </div>
             <p className="text-muted-foreground">
-              After each session you rate how hard it felt on a 0–10 scale
-              (RPE). We multiply that by session minutes. This is the
-              well-established sRPE method used across professional sport.
+              After each session you rate how hard it felt on a 0–10 scale (RPE). We multiply that
+              by session minutes. This is the well-established sRPE method used across professional
+              sport.
             </p>
           </section>
 
           <section className="rounded-lg border border-border/60 p-3">
             <div className="mb-1 font-medium">Acute vs Chronic (ACWR)</div>
             <ul className="ml-4 list-disc space-y-1 text-muted-foreground">
-              <li><span className="font-medium text-foreground">Acute (7d)</span> — this week&rsquo;s load.</li>
-              <li><span className="font-medium text-foreground">Chronic (28d)</span> — your 4-week baseline fitness.</li>
+              <li>
+                <span className="font-medium text-foreground">Acute (7d)</span> — this week&rsquo;s
+                load.
+              </li>
+              <li>
+                <span className="font-medium text-foreground">Chronic (28d)</span> — your 4-week
+                baseline fitness.
+              </li>
               <li>
                 <span className="font-medium text-foreground">ACWR</span> ratio:
                 <br />
-                <span className="ml-2">0.8 – 1.3 → <span className="text-emerald-600">sweet spot</span></span><br />
-                <span className="ml-2">&lt; 0.8 → <span className="text-amber-600">undertrained</span> (deconditioning risk)</span><br />
-                <span className="ml-2">1.3 – 1.5 → <span className="text-amber-600">caution</span></span><br />
-                <span className="ml-2">&gt; 1.5 → <span className="text-destructive">high injury risk</span></span>
+                <span className="ml-2">
+                  0.8 – 1.3 → <span className="text-emerald-600">sweet spot</span>
+                </span>
+                <br />
+                <span className="ml-2">
+                  &lt; 0.8 → <span className="text-amber-600">undertrained</span> (deconditioning
+                  risk)
+                </span>
+                <br />
+                <span className="ml-2">
+                  1.3 – 1.5 → <span className="text-amber-600">caution</span>
+                </span>
+                <br />
+                <span className="ml-2">
+                  &gt; 1.5 → <span className="text-destructive">high injury risk</span>
+                </span>
               </li>
             </ul>
           </section>
@@ -69,10 +87,10 @@ export function PlayerLoadGuideButton() {
           <section className="rounded-lg border border-border/60 p-3">
             <div className="mb-1 font-medium">Monotony &amp; Strain</div>
             <p className="text-muted-foreground">
-              <span className="font-medium text-foreground">Monotony</span> ≥ 2
-              means every day looks the same — no recovery variation. Combined
-              with high weekly load it produces <span className="font-medium text-foreground">Strain</span>,
-              which research links to overtraining and illness.
+              <span className="font-medium text-foreground">Monotony</span> ≥ 2 means every day
+              looks the same — no recovery variation. Combined with high weekly load it produces{" "}
+              <span className="font-medium text-foreground">Strain</span>, which research links to
+              overtraining and illness.
             </p>
           </section>
 
@@ -82,15 +100,15 @@ export function PlayerLoadGuideButton() {
               Why honesty matters
             </div>
             <p className="text-muted-foreground">
-              These numbers exist <span className="font-medium text-foreground">for your safety</span>,
-              not to judge you. If you under-report RPE to look tougher, or
-              over-report to skip a session, the system loses its ability to
-              flag injury risk — and the first person hurt is you.
+              These numbers exist{" "}
+              <span className="font-medium text-foreground">for your safety</span>, not to judge
+              you. If you under-report RPE to look tougher, or over-report to skip a session, the
+              system loses its ability to flag injury risk — and the first person hurt is you.
             </p>
             <p className="mt-2 text-muted-foreground">
-              Rate what you actually felt during the session, at the effort
-              level you experienced. Your medical and coaching staff use this
-              to plan safe loads and prevent avoidable injuries.
+              Rate what you actually felt during the session, at the effort level you experienced.
+              Your medical and coaching staff use this to plan safe loads and prevent avoidable
+              injuries.
             </p>
           </section>
 
@@ -100,9 +118,18 @@ export function PlayerLoadGuideButton() {
               Reading your risk badge
             </div>
             <ul className="ml-4 list-disc space-y-1 text-muted-foreground">
-              <li><span className="text-emerald-600 font-medium">Low</span> — well-managed load, keep it up.</li>
-              <li><span className="text-amber-600 font-medium">Moderate</span> — pay attention to sleep, wellness, nutrition.</li>
-              <li><span className="text-destructive font-medium">High</span> — speak to your coach / medical staff before the next intense session.</li>
+              <li>
+                <span className="text-emerald-600 font-medium">Low</span> — well-managed load, keep
+                it up.
+              </li>
+              <li>
+                <span className="text-amber-600 font-medium">Moderate</span> — pay attention to
+                sleep, wellness, nutrition.
+              </li>
+              <li>
+                <span className="text-destructive font-medium">High</span> — speak to your coach /
+                medical staff before the next intense session.
+              </li>
             </ul>
           </section>
         </div>

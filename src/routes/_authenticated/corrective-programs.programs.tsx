@@ -27,7 +27,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -51,7 +58,9 @@ function ProgramsListPage() {
   const [creating, setCreating] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [draftDesc, setDraftDesc] = useState("");
-  const [draftLevel, setDraftLevel] = useState<"beginner" | "intermediate" | "advanced">("beginner");
+  const [draftLevel, setDraftLevel] = useState<"beginner" | "intermediate" | "advanced">(
+    "beginner",
+  );
   const [draftWeeks, setDraftWeeks] = useState("4");
   const [draftActive, setDraftActive] = useState(true);
 
@@ -87,12 +96,18 @@ function ProgramsListPage() {
 
   const archive = useMutation({
     mutationFn: (id: string) => archiveProgram({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Program archived"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Program archived");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const restore = useMutation({
     mutationFn: (id: string) => restoreProgram({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Program restored"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Program restored");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -118,7 +133,11 @@ function ProgramsListPage() {
       ) : q.error ? (
         <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState icon={ListChecks} title="No programs yet" description="Create a program, then add exercises to it." />
+        <EmptyState
+          icon={ListChecks}
+          title="No programs yet"
+          description="Create a program, then add exercises to it."
+        />
       ) : (
         <div className="rounded-lg border border-border bg-card">
           <Table>
@@ -135,34 +154,47 @@ function ProgramsListPage() {
               {rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell className="font-medium">
-                    <Link to="/corrective-programs/programs/$id" params={{ id: p.id }} className="hover:underline">
+                    <Link
+                      to="/corrective-programs/programs/$id"
+                      params={{ id: p.id }}
+                      className="hover:underline"
+                    >
                       {p.name}
                     </Link>
                     {p.description && (
                       <div className="text-xs text-muted-foreground">{p.description}</div>
                     )}
                   </TableCell>
-                  <TableCell><Badge variant="outline" className="capitalize">{p.level}</Badge></TableCell>
+                  <TableCell>
+                    <Badge variant="outline" className="capitalize">
+                      {p.level}
+                    </Badge>
+                  </TableCell>
                   <TableCell className="font-mono text-xs">{p.total_weeks}</TableCell>
                   <TableCell>
                     {p.deleted_at ? (
-                      <Badge variant="outline" className="text-amber-600 border-amber-500/40">archived</Badge>
+                      <Badge variant="outline" className="text-amber-600 border-amber-500/40">
+                        archived
+                      </Badge>
                     ) : p.is_active ? (
-                      <Badge className="bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">active</Badge>
+                      <Badge className="bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
+                        active
+                      </Badge>
                     ) : (
                       <Badge variant="outline">inactive</Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
-                    {canManage && (p.deleted_at ? (
-                      <Button size="icon" variant="ghost" onClick={() => restore.mutate(p.id)}>
-                        <ArchiveRestore className="h-4 w-4" />
-                      </Button>
-                    ) : (
-                      <Button size="icon" variant="ghost" onClick={() => archive.mutate(p.id)}>
-                        <Archive className="h-4 w-4" />
-                      </Button>
-                    ))}
+                    {canManage &&
+                      (p.deleted_at ? (
+                        <Button size="icon" variant="ghost" onClick={() => restore.mutate(p.id)}>
+                          <ArchiveRestore className="h-4 w-4" />
+                        </Button>
+                      ) : (
+                        <Button size="icon" variant="ghost" onClick={() => archive.mutate(p.id)}>
+                          <Archive className="h-4 w-4" />
+                        </Button>
+                      ))}
                   </TableCell>
                 </TableRow>
               ))}
@@ -188,18 +220,29 @@ function ProgramsListPage() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Level</Label>
-                <Select value={draftLevel} onValueChange={(v) => setDraftLevel(v as typeof draftLevel)}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                <Select
+                  value={draftLevel}
+                  onValueChange={(v) => setDraftLevel(v as typeof draftLevel)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
                     {LEVELS.map((l) => (
-                      <SelectItem key={l} value={l} className="capitalize">{l}</SelectItem>
+                      <SelectItem key={l} value={l} className="capitalize">
+                        {l}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <Label>Total weeks</Label>
-                <Input type="number" value={draftWeeks} onChange={(e) => setDraftWeeks(e.target.value)} />
+                <Input
+                  type="number"
+                  value={draftWeeks}
+                  onChange={(e) => setDraftWeeks(e.target.value)}
+                />
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -208,8 +251,13 @@ function ProgramsListPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setCreating(false)}>Cancel</Button>
-            <Button onClick={() => create.mutate()} disabled={create.isPending || !draftName.trim()}>
+            <Button variant="ghost" onClick={() => setCreating(false)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={() => create.mutate()}
+              disabled={create.isPending || !draftName.trim()}
+            >
               {create.isPending ? "Saving…" : "Create program"}
             </Button>
           </DialogFooter>

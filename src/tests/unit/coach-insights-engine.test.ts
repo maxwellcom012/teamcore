@@ -1,9 +1,7 @@
 // Coach Insights Engine — unit tests.
 
 import { describe, it, expect } from "vitest";
-import {
-  runCoachInsights,
-} from "@/lib/coach-insights/core/insight-engine";
+import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
 import {
   getInsight,
   hasInsight,

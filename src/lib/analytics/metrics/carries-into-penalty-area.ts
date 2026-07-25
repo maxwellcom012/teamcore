@@ -7,10 +7,11 @@ registerMetric({
   label: "Carries Into Penalty Area",
   category: "carrying",
   tags: ["progression", "entries", "chance_creation"],
-  compute: (ctx) => makeCountResult(
-    "carries_into_penalty_area",
-    "Carries Into Penalty Area",
-    "carrying",
-    filterPairs(ctx, (p) => isCarryPair(p) && p.context.enteredPenaltyArea),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "carries_into_penalty_area",
+      "Carries Into Penalty Area",
+      "carrying",
+      filterPairs(ctx, (p) => isCarryPair(p) && p.context.enteredPenaltyArea),
+    ),
 });

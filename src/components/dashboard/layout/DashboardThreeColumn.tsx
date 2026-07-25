@@ -7,17 +7,9 @@ export interface DashboardThreeColumnProps {
   className?: string;
 }
 
-export function DashboardThreeColumn({
-  children,
-  className,
-}: DashboardThreeColumnProps) {
+export function DashboardThreeColumn({ children, className }: DashboardThreeColumnProps) {
   return (
-    <div
-      className={cn(
-        "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3",
-        className,
-      )}
-    >
+    <div className={cn("grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3", className)}>
       {children}
     </div>
   );

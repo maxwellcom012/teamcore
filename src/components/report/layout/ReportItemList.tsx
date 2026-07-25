@@ -40,10 +40,7 @@ export function ReportItemList({
       {variant === "chip" ? (
         <ul className="flex flex-wrap gap-1.5">
           {items.map((item, i) => (
-            <li
-              key={i}
-              className="text-xs rounded-md border bg-muted/40 px-2 py-0.5"
-            >
+            <li key={i} className="text-xs rounded-md border bg-muted/40 px-2 py-0.5">
               {item}
             </li>
           ))}

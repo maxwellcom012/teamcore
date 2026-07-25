@@ -20,11 +20,7 @@ import {
 import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
 import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
 import { listProfiles } from "./profile-registry";
-import {
-  buildProfileContext,
-  type ProfileContext,
-  type MatchMetadata,
-} from "./profile-context";
+import { buildProfileContext, type ProfileContext, type MatchMetadata } from "./profile-context";
 import type { TacticalProfile } from "./profile-result";
 
 export interface ProfileEngineInput {

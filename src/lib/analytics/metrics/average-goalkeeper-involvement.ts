@@ -5,12 +5,19 @@ import { meanBy } from "./_stats-helpers";
 // Heuristic: with no player-role data, GK involvement is proxied by the
 // count of events per possession whose start position sits inside our own
 // six-yard box, or events explicitly tagged as goalkeeper_action.
-function isGoalkeeperEventLike(p: { context: { start: { x: number; y: number } | null }; event: { event_type?: string } }): boolean {
+function isGoalkeeperEventLike(p: {
+  context: { start: { x: number; y: number } | null };
+  event: { event_type?: string };
+}): boolean {
   if (p.event.event_type === "goalkeeper_action") return true;
   const s = p.context.start;
   if (!s) return false;
-  return s.x >= OWN_SIX_YARD_BOX.xMin && s.x <= OWN_SIX_YARD_BOX.xMax &&
-         s.y >= OWN_SIX_YARD_BOX.yMin && s.y <= OWN_SIX_YARD_BOX.yMax;
+  return (
+    s.x >= OWN_SIX_YARD_BOX.xMin &&
+    s.x <= OWN_SIX_YARD_BOX.xMax &&
+    s.y >= OWN_SIX_YARD_BOX.yMin &&
+    s.y <= OWN_SIX_YARD_BOX.yMax
+  );
 }
 
 registerMetric({

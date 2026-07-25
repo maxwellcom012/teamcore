@@ -11,7 +11,16 @@ export function BookmarksLayer() {
       {events.map((e) => {
         if (!bookmarkedIds.has(e.id) || e.x_start == null || e.y_start == null) return null;
         return (
-          <circle key={e.id} cx={e.x_start} cy={e.y_start} r={2.3} fill="none" stroke="#eab308" strokeWidth={0.45} strokeDasharray="0.6 0.6" />
+          <circle
+            key={e.id}
+            cx={e.x_start}
+            cy={e.y_start}
+            r={2.3}
+            fill="none"
+            stroke="#eab308"
+            strokeWidth={0.45}
+            strokeDasharray="0.6 0.6"
+          />
         );
       })}
     </g>

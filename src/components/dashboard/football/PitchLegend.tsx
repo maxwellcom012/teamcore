@@ -29,13 +29,7 @@ export function PitchLegend({ items, className }: PitchLegendProps) {
   );
 }
 
-function Swatch({
-  color,
-  shape,
-}: {
-  color: string;
-  shape: NonNullable<PitchLegendItem["shape"]>;
-}) {
+function Swatch({ color, shape }: { color: string; shape: NonNullable<PitchLegendItem["shape"]> }) {
   if (shape === "square") {
     return (
       <span

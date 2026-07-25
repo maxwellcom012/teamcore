@@ -14,13 +14,13 @@ import type { InsightContext } from "./insight-context";
 import type { CoachInsight } from "./insight-result";
 
 export interface InsightRuleDefinition {
-  id: string;                                // stable insight id
-  title: string;                             // short human label
+  id: string; // stable insight id
+  title: string; // short human label
   description?: string;
-  priority?: number;                         // registry sort order; lower first
+  priority?: number; // registry sort order; lower first
   // Optional descriptive metadata — engine does not gate on these.
-  requiresFindings?: string[];               // intelligence rule ids consulted
-  requiresMetrics?: string[];                // metric ids consulted
+  requiresFindings?: string[]; // intelligence rule ids consulted
+  requiresMetrics?: string[]; // metric ids consulted
   // A rule evaluates the context and returns zero or one insight.
   evaluate: (ctx: InsightContext) => CoachInsight | null;
 }

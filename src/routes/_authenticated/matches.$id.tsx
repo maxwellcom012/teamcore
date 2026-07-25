@@ -31,8 +31,12 @@ function MatchLayout() {
   const match = matchQ.data as { opponent_name: string; status: string } | undefined;
 
   const statusM = useMutation({
-    mutationFn: (s: "scheduled" | "live" | "completed") => setMatchStatus({ data: { id, status: s } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.matches.detail(id) }); toast.success("Status updated"); },
+    mutationFn: (s: "scheduled" | "live" | "completed") =>
+      setMatchStatus({ data: { id, status: s } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.detail(id) });
+      toast.success("Status updated");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -48,31 +52,45 @@ function MatchLayout() {
           <div className="flex items-center gap-2">
             {match && <MatchStatusBadge status={match.status} />}
             {canManage && match?.status === "scheduled" && (
-              <Button size="sm" variant="outline" onClick={() => statusM.mutate("live")}>Start tagging</Button>
+              <Button size="sm" variant="outline" onClick={() => statusM.mutate("live")}>
+                Start tagging
+              </Button>
             )}
             {canManage && match?.status === "live" && (
-              <Button size="sm" onClick={() => statusM.mutate("completed")}>Submit</Button>
+              <Button size="sm" onClick={() => statusM.mutate("completed")}>
+                Submit
+              </Button>
             )}
             {canManage && match?.status === "completed" && (
-              <Button size="sm" variant="outline" onClick={() => statusM.mutate("live")}>Reopen</Button>
+              <Button size="sm" variant="outline" onClick={() => statusM.mutate("live")}>
+                Reopen
+              </Button>
             )}
           </div>
         }
       />
       <div className="flex flex-wrap gap-2">
         <Button asChild variant={inSquadView ? "default" : "outline"} size="sm">
-          <Link to="/matches/$id/squad" params={{ id }}>Squad</Link>
+          <Link to="/matches/$id/squad" params={{ id }}>
+            Squad
+          </Link>
         </Button>
         {canTag && (
           <Button asChild variant="outline" size="sm">
-            <Link to="/matches/$id/tag" params={{ id }}>Open tagging workspace</Link>
+            <Link to="/matches/$id/tag" params={{ id }}>
+              Open tagging workspace
+            </Link>
           </Button>
         )}
         <Button asChild variant={inVizView ? "default" : "outline"} size="sm">
-          <Link to="/matches/$id/visualization" params={{ id }}>Visualization</Link>
+          <Link to="/matches/$id/visualization" params={{ id }}>
+            Visualization
+          </Link>
         </Button>
         <Button asChild variant={inAnalysisView ? "default" : "outline"} size="sm">
-          <Link to="/matches/$id/analysis" params={{ id }}>Analysis</Link>
+          <Link to="/matches/$id/analysis" params={{ id }}>
+            Analysis
+          </Link>
         </Button>
       </div>
       <Outlet />

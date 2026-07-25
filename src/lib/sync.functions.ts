@@ -21,8 +21,7 @@ const MANAGE_PERM = "notifications.manage";
 
 export type SyncStatus = Database["public"]["Enums"]["sync_status"];
 export type SyncAction = Database["public"]["Enums"]["sync_action"];
-export type SyncConflictResolution =
-  Database["public"]["Enums"]["sync_conflict_resolution"];
+export type SyncConflictResolution = Database["public"]["Enums"]["sync_conflict_resolution"];
 
 export type SyncQueueRow = {
   id: string;
@@ -106,9 +105,7 @@ export const listSyncQueue = createServerFn({ method: "GET" })
     if (data.userId) q = q.eq("user_id", data.userId);
     if (data.search && data.search.trim()) {
       const s = data.search.trim();
-      q = q.or(
-        `entity_type.ilike.%${s}%,client_op_id.ilike.%${s}%,last_error.ilike.%${s}%`,
-      );
+      q = q.or(`entity_type.ilike.%${s}%,client_op_id.ilike.%${s}%,last_error.ilike.%${s}%`);
     }
 
     const { data: rows, error } = await q;
@@ -201,27 +198,20 @@ export const getSyncDashboard = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, READ_PERMS);
 
-    const [queueRes, conflictRes, recentQueueRes, recentConflictRes] =
-      await Promise.all([
-        supabase.from("sync_queue").select("status", { count: "exact" }),
-        supabase
-          .from("sync_conflicts")
-          .select("resolution", { count: "exact" }),
-        supabase
-          .from("sync_queue")
-          .select(
-            "id,entity_type,action,status,retry_count,last_error,queued_at,updated_at,user_id",
-          )
-          .order("queued_at", { ascending: false })
-          .limit(10),
-        supabase
-          .from("sync_conflicts")
-          .select(
-            "id,entity_type,entity_id,reason,resolution,created_at,resolved_at",
-          )
-          .order("created_at", { ascending: false })
-          .limit(10),
-      ]);
+    const [queueRes, conflictRes, recentQueueRes, recentConflictRes] = await Promise.all([
+      supabase.from("sync_queue").select("status", { count: "exact" }),
+      supabase.from("sync_conflicts").select("resolution", { count: "exact" }),
+      supabase
+        .from("sync_queue")
+        .select("id,entity_type,action,status,retry_count,last_error,queued_at,updated_at,user_id")
+        .order("queued_at", { ascending: false })
+        .limit(10),
+      supabase
+        .from("sync_conflicts")
+        .select("id,entity_type,entity_id,reason,resolution,created_at,resolved_at")
+        .order("created_at", { ascending: false })
+        .limit(10),
+    ]);
 
     if (queueRes.error) throw new Error(queueRes.error.message);
     if (conflictRes.error) throw new Error(conflictRes.error.message);
@@ -327,11 +317,7 @@ export const retryFailedSyncItems = createServerFn({ method: "POST" })
 export const resolveSyncConflict = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: {
-      conflictId: string;
-      resolution: ConflictResolutionChoice;
-      notes?: string;
-    }) => input,
+    (input: { conflictId: string; resolution: ConflictResolutionChoice; notes?: string }) => input,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -377,8 +363,7 @@ export const resolveSyncConflict = createServerFn({ method: "POST" })
     //  - keep_remote  -> mark synced (server value stands)
     //  - keep_local / merge_manual -> requeue as pending for replay
     if (conflict.queue_id) {
-      const nextStatus: SyncStatus =
-        dbResolution === "server_wins" ? "synced" : "pending";
+      const nextStatus: SyncStatus = dbResolution === "server_wins" ? "synced" : "pending";
       const patch: SyncQueueUpdate = { status: nextStatus };
       if (nextStatus === "synced") patch.synced_at = new Date().toISOString();
       if (nextStatus === "pending") {

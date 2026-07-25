@@ -75,11 +75,7 @@ function WellnessTodayPage() {
     if (!windowQ.data) return null;
     const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const status: "before" | "open" | "after" =
-      hhmm < windowQ.data.start_time
-        ? "before"
-        : hhmm >= windowQ.data.end_time
-          ? "after"
-          : "open";
+      hhmm < windowQ.data.start_time ? "before" : hhmm >= windowQ.data.end_time ? "after" : "open";
     return {
       status,
       startLabel: windowQ.data.start_time,
@@ -147,7 +143,12 @@ function WellnessTodayPage() {
     );
   }
   if (questionsQ.error) {
-    return <ErrorState message={(questionsQ.error as Error).message} reset={() => questionsQ.refetch()} />;
+    return (
+      <ErrorState
+        message={(questionsQ.error as Error).message}
+        reset={() => questionsQ.refetch()}
+      />
+    );
   }
 
   if (todayQ.data) {
@@ -160,10 +161,7 @@ function WellnessTodayPage() {
           </div>
           <h3 className="text-lg font-semibold">Submitted for today</h3>
           <p className="text-sm text-muted-foreground">
-            Score:{" "}
-            <span className="font-semibold text-foreground">
-              {todayQ.data.score ?? "—"}
-            </span>
+            Score: <span className="font-semibold text-foreground">{todayQ.data.score ?? "—"}</span>
           </p>
           <Button size="sm" onClick={() => navigate({ to: "/wellness/history" })}>
             View history
@@ -232,7 +230,10 @@ function WellnessTodayPage() {
         className={`flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 ${locked ? "opacity-70" : ""}`}
       >
         {questions.map((q) => (
-          <div key={q.id} className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0">
+          <div
+            key={q.id}
+            className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0"
+          >
             <Label className="text-sm font-medium">
               {q.label}
               {q.description && (
@@ -291,9 +292,7 @@ function QuestionInput({
     return (
       <div className="flex items-center gap-2">
         <Switch checked={!!value} onCheckedChange={onChange} />
-        <span className="text-sm text-muted-foreground">
-          {value ? "Yes" : "No"}
-        </span>
+        <span className="text-sm text-muted-foreground">{value ? "Yes" : "No"}</span>
       </div>
     );
   }

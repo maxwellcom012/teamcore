@@ -32,7 +32,24 @@ import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 
-const POSITIONS = ["GK", "CB", "LB", "RB", "LWB", "RWB", "CDM", "CM", "CAM", "LM", "RM", "LW", "RW", "CF", "ST", "SS"];
+const POSITIONS = [
+  "GK",
+  "CB",
+  "LB",
+  "RB",
+  "LWB",
+  "RWB",
+  "CDM",
+  "CM",
+  "CAM",
+  "LM",
+  "RM",
+  "LW",
+  "RW",
+  "CF",
+  "ST",
+  "SS",
+];
 const STATUSES = ["active", "injured", "suspended", "unavailable"];
 
 export const Route = createFileRoute("/_authenticated/players/")({
@@ -100,30 +117,60 @@ function PlayersIndex() {
             }}
           />
         </div>
-        <Select value={status} onValueChange={(v) => { setStatus(v); setPage(1); }}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+        <Select
+          value={status}
+          onValueChange={(v) => {
+            setStatus(v);
+            setPage(1);
+          }}
+        >
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {STATUSES.map((s) => (
-              <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+              <SelectItem key={s} value={s} className="capitalize">
+                {s}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Select value={position} onValueChange={(v) => { setPosition(v); setPage(1); }}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Position" /></SelectTrigger>
+        <Select
+          value={position}
+          onValueChange={(v) => {
+            setPosition(v);
+            setPage(1);
+          }}
+        >
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Position" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All positions</SelectItem>
             {POSITIONS.map((p) => (
-              <SelectItem key={p} value={p}>{p}</SelectItem>
+              <SelectItem key={p} value={p}>
+                {p}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
-        <Select value={seasonId} onValueChange={(v) => { setSeasonId(v); setPage(1); }}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="Season" /></SelectTrigger>
+        <Select
+          value={seasonId}
+          onValueChange={(v) => {
+            setSeasonId(v);
+            setPage(1);
+          }}
+        >
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Season" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All seasons</SelectItem>
             {(seasonsQuery.data ?? []).map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+              <SelectItem key={s.id} value={s.id}>
+                {s.name}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -138,11 +185,13 @@ function PlayersIndex() {
           icon={Users}
           title="No players yet"
           description="Add your first player to build the roster."
-          action={canManage ? (
-            <Button asChild size="sm">
-              <Link to="/players/new">Add player</Link>
-            </Button>
-          ) : undefined}
+          action={
+            canManage ? (
+              <Button asChild size="sm">
+                <Link to="/players/new">Add player</Link>
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <>
@@ -162,7 +211,11 @@ function PlayersIndex() {
                 {(data?.rows ?? []).map((p) => (
                   <TableRow key={p.id} className="cursor-pointer">
                     <TableCell>
-                      <Link to="/players/$id" params={{ id: p.id }} className="flex items-center gap-3">
+                      <Link
+                        to="/players/$id"
+                        params={{ id: p.id }}
+                        className="flex items-center gap-3"
+                      >
                         <PlayerPhoto path={p.photo_path} fallbackText={p.full_name} />
                         <div className="flex flex-col leading-tight">
                           <span className="font-medium">{p.full_name}</span>
@@ -174,7 +227,9 @@ function PlayersIndex() {
                     </TableCell>
                     <TableCell>{p.jersey_number ?? "—"}</TableCell>
                     <TableCell>{p.primary_position ?? "—"}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{p.season_name ?? "—"}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">
+                      {p.season_name ?? "—"}
+                    </TableCell>
                     <TableCell>
                       <AvailabilityBadge state={p.current_availability} />
                       {p.open_injuries > 0 && (
@@ -184,7 +239,9 @@ function PlayersIndex() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className="capitalize">{p.status}</Badge>
+                      <Badge variant="outline" className="capitalize">
+                        {p.status}
+                      </Badge>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -205,7 +262,9 @@ function PlayersIndex() {
               >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
-              <span className="px-2">Page {page} / {totalPages}</span>
+              <span className="px-2">
+                Page {page} / {totalPages}
+              </span>
               <Button
                 size="sm"
                 variant="outline"

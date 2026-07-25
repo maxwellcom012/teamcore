@@ -8,25 +8,16 @@ export interface ReportEmptyStateProps {
   children?: React.ReactNode;
 }
 
-export function ReportEmptyState({
-  title,
-  message,
-  className,
-  children,
-}: ReportEmptyStateProps) {
+export function ReportEmptyState({ title, message, className, children }: ReportEmptyStateProps) {
   return (
     <div
       className={cn(
         "flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed bg-muted/30 p-6 text-center",
-        className
+        className,
       )}
     >
-      {title ? (
-        <div className="text-sm font-medium">{title}</div>
-      ) : null}
-      {message ? (
-        <div className="text-sm text-muted-foreground">{message}</div>
-      ) : null}
+      {title ? <div className="text-sm font-medium">{title}</div> : null}
+      {message ? <div className="text-sm text-muted-foreground">{message}</div> : null}
       {children}
     </div>
   );

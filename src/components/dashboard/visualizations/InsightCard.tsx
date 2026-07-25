@@ -22,8 +22,7 @@ export function InsightCard({
   return (
     <article
       className={
-        "flex flex-col gap-2 rounded-md border border-border/60 bg-card p-3 " +
-        (className ?? "")
+        "flex flex-col gap-2 rounded-md border border-border/60 bg-card p-3 " + (className ?? "")
       }
     >
       <header className="flex items-start justify-between gap-3">
@@ -34,9 +33,7 @@ export function InsightCard({
           </Badge>
         ) : null}
       </header>
-      {summary ? (
-        <p className="text-xs text-muted-foreground">{summary}</p>
-      ) : null}
+      {summary ? <p className="text-xs text-muted-foreground">{summary}</p> : null}
       {tag ? (
         <p className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
           {tag}

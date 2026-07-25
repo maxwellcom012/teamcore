@@ -9,10 +9,11 @@ registerMetric({
   category: "passing",
   tags: ["progression"],
   description: "Passes that cross at least one pitch third boundary.",
-  compute: (ctx) => makeCountResult(
-    "line_breaking_passes",
-    "Line-Breaking Passes",
-    "passing",
-    filterPairs(ctx, (p) => isPassPair(p) && p.context.crossedThird),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "line_breaking_passes",
+      "Line-Breaking Passes",
+      "passing",
+      filterPairs(ctx, (p) => isPassPair(p) && p.context.crossedThird),
+    ),
 });

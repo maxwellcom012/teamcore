@@ -30,7 +30,9 @@ function MyCorrectivesIndex() {
         description="Complete your assigned exercises. Progress updates automatically."
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link to="/my-correctives/history"><History className="mr-1.5 h-4 w-4" /> History</Link>
+            <Link to="/my-correctives/history">
+              <History className="mr-1.5 h-4 w-4" /> History
+            </Link>
           </Button>
         }
       />
@@ -64,7 +66,11 @@ function MyCorrectivesIndex() {
                     </div>
                     <div className="text-right">
                       <div className="font-mono text-lg">{r.completion_pct.toFixed(0)}%</div>
-                      {r.is_overdue && <Badge className="bg-destructive text-destructive-foreground">overdue</Badge>}
+                      {r.is_overdue && (
+                        <Badge className="bg-destructive text-destructive-foreground">
+                          overdue
+                        </Badge>
+                      )}
                     </div>
                   </div>
                   <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">

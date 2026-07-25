@@ -1,13 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Activity,
-  Bandage,
-  Dumbbell,
-  Flag,
-  ShieldCheck,
-  Clock,
-} from "lucide-react";
+import { Activity, Bandage, Dumbbell, Flag, ShieldCheck, Clock } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -57,7 +50,9 @@ function PlayerIntelligencePage() {
         actions={
           <div className="flex gap-2">
             <Button asChild size="sm" variant="outline">
-              <Link to="/players/$id" params={{ id }}>Profile</Link>
+              <Link to="/players/$id" params={{ id }}>
+                Profile
+              </Link>
             </Button>
             <Button asChild size="sm" variant="ghost">
               <Link to="/availability-dashboard">Squad availability</Link>
@@ -115,8 +110,7 @@ function PlayerIntelligencePage() {
                 label="ACWR"
                 value={intel.data.training_load.acwr ?? "—"}
                 tone={
-                  intel.data.training_load.acwr !== null &&
-                  intel.data.training_load.acwr > 1.5
+                  intel.data.training_load.acwr !== null && intel.data.training_load.acwr > 1.5
                     ? "warn"
                     : undefined
                 }
@@ -144,9 +138,6 @@ function PlayerIntelligencePage() {
                 }
               />
             </SectionCard>
-
-
-
 
             {injuriesActive && (
               <SectionCard title="Medical" icon={Bandage}>
@@ -204,9 +195,7 @@ function PlayerIntelligencePage() {
               <KV
                 label="Since"
                 value={
-                  intel.data.availability.since
-                    ? intel.data.availability.since.slice(0, 10)
-                    : "—"
+                  intel.data.availability.since ? intel.data.availability.since.slice(0, 10) : "—"
                 }
               />
             </SectionCard>
@@ -219,9 +208,6 @@ function PlayerIntelligencePage() {
           />
 
           <WellnessComplianceCard playerId={id} />
-
-
-
 
           <Card>
             <CardHeader className="flex-row items-center gap-2">

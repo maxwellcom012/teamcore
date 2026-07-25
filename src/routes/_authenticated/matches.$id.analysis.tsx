@@ -37,9 +37,17 @@ export const Route = createFileRoute("/_authenticated/matches/$id/analysis")({
   head: () => ({
     meta: [
       { title: "Match Analysis — SHABANA FC" },
-      { name: "description", content: "End-to-end match analysis workspace: analytics, intelligence, tactical profiles, coach insights, reports, and exports." },
+      {
+        name: "description",
+        content:
+          "End-to-end match analysis workspace: analytics, intelligence, tactical profiles, coach insights, reports, and exports.",
+      },
       { property: "og:title", content: "Match Analysis — SHABANA FC" },
-      { property: "og:description", content: "End-to-end match analysis workspace: analytics, intelligence, tactical profiles, coach insights, reports, and exports." },
+      {
+        property: "og:description",
+        content:
+          "End-to-end match analysis workspace: analytics, intelligence, tactical profiles, coach insights, reports, and exports.",
+      },
     ],
   }),
   component: AnalysisPage,
@@ -138,8 +146,6 @@ function AnalysisPage() {
       setWorkspace((prev) => (prev && prev.id === handle.id ? null : prev));
     };
   }, [id, matchQ.data, eventsQ.data]);
-
-
 
   // Export UI state — presentational only; dispatches through the
   // existing Export Manager against documents already present on the

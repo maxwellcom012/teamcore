@@ -16,19 +16,10 @@ export type DashboardHomePageProps = {
 );
 
 export function DashboardHomePage(props: DashboardHomePageProps) {
-  const {
-    title = "Dashboard",
-    subtitle,
-    eyebrow = "Overview",
-  } = props;
+  const { title = "Dashboard", subtitle, eyebrow = "Overview" } = props;
   if ("result" in props && props.result) {
     return (
-      <DashboardPage
-        result={props.result}
-        title={title}
-        subtitle={subtitle}
-        eyebrow={eyebrow}
-      />
+      <DashboardPage result={props.result} title={title} subtitle={subtitle} eyebrow={eyebrow} />
     );
   }
   return (

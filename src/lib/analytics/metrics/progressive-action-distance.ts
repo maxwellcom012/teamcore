@@ -7,7 +7,8 @@ registerMetric({
   label: "Progressive Action Distance",
   category: "attacking",
   tags: ["progression", "distance"],
-  description: "Total normalized distance gained toward the opponent goal across all progressive actions.",
+  description:
+    "Total normalized distance gained toward the opponent goal across all progressive actions.",
   compute: (ctx) => {
     const pairs = filterPairs(ctx, isProgressiveActionPair);
     let value = 0;

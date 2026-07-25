@@ -76,7 +76,9 @@ export function PlayerForm({
               value={form.watch("profile_id") ?? ""}
               onValueChange={(v) => form.setValue("profile_id", v, { shouldDirty: true })}
             >
-              <SelectTrigger><SelectValue placeholder="Select user…" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder="Select user…" />
+              </SelectTrigger>
               <SelectContent>
                 {(linkables.data ?? []).map((p) => (
                   <SelectItem key={p.id} value={p.id}>
@@ -106,7 +108,10 @@ export function PlayerForm({
         <Field label="Date of birth" error={errors.date_of_birth?.message as string | undefined}>
           <Input type="date" {...form.register("date_of_birth")} />
         </Field>
-        <Field label="Nationality (ISO alpha-2)" error={errors.nationality?.message as string | undefined}>
+        <Field
+          label="Nationality (ISO alpha-2)"
+          error={errors.nationality?.message as string | undefined}
+        >
           <Input placeholder="e.g. GB" maxLength={2} {...form.register("nationality")} />
         </Field>
         <Field label="Joined at" error={errors.joined_at?.message as string | undefined}>
@@ -124,36 +129,74 @@ export function PlayerForm({
         <Field label="Preferred foot" error={errors.preferred_foot?.message as string | undefined}>
           <Select
             value={form.watch("preferred_foot") ?? ""}
-            onValueChange={(v) => form.setValue("preferred_foot", (v as "left" | "right" | "both") || null, { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("preferred_foot", (v as "left" | "right" | "both") || null, {
+                shouldDirty: true,
+              })
+            }
           >
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
-              {FEET.map((f) => <SelectItem key={f} value={f} className="capitalize">{f}</SelectItem>)}
+              {FEET.map((f) => (
+                <SelectItem key={f} value={f} className="capitalize">
+                  {f}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
       </section>
 
       <section className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Field label="Primary position" error={errors.primary_position?.message as string | undefined}>
+        <Field
+          label="Primary position"
+          error={errors.primary_position?.message as string | undefined}
+        >
           <Select
             value={form.watch("primary_position") ?? ""}
-            onValueChange={(v) => form.setValue("primary_position", (v as typeof PLAYER_POSITIONS[number]) || null, { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("primary_position", (v as (typeof PLAYER_POSITIONS)[number]) || null, {
+                shouldDirty: true,
+              })
+            }
           >
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
-              {PLAYER_POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              {PLAYER_POSITIONS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
-        <Field label="Secondary position" error={errors.secondary_position?.message as string | undefined}>
+        <Field
+          label="Secondary position"
+          error={errors.secondary_position?.message as string | undefined}
+        >
           <Select
             value={form.watch("secondary_position") ?? ""}
-            onValueChange={(v) => form.setValue("secondary_position", (v as typeof PLAYER_POSITIONS[number]) || null, { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue(
+                "secondary_position",
+                (v as (typeof PLAYER_POSITIONS)[number]) || null,
+                { shouldDirty: true },
+              )
+            }
           >
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
-              {PLAYER_POSITIONS.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+              {PLAYER_POSITIONS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {p}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </Field>
@@ -168,10 +211,14 @@ export function PlayerForm({
             value={form.watch("season_id") ?? ""}
             onValueChange={(v) => form.setValue("season_id", v || null, { shouldDirty: true })}
           >
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
               {(seasons.data ?? []).map((s) => (
-                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -179,12 +226,18 @@ export function PlayerForm({
         <Field label="Status" error={errors.status?.message as string | undefined}>
           <Select
             value={form.watch("status")}
-            onValueChange={(v) => form.setValue("status", v as typeof PLAYER_STATUSES[number], { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("status", v as (typeof PLAYER_STATUSES)[number], { shouldDirty: true })
+            }
           >
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {PLAYER_STATUSES.map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                <SelectItem key={s} value={s} className="capitalize">
+                  {s}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -197,7 +250,9 @@ export function PlayerForm({
 
       <div className="flex items-center justify-end gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
         )}
         <Button type="submit" disabled={submitting}>
           {submitting ? "Saving…" : mode === "create" ? "Create player" : "Save changes"}

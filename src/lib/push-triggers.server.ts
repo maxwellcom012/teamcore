@@ -30,10 +30,7 @@ async function sendToSubs(subs: SubRow[], payload: WebPushPayload) {
             .update({ last_seen_at: now })
             .eq("id", s.id);
         } else if (res.gone) {
-          await supabaseAdmin
-            .from("push_subscriptions")
-            .update({ deleted_at: now })
-            .eq("id", s.id);
+          await supabaseAdmin.from("push_subscriptions").update({ deleted_at: now }).eq("id", s.id);
         } else {
           console.warn("[push-triggers] delivery failed", res.statusCode, res.error);
         }

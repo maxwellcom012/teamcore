@@ -10,7 +10,8 @@ registerMetric({
   description: "Mean duration in seconds of attacking transitions.",
   compute: (ctx) => {
     const durs: number[] = [];
-    for (const t of getAttackingTransitions(ctx)) if (t.durationSeconds != null) durs.push(t.durationSeconds);
+    for (const t of getAttackingTransitions(ctx))
+      if (t.durationSeconds != null) durs.push(t.durationSeconds);
     return {
       metricId: "transition_duration",
       label: "Average Transition Duration",

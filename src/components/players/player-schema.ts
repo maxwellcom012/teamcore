@@ -2,9 +2,21 @@ import { z } from "zod";
 
 export const PLAYER_POSITIONS = [
   "GK",
-  "CB", "LB", "RB", "LWB", "RWB",
-  "CDM", "CM", "CAM", "LM", "RM",
-  "LW", "RW", "CF", "ST", "SS",
+  "CB",
+  "LB",
+  "RB",
+  "LWB",
+  "RWB",
+  "CDM",
+  "CM",
+  "CAM",
+  "LM",
+  "RM",
+  "LW",
+  "RW",
+  "CF",
+  "ST",
+  "SS",
 ] as const;
 
 export const PLAYER_STATUSES = ["active", "injured", "suspended", "unavailable"] as const;

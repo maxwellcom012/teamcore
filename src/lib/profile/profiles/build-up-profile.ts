@@ -31,7 +31,8 @@ registerProfile({
       (speed != null && speed > 6) ||
       (shorts != null && shorts < 0.55);
     const isPatient =
-      (shorts != null && shorts > 0.7) &&
+      shorts != null &&
+      shorts > 0.7 &&
       (longs == null || longs < 0.2) &&
       (speed == null || speed < 4);
 

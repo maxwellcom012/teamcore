@@ -15,7 +15,8 @@ registerMetric({
   compute: (ctx) => {
     const aggs = buildPossessionAggregates(ctx);
     const ours = sumBy(aggs, (a) => a.durationSeconds);
-    let firstT: number | null = null, lastT: number | null = null;
+    let firstT: number | null = null,
+      lastT: number | null = null;
     for (const p of ctx.pairs) {
       const t = eventTimeSeconds(p.event);
       if (t == null) continue;

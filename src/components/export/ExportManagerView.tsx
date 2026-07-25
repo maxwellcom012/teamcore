@@ -50,9 +50,7 @@ export function ExportManagerView({
         <Card>
           <CardHeader>
             <CardTitle className="text-lg">{title}</CardTitle>
-            {description ? (
-              <p className="text-sm text-muted-foreground">{description}</p>
-            ) : null}
+            {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
           </CardHeader>
           <CardContent className="space-y-4">
             <ExportOptions
@@ -62,9 +60,7 @@ export function ExportManagerView({
             />
 
             <div className="flex justify-end">
-              {selected ? (
-                <ExportButton exporter={selected} onExport={onExport} />
-              ) : null}
+              {selected ? <ExportButton exporter={selected} onExport={onExport} /> : null}
             </div>
 
             <Separator />

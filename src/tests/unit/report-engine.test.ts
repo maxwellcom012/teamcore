@@ -3,10 +3,7 @@
 
 import { describe, it, expect } from "vitest";
 import { runReport } from "@/lib/report/core/report-engine";
-import {
-  listReportSections,
-  registerReportSection,
-} from "@/lib/report/core/report-registry";
+import { listReportSections, registerReportSection } from "@/lib/report/core/report-registry";
 import { buildAnalyticsContext, runMetrics } from "@/lib/analytics/core/analytics-engine";
 import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
 import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";

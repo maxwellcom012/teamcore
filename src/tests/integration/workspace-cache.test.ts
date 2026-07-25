@@ -30,7 +30,14 @@ describe("integration: workspace cache", () => {
     expect(second.diagnostics.cacheHits).toBeGreaterThan(0);
     expect(second.diagnostics.runs).toBe(2);
     // Every stage entry from second run should have cached=true.
-    for (const key of ["analytics", "intelligence", "coachInsights", "profiles", "reportSections", "artifacts"] as const) {
+    for (const key of [
+      "analytics",
+      "intelligence",
+      "coachInsights",
+      "profiles",
+      "reportSections",
+      "artifacts",
+    ] as const) {
       expect(second.stages[key]!.cached).toBe(true);
     }
   });

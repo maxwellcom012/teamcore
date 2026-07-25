@@ -20,11 +20,7 @@ export function AnswerBreakdown({
   return (
     <div className="flex flex-wrap gap-1.5">
       {answers.map((a, i) => (
-        <Badge
-          key={`${a.question_key}-${i}`}
-          variant="secondary"
-          className="gap-1 font-normal"
-        >
+        <Badge key={`${a.question_key}-${i}`} variant="secondary" className="gap-1 font-normal">
           <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
             {shortLabelFor(a.question_key, a.question_label ?? a.question_key)}
           </span>

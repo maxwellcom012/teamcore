@@ -41,10 +41,7 @@ export function DebugPanel({ workspace, className }: DebugPanelProps) {
       <ValidationReport result={result} />
 
       <DebugSection title="Workspace">
-        <WorkspaceStatusView
-          workspaceId={summary.workspaceId}
-          status={summary.status}
-        />
+        <WorkspaceStatusView workspaceId={summary.workspaceId} status={summary.status} />
       </DebugSection>
 
       <DebugSection title="Pipeline Summary">

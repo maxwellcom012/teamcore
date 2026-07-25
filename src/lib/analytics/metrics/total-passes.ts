@@ -6,11 +6,8 @@ registerMetric({
   label: "Total Passes",
   category: "passing",
   tags: ["volume"],
-  description: "All attempted passes of any type (open play, cross, through ball, long ball, key pass).",
-  compute: (ctx) => makeCountResult(
-    "total_passes",
-    "Total Passes",
-    "passing",
-    filterPairs(ctx, isPassPair),
-  ),
+  description:
+    "All attempted passes of any type (open play, cross, through ball, long ball, key pass).",
+  compute: (ctx) =>
+    makeCountResult("total_passes", "Total Passes", "passing", filterPairs(ctx, isPassPair)),
 });

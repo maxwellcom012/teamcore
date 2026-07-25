@@ -21,9 +21,7 @@ export function ReportShell({
       {header ? <div className="w-full border-b">{header}</div> : null}
       <div className="flex flex-col lg:flex-row w-full flex-1 gap-4 p-4">
         {sidebar ? (
-          <aside className="lg:w-64 shrink-0 lg:sticky lg:top-4 lg:self-start">
-            {sidebar}
-          </aside>
+          <aside className="lg:w-64 shrink-0 lg:sticky lg:top-4 lg:self-start">{sidebar}</aside>
         ) : null}
         <main className="flex-1 min-w-0 flex flex-col gap-4">
           {children}

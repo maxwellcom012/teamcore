@@ -53,11 +53,7 @@ import {
   updateExercise,
   type CorrectiveExercise,
 } from "@/lib/corrective.functions";
-import {
-  BODY_AREAS,
-  CATEGORIES,
-  TAG_SUGGESTIONS,
-} from "@/lib/corrective.taxonomy";
+import { BODY_AREAS, CATEGORIES, TAG_SUGGESTIONS } from "@/lib/corrective.taxonomy";
 import { compressImage } from "@/lib/image-compress";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/exercises")({
@@ -136,7 +132,10 @@ function ExerciseLibraryPage() {
 
   const q = useQuery({
     queryKey: qk.corrective.exercises({
-      q: query, bodyArea, category, includeArchived: canManage,
+      q: query,
+      bodyArea,
+      category,
+      includeArchived: canManage,
     }),
     queryFn: () =>
       listExercises({
@@ -164,7 +163,9 @@ function ExerciseLibraryPage() {
       media,
       default_sets: v.default_sets ? Number(v.default_sets) : null,
       default_reps: v.default_reps ? Number(v.default_reps) : null,
-      default_duration_seconds: v.default_duration_seconds ? Number(v.default_duration_seconds) : null,
+      default_duration_seconds: v.default_duration_seconds
+        ? Number(v.default_duration_seconds)
+        : null,
       tags: v.tags.map((t) => t.trim()).filter(Boolean),
       is_active: v.is_active,
     };
@@ -172,22 +173,37 @@ function ExerciseLibraryPage() {
 
   const create = useMutation({
     mutationFn: (v: Draft) => createExercise({ data: toPayload(v) }),
-    onSuccess: () => { invalidate(); toast.success("Exercise created"); setCreating(false); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Exercise created");
+      setCreating(false);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const update = useMutation({
-    mutationFn: (v: Draft & { id: string }) => updateExercise({ data: { id: v.id, ...toPayload(v) } }),
-    onSuccess: () => { invalidate(); toast.success("Exercise updated"); setEditing(null); },
+    mutationFn: (v: Draft & { id: string }) =>
+      updateExercise({ data: { id: v.id, ...toPayload(v) } }),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Exercise updated");
+      setEditing(null);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const archive = useMutation({
     mutationFn: (id: string) => archiveExercise({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Exercise archived"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Exercise archived");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const restore = useMutation({
     mutationFn: (id: string) => restoreExercise({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Exercise restored"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Exercise restored");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -230,35 +246,57 @@ function ExerciseLibraryPage() {
       <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-3 md:flex-row md:items-end md:flex-wrap">
         <div className="flex-1 min-w-[200px]">
           <Label className="text-xs text-muted-foreground">Search</Label>
-          <Input placeholder="Search by name…" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <Input
+            placeholder="Search by name…"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
         </div>
         <div className="w-full md:w-48">
           <Label className="text-xs text-muted-foreground">Body area</Label>
           <Select value={bodyArea} onValueChange={setBodyArea}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All body areas</SelectItem>
-              {BODY_AREAS.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+              {BODY_AREAS.map((b) => (
+                <SelectItem key={b} value={b}>
+                  {b}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
         <div className="w-full md:w-44">
           <Label className="text-xs text-muted-foreground">Category</Label>
           <Select value={category} onValueChange={setCategory}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All categories</SelectItem>
-              {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              {CATEGORIES.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
         <div className="w-full md:w-44">
           <Label className="text-xs text-muted-foreground">Tag</Label>
           <Select value={tagFilter} onValueChange={setTagFilter}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>All tags</SelectItem>
-              {availableTags.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+              {availableTags.map((t) => (
+                <SelectItem key={t} value={t}>
+                  {t}
+                </SelectItem>
+              ))}
             </SelectContent>
           </Select>
         </div>
@@ -277,7 +315,11 @@ function ExerciseLibraryPage() {
         <EmptyState
           icon={Library}
           title="No exercises"
-          description={hasFilters ? "No matches for the current filters." : "Create your first corrective exercise."}
+          description={
+            hasFilters
+              ? "No matches for the current filters."
+              : "Create your first corrective exercise."
+          }
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -333,13 +375,20 @@ function ExerciseCard({
     ex.default_sets ? `${ex.default_sets}×` : null,
     ex.default_reps ? `${ex.default_reps} reps` : null,
     ex.default_duration_seconds ? `${ex.default_duration_seconds}s` : null,
-  ].filter(Boolean).join(" · ");
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Card className="overflow-hidden flex flex-col">
       <div className="relative aspect-video bg-muted">
         {image?.signed_url ? (
-          <img src={image.signed_url} alt={ex.name} className="h-full w-full object-cover" loading="lazy" />
+          <img
+            src={image.signed_url}
+            alt={ex.name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
             <ImageIcon className="h-8 w-8" />
@@ -362,28 +411,51 @@ function ExerciseCard({
             </Badge>
           )}
           {ex.deleted_at ? (
-            <Badge variant="outline" className="text-amber-600 border-amber-500/60 bg-background/80">archived</Badge>
+            <Badge
+              variant="outline"
+              className="text-amber-600 border-amber-500/60 bg-background/80"
+            >
+              archived
+            </Badge>
           ) : ex.is_active ? (
             <Badge className="bg-emerald-500/90 text-white border-0">active</Badge>
           ) : (
-            <Badge variant="outline" className="bg-background/80">inactive</Badge>
+            <Badge variant="outline" className="bg-background/80">
+              inactive
+            </Badge>
           )}
         </div>
       </div>
       <CardContent className="flex flex-1 flex-col gap-2 p-4">
         <h3 className="font-semibold leading-tight">{ex.name}</h3>
         <div className="flex flex-wrap gap-1">
-          {ex.body_area && <Badge variant="secondary" className="text-[10px]">{ex.body_area}</Badge>}
-          {ex.category && <Badge variant="outline" className="text-[10px]">{ex.category}</Badge>}
+          {ex.body_area && (
+            <Badge variant="secondary" className="text-[10px]">
+              {ex.body_area}
+            </Badge>
+          )}
+          {ex.category && (
+            <Badge variant="outline" className="text-[10px]">
+              {ex.category}
+            </Badge>
+          )}
         </div>
-        {ex.description && <p className="line-clamp-2 text-sm text-muted-foreground">{ex.description}</p>}
+        {ex.description && (
+          <p className="line-clamp-2 text-sm text-muted-foreground">{ex.description}</p>
+        )}
         {defaults && <p className="font-mono text-xs text-muted-foreground">{defaults}</p>}
         {ex.tags.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {ex.tags.slice(0, 5).map((t) => (
-              <Badge key={t} variant="secondary" className="text-[10px]">#{t}</Badge>
+              <Badge key={t} variant="secondary" className="text-[10px]">
+                #{t}
+              </Badge>
             ))}
-            {ex.tags.length > 5 && <Badge variant="outline" className="text-[10px]">+{ex.tags.length - 5}</Badge>}
+            {ex.tags.length > 5 && (
+              <Badge variant="outline" className="text-[10px]">
+                +{ex.tags.length - 5}
+              </Badge>
+            )}
           </div>
         )}
         {canManage && (
@@ -407,13 +479,7 @@ function ExerciseCard({
   );
 }
 
-function TagPicker({
-  value,
-  onChange,
-}: {
-  value: string[];
-  onChange: (next: string[]) => void;
-}) {
+function TagPicker({ value, onChange }: { value: string[]; onChange: (next: string[]) => void }) {
   const [input, setInput] = useState("");
   const add = (raw: string) => {
     const t = raw.trim().toLowerCase().replace(/\s+/g, "-");
@@ -431,7 +497,12 @@ function TagPicker({
         {value.map((t) => (
           <Badge key={t} variant="secondary" className="gap-1">
             #{t}
-            <button type="button" onClick={() => remove(t)} className="text-muted-foreground hover:text-foreground" aria-label={`Remove ${t}`}>
+            <button
+              type="button"
+              onClick={() => remove(t)}
+              className="text-muted-foreground hover:text-foreground"
+              aria-label={`Remove ${t}`}
+            >
               <X className="h-3 w-3" />
             </button>
           </Badge>
@@ -443,11 +514,16 @@ function TagPicker({
           onChange={(e) => setInput(e.target.value)}
           placeholder="Add tag and press Enter"
           onKeyDown={(e) => {
-            if (e.key === "Enter" || e.key === ",") { e.preventDefault(); add(input); }
-            else if (e.key === "Backspace" && !input && value.length > 0) remove(value[value.length - 1]);
+            if (e.key === "Enter" || e.key === ",") {
+              e.preventDefault();
+              add(input);
+            } else if (e.key === "Backspace" && !input && value.length > 0)
+              remove(value[value.length - 1]);
           }}
         />
-        <Button type="button" variant="outline" onClick={() => add(input)} disabled={!input.trim()}>Add</Button>
+        <Button type="button" variant="outline" onClick={() => add(input)} disabled={!input.trim()}>
+          Add
+        </Button>
       </div>
       {suggestions.length > 0 && (
         <div className="flex flex-wrap gap-1">
@@ -522,7 +598,10 @@ function MediaUploader({
 
   const remove = async () => {
     if (value?.url && !/^https?:\/\//i.test(value.url)) {
-      await supabase.storage.from(BUCKET).remove([value.url]).catch(() => {});
+      await supabase.storage
+        .from(BUCKET)
+        .remove([value.url])
+        .catch(() => {});
     }
     onChange(null);
   };
@@ -537,7 +616,13 @@ function MediaUploader({
             <video src={value.signed_url} controls className="aspect-video w-full bg-black" />
           )}
           <div className="absolute top-2 right-2 flex gap-1">
-            <Button type="button" size="sm" variant="secondary" onClick={() => inputRef.current?.click()} disabled={busy}>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => inputRef.current?.click()}
+              disabled={busy}
+            >
               <Upload className="mr-1 h-3.5 w-3.5" /> Replace
             </Button>
             <Button type="button" size="sm" variant="destructive" onClick={remove} disabled={busy}>
@@ -551,7 +636,9 @@ function MediaUploader({
           onClick={() => inputRef.current?.click()}
           disabled={busy}
           className={`flex aspect-video w-full flex-col items-center justify-center gap-2 rounded-md border-2 border-dashed transition ${
-            required ? "border-primary/50 hover:border-primary" : "border-border hover:border-foreground/40"
+            required
+              ? "border-primary/50 hover:border-primary"
+              : "border-border hover:border-foreground/40"
           } bg-muted/30 text-muted-foreground hover:bg-muted/50`}
         >
           {busy ? (
@@ -597,7 +684,11 @@ function ExerciseDialog({
   submitting: boolean;
 }) {
   const [d, setD] = useState<Draft>(initial);
-  const key = JSON.stringify({ name: initial.name, img: initial.image?.url, vid: initial.video?.url });
+  const key = JSON.stringify({
+    name: initial.name,
+    img: initial.image?.url,
+    vid: initial.video?.url,
+  });
 
   const bodyAreaOptions = useMemo(() => {
     const set = new Set<string>(BODY_AREAS as readonly string[]);
@@ -631,50 +722,97 @@ function ExerciseDialog({
           </div>
           <div className="col-span-2">
             <Label>Description</Label>
-            <Textarea rows={2} value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} />
+            <Textarea
+              rows={2}
+              value={d.description}
+              onChange={(e) => setD({ ...d, description: e.target.value })}
+            />
           </div>
           <div>
             <Label>Body area</Label>
-            <Select value={d.body_area || undefined} onValueChange={(v) => setD({ ...d, body_area: v })}>
-              <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+            <Select
+              value={d.body_area || undefined}
+              onValueChange={(v) => setD({ ...d, body_area: v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select…" />
+              </SelectTrigger>
               <SelectContent>
-                {bodyAreaOptions.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}
+                {bodyAreaOptions.map((b) => (
+                  <SelectItem key={b} value={b}>
+                    {b}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div>
             <Label>Category</Label>
-            <Select value={d.category || undefined} onValueChange={(v) => setD({ ...d, category: v })}>
-              <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+            <Select
+              value={d.category || undefined}
+              onValueChange={(v) => setD({ ...d, category: v })}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select…" />
+              </SelectTrigger>
               <SelectContent>
-                {categoryOptions.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                {categoryOptions.map((c) => (
+                  <SelectItem key={c} value={c}>
+                    {c}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
           <div>
             <Label>Default sets</Label>
-            <Input type="number" value={d.default_sets} onChange={(e) => setD({ ...d, default_sets: e.target.value })} />
+            <Input
+              type="number"
+              value={d.default_sets}
+              onChange={(e) => setD({ ...d, default_sets: e.target.value })}
+            />
           </div>
           <div>
             <Label>Default reps</Label>
-            <Input type="number" value={d.default_reps} onChange={(e) => setD({ ...d, default_reps: e.target.value })} />
+            <Input
+              type="number"
+              value={d.default_reps}
+              onChange={(e) => setD({ ...d, default_reps: e.target.value })}
+            />
           </div>
           <div className="col-span-2">
             <Label>Default duration (s)</Label>
-            <Input type="number" value={d.default_duration_seconds} onChange={(e) => setD({ ...d, default_duration_seconds: e.target.value })} />
+            <Input
+              type="number"
+              value={d.default_duration_seconds}
+              onChange={(e) => setD({ ...d, default_duration_seconds: e.target.value })}
+            />
           </div>
 
           <div className="col-span-2">
             <Label>
               Cover image <span className="text-destructive">*</span>
             </Label>
-            <MediaUploader kind="image" value={d.image} onChange={(v) => setD({ ...d, image: v })} required />
-            <p className="mt-1 text-xs text-muted-foreground">Required. Shown as the preview thumbnail.</p>
+            <MediaUploader
+              kind="image"
+              value={d.image}
+              onChange={(v) => setD({ ...d, image: v })}
+              required
+            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              Required. Shown as the preview thumbnail.
+            </p>
           </div>
 
           <div className="col-span-2">
-            <Label>Demo video <span className="text-xs text-muted-foreground">(optional)</span></Label>
-            <MediaUploader kind="video" value={d.video} onChange={(v) => setD({ ...d, video: v })} />
+            <Label>
+              Demo video <span className="text-xs text-muted-foreground">(optional)</span>
+            </Label>
+            <MediaUploader
+              kind="video"
+              value={d.video}
+              onChange={(v) => setD({ ...d, video: v })}
+            />
           </div>
 
           <div className="col-span-2">
@@ -687,7 +825,9 @@ function ExerciseDialog({
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           <Button onClick={() => onSubmit(d)} disabled={submitting || !canSave}>
             {submitting ? "Saving…" : "Save"}
           </Button>

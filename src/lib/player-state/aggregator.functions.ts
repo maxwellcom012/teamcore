@@ -78,9 +78,7 @@ async function loadRawData(supabase: any, playerIds: string[], from: string, to:
       .lte("session_date", to),
     supabase
       .from("attendance_records")
-      .select(
-        "player_id,status,session:attendance_sessions!inner(id,session_date,deleted_at)",
-      )
+      .select("player_id,status,session:attendance_sessions!inner(id,session_date,deleted_at)")
       .in("player_id", playerIds)
       .in("status", ["present", "late"])
       .is("session.deleted_at", null)
@@ -156,12 +154,10 @@ function buildTeamMeanLoadByDate(srpe: SrpeRow[]): Record<string, number> {
 
 export const getPlayerState = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { playerId: string; days?: number } | undefined) => ({
-      playerId: String(input?.playerId ?? ""),
-      days: Math.min(90, Math.max(14, Number(input?.days ?? 30))),
-    }),
-  )
+  .inputValidator((input: { playerId: string; days?: number } | undefined) => ({
+    playerId: String(input?.playerId ?? ""),
+    days: Math.min(90, Math.max(14, Number(input?.days ?? 30))),
+  }))
   .handler(async ({ data, context }): Promise<PlayerStateResponse> => {
     if (!data.playerId) throw new Error("playerId required");
     const { supabase, userId } = context;
@@ -190,18 +186,16 @@ export const getPlayerState = createServerFn({ method: "GET" })
     const to = new Date().toISOString().slice(0, 10);
     const from = isoDaysAgo(data.days - 1);
 
-    const { wellness, srpe, attendance } = await loadRawData(
-      supabase,
-      [data.playerId],
-      from,
-      to,
-    );
+    const { wellness, srpe, attendance } = await loadRawData(supabase, [data.playerId], from, to);
 
     const points = buildDayPoints(data.playerId, from, to, wellness, srpe, attendance);
-    const metrics = computePlayerState(points, wellness.map((w) => ({
-      date: w.submission_date,
-      score: w.score === null ? null : Number(w.score),
-    })));
+    const metrics = computePlayerState(
+      points,
+      wellness.map((w) => ({
+        date: w.submission_date,
+        score: w.score === null ? null : Number(w.score),
+      })),
+    );
 
     return {
       ...metrics,
@@ -243,7 +237,12 @@ export const getSquadState = createServerFn({ method: "GET" })
       jersey_number: number | null;
     }>;
     if (roster.length === 0) {
-      return { windowFrom: from, windowTo: to, rows: [], counts: { optimal: 0, caution: 0, highRisk: 0 } };
+      return {
+        windowFrom: from,
+        windowTo: to,
+        rows: [],
+        counts: { optimal: 0, caution: 0, highRisk: 0 },
+      };
     }
 
     const ids = roster.map((p) => p.id);

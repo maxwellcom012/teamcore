@@ -8,10 +8,11 @@ registerMetric({
   category: "defensive",
   tags: ["duels"],
   description: "Ground and aerial duels contested defensively.",
-  compute: (ctx) => makeCountResult(
-    "defensive_duels",
-    "Defensive Duels",
-    "defensive",
-    filterPairs(ctx, isDefensiveDuel),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "defensive_duels",
+      "Defensive Duels",
+      "defensive",
+      filterPairs(ctx, isDefensiveDuel),
+    ),
 });

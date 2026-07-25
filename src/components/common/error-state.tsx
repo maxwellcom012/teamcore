@@ -8,11 +8,7 @@ interface ErrorStateProps {
   reset?: () => void;
 }
 
-export function ErrorState({
-  title = "Something went wrong",
-  message,
-  reset,
-}: ErrorStateProps) {
+export function ErrorState({ title = "Something went wrong", message, reset }: ErrorStateProps) {
   const router = useRouter();
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-destructive/40 bg-destructive/5 p-10 text-center">
@@ -21,9 +17,7 @@ export function ErrorState({
       </div>
       <div>
         <h3 className="font-display text-base font-semibold">{title}</h3>
-        {message && (
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">{message}</p>
-        )}
+        {message && <p className="mt-1 max-w-sm text-sm text-muted-foreground">{message}</p>}
       </div>
       <Button
         onClick={() => {

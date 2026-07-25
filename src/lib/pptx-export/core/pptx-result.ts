@@ -14,9 +14,9 @@ export interface PresentationMetadata {
 }
 
 export interface PresentationDefinition {
-  id: string;                              // stable presentation id
-  template: string;                        // pptx template id used
-  sourceReportTemplate: string;            // report template id
+  id: string; // stable presentation id
+  template: string; // pptx template id used
+  sourceReportTemplate: string; // report template id
   metadata: PresentationMetadata;
   slides: SlideDefinition[];
 }

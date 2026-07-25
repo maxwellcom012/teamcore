@@ -8,5 +8,6 @@ registerMetric({
   category: "defensive",
   tags: ["turnover"],
   description: "Balls recovered from the opposition (event_type = turnover_won).",
-  compute: (ctx) => makeCountResult("recoveries", "Ball Recoveries", "defensive", filterPairs(ctx, isRecovery)),
+  compute: (ctx) =>
+    makeCountResult("recoveries", "Ball Recoveries", "defensive", filterPairs(ctx, isRecovery)),
 });

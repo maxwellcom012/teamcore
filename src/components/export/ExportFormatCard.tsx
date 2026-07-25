@@ -41,9 +41,7 @@ export function ExportFormatCard({
           <div className="space-y-1">
             <CardTitle className="text-base">{exporter.title}</CardTitle>
             {exporter.description ? (
-              <p className="text-sm text-muted-foreground">
-                {exporter.description}
-              </p>
+              <p className="text-sm text-muted-foreground">{exporter.description}</p>
             ) : null}
           </div>
           <Badge variant="secondary" className="uppercase">
@@ -52,12 +50,11 @@ export function ExportFormatCard({
         </CardHeader>
         <CardContent className="pt-0 text-xs text-muted-foreground space-y-1">
           <div>
-            <span className="font-medium text-foreground">Extension:</span>{" "}
-            .{exporter.fileExtension}
+            <span className="font-medium text-foreground">Extension:</span> .
+            {exporter.fileExtension}
           </div>
           <div className="truncate">
-            <span className="font-medium text-foreground">MIME:</span>{" "}
-            {exporter.mimeType}
+            <span className="font-medium text-foreground">MIME:</span> {exporter.mimeType}
           </div>
           <div>
             <span className="font-medium text-foreground">Supports:</span>{" "}

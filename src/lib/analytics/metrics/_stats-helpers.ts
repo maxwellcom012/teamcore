@@ -2,10 +2,14 @@
 // group can consume them without pulling domain-specific predicates.
 
 export function meanBy<T>(xs: T[], f: (x: T) => number | null | undefined): number | undefined {
-  let sum = 0, n = 0;
+  let sum = 0,
+    n = 0;
   for (const x of xs) {
     const v = f(x);
-    if (v != null && !Number.isNaN(v)) { sum += v; n++; }
+    if (v != null && !Number.isNaN(v)) {
+      sum += v;
+      n++;
+    }
   }
   return n > 0 ? sum / n : undefined;
 }

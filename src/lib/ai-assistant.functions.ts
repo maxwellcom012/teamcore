@@ -2,11 +2,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import type {
-  AiAlert,
-  AiAlertStatus,
-  AiAssistantSettings,
-} from "@/lib/ai-assistant.shared";
+import type { AiAlert, AiAlertStatus, AiAssistantSettings } from "@/lib/ai-assistant.shared";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function requirePermission(supabase: any, userId: string, key: string) {
@@ -27,10 +23,14 @@ async function requireModule(supabase: any, key: string) {
 export const listAiAlerts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: {
-      status?: AiAlertStatus | "all";
-      limit?: number;
-    } | undefined) => input ?? {},
+    (
+      input:
+        | {
+            status?: AiAlertStatus | "all";
+            limit?: number;
+          }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<AiAlert[]> => {
     const { supabase, userId } = context;

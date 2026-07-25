@@ -49,7 +49,9 @@ const RISK_LABEL = {
   red: "High Risk",
 } as const;
 
-export function riskFromBand(band: "green" | "amber" | "red" | null): "low" | "moderate" | "high" | null {
+export function riskFromBand(
+  band: "green" | "amber" | "red" | null,
+): "low" | "moderate" | "high" | null {
   if (band === null) return null;
   if (band === "green") return "low";
   if (band === "amber") return "moderate";
@@ -67,7 +69,10 @@ export function RiskBadge({ band }: { band: "green" | "amber" | "red" | null }) 
 
 export type TrendDirection = "improving" | "stable" | "declining" | null;
 
-const TREND_META: Record<Exclude<TrendDirection, null>, { label: string; className: string; Icon: typeof ArrowUpRight }> = {
+const TREND_META: Record<
+  Exclude<TrendDirection, null>,
+  { label: string; className: string; Icon: typeof ArrowUpRight }
+> = {
   improving: {
     label: "Improving",
     className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30",

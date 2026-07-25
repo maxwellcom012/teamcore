@@ -7,11 +7,13 @@ registerMetric({
   label: "Total Defensive Actions",
   category: "defensive",
   tags: ["volume"],
-  description: "All defensive actions: tackles, interceptions, clearances, blocks, duels, aerial duels, recoveries.",
-  compute: (ctx) => makeCountResult(
-    "total_defensive_actions",
-    "Total Defensive Actions",
-    "defensive",
-    filterPairs(ctx, isDefensiveAction),
-  ),
+  description:
+    "All defensive actions: tackles, interceptions, clearances, blocks, duels, aerial duels, recoveries.",
+  compute: (ctx) =>
+    makeCountResult(
+      "total_defensive_actions",
+      "Total Defensive Actions",
+      "defensive",
+      filterPairs(ctx, isDefensiveAction),
+    ),
 });

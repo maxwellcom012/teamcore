@@ -58,23 +58,34 @@ function MyAssignmentDetail() {
         description={`${a.start_date} → ${a.end_date ?? "—"}`}
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link to="/my-correctives"><ChevronLeft className="mr-1.5 h-4 w-4" /> Back</Link>
+            <Link to="/my-correctives">
+              <ChevronLeft className="mr-1.5 h-4 w-4" /> Back
+            </Link>
           </Button>
         }
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline" className="capitalize">{a.status.replace("_", " ")}</Badge>
+        <Badge variant="outline" className="capitalize">
+          {a.status.replace("_", " ")}
+        </Badge>
         <Badge>{a.completion_pct.toFixed(0)}% complete</Badge>
-        {a.is_overdue && <Badge className="bg-destructive text-destructive-foreground">overdue</Badge>}
+        {a.is_overdue && (
+          <Badge className="bg-destructive text-destructive-foreground">overdue</Badge>
+        )}
       </div>
 
       {Array.from(groups.entries()).map(([key, list]) => (
         <Card key={key}>
-          <CardHeader><CardTitle className="text-sm">{key}</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-sm">{key}</CardTitle>
+          </CardHeader>
           <CardContent className="flex flex-col gap-2">
             {list.map((p) => (
-              <div key={p.id} className="flex flex-col gap-3 rounded-md border border-border/60 p-3 sm:flex-row sm:items-center sm:justify-between">
+              <div
+                key={p.id}
+                className="flex flex-col gap-3 rounded-md border border-border/60 p-3 sm:flex-row sm:items-center sm:justify-between"
+              >
                 <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
                   {p.image_url ? (
                     <img
@@ -84,7 +95,10 @@ function MyAssignmentDetail() {
                       className="h-48 w-full shrink-0 rounded-md bg-muted object-contain sm:h-32 sm:w-32"
                     />
                   ) : (
-                    <div className="h-48 w-full shrink-0 rounded-md bg-muted sm:h-32 sm:w-32" aria-hidden="true" />
+                    <div
+                      className="h-48 w-full shrink-0 rounded-md bg-muted sm:h-32 sm:w-32"
+                      aria-hidden="true"
+                    />
                   )}
                   <div className="min-w-0">
                     <div className="truncate font-medium">{p.exercise_name}</div>
@@ -93,7 +107,9 @@ function MyAssignmentDetail() {
                         p.sets ? `${p.sets}×` : null,
                         p.reps ? `${p.reps} reps` : null,
                         p.duration_seconds ? `${p.duration_seconds}s` : null,
-                      ].filter(Boolean).join(" · ") || "—"}
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
                     </div>
                     {p.video_url && (
                       <a
@@ -116,9 +132,7 @@ function MyAssignmentDetail() {
                   ) : (
                     <SlideToComplete
                       loading={mark.isPending && mark.variables?.progress_id === p.id}
-                      onComplete={() =>
-                        mark.mutate({ progress_id: p.id, status: "completed" })
-                      }
+                      onComplete={() => mark.mutate({ progress_id: p.id, status: "completed" })}
                       label="Slide when done"
                     />
                   )}

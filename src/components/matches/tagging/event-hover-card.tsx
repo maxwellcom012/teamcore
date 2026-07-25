@@ -12,8 +12,8 @@ export function EventHoverCard({
   roster,
 }: {
   event: OverlayEvent;
-  x: number;      // 0-100 pitch units
-  y: number;      // 0-100 pitch units
+  x: number; // 0-100 pitch units
+  y: number; // 0-100 pitch units
   roster: Map<string, RosterPlayer>;
 }) {
   const def = EVENT_DEF_MAP[event.event_type];

@@ -46,12 +46,7 @@ function slugify(s: string) {
 export const createSeason = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: {
-      name: string;
-      start_date: string;
-      end_date: string;
-      notes?: string | null;
-    }) => input,
+    (input: { name: string; start_date: string; end_date: string; notes?: string | null }) => input,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

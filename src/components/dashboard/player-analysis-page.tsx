@@ -30,7 +30,11 @@ const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "insights", title: "Coach Insights", description: "Observations & recommendations" },
   { key: "report", title: "Player Reports", description: "Generated report documents" },
   { key: "timeline", title: "Pipeline Timeline", description: "Pipeline stages" },
-  { key: "visualization", title: "Visualization References", description: "Available maps, sections, and templates" },
+  {
+    key: "visualization",
+    title: "Visualization References",
+    description: "Available maps, sections, and templates",
+  },
 ] as const;
 
 export function PlayerAnalysisPage({
@@ -53,21 +57,12 @@ export function PlayerAnalysisPage({
   }, [workspace, result]);
 
   const derivedSubtitle =
-    subtitle ??
-    (workspace
-      ? `Workspace ${workspace.id} · Status ${workspace.status}`
-      : undefined);
+    subtitle ?? (workspace ? `Workspace ${workspace.id} · Status ${workspace.status}` : undefined);
 
   if (!computed.ok) {
     return (
       <DashboardShell
-        header={
-          <DashboardHeader
-            title={title}
-            subtitle={derivedSubtitle}
-            eyebrow={eyebrow}
-          />
-        }
+        header={<DashboardHeader title={title} subtitle={derivedSubtitle} eyebrow={eyebrow} />}
       >
         <DashboardError message={computed.error} />
       </DashboardShell>

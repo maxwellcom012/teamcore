@@ -12,8 +12,14 @@ export const Route = createFileRoute("/_authenticated/matches/$id/tag")({
 
 function TagPage() {
   const { id } = Route.useParams();
-  const matchQ = useQuery({ queryKey: qk.matches.detail(id), queryFn: () => getMatch({ data: { id } }) });
-  const squadQ = useQuery({ queryKey: qk.matches.squad(id), queryFn: () => getMatchSquad({ data: { matchId: id } }) });
+  const matchQ = useQuery({
+    queryKey: qk.matches.detail(id),
+    queryFn: () => getMatch({ data: { id } }),
+  });
+  const squadQ = useQuery({
+    queryKey: qk.matches.squad(id),
+    queryFn: () => getMatchSquad({ data: { matchId: id } }),
+  });
   const rosterQ = useQuery({
     queryKey: qk.players.list({ status: "active" }),
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
@@ -22,7 +28,11 @@ function TagPage() {
   if (!matchQ.data || !squadQ.data || !rosterQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading tagging workspace…</div>;
   }
-  const match = matchQ.data as { opponent_name: string; status: string; formation_own: string | null };
+  const match = matchQ.data as {
+    opponent_name: string;
+    status: string;
+    formation_own: string | null;
+  };
   const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
 
   return (

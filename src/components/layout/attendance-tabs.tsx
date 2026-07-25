@@ -7,8 +7,7 @@ export function AttendanceTabs() {
   const { hasPermission } = usePermissions();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
-  const canDashboard =
-    hasPermission("attendance.view") || hasPermission("attendance.manage");
+  const canDashboard = hasPermission("attendance.view") || hasPermission("attendance.manage");
 
   const tabs = [
     {

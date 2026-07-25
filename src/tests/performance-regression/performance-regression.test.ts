@@ -27,8 +27,10 @@ describe("performance-regression: pipeline layers", () => {
         const p = benchmarkPipeline(fixtureFor(dataset));
         const s = p.stagesByKey;
         if (s.analytics) expect(s.analytics.duration).toBeLessThanOrEqual(t.analytics.maxMs);
-        if (s.intelligence) expect(s.intelligence.duration).toBeLessThanOrEqual(t.intelligence.maxMs);
-        if (s.coachInsights) expect(s.coachInsights.duration).toBeLessThanOrEqual(t.coachInsights.maxMs);
+        if (s.intelligence)
+          expect(s.intelligence.duration).toBeLessThanOrEqual(t.intelligence.maxMs);
+        if (s.coachInsights)
+          expect(s.coachInsights.duration).toBeLessThanOrEqual(t.coachInsights.maxMs);
         if (s.profiles) expect(s.profiles.duration).toBeLessThanOrEqual(t.profiles.maxMs);
         if (s.reportSections) expect(s.reportSections.duration).toBeLessThanOrEqual(t.report.maxMs);
         if (s.artifacts) expect(s.artifacts.duration).toBeLessThanOrEqual(t.reportTemplate.maxMs);

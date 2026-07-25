@@ -28,10 +28,7 @@ export interface WorkspaceCacheEntries {
 
 export interface WorkspaceCache {
   get<K extends WorkspaceCacheKey>(key: K): WorkspaceCacheEntries[K];
-  set<K extends WorkspaceCacheKey>(
-    key: K,
-    value: NonNullable<WorkspaceCacheEntries[K]>,
-  ): void;
+  set<K extends WorkspaceCacheKey>(key: K, value: NonNullable<WorkspaceCacheEntries[K]>): void;
   has(key: WorkspaceCacheKey): boolean;
   invalidate(key: WorkspaceCacheKey): void;
   /** Invalidate `key` and every key downstream of it, per `downstream`. */

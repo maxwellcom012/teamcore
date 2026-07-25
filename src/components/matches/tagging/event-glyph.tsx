@@ -33,7 +33,19 @@ function arrowHead(x2: number, y2: number, x1: number, y1: number, size = 1.4) {
 }
 
 function EventGlyphInner(props: EventGlyphProps) {
-  const { id, eventType, outcome, xStart, yStart, xEnd, yEnd, highlighted, faded, onHover, onSelect } = props;
+  const {
+    id,
+    eventType,
+    outcome,
+    xStart,
+    yStart,
+    xEnd,
+    yEnd,
+    highlighted,
+    faded,
+    onHover,
+    onSelect,
+  } = props;
   const spec = resolveGlyph(eventType, outcome);
   const opacity = faded ? 0.2 : 1;
   const sw = spec.strokeWidth * (highlighted ? 1.5 : 0.7);
@@ -41,7 +53,10 @@ function EventGlyphInner(props: EventGlyphProps) {
   const handlers = {
     onMouseEnter: () => onHover(id),
     onMouseLeave: () => onHover(null),
-    onClick: (e: React.MouseEvent) => { e.stopPropagation(); onSelect(id, { additive: e.ctrlKey || e.metaKey }); },
+    onClick: (e: React.MouseEvent) => {
+      e.stopPropagation();
+      onSelect(id, { additive: e.ctrlKey || e.metaKey });
+    },
     style: { cursor: "pointer" as const, pointerEvents: "auto" as const },
   };
 
@@ -71,7 +86,10 @@ function EventGlyphInner(props: EventGlyphProps) {
     }
     return (
       <g opacity={opacity}>
-        <g transform={`translate(${xStart - size / 2} ${yStart - size / 2}) scale(${scale})`} {...handlers}>
+        <g
+          transform={`translate(${xStart - size / 2} ${yStart - size / 2}) scale(${scale})`}
+          {...handlers}
+        >
           <path
             d={icon.d}
             fill={icon.stroke ? "none" : spec.color}
@@ -102,9 +120,11 @@ function EventGlyphInner(props: EventGlyphProps) {
   }
 
   const dash =
-    spec.kind === "arrow_dashed" ? "2 1.2" :
-    spec.kind === "arrow_dotted" || spec.kind === "path_thin_dotted" ? "0.6 0.8" :
-    undefined;
+    spec.kind === "arrow_dashed"
+      ? "2 1.2"
+      : spec.kind === "arrow_dotted" || spec.kind === "path_thin_dotted"
+        ? "0.6 0.8"
+        : undefined;
 
   // Curved arrow via quadratic Bézier — control point offset perpendicular to the line.
   let pathD: string;
@@ -154,7 +174,15 @@ function EventGlyphInner(props: EventGlyphProps) {
         {...handlers}
       />
       {highlighted && (
-        <circle cx={xStart} cy={yStart} r={sw * 1.4} fill="none" stroke={spec.color} strokeWidth={0.3} pointerEvents="none" />
+        <circle
+          cx={xStart}
+          cy={yStart}
+          r={sw * 1.4}
+          fill="none"
+          stroke={spec.color}
+          strokeWidth={0.3}
+          pointerEvents="none"
+        />
       )}
     </g>
   );

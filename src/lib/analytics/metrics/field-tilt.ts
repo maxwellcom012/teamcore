@@ -12,7 +12,8 @@ registerMetric({
   tags: ["territory"],
   description: "Share of our touches occurring in the opponent's final third (0..1).",
   compute: (ctx) => {
-    let inFT = 0, total = 0;
+    let inFT = 0,
+      total = 0;
     for (const p of ctx.pairs) {
       if (!p.context.end) continue;
       total++;

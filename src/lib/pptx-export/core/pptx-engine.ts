@@ -6,20 +6,10 @@
 
 import type { ReportDocument } from "@/lib/report-template/core/template-result";
 import type { ReportSection } from "@/lib/report/core/report-result";
-import {
-  findPptxTemplatesForReport,
-  getPptxTemplate,
-} from "./pptx-registry";
+import { findPptxTemplatesForReport, getPptxTemplate } from "./pptx-registry";
 import { buildPptxContext } from "./pptx-context";
-import type {
-  SlideBlock,
-  SlideDefinition,
-  PptxTemplateDefinition,
-} from "./pptx-types";
-import type {
-  PresentationDefinition,
-  PresentationMetadata,
-} from "./pptx-result";
+import type { SlideBlock, SlideDefinition, PptxTemplateDefinition } from "./pptx-types";
+import type { PresentationDefinition, PresentationMetadata } from "./pptx-result";
 
 export interface PptxRunOptions {
   metadata?: Partial<PresentationMetadata>;
@@ -111,9 +101,7 @@ export function assemblePresentation(input: {
     id: "__title",
     layout: "title",
     title: input.title,
-    blocks: [
-      { type: "title", text: input.title },
-    ],
+    blocks: [{ type: "title", text: input.title }],
   });
 
   const tocRefs: SlideBlock[] = input.orderedIds
@@ -126,9 +114,7 @@ export function assemblePresentation(input: {
         title: s.title,
       };
     })
-    .filter((b): b is Extract<SlideBlock, { type: "section-reference" }> =>
-      b !== null,
-    );
+    .filter((b): b is Extract<SlideBlock, { type: "section-reference" }> => b !== null);
 
   if (tocRefs.length > 0) {
     slides.push({
@@ -191,14 +177,10 @@ export function runEngine(
   if (options?.templateId) {
     return runPptxTemplate(options.templateId, document);
   }
-  const candidates: PptxTemplateDefinition[] = findPptxTemplatesForReport(
-    document.template,
-  );
+  const candidates: PptxTemplateDefinition[] = findPptxTemplatesForReport(document.template);
   const chosen = candidates[0];
   if (!chosen) {
-    throw new Error(
-      `No PPTX template registered for report template "${document.template}"`,
-    );
+    throw new Error(`No PPTX template registered for report template "${document.template}"`);
   }
   return runPptxTemplate(chosen.id, document);
 }

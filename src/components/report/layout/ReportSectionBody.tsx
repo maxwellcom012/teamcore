@@ -8,9 +8,5 @@ export interface ReportSectionBodyProps {
 }
 
 export function ReportSectionBody({ children, className }: ReportSectionBodyProps) {
-  return (
-    <CardContent className={cn("flex flex-col gap-4", className)}>
-      {children}
-    </CardContent>
-  );
+  return <CardContent className={cn("flex flex-col gap-4", className)}>{children}</CardContent>;
 }

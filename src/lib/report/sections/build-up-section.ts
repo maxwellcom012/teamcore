@@ -26,9 +26,7 @@ registerReportSection({
       ? `${profile.title}: ${profile.style}. ${profile.description}`
       : (finding?.summary ?? insight?.summary ?? "Build-up phase observed.");
 
-    const strengths = keepDefined([
-      profile ? `Identified style — ${profile.style}` : undefined,
-    ]);
+    const strengths = keepDefined([profile ? `Identified style — ${profile.style}` : undefined]);
     const weaknesses = keepDefined([insight?.summary]);
     const recommendations = keepDefined([insight?.recommendation]);
 

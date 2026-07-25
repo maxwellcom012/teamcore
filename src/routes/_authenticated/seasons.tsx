@@ -65,7 +65,8 @@ const schema = z
   });
 
 export const Route = createFileRoute("/_authenticated/seasons")({
-  beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "seasons.view" }),
+  beforeLoad: ({ context }) =>
+    guardRoute({ queryClient: context.queryClient, permission: "seasons.view" }),
   component: SeasonsPage,
   errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
 });
@@ -80,7 +81,9 @@ function SeasonsPage() {
     queryFn: () => listSeasons(),
   });
 
-  const [dialog, setDialog] = useState<{ mode: "create" } | { mode: "edit"; season: Season } | null>(null);
+  const [dialog, setDialog] = useState<
+    { mode: "create" } | { mode: "edit"; season: Season } | null
+  >(null);
   const [form, setForm] = useState({ name: "", start_date: "", end_date: "", notes: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pendingArchive, setPendingArchive] = useState<Season | null>(null);
@@ -92,7 +95,11 @@ function SeasonsPage() {
 
   const create = useMutation({
     mutationFn: () => createSeason({ data: form }),
-    onSuccess: () => { invalidate(); toast.success("Season created"); setDialog(null); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Season created");
+      setDialog(null);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const update = useMutation({
@@ -100,17 +107,28 @@ function SeasonsPage() {
       updateSeason({
         data: { id: (dialog as { season: Season }).season.id, ...form },
       }),
-    onSuccess: () => { invalidate(); toast.success("Season updated"); setDialog(null); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Season updated");
+      setDialog(null);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const setCurrent = useMutation({
     mutationFn: (id: string) => setCurrentSeason({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Current season updated"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Current season updated");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const archive = useMutation({
     mutationFn: (id: string) => archiveSeason({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Season archived"); setPendingArchive(null); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Season archived");
+      setPendingArchive(null);
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -194,7 +212,9 @@ function SeasonsPage() {
                     {s.is_current ? (
                       <Badge>Current</Badge>
                     ) : (
-                      <Badge variant="outline" className="capitalize">{s.status}</Badge>
+                      <Badge variant="outline" className="capitalize">
+                        {s.status}
+                      </Badge>
                     )}
                   </TableCell>
                   <TableCell className="text-right">
@@ -244,30 +264,53 @@ function SeasonsPage() {
           <div className="grid grid-cols-1 gap-3">
             <div>
               <Label>Name</Label>
-              <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="2026/27" />
+              <Input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                placeholder="2026/27"
+              />
               {errors.name && <p className="mt-1 text-xs text-destructive">{errors.name}</p>}
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <Label>Start date</Label>
-                <Input type="date" value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
-                {errors.start_date && <p className="mt-1 text-xs text-destructive">{errors.start_date}</p>}
+                <Input
+                  type="date"
+                  value={form.start_date}
+                  onChange={(e) => setForm({ ...form, start_date: e.target.value })}
+                />
+                {errors.start_date && (
+                  <p className="mt-1 text-xs text-destructive">{errors.start_date}</p>
+                )}
               </div>
               <div>
                 <Label>End date</Label>
-                <Input type="date" value={form.end_date} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
-                {errors.end_date && <p className="mt-1 text-xs text-destructive">{errors.end_date}</p>}
+                <Input
+                  type="date"
+                  value={form.end_date}
+                  onChange={(e) => setForm({ ...form, end_date: e.target.value })}
+                />
+                {errors.end_date && (
+                  <p className="mt-1 text-xs text-destructive">{errors.end_date}</p>
+                )}
               </div>
             </div>
             <div>
               <Label>Notes</Label>
-              <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+              <Textarea
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+              />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setDialog(null)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setDialog(null)}>
+              Cancel
+            </Button>
             <Button onClick={submit} disabled={create.isPending || update.isPending}>
-              {(create.isPending || update.isPending) && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {(create.isPending || update.isPending) && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
               {dialog?.mode === "create" ? "Create" : "Save"}
             </Button>
           </DialogFooter>

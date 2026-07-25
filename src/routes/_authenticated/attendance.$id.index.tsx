@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ClipboardCheck, Pencil } from "lucide-react";
 import { listSessionSrpe } from "@/lib/srpe.functions";
 
-
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -24,10 +23,7 @@ import {
   type AttendanceStatus,
 } from "@/lib/attendance.functions";
 import { qk } from "@/lib/query-keys";
-import {
-  AttendanceStatusBadge,
-  SessionTypeBadge,
-} from "@/components/attendance/attendance-badges";
+import { AttendanceStatusBadge, SessionTypeBadge } from "@/components/attendance/attendance-badges";
 import { AvailabilityBadge } from "@/components/players/availability-badge";
 import { usePermissions } from "@/hooks/use-permissions";
 import { CalendarCheck, CloudOff } from "lucide-react";
@@ -76,10 +72,7 @@ function AttendanceDetailPage() {
           /* fall through */
         }
       }
-      const [players, localRecs] = await Promise.all([
-        listCachedPlayers(),
-        listLocalRecords(id),
-      ]);
+      const [players, localRecs] = await Promise.all([listCachedPlayers(), listLocalRecords(id)]);
       const recMap = new Map(localRecs.map((r) => [r.player_id, r]));
       return players.map((p) => ({
         player_id: p.id,
@@ -173,8 +166,8 @@ function AttendanceDetailPage() {
       {isLocal && (
         <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
           <CloudOff className="h-4 w-4" />
-          This session was created offline and hasn't synced yet. It will
-          appear on the server once the connection returns.
+          This session was created offline and hasn't synced yet. It will appear on the server once
+          the connection returns.
         </div>
       )}
 
@@ -205,13 +198,10 @@ function AttendanceDetailPage() {
               }
             />
             <div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                Notes
-              </div>
+              <div className="text-xs uppercase tracking-wider text-muted-foreground">Notes</div>
               <div className="mt-1 whitespace-pre-wrap text-sm">{s.notes || "—"}</div>
             </div>
           </CardContent>
-
         </Card>
 
         <Card className="lg:col-span-2">
@@ -304,9 +294,7 @@ function SessionSrpePanel({ sessionId }: { sessionId: string }) {
         ) : q.error ? (
           <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
         ) : !q.data || q.data.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No RPE submitted yet for this session.
-          </p>
+          <p className="text-sm text-muted-foreground">No RPE submitted yet for this session.</p>
         ) : (
           <Table>
             <TableHeader>
@@ -330,16 +318,12 @@ function SessionSrpePanel({ sessionId }: { sessionId: string }) {
                       {r.player_name}
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right font-mono">
-                    {r.duration_minutes} min
-                  </TableCell>
+                  <TableCell className="text-right font-mono">{r.duration_minutes} min</TableCell>
                   <TableCell className="text-right font-mono">{r.rpe}</TableCell>
                   <TableCell className="text-right font-mono">
                     {Math.round(r.session_load)}
                   </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {r.notes ?? "—"}
-                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{r.notes ?? "—"}</TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -350,13 +334,10 @@ function SessionSrpePanel({ sessionId }: { sessionId: string }) {
   );
 }
 
-
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-2 border-b border-border/40 py-1.5 last:border-0">
-      <span className="text-xs uppercase tracking-wider text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-xs uppercase tracking-wider text-muted-foreground">{label}</span>
       <span className="text-sm">{value}</span>
     </div>
   );

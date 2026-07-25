@@ -50,7 +50,8 @@ registerIntelligence({
     const details: string[] = [];
     if (vert != null) details.push(`Verticality index: ${vert.toFixed(2)}.`);
     if (direct != null) details.push(`Directness index: ${direct.toFixed(2)}.`);
-    if (passRatio != null) details.push(`Progressive pass ratio: ${(passRatio * 100).toFixed(1)}%.`);
+    if (passRatio != null)
+      details.push(`Progressive pass ratio: ${(passRatio * 100).toFixed(1)}%.`);
     if (carryRatio != null) {
       details.push(
         cCarry > 0.2

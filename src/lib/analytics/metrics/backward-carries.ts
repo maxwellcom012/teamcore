@@ -7,10 +7,11 @@ registerMetric({
   label: "Backward Carries",
   category: "carrying",
   tags: ["direction"],
-  compute: (ctx) => makeCountResult(
-    "backward_carries",
-    "Backward Carries",
-    "carrying",
-    filterPairs(ctx, (p) => isCarryPair(p) && p.context.playDirection === "backward"),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "backward_carries",
+      "Backward Carries",
+      "carrying",
+      filterPairs(ctx, (p) => isCarryPair(p) && p.context.playDirection === "backward"),
+    ),
 });

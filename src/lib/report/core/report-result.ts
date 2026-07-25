@@ -7,21 +7,21 @@ import type { ReportSectionCategory } from "./report-types";
 export type { ReportSectionCategory };
 
 export interface ReportSection {
-  id: string;                          // stable section id
-  title: string;                       // short human label
-  category: ReportSectionCategory;     // section family
-  order: number;                       // canonical display order
+  id: string; // stable section id
+  title: string; // short human label
+  category: ReportSectionCategory; // section family
+  order: number; // canonical display order
 
-  summary: string;                     // one-sentence overview
-  profiles: string[];                  // tactical profile ids surfaced here
-  strengths: string[];                 // plain-language strength sentences
-  weaknesses: string[];                // plain-language weakness sentences
-  recommendations: string[];           // plain-language coach-facing actions
+  summary: string; // one-sentence overview
+  profiles: string[]; // tactical profile ids surfaced here
+  strengths: string[]; // plain-language strength sentences
+  weaknesses: string[]; // plain-language weakness sentences
+  recommendations: string[]; // plain-language coach-facing actions
 
   // Traceability — plain-data pointers, no I/O.
-  metrics: string[];                   // metric ids consulted
-  findings: string[];                  // intelligence rule ids consulted
-  insights: string[];                  // coach insight ids consulted
+  metrics: string[]; // metric ids consulted
+  findings: string[]; // intelligence rule ids consulted
+  insights: string[]; // coach insight ids consulted
 
   meta?: Record<string, unknown>;
 }

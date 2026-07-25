@@ -61,11 +61,7 @@ export function DashboardPage({
         />
       }
     >
-      {widgets.length === 0 ? (
-        <DashboardEmpty />
-      ) : (
-        <DashboardGrid widgets={widgets} />
-      )}
+      {widgets.length === 0 ? <DashboardEmpty /> : <DashboardGrid widgets={widgets} />}
     </DashboardShell>
   );
 }

@@ -15,13 +15,7 @@ const DEFENSIVE_ACTION_TYPES = new Set([
   "defensive_duel",
 ]);
 
-const ATTACKING_ACTION_TYPES = new Set([
-  "shot",
-  "pass_key",
-  "cross",
-  "through_ball",
-  "dribble",
-]);
+const ATTACKING_ACTION_TYPES = new Set(["shot", "pass_key", "cross", "through_ball", "dribble"]);
 
 export function isDefensiveActionPair(p: EventPair): boolean {
   return !!p.event.event_type && DEFENSIVE_ACTION_TYPES.has(p.event.event_type);
@@ -45,7 +39,10 @@ export function averageTeamHeight(ctx: AnalyticsContext): number | undefined {
 
 export function teamWidthEstimate(ctx: AnalyticsContext): number | undefined {
   const xs: number[] = [];
-  for (const p of ctx.pairs) { const x = startX(p); if (x != null) xs.push(x); }
+  for (const p of ctx.pairs) {
+    const x = startX(p);
+    if (x != null) xs.push(x);
+  }
   return xs.length >= 2 ? stddev(xs) : undefined;
 }
 

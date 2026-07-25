@@ -26,8 +26,10 @@ registerMetric({
         const assist = chain[i + 1];
         const shot = chain[i + 2];
         if (
-          isPassPair(prev) && isSuccess(prev.event.outcome) &&
-          assist.event.event_type === "pass_key" && isSuccess(assist.event.outcome) &&
+          isPassPair(prev) &&
+          isSuccess(prev.event.outcome) &&
+          assist.event.event_type === "pass_key" &&
+          isSuccess(assist.event.outcome) &&
           isGoalShot(shot)
         ) {
           out.push(prev);

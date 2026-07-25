@@ -25,7 +25,8 @@ export const Route = createFileRoute("/api/public/hooks/presence-heartbeat")({
           const profile_id = userRes.user.id;
 
           const body = await request.json().catch(() => ({}) as Record<string, unknown>);
-          const user_agent = typeof body.user_agent === "string" ? body.user_agent.slice(0, 500) : null;
+          const user_agent =
+            typeof body.user_agent === "string" ? body.user_agent.slice(0, 500) : null;
           const platform = typeof body.platform === "string" ? body.platform.slice(0, 100) : null;
 
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");

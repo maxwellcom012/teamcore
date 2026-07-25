@@ -4,12 +4,7 @@
 
 import { describe, it, expect } from "vitest";
 import { mediumMatchFixture } from "@/tests/fixtures";
-import {
-  openMatchAnalysis,
-  leaveMatchAnalysis,
-  readReport,
-  runCount,
-} from "./e2e-helpers";
+import { openMatchAnalysis, leaveMatchAnalysis, readReport, runCount } from "./e2e-helpers";
 
 describe("e2e: report sub-view", () => {
   it("reads the ReportDocument straight off the workspace", () => {

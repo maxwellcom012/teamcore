@@ -86,26 +86,36 @@ function InjuriesIndex() {
           />
         </div>
         <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Status" /></SelectTrigger>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Status" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All statuses</SelectItem>
             {["active", "recovering", "resolved", "chronic"].map((s) => (
-              <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+              <SelectItem key={s} value={s} className="capitalize">
+                {s}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select value={severity} onValueChange={setSeverity}>
-          <SelectTrigger className="w-44"><SelectValue placeholder="Severity" /></SelectTrigger>
+          <SelectTrigger className="w-44">
+            <SelectValue placeholder="Severity" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All severities</SelectItem>
             {["minor", "moderate", "severe", "season_ending"].map((s) => (
-              <SelectItem key={s} value={s} className="capitalize">{s.replace("_", " ")}</SelectItem>
+              <SelectItem key={s} value={s} className="capitalize">
+                {s.replace("_", " ")}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
         {playerId && (
           <Button variant="ghost" size="sm" asChild>
-            <Link to="/injuries" search={{ playerId: "" }}>Clear player filter</Link>
+            <Link to="/injuries" search={{ playerId: "" }}>
+              Clear player filter
+            </Link>
           </Button>
         )}
       </div>
@@ -119,9 +129,13 @@ function InjuriesIndex() {
           icon={Bandage}
           title="No injuries recorded"
           description="When you record an injury it'll appear here."
-          action={canManage ? (
-            <Button asChild size="sm"><Link to="/injuries/new">Record injury</Link></Button>
-          ) : undefined}
+          action={
+            canManage ? (
+              <Button asChild size="sm">
+                <Link to="/injuries/new">Record injury</Link>
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
@@ -141,12 +155,20 @@ function InjuriesIndex() {
               {(data ?? []).map((i) => (
                 <TableRow key={i.id}>
                   <TableCell>
-                    <Link to="/players/$id" params={{ id: i.player_id }} className="hover:underline">
+                    <Link
+                      to="/players/$id"
+                      params={{ id: i.player_id }}
+                      className="hover:underline"
+                    >
                       {i.player_name}
                     </Link>
                   </TableCell>
                   <TableCell>
-                    <Link to="/injuries/$id" params={{ id: i.id }} className="font-medium hover:underline">
+                    <Link
+                      to="/injuries/$id"
+                      params={{ id: i.id }}
+                      className="font-medium hover:underline"
+                    >
                       {i.injury_type}
                     </Link>
                   </TableCell>
@@ -155,8 +177,12 @@ function InjuriesIndex() {
                   </TableCell>
                   <TableCell className="text-sm">{i.injured_on}</TableCell>
                   <TableCell className="text-sm">{i.expected_return_date ?? "—"}</TableCell>
-                  <TableCell><InjurySeverityBadge severity={i.severity} /></TableCell>
-                  <TableCell><InjuryStatusBadge status={i.status} /></TableCell>
+                  <TableCell>
+                    <InjurySeverityBadge severity={i.severity} />
+                  </TableCell>
+                  <TableCell>
+                    <InjuryStatusBadge status={i.status} />
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

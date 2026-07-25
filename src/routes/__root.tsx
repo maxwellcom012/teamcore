@@ -1,5 +1,8 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { PersistQueryClientProvider, removeOldestQuery } from "@tanstack/react-query-persist-client";
+import {
+  PersistQueryClientProvider,
+  removeOldestQuery,
+} from "@tanstack/react-query-persist-client";
 import { createSyncStoragePersister } from "@tanstack/query-sync-storage-persister";
 import {
   Outlet,
@@ -24,15 +27,12 @@ import { InstallPrompt } from "@/components/layout/install-prompt";
 import { startSyncEngine } from "@/lib/offline/sync-engine";
 import { usePresenceHeartbeat } from "@/hooks/use-presence-heartbeat";
 
-
-
 const queryPersister = createSyncStoragePersister({
   storage: typeof window === "undefined" ? undefined : window.localStorage,
   key: "SHABANA_FC_OFFLINE_QUERY_CACHE",
   throttleTime: 2_000,
   retry: removeOldestQuery,
 });
-
 
 function NotFoundComponent() {
   return (
@@ -125,9 +125,21 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:title", content: "SHABANA FC — Football Club Operations" },
-      { name: "twitter:description", content: "SHABANA FC uses a professional football team management platform for players, attendance, wellness, corrective programs, and club operations." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png" },
+      {
+        name: "twitter:description",
+        content:
+          "SHABANA FC uses a professional football team management platform for players, attendance, wellness, corrective programs, and club operations.",
+      },
+      {
+        property: "og:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png",
+      },
+      {
+        name: "twitter:image",
+        content:
+          "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/77b87823-080b-4170-bf66-c5184dc5e6ea/id-preview-aff647df--9ee47ffa-b83b-4a7c-a976-7623b44c102a.lovable.app-1783811040586.png",
+      },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -197,7 +209,6 @@ function RootComponent() {
   }, [queryClient]);
 
   usePresenceHeartbeat();
-
 
   return (
     <PersistQueryClientProvider

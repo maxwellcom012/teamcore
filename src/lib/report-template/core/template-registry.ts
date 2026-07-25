@@ -23,9 +23,7 @@ export function hasReportTemplate(id: string): boolean {
 }
 
 export function listReportTemplates(): ReportTemplateDefinition[] {
-  return Array.from(registry.values()).sort(
-    (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
-  );
+  return Array.from(registry.values()).sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 // Test-only.

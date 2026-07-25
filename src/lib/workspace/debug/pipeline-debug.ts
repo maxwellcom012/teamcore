@@ -11,15 +11,8 @@ import { listReportTemplates } from "@/lib/report-template/core/template-registr
 import { listExporters } from "@/lib/export-manager/core/export-registry";
 
 import type { AnalysisWorkspace } from "../core/workspace-result";
-import type {
-  StageExecutionMeta,
-  WorkspaceCacheKey,
-} from "../core/workspace-types";
-import type {
-  PipelineSummary,
-  RegistryCounts,
-  StageTimingSummary,
-} from "./pipeline-summary";
+import type { StageExecutionMeta, WorkspaceCacheKey } from "../core/workspace-types";
+import type { PipelineSummary, RegistryCounts, StageTimingSummary } from "./pipeline-summary";
 
 export function readRegistryCounts(): RegistryCounts {
   return {
@@ -33,9 +26,7 @@ export function readRegistryCounts(): RegistryCounts {
   };
 }
 
-export function summarizeMetricsByCategory(
-  workspace: AnalysisWorkspace,
-): Record<string, number> {
+export function summarizeMetricsByCategory(workspace: AnalysisWorkspace): Record<string, number> {
   const out: Record<string, number> = {};
   const metrics = workspace.analytics?.metrics ?? [];
   for (const m of metrics) {
@@ -45,9 +36,7 @@ export function summarizeMetricsByCategory(
   return out;
 }
 
-export function readStageTimings(
-  workspace: AnalysisWorkspace,
-): StageTimingSummary[] {
+export function readStageTimings(workspace: AnalysisWorkspace): StageTimingSummary[] {
   const out: StageTimingSummary[] = [];
   const stages = workspace.stages ?? {};
   for (const key of Object.keys(stages) as WorkspaceCacheKey[]) {
@@ -66,9 +55,7 @@ export function readStageTimings(
   return out;
 }
 
-export function buildPipelineSummary(
-  workspace: AnalysisWorkspace,
-): PipelineSummary {
+export function buildPipelineSummary(workspace: AnalysisWorkspace): PipelineSummary {
   const analytics = workspace.analytics;
   const events = analytics?.context.events ?? [];
   const possessions = analytics?.context.possessions ?? [];

@@ -5,10 +5,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { TemplateForm } from "@/components/notifications/template-form";
-import {
-  getNotificationTemplate,
-  updateNotificationTemplate,
-} from "@/lib/notifications.functions";
+import { getNotificationTemplate, updateNotificationTemplate } from "@/lib/notifications.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import type {

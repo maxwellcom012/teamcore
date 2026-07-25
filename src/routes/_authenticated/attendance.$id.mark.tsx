@@ -137,10 +137,7 @@ function MarkAttendancePage() {
         }
       }
       // Offline / local session path: cached players + local records overlay.
-      const [players, localRecs] = await Promise.all([
-        listCachedPlayers(),
-        listLocalRecords(id),
-      ]);
+      const [players, localRecs] = await Promise.all([listCachedPlayers(), listLocalRecords(id)]);
       if (players.length === 0) {
         throw new Error(
           "No cached players available. Open the Attendance page while online at least once to prepare offline mode.",
@@ -314,11 +311,10 @@ function MarkAttendancePage() {
             </TableHeader>
             <TableBody>
               {board.map((row) => {
-                const entry =
-                  entries[row.player_id] ?? {
-                    status: defaultStatusFor(row.current_availability),
-                    notes: "",
-                  };
+                const entry = entries[row.player_id] ?? {
+                  status: defaultStatusFor(row.current_availability),
+                  notes: "",
+                };
                 return (
                   <TableRow key={row.player_id}>
                     <TableCell>

@@ -6,10 +6,7 @@
 
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
-import {
-  getDashboardPageDescriptor,
-  type DashboardPageType,
-} from "./dashboard-page-factory";
+import { getDashboardPageDescriptor, type DashboardPageType } from "./dashboard-page-factory";
 
 type SingleInput =
   | { workspace: AnalysisWorkspace; result?: never }
@@ -63,11 +60,6 @@ export function DashboardRouter(props: DashboardRouterProps) {
   }
 
   return (
-    <PageComponent
-      title={title}
-      subtitle={subtitle}
-      eyebrow={eyebrow}
-      {...(rest as SingleInput)}
-    />
+    <PageComponent title={title} subtitle={subtitle} eyebrow={eyebrow} {...(rest as SingleInput)} />
   );
 }

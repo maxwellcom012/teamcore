@@ -6,10 +6,7 @@
 
 import { cn } from "@/lib/utils";
 import { Separator } from "@/components/ui/separator";
-import {
-  DashboardActions,
-  type DashboardActionsProps,
-} from "./DashboardActions";
+import { DashboardActions, type DashboardActionsProps } from "./DashboardActions";
 import { ReportActions, type ReportActionsProps } from "./ReportActions";
 import { ExportActions, type ExportActionsProps } from "./ExportActions";
 
@@ -35,10 +32,7 @@ export function AnalysisToolbar({
 
   return (
     <div
-      className={cn(
-        "flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3",
-        className,
-      )}
+      className={cn("flex flex-wrap items-center gap-3 rounded-lg border bg-card p-3", className)}
     >
       {groups.map((g, i) => (
         <div key={i} className="flex items-center gap-3">

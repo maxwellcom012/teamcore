@@ -1,13 +1,7 @@
 import { registerPdfTemplate } from "../core/pdf-registry";
 import { assemblePdfDocument } from "../core/pdf-engine";
 
-const SECTIONS = [
-  "overview",
-  "build_up",
-  "defensive",
-  "transition",
-  "summary",
-];
+const SECTIONS = ["overview", "build_up", "defensive", "transition", "summary"];
 
 registerPdfTemplate({
   id: "opponent_pdf",

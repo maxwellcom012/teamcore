@@ -10,13 +10,13 @@ import type { ExportArtifact } from "./export-result";
 export type ExportFormat = "pdf" | "pptx";
 
 export interface ExporterDefinition {
-  id: string;                          // stable exporter id
-  title: string;                       // short human label
+  id: string; // stable exporter id
+  title: string; // short human label
   description?: string;
-  format: ExportFormat;                // logical output format
-  mimeType: string;                    // MIME type of the format
-  fileExtension: string;               // e.g. "pdf" | "pptx"
-  priority?: number;                   // registry sort order; lower first
+  format: ExportFormat; // logical output format
+  mimeType: string; // MIME type of the format
+  fileExtension: string; // e.g. "pdf" | "pptx"
+  priority?: number; // registry sort order; lower first
 
   // Which report template ids this exporter supports.
   supportedReportTemplates: string[];

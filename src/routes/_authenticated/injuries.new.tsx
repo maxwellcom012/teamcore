@@ -66,7 +66,9 @@ function NewInjuryPage() {
         mode="create"
         defaultValues={initial}
         submitting={mutation.isPending}
-        onSubmit={async (v) => { await mutation.mutateAsync(v); }}
+        onSubmit={async (v) => {
+          await mutation.mutateAsync(v);
+        }}
         onCancel={() => navigate({ to: "/injuries" })}
       />
     </div>

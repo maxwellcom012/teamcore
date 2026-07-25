@@ -1,13 +1,7 @@
 import { registerPptxTemplate } from "../core/pptx-registry";
 import { assemblePresentation } from "../core/pptx-engine";
 
-const SECTIONS = [
-  "overview",
-  "build_up",
-  "defensive",
-  "transition",
-  "summary",
-];
+const SECTIONS = ["overview", "build_up", "defensive", "transition", "summary"];
 
 registerPptxTemplate({
   id: "opponent_pptx",

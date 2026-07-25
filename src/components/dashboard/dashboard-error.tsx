@@ -6,9 +6,5 @@ export interface DashboardErrorProps {
 }
 
 export function DashboardError({ message }: DashboardErrorProps) {
-  return (
-    <ErrorState
-      message={message ?? "The dashboard failed to render."}
-    />
-  );
+  return <ErrorState message={message ?? "The dashboard failed to render."} />;
 }

@@ -39,10 +39,7 @@ function canvasToBlob(
  * Downscale + re-encode an image. Returns the original file if it's already
  * smaller than the output would be, or if the type is pass-through (SVG/GIF).
  */
-export async function compressImage(
-  file: File,
-  opts: CompressOptions = {},
-): Promise<File> {
+export async function compressImage(file: File, opts: CompressOptions = {}): Promise<File> {
   if (typeof document === "undefined") return file;
   if (PASS_THROUGH.has(file.type)) return file;
   if (!file.type.startsWith("image/")) return file;

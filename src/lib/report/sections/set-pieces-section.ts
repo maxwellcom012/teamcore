@@ -36,9 +36,7 @@ registerReportSection({
     if (findings.length === 0 && insights.length === 0 && !hasAnyMetric) return null;
 
     const summary =
-      findings[0]?.summary ??
-      insights[0]?.summary ??
-      "Set-piece activity observed in this match.";
+      findings[0]?.summary ?? insights[0]?.summary ?? "Set-piece activity observed in this match.";
 
     return {
       id: "set_pieces",

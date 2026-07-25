@@ -30,7 +30,8 @@ function riskColor(risk: "low" | "moderate" | "high") {
 
 function acwrColor(flag: "low" | "ok" | "high" | "very_high" | null) {
   if (flag === "very_high") return "bg-destructive text-destructive-foreground";
-  if (flag === "high" || flag === "low") return "bg-amber-500/15 text-amber-600 border border-amber-500/30";
+  if (flag === "high" || flag === "low")
+    return "bg-amber-500/15 text-amber-600 border border-amber-500/30";
   if (flag === "ok") return "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
   return "";
 }
@@ -134,10 +135,19 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                 <ResponsiveContainer width="100%" height={180}>
                   <AreaChart data={metrics.daily}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.2} />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(v) => v.slice(5)} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(v) => v.slice(5)}
+                    />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip {...chartTooltipProps} />
-                    <Area type="monotone" dataKey="load" stroke="hsl(var(--primary))" fill="hsl(var(--primary) / 0.15)" />
+                    <Area
+                      type="monotone"
+                      dataKey="load"
+                      stroke="hsl(var(--primary))"
+                      fill="hsl(var(--primary) / 0.15)"
+                    />
                   </AreaChart>
                 </ResponsiveContainer>
               ) : (
@@ -180,7 +190,9 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                       className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
                     >
                       <div className="flex flex-col leading-tight">
-                        <span className="font-medium">{r.session_date} · {r.session_type}</span>
+                        <span className="font-medium">
+                          {r.session_date} · {r.session_type}
+                        </span>
                         <span className="text-xs text-muted-foreground">
                           {r.duration_minutes} min · RPE {r.rpe}
                         </span>

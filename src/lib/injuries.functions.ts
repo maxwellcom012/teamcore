@@ -19,12 +19,7 @@ export type InjuryListItem = {
 export const listInjuries = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: {
-      q?: string;
-      status?: string;
-      severity?: string;
-      playerId?: string;
-    }) => input ?? {},
+    (input: { q?: string; status?: string; severity?: string; playerId?: string }) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<InjuryListItem[]> => {
     const { supabase, userId } = context;
@@ -56,7 +51,9 @@ export const listInjuries = createServerFn({ method: "GET" })
       (r: any): InjuryListItem => ({
         id: r.id,
         player_id: r.player_id,
-        player_name: r.player?.full_name ?? `${r.player?.first_name ?? ""} ${r.player?.last_name ?? ""}`.trim(),
+        player_name:
+          r.player?.full_name ??
+          `${r.player?.first_name ?? ""} ${r.player?.last_name ?? ""}`.trim(),
         injury_type: r.injury_type,
         body_area: r.body_area,
         body_side: r.body_side,
@@ -251,7 +248,6 @@ export const resolveInjury = createServerFn({ method: "POST" })
 
     return { ok: true };
   });
-
 
 export const archiveInjury = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

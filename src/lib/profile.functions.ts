@@ -36,7 +36,10 @@ export const setMyAvatar = createServerFn({ method: "POST" })
     // enforce path prefix belongs to this user
     if (!data.path.startsWith(`${userId}/`)) {
       // Best-effort cleanup of the just-uploaded object before rejecting.
-      await supabase.storage.from("avatars").remove([data.path]).catch(() => {});
+      await supabase.storage
+        .from("avatars")
+        .remove([data.path])
+        .catch(() => {});
       throw new Error("Invalid avatar path");
     }
 
@@ -63,7 +66,10 @@ export const setMyAvatar = createServerFn({ method: "POST" })
       .eq("id", userId);
     if (error) {
       // Roll back the uploaded file so we don't accumulate orphans.
-      await supabase.storage.from("avatars").remove([data.path]).catch(() => {});
+      await supabase.storage
+        .from("avatars")
+        .remove([data.path])
+        .catch(() => {});
       throw new Error(error.message);
     }
 
@@ -73,7 +79,10 @@ export const setMyAvatar = createServerFn({ method: "POST" })
       prev.avatar_url !== data.path &&
       prev.avatar_url.startsWith(`${userId}/`)
     ) {
-      await supabase.storage.from("avatars").remove([prev.avatar_url]).catch(() => {});
+      await supabase.storage
+        .from("avatars")
+        .remove([prev.avatar_url])
+        .catch(() => {});
     }
 
     return { ok: true, path: data.path };
@@ -94,10 +103,7 @@ export const clearMyAvatar = createServerFn({ method: "POST" })
       await supabase.storage.from("avatars").remove([prev.avatar_url]);
     }
 
-    const { error } = await supabase
-      .from("profiles")
-      .update({ avatar_url: null })
-      .eq("id", userId);
+    const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", userId);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

@@ -13,10 +13,6 @@ export type { ProfileCardProps } from "./ProfileCard";
 export { InsightCard } from "./InsightCard";
 export type { InsightCardProps } from "./InsightCard";
 export { TimelineTable } from "./TimelineTable";
-export type {
-  TimelineTableColumn,
-  TimelineTableRow,
-  TimelineTableProps,
-} from "./TimelineTable";
+export type { TimelineTableColumn, TimelineTableRow, TimelineTableProps } from "./TimelineTable";
 export { ReportList } from "./ReportList";
 export type { ReportListItem, ReportListProps } from "./ReportList";

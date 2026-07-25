@@ -10,10 +10,11 @@ registerMetric({
   category: "defensive",
   tags: ["pressing", "turnover"],
   description: "Ball recoveries outside our defensive third — the outcome of high pressing.",
-  compute: (ctx) => makeCountResult(
-    "pressing_regains",
-    "Pressing Regains",
-    "defensive",
-    filterPairs(ctx, (p) => isRecovery(p) && p.context.startThird !== "defensive"),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "pressing_regains",
+      "Pressing Regains",
+      "defensive",
+      filterPairs(ctx, (p) => isRecovery(p) && p.context.startThird !== "defensive"),
+    ),
 });

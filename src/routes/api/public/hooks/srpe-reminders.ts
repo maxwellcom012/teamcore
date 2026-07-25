@@ -24,7 +24,6 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
         try {
           const now = new Date();
 
-
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
 
@@ -42,9 +41,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           }
           const validSessionIds = todaysSessions
             .filter(
-              (s) =>
-                (s.duration_minutes as number | null) &&
-                (s.duration_minutes as number) > 0,
+              (s) => (s.duration_minutes as number | null) && (s.duration_minutes as number) > 0,
             )
             .map((s) => s.id as string);
           if (validSessionIds.length === 0) {

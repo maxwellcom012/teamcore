@@ -41,18 +41,12 @@ export const getMe = createServerFn({ method: "GET" })
         .eq("profile_id", userId)
         .is("deleted_at", null)
         .maybeSingle(),
-      supabase
-        .from("user_roles")
-        .select("role:roles(key)")
-        .eq("user_id", userId),
+      supabase.from("user_roles").select("role:roles(key)").eq("user_id", userId),
       supabase
         .from("user_roles")
         .select("role:roles(role_permissions(permission:permissions(key)))")
         .eq("user_id", userId),
-      supabase
-        .from("module_settings")
-        .select("module_key,is_active")
-        .eq("is_active", true),
+      supabase.from("module_settings").select("module_key,is_active").eq("is_active", true),
       supabase
         .from("seasons")
         .select("id,name,start_date,end_date")
@@ -82,7 +76,10 @@ export const getMe = createServerFn({ method: "GET" })
     const activeModules = (modulesRes.data ?? []).map((m) => m.module_key as string);
 
     // Update last_activity_at (fire-and-forget)
-    supabase.rpc("touch_activity", { _user_id: userId }).then(() => {}, () => {});
+    supabase.rpc("touch_activity", { _user_id: userId }).then(
+      () => {},
+      () => {},
+    );
 
     return {
       user: {

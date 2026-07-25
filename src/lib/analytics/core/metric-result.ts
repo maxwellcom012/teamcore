@@ -14,12 +14,12 @@ export type MetricCategory =
   | "other";
 
 export interface MetricBreakdown {
-  key: string;        // e.g. player id, third id, zone id, minute bucket
+  key: string; // e.g. player id, third id, zone id, minute bucket
   label?: string;
   total: number;
   successful?: number;
   unsuccessful?: number;
-  value?: number;     // for continuous metrics (e.g. total distance gain)
+  value?: number; // for continuous metrics (e.g. total distance gain)
 }
 
 // A scoped slice of a metric — same shape as the aggregate MetricResult body,
@@ -50,8 +50,8 @@ export interface MetricResult {
   total: number;
   successful?: number;
   unsuccessful?: number;
-  value?: number;              // continuous scalar when applicable
-  successRate?: number;        // 0..1
+  value?: number; // continuous scalar when applicable
+  successRate?: number; // 0..1
 
   breakdownByPlayer?: MetricBreakdown[];
   breakdownByZone?: MetricBreakdown[];

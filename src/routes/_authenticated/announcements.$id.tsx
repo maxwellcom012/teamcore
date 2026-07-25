@@ -70,16 +70,12 @@ function AnnouncementDetailPage() {
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="text-xs uppercase text-muted-foreground">Created</div>
-              <div className="mt-1 font-medium">
-                {new Date(data.created_at).toLocaleString()}
-              </div>
+              <div className="mt-1 font-medium">{new Date(data.created_at).toLocaleString()}</div>
             </div>
             <div className="rounded-lg border border-border bg-card p-3">
               <div className="text-xs uppercase text-muted-foreground">Published</div>
               <div className="mt-1 font-medium">
-                {data.published_at
-                  ? new Date(data.published_at).toLocaleString()
-                  : "—"}
+                {data.published_at ? new Date(data.published_at).toLocaleString() : "—"}
               </div>
             </div>
           </div>

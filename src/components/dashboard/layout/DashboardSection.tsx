@@ -30,19 +30,16 @@ export function DashboardSection({
   children,
 }: DashboardSectionProps) {
   const body =
-    children !== undefined
-      ? children
-      : widgets && widgets.length > 0
-        ? <DashboardGrid widgets={widgets} />
-        : <EmptyState message={emptyMessage ?? "No content available."} />;
+    children !== undefined ? (
+      children
+    ) : widgets && widgets.length > 0 ? (
+      <DashboardGrid widgets={widgets} />
+    ) : (
+      <EmptyState message={emptyMessage ?? "No content available."} />
+    );
 
   return (
-    <SectionCard
-      title={title}
-      description={description}
-      actions={actions}
-      className={className}
-    >
+    <SectionCard title={title} description={description} actions={actions} className={className}>
       {body}
     </SectionCard>
   );

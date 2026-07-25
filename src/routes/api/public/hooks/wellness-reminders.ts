@@ -93,7 +93,9 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
             return Response.json({ ok: true, reminders: 0, skipped: "no-subs" });
           }
 
-          const names = await firstNameByUserId(Array.from(new Set(subsList.map((s) => s.user_id))));
+          const names = await firstNameByUserId(
+            Array.from(new Set(subsList.map((s) => s.user_id))),
+          );
           const playerByUser = new Map(pending.map((p) => [p.profile_id, p.id]));
 
           // Group subs by user, allocate one dispatch row per (user, date)

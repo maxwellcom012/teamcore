@@ -22,24 +22,46 @@ function LegendGlyph({ item }: { item: LegendItem }) {
   if (shape === "line" || shape === "dashed") {
     return (
       <svg width="20" height="8" viewBox="0 0 20 8">
-        <line x1="1" y1="4" x2="19" y2="4" stroke={item.color} strokeWidth="1.6" strokeLinecap="round"
-          strokeDasharray={shape === "dashed" ? "3 2" : undefined} />
+        <line
+          x1="1"
+          y1="4"
+          x2="19"
+          y2="4"
+          stroke={item.color}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeDasharray={shape === "dashed" ? "3 2" : undefined}
+        />
       </svg>
     );
   }
   if (shape === "arrow") {
     return (
       <svg width="22" height="8" viewBox="0 0 22 8">
-        <path d="M 1 4 L 17 4 M 15 2 L 18 4 L 15 6" stroke={item.color} strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path
+          d="M 1 4 L 17 4 M 15 2 L 18 4 L 15 6"
+          stroke={item.color}
+          strokeWidth="1.4"
+          fill="none"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
       </svg>
     );
   }
   if (shape === "x") {
     return (
       <svg width="10" height="10" viewBox="0 0 10 10">
-        <path d="M 1 1 L 9 9 M 9 1 L 1 9" stroke={item.color} strokeWidth="1.6" strokeLinecap="round" />
+        <path
+          d="M 1 1 L 9 9 M 9 1 L 1 9"
+          stroke={item.color}
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
-  return <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />;
+  return (
+    <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: item.color }} />
+  );
 }

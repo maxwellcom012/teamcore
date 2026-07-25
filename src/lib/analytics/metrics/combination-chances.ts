@@ -18,7 +18,9 @@ registerMetric({
     for (const a of shots) {
       const passes = a.pairs.filter(isPassPair).length;
       if (passes < COMBINATION_MIN_PASSES) continue;
-      const specialised = a.pairs.some((p) => p.event.event_type === "cross" || p.event.event_type === "through_ball");
+      const specialised = a.pairs.some(
+        (p) => p.event.event_type === "cross" || p.event.event_type === "through_ball",
+      );
       if (!specialised) n++;
     }
     return {

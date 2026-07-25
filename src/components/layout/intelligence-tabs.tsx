@@ -24,8 +24,7 @@ export function IntelligenceTabs() {
     isModuleActive("player_state") &&
     (hasPermission("player_state.view") || hasPermission("player_state.manage"));
   const canAi =
-    isModuleActive("ai_assistant") &&
-    (hasPermission("ai.view") || hasPermission("ai.manage"));
+    isModuleActive("ai_assistant") && (hasPermission("ai.view") || hasPermission("ai.manage"));
 
   const tabs: Tab[] = [
     {

@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { INITIAL_CLOCK, currentElapsedMs, nowMs, toMinuteSecond, type ClockState, type MatchPeriod } from "@/lib/matches/clock";
+import {
+  INITIAL_CLOCK,
+  currentElapsedMs,
+  nowMs,
+  toMinuteSecond,
+  type ClockState,
+  type MatchPeriod,
+} from "@/lib/matches/clock";
 import type { MatchEventType, MatchOutcome, PossessionPhase } from "@/lib/matches/event-schema";
 
 // Local, per-match tagging workspace state. Not persisted server-side; only
@@ -59,7 +66,11 @@ export const INITIAL_LOCAL: TaggingLocalState = {
  * Score = count_in_window * 2 + (1 / (secondsAgoOfLastUse + 1)) * 20.
  * Returns up to `max` player ids, most relevant first.
  */
-export function computeSmartRecent(usage: RecentUsage[], max = 5, windowMs = 3 * 60 * 1000): string[] {
+export function computeSmartRecent(
+  usage: RecentUsage[],
+  max = 5,
+  windowMs = 3 * 60 * 1000,
+): string[] {
   if (usage.length === 0) return [];
   const now = Date.now();
   const cutoff = now - windowMs;
@@ -71,7 +82,7 @@ export function computeSmartRecent(usage: RecentUsage[], max = 5, windowMs = 3 *
     scores.set(u.playerId, s);
   }
   return [...scores.entries()]
-    .map(([id, s]) => ({ id, score: s.count * 2 + 20 / (((now - s.last) / 1000) + 1) }))
+    .map(([id, s]) => ({ id, score: s.count * 2 + 20 / ((now - s.last) / 1000 + 1) }))
     .sort((a, b) => b.score - a.score)
     .slice(0, max)
     .map((x) => x.id);
@@ -89,19 +100,27 @@ export function readLocal(matchId: string): TaggingLocalState | null {
     const raw = window.localStorage.getItem(keyFor(matchId));
     if (!raw) return null;
     return JSON.parse(raw) as TaggingLocalState;
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 export function writeLocal(matchId: string, state: TaggingLocalState) {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(keyFor(matchId), JSON.stringify(state));
-  } catch { /* storage full/private */ }
+  } catch {
+    /* storage full/private */
+  }
 }
 
 export function clearLocal(matchId: string) {
   if (typeof window === "undefined") return;
-  try { window.localStorage.removeItem(keyFor(matchId)); } catch { /* noop */ }
+  try {
+    window.localStorage.removeItem(keyFor(matchId));
+  } catch {
+    /* noop */
+  }
 }
 
 // Small hook wrapping the local state + a ticking derived clock reading.
@@ -135,27 +154,47 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
     second,
 
     startClock() {
-      setState((s) => s.clock.running ? s : { ...s, clock: { ...s.clock, running: true, lastResumeAt: nowMs() } });
+      setState((s) =>
+        s.clock.running ? s : { ...s, clock: { ...s.clock, running: true, lastResumeAt: nowMs() } },
+      );
     },
     pauseClock() {
       setState((s) => {
         if (!s.clock.running || s.clock.lastResumeAt == null) return s;
         const now = nowMs();
-        return { ...s, clock: { ...s.clock, running: false, elapsedMs: s.clock.elapsedMs + (now - s.clock.lastResumeAt), lastResumeAt: null } };
+        return {
+          ...s,
+          clock: {
+            ...s.clock,
+            running: false,
+            elapsedMs: s.clock.elapsedMs + (now - s.clock.lastResumeAt),
+            lastResumeAt: null,
+          },
+        };
       });
     },
     toggleClock() {
       const c = stateRef.current.clock;
-      if (c.running) api.pauseClock(); else api.startClock();
+      if (c.running) api.pauseClock();
+      else api.startClock();
     },
     jumpTo(period: MatchPeriod, minute: number, second: number) {
       setState((s) => ({
         ...s,
-        clock: { ...s.clock, period, elapsedMs: ((minute % 60) * 60 + second) * 1000 - clockBaseOffset(period) * 1000, running: false, lastResumeAt: null },
+        clock: {
+          ...s.clock,
+          period,
+          elapsedMs: ((minute % 60) * 60 + second) * 1000 - clockBaseOffset(period) * 1000,
+          running: false,
+          lastResumeAt: null,
+        },
       }));
     },
     setPeriod(period: MatchPeriod) {
-      setState((s) => ({ ...s, clock: { ...s.clock, period, elapsedMs: 0, running: false, lastResumeAt: null } }));
+      setState((s) => ({
+        ...s,
+        clock: { ...s.clock, period, elapsedMs: 0, running: false, lastResumeAt: null },
+      }));
     },
 
     startEvent(t: MatchEventType) {
@@ -178,7 +217,11 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
       return top;
     },
 
-    setPossession(id: string | null, team: "own" | "opponent" | "contested", phase: PossessionPhase) {
+    setPossession(
+      id: string | null,
+      team: "own" | "opponent" | "contested",
+      phase: PossessionPhase,
+    ) {
       setState((s) => ({ ...s, currentPossessionId: id, currentTeam: team, currentPhase: phase }));
     },
     setPhase(phase: PossessionPhase) {
@@ -188,7 +231,10 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
     selectPlayer(id: string | null) {
       setState((s) => {
         if (!id) return { ...s, selectedPlayerId: id };
-        const usage: RecentUsage[] = [...s.recentUsage.slice(-99), { playerId: id, ts: Date.now() }];
+        const usage: RecentUsage[] = [
+          ...s.recentUsage.slice(-99),
+          { playerId: id, ts: Date.now() },
+        ];
         const recent = computeSmartRecent(usage, 5);
         return { ...s, selectedPlayerId: id, recentUsage: usage, recentPlayerIds: recent };
       });
@@ -203,11 +249,16 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
 
 function clockBaseOffset(period: MatchPeriod): number {
   switch (period) {
-    case "second_half": return 45 * 60;
-    case "extra_time_first": return 90 * 60;
-    case "extra_time_second": return 105 * 60;
-    case "penalties": return 120 * 60;
-    default: return 0;
+    case "second_half":
+      return 45 * 60;
+    case "extra_time_first":
+      return 90 * 60;
+    case "extra_time_second":
+      return 105 * 60;
+    case "penalties":
+      return 120 * 60;
+    default:
+      return 0;
   }
 }
 

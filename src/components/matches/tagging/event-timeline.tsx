@@ -122,7 +122,9 @@ export function EventTimeline({
             No events yet. Pick an event from the palette to start tagging.
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted-foreground">No events match &ldquo;{query}&rdquo;.</div>
+          <div className="p-4 text-center text-xs text-muted-foreground">
+            No events match &ldquo;{query}&rdquo;.
+          </div>
         ) : (
           <div className="divide-y">
             {groups.map((g, gi) => {
@@ -132,21 +134,33 @@ export function EventTimeline({
               return (
                 <div key={gi} className="border-l-4 pl-2" style={{ borderLeftColor: color }}>
                   <div className="flex items-center gap-2 bg-muted/50 px-2 py-1 text-[10px] font-semibold uppercase text-muted-foreground">
-                    <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />
-                    {p ? <>Poss #{p.index} · {p.team} · {phase?.label ?? p.phase}</> : <>Untracked possession</>}
+                    <span
+                      className="inline-block h-2 w-2 rounded-full"
+                      style={{ background: color }}
+                    />
+                    {p ? (
+                      <>
+                        Poss #{p.index} · {p.team} · {phase?.label ?? p.phase}
+                      </>
+                    ) : (
+                      <>Untracked possession</>
+                    )}
                     <span className="ml-auto normal-case">{g.events.length} events</span>
                   </div>
                   <div className="divide-y">
                     {g.events.map((ev) => {
                       const def = EVENT_DEF_MAP[ev.event_type];
                       const player = ev.player_id ? rosterMap.get(ev.player_id) : null;
-                      const receiver = ev.related_player_id ? rosterMap.get(ev.related_player_id) : null;
+                      const receiver = ev.related_player_id
+                        ? rosterMap.get(ev.related_player_id)
+                        : null;
                       const isSelected = selectedId === ev.id;
                       const isHovered = hoveredId === ev.id;
                       const isMulti = multiSelectedIds?.has(ev.id) ?? false;
                       const isBookmarked = bookmarkedIds?.has(ev.id) ?? false;
                       const hasNote = notedIds?.has(ev.id) ?? false;
-                      const isDim = !!(hoveredId || selectedId) && !isSelected && !isHovered && !isMulti;
+                      const isDim =
+                        !!(hoveredId || selectedId) && !isSelected && !isHovered && !isMulti;
                       return (
                         <div
                           key={ev.id}
@@ -159,40 +173,68 @@ export function EventTimeline({
                           onClick={(e) => onSelect?.(ev.id, { additive: e.ctrlKey || e.metaKey })}
                           className={cn(
                             "flex cursor-pointer items-center gap-2 px-2 py-1 text-xs transition-colors",
-                            isSelected ? "bg-primary/10" : isMulti ? "bg-blue-500/10" : isHovered ? "bg-muted" : "hover:bg-muted/40",
+                            isSelected
+                              ? "bg-primary/10"
+                              : isMulti
+                                ? "bg-blue-500/10"
+                                : isHovered
+                                  ? "bg-muted"
+                                  : "hover:bg-muted/40",
                             isDim && "opacity-40",
                           )}
                         >
                           <button
                             type="button"
                             title="Jump to"
-                            onClick={(e) => { e.stopPropagation(); onJumpTo?.(ev.minute, ev.second); }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onJumpTo?.(ev.minute, ev.second);
+                            }}
                             className="font-mono tabular-nums text-muted-foreground hover:text-foreground"
                           >
-                            {String(ev.minute).padStart(2, "0")}:{String(ev.second).padStart(2, "0")}
+                            {String(ev.minute).padStart(2, "0")}:
+                            {String(ev.second).padStart(2, "0")}
                           </button>
-                          <span className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${def?.colorClass ?? ""}`}>
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${def?.colorClass ?? ""}`}
+                          >
                             {def?.label ?? ev.event_type}
                           </span>
                           <span className="min-w-0 flex-1 truncate">
                             {player ? `${shortName(player.full_name)}` : "—"}
                             {receiver ? ` → ${shortName(receiver.full_name)}` : ""}
                           </span>
-                          <span className="text-[10px] uppercase text-muted-foreground">{ev.outcome}</span>
+                          <span className="text-[10px] uppercase text-muted-foreground">
+                            {ev.outcome}
+                          </span>
                           {hasNote && <StickyNote className="h-3 w-3 text-blue-500" />}
                           {onToggleBookmark && (
                             <button
                               type="button"
-                              onClick={(e) => { e.stopPropagation(); onToggleBookmark(ev.id); }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onToggleBookmark(ev.id);
+                              }}
                               title="Bookmark"
-                              className={cn("rounded p-0.5", isBookmarked ? "text-yellow-500" : "text-muted-foreground hover:text-yellow-500")}
+                              className={cn(
+                                "rounded p-0.5",
+                                isBookmarked
+                                  ? "text-yellow-500"
+                                  : "text-muted-foreground hover:text-yellow-500",
+                              )}
                             >
-                              <Star className="h-3 w-3" fill={isBookmarked ? "currentColor" : "none"} />
+                              <Star
+                                className="h-3 w-3"
+                                fill={isBookmarked ? "currentColor" : "none"}
+                              />
                             </button>
                           )}
                           <button
                             type="button"
-                            onClick={(e) => { e.stopPropagation(); onDelete(ev.id); }}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDelete(ev.id);
+                            }}
                             className="rounded p-0.5 text-muted-foreground hover:bg-red-500/10 hover:text-red-500"
                             title="Delete"
                           >

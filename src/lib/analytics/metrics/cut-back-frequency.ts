@@ -15,7 +15,8 @@ registerMetric({
     let n = 0;
     for (const p of ctx.pairs) {
       if (p.event.event_type !== "cross") continue;
-      const s = p.context.start, e = p.context.end;
+      const s = p.context.start,
+        e = p.context.end;
       if (!s || !e) continue;
       if (inOpponentPenaltyArea(s) && e.y < s.y) n++;
     }

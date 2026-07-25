@@ -77,7 +77,10 @@ function AuthPage() {
         toast.error("Your account has been deactivated. Contact your administrator.");
         return;
       }
-      await supabase.rpc("record_login", { _user_id: uid }).then(() => {}, () => {});
+      await supabase.rpc("record_login", { _user_id: uid }).then(
+        () => {},
+        () => {},
+      );
     }
     setLoading(false);
     navigate({ to: "/dashboard" });

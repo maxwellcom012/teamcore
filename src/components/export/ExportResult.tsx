@@ -29,11 +29,7 @@ export function ExportResult({
   }
 
   if (!artifact) {
-    return (
-      <div className="text-sm text-muted-foreground py-6 text-center">
-        {emptyLabel}
-      </div>
-    );
+    return <div className="text-sm text-muted-foreground py-6 text-center">{emptyLabel}</div>;
   }
 
   return (
@@ -48,32 +44,18 @@ export function ExportResult({
         <Row label="Filename" value={artifact.filename} mono />
         <Row label="MIME type" value={artifact.mimeType} mono />
         <Row label="Exporter" value={artifact.exporterId} mono />
-        <Row
-          label="Source report"
-          value={artifact.metadata.sourceReportTemplate}
-          mono
-        />
+        <Row label="Source report" value={artifact.metadata.sourceReportTemplate} mono />
         <Row label="Created" value={artifact.metadata.createdAt} mono />
       </CardContent>
     </Card>
   );
 }
 
-function Row({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+function Row({ label, value, mono }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-3">
       <span className="text-muted-foreground">{label}</span>
-      <span className={mono ? "font-mono text-xs truncate" : "truncate"}>
-        {value}
-      </span>
+      <span className={mono ? "font-mono text-xs truncate" : "truncate"}>{value}</span>
     </div>
   );
 }

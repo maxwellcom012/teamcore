@@ -131,7 +131,12 @@ export type PlayerCorrectiveAnalytics = {
   adherence_pct: number;
   missed_sessions_7d: number;
   compliance_risk: ComplianceRisk;
-  weekly_trend: Array<{ week: string; scheduled: number; completed: number; adherence_pct: number | null }>;
+  weekly_trend: Array<{
+    week: string;
+    scheduled: number;
+    completed: number;
+    adherence_pct: number | null;
+  }>;
   rehab_timeline: Array<{
     assignment_id: string;
     injury_id: string;
@@ -171,7 +176,12 @@ export type TeamCorrectiveDashboard = {
     completed: number;
     overdue: number;
   }>;
-  weekly_trend: Array<{ week: string; scheduled: number; completed: number; adherence_pct: number | null }>;
+  weekly_trend: Array<{
+    week: string;
+    scheduled: number;
+    completed: number;
+    adherence_pct: number | null;
+  }>;
   at_risk_players: Array<{
     player_id: string;
     player_name: string;
@@ -245,7 +255,12 @@ export type RtpReadiness = {
       days_to_expected: number | null;
     } | null;
     wellness: { avg7: number | null; red_flag_days: number };
-    load: { acwr: number | null; monotony: number | null; strain: number | null; in_safe_zone: boolean };
+    load: {
+      acwr: number | null;
+      monotony: number | null;
+      strain: number | null;
+      in_safe_zone: boolean;
+    };
     corrective: {
       completion_pct: number;
       adherence_pct: number;
@@ -310,8 +325,11 @@ export function computeComplianceRisk(inputs: {
 export const listExercises = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; category?: string; bodyArea?: string; includeArchived?: boolean } | undefined) =>
-      input ?? {},
+    (
+      input:
+        | { q?: string; category?: string; bodyArea?: string; includeArchived?: boolean }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -323,7 +341,7 @@ export const listExercises = createServerFn({ method: "GET" })
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    const list = ((rows ?? []) as unknown) as CorrectiveExercise[];
+    const list = (rows ?? []) as unknown as CorrectiveExercise[];
 
     // Enrich media entries with a signed URL (bucket is private).
     const paths = new Set<string>();
@@ -427,8 +445,11 @@ export const restoreExercise = createServerFn({ method: "POST" })
 export const listPrograms = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; level?: string; includeArchived?: boolean; excludeCustom?: boolean } | undefined) =>
-      input ?? {},
+    (
+      input:
+        | { q?: string; level?: string; includeArchived?: boolean; excludeCustom?: boolean }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -440,7 +461,7 @@ export const listPrograms = createServerFn({ method: "GET" })
     if (data.q) q = q.ilike("name", `%${data.q}%`);
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
-    let list = ((rows ?? []) as unknown) as CorrectiveProgram[];
+    let list = (rows ?? []) as unknown as CorrectiveProgram[];
     if (data.excludeCustom) {
       // Hide backing "custom" programs (unless the staff opted to save it).
       list = list.filter((p) => {
@@ -454,39 +475,46 @@ export const listPrograms = createServerFn({ method: "GET" })
 export const getProgram = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
-  .handler(async ({ data, context }): Promise<CorrectiveProgram & { exercises: CorrectiveProgramExercise[] }> => {
-    const { supabase, userId } = context;
-    await requireAnyPermission(supabase, userId, ["corrective.view", "corrective.manage"]);
-    const [progRes, exRes] = await Promise.all([
-      supabase.from("corrective_programs").select("*").eq("id", data.id).maybeSingle(),
-      supabase
-        .from("corrective_program_exercises")
-        .select("id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
-        .eq("program_id", data.id)
-        .order("week", { ascending: true })
-        .order("day", { ascending: true })
-        .order("sort_order", { ascending: true }),
-    ]);
-    if (progRes.error) throw new Error(progRes.error.message);
-    if (exRes.error) throw new Error(exRes.error.message);
-    if (!progRes.data) throw new Error("Program not found");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const exercises: CorrectiveProgramExercise[] = ((exRes.data ?? []) as any[]).map((r) => ({
-      id: r.id,
-      program_id: r.program_id,
-      exercise_id: r.exercise_id,
-      exercise_name: r.exercise.name,
-      body_area: r.exercise.body_area,
-      week: r.week,
-      day: r.day,
-      sort_order: r.sort_order,
-      sets: r.sets,
-      reps: r.reps,
-      duration_seconds: r.duration_seconds,
-      notes: r.notes,
-    }));
-    return { ...((progRes.data as unknown) as CorrectiveProgram), exercises };
-  });
+  .handler(
+    async ({
+      data,
+      context,
+    }): Promise<CorrectiveProgram & { exercises: CorrectiveProgramExercise[] }> => {
+      const { supabase, userId } = context;
+      await requireAnyPermission(supabase, userId, ["corrective.view", "corrective.manage"]);
+      const [progRes, exRes] = await Promise.all([
+        supabase.from("corrective_programs").select("*").eq("id", data.id).maybeSingle(),
+        supabase
+          .from("corrective_program_exercises")
+          .select(
+            "id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)",
+          )
+          .eq("program_id", data.id)
+          .order("week", { ascending: true })
+          .order("day", { ascending: true })
+          .order("sort_order", { ascending: true }),
+      ]);
+      if (progRes.error) throw new Error(progRes.error.message);
+      if (exRes.error) throw new Error(exRes.error.message);
+      if (!progRes.data) throw new Error("Program not found");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const exercises: CorrectiveProgramExercise[] = ((exRes.data ?? []) as any[]).map((r) => ({
+        id: r.id,
+        program_id: r.program_id,
+        exercise_id: r.exercise_id,
+        exercise_name: r.exercise.name,
+        body_area: r.exercise.body_area,
+        week: r.week,
+        day: r.day,
+        sort_order: r.sort_order,
+        sets: r.sets,
+        reps: r.reps,
+        duration_seconds: r.duration_seconds,
+        notes: r.notes,
+      }));
+      return { ...(progRes.data as unknown as CorrectiveProgram), exercises };
+    },
+  );
 
 type ProgramInput = {
   name: string;
@@ -592,7 +620,10 @@ export const removeProgramExercise = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "corrective.manage");
-    const { error } = await supabase.from("corrective_program_exercises").delete().eq("id", data.id);
+    const { error } = await supabase
+      .from("corrective_program_exercises")
+      .delete()
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -626,13 +657,17 @@ async function seedProgressForAssignment(
 export const listAssignments = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: {
-      status?: string;
-      playerId?: string;
-      injuryId?: string;
-      fromDate?: string;
-      toDate?: string;
-    } | undefined) => input ?? {},
+    (
+      input:
+        | {
+            status?: string;
+            playerId?: string;
+            injuryId?: string;
+            fromDate?: string;
+            toDate?: string;
+          }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<CorrectiveAssignmentListItem[]> => {
     const { supabase, userId } = context;
@@ -653,18 +688,25 @@ export const listAssignments = createServerFn({ method: "GET" })
     const { data: rows, error } = await q.limit(500);
     if (error) throw new Error(error.message);
     const today = todayIso();
-    return ((rows ?? []) as unknown as Array<{
-      id: string;
-      program_id: string;
-      player_id: string;
-      injury_id: string | null;
-      start_date: string;
-      end_date: string | null;
-      status: CorrectiveAssignmentStatus;
-      completion_pct: number | string;
-      program: { name: string };
-      player: { full_name: string | null; first_name: string; last_name: string; jersey_number: number | null };
-    }>).map((r) => ({
+    return (
+      (rows ?? []) as unknown as Array<{
+        id: string;
+        program_id: string;
+        player_id: string;
+        injury_id: string | null;
+        start_date: string;
+        end_date: string | null;
+        status: CorrectiveAssignmentStatus;
+        completion_pct: number | string;
+        program: { name: string };
+        player: {
+          full_name: string | null;
+          first_name: string;
+          last_name: string;
+          jersey_number: number | null;
+        };
+      }>
+    ).map((r) => ({
       id: r.id,
       program_id: r.program_id,
       program_name: r.program.name,
@@ -705,7 +747,9 @@ export const getAssignment = createServerFn({ method: "GET" })
         .eq("assignment_id", data.id),
       supabase
         .from("corrective_assignments")
-        .select("injury_id,injury:injuries(id,injury_type,body_area,severity,status,expected_return_date)")
+        .select(
+          "injury_id,injury:injuries(id,injury_type,body_area,severity,status,expected_return_date)",
+        )
         .eq("id", data.id)
         .maybeSingle(),
     ]);
@@ -720,7 +764,9 @@ export const getAssignment = createServerFn({ method: "GET" })
     // Program exercises (for the program editor tab)
     const { data: pxRows, error: pxErr } = await supabase
       .from("corrective_program_exercises")
-      .select("id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)")
+      .select(
+        "id,program_id,exercise_id,week,day,sort_order,sets,reps,duration_seconds,notes,exercise:corrective_exercises!inner(name,body_area)",
+      )
       .eq("program_id", a.program_id)
       .order("week", { ascending: true })
       .order("day", { ascending: true })
@@ -745,7 +791,10 @@ export const getAssignment = createServerFn({ method: "GET" })
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const progressRaw = ((pRes.data ?? []) as any[]).map((p) => {
-      const media = (p.program_exercise.exercise.media ?? []) as Array<{ url?: string; type?: string }>;
+      const media = (p.program_exercise.exercise.media ?? []) as Array<{
+        url?: string;
+        type?: string;
+      }>;
       const firstImage = media.find((m) => (m?.type ?? "image") === "image" && m?.url);
       return {
         id: p.id as string,
@@ -897,9 +946,7 @@ export const createAssignments = createServerFn({ method: "POST" })
         const dupPlayerIds = Array.from(
           new Set(((existing ?? []) as Array<{ player_id: string }>).map((r) => r.player_id)),
         );
-        const err = new Error(
-          `duplicate_active_assignment:${dupPlayerIds.join(",")}`,
-        );
+        const err = new Error(`duplicate_active_assignment:${dupPlayerIds.join(",")}`);
         throw err;
       }
     }
@@ -946,12 +993,14 @@ export const createAssignments = createServerFn({ method: "POST" })
         .select("id,profile_id,first_name,full_name")
         .in("id", data.player_ids);
       for (const created_row of (created ?? []) as Array<{ id: string; player_id: string }>) {
-        const p = ((playerProfiles ?? []) as Array<{
-          id: string;
-          profile_id: string;
-          first_name: string;
-          full_name: string | null;
-        }>).find((x) => x.id === created_row.player_id);
+        const p = (
+          (playerProfiles ?? []) as Array<{
+            id: string;
+            profile_id: string;
+            first_name: string;
+            full_name: string | null;
+          }>
+        ).find((x) => x.id === created_row.player_id);
         if (!p) continue;
         const first = p.first_name || p.full_name?.split(/\s+/)[0] || "there";
         const programName = (prog as { name?: string } | null)?.name ?? "corrective program";
@@ -987,8 +1036,7 @@ export const createAssignments = createServerFn({ method: "POST" })
     // Web-push to each assigned player (best-effort).
     try {
       const { notifyPlayer } = await import("@/lib/push-triggers.server");
-      const programName =
-        (prog as { name?: string } | null)?.name ?? "New corrective program";
+      const programName = (prog as { name?: string } | null)?.name ?? "New corrective program";
       await Promise.all(
         ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
           notifyPlayer(row.player_id, {
@@ -1026,8 +1074,11 @@ export const updateAssignment = createServerFn({ method: "POST" })
     if (data.end_date !== undefined) patch.end_date = data.end_date;
     if (data.notes !== undefined) patch.notes = data.notes;
     if (data.status !== undefined) patch.status = data.status;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await supabase.from("corrective_assignments").update(patch as any).eq("id", data.id);
+
+    const { error } = await supabase
+      .from("corrective_assignments")
+      .update(patch as any)
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -1150,7 +1201,8 @@ export const getMyCorrectiveHistory = createServerFn({ method: "GET" })
 export const markProgress = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { progress_id: string; status: CorrectiveProgressStatus; notes?: string | null }) => input,
+    (input: { progress_id: string; status: CorrectiveProgressStatus; notes?: string | null }) =>
+      input,
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
@@ -1172,7 +1224,9 @@ export const markProgress = createServerFn({ method: "POST" })
     if (updated?.assignment_id) {
       const { data: parent } = await supabase
         .from("corrective_assignments")
-        .select("id,player_id,status,program_id,assigned_by,program:corrective_programs!inner(name),player:players!inner(profile_id,first_name,full_name)")
+        .select(
+          "id,player_id,status,program_id,assigned_by,program:corrective_programs!inner(name),player:players!inner(profile_id,first_name,full_name)",
+        )
         .eq("id", updated.assignment_id)
         .maybeSingle();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1216,9 +1270,7 @@ export const markProgress = createServerFn({ method: "POST" })
 
         // Web-push to staff (assigned_by + everyone with corrective.manage).
         try {
-          const { notifyUserIds, usersWithPermission } = await import(
-            "@/lib/push-triggers.server"
-          );
+          const { notifyUserIds, usersWithPermission } = await import("@/lib/push-triggers.server");
           const managerIds = await usersWithPermission("corrective.manage");
           const targets = Array.from(new Set([p.assigned_by, ...managerIds].filter(Boolean)));
           const programName = p.program?.name ?? "corrective program";
@@ -1289,10 +1341,12 @@ export const getRecommendedPrograms = createServerFn({ method: "GET" })
 
     const historyByProgram = new Map<string, { total: number; completed: number }>();
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    for (const h of ((history ?? []) as any[])) {
+    for (const h of (history ?? []) as any[]) {
       const bodyMatch =
         (h.injury?.body_area && injury.body_area && h.injury.body_area === injury.body_area) ||
-        (h.injury?.injury_type && injury.injury_type && h.injury.injury_type === injury.injury_type);
+        (h.injury?.injury_type &&
+          injury.injury_type &&
+          h.injury.injury_type === injury.injury_type);
       if (!bodyMatch) continue;
       const cur = historyByProgram.get(h.program_id) ?? { total: 0, completed: 0 };
       cur.total += 1;
@@ -1382,10 +1436,12 @@ export const getRecommendedPrograms = createServerFn({ method: "GET" })
 
     return scored
       .filter((r) => r.score > 0)
-      .sort((a, b) => b.score - a.score || (b.historical_success_rate ?? 0) - (a.historical_success_rate ?? 0))
+      .sort(
+        (a, b) =>
+          b.score - a.score || (b.historical_success_rate ?? 0) - (a.historical_success_rate ?? 0),
+      )
       .slice(0, 5);
   });
-
 
 export type RecommendedExercise = {
   exercise_id: string;
@@ -1431,14 +1487,16 @@ export const getRecommendedExercises = createServerFn({ method: "GET" })
     const bodyLc = (injury.body_area ?? "").toLowerCase();
     const typeLc = (injury.injury_type ?? "").toLowerCase();
 
-    const scored: RecommendedExercise[] = ((exs ?? []) as Array<{
-      id: string;
-      name: string;
-      category: string | null;
-      body_area: string | null;
-      tags: string[] | null;
-      description: string | null;
-    }>).map((e) => {
+    const scored: RecommendedExercise[] = (
+      (exs ?? []) as Array<{
+        id: string;
+        name: string;
+        category: string | null;
+        body_area: string | null;
+        tags: string[] | null;
+        description: string | null;
+      }>
+    ).map((e) => {
       const tags = (e.tags ?? []).map((t) => t.toLowerCase());
       const reasons: string[] = [];
       let score = 0;
@@ -1563,7 +1621,8 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
     const saved = !!data.save_as_program;
     const stamp = new Date().toISOString().slice(0, 10);
     const programName =
-      (data.program_name?.trim() || null) ?? (saved ? `Custom program ${stamp}` : `Custom · ${stamp}`);
+      (data.program_name?.trim() || null) ??
+      (saved ? `Custom program ${stamp}` : `Custom · ${stamp}`);
     const tags = saved ? ["custom", "saved"] : ["custom"];
 
     // Create backing program.
@@ -1646,12 +1705,14 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
         .select("id,profile_id,first_name,full_name")
         .in("id", data.player_ids);
       for (const created_row of (created ?? []) as Array<{ id: string; player_id: string }>) {
-        const p = ((playerProfiles ?? []) as Array<{
-          id: string;
-          profile_id: string;
-          first_name: string;
-          full_name: string | null;
-        }>).find((x) => x.id === created_row.player_id);
+        const p = (
+          (playerProfiles ?? []) as Array<{
+            id: string;
+            profile_id: string;
+            first_name: string;
+            full_name: string | null;
+          }>
+        ).find((x) => x.id === created_row.player_id);
         if (!p) continue;
         const first = p.first_name || p.full_name?.split(/\s+/)[0] || "there";
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1707,8 +1768,6 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
       assignment_ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id),
     };
   });
-
-
 
 async function computeAssignmentAnalytics(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -1844,7 +1903,8 @@ async function computeAssignmentAnalytics(
 
   const overall_completion_pct =
     asRows.length > 0 ? Math.round((sumCompletion / asRows.length) * 100) / 100 : 0;
-  const adherence_pct = adherence_denominator > 0 ? pct(adherence_numerator, adherence_denominator) : 100;
+  const adherence_pct =
+    adherence_denominator > 0 ? pct(adherence_numerator, adherence_denominator) : 100;
   const compliance_risk = computeComplianceRisk({
     completion_pct: overall_completion_pct,
     adherence_pct,
@@ -1962,7 +2022,13 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     const progressRows = (progress ?? []) as any[];
 
     // Totals
-    const totals = { total_assignments: assignments.length, active: 0, completed: 0, cancelled: 0, overdue: 0 };
+    const totals = {
+      total_assignments: assignments.length,
+      active: 0,
+      completed: 0,
+      cancelled: 0,
+      overdue: 0,
+    };
     for (const a of assignments) {
       if (a.status === "pending" || a.status === "in_progress") totals.active += 1;
       else if (a.status === "completed") totals.completed += 1;
@@ -1983,7 +2049,11 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     >();
     const seven = isoDaysAgo(7);
     for (const p of progressRows) {
-      const cur = perAssignment.get(p.assignment_id) ?? { scheduled: 0, completed: 0, missed_7d: 0 };
+      const cur = perAssignment.get(p.assignment_id) ?? {
+        scheduled: 0,
+        completed: 0,
+        missed_7d: 0,
+      };
       cur.scheduled += 1;
       if (p.status === "completed") cur.completed += 1;
       else if ((p.updated_at ?? p.created_at ?? "").slice(0, 10) >= seven) cur.missed_7d += 1;
@@ -2056,7 +2126,9 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
       const p = playerMap.get(pid);
       if (!p) continue;
       const avg_completion_pct =
-        s.completion_count > 0 ? Math.round((s.completion_sum / s.completion_count) * 100) / 100 : 0;
+        s.completion_count > 0
+          ? Math.round((s.completion_sum / s.completion_count) * 100) / 100
+          : 0;
       const adherence_pct = s.adherence_den > 0 ? pct(s.adherence_num, s.adherence_den) : 100;
       const risk = computeComplianceRisk({
         completion_pct: avg_completion_pct,
@@ -2089,7 +2161,14 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     // Position rollup
     const posMap = new Map<
       string,
-      { players: Set<string>; completion_sum: number; completion_count: number; adherence_num: number; adherence_den: number; overdue: number }
+      {
+        players: Set<string>;
+        completion_sum: number;
+        completion_count: number;
+        adherence_num: number;
+        adherence_den: number;
+        overdue: number;
+      }
     >();
     for (const a of assignments) {
       const p = playerMap.get(a.player_id);
@@ -2122,7 +2201,9 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
         position,
         players: v.players.size,
         avg_completion_pct:
-          v.completion_count > 0 ? Math.round((v.completion_sum / v.completion_count) * 100) / 100 : null,
+          v.completion_count > 0
+            ? Math.round((v.completion_sum / v.completion_count) * 100) / 100
+            : null,
         avg_adherence_pct: v.adherence_den > 0 ? pct(v.adherence_num, v.adherence_den) : null,
         overdue: v.overdue,
       }))
@@ -2135,7 +2216,12 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     >();
     for (const a of assignments) {
       const type = (a.injury?.injury_type as string | undefined) ?? "no injury link";
-      const cur = injMap.get(type) ?? { assignments: 0, completion_sum: 0, completed: 0, overdue: 0 };
+      const cur = injMap.get(type) ?? {
+        assignments: 0,
+        completion_sum: 0,
+        completed: 0,
+        overdue: 0,
+      };
       cur.assignments += 1;
       cur.completion_sum += Number(a.completion_pct ?? 0);
       if (a.status === "completed") cur.completed += 1;
@@ -2152,7 +2238,8 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
       .map(([injury_type, v]) => ({
         injury_type,
         assignments: v.assignments,
-        avg_completion_pct: v.assignments > 0 ? Math.round((v.completion_sum / v.assignments) * 100) / 100 : null,
+        avg_completion_pct:
+          v.assignments > 0 ? Math.round((v.completion_sum / v.assignments) * 100) / 100 : null,
         completed: v.completed,
         overdue: v.overdue,
       }))
@@ -2162,7 +2249,9 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     const team_completion_rate =
       assignments.length > 0
         ? Math.round(
-            (assignments.reduce((s, a) => s + Number(a.completion_pct ?? 0), 0) / assignments.length) * 100,
+            (assignments.reduce((s, a) => s + Number(a.completion_pct ?? 0), 0) /
+              assignments.length) *
+              100,
           ) / 100
         : null;
     const totalScheduled = Array.from(perAssignment.values()).reduce((s, v) => s + v.scheduled, 0);
@@ -2174,7 +2263,9 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     const playerRisk = new Map<string, ComplianceRisk>();
     for (const [pid, s] of perPlayer.entries()) {
       const avg_completion_pct =
-        s.completion_count > 0 ? Math.round((s.completion_sum / s.completion_count) * 100) / 100 : 0;
+        s.completion_count > 0
+          ? Math.round((s.completion_sum / s.completion_count) * 100) / 100
+          : 0;
       const adherence_pct = s.adherence_den > 0 ? pct(s.adherence_num, s.adherence_den) : 100;
       playerRisk.set(
         pid,
@@ -2251,16 +2342,16 @@ export const getTeamCorrectiveDashboard = createServerFn({ method: "GET" })
     const from30 = isoDaysAgo(30);
     const { data: recentRows } = await supabase
       .from("corrective_assignments")
-      .select(
-        "id,player_id,program_id,completion_pct,updated_at,program:corrective_programs(name)",
-      )
+      .select("id,player_id,program_id,completion_pct,updated_at,program:corrective_programs(name)")
       .is("deleted_at", null)
       .eq("status", "completed")
       .gte("updated_at", from30)
       .order("updated_at", { ascending: false })
       .limit(50);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const recently_completed: TeamCorrectiveDashboard["recently_completed"] = ((recentRows ?? []) as any[])
+
+    const recently_completed: TeamCorrectiveDashboard["recently_completed"] = (
+      (recentRows ?? []) as any[]
+    )
       .map((a) => {
         const p = playerMap.get(a.player_id as string);
         if (!p) return null;
@@ -2315,28 +2406,31 @@ export const getRtpReadiness = createServerFn({ method: "GET" })
     const seven = isoDaysAgo(7);
     const today = todayIso();
 
-    const [openInjuryRes, wellnessRes, srpeRes, correctiveAnalytics, thresholdRes] = await Promise.all([
-      supabase
-        .from("injuries")
-        .select("id,injury_type,severity,status,injured_on,expected_return_date,actual_return_date")
-        .eq("player_id", data.playerId)
-        .is("deleted_at", null)
-        .in("status", ["active", "recovering"])
-        .order("injured_on", { ascending: false })
-        .limit(1),
-      supabase
-        .from("wellness_submissions")
-        .select("submission_date,score")
-        .eq("player_id", data.playerId)
-        .gte("submission_date", seven),
-      supabase
-        .from("srpe_submissions")
-        .select("session_date,session_load")
-        .eq("player_id", data.playerId)
-        .gte("session_date", from),
-      computeAssignmentAnalytics(supabase, data.playerId),
-      supabase.from("site_settings").select("value").eq("key", "wellness_scoring").maybeSingle(),
-    ]);
+    const [openInjuryRes, wellnessRes, srpeRes, correctiveAnalytics, thresholdRes] =
+      await Promise.all([
+        supabase
+          .from("injuries")
+          .select(
+            "id,injury_type,severity,status,injured_on,expected_return_date,actual_return_date",
+          )
+          .eq("player_id", data.playerId)
+          .is("deleted_at", null)
+          .in("status", ["active", "recovering"])
+          .order("injured_on", { ascending: false })
+          .limit(1),
+        supabase
+          .from("wellness_submissions")
+          .select("submission_date,score")
+          .eq("player_id", data.playerId)
+          .gte("submission_date", seven),
+        supabase
+          .from("srpe_submissions")
+          .select("session_date,session_load")
+          .eq("player_id", data.playerId)
+          .gte("session_date", from),
+        computeAssignmentAnalytics(supabase, data.playerId),
+        supabase.from("site_settings").select("value").eq("key", "wellness_scoring").maybeSingle(),
+      ]);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const openInjury = (openInjuryRes.data as any[])?.[0] ?? null;
@@ -2344,16 +2438,20 @@ export const getRtpReadiness = createServerFn({ method: "GET" })
       submission_date: string;
       score: number | null;
     }>;
-    const srpeRows = ((srpeRes.data ?? []) as Array<{
-      session_date: string;
-      session_load: number | string | null;
-    }>).map((r) => ({
+    const srpeRows = (
+      (srpeRes.data ?? []) as Array<{
+        session_date: string;
+        session_load: number | string | null;
+      }>
+    ).map((r) => ({
       session_date: r.session_date,
       session_load: Number(r.session_load ?? 0),
     }));
 
     // Wellness readiness (0-100)
-    const cfg = (thresholdRes.data?.value ?? {}) as { thresholds?: { green?: number; amber?: number } };
+    const cfg = (thresholdRes.data?.value ?? {}) as {
+      thresholds?: { green?: number; amber?: number };
+    };
     const thresholds = {
       green: Number(cfg.thresholds?.green ?? 75),
       amber: Number(cfg.thresholds?.amber ?? 50),
@@ -2376,12 +2474,10 @@ export const getRtpReadiness = createServerFn({ method: "GET" })
     const chronic28 = srpeRows.reduce((s, r) => s + r.session_load, 0);
     let acute7 = 0;
     for (const r of srpeRows) if (r.session_date >= seven) acute7 += r.session_load;
-    const acwr =
-      chronic28 > 0
-        ? Math.round((acute7 / 7 / (chronic28 / 28)) * 100) / 100
-        : null;
+    const acwr = chronic28 > 0 ? Math.round((acute7 / 7 / (chronic28 / 28)) * 100) / 100 : null;
     const dailyLoads = new Map<string, number>();
-    for (const r of srpeRows) dailyLoads.set(r.session_date, (dailyLoads.get(r.session_date) ?? 0) + r.session_load);
+    for (const r of srpeRows)
+      dailyLoads.set(r.session_date, (dailyLoads.get(r.session_date) ?? 0) + r.session_load);
     const last7Loads: number[] = [];
     for (let i = 6; i >= 0; i--) last7Loads.push(dailyLoads.get(isoDaysAgo(i)) ?? 0);
     const mean = last7Loads.reduce((a, b) => a + b, 0) / (last7Loads.length || 1);

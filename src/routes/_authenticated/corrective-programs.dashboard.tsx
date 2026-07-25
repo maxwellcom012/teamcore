@@ -1,6 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { LayoutDashboard, Download, AlertTriangle, Clock, CheckCircle2, ClipboardList } from "lucide-react";
+import {
+  LayoutDashboard,
+  Download,
+  AlertTriangle,
+  Clock,
+  CheckCircle2,
+  ClipboardList,
+} from "lucide-react";
 import {
   Bar,
   BarChart,
@@ -19,7 +26,14 @@ import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getTeamCorrectiveDashboard } from "@/lib/corrective.functions";
@@ -141,7 +155,6 @@ function DashboardPage() {
         }
       />
 
-
       {q.isLoading ? (
         <LoadingRows rows={6} />
       ) : q.error ? (
@@ -161,17 +174,33 @@ function DashboardPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
             <KPI label="Total assignments" value={q.data.totals.total_assignments} />
             <KPI label="Active" value={q.data.totals.active} />
-            <KPI label="Overdue" value={q.data.totals.overdue} tone={q.data.totals.overdue > 0 ? "red" : undefined} />
-            <KPI label="Team completion" value={q.data.team_completion_rate !== null ? `${q.data.team_completion_rate}%` : "—"} />
-            <KPI label="Team adherence" value={q.data.team_adherence_rate !== null ? `${q.data.team_adherence_rate}%` : "—"} />
+            <KPI
+              label="Overdue"
+              value={q.data.totals.overdue}
+              tone={q.data.totals.overdue > 0 ? "red" : undefined}
+            />
+            <KPI
+              label="Team completion"
+              value={q.data.team_completion_rate !== null ? `${q.data.team_completion_rate}%` : "—"}
+            />
+            <KPI
+              label="Team adherence"
+              value={q.data.team_adherence_rate !== null ? `${q.data.team_adherence_rate}%` : "—"}
+            />
           </div>
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader><CardTitle className="text-sm">Weekly adherence trend</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-sm">Weekly adherence trend</CardTitle>
+              </CardHeader>
               <CardContent>
                 {q.data.weekly_trend.length === 0 ? (
-                  <EmptyState icon={LayoutDashboard} title="No trend" description="Not enough data yet." />
+                  <EmptyState
+                    icon={LayoutDashboard}
+                    title="No trend"
+                    description="Not enough data yet."
+                  />
                 ) : (
                   <ResponsiveContainer width="100%" height={220}>
                     <LineChart data={q.data.weekly_trend}>
@@ -197,10 +226,16 @@ function DashboardPage() {
             </Card>
 
             <Card>
-              <CardHeader><CardTitle className="text-sm">Scheduled vs completed (weekly)</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-sm">Scheduled vs completed (weekly)</CardTitle>
+              </CardHeader>
               <CardContent>
                 {q.data.weekly_trend.length === 0 ? (
-                  <EmptyState icon={LayoutDashboard} title="No trend" description="Not enough data yet." />
+                  <EmptyState
+                    icon={LayoutDashboard}
+                    title="No trend"
+                    description="Not enough data yet."
+                  />
                 ) : (
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={q.data.weekly_trend}>
@@ -231,11 +266,17 @@ function DashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center gap-2">
               <ClipboardList className="h-4 w-4 text-primary" />
-              <CardTitle className="text-sm">Active assignments ({q.data.active_assignments.length})</CardTitle>
+              <CardTitle className="text-sm">
+                Active assignments ({q.data.active_assignments.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {q.data.active_assignments.length === 0 ? (
-                <EmptyState icon={ClipboardList} title="No active assignments" description="Nothing pending or in progress right now." />
+                <EmptyState
+                  icon={ClipboardList}
+                  title="No active assignments"
+                  description="Nothing pending or in progress right now."
+                />
               ) : (
                 <div className="overflow-x-auto">
                   <Table>
@@ -255,8 +296,13 @@ function DashboardPage() {
                       {q.data.active_assignments.map((r) => (
                         <TableRow key={r.assignment_id}>
                           <TableCell>
-                            <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
-                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}{r.player_name}
+                            <Link
+                              to="/players/$id"
+                              params={{ id: r.player_id }}
+                              className="hover:underline"
+                            >
+                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                              {r.player_name}
                             </Link>
                           </TableCell>
                           <TableCell>
@@ -268,14 +314,27 @@ function DashboardPage() {
                               {r.program_name}
                             </Link>
                           </TableCell>
-                          <TableCell className="capitalize text-muted-foreground">{r.status.replace("_", " ")}</TableCell>
-                          <TableCell className="text-right font-mono">{r.completion_pct}%</TableCell>
-                          <TableCell className="text-right font-mono">{r.adherence_pct ?? "—"}%</TableCell>
+                          <TableCell className="capitalize text-muted-foreground">
+                            {r.status.replace("_", " ")}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.completion_pct}%
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.adherence_pct ?? "—"}%
+                          </TableCell>
                           <TableCell>
-                            <ComplianceRiskBadge level={r.compliance_risk.level} score={r.compliance_risk.score} />
+                            <ComplianceRiskBadge
+                              level={r.compliance_risk.level}
+                              score={r.compliance_risk.score}
+                            />
                           </TableCell>
                           <TableCell className="text-muted-foreground">{r.start_date}</TableCell>
-                          <TableCell className={r.days_overdue > 0 ? "text-destructive" : "text-muted-foreground"}>
+                          <TableCell
+                            className={
+                              r.days_overdue > 0 ? "text-destructive" : "text-muted-foreground"
+                            }
+                          >
                             {r.end_date ?? "—"}
                             {r.days_overdue > 0 ? ` (${r.days_overdue}d late)` : ""}
                           </TableCell>
@@ -292,11 +351,17 @@ function DashboardPage() {
             <Card>
               <CardHeader className="flex-row items-center gap-2">
                 <Clock className="h-4 w-4 text-destructive" />
-                <CardTitle className="text-sm">Overdue ({q.data.overdue_assignments.length})</CardTitle>
+                <CardTitle className="text-sm">
+                  Overdue ({q.data.overdue_assignments.length})
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {q.data.overdue_assignments.length === 0 ? (
-                  <EmptyState icon={Clock} title="Nothing overdue" description="All active assignments are within their end date." />
+                  <EmptyState
+                    icon={Clock}
+                    title="Nothing overdue"
+                    description="All active assignments are within their end date."
+                  />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -311,8 +376,13 @@ function DashboardPage() {
                       {q.data.overdue_assignments.map((r) => (
                         <TableRow key={r.assignment_id}>
                           <TableCell>
-                            <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
-                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}{r.player_name}
+                            <Link
+                              to="/players/$id"
+                              params={{ id: r.player_id }}
+                              className="hover:underline"
+                            >
+                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                              {r.player_name}
                             </Link>
                           </TableCell>
                           <TableCell>
@@ -324,9 +394,14 @@ function DashboardPage() {
                               {r.program_name}
                             </Link>
                           </TableCell>
-                          <TableCell className="text-right font-mono text-destructive">{r.days_overdue}</TableCell>
+                          <TableCell className="text-right font-mono text-destructive">
+                            {r.days_overdue}
+                          </TableCell>
                           <TableCell>
-                            <ComplianceRiskBadge level={r.compliance_risk.level} score={r.compliance_risk.score} />
+                            <ComplianceRiskBadge
+                              level={r.compliance_risk.level}
+                              score={r.compliance_risk.score}
+                            />
                           </TableCell>
                         </TableRow>
                       ))}
@@ -339,11 +414,17 @@ function DashboardPage() {
             <Card>
               <CardHeader className="flex-row items-center gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500" />
-                <CardTitle className="text-sm">Recently completed ({q.data.recently_completed.length})</CardTitle>
+                <CardTitle className="text-sm">
+                  Recently completed ({q.data.recently_completed.length})
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 {q.data.recently_completed.length === 0 ? (
-                  <EmptyState icon={CheckCircle2} title="No completions in the last 30 days" description="Completed programs will appear here." />
+                  <EmptyState
+                    icon={CheckCircle2}
+                    title="No completions in the last 30 days"
+                    description="Completed programs will appear here."
+                  />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -358,8 +439,13 @@ function DashboardPage() {
                       {q.data.recently_completed.map((r) => (
                         <TableRow key={r.assignment_id}>
                           <TableCell>
-                            <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
-                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}{r.player_name}
+                            <Link
+                              to="/players/$id"
+                              params={{ id: r.player_id }}
+                              className="hover:underline"
+                            >
+                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                              {r.player_name}
                             </Link>
                           </TableCell>
                           <TableCell>
@@ -371,8 +457,12 @@ function DashboardPage() {
                               {r.program_name}
                             </Link>
                           </TableCell>
-                          <TableCell className="text-right font-mono">{r.completion_pct}%</TableCell>
-                          <TableCell className="text-muted-foreground">{r.completed_at.slice(0, 10)}</TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.completion_pct}%
+                          </TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {r.completed_at.slice(0, 10)}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
@@ -385,11 +475,17 @@ function DashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-destructive" />
-              <CardTitle className="text-sm">At-risk players ({q.data.at_risk_players.length})</CardTitle>
+              <CardTitle className="text-sm">
+                At-risk players ({q.data.at_risk_players.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {q.data.at_risk_players.length === 0 ? (
-                <EmptyState icon={LayoutDashboard} title="No at-risk players" description="All monitored players are within compliance targets." />
+                <EmptyState
+                  icon={LayoutDashboard}
+                  title="No at-risk players"
+                  description="All monitored players are within compliance targets."
+                />
               ) : (
                 <Table>
                   <TableHeader>
@@ -406,16 +502,30 @@ function DashboardPage() {
                     {q.data.at_risk_players.map((r) => (
                       <TableRow key={r.player_id}>
                         <TableCell>
-                          <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
-                            {r.jersey_number != null ? `#${r.jersey_number} ` : ""}{r.player_name}
+                          <Link
+                            to="/players/$id"
+                            params={{ id: r.player_id }}
+                            className="hover:underline"
+                          >
+                            {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                            {r.player_name}
                           </Link>
                         </TableCell>
-                        <TableCell className="text-right font-mono">{r.avg_completion_pct}%</TableCell>
-                        <TableCell className="text-right font-mono">{r.compliance_risk.factors.adherence_pct}%</TableCell>
+                        <TableCell className="text-right font-mono">
+                          {r.avg_completion_pct}%
+                        </TableCell>
+                        <TableCell className="text-right font-mono">
+                          {r.compliance_risk.factors.adherence_pct}%
+                        </TableCell>
                         <TableCell className="text-right font-mono">{r.overdue}</TableCell>
-                        <TableCell className="text-right font-mono">{r.compliance_risk.score}</TableCell>
+                        <TableCell className="text-right font-mono">
+                          {r.compliance_risk.score}
+                        </TableCell>
                         <TableCell>
-                          <ComplianceRiskBadge level={r.compliance_risk.level} score={r.compliance_risk.score} />
+                          <ComplianceRiskBadge
+                            level={r.compliance_risk.level}
+                            score={r.compliance_risk.score}
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
@@ -427,10 +537,16 @@ function DashboardPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader><CardTitle className="text-sm">Compliance by position</CardTitle></CardHeader>
+              <CardHeader>
+                <CardTitle className="text-sm">Compliance by position</CardTitle>
+              </CardHeader>
               <CardContent>
                 {q.data.compliance_by_position.length === 0 ? (
-                  <EmptyState icon={LayoutDashboard} title="No positional data" description="Assign programs to players with positions to compute compliance." />
+                  <EmptyState
+                    icon={LayoutDashboard}
+                    title="No positional data"
+                    description="Assign programs to players with positions to compute compliance."
+                  />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -445,12 +561,24 @@ function DashboardPage() {
                     <TableBody>
                       {q.data.compliance_by_position.map((r) => (
                         <TableRow key={r.position}>
-                          <TableCell className={r.position === "unassigned" ? "text-muted-foreground italic" : "uppercase"}>
-                            {r.position === "unassigned" ? "Unassigned (no primary position)" : r.position}
+                          <TableCell
+                            className={
+                              r.position === "unassigned"
+                                ? "text-muted-foreground italic"
+                                : "uppercase"
+                            }
+                          >
+                            {r.position === "unassigned"
+                              ? "Unassigned (no primary position)"
+                              : r.position}
                           </TableCell>
                           <TableCell className="text-right font-mono">{r.players}</TableCell>
-                          <TableCell className="text-right font-mono">{r.avg_completion_pct ?? "—"}%</TableCell>
-                          <TableCell className="text-right font-mono">{r.avg_adherence_pct ?? "—"}%</TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.avg_completion_pct ?? "—"}%
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.avg_adherence_pct ?? "—"}%
+                          </TableCell>
                           <TableCell className="text-right font-mono">{r.overdue}</TableCell>
                         </TableRow>
                       ))}
@@ -462,10 +590,16 @@ function DashboardPage() {
 
             {injuriesActive && (
               <Card>
-                <CardHeader><CardTitle className="text-sm">Compliance by injury type</CardTitle></CardHeader>
+                <CardHeader>
+                  <CardTitle className="text-sm">Compliance by injury type</CardTitle>
+                </CardHeader>
                 <CardContent>
                   {q.data.compliance_by_injury_type.length === 0 ? (
-                    <EmptyState icon={LayoutDashboard} title="No injury data" description="Link assignments to injuries to populate this table." />
+                    <EmptyState
+                      icon={LayoutDashboard}
+                      title="No injury data"
+                      description="Link assignments to injuries to populate this table."
+                    />
                   ) : (
                     <Table>
                       <TableHeader>
@@ -482,7 +616,9 @@ function DashboardPage() {
                           <TableRow key={r.injury_type}>
                             <TableCell>{r.injury_type}</TableCell>
                             <TableCell className="text-right font-mono">{r.assignments}</TableCell>
-                            <TableCell className="text-right font-mono">{r.avg_completion_pct ?? "—"}%</TableCell>
+                            <TableCell className="text-right font-mono">
+                              {r.avg_completion_pct ?? "—"}%
+                            </TableCell>
                             <TableCell className="text-right font-mono">{r.completed}</TableCell>
                             <TableCell className="text-right font-mono">{r.overdue}</TableCell>
                           </TableRow>

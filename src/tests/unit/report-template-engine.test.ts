@@ -2,9 +2,7 @@
 // Template lookup, document generation, TOC generation.
 
 import { describe, it, expect } from "vitest";
-import {
-  runTemplate,
-} from "@/lib/report-template/core/template-engine";
+import { runTemplate } from "@/lib/report-template/core/template-engine";
 import {
   getReportTemplate,
   hasReportTemplate,

@@ -2,7 +2,10 @@ import { Badge } from "@/components/ui/badge";
 import type { AttendanceStatus, AttendanceSessionType } from "@/lib/attendance.functions";
 
 const STATUS_META: Record<AttendanceStatus, { label: string; className: string }> = {
-  present: { label: "Present", className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30" },
+  present: {
+    label: "Present",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30",
+  },
   absent: { label: "Absent", className: "bg-slate-500/15 text-slate-600 border-slate-500/30" },
   late: { label: "Late", className: "bg-amber-500/15 text-amber-600 border-amber-500/30" },
   excused: { label: "Excused", className: "bg-blue-500/15 text-blue-600 border-blue-500/30" },

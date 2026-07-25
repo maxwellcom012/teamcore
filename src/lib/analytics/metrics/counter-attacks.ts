@@ -1,5 +1,10 @@
 import { registerMetric } from "../core/metric-registry";
-import { COUNTER_ATTACK_MAX_PASSES, COUNTER_ATTACK_MAX_SECONDS, getAttackingTransitions, isCounterAttack } from "./_transition-helpers";
+import {
+  COUNTER_ATTACK_MAX_PASSES,
+  COUNTER_ATTACK_MAX_SECONDS,
+  getAttackingTransitions,
+  isCounterAttack,
+} from "./_transition-helpers";
 
 registerMetric({
   id: "counter_attacks",

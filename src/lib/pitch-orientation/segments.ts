@@ -51,17 +51,23 @@ export interface PeriodOrientationConfig {
   extraTimeSecond?: AttackingDirection;
 }
 
-export function segmentsFromPeriods(
-  cfg: PeriodOrientationConfig,
-): SegmentedOrientation {
+export function segmentsFromPeriods(cfg: PeriodOrientationConfig): SegmentedOrientation {
   return {
     segments: {
-      first_half:        { id: "first_half",        direction: cfg.firstHalf,  label: "First Half" },
-      second_half:       { id: "second_half",       direction: cfg.secondHalf, label: "Second Half" },
-      extra_time_first:  { id: "extra_time_first",  direction: cfg.extraTimeFirst  ?? cfg.firstHalf,  label: "ET First" },
-      extra_time_second: { id: "extra_time_second", direction: cfg.extraTimeSecond ?? cfg.secondHalf, label: "ET Second" },
+      first_half: { id: "first_half", direction: cfg.firstHalf, label: "First Half" },
+      second_half: { id: "second_half", direction: cfg.secondHalf, label: "Second Half" },
+      extra_time_first: {
+        id: "extra_time_first",
+        direction: cfg.extraTimeFirst ?? cfg.firstHalf,
+        label: "ET First",
+      },
+      extra_time_second: {
+        id: "extra_time_second",
+        direction: cfg.extraTimeSecond ?? cfg.secondHalf,
+        label: "ET Second",
+      },
       // Penalties have no meaningful attacking direction; fall back to 2nd half.
-      penalties:         { id: "penalties",         direction: cfg.secondHalf, label: "Penalties" },
+      penalties: { id: "penalties", direction: cfg.secondHalf, label: "Penalties" },
     },
   };
 }

@@ -11,8 +11,16 @@ registerMetric({
   tags: ["progression"],
   description: "Total forward progress divided by total pass path length (0..1).",
   compute: (ctx) => {
-    const passPairs = ctx.pairs.filter((p) => p.event.event_type?.startsWith("pass") || p.event.event_type === "cross" || p.event.event_type === "long_ball" || p.event.event_type === "through_ball");
-    const forward = sumBy(passPairs, (p) => (p.context.distanceGain != null && p.context.distanceGain > 0 ? p.context.distanceGain : 0));
+    const passPairs = ctx.pairs.filter(
+      (p) =>
+        p.event.event_type?.startsWith("pass") ||
+        p.event.event_type === "cross" ||
+        p.event.event_type === "long_ball" ||
+        p.event.event_type === "through_ball",
+    );
+    const forward = sumBy(passPairs, (p) =>
+      p.context.distanceGain != null && p.context.distanceGain > 0 ? p.context.distanceGain : 0,
+    );
     const path = sumBy(passPairs, (p) => passLength(p));
     return {
       metricId: "directness_index",

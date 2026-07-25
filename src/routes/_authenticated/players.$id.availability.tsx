@@ -207,8 +207,10 @@ function PlayerAvailabilityPage() {
           <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-1.5">
               <Label>State</Label>
-              <Select value={state} onValueChange={(v) => setState(v as typeof STATES[number])}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+              <Select value={state} onValueChange={(v) => setState(v as (typeof STATES)[number])}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
                 <SelectContent>
                   {STATES.map((s) => (
                     <SelectItem key={s} value={s} className="capitalize">
@@ -228,11 +230,14 @@ function PlayerAvailabilityPage() {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Source will be recorded as <strong>manual</strong>. Any open period is closed automatically.
+              Source will be recorded as <strong>manual</strong>. Any open period is closed
+              automatically.
             </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={() => create.mutate()} disabled={create.isPending}>
               {create.isPending ? "Saving…" : "Save"}
             </Button>

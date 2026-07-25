@@ -7,10 +7,11 @@ registerMetric({
   label: "Successful Tackles",
   category: "defensive",
   tags: ["duels", "efficiency"],
-  compute: (ctx) => makeCountResult(
-    "successful_tackles",
-    "Successful Tackles",
-    "defensive",
-    filterPairs(ctx, (p) => isTackle(p) && isSuccess(p.event.outcome)),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "successful_tackles",
+      "Successful Tackles",
+      "defensive",
+      filterPairs(ctx, (p) => isTackle(p) && isSuccess(p.event.outcome)),
+    ),
 });

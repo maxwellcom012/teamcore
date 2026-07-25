@@ -54,10 +54,12 @@ export function buildAnalyticsContext(input: EngineInput): AnalyticsContext {
   const index = indexContexts(ctxs, events);
   const possessions: PossessionContext[] = buildPossessionContexts(
     index.byPossession,
-    new Map(Array.from(index.byPossession.keys()).map((pid) => [
-      pid,
-      events.filter((e) => e.possession_id === pid),
-    ])),
+    new Map(
+      Array.from(index.byPossession.keys()).map((pid) => [
+        pid,
+        events.filter((e) => e.possession_id === pid),
+      ]),
+    ),
   );
 
   return {

@@ -24,12 +24,7 @@ export const BODY_AREAS = [
   "Full Body",
 ] as const;
 
-export const CATEGORIES = [
-  "Mobility",
-  "Strength",
-  "Stability",
-  "Technique",
-] as const;
+export const CATEGORIES = ["Mobility", "Strength", "Stability", "Technique"] as const;
 
 export const REHAB_PHASES = ["early", "mid", "late"] as const;
 export type RehabPhase = (typeof REHAB_PHASES)[number];

@@ -11,11 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
-import {
-  cancelAssignment,
-  getAssignment,
-  reopenAssignment,
-} from "@/lib/corrective.functions";
+import { cancelAssignment, getAssignment, reopenAssignment } from "@/lib/corrective.functions";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/assignments/$id")({
   component: AssignmentDetailPage,
@@ -44,12 +40,18 @@ function AssignmentDetailPage() {
 
   const cancel = useMutation({
     mutationFn: () => cancelAssignment({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Assignment cancelled"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Assignment cancelled");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const reopen = useMutation({
     mutationFn: () => reopenAssignment({ data: { id } }),
-    onSuccess: () => { invalidate(); toast.success("Assignment reopened"); },
+    onSuccess: () => {
+      invalidate();
+      toast.success("Assignment reopened");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -75,7 +77,9 @@ function AssignmentDetailPage() {
         actions={
           <div className="flex gap-2">
             <Button asChild variant="ghost" size="sm">
-              <Link to="/corrective-programs/assignments"><ChevronLeft className="mr-1.5 h-4 w-4" /> All</Link>
+              <Link to="/corrective-programs/assignments">
+                <ChevronLeft className="mr-1.5 h-4 w-4" /> All
+              </Link>
             </Button>
             {canManage && a.status === "completed" && (
               <Button variant="outline" size="sm" onClick={() => reopen.mutate()}>
@@ -93,61 +97,98 @@ function AssignmentDetailPage() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
-          <CardHeader><CardTitle className="text-sm">Overview</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-sm">Overview</CardTitle>
+          </CardHeader>
           <CardContent className="space-y-2 text-sm">
-            <Row label="Status" value={<Badge variant="outline" className="capitalize">{a.status.replace("_"," ")}</Badge>} />
+            <Row
+              label="Status"
+              value={
+                <Badge variant="outline" className="capitalize">
+                  {a.status.replace("_", " ")}
+                </Badge>
+              }
+            />
             <Row label="Completion" value={`${a.completion_pct.toFixed(0)}%`} />
             <Row label="Start" value={a.start_date} />
             <Row label="End" value={a.end_date ?? "—"} />
             {a.is_overdue && (
               <Badge className="bg-destructive text-destructive-foreground">overdue</Badge>
             )}
-            {a.notes && <div className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">{a.notes}</div>}
+            {a.notes && (
+              <div className="mt-2 whitespace-pre-wrap text-xs text-muted-foreground">
+                {a.notes}
+              </div>
+            )}
           </CardContent>
         </Card>
 
         {injuriesActive && (
-        <Card>
-          <CardHeader><CardTitle className="text-sm">Linked injury</CardTitle></CardHeader>
-          <CardContent className="text-sm">
-            {a.linked_injury ? (
-              <div className="space-y-1">
-                <Link to="/injuries/$id" params={{ id: a.linked_injury.id }} className="font-medium hover:underline">
-                  {a.linked_injury.injury_type}
-                </Link>
-                <div className="text-xs text-muted-foreground">
-                  {a.linked_injury.body_area ?? "—"} · <span className="capitalize">{a.linked_injury.severity.replace("_"," ")}</span> · <span className="capitalize">{a.linked_injury.status}</span>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-sm">Linked injury</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm">
+              {a.linked_injury ? (
+                <div className="space-y-1">
+                  <Link
+                    to="/injuries/$id"
+                    params={{ id: a.linked_injury.id }}
+                    className="font-medium hover:underline"
+                  >
+                    {a.linked_injury.injury_type}
+                  </Link>
+                  <div className="text-xs text-muted-foreground">
+                    {a.linked_injury.body_area ?? "—"} ·{" "}
+                    <span className="capitalize">{a.linked_injury.severity.replace("_", " ")}</span>{" "}
+                    · <span className="capitalize">{a.linked_injury.status}</span>
+                  </div>
+                  {a.linked_injury.expected_return_date && (
+                    <div className="text-xs">
+                      Expected return: {a.linked_injury.expected_return_date}
+                    </div>
+                  )}
                 </div>
-                {a.linked_injury.expected_return_date && (
-                  <div className="text-xs">Expected return: {a.linked_injury.expected_return_date}</div>
-                )}
-              </div>
-            ) : (
-              <p className="text-xs text-muted-foreground">No injury linked.</p>
-            )}
-          </CardContent>
-        </Card>
+              ) : (
+                <p className="text-xs text-muted-foreground">No injury linked.</p>
+              )}
+            </CardContent>
+          </Card>
         )}
 
         <Card>
-          <CardHeader><CardTitle className="text-sm">Player</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle className="text-sm">Player</CardTitle>
+          </CardHeader>
           <CardContent>
-            <Link to="/players/$id" params={{ id: a.player_id }} className="text-sm hover:underline">
-              {a.jersey_number != null ? `#${a.jersey_number} ` : ""}{a.player_name}
+            <Link
+              to="/players/$id"
+              params={{ id: a.player_id }}
+              className="text-sm hover:underline"
+            >
+              {a.jersey_number != null ? `#${a.jersey_number} ` : ""}
+              {a.player_name}
             </Link>
           </CardContent>
         </Card>
       </div>
 
       <Card>
-        <CardHeader><CardTitle className="text-sm">Progress</CardTitle></CardHeader>
+        <CardHeader>
+          <CardTitle className="text-sm">Progress</CardTitle>
+        </CardHeader>
         <CardContent className="flex flex-col gap-4">
           {Array.from(groups.entries()).map(([key, list]) => (
             <div key={key} className="rounded-md border border-border/60 p-2">
-              <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{key}</div>
+              <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {key}
+              </div>
               <ul className="flex flex-col gap-2">
                 {list.map((p) => (
-                  <li key={p.id} className="flex items-center gap-3 rounded border border-border/40 p-2 text-sm">
+                  <li
+                    key={p.id}
+                    className="flex items-center gap-3 rounded border border-border/40 p-2 text-sm"
+                  >
                     {p.image_url ? (
                       <img
                         src={p.image_url}
@@ -165,7 +206,9 @@ function AssignmentDetailPage() {
                           p.sets ? `${p.sets}×` : null,
                           p.reps ? `${p.reps} reps` : null,
                           p.duration_seconds ? `${p.duration_seconds}s` : null,
-                        ].filter(Boolean).join(" · ") || "—"}
+                        ]
+                          .filter(Boolean)
+                          .join(" · ") || "—"}
                       </div>
                     </div>
                   </li>
@@ -187,4 +230,3 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
     </div>
   );
 }
-

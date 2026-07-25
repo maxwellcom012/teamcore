@@ -15,7 +15,13 @@ export function MapToolbar() {
       <Button size="icon" variant="outline" className="h-8 w-8" onClick={zoomIn} title="Zoom in">
         <ZoomIn className="h-4 w-4" />
       </Button>
-      <Button size="icon" variant="outline" className="h-8 w-8" onClick={reset} title="Fit to pitch">
+      <Button
+        size="icon"
+        variant="outline"
+        className="h-8 w-8"
+        onClick={reset}
+        title="Fit to pitch"
+      >
         <Maximize2 className="h-4 w-4" />
       </Button>
     </div>

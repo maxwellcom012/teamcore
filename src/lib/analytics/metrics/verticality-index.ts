@@ -13,7 +13,9 @@ registerMetric({
   description: "Mean forward progression per pass.",
   compute: (ctx) => {
     const passes = filterPairs(ctx, isPassPair);
-    const fwd = sumBy(passes, (p) => (p.context.distanceGain != null && p.context.distanceGain > 0 ? p.context.distanceGain : 0));
+    const fwd = sumBy(passes, (p) =>
+      p.context.distanceGain != null && p.context.distanceGain > 0 ? p.context.distanceGain : 0,
+    );
     return {
       metricId: "verticality_index",
       label: "Verticality Index",

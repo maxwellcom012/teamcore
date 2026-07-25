@@ -28,7 +28,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { qk } from "@/lib/query-keys";
@@ -49,12 +56,17 @@ import {
 import { listPlayers } from "@/lib/players.functions";
 import { listInjuries } from "@/lib/injuries.functions";
 import { downloadXlsx } from "@/lib/xlsx-export";
-import { BODY_AREAS, CATEGORIES, REHAB_PHASES, videoThumbnail, type RehabPhase } from "@/lib/corrective.taxonomy";
+import {
+  BODY_AREAS,
+  CATEGORIES,
+  REHAB_PHASES,
+  videoThumbnail,
+  type RehabPhase,
+} from "@/lib/corrective.taxonomy";
 
 export const Route = createFileRoute("/_authenticated/corrective-programs/assignments/")({
   component: AssignmentsPage,
 });
-
 
 const STATUS_FILTERS = ["all", "pending", "in_progress", "completed", "cancelled"] as const;
 
@@ -135,7 +147,9 @@ function AssignmentsPage() {
               type="button"
               onClick={() => setStatus(s)}
               className={`rounded-sm px-2.5 py-1 text-xs capitalize transition ${
-                status === s ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                status === s
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {s.replace("_", " ")}
@@ -218,11 +232,19 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
       <TableCell className="font-mono text-xs">{row.start_date}</TableCell>
       <TableCell className="font-mono text-xs">
         {row.end_date ?? "—"}
-        {row.is_overdue && <Badge className="ml-1 bg-destructive text-destructive-foreground">overdue</Badge>}
+        {row.is_overdue && (
+          <Badge className="ml-1 bg-destructive text-destructive-foreground">overdue</Badge>
+        )}
       </TableCell>
-      <TableCell><Badge variant="outline" className="capitalize">{row.status.replace("_", " ")}</Badge></TableCell>
+      <TableCell>
+        <Badge variant="outline" className="capitalize">
+          {row.status.replace("_", " ")}
+        </Badge>
+      </TableCell>
       <TableCell className="text-right font-mono">{row.completion_pct.toFixed(0)}%</TableCell>
-      <TableCell className="text-muted-foreground"><ChevronRight className="h-4 w-4" /></TableCell>
+      <TableCell className="text-muted-foreground">
+        <ChevronRight className="h-4 w-4" />
+      </TableCell>
     </TableRow>
   );
 }
@@ -302,7 +324,10 @@ function AssignmentWizard({
   });
 
   const exerciseRecsQ = useQuery({
-    queryKey: qk.corrective.exerciseRecommendations(injuryChosen ?? "", phase === "any" ? undefined : phase),
+    queryKey: qk.corrective.exerciseRecommendations(
+      injuryChosen ?? "",
+      phase === "any" ? undefined : phase,
+    ),
     queryFn: () =>
       getRecommendedExercises({
         data: { injuryId: injuryChosen!, phase: phase === "any" ? null : phase },
@@ -398,7 +423,9 @@ function AssignmentWizard({
   });
 
   function togglePlayer(id: string) {
-    setSelectedPlayerIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    setSelectedPlayerIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   }
 
   function toggleExercise(id: string) {
@@ -429,7 +456,12 @@ function AssignmentWizard({
     const recIds = new Set((exerciseRecsQ.data ?? []).map((r) => r.exercise_id));
     const recs = filteredExercises.filter((e) => recIds.has(e.id));
     const rest = filteredExercises.filter((e) => !recIds.has(e.id));
-    const groups: Array<{ key: string; label: string; items: CorrectiveExercise[]; isRecommended?: boolean }> = [];
+    const groups: Array<{
+      key: string;
+      label: string;
+      items: CorrectiveExercise[];
+      isRecommended?: boolean;
+    }> = [];
     if (injuryChosen && recs.length > 0) {
       groups.push({ key: "__recommended", label: "Recommended", items: recs, isRecommended: true });
     }
@@ -440,7 +472,9 @@ function AssignmentWizard({
       arr.push(e);
       byCat.set(key, arr);
     }
-    for (const [key, items] of Array.from(byCat.entries()).sort((a, b) => a[0].localeCompare(b[0]))) {
+    for (const [key, items] of Array.from(byCat.entries()).sort((a, b) =>
+      a[0].localeCompare(b[0]),
+    )) {
       groups.push({ key, label: key, items });
     }
     return groups;
@@ -455,7 +489,10 @@ function AssignmentWizard({
   const selectedCount = Object.keys(selectedExercises).length;
 
   const customDisabled =
-    !customProgramName.trim() || !selectedPlayerIds.length || selectedCount === 0 || createCustom.isPending;
+    !customProgramName.trim() ||
+    !selectedPlayerIds.length ||
+    selectedCount === 0 ||
+    createCustom.isPending;
   const programDisabled =
     !programId || selectedPlayerIds.length === 0 || createProgramAssignment.isPending;
 
@@ -470,328 +507,380 @@ function AssignmentWizard({
         </DialogHeader>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
-        <Tabs value={mode} onValueChange={(v) => setMode(v as "program" | "custom")}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="program">Assign existing program</TabsTrigger>
-            <TabsTrigger value="custom">Build custom assignment</TabsTrigger>
-          </TabsList>
+          <Tabs value={mode} onValueChange={(v) => setMode(v as "program" | "custom")}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="program">Assign existing program</TabsTrigger>
+              <TabsTrigger value="custom">Build custom assignment</TabsTrigger>
+            </TabsList>
 
-          {/* Shared header (injury + dates + notes) */}
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {injuriesActive && (
-              <div className="col-span-2">
-                <Label>Link to injury (optional)</Label>
-                <Select
-                  value={injuryId}
-                  onValueChange={(v) => {
-                    setInjuryId(v);
-                    setConfirmDuplicate(false);
-                    setDuplicateWarning(null);
-                  }}
-                >
-                  <SelectTrigger><SelectValue placeholder="Select injury…" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="__none">— none —</SelectItem>
-                    {(injuriesQ.data ?? []).map((i) => (
-                      <SelectItem key={i.id} value={i.id}>
-                        {i.player_name} · {i.injury_type} ({i.severity})
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
-            <div>
-              <Label>Start date</Label>
-              <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
-            </div>
-            <div>
-              <Label>End date</Label>
-              <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
-            </div>
-            <div className="col-span-2">
-              <Label>Notes</Label>
-              <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            </div>
-          </div>
-
-          <TabsContent value="program" className="mt-4">
-            <div className="grid gap-4">
-              <div>
-                <Label>Program</Label>
-                <Select value={programId} onValueChange={setProgramId}>
-                  <SelectTrigger><SelectValue placeholder="Select program…" /></SelectTrigger>
-                  <SelectContent>
-                    {(programsQ.data ?? []).map((p) => (
-                      <SelectItem key={p.id} value={p.id}>{p.name} ({p.level})</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {injuryChosen && (
-                <div>
-                  <Label>Recommended programs</Label>
-                  {recommendationsQ.isLoading ? (
-                    <p className="text-xs text-muted-foreground">Loading recommendations…</p>
-                  ) : (recommendationsQ.data ?? []).length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No matching program recommendations.</p>
-                  ) : (
-                    <ul className="flex flex-col gap-1">
-                      {(recommendationsQ.data ?? []).map((r) => (
-                        <RecommendationRow
-                          key={r.program_id}
-                          rec={r}
-                          selected={programId === r.program_id}
-                          onSelect={() => setProgramId(r.program_id)}
-                        />
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Advisory only. Medical staff make the final choice; nothing is auto-assigned.
-                  </p>
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          <TabsContent value="custom" className="mt-4">
-            <div className="grid gap-4">
-              <div>
-                <Label htmlFor="custom-program-title">
-                  Program title <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="custom-program-title"
-                  className="mt-1"
-                  placeholder="e.g. Hamstring rehab · Week 1"
-                  value={customProgramName}
-                  onChange={(e) => setCustomProgramName(e.target.value)}
-                  maxLength={120}
-                  required
-                />
-                <p className="mt-1 text-[11px] text-muted-foreground">
-                  Shown as the assignment title and used if you save it as a reusable program below.
-                </p>
-              </div>
-
-              {injuryChosen && (
-                <div>
-                  <Label>Rehab phase (advisory)</Label>
-                  <div className="mt-1 inline-flex rounded-md border border-border p-0.5">
-                    {(["any", ...REHAB_PHASES] as const).map((p) => (
-                      <button
-                        key={p}
-                        type="button"
-                        onClick={() => setPhase(p as RehabPhase | "any")}
-                        className={`rounded-sm px-2.5 py-1 text-xs capitalize transition ${
-                          phase === p ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
-                        }`}
-                      >
-                        {p}
-                      </button>
-                    ))}
-                  </div>
-                  <p className="mt-1 text-[11px] text-muted-foreground">
-                    Exercises tagged with the selected phase are boosted in recommendations. Advisory scoring only.
-                  </p>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                <Input
-                  placeholder="Search exercises…"
-                  value={exQuery}
-                  onChange={(e) => setExQuery(e.target.value)}
-                />
-                <Select value={exCategory} onValueChange={setExCategory}>
-                  <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All categories</SelectItem>
-                    {CATEGORIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              {exercisesQ.isLoading ? (
-                <p className="text-xs text-muted-foreground">Loading exercises…</p>
-              ) : filteredExercises.length === 0 ? (
-                <EmptyState
-                  icon={ClipboardList}
-                  title="No exercises match"
-                  description="Adjust filters or search."
-                />
-              ) : (
-                <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
-                  {groupedByCategory.map((group) => {
-                    const groupIds = group.items.map((e) => e.id);
-                    const allSelected =
-                      groupIds.length > 0 && groupIds.every((id) => !!selectedExercises[id]);
-                    return (
-                      <div key={group.key}>
-                        <div className="mb-1 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                              {group.label}
-                            </h4>
-                            {group.isRecommended && (
-                              <Badge variant="outline" className="text-[10px]">advisory</Badge>
-                            )}
-                          </div>
-                          <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-                            <Checkbox
-                              checked={allSelected}
-                              onCheckedChange={(v) => {
-                                setSelectedExercises((prev) => {
-                                  const next = { ...prev };
-                                  if (v) {
-                                    for (const id of groupIds) if (!next[id]) next[id] = { day: 1 };
-                                  } else {
-                                    for (const id of groupIds) delete next[id];
-                                  }
-                                  return next;
-                                });
-                              }}
-                            />
-                            Select all
-                          </label>
-                        </div>
-                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                          {group.items.map((ex) => {
-                            const sel = selectedExercises[ex.id];
-                            const rec = recReasonById.get(ex.id);
-                            const thumb =
-                              videoThumbnail(ex.video_url) ??
-                              ex.media?.find((m) => m.signed_url)?.signed_url ??
-                              null;
-                            return (
-                              <div
-                                key={ex.id}
-                                className={`flex gap-2 rounded-md border p-2 text-sm transition ${
-                                  sel ? "border-primary bg-accent/40" : "border-border/60"
-                                }`}
-                              >
-                                <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
-                                  {thumb ? (
-                                    // eslint-disable-next-line @next/next/no-img-element
-                                    <img src={thumb} alt="" className="h-full w-full object-cover" />
-                                  ) : (
-                                    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-                                      <Play className="h-4 w-4" />
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="flex min-w-0 flex-1 flex-col gap-1">
-                                  <div className="flex items-start gap-2">
-                                    <Checkbox
-                                      checked={!!sel}
-                                      onCheckedChange={() => toggleExercise(ex.id)}
-                                      className="mt-0.5"
-                                    />
-                                    <div className="min-w-0 flex-1">
-                                      <div className="truncate font-medium">{ex.name}</div>
-                                      <div className="flex flex-wrap gap-1 pt-0.5">
-                                        {ex.category && (
-                                          <Badge variant="outline" className="text-[10px]">{ex.category}</Badge>
-                                        )}
-                                        {ex.body_area && (
-                                          <Badge variant="outline" className="text-[10px]">{ex.body_area}</Badge>
-                                        )}
-                                        {(ex.tags ?? [])
-                                          .filter((t) => (REHAB_PHASES as readonly string[]).includes(t))
-                                          .map((t) => (
-                                            <Badge key={t} className="bg-primary/15 text-[10px] text-primary">
-                                              {t}
-                                            </Badge>
-                                          ))}
-                                      </div>
-                                      {rec && rec.reasons.length > 0 && (
-                                        <div className="pt-0.5 text-[10px] text-muted-foreground">
-                                          {rec.reasons.join(" · ")}
-                                        </div>
-                                      )}
-                                    </div>
-                                  </div>
-                                  {sel && (
-                                    <div className="flex items-center gap-1.5 pl-6 text-xs">
-                                      <span className="text-muted-foreground">Day</span>
-                                      <Input
-                                        type="number"
-                                        min={1}
-                                        value={sel.day}
-                                        onChange={(e) => setExerciseDay(ex.id, Number(e.target.value))}
-                                        className="h-7 w-16"
-                                      />
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="rounded-md border border-border/60 p-3">
-                <label className="flex items-start gap-2 text-sm">
-                  <Checkbox
-                    checked={saveAsProgram}
-                    onCheckedChange={(v) => setSaveAsProgram(!!v)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    Also save this selection as a reusable Program
-                    <span className="mt-0.5 block text-[11px] text-muted-foreground">
-                      Uses the title above so you can assign the same set to other players later.
-                    </span>
-                  </span>
-                </label>
-              </div>
-            </div>
-          </TabsContent>
-
-          {/* Shared: players + duplicate warning */}
-          <div className="mt-4 grid gap-3">
-            <div>
-              <Label>Players ({selectedPlayerIds.length} selected)</Label>
-              <div className="max-h-56 overflow-y-auto rounded-md border border-border/60">
-                {(playersQ.data?.rows ?? []).map((p) => (
-                  <label
-                    key={p.id}
-                    className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5 text-sm last:border-0"
+            {/* Shared header (injury + dates + notes) */}
+            <div className="mt-4 grid grid-cols-2 gap-3">
+              {injuriesActive && (
+                <div className="col-span-2">
+                  <Label>Link to injury (optional)</Label>
+                  <Select
+                    value={injuryId}
+                    onValueChange={(v) => {
+                      setInjuryId(v);
+                      setConfirmDuplicate(false);
+                      setDuplicateWarning(null);
+                    }}
                   >
-                    <Checkbox checked={selectedPlayerIds.includes(p.id)} onCheckedChange={() => togglePlayer(p.id)} />
-                    <span>{p.jersey_number != null ? `#${p.jersey_number} ` : ""}{p.full_name ?? `${p.first_name} ${p.last_name}`}</span>
-                    {p.primary_position && <span className="ml-auto text-xs text-muted-foreground">{p.primary_position}</span>}
-                  </label>
-                ))}
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select injury…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__none">— none —</SelectItem>
+                      {(injuriesQ.data ?? []).map((i) => (
+                        <SelectItem key={i.id} value={i.id}>
+                          {i.player_name} · {i.injury_type} ({i.severity})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+              <div>
+                <Label>Start date</Label>
+                <Input type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+              </div>
+              <div>
+                <Label>End date</Label>
+                <Input type="date" value={end} onChange={(e) => setEnd(e.target.value)} />
+              </div>
+              <div className="col-span-2">
+                <Label>Notes</Label>
+                <Textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
               </div>
             </div>
 
-            {duplicateWarning && (
-              <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
-                <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200">
-                  <AlertTriangle className="h-4 w-4" /> Existing active assignment for this injury
+            <TabsContent value="program" className="mt-4">
+              <div className="grid gap-4">
+                <div>
+                  <Label>Program</Label>
+                  <Select value={programId} onValueChange={setProgramId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select program…" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {(programsQ.data ?? []).map((p) => (
+                        <SelectItem key={p.id} value={p.id}>
+                          {p.name} ({p.level})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
-                <p className="text-xs text-amber-900 dark:text-amber-100">
-                  {duplicateWarning.join(", ")} already has an active assignment for this injury. Confirm below to create another anyway.
-                </p>
-                <div className="mt-2 flex items-center gap-2">
-                  <Checkbox checked={confirmDuplicate} onCheckedChange={(v) => setConfirmDuplicate(!!v)} />
-                  <span className="text-xs">Yes, create additional assignment(s)</span>
+
+                {injuryChosen && (
+                  <div>
+                    <Label>Recommended programs</Label>
+                    {recommendationsQ.isLoading ? (
+                      <p className="text-xs text-muted-foreground">Loading recommendations…</p>
+                    ) : (recommendationsQ.data ?? []).length === 0 ? (
+                      <p className="text-xs text-muted-foreground">
+                        No matching program recommendations.
+                      </p>
+                    ) : (
+                      <ul className="flex flex-col gap-1">
+                        {(recommendationsQ.data ?? []).map((r) => (
+                          <RecommendationRow
+                            key={r.program_id}
+                            rec={r}
+                            selected={programId === r.program_id}
+                            onSelect={() => setProgramId(r.program_id)}
+                          />
+                        ))}
+                      </ul>
+                    )}
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Advisory only. Medical staff make the final choice; nothing is auto-assigned.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </TabsContent>
+
+            <TabsContent value="custom" className="mt-4">
+              <div className="grid gap-4">
+                <div>
+                  <Label htmlFor="custom-program-title">
+                    Program title <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="custom-program-title"
+                    className="mt-1"
+                    placeholder="e.g. Hamstring rehab · Week 1"
+                    value={customProgramName}
+                    onChange={(e) => setCustomProgramName(e.target.value)}
+                    maxLength={120}
+                    required
+                  />
+                  <p className="mt-1 text-[11px] text-muted-foreground">
+                    Shown as the assignment title and used if you save it as a reusable program
+                    below.
+                  </p>
+                </div>
+
+                {injuryChosen && (
+                  <div>
+                    <Label>Rehab phase (advisory)</Label>
+                    <div className="mt-1 inline-flex rounded-md border border-border p-0.5">
+                      {(["any", ...REHAB_PHASES] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          onClick={() => setPhase(p as RehabPhase | "any")}
+                          className={`rounded-sm px-2.5 py-1 text-xs capitalize transition ${
+                            phase === p
+                              ? "bg-primary text-primary-foreground"
+                              : "text-muted-foreground hover:text-foreground"
+                          }`}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="mt-1 text-[11px] text-muted-foreground">
+                      Exercises tagged with the selected phase are boosted in recommendations.
+                      Advisory scoring only.
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+                  <Input
+                    placeholder="Search exercises…"
+                    value={exQuery}
+                    onChange={(e) => setExQuery(e.target.value)}
+                  />
+                  <Select value={exCategory} onValueChange={setExCategory}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All categories</SelectItem>
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c} value={c}>
+                          {c}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {exercisesQ.isLoading ? (
+                  <p className="text-xs text-muted-foreground">Loading exercises…</p>
+                ) : filteredExercises.length === 0 ? (
+                  <EmptyState
+                    icon={ClipboardList}
+                    title="No exercises match"
+                    description="Adjust filters or search."
+                  />
+                ) : (
+                  <div className="max-h-[420px] space-y-4 overflow-y-auto pr-1">
+                    {groupedByCategory.map((group) => {
+                      const groupIds = group.items.map((e) => e.id);
+                      const allSelected =
+                        groupIds.length > 0 && groupIds.every((id) => !!selectedExercises[id]);
+                      return (
+                        <div key={group.key}>
+                          <div className="mb-1 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                              <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                                {group.label}
+                              </h4>
+                              {group.isRecommended && (
+                                <Badge variant="outline" className="text-[10px]">
+                                  advisory
+                                </Badge>
+                              )}
+                            </div>
+                            <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                              <Checkbox
+                                checked={allSelected}
+                                onCheckedChange={(v) => {
+                                  setSelectedExercises((prev) => {
+                                    const next = { ...prev };
+                                    if (v) {
+                                      for (const id of groupIds)
+                                        if (!next[id]) next[id] = { day: 1 };
+                                    } else {
+                                      for (const id of groupIds) delete next[id];
+                                    }
+                                    return next;
+                                  });
+                                }}
+                              />
+                              Select all
+                            </label>
+                          </div>
+                          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {group.items.map((ex) => {
+                              const sel = selectedExercises[ex.id];
+                              const rec = recReasonById.get(ex.id);
+                              const thumb =
+                                videoThumbnail(ex.video_url) ??
+                                ex.media?.find((m) => m.signed_url)?.signed_url ??
+                                null;
+                              return (
+                                <div
+                                  key={ex.id}
+                                  className={`flex gap-2 rounded-md border p-2 text-sm transition ${
+                                    sel ? "border-primary bg-accent/40" : "border-border/60"
+                                  }`}
+                                >
+                                  <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
+                                    {thumb ? (
+                                      // eslint-disable-next-line @next/next/no-img-element
+                                      <img
+                                        src={thumb}
+                                        alt=""
+                                        className="h-full w-full object-cover"
+                                      />
+                                    ) : (
+                                      <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+                                        <Play className="h-4 w-4" />
+                                      </div>
+                                    )}
+                                  </div>
+                                  <div className="flex min-w-0 flex-1 flex-col gap-1">
+                                    <div className="flex items-start gap-2">
+                                      <Checkbox
+                                        checked={!!sel}
+                                        onCheckedChange={() => toggleExercise(ex.id)}
+                                        className="mt-0.5"
+                                      />
+                                      <div className="min-w-0 flex-1">
+                                        <div className="truncate font-medium">{ex.name}</div>
+                                        <div className="flex flex-wrap gap-1 pt-0.5">
+                                          {ex.category && (
+                                            <Badge variant="outline" className="text-[10px]">
+                                              {ex.category}
+                                            </Badge>
+                                          )}
+                                          {ex.body_area && (
+                                            <Badge variant="outline" className="text-[10px]">
+                                              {ex.body_area}
+                                            </Badge>
+                                          )}
+                                          {(ex.tags ?? [])
+                                            .filter((t) =>
+                                              (REHAB_PHASES as readonly string[]).includes(t),
+                                            )
+                                            .map((t) => (
+                                              <Badge
+                                                key={t}
+                                                className="bg-primary/15 text-[10px] text-primary"
+                                              >
+                                                {t}
+                                              </Badge>
+                                            ))}
+                                        </div>
+                                        {rec && rec.reasons.length > 0 && (
+                                          <div className="pt-0.5 text-[10px] text-muted-foreground">
+                                            {rec.reasons.join(" · ")}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                    {sel && (
+                                      <div className="flex items-center gap-1.5 pl-6 text-xs">
+                                        <span className="text-muted-foreground">Day</span>
+                                        <Input
+                                          type="number"
+                                          min={1}
+                                          value={sel.day}
+                                          onChange={(e) =>
+                                            setExerciseDay(ex.id, Number(e.target.value))
+                                          }
+                                          className="h-7 w-16"
+                                        />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="rounded-md border border-border/60 p-3">
+                  <label className="flex items-start gap-2 text-sm">
+                    <Checkbox
+                      checked={saveAsProgram}
+                      onCheckedChange={(v) => setSaveAsProgram(!!v)}
+                      className="mt-0.5"
+                    />
+                    <span>
+                      Also save this selection as a reusable Program
+                      <span className="mt-0.5 block text-[11px] text-muted-foreground">
+                        Uses the title above so you can assign the same set to other players later.
+                      </span>
+                    </span>
+                  </label>
                 </div>
               </div>
-            )}
-          </div>
-        </Tabs>
+            </TabsContent>
+
+            {/* Shared: players + duplicate warning */}
+            <div className="mt-4 grid gap-3">
+              <div>
+                <Label>Players ({selectedPlayerIds.length} selected)</Label>
+                <div className="max-h-56 overflow-y-auto rounded-md border border-border/60">
+                  {(playersQ.data?.rows ?? []).map((p) => (
+                    <label
+                      key={p.id}
+                      className="flex items-center gap-2 border-b border-border/40 px-3 py-1.5 text-sm last:border-0"
+                    >
+                      <Checkbox
+                        checked={selectedPlayerIds.includes(p.id)}
+                        onCheckedChange={() => togglePlayer(p.id)}
+                      />
+                      <span>
+                        {p.jersey_number != null ? `#${p.jersey_number} ` : ""}
+                        {p.full_name ?? `${p.first_name} ${p.last_name}`}
+                      </span>
+                      {p.primary_position && (
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {p.primary_position}
+                        </span>
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {duplicateWarning && (
+                <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3">
+                  <div className="mb-1 flex items-center gap-2 text-sm font-semibold text-amber-800 dark:text-amber-200">
+                    <AlertTriangle className="h-4 w-4" /> Existing active assignment for this injury
+                  </div>
+                  <p className="text-xs text-amber-900 dark:text-amber-100">
+                    {duplicateWarning.join(", ")} already has an active assignment for this injury.
+                    Confirm below to create another anyway.
+                  </p>
+                  <div className="mt-2 flex items-center gap-2">
+                    <Checkbox
+                      checked={confirmDuplicate}
+                      onCheckedChange={(v) => setConfirmDuplicate(!!v)}
+                    />
+                    <span className="text-xs">Yes, create additional assignment(s)</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Tabs>
         </div>
 
         <DialogFooter className="shrink-0 border-t border-border/60 px-6 py-4">
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
           {mode === "program" ? (
             <Button onClick={() => createProgramAssignment.mutate()} disabled={programDisabled}>
               {createProgramAssignment.isPending
@@ -829,7 +918,10 @@ function RecommendationRow({
     >
       <div>
         <div className="font-medium">
-          {rec.name} <Badge variant="outline" className="ml-1 capitalize text-[10px]">{rec.level}</Badge>
+          {rec.name}{" "}
+          <Badge variant="outline" className="ml-1 capitalize text-[10px]">
+            {rec.level}
+          </Badge>
         </div>
         <div className="text-xs text-muted-foreground">{rec.reasons.join(" · ")}</div>
       </div>
@@ -844,4 +936,3 @@ function RecommendationRow({
     </li>
   );
 }
-

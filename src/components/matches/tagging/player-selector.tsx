@@ -46,7 +46,12 @@ export function PlayerSelector({
     return squad
       .map((s) => ({ s, p: rosterMap.get(s.player_id) }))
       .filter(({ p }) => !!p)
-      .filter(({ p }) => !q || p!.full_name.toLowerCase().includes(q) || String(p!.jersey_number ?? "").includes(q));
+      .filter(
+        ({ p }) =>
+          !q ||
+          p!.full_name.toLowerCase().includes(q) ||
+          String(p!.jersey_number ?? "").includes(q),
+      );
   }, [squad, rosterMap, query]);
 
   function statFor(id: string): PlayerStats {
@@ -63,7 +68,9 @@ export function PlayerSelector({
           </span>
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{p.full_name}</div>
-            <div className="text-[10px] uppercase text-muted-foreground">{positionCode ?? p.primary_position ?? "—"}</div>
+            <div className="text-[10px] uppercase text-muted-foreground">
+              {positionCode ?? p.primary_position ?? "—"}
+            </div>
           </div>
         </div>
         <div className="mt-2 border-t pt-2 text-xs">
@@ -86,14 +93,20 @@ export function PlayerSelector({
         <div className="inline-flex rounded-md border p-0.5">
           <button
             type="button"
-            className={cn("rounded px-2 py-1", viewMode === "formation" && "bg-primary text-primary-foreground")}
+            className={cn(
+              "rounded px-2 py-1",
+              viewMode === "formation" && "bg-primary text-primary-foreground",
+            )}
             onClick={() => onViewModeChange("formation")}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
           </button>
           <button
             type="button"
-            className={cn("rounded px-2 py-1", viewMode === "list" && "bg-primary text-primary-foreground")}
+            className={cn(
+              "rounded px-2 py-1",
+              viewMode === "list" && "bg-primary text-primary-foreground",
+            )}
             onClick={() => onViewModeChange("list")}
           >
             <List className="h-3.5 w-3.5" />
@@ -101,11 +114,22 @@ export function PlayerSelector({
         </div>
       </div>
 
-
       {viewMode === "formation" ? (
         <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-white/40">
-            <rect x="1" y="1" width="98" height="98" fill="none" stroke="currentColor" strokeWidth="0.4" />
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full text-white/40"
+          >
+            <rect
+              x="1"
+              y="1"
+              width="98"
+              height="98"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="0.4"
+            />
             <line x1="1" y1="50" x2="99" y2="50" stroke="currentColor" strokeWidth="0.3" />
             <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" strokeWidth="0.3" />
           </svg>
@@ -138,9 +162,15 @@ export function PlayerSelector({
                     style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%`, minWidth: 42 }}
                     title={`${p.jersey_number ?? ""} ${p.full_name} · ${slot.label}`}
                   >
-                    <span className="text-[11px] font-bold tabular-nums leading-none">#{p.jersey_number ?? "?"}</span>
-                    <span className="max-w-[54px] truncate text-[9px] font-medium leading-tight">{shortName(p.full_name)}</span>
-                    <span className="text-[8px] uppercase leading-none text-black/60">{slot.label}</span>
+                    <span className="text-[11px] font-bold tabular-nums leading-none">
+                      #{p.jersey_number ?? "?"}
+                    </span>
+                    <span className="max-w-[54px] truncate text-[9px] font-medium leading-tight">
+                      {shortName(p.full_name)}
+                    </span>
+                    <span className="text-[8px] uppercase leading-none text-black/60">
+                      {slot.label}
+                    </span>
                   </button>
                 </HoverCardTrigger>
                 {renderHoverCard(p, slot.label)}
@@ -160,7 +190,9 @@ export function PlayerSelector({
                         onClick={() => onSelect(p.id)}
                         className={cn(
                           "rounded px-1.5 py-0.5 text-[10px]",
-                          selectedId === p.id ? "bg-yellow-400 text-black" : "bg-white/90 text-black hover:bg-white",
+                          selectedId === p.id
+                            ? "bg-yellow-400 text-black"
+                            : "bg-white/90 text-black hover:bg-white",
                         )}
                       >
                         #{p.jersey_number ?? "-"} {shortName(p.full_name)}
@@ -176,7 +208,12 @@ export function PlayerSelector({
       ) : (
         <>
           <div className="border-b p-2">
-            <Input placeholder="Search…" value={query} onChange={(e) => setQuery(e.target.value)} className="h-8" />
+            <Input
+              placeholder="Search…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-8"
+            />
           </div>
           <div className="flex-1 overflow-y-auto">
             {listPlayers.map(({ s, p }) => {
@@ -197,14 +234,19 @@ export function PlayerSelector({
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
                     <span className="truncate text-sm">{p!.full_name}</span>
                     <span className="truncate text-[10px] uppercase text-muted-foreground">
-                      {s.position_code ?? p!.primary_position ?? "—"} · {s.role === "starter" ? "XI" : "SUB"}
+                      {s.position_code ?? p!.primary_position ?? "—"} ·{" "}
+                      {s.role === "starter" ? "XI" : "SUB"}
                     </span>
                   </span>
-                  <span className="text-[10px] tabular-nums text-muted-foreground">{st.events}ev</span>
+                  <span className="text-[10px] tabular-nums text-muted-foreground">
+                    {st.events}ev
+                  </span>
                 </button>
               );
             })}
-            {listPlayers.length === 0 && <div className="p-3 text-xs text-muted-foreground">No players.</div>}
+            {listPlayers.length === 0 && (
+              <div className="p-3 text-xs text-muted-foreground">No players.</div>
+            )}
           </div>
         </>
       )}

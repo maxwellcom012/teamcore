@@ -11,7 +11,9 @@ registerMetric({
   description: `Share of build-ups with ${MIXED_BUILDUP_MIN_PASSES}–${MIXED_BUILDUP_MAX_PASSES} passes (0..1).`,
   compute: (ctx) => {
     const bups = getBuildUps(ctx);
-    const n = bups.filter((p) => p.passCount >= MIXED_BUILDUP_MIN_PASSES && p.passCount <= MIXED_BUILDUP_MAX_PASSES).length;
+    const n = bups.filter(
+      (p) => p.passCount >= MIXED_BUILDUP_MIN_PASSES && p.passCount <= MIXED_BUILDUP_MAX_PASSES,
+    ).length;
     return {
       metricId: "mixed_build_up_pct",
       label: "Mixed Build-up %",

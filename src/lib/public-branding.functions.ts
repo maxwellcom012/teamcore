@@ -56,7 +56,9 @@ export const getPublicAuthSettings = createServerFn({ method: "GET" }).handler(
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const { data } = await (supabaseAdmin as any)
       .from("auth_settings")
-      .select("allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message,require_admin_approval")
+      .select(
+        "allow_signup,allow_password_reset,min_password_length,maintenance_mode,sign_in_message,require_admin_approval",
+      )
       .eq("id", true)
       .maybeSingle();
     return {
@@ -84,17 +86,12 @@ export const updateAuthSettings = createServerFn({ method: "POST" })
       patch.allow_password_reset = data.allow_password_reset;
     if (typeof data.min_password_length === "number")
       patch.min_password_length = data.min_password_length;
-    if (typeof data.maintenance_mode === "boolean")
-      patch.maintenance_mode = data.maintenance_mode;
-    if ("sign_in_message" in data)
-      patch.sign_in_message = data.sign_in_message ?? null;
+    if (typeof data.maintenance_mode === "boolean") patch.maintenance_mode = data.maintenance_mode;
+    if ("sign_in_message" in data) patch.sign_in_message = data.sign_in_message ?? null;
     if (typeof data.require_admin_approval === "boolean")
       patch.require_admin_approval = data.require_admin_approval;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (supabase as any)
-      .from("auth_settings")
-      .update(patch)
-      .eq("id", true);
+    const { error } = await (supabase as any).from("auth_settings").update(patch).eq("id", true);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

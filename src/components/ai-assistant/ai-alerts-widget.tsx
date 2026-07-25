@@ -54,8 +54,7 @@ export function AiAlertsWidget() {
           <ul className="divide-y">
             {alerts.map((a) => {
               const Icon = a.severity === "critical" ? ShieldAlert : AlertTriangle;
-              const color =
-                a.severity === "critical" ? "text-red-600" : "text-amber-600";
+              const color = a.severity === "critical" ? "text-red-600" : "text-amber-600";
               return (
                 <li key={a.id} className="flex items-start gap-3 py-2.5">
                   <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${color}`} />

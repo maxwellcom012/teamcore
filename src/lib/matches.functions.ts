@@ -31,11 +31,16 @@ export const listMatches = createServerFn({ method: "GET" })
   .handler(async ({ data, context }): Promise<MatchListItem[]> => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, [
-      "match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review",
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
     ]);
     let q = supabase
       .from("matches")
-      .select("id,opponent_name,competition_type,competition_name,venue_type,venue_name,kickoff_at,status,score_own,score_opponent,formation_own,notes,season_id")
+      .select(
+        "id,opponent_name,competition_type,competition_name,venue_type,venue_name,kickoff_at,status,score_own,score_opponent,formation_own,notes,season_id",
+      )
       .is("deleted_at", null)
       .order("kickoff_at", { ascending: false });
     if (data.status && data.status !== "all") {
@@ -53,7 +58,10 @@ export const getMatch = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, [
-      "match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review",
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
     ]);
     const { data: row, error } = await supabase
       .from("matches")
@@ -68,17 +76,19 @@ export const getMatch = createServerFn({ method: "GET" })
 
 export const createMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    opponent_name: string;
-    competition_type: string;
-    competition_name?: string | null;
-    kickoff_at: string; // ISO
-    venue_type: string; // home | away | neutral
-    venue_name?: string | null;
-    formation_own?: string | null;
-    notes?: string | null;
-    season_id: string;
-  }) => input)
+  .inputValidator(
+    (input: {
+      opponent_name: string;
+      competition_type: string;
+      competition_name?: string | null;
+      kickoff_at: string; // ISO
+      venue_type: string; // home | away | neutral
+      venue_name?: string | null;
+      formation_own?: string | null;
+      notes?: string | null;
+      season_id: string;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "match_analysis.manage");
@@ -105,24 +115,29 @@ export const createMatch = createServerFn({ method: "POST" })
 
 export const updateMatchDraft = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    id: string;
-    opponent_name?: string;
-    competition_type?: string;
-    competition_name?: string | null;
-    kickoff_at?: string;
-    venue_type?: string;
-    venue_name?: string | null;
-    formation_own?: string | null;
-    notes?: string | null;
-    score_own?: number | null;
-    score_opponent?: number | null;
-  }) => input)
+  .inputValidator(
+    (input: {
+      id: string;
+      opponent_name?: string;
+      competition_type?: string;
+      competition_name?: string | null;
+      kickoff_at?: string;
+      venue_type?: string;
+      venue_name?: string | null;
+      formation_own?: string | null;
+      notes?: string | null;
+      score_own?: number | null;
+      score_opponent?: number | null;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "match_analysis.manage");
     const { id, ...rest } = data;
-    const { error } = await supabase.from("matches").update(rest as never).eq("id", id);
+    const { error } = await supabase
+      .from("matches")
+      .update(rest as never)
+      .eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -133,7 +148,10 @@ export const setMatchStatus = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "match_analysis.manage");
-    const { error } = await supabase.from("matches").update({ status: data.status }).eq("id", data.id);
+    const { error } = await supabase
+      .from("matches")
+      .update({ status: data.status })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -165,20 +183,23 @@ export const getMatchSquad = createServerFn({ method: "GET" })
 
 export const saveMatchSquad = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    matchId: string;
-    entries: Array<{
-      player_id: string;
-      role: "starter" | "substitute" | "unused_sub";
-      shirt_number: number | null;
-      position_code: string | null;
-      is_captain: boolean;
-    }>;
-  }) => input)
+  .inputValidator(
+    (input: {
+      matchId: string;
+      entries: Array<{
+        player_id: string;
+        role: "starter" | "substitute" | "unused_sub";
+        shirt_number: number | null;
+        position_code: string | null;
+        is_captain: boolean;
+      }>;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, [
-      "match_analysis.lineup", "match_analysis.manage",
+      "match_analysis.lineup",
+      "match_analysis.manage",
     ]);
     // Replace strategy: soft-delete existing, insert new set.
     const { error: delErr } = await supabase
@@ -215,25 +236,27 @@ export const listEvents = createServerFn({ method: "GET" })
 
 export const createEvent = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    match_id: string;
-    event_type: string;
-    outcome: string;
-    side: "own" | "opponent";
-    period: string;
-    minute: number;
-    second: number;
-    player_id?: string | null;
-    related_player_id?: string | null;
-    x_start?: number | null;
-    y_start?: number | null;
-    x_end?: number | null;
-    y_end?: number | null;
-    possession_id?: string | null;
-    tags?: string[];
-    metadata?: Record<string, unknown>;
-    client_event_id?: string | null;
-  }) => input)
+  .inputValidator(
+    (input: {
+      match_id: string;
+      event_type: string;
+      outcome: string;
+      side: "own" | "opponent";
+      period: string;
+      minute: number;
+      second: number;
+      player_id?: string | null;
+      related_player_id?: string | null;
+      x_start?: number | null;
+      y_start?: number | null;
+      x_end?: number | null;
+      y_end?: number | null;
+      possession_id?: string | null;
+      tags?: string[];
+      metadata?: Record<string, unknown>;
+      client_event_id?: string | null;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
@@ -271,7 +294,10 @@ export const updateEvent = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
-    const { error } = await supabase.from("match_events").update(data.patch as never).eq("id", data.id);
+    const { error } = await supabase
+      .from("match_events")
+      .update(data.patch as never)
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -310,14 +336,16 @@ export const listPossessions = createServerFn({ method: "GET" })
 
 export const startPossession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    match_id: string;
-    team: "own" | "opponent" | "contested";
-    period: string;
-    start_minute: number;
-    start_second: number;
-    phase: string;
-  }) => input)
+  .inputValidator(
+    (input: {
+      match_id: string;
+      team: "own" | "opponent" | "contested";
+      period: string;
+      start_minute: number;
+      start_second: number;
+      phase: string;
+    }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
@@ -339,11 +367,7 @@ export const startPossession = createServerFn({ method: "POST" })
 
 export const endPossession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    id: string;
-    end_minute: number;
-    end_second: number;
-  }) => input)
+  .inputValidator((input: { id: string; end_minute: number; end_second: number }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
@@ -360,11 +384,9 @@ export const endPossession = createServerFn({ method: "POST" })
 
 export const updatePossession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: {
-    id: string;
-    team?: "own" | "opponent" | "contested";
-    phase?: string;
-  }) => input)
+  .inputValidator(
+    (input: { id: string; team?: "own" | "opponent" | "contested"; phase?: string }) => input,
+  )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
@@ -381,7 +403,10 @@ export const updatePossession = createServerFn({ method: "POST" })
       patch.metadata = { ...md, phase: data.phase };
     }
     if (Object.keys(patch).length) {
-      const { error } = await supabase.from("match_possessions").update(patch as never).eq("id", data.id);
+      const { error } = await supabase
+        .from("match_possessions")
+        .update(patch as never)
+        .eq("id", data.id);
       if (error) throw new Error(error.message);
     }
     return { ok: true };

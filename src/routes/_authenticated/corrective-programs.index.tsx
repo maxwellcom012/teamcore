@@ -8,10 +8,30 @@ export const Route = createFileRoute("/_authenticated/corrective-programs/")({
 });
 
 const tiles = [
-  { to: "/corrective-programs/exercises", icon: Library, title: "Exercise library", desc: "Reusable corrective exercises with defaults, tags and media." },
-  { to: "/corrective-programs/programs", icon: ListChecks, title: "Programs", desc: "Multi-week programs built from exercises." },
-  { to: "/corrective-programs/assignments", icon: ClipboardList, title: "Assignments", desc: "Monitor player assignments and progress." },
-  { to: "/corrective-programs/dashboard", icon: LayoutDashboard, title: "Team dashboard", desc: "Compliance, adherence and risk overview." },
+  {
+    to: "/corrective-programs/exercises",
+    icon: Library,
+    title: "Exercise library",
+    desc: "Reusable corrective exercises with defaults, tags and media.",
+  },
+  {
+    to: "/corrective-programs/programs",
+    icon: ListChecks,
+    title: "Programs",
+    desc: "Multi-week programs built from exercises.",
+  },
+  {
+    to: "/corrective-programs/assignments",
+    icon: ClipboardList,
+    title: "Assignments",
+    desc: "Monitor player assignments and progress.",
+  },
+  {
+    to: "/corrective-programs/dashboard",
+    icon: LayoutDashboard,
+    title: "Team dashboard",
+    desc: "Compliance, adherence and risk overview.",
+  },
 ] as const;
 
 function CorrectiveHome() {

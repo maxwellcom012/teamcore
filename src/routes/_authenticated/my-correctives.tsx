@@ -21,7 +21,6 @@ export const Route = createFileRoute("/_authenticated/my-correctives")({
       throw redirect({ to: "/corrective-programs", search: {} as never });
     }
     return me;
-
   },
   component: () => <Outlet />,
 });

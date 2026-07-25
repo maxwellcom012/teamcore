@@ -29,10 +29,7 @@ import {
   type WorkspaceHandle,
 } from "@/lib/workspace/core/workspace-engine";
 import { runDashboard } from "@/lib/dashboard/core/dashboard-engine";
-import {
-  listExporters,
-  runExporter,
-} from "@/lib/export-manager";
+import { listExporters, runExporter } from "@/lib/export-manager";
 // Ensure every plugin registry is populated regardless of import order.
 import "@/lib/analytics";
 import "@/lib/intelligence";
@@ -51,10 +48,7 @@ import { buildMatchMetadata } from "../builders/match-metadata-builder";
 // Application routes involved in the Match Analysis journey. Modeling
 // them as an enum keeps the navigation helpers stringly-typed but
 // discoverable.
-export type E2ERoute =
-  | "/matches"
-  | "/matches/:id"
-  | "/matches/:id/analysis";
+export type E2ERoute = "/matches" | "/matches/:id" | "/matches/:id/analysis";
 
 export interface NavigationEntry {
   route: E2ERoute;
@@ -135,10 +129,7 @@ export function openMatchAnalysis(
   return {
     matchId,
     handle,
-    history: [
-      ...(opts.history ?? []),
-      { route: "/matches/:id/analysis", matchId, at: nextTick() },
-    ],
+    history: [...(opts.history ?? []), { route: "/matches/:id/analysis", matchId, at: nextTick() }],
     workspace: state,
     disposed: false,
   };
@@ -172,10 +163,7 @@ export function readReport(session: E2ESession): ReportDocument | undefined {
 
 // Simulates picking + running an exporter against the workspace's
 // existing ReportDocument. Never regenerates the report.
-export function runExportFromSession(
-  session: E2ESession,
-  exporterId?: string,
-): ExportArtifact {
+export function runExportFromSession(session: E2ESession, exporterId?: string): ExportArtifact {
   const doc = readReport(session);
   if (!doc) {
     throw new Error("No ReportDocument available on the workspace.");
@@ -185,8 +173,7 @@ export function runExportFromSession(
     throw new Error("No exporters registered.");
   }
   const chosen: ExporterDefinition =
-    (exporterId ? exporters.find((e) => e.id === exporterId) : undefined) ??
-    exporters[0]!;
+    (exporterId ? exporters.find((e) => e.id === exporterId) : undefined) ?? exporters[0]!;
   return runExporter(chosen.id, doc);
 }
 
@@ -221,10 +208,7 @@ export function navigateBack(session: E2ESession): E2ESession {
 
 // Convenience: navigate Forward by re-pushing a route. Used to prove
 // that browser Back/Forward do not create a second workspace.
-export function navigateForward(
-  session: E2ESession,
-  entry: NavigationEntry,
-): E2ESession {
+export function navigateForward(session: E2ESession, entry: NavigationEntry): E2ESession {
   session.history.push({ ...entry, at: nextTick() });
   return session;
 }

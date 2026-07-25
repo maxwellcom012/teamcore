@@ -20,18 +20,14 @@ export function ValidationReport({ result }: ValidationReportProps) {
       )}
     >
       <div className="flex items-center gap-2">
-        {ok ? (
-          <CheckCircle2 className="h-4 w-4" />
-        ) : (
-          <AlertCircle className="h-4 w-4" />
-        )}
+        {ok ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
         <span className="font-semibold">
           {ok ? "Pipeline validation passed" : "Pipeline validation failed"}
         </span>
       </div>
       <span className="font-mono">
-        {warnings.length} warning{warnings.length === 1 ? "" : "s"} ·{" "}
-        {errors.length} error{errors.length === 1 ? "" : "s"}
+        {warnings.length} warning{warnings.length === 1 ? "" : "s"} · {errors.length} error
+        {errors.length === 1 ? "" : "s"}
       </span>
     </div>
   );

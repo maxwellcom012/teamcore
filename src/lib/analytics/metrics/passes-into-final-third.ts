@@ -7,10 +7,11 @@ registerMetric({
   category: "passing",
   tags: ["progression", "entries"],
   description: "Passes whose start is outside the attacking third and end is inside it.",
-  compute: (ctx) => makeCountResult(
-    "passes_into_final_third",
-    "Passes Into Final Third",
-    "passing",
-    filterPairs(ctx, (p) => isPassPair(p) && p.context.enteredFinalThird),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "passes_into_final_third",
+      "Passes Into Final Third",
+      "passing",
+      filterPairs(ctx, (p) => isPassPair(p) && p.context.enteredFinalThird),
+    ),
 });

@@ -9,9 +9,7 @@ export interface PipelineSummaryViewProps {
 function Stat({ label, value }: { label: string; value: string | number }) {
   return (
     <div className="flex flex-col rounded-md border border-border bg-background/50 px-3 py-2">
-      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-        {label}
-      </span>
+      <span className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</span>
       <span className="font-mono text-sm font-semibold">{value}</span>
     </div>
   );

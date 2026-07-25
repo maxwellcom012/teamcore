@@ -7,9 +7,15 @@ registerMetric({
   label: "Pressures",
   category: "defensive",
   tags: ["pressing", "heuristic"],
-  description: "Contest-style pressure proxy: tackles + duels + aerial duels. Approximated because the schema has no explicit pressure verb.",
+  description:
+    "Contest-style pressure proxy: tackles + duels + aerial duels. Approximated because the schema has no explicit pressure verb.",
   compute: (ctx) => {
-    const result = makeCountResult("pressures", "Pressures", "defensive", filterPairs(ctx, isPressure));
+    const result = makeCountResult(
+      "pressures",
+      "Pressures",
+      "defensive",
+      filterPairs(ctx, isPressure),
+    );
     result.meta = { heuristic: true };
     return result;
   },

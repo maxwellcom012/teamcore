@@ -23,18 +23,12 @@ export function hasPptxTemplate(id: string): boolean {
 }
 
 export function listPptxTemplates(): PptxTemplateDefinition[] {
-  return Array.from(registry.values()).sort(
-    (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
-  );
+  return Array.from(registry.values()).sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 // Discover templates that support a given report template id.
-export function findPptxTemplatesForReport(
-  reportTemplateId: string,
-): PptxTemplateDefinition[] {
-  return listPptxTemplates().filter((t) =>
-    t.supportedReportTemplates.includes(reportTemplateId),
-  );
+export function findPptxTemplatesForReport(reportTemplateId: string): PptxTemplateDefinition[] {
+  return listPptxTemplates().filter((t) => t.supportedReportTemplates.includes(reportTemplateId));
 }
 
 // Test-only.

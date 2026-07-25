@@ -9,10 +9,11 @@ registerMetric({
   category: "attacking",
   tags: ["chance_creation"],
   description: "Passes that directly create a shooting opportunity (event_type = pass_key).",
-  compute: (ctx) => makeCountResult(
-    "key_passes",
-    "Key Passes",
-    "attacking",
-    filterPairs(ctx, (p) => p.event.event_type === "pass_key"),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "key_passes",
+      "Key Passes",
+      "attacking",
+      filterPairs(ctx, (p) => p.event.event_type === "pass_key"),
+    ),
 });

@@ -29,9 +29,7 @@ export type MatchComparisonPageProps = {
   right: SideInput;
 };
 
-type Computed =
-  | { ok: true; value: DashboardResult }
-  | { ok: false; error: string };
+type Computed = { ok: true; value: DashboardResult } | { ok: false; error: string };
 
 function computeSide(side: SideInput): Computed {
   if ("result" in side && side.result) {
@@ -59,9 +57,7 @@ function SidePanel({ label, computed }: { label: string; computed: Computed }) {
   return (
     <DashboardSection
       title={label}
-      description={
-        generatedAt ? new Date(generatedAt).toLocaleString() : undefined
-      }
+      description={generatedAt ? new Date(generatedAt).toLocaleString() : undefined}
     >
       {widgets.length === 0 ? (
         <EmptyState message="No widgets available." />
@@ -86,9 +82,7 @@ export function MatchComparisonPage({
 
   return (
     <DashboardShell
-      header={
-        <DashboardHeader title={title} subtitle={subtitle} eyebrow={eyebrow} />
-      }
+      header={<DashboardHeader title={title} subtitle={subtitle} eyebrow={eyebrow} />}
     >
       <DashboardContent>
         <DashboardTwoColumn>

@@ -23,24 +23,16 @@ export function hasExporter(id: string): boolean {
 }
 
 export function listExporters(): ExporterDefinition[] {
-  return Array.from(registry.values()).sort(
-    (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
-  );
+  return Array.from(registry.values()).sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 // Discover exporters that support a given report template id.
-export function findExportersForReport(
-  reportTemplateId: string,
-): ExporterDefinition[] {
-  return listExporters().filter((e) =>
-    e.supportedReportTemplates.includes(reportTemplateId),
-  );
+export function findExportersForReport(reportTemplateId: string): ExporterDefinition[] {
+  return listExporters().filter((e) => e.supportedReportTemplates.includes(reportTemplateId));
 }
 
 // Discover exporters by logical format.
-export function findExportersByFormat(
-  format: ExportFormat,
-): ExporterDefinition[] {
+export function findExportersByFormat(format: ExportFormat): ExporterDefinition[] {
   return listExporters().filter((e) => e.format === format);
 }
 

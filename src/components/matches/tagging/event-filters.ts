@@ -12,7 +12,11 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 // the OverlayEvent contract. We accept them as loose optionals here.
 type Ev = OverlayEvent & { side?: string | null; tags?: string[] | null };
 
-export function applyWorkspace(events: Ev[], ws: WorkspaceState, rosterMap: Map<string, RosterPlayer>): Ev[] {
+export function applyWorkspace(
+  events: Ev[],
+  ws: WorkspaceState,
+  rosterMap: Map<string, RosterPlayer>,
+): Ev[] {
   const { layers, filters, focus, bookmarks, notes } = ws;
   const bmSet = new Set(bookmarks);
   const q = filters.search.trim().toLowerCase();
@@ -24,11 +28,13 @@ export function applyWorkspace(events: Ev[], ws: WorkspaceState, rosterMap: Map<
     if (layers.types[e.event_type] === false) return false;
 
     if (filters.playerIds.length && !filters.playerIds.includes(e.player_id ?? "")) return false;
-    if (filters.receiverIds.length && !filters.receiverIds.includes(e.related_player_id ?? "")) return false;
+    if (filters.receiverIds.length && !filters.receiverIds.includes(e.related_player_id ?? ""))
+      return false;
     if (filters.teams.length && !filters.teams.includes((e.side ?? "") as never)) return false;
     if (filters.outcomes.length && !filters.outcomes.includes(e.outcome as never)) return false;
     if (filters.periods.length && !filters.periods.includes(e.period ?? "")) return false;
-    if (filters.possessionIds.length && !filters.possessionIds.includes(e.possession_id ?? "")) return false;
+    if (filters.possessionIds.length && !filters.possessionIds.includes(e.possession_id ?? ""))
+      return false;
     if (filters.minuteFrom != null && e.minute < filters.minuteFrom) return false;
     if (filters.minuteTo != null && e.minute > filters.minuteTo) return false;
     if (filters.bookmarkedOnly && !bmSet.has(e.id)) return false;
@@ -45,7 +51,9 @@ export function applyWorkspace(events: Ev[], ws: WorkspaceState, rosterMap: Map<
         receiver?.full_name ?? "",
         notes[e.id] ?? "",
         `${String(e.minute).padStart(2, "0")}:${String(e.second).padStart(2, "0")}`,
-      ].join(" ").toLowerCase();
+      ]
+        .join(" ")
+        .toLowerCase();
       if (!hay.includes(q)) return false;
     }
 
@@ -56,10 +64,15 @@ export function applyWorkspace(events: Ev[], ws: WorkspaceState, rosterMap: Map<
 
 function focusMatcher(f: WorkspaceState["focus"]): (e: Ev) => boolean {
   switch (f.kind) {
-    case "none": return () => true;
-    case "player": return (e) => e.player_id === f.playerId || e.related_player_id === f.playerId;
-    case "team": return (e) => (e.side ?? "") === f.team;
-    case "possession": return (e) => e.possession_id === f.possessionId;
-    case "period": return (e) => (e.period ?? "") === f.period;
+    case "none":
+      return () => true;
+    case "player":
+      return (e) => e.player_id === f.playerId || e.related_player_id === f.playerId;
+    case "team":
+      return (e) => (e.side ?? "") === f.team;
+    case "possession":
+      return (e) => e.possession_id === f.possessionId;
+    case "period":
+      return (e) => (e.period ?? "") === f.period;
   }
 }

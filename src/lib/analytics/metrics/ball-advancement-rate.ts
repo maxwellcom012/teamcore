@@ -12,7 +12,9 @@ registerMetric({
   description: "Forward distance gained per minute of possession.",
   compute: (ctx) => {
     const aggs = buildPossessionAggregates(ctx);
-    const totalGain = sumBy(ctx.possessions, (p) => (p.totalDistanceGain > 0 ? p.totalDistanceGain : 0));
+    const totalGain = sumBy(ctx.possessions, (p) =>
+      p.totalDistanceGain > 0 ? p.totalDistanceGain : 0,
+    );
     const totalSeconds = sumBy(aggs, (a) => a.durationSeconds);
     const perMinute = ratio(totalGain, totalSeconds / 60);
     return {

@@ -60,16 +60,10 @@ async function deliverToUser(
       );
       if (res.ok) {
         sent += 1;
-        await supabase
-          .from("push_subscriptions")
-          .update({ last_seen_at: now })
-          .eq("id", s.id);
+        await supabase.from("push_subscriptions").update({ last_seen_at: now }).eq("id", s.id);
       } else if (res.gone) {
         removed += 1;
-        await supabase
-          .from("push_subscriptions")
-          .update({ deleted_at: now })
-          .eq("id", s.id);
+        await supabase.from("push_subscriptions").update({ deleted_at: now }).eq("id", s.id);
       } else {
         failed += 1;
         if (res.error) {
@@ -99,8 +93,7 @@ export const sendTestPush = createServerFn({ method: "POST" })
     const payload: WebPushPayload = {
       title: data.title?.trim() || "Club app test notification",
       body:
-        data.body?.trim() ||
-        "If you can see this, push notifications are working on this device.",
+        data.body?.trim() || "If you can see this, push notifications are working on this device.",
       url: "/mobile-app",
       icon: "/icons/icon-192.png",
       badge: "/icons/icon-192.png",
@@ -152,7 +145,7 @@ export const getPushStatus = createServerFn({ method: "GET" })
       configured: isVapidConfigured(),
       vapidConfigured: isVapidConfigured(),
     };
-});
+  });
 
 /**
  * Admin-only: send a test push to a specific subscription (by id), regardless
@@ -201,17 +194,16 @@ export const sendTestPushToSubscription = createServerFn({ method: "POST" })
 
     const now = new Date().toISOString();
     if (res.ok) {
-      await supabaseAdmin
-        .from("push_subscriptions")
-        .update({ last_seen_at: now })
-        .eq("id", sub.id);
-      return { ok: true, gone: false, statusCode: res.statusCode ?? 201, error: null as string | null };
+      await supabaseAdmin.from("push_subscriptions").update({ last_seen_at: now }).eq("id", sub.id);
+      return {
+        ok: true,
+        gone: false,
+        statusCode: res.statusCode ?? 201,
+        error: null as string | null,
+      };
     }
     if (res.gone) {
-      await supabaseAdmin
-        .from("push_subscriptions")
-        .update({ deleted_at: now })
-        .eq("id", sub.id);
+      await supabaseAdmin.from("push_subscriptions").update({ deleted_at: now }).eq("id", sub.id);
       return {
         ok: false,
         gone: true,
@@ -226,4 +218,3 @@ export const sendTestPushToSubscription = createServerFn({ method: "POST" })
       error: res.error ?? "Push service rejected the notification.",
     };
   });
-

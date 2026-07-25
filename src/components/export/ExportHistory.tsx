@@ -24,11 +24,7 @@ export function ExportHistory({
   className,
 }: ExportHistoryProps) {
   if (items.length === 0) {
-    return (
-      <div className="text-sm text-muted-foreground py-6 text-center">
-        {emptyLabel}
-      </div>
-    );
+    return <div className="text-sm text-muted-foreground py-6 text-center">{emptyLabel}</div>;
   }
 
   return (
@@ -36,8 +32,7 @@ export function ExportHistory({
       <ul className="divide-y">
         {items.map((a, idx) => {
           const key = `${a.exporterId}-${a.metadata.createdAt}-${idx}`;
-          const isSelected =
-            selectedId !== undefined && selectedId === key;
+          const isSelected = selectedId !== undefined && selectedId === key;
           return (
             <li key={key}>
               <button
@@ -49,9 +44,7 @@ export function ExportHistory({
                 )}
               >
                 <div className="min-w-0">
-                  <div className="truncate font-medium">
-                    {a.metadata.title}
-                  </div>
+                  <div className="truncate font-medium">{a.metadata.title}</div>
                   <div className="truncate text-xs text-muted-foreground font-mono">
                     {a.filename}
                   </div>

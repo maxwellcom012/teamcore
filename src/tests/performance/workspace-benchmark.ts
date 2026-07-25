@@ -4,12 +4,7 @@
 
 import { createTestWorkspace } from "../helpers/workspace-helpers";
 import type { MatchFixture } from "../fixtures/match-fixtures";
-import {
-  sampleMemory,
-  summarizeWorkspace,
-  time,
-  type BenchmarkResult,
-} from "./benchmark-utils";
+import { sampleMemory, summarizeWorkspace, time, type BenchmarkResult } from "./benchmark-utils";
 import { disposeWorkspace } from "@/lib/workspace/core/workspace-engine";
 
 export interface WorkspaceBenchmarkOptions {

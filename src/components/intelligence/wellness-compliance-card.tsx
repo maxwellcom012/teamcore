@@ -126,8 +126,8 @@ export function WellnessComplianceCard({ playerId }: { playerId: string }) {
             </div>
 
             <p className="text-[11px] text-muted-foreground">
-              Advisory only. "Skipped (online)" means the reminder push was delivered
-              to the device, so the phone had internet at that moment.
+              Advisory only. "Skipped (online)" means the reminder push was delivered to the device,
+              so the phone had internet at that moment.
             </p>
           </>
         )}

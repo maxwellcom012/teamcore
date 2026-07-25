@@ -13,7 +13,9 @@ registerMetric({
   description: "Shot-ending possessions containing at least one set-piece event.",
   compute: (ctx) => {
     const shots = possessionsEndingWithShot(ctx);
-    const n = shots.filter((a) => a.pairs.some((p) => !!p.event.event_type && SET_PIECE_TYPES.has(p.event.event_type))).length;
+    const n = shots.filter((a) =>
+      a.pairs.some((p) => !!p.event.event_type && SET_PIECE_TYPES.has(p.event.event_type)),
+    ).length;
     return {
       metricId: "set_piece_chances",
       label: "Set Piece Chances",

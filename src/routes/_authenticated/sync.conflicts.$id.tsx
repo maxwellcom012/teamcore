@@ -28,7 +28,6 @@ export const Route = createFileRoute("/_authenticated/sync/conflicts/$id")({
   component: SyncConflictDetailPage,
 });
 
-
 function JsonBlock({ label, value }: { label: string; value: unknown }) {
   return (
     <div className="rounded-lg border border-border bg-card p-3">
@@ -172,10 +171,7 @@ function SyncConflictDetailPage() {
               <ShieldCheck className="mr-1 h-4 w-4" />
               Keep remote (server wins)
             </Button>
-            <Button
-              onClick={() => resolve.mutate("merge_manual")}
-              disabled={resolve.isPending}
-            >
+            <Button onClick={() => resolve.mutate("merge_manual")} disabled={resolve.isPending}>
               <GitMerge className="mr-1 h-4 w-4" />
               Mark merged manually
             </Button>

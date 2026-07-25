@@ -13,11 +13,7 @@ import type {
 import { getAttendanceSession } from "@/lib/attendance.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
-import {
-  enqueueUpdateSession,
-  getLocalSession,
-  isLocalId,
-} from "@/lib/offline/attendance-outbox";
+import { enqueueUpdateSession, getLocalSession, isLocalId } from "@/lib/offline/attendance-outbox";
 import { drainOnce } from "@/lib/offline/sync-engine";
 
 export const Route = createFileRoute("/_authenticated/attendance/$id/edit")({
@@ -84,16 +80,14 @@ function EditAttendancePage() {
   }
 
   if (isLoading) return <LoadingForm />;
-  if (error)
-    return <ErrorState message={(error as Error).message} reset={() => refetch()} />;
+  if (error) return <ErrorState message={(error as Error).message} reset={() => refetch()} />;
   if (!data) return null;
 
   const initial: AttendanceSessionFormValues = {
     title: data.title,
     session_type: data.session_type,
     session_date: data.session_date,
-    duration_minutes:
-      (data as { duration_minutes: number | null }).duration_minutes ?? null,
+    duration_minutes: (data as { duration_minutes: number | null }).duration_minutes ?? null,
     notes: data.notes ?? null,
   };
 

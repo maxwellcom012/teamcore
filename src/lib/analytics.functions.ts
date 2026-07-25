@@ -107,7 +107,7 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
     const daily: WellnessTrendPoint[] = [];
     for (let i = 29; i >= 0; i--) {
       const day = isoDaysAgo(i);
-      daily.push({ date: day, score: byDate.has(day) ? byDate.get(day) ?? null : null });
+      daily.push({ date: day, score: byDate.has(day) ? (byDate.get(day) ?? null) : null });
     }
 
     // weekly avg (last 12 weeks)
@@ -121,7 +121,10 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
       weekBuckets.set(w, b);
     }
     const weekly: WellnessWeeklyPoint[] = Array.from(weekBuckets.entries())
-      .map(([week, b]) => ({ week, avg_score: b.n > 0 ? Math.round((b.sum / b.n) * 100) / 100 : null }))
+      .map(([week, b]) => ({
+        week,
+        avg_score: b.n > 0 ? Math.round((b.sum / b.n) * 100) / 100 : null,
+      }))
       .sort((a, b) => a.week.localeCompare(b.week))
       .slice(-12);
 
@@ -129,22 +132,32 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
     const cutoff7 = isoDaysAgo(7);
     const cutoff14 = isoDaysAgo(14);
     const cutoff28 = isoDaysAgo(28);
-    let sum7 = 0, n7 = 0, sumPrev7 = 0, nPrev7 = 0, sum28 = 0, n28 = 0;
-    let green = 0, amber = 0, red = 0;
+    let sum7 = 0,
+      n7 = 0,
+      sumPrev7 = 0,
+      nPrev7 = 0,
+      sum28 = 0,
+      n28 = 0;
+    let green = 0,
+      amber = 0,
+      red = 0;
     for (const s of subs) {
       if (s.score === null) continue;
       const score = Number(s.score);
       if (s.submission_date >= cutoff28) {
-        sum28 += score; n28 += 1;
+        sum28 += score;
+        n28 += 1;
         const b = bandOf(score, thresholds);
         if (b === "green") green++;
         else if (b === "amber") amber++;
         else if (b === "red") red++;
       }
       if (s.submission_date >= cutoff7) {
-        sum7 += score; n7 += 1;
+        sum7 += score;
+        n7 += 1;
       } else if (s.submission_date >= cutoff14) {
-        sumPrev7 += score; nPrev7 += 1;
+        sumPrev7 += score;
+        nPrev7 += 1;
       }
     }
 
@@ -161,7 +174,8 @@ export const getPlayerWellnessAnalytics = createServerFn({ method: "GET" })
       const window = daily.slice(Math.max(0, idx - 6), idx + 1).filter((p) => p.score !== null);
       const avg =
         window.length > 0
-          ? Math.round((window.reduce((a, p) => a + Number(p.score), 0) / window.length) * 100) / 100
+          ? Math.round((window.reduce((a, p) => a + Number(p.score), 0) / window.length) * 100) /
+            100
           : null;
       return { date: daily[idx].date, avg7: avg };
     });
@@ -233,9 +247,7 @@ export const getPlayerAttendanceAnalytics = createServerFn({ method: "GET" })
 
     const { data: rows, error } = await supabase
       .from("attendance_records")
-      .select(
-        "id,status,session:attendance_sessions!inner(session_date,session_type,deleted_at)",
-      )
+      .select("id,status,session:attendance_sessions!inner(session_date,session_type,deleted_at)")
       .eq("player_id", data.playerId)
       .is("session.deleted_at", null)
       .order("marked_at", { ascending: false })
@@ -246,7 +258,7 @@ export const getPlayerAttendanceAnalytics = createServerFn({ method: "GET" })
       status: "present" | "late" | "absent" | "excused" | "injured";
       session: { session_date: string; session_type: "training" | "match" };
     };
-    const list = ((rows ?? []) as unknown as R[]);
+    const list = (rows ?? []) as unknown as R[];
 
     const totals = { present: 0, late: 0, absent: 0, excused: 0, injured: 0 };
     const by_type = {
@@ -263,9 +275,14 @@ export const getPlayerAttendanceAnalytics = createServerFn({ method: "GET" })
         if (r.status === "present" || r.status === "late") bucket.present += 1;
       }
       const d = r.session.session_date;
-      const p =
-        dayBuckets.get(d) ??
-        { date: d, present: 0, late: 0, absent: 0, excused: 0, injured: 0 };
+      const p = dayBuckets.get(d) ?? {
+        date: d,
+        present: 0,
+        late: 0,
+        absent: 0,
+        excused: 0,
+        injured: 0,
+      };
       p[r.status] += 1;
       dayBuckets.set(d, p);
     }
@@ -441,7 +458,9 @@ export const getPlayerWellnessInjuryCorrelation = createServerFn({ method: "GET"
     if (subsRes.error) throw new Error(subsRes.error.message);
     if (injRes.error) throw new Error(injRes.error.message);
 
-    const cfg = (settingRes.data?.value ?? {}) as { thresholds?: { green?: number; amber?: number } };
+    const cfg = (settingRes.data?.value ?? {}) as {
+      thresholds?: { green?: number; amber?: number };
+    };
     const thresholds = {
       green: Number(cfg.thresholds?.green ?? 75),
       amber: Number(cfg.thresholds?.amber ?? 50),
@@ -449,12 +468,15 @@ export const getPlayerWellnessInjuryCorrelation = createServerFn({ method: "GET"
 
     const subs = (subsRes.data ?? []) as Array<{ submission_date: string; score: number | null }>;
     const byDate = new Map<string, number>();
-    let sum = 0, n = 0, redFlagDays = 0;
+    let sum = 0,
+      n = 0,
+      redFlagDays = 0;
     for (const s of subs) {
       if (s.score === null) continue;
       const score = Number(s.score);
       byDate.set(s.submission_date, score);
-      sum += score; n += 1;
+      sum += score;
+      n += 1;
       if (score < thresholds.amber) redFlagDays += 1;
     }
 
@@ -517,11 +539,51 @@ export type TeamAttendanceDashboard = {
     absence_pct: number | null;
     late_pct: number | null;
   };
-  weekly_trend: Array<{ week: string; present: number; late: number; absent: number; excused: number; injured: number }>;
-  top_absentees: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; absent: number; late: number; total: number; attendance_pct: number | null }>;
-  ranking: Array<{ player_id: string; player_name: string; jersey_number: number | null; primary_position: string | null; present: number; late: number; absent: number; total: number; attendance_pct: number | null; current_streak_absent: number }>;
-  by_position: Array<{ position: string; present: number; late: number; absent: number; total: number; attendance_pct: number | null }>;
-  consecutive_absences: Array<{ player_id: string; player_name: string; jersey_number: number | null; streak: number; since: string }>;
+  weekly_trend: Array<{
+    week: string;
+    present: number;
+    late: number;
+    absent: number;
+    excused: number;
+    injured: number;
+  }>;
+  top_absentees: Array<{
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    primary_position: string | null;
+    absent: number;
+    late: number;
+    total: number;
+    attendance_pct: number | null;
+  }>;
+  ranking: Array<{
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    primary_position: string | null;
+    present: number;
+    late: number;
+    absent: number;
+    total: number;
+    attendance_pct: number | null;
+    current_streak_absent: number;
+  }>;
+  by_position: Array<{
+    position: string;
+    present: number;
+    late: number;
+    absent: number;
+    total: number;
+    attendance_pct: number | null;
+  }>;
+  consecutive_absences: Array<{
+    player_id: string;
+    player_name: string;
+    jersey_number: number | null;
+    streak: number;
+    since: string;
+  }>;
 };
 
 export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
@@ -543,7 +605,9 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
         .is("deleted_at", null),
       supabase
         .from("attendance_records")
-        .select("player_id,status,session:attendance_sessions!inner(session_date,session_type,deleted_at)")
+        .select(
+          "player_id,status,session:attendance_sessions!inner(session_date,session_type,deleted_at)",
+        )
         .is("session.deleted_at", null)
         .gte("session.session_date", fromDate)
         .lte("session.session_date", toDate),
@@ -551,16 +615,44 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
     if (playersRes.error) throw new Error(playersRes.error.message);
     if (recordsRes.error) throw new Error(recordsRes.error.message);
 
-    type Player = { id: string; full_name: string | null; first_name: string; last_name: string; jersey_number: number | null; primary_position: string | null };
-    type Rec = { player_id: string; status: "present" | "late" | "absent" | "excused" | "injured"; session: { session_date: string; session_type: string } };
+    type Player = {
+      id: string;
+      full_name: string | null;
+      first_name: string;
+      last_name: string;
+      jersey_number: number | null;
+      primary_position: string | null;
+    };
+    type Rec = {
+      player_id: string;
+      status: "present" | "late" | "absent" | "excused" | "injured";
+      session: { session_date: string; session_type: string };
+    };
 
     const players = (playersRes.data ?? []) as Player[];
     const records = (recordsRes.data ?? []) as unknown as Rec[];
 
     const totals = { records: 0, present: 0, late: 0, absent: 0, excused: 0, injured: 0 };
-    const weekMap = new Map<string, { present: number; late: number; absent: number; excused: number; injured: number }>();
-    const perPlayer = new Map<string, { present: number; late: number; absent: number; excused: number; injured: number; total: number; dates: Array<{ date: string; status: Rec["status"] }> }>();
-    const posMap = new Map<string, { present: number; late: number; absent: number; total: number }>();
+    const weekMap = new Map<
+      string,
+      { present: number; late: number; absent: number; excused: number; injured: number }
+    >();
+    const perPlayer = new Map<
+      string,
+      {
+        present: number;
+        late: number;
+        absent: number;
+        excused: number;
+        injured: number;
+        total: number;
+        dates: Array<{ date: string; status: Rec["status"] }>;
+      }
+    >();
+    const posMap = new Map<
+      string,
+      { present: number; late: number; absent: number; total: number }
+    >();
     const playerPos = new Map<string, Player>();
     for (const p of players) playerPos.set(p.id, p);
 
@@ -571,7 +663,14 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
       const dayNum = (target.getUTCDay() + 6) % 7;
       target.setUTCDate(target.getUTCDate() - dayNum + 3);
       const firstThursday = new Date(Date.UTC(target.getUTCFullYear(), 0, 4));
-      const week = 1 + Math.round(((target.getTime() - firstThursday.getTime()) / 86400000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7);
+      const week =
+        1 +
+        Math.round(
+          ((target.getTime() - firstThursday.getTime()) / 86400000 -
+            3 +
+            ((firstThursday.getUTCDay() + 6) % 7)) /
+            7,
+        );
       return `${target.getUTCFullYear()}-W${String(week).padStart(2, "0")}`;
     }
 
@@ -583,7 +682,15 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
       w[r.status] += 1;
       weekMap.set(wk, w);
 
-      const pp = perPlayer.get(r.player_id) ?? { present: 0, late: 0, absent: 0, excused: 0, injured: 0, total: 0, dates: [] };
+      const pp = perPlayer.get(r.player_id) ?? {
+        present: 0,
+        late: 0,
+        absent: 0,
+        excused: 0,
+        injured: 0,
+        total: 0,
+        dates: [],
+      };
       pp[r.status] += 1;
       pp.total += 1;
       pp.dates.push({ date: r.session.session_date, status: r.status });
@@ -601,7 +708,8 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
       }
     }
 
-    const pct = (num: number, den: number) => (den > 0 ? Math.round((num / den) * 10000) / 100 : null);
+    const pct = (num: number, den: number) =>
+      den > 0 ? Math.round((num / den) * 10000) / 100 : null;
     const presentish = totals.present + totals.late;
 
     const weekly_trend = Array.from(weekMap.entries())
@@ -610,7 +718,15 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
       .slice(-12);
 
     const ranking = players.map((p) => {
-      const pp = perPlayer.get(p.id) ?? { present: 0, late: 0, absent: 0, excused: 0, injured: 0, total: 0, dates: [] };
+      const pp = perPlayer.get(p.id) ?? {
+        present: 0,
+        late: 0,
+        absent: 0,
+        excused: 0,
+        injured: 0,
+        total: 0,
+        dates: [],
+      };
       const sorted = [...pp.dates].sort((a, b) => (a.date < b.date ? 1 : -1));
       let streak = 0;
       for (const d of sorted) {
@@ -633,7 +749,7 @@ export const getTeamAttendanceDashboard = createServerFn({ method: "GET" })
 
     const top_absentees = [...ranking]
       .filter((r) => r.total > 0)
-      .sort((a, b) => (b.absent - a.absent) || ((a.attendance_pct ?? 100) - (b.attendance_pct ?? 100)))
+      .sort((a, b) => b.absent - a.absent || (a.attendance_pct ?? 100) - (b.attendance_pct ?? 100))
       .slice(0, 10);
 
     const consecutive_absences = ranking
@@ -690,9 +806,31 @@ export type TeamInjuryDashboard = {
   total_days_lost: number;
   severity_distribution: Array<{ severity: string; count: number }>;
   monthly_trend: Array<{ month: string; new_injuries: number }>;
-  upcoming_returns: Array<{ injury_id: string; player_id: string; player_name: string; expected_return_date: string; days_until: number; injury_type: string; severity: string }>;
-  overdue: Array<{ injury_id: string; player_id: string; player_name: string; expected_return_date: string; days_overdue: number; injury_type: string; severity: string; status: string }>;
-  incidence_by_position: Array<{ position: string; injuries: number; participations: number; incidence_per_100: number | null }>;
+  upcoming_returns: Array<{
+    injury_id: string;
+    player_id: string;
+    player_name: string;
+    expected_return_date: string;
+    days_until: number;
+    injury_type: string;
+    severity: string;
+  }>;
+  overdue: Array<{
+    injury_id: string;
+    player_id: string;
+    player_name: string;
+    expected_return_date: string;
+    days_overdue: number;
+    injury_type: string;
+    severity: string;
+    status: string;
+  }>;
+  incidence_by_position: Array<{
+    position: string;
+    injuries: number;
+    participations: number;
+    incidence_per_100: number | null;
+  }>;
 };
 
 export const getTeamInjuryDashboard = createServerFn({ method: "GET" })
@@ -715,7 +853,9 @@ export const getTeamInjuryDashboard = createServerFn({ method: "GET" })
         .is("deleted_at", null),
       supabase
         .from("injuries")
-        .select("id,player_id,injury_type,severity,status,injured_on,expected_return_date,actual_return_date")
+        .select(
+          "id,player_id,injury_type,severity,status,injured_on,expected_return_date,actual_return_date",
+        )
         .is("deleted_at", null)
         .gte("injured_on", fromDate)
         .lte("injured_on", toDate),
@@ -731,8 +871,23 @@ export const getTeamInjuryDashboard = createServerFn({ method: "GET" })
     if (injuriesRes.error) throw new Error(injuriesRes.error.message);
     if (recordsRes.error) throw new Error(recordsRes.error.message);
 
-    type Player = { id: string; full_name: string | null; first_name: string; last_name: string; primary_position: string | null };
-    type Injury = { id: string; player_id: string; injury_type: string; severity: string; status: string; injured_on: string; expected_return_date: string | null; actual_return_date: string | null };
+    type Player = {
+      id: string;
+      full_name: string | null;
+      first_name: string;
+      last_name: string;
+      primary_position: string | null;
+    };
+    type Injury = {
+      id: string;
+      player_id: string;
+      injury_type: string;
+      severity: string;
+      status: string;
+      injured_on: string;
+      expected_return_date: string | null;
+      actual_return_date: string | null;
+    };
     type Rec = { player_id: string; session: { session_date: string } };
 
     const players = (playersRes.data ?? []) as Player[];
@@ -825,9 +980,8 @@ export const getTeamInjuryDashboard = createServerFn({ method: "GET" })
       .map((position) => {
         const injuriesN = posInjuries.get(position) ?? 0;
         const participations = posParticipations.get(position) ?? 0;
-        const incidence = participations > 0
-          ? Math.round((injuriesN / participations) * 100 * 100) / 100
-          : null;
+        const incidence =
+          participations > 0 ? Math.round((injuriesN / participations) * 100 * 100) / 100 : null;
         return { position, injuries: injuriesN, participations, incidence_per_100: incidence };
       })
       .sort((a, b) => (b.incidence_per_100 ?? -1) - (a.incidence_per_100 ?? -1));

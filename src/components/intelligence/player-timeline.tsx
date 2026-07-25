@@ -24,9 +24,7 @@ const TONES: Record<PlayerTimelineEvent["type"], string> = {
 export function PlayerTimeline({ events }: { events: PlayerTimelineEvent[] }) {
   if (events.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
-        No timeline events available for this player.
-      </p>
+      <p className="text-sm text-muted-foreground">No timeline events available for this player.</p>
     );
   }
   return (
@@ -42,13 +40,9 @@ export function PlayerTimeline({ events }: { events: PlayerTimelineEvent[] }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground">{e.title}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">
-                  {e.at.slice(0, 10)}
-                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">{e.at.slice(0, 10)}</span>
               </div>
-              {e.detail && (
-                <p className="mt-0.5 text-xs text-muted-foreground">{e.detail}</p>
-              )}
+              {e.detail && <p className="mt-0.5 text-xs text-muted-foreground">{e.detail}</p>}
             </div>
           </li>
         );

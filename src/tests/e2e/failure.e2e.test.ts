@@ -51,10 +51,9 @@ describe("e2e: failure scenarios", () => {
     // Empty events must not crash the pipeline; the workspace either
     // completes with empty analytics or reports a stage failure — both
     // are valid end-user surfaces, but the app must not throw.
-    expect([
-      WorkspaceStatus.Completed,
-      WorkspaceStatus.Failed,
-    ]).toContain(session.workspace!.status);
+    expect([WorkspaceStatus.Completed, WorkspaceStatus.Failed]).toContain(
+      session.workspace!.status,
+    );
     leaveMatchAnalysis(session);
   });
 

@@ -64,14 +64,8 @@ export function AttendanceSessionForm({
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <Label htmlFor="title">Title</Label>
-          <Input
-            id="title"
-            placeholder="e.g. Tuesday training"
-            {...register("title")}
-          />
-          {errors.title && (
-            <p className="text-xs text-destructive">{errors.title.message}</p>
-          )}
+          <Input id="title" placeholder="e.g. Tuesday training" {...register("title")} />
+          {errors.title && <p className="text-xs text-destructive">{errors.title.message}</p>}
         </div>
 
         <div className="flex flex-col gap-1.5">
@@ -126,13 +120,10 @@ export function AttendanceSessionForm({
           )}
         </div>
 
-
         <div className="md:col-span-2 flex flex-col gap-1.5">
           <Label htmlFor="notes">Notes</Label>
           <Textarea id="notes" rows={4} {...register("notes")} />
-          {errors.notes && (
-            <p className="text-xs text-destructive">{errors.notes.message}</p>
-          )}
+          {errors.notes && <p className="text-xs text-destructive">{errors.notes.message}</p>}
         </div>
       </div>
 

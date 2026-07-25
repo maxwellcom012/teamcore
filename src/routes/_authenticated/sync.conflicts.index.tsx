@@ -29,7 +29,6 @@ export const Route = createFileRoute("/_authenticated/sync/conflicts/")({
   component: SyncConflictsPage,
 });
 
-
 function SyncConflictsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"all" | "open" | "resolved">("open");

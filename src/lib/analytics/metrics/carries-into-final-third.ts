@@ -7,10 +7,11 @@ registerMetric({
   label: "Carries Into Final Third",
   category: "carrying",
   tags: ["progression", "entries"],
-  compute: (ctx) => makeCountResult(
-    "carries_into_final_third",
-    "Carries Into Final Third",
-    "carrying",
-    filterPairs(ctx, (p) => isCarryPair(p) && p.context.enteredFinalThird),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "carries_into_final_third",
+      "Carries Into Final Third",
+      "carrying",
+      filterPairs(ctx, (p) => isCarryPair(p) && p.context.enteredFinalThird),
+    ),
 });

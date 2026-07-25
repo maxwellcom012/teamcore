@@ -22,7 +22,13 @@ export const attendanceSessionSchema = z.object({
         .max(600, "Duration must be 600 minutes or less")
         .nullable(),
     ),
-  notes: z.string().trim().max(2000).nullable().optional().transform((v) => v ?? null),
+  notes: z
+    .string()
+    .trim()
+    .max(2000)
+    .nullable()
+    .optional()
+    .transform((v) => v ?? null),
 });
 
 export type AttendanceSessionFormValues = z.input<typeof attendanceSessionSchema>;

@@ -26,7 +26,7 @@ export function ReportTableOfContents({
               href={`#${entry.id}`}
               className={cn(
                 "block px-2 py-1.5 rounded-md text-sm hover:bg-muted transition-colors",
-                activeId === entry.id && "bg-muted font-medium"
+                activeId === entry.id && "bg-muted font-medium",
               )}
             >
               {entry.title}

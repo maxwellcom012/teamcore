@@ -5,7 +5,6 @@ import type { Database } from "@/integrations/supabase/types";
 
 type Json = Database["public"]["Tables"]["audit_logs"]["Row"]["before_data"];
 
-
 export type AuditAction = "create" | "update" | "delete" | "restore";
 
 export type AuditLogRow = {
@@ -30,8 +29,6 @@ export type AuditLogDetail = AuditLogRow & {
   device_id: string | null;
   client_id: string | null;
 };
-
-
 
 export type AuditFilters = {
   search?: string;
@@ -102,7 +99,7 @@ export const listAuditLogs = createServerFn({ method: "GET" })
     }
 
     const items: AuditLogRow[] = (rows ?? []).map((r) => {
-      const p = r.actor_id ? profileMap.get(r.actor_id as string) ?? null : null;
+      const p = r.actor_id ? (profileMap.get(r.actor_id as string) ?? null) : null;
       return {
         id: r.id as string,
         entity_type: r.entity_type as string,
@@ -114,7 +111,6 @@ export const listAuditLogs = createServerFn({ method: "GET" })
         created_at: r.created_at as string,
       };
     });
-
 
     return {
       items,
@@ -137,7 +133,8 @@ export const getAuditLog = createServerFn({ method: "GET" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) throw new Error("Audit log not found");
-    let p: { full_name: string | null; display_name: string | null; email: string | null } | null = null;
+    let p: { full_name: string | null; display_name: string | null; email: string | null } | null =
+      null;
     if (row.actor_id) {
       const { data: prof } = await supabase
         .from("profiles")

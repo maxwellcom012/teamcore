@@ -57,8 +57,14 @@ describe("profile: generation & evidence validation", () => {
       expect(p.evidence.every((e) => typeof e === "string")).toBe(true);
       expect(p.confidence).toBeGreaterThanOrEqual(0);
       expect(p.confidence).toBeLessThanOrEqual(100);
-      expect(["build_up", "progression", "attacking", "defensive", "transition", "possession"])
-        .toContain(p.category);
+      expect([
+        "build_up",
+        "progression",
+        "attacking",
+        "defensive",
+        "transition",
+        "possession",
+      ]).toContain(p.category);
     }
   });
 });

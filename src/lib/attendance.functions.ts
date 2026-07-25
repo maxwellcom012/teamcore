@@ -20,8 +20,7 @@ export type AttendanceSessionListItem = {
 export const listAttendanceSessions = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; type?: string; fromDate?: string; toDate?: string }) =>
-      input ?? {},
+    (input: { q?: string; type?: string; fromDate?: string; toDate?: string }) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<AttendanceSessionListItem[]> => {
     const { supabase, userId } = context;
@@ -49,16 +48,10 @@ export const listAttendanceSessions = createServerFn({ method: "GET" })
 
     const [countsRes, profilesRes] = await Promise.all([
       ids.length
-        ? supabase
-            .from("attendance_records")
-            .select("session_id")
-            .in("session_id", ids)
+        ? supabase.from("attendance_records").select("session_id").in("session_id", ids)
         : Promise.resolve({ data: [], error: null }),
       creatorIds.length
-        ? supabase
-            .from("profiles")
-            .select("id,full_name,display_name,email")
-            .in("id", creatorIds)
+        ? supabase.from("profiles").select("id,full_name,display_name,email").in("id", creatorIds)
         : Promise.resolve({ data: [], error: null }),
     ]);
     if (countsRes.error) throw new Error(countsRes.error.message);
@@ -87,7 +80,7 @@ export const listAttendanceSessions = createServerFn({ method: "GET" })
         title: r.title,
         notes: r.notes,
         created_by: r.created_by,
-        created_by_name: r.created_by ? nameMap.get(r.created_by) ?? null : null,
+        created_by_name: r.created_by ? (nameMap.get(r.created_by) ?? null) : null,
         created_at: r.created_at,
         records_count: countMap.get(r.id) ?? 0,
       }),
@@ -168,7 +161,6 @@ export const updateAttendanceSession = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-
 export const archiveAttendanceSession = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
@@ -207,9 +199,7 @@ export const listAttendanceRecords = createServerFn({ method: "GET" })
     await requireAnyPermission(supabase, userId, ["attendance.view", "attendance.manage"]);
     const { data: rows, error } = await supabase
       .from("attendance_records")
-      .select(
-        "id,session_id,player_id,status,injury_id,injury_notes,notes,marked_by,marked_at",
-      )
+      .select("id,session_id,player_id,status,injury_id,injury_notes,notes,marked_by,marked_at")
       .eq("session_id", data.sessionId);
     if (error) throw new Error(error.message);
     return (rows ?? []) as AttendanceRecordRow[];
@@ -240,9 +230,7 @@ export const getMarkingBoard = createServerFn({ method: "GET" })
         .order("last_name"),
       supabase
         .from("attendance_records")
-        .select(
-          "id,session_id,player_id,status,injury_id,injury_notes,notes,marked_by,marked_at",
-        )
+        .select("id,session_id,player_id,status,injury_id,injury_notes,notes,marked_by,marked_at")
         .eq("session_id", data.sessionId),
     ]);
     if (playersRes.error) throw new Error(playersRes.error.message);
@@ -306,8 +294,8 @@ export const bulkMarkAttendance = createServerFn({ method: "POST" })
       player_id: e.player_id,
       status: e.status,
       notes: e.notes ?? null,
-      injury_id: e.status === "injured" ? e.injury_id ?? null : null,
-      injury_notes: e.status === "injured" ? e.injury_notes ?? null : null,
+      injury_id: e.status === "injured" ? (e.injury_id ?? null) : null,
+      injury_notes: e.status === "injured" ? (e.injury_notes ?? null) : null,
       marked_by: userId,
       updated_by: userId,
       marked_at: now,
@@ -328,18 +316,17 @@ export const bulkMarkAttendance = createServerFn({ method: "POST" })
         .select("id,title,session_date,session_type")
         .eq("id", data.sessionId)
         .maybeSingle();
-      const sess = session as
-        | { id: string; title: string; session_date: string; session_type: string }
-        | null;
+      const sess = session as {
+        id: string;
+        title: string;
+        session_date: string;
+        session_type: string;
+      } | null;
       if (sess) {
-        const { notifyPlayer, notifyPermission } = await import(
-          "@/lib/push-triggers.server"
-        );
+        const { notifyPlayer, notifyPermission } = await import("@/lib/push-triggers.server");
 
         // 1) Notify each player marked absent or late.
-        const flagged = data.entries.filter(
-          (e) => e.status === "absent" || e.status === "late",
-        );
+        const flagged = data.entries.filter((e) => e.status === "absent" || e.status === "late");
         await Promise.all(
           flagged.map((e) =>
             notifyPlayer(e.player_id, {
@@ -407,18 +394,20 @@ export const getPlayerAttendanceHistory = createServerFn({ method: "GET" })
       .order("marked_at", { ascending: false })
       .limit(data.limit ?? 20);
     if (error) throw new Error(error.message);
-    return ((rows ?? []) as unknown as Array<{
-      id: string;
-      session_id: string;
-      status: AttendanceStatus;
-      notes: string | null;
-      session: {
+    return (
+      (rows ?? []) as unknown as Array<{
         id: string;
-        title: string;
-        session_date: string;
-        session_type: AttendanceSessionType;
-      };
-    }>).map((r) => ({
+        session_id: string;
+        status: AttendanceStatus;
+        notes: string | null;
+        session: {
+          id: string;
+          title: string;
+          session_date: string;
+          session_type: AttendanceSessionType;
+        };
+      }>
+    ).map((r) => ({
       id: r.id,
       session_id: r.session_id,
       session_title: r.session.title,
@@ -467,7 +456,11 @@ export const exportAttendanceReport = createServerFn({ method: "POST" })
   .inputValidator((input: { fromDate: string; toDate: string }) => input)
   .handler(async ({ data, context }): Promise<AttendanceExportPayload> => {
     const { supabase, userId } = context;
-    await requireAnyPermission(supabase, userId, ["attendance.view", "attendance.manage", "attendance.export"]);
+    await requireAnyPermission(supabase, userId, [
+      "attendance.view",
+      "attendance.manage",
+      "attendance.export",
+    ]);
 
     const { data: sessions, error: sErr } = await supabase
       .from("attendance_sessions")
@@ -491,7 +484,9 @@ export const exportAttendanceReport = createServerFn({ method: "POST" })
 
     const { data: records, error: rErr } = await supabase
       .from("attendance_records")
-      .select("player_id,status,session_id,notes,player:players!inner(id,full_name,first_name,last_name,jersey_number,primary_position)")
+      .select(
+        "player_id,status,session_id,notes,player:players!inner(id,full_name,first_name,last_name,jersey_number,primary_position)",
+      )
       .in("session_id", sessionIds);
     if (rErr) throw new Error(rErr.message);
 
@@ -521,7 +516,18 @@ export const exportAttendanceReport = createServerFn({ method: "POST" })
 
     const summaryMap = new Map<
       string,
-      { id: string; date: string; title: string; type: AttendanceSessionType; present: number; absent: number; late: number; excused: number; injured: number; total: number }
+      {
+        id: string;
+        date: string;
+        title: string;
+        type: AttendanceSessionType;
+        present: number;
+        absent: number;
+        late: number;
+        excused: number;
+        injured: number;
+        total: number;
+      }
     >();
     for (const s of sess) {
       summaryMap.set(s.id, {

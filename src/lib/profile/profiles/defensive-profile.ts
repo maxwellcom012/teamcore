@@ -7,12 +7,7 @@ registerProfile({
   category: "defensive",
   requiresInsights: ["defensive.insight"],
   requiresFindings: ["defensive_style"],
-  requiresMetrics: [
-    "defensive_line_height",
-    "ppda",
-    "high_press_intensity",
-    "block_compactness",
-  ],
+  requiresMetrics: ["defensive_line_height", "ppda", "high_press_intensity", "block_compactness"],
   evaluate: (ctx) => {
     const finding = ctx.getFinding("defensive_style");
     const insight = ctx.getInsight("defensive.insight");

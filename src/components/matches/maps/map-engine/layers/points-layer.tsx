@@ -27,7 +27,15 @@ export function PointsLayer({
         return (
           <g key={e.id} opacity={faded ? 0.25 : 1}>
             {bookmarkedIds.has(e.id) && (
-              <circle cx={x} cy={y} r={radius * 2} fill="none" stroke="#eab308" strokeWidth={0.35} strokeDasharray="0.6 0.6" />
+              <circle
+                cx={x}
+                cy={y}
+                r={radius * 2}
+                fill="none"
+                stroke="#eab308"
+                strokeWidth={0.35}
+                strokeDasharray="0.6 0.6"
+              />
             )}
             <circle
               cx={x}
@@ -39,7 +47,10 @@ export function PointsLayer({
               style={{ cursor: "pointer" }}
               onMouseEnter={() => onHover(e.id)}
               onMouseLeave={() => onHover(null)}
-              onClick={(ev) => { ev.stopPropagation(); onSelect(e.id, { additive: ev.ctrlKey || ev.metaKey }); }}
+              onClick={(ev) => {
+                ev.stopPropagation();
+                onSelect(e.id, { additive: ev.ctrlKey || ev.metaKey });
+              }}
             />
           </g>
         );

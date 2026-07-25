@@ -94,9 +94,7 @@ export const upsertSiteSetting = createServerFn({ method: "POST" })
 /** Upload a logo file (base64) to club-assets bucket and store its storage path. */
 export const uploadClubLogo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { filename: string; contentType: string; dataBase64: string }) => input,
-  )
+  .inputValidator((input: { filename: string; contentType: string; dataBase64: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "settings.manage");
@@ -109,9 +107,11 @@ export const uploadClubLogo = createServerFn({ method: "POST" })
     const ext = data.filename.split(".").pop()?.toLowerCase() || "png";
     const path = `logo/${Date.now()}.${ext}`;
 
-    const { error: upErr } = await supabase.storage
-      .from("club-assets")
-      .upload(path, bytes, { contentType: data.contentType, upsert: true, cacheControl: "31536000" });
+    const { error: upErr } = await supabase.storage.from("club-assets").upload(path, bytes, {
+      contentType: data.contentType,
+      upsert: true,
+      cacheControl: "31536000",
+    });
     if (upErr) throw new Error(upErr.message);
 
     // Store the storage path in club.logo_url (via upsert)
@@ -214,7 +214,15 @@ export const toggleModule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: {
-      module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness" | "injuries" | "ai_assistant";
+      module_key:
+        | "attendance"
+        | "corrective"
+        | "gps"
+        | "srpe"
+        | "training_load"
+        | "wellness"
+        | "injuries"
+        | "ai_assistant";
       is_active: boolean;
     }) => input,
   )
