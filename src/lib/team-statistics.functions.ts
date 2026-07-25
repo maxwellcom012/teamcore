@@ -1,0 +1,64 @@
+// Phase 14B.2 — Team Statistics Engine data source.
+//
+// Server function returning the raw dataset the Team Statistics Engine
+// consumes: match metadata (including scores), participation rows, and
+// match events across the whole squad. Pure DB glue — the engine itself
+// filters, indexes, and computes.
+
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAnyPermission } from "@/lib/require-permission";
+import type {
+  TeamStatisticEventRow,
+  TeamStatisticMatchRow,
+  TeamStatisticParticipationRow,
+  TeamStatisticsDataset,
+} from "@/lib/team-statistics";
+
+export const getTeamStatisticsDataset = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TeamStatisticsDataset> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "players.view",
+      "players.manage",
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.review",
+    ]);
+
+    // 1) Matches — full team history.
+    const { data: mRows, error: mErr } = await supabase
+      .from("matches")
+      .select(
+        "id,kickoff_at,season_id,competition_type,competition_name,venue_type,duration_minutes,score_own,score_opponent,status,abandoned",
+      )
+      .is("deleted_at", null);
+    if (mErr) throw new Error(mErr.message);
+    const matches = (mRows ?? []) as TeamStatisticMatchRow[];
+
+    if (matches.length === 0) {
+      return { matches: [], participations: [], events: [] };
+    }
+    const matchIds = matches.map((m) => m.id);
+
+    // 2) Participation rows on those matches.
+    const { data: pRows, error: pErr } = await supabase
+      .from("match_participations")
+      .select("match_id,player_id,minutes_played")
+      .in("match_id", matchIds)
+      .is("deleted_at", null);
+    if (pErr) throw new Error(pErr.message);
+    const participations = (pRows ?? []) as TeamStatisticParticipationRow[];
+
+    // 3) Events on those matches.
+    const { data: eRows, error: eErr } = await supabase
+      .from("match_events")
+      .select("match_id,player_id,event_type,outcome,side,tags")
+      .in("match_id", matchIds)
+      .is("deleted_at", null);
+    if (eErr) throw new Error(eErr.message);
+    const events = (eRows ?? []) as TeamStatisticEventRow[];
+
+    return { matches, participations, events };
+  });
