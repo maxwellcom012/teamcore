@@ -30,6 +30,9 @@ import {
 
 import { PlayerPicker, type PlayerPickerOption } from "./player-picker";
 import { ComparisonTable } from "./comparison-table";
+import { buildRadarDataset } from "@/lib/player-radar";
+import { RadarChart } from "@/components/player-radar/radar-chart";
+
 
 export function PlayerComparisonView() {
   const [playerA, setPlayerA] = useState<string | null>(null);
@@ -143,11 +146,18 @@ export function PlayerComparisonView() {
           }}
         />
       ) : comparison ? (
-        <ComparisonTable
-          result={comparison}
-          aLabel={nameOf(playerA)}
-          bLabel={nameOf(playerB)}
-        />
+        <>
+          <RadarChart
+            data={buildRadarDataset({ comparison })}
+            aLabel={nameOf(playerA)}
+            bLabel={nameOf(playerB)}
+          />
+          <ComparisonTable
+            result={comparison}
+            aLabel={nameOf(playerA)}
+            bLabel={nameOf(playerB)}
+          />
+        </>
       ) : null}
     </div>
   );
