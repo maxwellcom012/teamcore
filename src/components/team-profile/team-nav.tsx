@@ -8,6 +8,7 @@ const TABS = [
   { label: "Statistics", to: "/team" as const },
   { label: "Rankings", to: "/team/rankings" as const },
   { label: "Compare", to: "/team/compare" as const },
+  { label: "Intelligence", to: "/squad-intelligence" as const },
 ];
 
 export function TeamNav() {
