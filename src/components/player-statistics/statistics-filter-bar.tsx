@@ -141,6 +141,40 @@ export function StatisticsFilterBar({ seasons, value, onChange }: StatisticsFilt
         </Select>
       </div>
 
+      <div className="flex flex-col gap-1">
+        <label className="text-xs uppercase tracking-wider text-muted-foreground">
+          From
+        </label>
+        <input
+          type="date"
+          value={typeof value.date_from === "string" ? value.date_from.slice(0, 10) : ""}
+          onChange={(e) => {
+            const next: StatisticFilters = { ...value };
+            if (e.target.value) next.date_from = e.target.value;
+            else delete next.date_from;
+            onChange(next);
+          }}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        />
+      </div>
+
+      <div className="flex flex-col gap-1">
+        <label className="text-xs uppercase tracking-wider text-muted-foreground">
+          To
+        </label>
+        <input
+          type="date"
+          value={typeof value.date_to === "string" ? value.date_to.slice(0, 10) : ""}
+          onChange={(e) => {
+            const next: StatisticFilters = { ...value };
+            if (e.target.value) next.date_to = e.target.value;
+            else delete next.date_to;
+            onChange(next);
+          }}
+          className="h-9 rounded-md border border-input bg-background px-3 text-sm"
+        />
+      </div>
+
       <Button
         variant="ghost"
         size="sm"
