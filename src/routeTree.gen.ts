@@ -105,6 +105,7 @@ import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './ro
 import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
 import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
 import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
+import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
 import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
@@ -666,6 +667,12 @@ const AuthenticatedNotificationsSchedulesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
   } as any)
+const AuthenticatedMatchesStatisticsTeamRoute =
+  AuthenticatedMatchesStatisticsTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedMatchesStatisticsRoute,
+  } as any)
 const AuthenticatedMatchesIdVisualizationRoute =
   AuthenticatedMatchesIdVisualizationRouteImport.update({
     id: '/visualization',
@@ -771,7 +778,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/matches/new': typeof AuthenticatedMatchesNewRoute
-  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
+  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -810,6 +817,7 @@ export interface FileRoutesByFullPath {
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
+  '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -864,7 +872,7 @@ export interface FileRoutesByTo {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/matches/new': typeof AuthenticatedMatchesNewRoute
-  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
+  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -900,6 +908,7 @@ export interface FileRoutesByTo {
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
+  '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -970,7 +979,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/_authenticated/matches/new': typeof AuthenticatedMatchesNewRoute
-  '/_authenticated/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
+  '/_authenticated/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/_authenticated/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/_authenticated/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/_authenticated/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -1009,6 +1018,7 @@ export interface FileRoutesById {
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/_authenticated/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
+  '/_authenticated/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/_authenticated/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/_authenticated/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -1118,6 +1128,7 @@ export interface FileRouteTypes {
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/visualization'
+    | '/matches/statistics/team'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1208,6 +1219,7 @@ export interface FileRouteTypes {
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/visualization'
+    | '/matches/statistics/team'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1316,6 +1328,7 @@ export interface FileRouteTypes {
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
     | '/_authenticated/matches/$id/visualization'
+    | '/_authenticated/matches/statistics/team'
     | '/_authenticated/notifications/schedules/$id'
     | '/_authenticated/notifications/schedules/new'
     | '/_authenticated/notifications/templates/$id'
@@ -2032,6 +2045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
       parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
     }
+    '/_authenticated/matches/statistics/team': {
+      id: '/_authenticated/matches/statistics/team'
+      path: '/team'
+      fullPath: '/matches/statistics/team'
+      preLoaderRoute: typeof AuthenticatedMatchesStatisticsTeamRouteImport
+      parentRoute: typeof AuthenticatedMatchesStatisticsRoute
+    }
     '/_authenticated/matches/$id/visualization': {
       id: '/_authenticated/matches/$id/visualization'
       path: '/visualization'
@@ -2281,17 +2301,33 @@ const AuthenticatedMatchesIdRouteWithChildren =
     AuthenticatedMatchesIdRouteChildren,
   )
 
+interface AuthenticatedMatchesStatisticsRouteChildren {
+  AuthenticatedMatchesStatisticsTeamRoute: typeof AuthenticatedMatchesStatisticsTeamRoute
+}
+
+const AuthenticatedMatchesStatisticsRouteChildren: AuthenticatedMatchesStatisticsRouteChildren =
+  {
+    AuthenticatedMatchesStatisticsTeamRoute:
+      AuthenticatedMatchesStatisticsTeamRoute,
+  }
+
+const AuthenticatedMatchesStatisticsRouteWithChildren =
+  AuthenticatedMatchesStatisticsRoute._addFileChildren(
+    AuthenticatedMatchesStatisticsRouteChildren,
+  )
+
 interface AuthenticatedMatchesRouteChildren {
   AuthenticatedMatchesIdRoute: typeof AuthenticatedMatchesIdRouteWithChildren
   AuthenticatedMatchesNewRoute: typeof AuthenticatedMatchesNewRoute
-  AuthenticatedMatchesStatisticsRoute: typeof AuthenticatedMatchesStatisticsRoute
+  AuthenticatedMatchesStatisticsRoute: typeof AuthenticatedMatchesStatisticsRouteWithChildren
   AuthenticatedMatchesIndexRoute: typeof AuthenticatedMatchesIndexRoute
 }
 
 const AuthenticatedMatchesRouteChildren: AuthenticatedMatchesRouteChildren = {
   AuthenticatedMatchesIdRoute: AuthenticatedMatchesIdRouteWithChildren,
   AuthenticatedMatchesNewRoute: AuthenticatedMatchesNewRoute,
-  AuthenticatedMatchesStatisticsRoute: AuthenticatedMatchesStatisticsRoute,
+  AuthenticatedMatchesStatisticsRoute:
+    AuthenticatedMatchesStatisticsRouteWithChildren,
   AuthenticatedMatchesIndexRoute: AuthenticatedMatchesIndexRoute,
 }
 

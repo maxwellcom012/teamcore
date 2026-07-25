@@ -8,3 +8,6 @@ export { ScoringSection } from "./scoring-section";
 export { DisciplineSection } from "./discipline-section";
 export { ActionsSection } from "./actions-section";
 export { TeamStatisticsTab } from "./team-statistics-tab";
+export { TeamStatisticsHeroCards } from "./team-statistics-hero-cards";
+export { TeamStatisticsTable } from "./team-statistics-table";
+export { TeamStatisticsDashboard } from "./team-statistics-dashboard";
