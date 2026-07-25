@@ -21,6 +21,9 @@ function MatchLayout() {
   const matches = useMatches();
   const inTagView = matches.some((m) => m.routeId.endsWith("matches/$id/tag"));
   const inSquadView = matches.some((m) => m.routeId.endsWith("matches/$id/squad"));
+  const inParticipationView = matches.some((m) =>
+    m.routeId.endsWith("matches/$id/participation"),
+  );
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
   const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
 
@@ -73,6 +76,11 @@ function MatchLayout() {
         <Button asChild variant={inSquadView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/squad" params={{ id }}>
             Squad
+          </Link>
+        </Button>
+        <Button asChild variant={inParticipationView ? "default" : "outline"} size="sm">
+          <Link to="/matches/$id/participation" params={{ id }}>
+            Participation
           </Link>
         </Button>
         {canTag && (

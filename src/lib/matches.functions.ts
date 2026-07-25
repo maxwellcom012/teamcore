@@ -87,6 +87,8 @@ export const createMatch = createServerFn({ method: "POST" })
       formation_own?: string | null;
       notes?: string | null;
       season_id: string;
+      duration_minutes?: number;
+      abandoned?: boolean;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -104,6 +106,8 @@ export const createMatch = createServerFn({ method: "POST" })
         formation_own: data.formation_own ?? null,
         notes: data.notes ?? null,
         season_id: data.season_id,
+        duration_minutes: data.duration_minutes ?? 90,
+        abandoned: data.abandoned ?? false,
         status: "scheduled",
         created_by: userId,
       })
@@ -128,6 +132,8 @@ export const updateMatchDraft = createServerFn({ method: "POST" })
       notes?: string | null;
       score_own?: number | null;
       score_opponent?: number | null;
+      duration_minutes?: number;
+      abandoned?: boolean;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -407,6 +413,131 @@ export const updatePossession = createServerFn({ method: "POST" })
         .from("match_possessions")
         .update(patch as never)
         .eq("id", data.id);
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+// ---------- Participation (Phase 14A.1) ----------
+//
+// Match Participation is the single source of truth for per-player match
+// minutes. Minutes are stored (not inferred later) so downstream stats,
+// per-90 calculations and profiles read directly from this table.
+//
+// One row per (match_id, player_id, deleted_at IS NULL). Substitutions are
+// modelled as two rows: the outgoing player with minute_out set, the
+// incoming player with minute_in set to the same minute.
+
+export type MatchParticipationRow = {
+  id: string;
+  match_id: string;
+  player_id: string;
+  squad_player_id: string | null;
+  position: string | null;
+  is_starter: boolean;
+  minute_in: number;
+  minute_out: number | null;
+  minutes_played: number;
+  is_captain: boolean;
+  notes: string | null;
+};
+
+export type MatchParticipationInput = {
+  player_id: string;
+  squad_player_id?: string | null;
+  position?: string | null;
+  is_starter: boolean;
+  minute_in: number;
+  minute_out: number | null;
+  is_captain?: boolean;
+  notes?: string | null;
+};
+
+// Deterministic minutes calculation. Kept pure so callers can preview the
+// stored value before persisting.
+export function computeMinutesPlayed(
+  minuteIn: number,
+  minuteOut: number | null,
+  matchDuration: number,
+): number {
+  const inM = Math.max(0, Math.floor(minuteIn));
+  const endM = Math.max(inM, Math.floor(minuteOut ?? matchDuration));
+  return Math.max(0, endM - inM);
+}
+
+export const listMatchParticipation = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { matchId: string }) => input)
+  .handler(async ({ data, context }): Promise<MatchParticipationRow[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
+      "match_analysis.lineup",
+    ]);
+    const { data: rows, error } = await supabase
+      .from("match_participations")
+      .select(
+        "id,match_id,player_id,squad_player_id,position,is_starter,minute_in,minute_out,minutes_played,is_captain,notes",
+      )
+      .eq("match_id", data.matchId)
+      .is("deleted_at", null)
+      .order("is_starter", { ascending: false })
+      .order("minute_in", { ascending: true });
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as MatchParticipationRow[];
+  });
+
+export const saveMatchParticipation = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { matchId: string; entries: MatchParticipationInput[] }) => input,
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "match_analysis.manage",
+      "match_analysis.lineup",
+    ]);
+
+    // Read the match duration so minutes_played is stored (never inferred later).
+    const { data: match, error: mErr } = await supabase
+      .from("matches")
+      .select("duration_minutes,abandoned")
+      .eq("id", data.matchId)
+      .maybeSingle();
+    if (mErr) throw new Error(mErr.message);
+    const duration =
+      (match as { duration_minutes?: number } | null)?.duration_minutes ?? 90;
+
+    // Replace strategy: delete existing rows for this match, then insert.
+    const { error: delErr } = await supabase
+      .from("match_participations")
+      .delete()
+      .eq("match_id", data.matchId);
+    if (delErr) throw new Error(delErr.message);
+
+    if (data.entries.length) {
+      const rows = data.entries.map((e) => {
+        const minutes = computeMinutesPlayed(e.minute_in, e.minute_out, duration);
+        return {
+          match_id: data.matchId,
+          player_id: e.player_id,
+          squad_player_id: e.squad_player_id ?? null,
+          position: e.position ?? null,
+          is_starter: e.is_starter,
+          minute_in: Math.max(0, Math.floor(e.minute_in)),
+          minute_out:
+            e.minute_out == null ? null : Math.max(0, Math.floor(e.minute_out)),
+          minutes_played: minutes,
+          is_captain: e.is_captain ?? false,
+          notes: e.notes ?? null,
+          created_by: userId,
+        };
+      });
+      const { error } = await supabase.from("match_participations").insert(rows);
       if (error) throw new Error(error.message);
     }
     return { ok: true };

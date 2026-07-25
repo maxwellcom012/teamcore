@@ -21,6 +21,8 @@ export interface MatchFormValues {
   venue_type: string;
   venue_name: string | null;
   formation_own: string | null;
+  duration_minutes: number;
+  abandoned: boolean;
   notes: string | null;
 }
 
@@ -33,6 +35,8 @@ const DEFAULTS: MatchFormValues = {
   venue_type: "home",
   venue_name: "",
   formation_own: "4-3-3",
+  duration_minutes: 90,
+  abandoned: false,
   notes: "",
 };
 
@@ -135,6 +139,33 @@ export function MatchForm({
                 {f.label}
               </SelectItem>
             ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="space-y-1.5">
+        <Label>Duration (minutes)</Label>
+        <Input
+          type="number"
+          min={1}
+          max={200}
+          value={v.duration_minutes}
+          onChange={(e) =>
+            setV({ ...v, duration_minutes: Math.max(1, Number(e.target.value) || 90) })
+          }
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>Match state</Label>
+        <Select
+          value={v.abandoned ? "abandoned" : "normal"}
+          onValueChange={(x) => setV({ ...v, abandoned: x === "abandoned" })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="abandoned">Abandoned</SelectItem>
           </SelectContent>
         </Select>
       </div>

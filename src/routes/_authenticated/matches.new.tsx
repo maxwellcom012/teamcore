@@ -33,6 +33,8 @@ function NewMatch() {
           formation_own: v.formation_own,
           notes: v.notes,
           season_id: activeSeason!.id,
+          duration_minutes: v.duration_minutes,
+          abandoned: v.abandoned,
         },
       });
     },
