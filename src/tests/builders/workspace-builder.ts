@@ -28,8 +28,8 @@ function emptyDiagnostics(): WorkspaceDiagnostics {
 
 function emptyContext(): WorkspaceContext {
   return Object.freeze<WorkspaceContext>({
-    input: { events: [], orientation: { firstHalf: "up", secondHalf: "down" } },
-    orientation: { firstHalf: "up", secondHalf: "down" },
+    input: { events: [], orientation: { firstHalf: "btt", secondHalf: "ttb" } },
+    orientation: { firstHalf: "btt", secondHalf: "ttb" },
     filters: {},
     match: {},
     analysisScope: { templates: [] },
