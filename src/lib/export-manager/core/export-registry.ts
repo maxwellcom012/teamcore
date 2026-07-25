@@ -40,3 +40,9 @@ export function findExportersByFormat(format: ExportFormat): ExporterDefinition[
 export function __clearExportRegistryForTests(): void {
   registry.clear();
 }
+
+// Self-registration: ensure built-in exporters are registered regardless of
+// which import path reaches this module (barrel vs deep alias). Mirrors the
+// Report Template Engine fix. Placed at the bottom so registry exports are
+// initialized before exporter modules call registerExporter().
+import "../exporters";
