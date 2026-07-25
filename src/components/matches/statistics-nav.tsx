@@ -5,7 +5,11 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const TABS: Array<{
-  to: "/matches/statistics" | "/matches/statistics/team" | "/players/compare";
+  to:
+    | "/matches/statistics"
+    | "/matches/statistics/team"
+    | "/players/compare"
+    | "/players/scouting";
   label: string;
   exact: boolean;
 }> = [
@@ -13,6 +17,7 @@ const TABS: Array<{
   { to: "/matches/statistics/team", label: "Team", exact: true },
   { to: "/matches/statistics", label: "Players", exact: true },
   { to: "/players/compare", label: "Comparison", exact: true },
+  { to: "/players/scouting", label: "Scouting", exact: true },
 ];
 
 /**
@@ -22,7 +27,7 @@ const TABS: Array<{
 export function StatisticsNav({
   active,
 }: {
-  active: "overview" | "team" | "players" | "comparison";
+  active: "overview" | "team" | "players" | "comparison" | "scouting";
 }) {
   const activeIndex =
     active === "overview"
@@ -31,7 +36,9 @@ export function StatisticsNav({
         ? 1
         : active === "players"
           ? 2
-          : 3;
+          : active === "comparison"
+            ? 3
+            : 4;
 
   return (
     <nav className="inline-flex rounded-md border border-border/60 bg-muted/40 p-1">
