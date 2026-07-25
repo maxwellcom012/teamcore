@@ -2,6 +2,7 @@
 // Metadata. Every insight rule receives this and touches nothing else.
 
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
+import { readMetricValue, isHeuristicMetric } from "@/lib/analytics/core/metric-readers";
 import type {
   IntelligenceFinding,
   IntelligenceCategory,
