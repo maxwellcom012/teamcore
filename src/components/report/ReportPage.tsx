@@ -2,6 +2,7 @@ import * as React from "react";
 import type { ReportDocument } from "@/lib/report-template/core/template-result";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import { ReportDocumentView } from "./ReportDocumentView";
+import { ReportContainer, ReportEmptyState } from "./layout";
 
 export interface ReportPageProps {
   document?: ReportDocument;
@@ -40,19 +41,27 @@ export function ReportPage({
 
   if (!resolved) {
     return (
-      <div className="p-6 text-sm text-muted-foreground">
-        {emptyState ?? "No report available."}
-      </div>
+      <ReportContainer className={className}>
+        <div className="p-6">
+          {emptyState ?? (
+            <ReportEmptyState
+              title="No report available"
+              message="This workspace has not produced any report documents yet."
+            />
+          )}
+        </div>
+      </ReportContainer>
     );
   }
 
   return (
-    <ReportDocumentView
-      document={resolved}
-      sidebar={sidebar}
-      header={header}
-      navigation={navigation}
-      className={className}
-    />
+    <ReportContainer className={className}>
+      <ReportDocumentView
+        document={resolved}
+        sidebar={sidebar}
+        header={header}
+        navigation={navigation}
+      />
+    </ReportContainer>
   );
 }
