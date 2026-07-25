@@ -52,12 +52,12 @@ describe("report-template: registry & lookup", () => {
   });
 
   it("rejects duplicate template registration", () => {
-    const template = {
+    const template: import("@/lib/report-template/core/template-types").ReportTemplateDefinition = {
       id: "__test_dup_template__",
       title: "Dup",
       supportedScopes: ["match"],
       sections: [],
-      build: (ctx: Parameters<Parameters<typeof registerReportTemplate>[0]["build"]>[0]) => ({
+      build: (ctx) => ({
         id: "__test_dup_template__",
         title: "Dup",
         template: "__test_dup_template__",
