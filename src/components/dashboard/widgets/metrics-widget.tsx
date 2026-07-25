@@ -1,7 +1,7 @@
-// Renders the MetricsPayload from the dashboard engine.
+// Renders the MetricsPayload via reusable visualization primitives.
 import type { MetricsPayload } from "@/lib/dashboard/widgets/metrics-widget";
 import { DashboardWidget } from "../dashboard-widget";
-import { Badge } from "@/components/ui/badge";
+import { MetricGrid, MetricCard, EmptyState } from "../visualizations";
 
 export interface MetricsWidgetProps {
   title: string;
@@ -15,27 +15,23 @@ export function MetricsWidget({ title, payload }: MetricsWidgetProps) {
       description={`${payload.count} metric${payload.count === 1 ? "" : "s"}`}
     >
       {payload.metrics.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No metrics available.</p>
+        <EmptyState message="No metrics available." />
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <MetricGrid columns={3}>
           {payload.metrics.map((m) => (
-            <li
+            <MetricCard
               key={m.metricId}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{m.label}</p>
-                <p className="text-xs text-muted-foreground">{m.category}</p>
-              </div>
-              <Badge variant="secondary" className="shrink-0 font-mono">
-                {m.total}
-                {typeof m.successRate === "number"
-                  ? ` · ${Math.round(m.successRate * 100)}%`
-                  : ""}
-              </Badge>
-            </li>
+              label={m.label}
+              value={m.total}
+              hint={m.category}
+              badge={
+                typeof m.successRate === "number"
+                  ? `${Math.round(m.successRate * 100)}%`
+                  : undefined
+              }
+            />
           ))}
-        </ul>
+        </MetricGrid>
       )}
     </DashboardWidget>
   );

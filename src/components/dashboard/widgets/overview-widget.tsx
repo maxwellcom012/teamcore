@@ -1,6 +1,7 @@
-// Renders the OverviewPayload from the dashboard engine.
+// Renders the OverviewPayload via reusable visualization primitives.
 import type { OverviewPayload } from "@/lib/dashboard/widgets/overview-widget";
 import { DashboardWidget } from "../dashboard-widget";
+import { MetricGrid, MetricCard } from "../visualizations";
 
 export interface OverviewWidgetProps {
   title: string;
@@ -8,27 +9,34 @@ export interface OverviewWidgetProps {
 }
 
 export function OverviewWidget({ title, payload }: OverviewWidgetProps) {
-  const rows: Array<[string, string]> = [
-    ["Status", payload.status],
-    ["Workspace", payload.workspaceId],
-    ["Match", payload.match?.matchId ?? "—"],
-    ["Created", new Date(payload.createdAt).toLocaleString()],
-    ["Updated", new Date(payload.updatedAt).toLocaleString()],
-    ["Generated", new Date(payload.generatedAt).toLocaleString()],
-    ["Workspace version", payload.workspaceVersion],
-    ["Pipeline version", payload.pipelineVersion],
-    ["Schema version", payload.schemaVersion],
+  const tiles: Array<{ label: string; value: string; hint?: string }> = [
+    { label: "Status", value: payload.status },
+    { label: "Workspace", value: payload.workspaceId },
+    { label: "Match", value: payload.match?.matchId ?? "—" },
+    {
+      label: "Created",
+      value: new Date(payload.createdAt).toLocaleString(),
+    },
+    {
+      label: "Updated",
+      value: new Date(payload.updatedAt).toLocaleString(),
+    },
+    {
+      label: "Generated",
+      value: new Date(payload.generatedAt).toLocaleString(),
+    },
+    { label: "Workspace version", value: payload.workspaceVersion },
+    { label: "Pipeline version", value: payload.pipelineVersion },
+    { label: "Schema version", value: payload.schemaVersion },
   ];
+
   return (
     <DashboardWidget title={title} description="Analysis workspace snapshot">
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-2 sm:grid-cols-2">
-        {rows.map(([k, v]) => (
-          <div key={k} className="flex flex-col">
-            <dt className="text-xs text-muted-foreground">{k}</dt>
-            <dd className="truncate text-sm font-medium">{v}</dd>
-          </div>
+      <MetricGrid columns={3}>
+        {tiles.map((t) => (
+          <MetricCard key={t.label} label={t.label} value={t.value} hint={t.hint} />
         ))}
-      </dl>
+      </MetricGrid>
     </DashboardWidget>
   );
 }
