@@ -221,6 +221,7 @@ export function TeamRankingView() {
   if (teams.length === 0) {
     return (
       <EmptyState
+        icon={Trophy}
         title="No seasons yet"
         description="Create a season to see the team's ranking across seasons."
       />
