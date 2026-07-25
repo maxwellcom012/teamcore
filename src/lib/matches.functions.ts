@@ -128,6 +128,8 @@ export const updateMatchDraft = createServerFn({ method: "POST" })
       notes?: string | null;
       score_own?: number | null;
       score_opponent?: number | null;
+      duration_minutes?: number;
+      abandoned?: boolean;
     }) => input,
   )
   .handler(async ({ data, context }) => {
