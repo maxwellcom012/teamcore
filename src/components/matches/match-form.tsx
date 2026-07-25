@@ -142,6 +142,33 @@ export function MatchForm({
           </SelectContent>
         </Select>
       </div>
+      <div className="space-y-1.5">
+        <Label>Duration (minutes)</Label>
+        <Input
+          type="number"
+          min={1}
+          max={200}
+          value={v.duration_minutes}
+          onChange={(e) =>
+            setV({ ...v, duration_minutes: Math.max(1, Number(e.target.value) || 90) })
+          }
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>Match state</Label>
+        <Select
+          value={v.abandoned ? "abandoned" : "normal"}
+          onValueChange={(x) => setV({ ...v, abandoned: x === "abandoned" })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="normal">Normal</SelectItem>
+            <SelectItem value="abandoned">Abandoned</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       <div className="space-y-1.5 md:col-span-2">
         <Label>Notes</Label>
         <Textarea rows={3} {...bind("notes")} placeholder="Optional notes" />
