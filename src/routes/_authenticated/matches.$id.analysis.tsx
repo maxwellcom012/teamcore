@@ -117,6 +117,8 @@ function AnalysisPage() {
   const [artifact, setArtifact] = useState<ExportArtifact | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [history, setHistory] = useState<ExportArtifact[]>([]);
+  const [exportStatus, setExportStatus] = useState<"idle" | "running" | "done" | "error">("idle");
+  const [exportProgress, setExportProgress] = useState<number>(0);
 
   // Pre-workspace: data fetching for match/events only. The analysis
   // workspace does not yet exist, so no workspace.status is available.
@@ -162,19 +164,33 @@ function AnalysisPage() {
           if (!primaryDocument) {
             setExportError("No report document available on the workspace.");
             setArtifact(null);
+            setExportStatus("error");
+            setExportProgress(0);
             return;
           }
+          setExportError(null);
+          setArtifact(null);
+          setExportStatus("running");
+          setExportProgress(50);
           try {
+            // Use the ReportDocument already produced by the workspace.
+            // No workspace rerun, no report regeneration. The resulting
+            // ExportArtifact stays entirely in memory — no download,
+            // no Blob, no file write.
             const next = runExporter(ex.id, primaryDocument);
             setArtifact(next);
-            setExportError(null);
             setHistory((h) => [next, ...h]);
+            setExportStatus("done");
+            setExportProgress(100);
           } catch (err) {
             setExportError(err instanceof Error ? err.message : String(err));
             setArtifact(null);
+            setExportStatus("error");
+            setExportProgress(0);
           }
         },
-        status: exportError ? "error" : artifact ? "done" : "idle",
+        status: exportStatus,
+        progress: exportProgress,
         artifact,
         error: exportError,
         history,
