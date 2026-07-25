@@ -117,6 +117,8 @@ function AnalysisPage() {
   const [artifact, setArtifact] = useState<ExportArtifact | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [history, setHistory] = useState<ExportArtifact[]>([]);
+  const [exportStatus, setExportStatus] = useState<"idle" | "running" | "done" | "error">("idle");
+  const [exportProgress, setExportProgress] = useState<number>(0);
 
   // Pre-workspace: data fetching for match/events only. The analysis
   // workspace does not yet exist, so no workspace.status is available.
