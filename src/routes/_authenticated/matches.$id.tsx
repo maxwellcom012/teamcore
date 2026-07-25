@@ -22,6 +22,7 @@ function MatchLayout() {
   const inTagView = matches.some((m) => m.routeId.endsWith("matches/$id/tag"));
   const inSquadView = matches.some((m) => m.routeId.endsWith("matches/$id/squad"));
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
+  const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
 
   const matchQ = useQuery({
     queryKey: qk.matches.detail(id),
