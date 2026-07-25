@@ -4,6 +4,7 @@ import { ReportShell } from "./ReportShell";
 import { ReportHeader } from "./ReportHeader";
 import { ReportSidebar } from "./ReportSidebar";
 import { ReportSectionRenderer } from "./ReportSectionRenderer";
+import { ReportContent } from "./layout";
 
 export interface ReportDocumentViewProps {
   document: ReportDocument;
@@ -33,9 +34,11 @@ export function ReportDocumentView({
       }
       navigation={navigation}
     >
-      {document.sections.map((section) => (
-        <ReportSectionRenderer key={section.id} section={section} />
-      ))}
+      <ReportContent>
+        {document.sections.map((section) => (
+          <ReportSectionRenderer key={section.id} section={section} />
+        ))}
+      </ReportContent>
     </ReportShell>
   );
 }
