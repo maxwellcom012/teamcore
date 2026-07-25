@@ -1,11 +1,15 @@
-// Stateless multi-player comparison section: one sortable table for a subset
-// of statistic rows (typically one StatisticCategory). Renders Raw, Per90,
-// and Difference vs leader for each player, with leader highlighting.
+// Stateless multi-player comparison section. Renders Raw, Per90, and
+// Difference vs the leader for each player, with best/second/worst/tie
+// highlighting driven by the pure ranks helper. Sortable by statistic
+// label or by any player column (raw or per90), ascending/descending.
 
 import { useMemo, useState } from "react";
-import type {
-  MultiComparisonRow,
-  MultiPlayerComparisonResult,
+import {
+  isLowerBetterMetric,
+  rankValues,
+  type MultiComparisonRow,
+  type MultiPlayerComparisonResult,
+  type ValueRank,
 } from "@/lib/player-comparison";
 import {
   Table,
@@ -19,24 +23,30 @@ import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export type ComparisonSortMode =
+  | { kind: "label" }
+  | { kind: "raw"; playerIndex: number }
+  | { kind: "per90"; playerIndex: number };
+
 export interface MultiComparisonTableProps {
   title: string;
   result: MultiPlayerComparisonResult;
   playerLabels: string[];
   /** Statistic ids to render, in the desired display order. Missing ids are skipped. */
   statisticIds: string[];
-  /** Empty-state hint. */
   emptyLabel?: string;
+  /** Externally controlled sort (used by the shared toolbar). */
+  sort?: ComparisonSortMode;
+  sortDir?: "asc" | "desc";
 }
 
-type SortKey =
-  | { kind: "label" }
-  | { kind: "raw"; playerIndex: number }
-  | { kind: "per90"; playerIndex: number };
+interface RankedRow {
+  row: MultiComparisonRow;
+  rawRanks: ValueRank[];
+  per90Ranks: ValueRank[];
+}
 
-type SortDir = "asc" | "desc";
-
-function sameSort(a: SortKey, b: SortKey): boolean {
+function sameSort(a: ComparisonSortMode, b: ComparisonSortMode): boolean {
   if (a.kind !== b.kind) return false;
   if (a.kind === "label" || b.kind === "label") return a.kind === b.kind;
   return a.playerIndex === (b as { playerIndex: number }).playerIndex;
@@ -55,24 +65,37 @@ function formatDiff(n: number | null): string {
   return n > 0 ? `+${s}` : s;
 }
 
+function rankClass(rank: ValueRank): string {
+  switch (rank) {
+    case "best":
+      return "text-primary font-semibold";
+    case "second":
+      return "text-foreground font-medium";
+    case "worst":
+      return "text-destructive";
+    default:
+      return "";
+  }
+}
+
 function compareRows(
-  a: MultiComparisonRow,
-  b: MultiComparisonRow,
-  key: SortKey,
-  dir: SortDir,
+  a: RankedRow,
+  b: RankedRow,
+  key: ComparisonSortMode,
+  dir: "asc" | "desc",
 ): number {
   let cmp = 0;
   if (key.kind === "label") {
-    cmp = a.label.localeCompare(b.label);
+    cmp = a.row.label.localeCompare(b.row.label);
   } else {
     const av =
       key.kind === "raw"
-        ? a.cells[key.playerIndex]?.raw
-        : a.cells[key.playerIndex]?.per90;
+        ? a.row.cells[key.playerIndex]?.raw
+        : a.row.cells[key.playerIndex]?.per90;
     const bv =
       key.kind === "raw"
-        ? b.cells[key.playerIndex]?.raw
-        : b.cells[key.playerIndex]?.per90;
+        ? b.row.cells[key.playerIndex]?.raw
+        : b.row.cells[key.playerIndex]?.per90;
     const an = av == null || !Number.isFinite(av) ? -Infinity : av;
     const bn = bv == null || !Number.isFinite(bv) ? -Infinity : bv;
     cmp = an - bn;
@@ -86,21 +109,39 @@ export function MultiComparisonTable({
   playerLabels,
   statisticIds,
   emptyLabel = "No statistics available for the current filters.",
+  sort: sortProp,
+  sortDir: sortDirProp,
 }: MultiComparisonTableProps) {
-  const [sortKey, setSortKey] = useState<SortKey>({ kind: "label" });
-  const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [localSort, setLocalSort] = useState<ComparisonSortMode>({
+    kind: "label",
+  });
+  const [localDir, setLocalDir] = useState<"asc" | "desc">("asc");
 
-  const rows = useMemo(() => {
-    const out: MultiComparisonRow[] = [];
+  const sort = sortProp ?? localSort;
+  const sortDir = sortDirProp ?? localDir;
+  const controlled = sortProp !== undefined;
+
+  const ranked = useMemo<RankedRow[]>(() => {
+    const out: RankedRow[] = [];
     for (const id of statisticIds) {
-      const r = result.rows[id];
-      if (r) out.push(r);
+      const row = result.rows[id];
+      if (!row) continue;
+      const lower = isLowerBetterMetric(row.category, row.id);
+      const rawRanks = rankValues(
+        row.cells.map((c) => c.raw),
+        lower,
+      );
+      const per90Ranks = rankValues(
+        row.cells.map((c) => c.per90),
+        lower,
+      );
+      out.push({ row, rawRanks, per90Ranks });
     }
-    out.sort((a, b) => compareRows(a, b, sortKey, sortDir));
+    out.sort((a, b) => compareRows(a, b, sort, sortDir));
     return out;
-  }, [result, statisticIds, sortKey, sortDir]);
+  }, [result, statisticIds, sort, sortDir]);
 
-  if (rows.length === 0) {
+  if (ranked.length === 0) {
     return (
       <section className="flex flex-col gap-2">
         <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
@@ -111,12 +152,13 @@ export function MultiComparisonTable({
     );
   }
 
-  const toggle = (next: SortKey) => {
-    if (sameSort(sortKey, next)) {
-      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+  const toggle = (next: ComparisonSortMode) => {
+    if (controlled) return; // external control ignores header clicks
+    if (sameSort(localSort, next)) {
+      setLocalDir((d) => (d === "asc" ? "desc" : "asc"));
     } else {
-      setSortKey(next);
-      setSortDir(next.kind === "label" ? "asc" : "desc");
+      setLocalSort(next);
+      setLocalDir(next.kind === "label" ? "asc" : "desc");
     }
   };
 
@@ -138,19 +180,20 @@ export function MultiComparisonTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[180px]">
+              <TableHead className="min-w-[200px]">
                 <Button
                   variant="ghost"
                   size="sm"
                   className="-ml-2 h-7 px-2"
                   onClick={() => toggle({ kind: "label" })}
+                  disabled={controlled}
                 >
                   Statistic
-                  <SortIcon active={sortKey.kind === "label"} />
+                  <SortIcon active={sort.kind === "label"} />
                 </Button>
               </TableHead>
               {playerLabels.map((label, i) => (
-                <TableHead key={i} className="min-w-[140px]">
+                <TableHead key={i} className="min-w-[150px]">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-semibold text-foreground">
                       {label}
@@ -161,11 +204,12 @@ export function MultiComparisonTable({
                         size="sm"
                         className="h-6 px-1.5 text-[10px]"
                         onClick={() => toggle({ kind: "raw", playerIndex: i })}
+                        disabled={controlled}
                       >
                         Raw
                         <SortIcon
                           active={
-                            sortKey.kind === "raw" && sortKey.playerIndex === i
+                            sort.kind === "raw" && sort.playerIndex === i
                           }
                         />
                       </Button>
@@ -176,11 +220,12 @@ export function MultiComparisonTable({
                         onClick={() =>
                           toggle({ kind: "per90", playerIndex: i })
                         }
+                        disabled={controlled}
                       >
                         /90
                         <SortIcon
                           active={
-                            sortKey.kind === "per90" && sortKey.playerIndex === i
+                            sort.kind === "per90" && sort.playerIndex === i
                           }
                         />
                       </Button>
@@ -191,7 +236,7 @@ export function MultiComparisonTable({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {rows.map((row) => (
+            {ranked.map(({ row, rawRanks, per90Ranks }) => (
               <TableRow key={row.id}>
                 <TableCell className="font-medium">
                   {row.label}
@@ -205,24 +250,16 @@ export function MultiComparisonTable({
                   ) : null}
                 </TableCell>
                 {row.cells.map((cell, i) => {
-                  const leaderRaw = cell.isLeaderRaw;
-                  const leaderPer90 = cell.isLeaderPer90;
+                  const rRank = rawRanks[i];
+                  const pRank = per90Ranks[i];
                   return (
                     <TableCell key={i} className="align-top">
-                      <div
-                        className={cn(
-                          "flex flex-col gap-0.5 text-sm",
-                          (leaderRaw || leaderPer90) && "font-semibold",
-                        )}
-                      >
-                        <div
-                          className={cn(
-                            "tabular-nums",
-                            leaderRaw && "text-primary",
-                          )}
-                        >
+                      <div className="flex flex-col gap-0.5 text-sm">
+                        <div className={cn("tabular-nums", rankClass(rRank))}>
                           {formatNumber(cell.raw, row.unit)}
-                          {!leaderRaw && cell.diffFromLeaderRaw != null && cell.raw != null ? (
+                          {rRank !== "best" &&
+                          cell.diffFromLeaderRaw != null &&
+                          cell.raw != null ? (
                             <span className="ml-1 text-[11px] font-normal text-muted-foreground">
                               ({formatDiff(cell.diffFromLeaderRaw)})
                             </span>
@@ -231,13 +268,13 @@ export function MultiComparisonTable({
                         <div
                           className={cn(
                             "text-[11px] tabular-nums text-muted-foreground",
-                            leaderPer90 && "text-primary",
+                            rankClass(pRank),
                           )}
                         >
                           {cell.per90 != null
                             ? `per 90: ${cell.per90.toFixed(2)}`
                             : ""}
-                          {!leaderPer90 &&
+                          {pRank !== "best" &&
                           cell.diffFromLeaderPer90 != null &&
                           cell.per90 != null ? (
                             <span className="ml-1">
