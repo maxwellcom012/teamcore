@@ -26,19 +26,15 @@ const DEFINITION: DashboardWidgetDefinition<VisualizationPayload> = {
   build(ctx: DashboardContext): DashboardWidget<VisualizationPayload> {
     const ws = ctx.workspace;
 
-    // Map references come from the analysis scope (templates already selected
-    // in the workspace) and any map ids surfaced through workspace context.
-    // We only expose ids/titles that already exist on the workspace; no
-    // registry lookups, no external imports.
+    // Maps are not yet produced by the pipeline. Expose an empty
+    // placeholder list until a map producer is implemented.
     const maps: VisualizationReference[] = [];
 
-    const reports: VisualizationReference[] = ctx.sections
-      .map<VisualizationReference>((s) => ({
-        id: (s as { id?: string }).id ?? (s as { key?: string }).key ?? "",
-        kind: "report-section",
-        title: (s as { title?: string }).title,
-      }))
-      .filter((r) => r.id);
+    const reports: VisualizationReference[] = ctx.sections.map((s) => ({
+      id: s.id,
+      kind: "report-section",
+      title: s.title,
+    }));
 
     const templates: VisualizationReference[] = (ws.context.analysisScope.templates ?? []).map((id) => ({
       id,
@@ -46,11 +42,11 @@ const DEFINITION: DashboardWidgetDefinition<VisualizationPayload> = {
     }));
 
     // Report documents also correspond to concrete rendered templates.
+    // Use only the canonical ReportDocument.template field.
     for (const doc of ctx.documents) {
-      const id = (doc as { templateId?: string; id?: string }).templateId
-        ?? (doc as { id?: string }).id;
+      const id = doc.template;
       if (id && !templates.some((t) => t.id === id)) {
-        templates.push({ id, kind: "report-template", title: (doc as { title?: string }).title });
+        templates.push({ id, kind: "report-template", title: doc.title });
       }
     }
 
