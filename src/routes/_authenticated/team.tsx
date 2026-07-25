@@ -1,37 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { PageHeader } from "@/components/common/page-header";
-import { TeamNav } from "@/components/team-profile";
-import { TeamStatisticsTab } from "@/components/team-statistics";
+import { Outlet, createFileRoute } from "@tanstack/react-router";
 
+// Layout route for the /team section. Renders the shared nav via children
+// (see team.index.tsx, team.profile.tsx, team.rankings.tsx, team.compare.tsx).
 export const Route = createFileRoute("/_authenticated/team")({
-  component: TeamProfile,
-  head: () => ({
-    meta: [
-      { title: "Team Profile — SHABANA FC" },
-      {
-        name: "description",
-        content:
-          "Team-level statistics across matches: participation, scoring, discipline, and actions.",
-      },
-      { property: "og:title", content: "Team Profile — SHABANA FC" },
-      {
-        property: "og:description",
-        content: "Team statistics profile with season, competition, and venue filters.",
-      },
-    ],
-  }),
+  component: () => <Outlet />,
 });
-
-function TeamProfile() {
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Squad"
-        title="Team Profile"
-        description="Aggregated team statistics across seasons and competitions."
-      />
-      <TeamNav />
-      <TeamStatisticsTab />
-    </div>
-  );
-}
