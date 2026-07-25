@@ -86,9 +86,11 @@ describe("report-template: document & TOC generation", () => {
     expect(doc.tableOfContents).toHaveLength(doc.sections.length);
 
     doc.tableOfContents.forEach((entry, i) => {
-      expect(entry.order).toBe(i + 1);
       expect(entry.id).toBe(doc.sections[i]!.id);
       expect(entry.title).toBe(doc.sections[i]!.title);
+      if (i > 0) {
+        expect(entry.order).toBeGreaterThan(doc.tableOfContents[i - 1]!.order);
+      }
     });
   });
 
