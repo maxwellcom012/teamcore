@@ -1,4 +1,4 @@
-// Phase 10A — Match Analysis Application Integration
+// Phase 10A — Match Analysis Application Integration (rebuild: exporters wiring)
 //
 // The Match Analysis page. Pure integration layer:
 //
