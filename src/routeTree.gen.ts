@@ -59,6 +59,7 @@ import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_au
 import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
 import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
+import { Route as AuthenticatedPlayersCompareRouteImport } from './routes/_authenticated/players.compare'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
 import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
 import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './routes/_authenticated/notifications.schedules'
@@ -394,6 +395,12 @@ const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AuthenticatedPlayersRoute,
 } as any)
+const AuthenticatedPlayersCompareRoute =
+  AuthenticatedPlayersCompareRouteImport.update({
+    id: '/compare',
+    path: '/compare',
+    getParentRoute: () => AuthenticatedPlayersRoute,
+  } as any)
 const AuthenticatedPlayersIdRoute = AuthenticatedPlayersIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -772,6 +779,7 @@ export interface FileRoutesByFullPath {
   '/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
   '/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
+  '/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -861,6 +869,7 @@ export interface FileRoutesByTo {
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
+  '/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -969,6 +978,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications/schedules': typeof AuthenticatedNotificationsSchedulesRouteWithChildren
   '/_authenticated/notifications/templates': typeof AuthenticatedNotificationsTemplatesRouteWithChildren
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
+  '/_authenticated/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
   '/_authenticated/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -1077,6 +1087,7 @@ export interface FileRouteTypes {
     | '/notifications/schedules'
     | '/notifications/templates'
     | '/players/$id'
+    | '/players/compare'
     | '/players/new'
     | '/training-load/settings'
     | '/training-load/submit'
@@ -1166,6 +1177,7 @@ export interface FileRouteTypes {
     | '/my-correctives/$id'
     | '/my-correctives/history'
     | '/notifications/admin'
+    | '/players/compare'
     | '/players/new'
     | '/training-load/settings'
     | '/training-load/submit'
@@ -1273,6 +1285,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications/schedules'
     | '/_authenticated/notifications/templates'
     | '/_authenticated/players/$id'
+    | '/_authenticated/players/compare'
     | '/_authenticated/players/new'
     | '/_authenticated/training-load/settings'
     | '/_authenticated/training-load/submit'
@@ -1695,6 +1708,13 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/players/new'
       preLoaderRoute: typeof AuthenticatedPlayersNewRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
+    }
+    '/_authenticated/players/compare': {
+      id: '/_authenticated/players/compare'
+      path: '/compare'
+      fullPath: '/players/compare'
+      preLoaderRoute: typeof AuthenticatedPlayersCompareRouteImport
       parentRoute: typeof AuthenticatedPlayersRoute
     }
     '/_authenticated/players/$id': {
@@ -2401,12 +2421,14 @@ const AuthenticatedPlayersIdRouteWithChildren =
 
 interface AuthenticatedPlayersRouteChildren {
   AuthenticatedPlayersIdRoute: typeof AuthenticatedPlayersIdRouteWithChildren
+  AuthenticatedPlayersCompareRoute: typeof AuthenticatedPlayersCompareRoute
   AuthenticatedPlayersNewRoute: typeof AuthenticatedPlayersNewRoute
   AuthenticatedPlayersIndexRoute: typeof AuthenticatedPlayersIndexRoute
 }
 
 const AuthenticatedPlayersRouteChildren: AuthenticatedPlayersRouteChildren = {
   AuthenticatedPlayersIdRoute: AuthenticatedPlayersIdRouteWithChildren,
+  AuthenticatedPlayersCompareRoute: AuthenticatedPlayersCompareRoute,
   AuthenticatedPlayersNewRoute: AuthenticatedPlayersNewRoute,
   AuthenticatedPlayersIndexRoute: AuthenticatedPlayersIndexRoute,
 }
