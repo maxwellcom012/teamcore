@@ -11,14 +11,14 @@
 // `workspace.artifacts.documents`; exports are dispatched through the
 // existing Export Manager.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { getMatch, listEvents } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 
-import { createWorkspace } from "@/lib/workspace";
+import { createWorkspace, disposeWorkspace } from "@/lib/workspace";
 import { WorkspaceStatus } from "@/lib/workspace/core/workspace-types";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { RawMatchEventRow } from "@/lib/football-context";
@@ -62,10 +62,21 @@ function AnalysisPage() {
     queryFn: () => listEvents({ data: { matchId: id } }),
   });
 
-  const workspace: AnalysisWorkspace | null = useMemo(() => {
-    if (!matchQ.data || !eventsQ.data) return null;
+  // Phase 10C — Session lifecycle. The workspace is created exactly once
+  // per (match id + fetched data) session in an effect and disposed on
+  // cleanup, so a route unmount or match-id change tears down the old
+  // workspace (cache + listeners) before a new one is built. No workspace
+  // ever survives past this component's lifetime.
+  const [workspace, setWorkspace] = useState<AnalysisWorkspace | null>(null);
+
+  useEffect(() => {
+    if (!matchQ.data || !eventsQ.data) {
+      setWorkspace(null);
+      return;
+    }
     const match = matchQ.data as { id: string; opponent_name?: string | null };
     const events = eventsQ.data as unknown as RawMatchEventRow[];
+
     const handle = createWorkspace({
       input: {
         events,
@@ -75,8 +86,28 @@ function AnalysisPage() {
       match: { matchId: match.id, opponent: match.opponent_name ?? undefined },
       analysisScope: { templates: ["match_report"] },
     });
-    return handle.run();
-  }, [matchQ.data, eventsQ.data]);
+
+    // Reflect status transitions from the workspace itself. Listeners
+    // are registered exactly once per session and torn down on cleanup,
+    // so no duplicates accumulate across match-id changes.
+    const sync = () => setWorkspace({ ...handle.get() });
+    const offs = [
+      handle.on("workspace:running", sync),
+      handle.on("workspace:completed", sync),
+      handle.on("workspace:failed", sync),
+      handle.on("workspace:updated", sync),
+    ];
+
+    setWorkspace(handle.run());
+
+    return () => {
+      for (const off of offs) off?.();
+      disposeWorkspace(handle);
+      setWorkspace((prev) => (prev && prev.id === handle.id ? null : prev));
+    };
+  }, [id, matchQ.data, eventsQ.data]);
+
+
 
   // Export UI state — presentational only; dispatches through the
   // existing Export Manager against documents already present on the
