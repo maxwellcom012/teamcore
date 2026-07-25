@@ -19,6 +19,8 @@ export interface PlayerPickerProps {
   value: string | null;
   onChange: (id: string | null) => void;
   disabledId?: string | null;
+  /** Additional ids to render as disabled (used to prevent duplicate selection). */
+  excludeIds?: string[];
   placeholder?: string;
 }
 
