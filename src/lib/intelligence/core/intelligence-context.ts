@@ -3,6 +3,7 @@
 
 import type { AnalyticsContext } from "@/lib/analytics/core/analytics-context";
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
+import { readMetricValue, isHeuristicMetric } from "@/lib/analytics/core/metric-readers";
 
 export interface MatchMetadata {
   matchId?: string;
