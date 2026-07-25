@@ -87,6 +87,8 @@ export const createMatch = createServerFn({ method: "POST" })
       formation_own?: string | null;
       notes?: string | null;
       season_id: string;
+      duration_minutes?: number;
+      abandoned?: boolean;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -104,6 +106,8 @@ export const createMatch = createServerFn({ method: "POST" })
         formation_own: data.formation_own ?? null,
         notes: data.notes ?? null,
         season_id: data.season_id,
+        duration_minutes: data.duration_minutes ?? 90,
+        abandoned: data.abandoned ?? false,
         status: "scheduled",
         created_by: userId,
       })
