@@ -46,16 +46,10 @@ export function buildIntelligenceContext(input: {
       return byId.has(id);
     },
     value(id) {
-      const m = byId.get(id);
-      if (!m) return undefined;
-      if (typeof m.value === "number" && Number.isFinite(m.value)) return m.value;
-      if (typeof m.successRate === "number" && Number.isFinite(m.successRate)) return m.successRate;
-      if (typeof m.total === "number" && Number.isFinite(m.total)) return m.total;
-      return undefined;
+      return readMetricValue(byId.get(id));
     },
     isHeuristic(id) {
-      const m = byId.get(id);
-      return Boolean(m?.meta && (m.meta as Record<string, unknown>).heuristic);
+      return isHeuristicMetric(byId.get(id));
     },
   };
 }
