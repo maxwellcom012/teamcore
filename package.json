@@ -10,7 +10,11 @@
     "**/profile/profiles/**",
     "**/report/sections/**",
     "**/report-template/templates/**",
-    "**/dashboard/widgets/**"
+    "**/report-template/templates/**",
+    "**/dashboard/widgets/**",
+    "**/export-manager/exporters/**",
+    "**/pdf-export/templates/**",
+    "**/pptx-export/templates/**"
   ],
   "type": "module",
   "scripts": {
