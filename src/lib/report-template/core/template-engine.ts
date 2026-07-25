@@ -130,3 +130,12 @@ export function runEngine(
     scope: options?.scope,
   });
 }
+
+// Ensure built-in templates self-register whenever the template engine
+// module is loaded (including when consumers — e.g. the Workspace
+// manifest — import it directly rather than through the package barrel).
+// Placed at the bottom so template-registry / assembleDocument are fully
+// initialised before templates evaluate their `registerReportTemplate`
+// calls. Safe against circular init: templates capture `assembleDocument`
+// inside a lazy `build(ctx)` closure.
+import "../templates";
