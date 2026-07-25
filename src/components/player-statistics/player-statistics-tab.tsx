@@ -37,7 +37,7 @@ export function PlayerStatisticsTab({ playerId }: PlayerStatisticsTabProps) {
   });
 
   const seasonsQuery = useQuery({
-    queryKey: qk.seasons.list,
+    queryKey: qk.seasons,
     queryFn: () => listSeasons(),
   });
 
