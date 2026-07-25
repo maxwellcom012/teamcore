@@ -253,7 +253,7 @@ function PlayerProfilePage() {
       )}
 
       {activeTab === "statistics" ? (
-        <PlayerStatisticsTab playerId={id} />
+        <PlayerProfileStatisticsView playerId={id} />
       ) : (
 
 
