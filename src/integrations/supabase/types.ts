@@ -926,6 +926,82 @@ export type Database = {
           },
         ]
       }
+      match_participations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          id: string
+          is_captain: boolean
+          is_starter: boolean
+          match_id: string
+          minute_in: number
+          minute_out: number | null
+          minutes_played: number
+          notes: string | null
+          player_id: string
+          position: string | null
+          squad_player_id: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_captain?: boolean
+          is_starter?: boolean
+          match_id: string
+          minute_in?: number
+          minute_out?: number | null
+          minutes_played?: number
+          notes?: string | null
+          player_id: string
+          position?: string | null
+          squad_player_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          id?: string
+          is_captain?: boolean
+          is_starter?: boolean
+          match_id?: string
+          minute_in?: number
+          minute_out?: number | null
+          minutes_played?: number
+          notes?: string | null
+          player_id?: string
+          position?: string | null
+          squad_player_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_participations_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_participations_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_participations_squad_player_id_fkey"
+            columns: ["squad_player_id"]
+            isOneToOne: false
+            referencedRelation: "match_squads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_player_stats: {
         Row: {
           aerials_lost: number
@@ -1191,6 +1267,7 @@ export type Database = {
       }
       matches: {
         Row: {
+          abandoned: boolean
           competition_name: string | null
           competition_type: Database["public"]["Enums"]["match_competition_type"]
           created_at: string
@@ -1217,6 +1294,7 @@ export type Database = {
           weather: string | null
         }
         Insert: {
+          abandoned?: boolean
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
@@ -1243,6 +1321,7 @@ export type Database = {
           weather?: string | null
         }
         Update: {
+          abandoned?: boolean
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
