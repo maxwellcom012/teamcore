@@ -52,6 +52,8 @@ import {
   MultiTeamComparisonTable,
   type TeamComparisonSortMode,
 } from "./multi-team-comparison-table";
+import { radarFromTeamComparison } from "@/lib/radar";
+import { RadarView } from "@/components/radar";
 
 const MIN_TEAMS = 2;
 const MAX_TEAMS = 4;
@@ -358,6 +360,15 @@ export function TeamComparisonView({
               />
             );
           })}
+          <RadarView
+            input={radarFromTeamComparison(comparison, teamLabels)}
+            categoryLabels={{
+              participation: "Results",
+              scoring: "Goals & Scoring",
+              possession: "Passing & Possession",
+            }}
+            title="Radar"
+          />
         </div>
       )}
     </div>
