@@ -12,7 +12,9 @@ import {
   ExternalLink,
   CalendarCheck,
 } from "lucide-react";
-import { useRef } from "react";
+import { useRef, useState } from "react";
+
+import { PlayerStatisticsTab } from "@/components/player-statistics";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -212,13 +214,28 @@ function PlayerProfilePage() {
       />
 
       <div className="flex gap-1 rounded-lg bg-muted/50 p-1 w-fit">
-        <Link
-          to="/players/$id"
-          params={{ id }}
-          className="rounded-md px-3 py-1.5 text-sm bg-background shadow-sm"
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`rounded-md px-3 py-1.5 text-sm ${
+            activeTab === "profile"
+              ? "bg-background shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
         >
           Profile
-        </Link>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("statistics")}
+          className={`rounded-md px-3 py-1.5 text-sm ${
+            activeTab === "statistics"
+              ? "bg-background shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Statistics
+        </button>
         <Link
           to="/players/$id/intelligence"
           params={{ id }}
@@ -233,6 +250,11 @@ function PlayerProfilePage() {
           This player is archived.
         </div>
       )}
+
+      {activeTab === "statistics" ? (
+        <PlayerStatisticsTab playerId={id} />
+      ) : (
+
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-1">
