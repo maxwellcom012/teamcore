@@ -177,8 +177,8 @@ export function MatchAnalysisPage({
               <FootballPitch />
               <PitchLegend
                 items={[
-                  { label: "Home", color: "hsl(var(--primary))" },
-                  { label: "Away", color: "hsl(var(--muted-foreground))" },
+                  { id: "home", label: "Home", color: "hsl(var(--primary))" },
+                  { id: "away", label: "Away", color: "hsl(var(--muted-foreground))" },
                 ]}
               />
               <p className="text-xs text-muted-foreground">
