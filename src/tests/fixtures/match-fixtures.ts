@@ -5,8 +5,8 @@ import type { PeriodOrientationConfig } from "@/lib/pitch-orientation";
 import { buildRawEvent, generateRawEvents } from "../builders/raw-event-builder";
 
 export const DEFAULT_ORIENTATION: PeriodOrientationConfig = {
-  firstHalf: "up",
-  secondHalf: "down",
+  firstHalf: "btt",
+  secondHalf: "ttb",
 };
 
 export interface MatchFixture {
