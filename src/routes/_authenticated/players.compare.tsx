@@ -34,7 +34,7 @@ function PlayerComparePage() {
   const search = Route.useSearch();
   const initialPlayerIds = (search.players ?? "")
     .split(",")
-    .map((s) => s.trim())
+    .map((s: string) => s.trim())
     .filter(Boolean);
 
   return (
