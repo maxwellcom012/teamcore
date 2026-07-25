@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/page-header";
+import { TeamNav } from "@/components/team-profile";
 import { TeamStatisticsTab } from "@/components/team-statistics";
 
 export const Route = createFileRoute("/_authenticated/team")({
@@ -29,6 +30,7 @@ function TeamProfile() {
         title="Team Profile"
         description="Aggregated team statistics across seasons and competitions."
       />
+      <TeamNav />
       <TeamStatisticsTab />
     </div>
   );
