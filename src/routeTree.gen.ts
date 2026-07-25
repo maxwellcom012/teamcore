@@ -66,6 +66,7 @@ import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_a
 import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
 import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
 import { Route as AuthenticatedMobileAppDevicesRouteImport } from './routes/_authenticated/mobile-app.devices'
+import { Route as AuthenticatedMatchesStatisticsRouteImport } from './routes/_authenticated/matches.statistics'
 import { Route as AuthenticatedMatchesNewRouteImport } from './routes/_authenticated/matches.new'
 import { Route as AuthenticatedMatchesIdRouteImport } from './routes/_authenticated/matches.$id'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -434,6 +435,12 @@ const AuthenticatedMobileAppDevicesRoute =
     path: '/devices',
     getParentRoute: () => AuthenticatedMobileAppRoute,
   } as any)
+const AuthenticatedMatchesStatisticsRoute =
+  AuthenticatedMatchesStatisticsRouteImport.update({
+    id: '/statistics',
+    path: '/statistics',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
 const AuthenticatedMatchesNewRoute = AuthenticatedMatchesNewRouteImport.update({
   id: '/new',
   path: '/new',
@@ -757,6 +764,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/matches/new': typeof AuthenticatedMatchesNewRoute
+  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
   '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -848,6 +856,7 @@ export interface FileRoutesByTo {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/matches/new': typeof AuthenticatedMatchesNewRoute
+  '/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
   '/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -952,6 +961,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
   '/_authenticated/matches/new': typeof AuthenticatedMatchesNewRoute
+  '/_authenticated/matches/statistics': typeof AuthenticatedMatchesStatisticsRoute
   '/_authenticated/mobile-app/devices': typeof AuthenticatedMobileAppDevicesRoute
   '/_authenticated/my-correctives/$id': typeof AuthenticatedMyCorrectivesIdRoute
   '/_authenticated/my-correctives/history': typeof AuthenticatedMyCorrectivesHistoryRoute
@@ -1059,6 +1069,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/matches/$id'
     | '/matches/new'
+    | '/matches/statistics'
     | '/mobile-app/devices'
     | '/my-correctives/$id'
     | '/my-correctives/history'
@@ -1150,6 +1161,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/matches/$id'
     | '/matches/new'
+    | '/matches/statistics'
     | '/mobile-app/devices'
     | '/my-correctives/$id'
     | '/my-correctives/history'
@@ -1253,6 +1265,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/matches/$id'
     | '/_authenticated/matches/new'
+    | '/_authenticated/matches/statistics'
     | '/_authenticated/mobile-app/devices'
     | '/_authenticated/my-correctives/$id'
     | '/_authenticated/my-correctives/history'
@@ -1732,6 +1745,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/mobile-app/devices'
       preLoaderRoute: typeof AuthenticatedMobileAppDevicesRouteImport
       parentRoute: typeof AuthenticatedMobileAppRoute
+    }
+    '/_authenticated/matches/statistics': {
+      id: '/_authenticated/matches/statistics'
+      path: '/statistics'
+      fullPath: '/matches/statistics'
+      preLoaderRoute: typeof AuthenticatedMatchesStatisticsRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
     }
     '/_authenticated/matches/new': {
       id: '/_authenticated/matches/new'
@@ -2244,12 +2264,14 @@ const AuthenticatedMatchesIdRouteWithChildren =
 interface AuthenticatedMatchesRouteChildren {
   AuthenticatedMatchesIdRoute: typeof AuthenticatedMatchesIdRouteWithChildren
   AuthenticatedMatchesNewRoute: typeof AuthenticatedMatchesNewRoute
+  AuthenticatedMatchesStatisticsRoute: typeof AuthenticatedMatchesStatisticsRoute
   AuthenticatedMatchesIndexRoute: typeof AuthenticatedMatchesIndexRoute
 }
 
 const AuthenticatedMatchesRouteChildren: AuthenticatedMatchesRouteChildren = {
   AuthenticatedMatchesIdRoute: AuthenticatedMatchesIdRouteWithChildren,
   AuthenticatedMatchesNewRoute: AuthenticatedMatchesNewRoute,
+  AuthenticatedMatchesStatisticsRoute: AuthenticatedMatchesStatisticsRoute,
   AuthenticatedMatchesIndexRoute: AuthenticatedMatchesIndexRoute,
 }
 
