@@ -21,6 +21,7 @@ import {
   ExportManagerView,
   type ExportManagerViewProps,
 } from "@/components/export/ExportManagerView";
+import { DebugPanel } from "@/components/debug";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
 import type { ReportDocument } from "@/lib/report-template/core/template-result";
@@ -46,6 +47,7 @@ export interface AnalysisWorkspaceViewProps {
   showReport?: boolean;
   showExport?: boolean;
   showFooter?: boolean;
+  showDebug?: boolean;
 
   className?: string;
 }
@@ -64,6 +66,7 @@ export function AnalysisWorkspaceView({
   showReport = true,
   showExport = true,
   showFooter = true,
+  showDebug = false,
   className,
 }: AnalysisWorkspaceViewProps) {
   return (
@@ -95,6 +98,8 @@ export function AnalysisWorkspaceView({
       ) : null}
 
       {showExport && exportView ? <ExportManagerView {...exportView} /> : null}
+
+      {showDebug ? <DebugPanel workspace={workspace} /> : null}
 
       {showFooter ? <AnalysisFooter workspace={workspace} /> : null}
     </div>
