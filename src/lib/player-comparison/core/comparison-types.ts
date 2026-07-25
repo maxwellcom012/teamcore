@@ -1,8 +1,9 @@
-// Phase 15C — Player Comparison Engine
+// Phase 14C — Player Comparison Engine
 //
 // Type-only module. The comparison layer is a pure alignment pass over
 // StatisticResults produced by the Player Statistics Engine. It performs
-// no calculation, no normalization, no ranking, and no AI.
+// no calculation of its own; it only zips, ranks (leader highlight), and
+// computes signed differences from the leading value on each row.
 
 import type {
   PlayerStatisticSet,
@@ -10,7 +11,7 @@ import type {
   StatisticResult,
 } from "@/lib/player-statistics";
 
-// ---------- Inputs ----------
+// ---------- Two-player (legacy) ----------
 
 export interface ComparisonPlayerInput {
   playerId: string;
@@ -22,13 +23,6 @@ export interface PlayerComparisonInput {
   b: ComparisonPlayerInput;
 }
 
-// ---------- Output ----------
-
-/**
- * A single statistic aligned across both players. When one side did not
- * produce a StatisticResult (e.g. calculator absent), that side is `null`;
- * the comparison layer never fabricates a value.
- */
 export interface ComparisonRow {
   id: string;
   label: string;
@@ -41,8 +35,46 @@ export interface ComparisonRow {
 export interface PlayerComparisonResult {
   a: { playerId: string };
   b: { playerId: string };
-  /** Statistic ids present in either side, in stable (sorted) order. */
   statisticIds: string[];
-  /** Aligned rows keyed by statistic id. */
   rows: Record<string, ComparisonRow>;
+}
+
+// ---------- Multi-player (2–4) ----------
+
+export interface MultiComparisonPlayerInput {
+  playerId: string;
+  stats: PlayerStatisticSet;
+}
+
+export interface MultiComparisonInput {
+  players: MultiComparisonPlayerInput[];
+}
+
+export interface MultiComparisonCell {
+  raw: number | null;
+  per90: number | null;
+  isLeaderRaw: boolean;
+  isLeaderPer90: boolean;
+  /** Signed delta from the row's leading raw value. 0 for leader, negative otherwise. Null when missing. */
+  diffFromLeaderRaw: number | null;
+  diffFromLeaderPer90: number | null;
+}
+
+export interface MultiComparisonRow {
+  id: string;
+  label: string;
+  category: StatisticCategory;
+  unit?: string;
+  /** true when a lower value is "better" for this statistic (e.g. discipline). */
+  lowerIsBetter: boolean;
+  cells: MultiComparisonCell[];
+  /** Index into `cells` of the winner on raw, or null when tied / all missing. */
+  leaderIndexRaw: number | null;
+  leaderIndexPer90: number | null;
+}
+
+export interface MultiPlayerComparisonResult {
+  players: { playerId: string }[];
+  statisticIds: string[];
+  rows: Record<string, MultiComparisonRow>;
 }
