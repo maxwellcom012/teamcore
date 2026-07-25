@@ -39,7 +39,7 @@ function MatchStatisticsRoute() {
           </Button>
         }
       />
-      <MatchesTabs />
+      <StatisticsNav active="overview" />
       <StatisticsPage />
     </div>
   );
