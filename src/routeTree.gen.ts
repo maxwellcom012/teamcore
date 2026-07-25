@@ -41,6 +41,7 @@ import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authen
 import { Route as AuthenticatedAiAssistantRouteImport } from './routes/_authenticated/ai-assistant'
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
 import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
+import { Route as AuthenticatedTeamIndexRouteImport } from './routes/_authenticated/team.index'
 import { Route as AuthenticatedSyncIndexRouteImport } from './routes/_authenticated/sync.index'
 import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
 import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
@@ -294,6 +295,11 @@ const AuthenticatedTrainingLoadIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
+const AuthenticatedTeamIndexRoute = AuthenticatedTeamIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedTeamRoute,
+} as any)
 const AuthenticatedSyncIndexRoute = AuthenticatedSyncIndexRouteImport.update({
   id: '/sync/',
   path: '/sync/',
@@ -837,6 +843,7 @@ export interface FileRoutesByFullPath {
   '/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/players/': typeof AuthenticatedPlayersIndexRoute
   '/sync/': typeof AuthenticatedSyncIndexRoute
+  '/team/': typeof AuthenticatedTeamIndexRoute
   '/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -891,7 +898,6 @@ export interface FileRoutesByTo {
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
-  '/team': typeof AuthenticatedTeamRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
@@ -932,6 +938,7 @@ export interface FileRoutesByTo {
   '/notifications': typeof AuthenticatedNotificationsIndexRoute
   '/players': typeof AuthenticatedPlayersIndexRoute
   '/sync': typeof AuthenticatedSyncIndexRoute
+  '/team': typeof AuthenticatedTeamIndexRoute
   '/training-load': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness': typeof AuthenticatedWellnessIndexRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -1046,6 +1053,7 @@ export interface FileRoutesById {
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
   '/_authenticated/players/': typeof AuthenticatedPlayersIndexRoute
   '/_authenticated/sync/': typeof AuthenticatedSyncIndexRoute
+  '/_authenticated/team/': typeof AuthenticatedTeamIndexRoute
   '/_authenticated/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/_authenticated/wellness/': typeof AuthenticatedWellnessIndexRoute
   '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
@@ -1160,6 +1168,7 @@ export interface FileRouteTypes {
     | '/notifications/'
     | '/players/'
     | '/sync/'
+    | '/team/'
     | '/training-load/'
     | '/wellness/'
     | '/attendance/$id/edit'
@@ -1214,7 +1223,6 @@ export interface FileRouteTypes {
     | '/seasons'
     | '/site-settings'
     | '/squad-intelligence'
-    | '/team'
     | '/users'
     | '/announcements/$id'
     | '/announcements/new'
@@ -1255,6 +1263,7 @@ export interface FileRouteTypes {
     | '/notifications'
     | '/players'
     | '/sync'
+    | '/team'
     | '/training-load'
     | '/wellness'
     | '/attendance/$id/edit'
@@ -1368,6 +1377,7 @@ export interface FileRouteTypes {
     | '/_authenticated/notifications/'
     | '/_authenticated/players/'
     | '/_authenticated/sync/'
+    | '/_authenticated/team/'
     | '/_authenticated/training-load/'
     | '/_authenticated/wellness/'
     | '/_authenticated/attendance/$id/edit'
@@ -1648,6 +1658,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/training-load/'
       preLoaderRoute: typeof AuthenticatedTrainingLoadIndexRouteImport
       parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/team/': {
+      id: '/_authenticated/team/'
+      path: '/'
+      fullPath: '/team/'
+      preLoaderRoute: typeof AuthenticatedTeamIndexRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
     }
     '/_authenticated/sync/': {
       id: '/_authenticated/sync/'
@@ -2558,12 +2575,14 @@ interface AuthenticatedTeamRouteChildren {
   AuthenticatedTeamCompareRoute: typeof AuthenticatedTeamCompareRoute
   AuthenticatedTeamProfileRoute: typeof AuthenticatedTeamProfileRoute
   AuthenticatedTeamRankingsRoute: typeof AuthenticatedTeamRankingsRoute
+  AuthenticatedTeamIndexRoute: typeof AuthenticatedTeamIndexRoute
 }
 
 const AuthenticatedTeamRouteChildren: AuthenticatedTeamRouteChildren = {
   AuthenticatedTeamCompareRoute: AuthenticatedTeamCompareRoute,
   AuthenticatedTeamProfileRoute: AuthenticatedTeamProfileRoute,
   AuthenticatedTeamRankingsRoute: AuthenticatedTeamRankingsRoute,
+  AuthenticatedTeamIndexRoute: AuthenticatedTeamIndexRoute,
 }
 
 const AuthenticatedTeamRouteWithChildren =
