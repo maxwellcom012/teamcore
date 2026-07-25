@@ -87,21 +87,26 @@ function AnalysisPage() {
       analysisScope: { templates: ["match_report"] },
     });
 
-    // Reflect status transitions from the workspace itself. The listener
-    // is registered exactly once per session and torn down on cleanup, so
-    // no duplicate listeners accumulate across match-id changes.
-    const unsubscribe = handle.on("*", () => {
-      setWorkspace({ ...handle.get() });
-    });
+    // Reflect status transitions from the workspace itself. Listeners
+    // are registered exactly once per session and torn down on cleanup,
+    // so no duplicates accumulate across match-id changes.
+    const sync = () => setWorkspace({ ...handle.get() });
+    const offs = [
+      handle.on("workspace:running", sync),
+      handle.on("workspace:completed", sync),
+      handle.on("workspace:failed", sync),
+      handle.on("workspace:updated", sync),
+    ];
 
     setWorkspace(handle.run());
 
     return () => {
-      unsubscribe?.();
+      for (const off of offs) off?.();
       disposeWorkspace(handle);
       setWorkspace((prev) => (prev && prev.id === handle.id ? null : prev));
     };
   }, [id, matchQ.data, eventsQ.data]);
+
 
 
   // Export UI state — presentational only; dispatches through the
