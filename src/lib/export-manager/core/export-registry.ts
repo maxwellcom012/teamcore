@@ -20,15 +20,18 @@
 
 import type { ExporterDefinition, ExportFormat } from "./export-types";
 
-const REGISTRY_KEY = Symbol.for("shabana.export-manager.exporter-registry.v1");
-type RegistryHost = { [REGISTRY_KEY]?: Map<string, ExporterDefinition> };
+type RegistryHost = { [k: symbol]: Map<string, ExporterDefinition> | undefined };
 
 function getRegistry(): Map<string, ExporterDefinition> {
+  // Symbol.for() is resolved on every call — cheap, and safe against the
+  // ESM hoisting of the bottom-of-file side-effect `import` above any
+  // module-scope `const`/`let` binding.
+  const key = Symbol.for("shabana.export-manager.exporter-registry.v1");
   const host = globalThis as unknown as RegistryHost;
-  let registry = host[REGISTRY_KEY];
+  let registry = host[key];
   if (!registry) {
     registry = new Map<string, ExporterDefinition>();
-    host[REGISTRY_KEY] = registry;
+    host[key] = registry;
   }
   return registry;
 }
