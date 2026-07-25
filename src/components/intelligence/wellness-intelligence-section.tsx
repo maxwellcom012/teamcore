@@ -33,21 +33,21 @@ const CATEGORY_META: Record<
 
 function scoreTone(score: number): { label: string; className: string } {
   if (score >= 75)
-    return { label: "Healthy", className: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30" };
+    return {
+      label: "Healthy",
+      className: "bg-emerald-500/15 text-emerald-700 border-emerald-500/30",
+    };
   if (score >= 50)
     return { label: "Monitor", className: "bg-amber-500/15 text-amber-700 border-amber-500/30" };
-  return { label: "At risk", className: "bg-destructive/15 text-destructive border-destructive/30" };
+  return {
+    label: "At risk",
+    className: "bg-destructive/15 text-destructive border-destructive/30",
+  };
 }
 
-function TrendIcon({
-  direction,
-}: {
-  direction: WellnessIntelligence["trend"]["direction"];
-}) {
-  if (direction === "improving")
-    return <ArrowUpRight className="h-4 w-4 text-emerald-600" />;
-  if (direction === "declining")
-    return <ArrowDownRight className="h-4 w-4 text-destructive" />;
+function TrendIcon({ direction }: { direction: WellnessIntelligence["trend"]["direction"] }) {
+  if (direction === "improving") return <ArrowUpRight className="h-4 w-4 text-emerald-600" />;
+  if (direction === "declining") return <ArrowDownRight className="h-4 w-4 text-destructive" />;
   return <Minus className="h-4 w-4 text-muted-foreground" />;
 }
 
@@ -82,20 +82,21 @@ function BreakdownBar({
   );
 }
 
-const SEVERITY_STYLES: Record<
-  WellnessRiskFlag["severity"],
-  { label: string; className: string }
-> = {
-  high: { label: "High", className: "bg-destructive text-destructive-foreground border-transparent" },
-  medium: {
-    label: "Medium",
-    className: "bg-amber-500/15 text-amber-700 border border-amber-500/30",
-  },
-  low: {
-    label: "Low",
-    className: "bg-sky-500/15 text-sky-700 border border-sky-500/30",
-  },
-};
+const SEVERITY_STYLES: Record<WellnessRiskFlag["severity"], { label: string; className: string }> =
+  {
+    high: {
+      label: "High",
+      className: "bg-destructive text-destructive-foreground border-transparent",
+    },
+    medium: {
+      label: "Medium",
+      className: "bg-amber-500/15 text-amber-700 border border-amber-500/30",
+    },
+    low: {
+      label: "Low",
+      className: "bg-sky-500/15 text-sky-700 border border-sky-500/30",
+    },
+  };
 
 function FlagRow({ flag }: { flag: WellnessRiskFlag }) {
   const sev = SEVERITY_STYLES[flag.severity];
@@ -176,9 +177,7 @@ export function WellnessIntelligenceSection({
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
           {!hasData ? (
-            <p className="text-xs text-muted-foreground">
-              No submissions in the last 7 days.
-            </p>
+            <p className="text-xs text-muted-foreground">No submissions in the last 7 days.</p>
           ) : (
             <>
               <div className="flex items-baseline gap-3">
@@ -253,9 +252,7 @@ export function WellnessIntelligenceSection({
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
           {data.risk_flags.length === 0 ? (
-            <p className="text-xs text-muted-foreground">
-              No active wellness risk flags.
-            </p>
+            <p className="text-xs text-muted-foreground">No active wellness risk flags.</p>
           ) : (
             <BreakdownRule flags={data.risk_flags} />
           )}

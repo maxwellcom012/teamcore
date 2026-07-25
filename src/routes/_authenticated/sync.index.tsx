@@ -48,11 +48,16 @@ export const Route = createFileRoute("/_authenticated/sync/")({
   component: SyncDashboardPage,
 });
 
-
 const STATUSES: SyncStatus[] = ["pending", "syncing", "synced", "failed", "conflict"];
 
 function statusBadge(s: SyncStatus) {
-  const map: Record<SyncStatus, { variant: "default" | "secondary" | "outline" | "destructive"; icon: React.ComponentType<{ className?: string }> }> = {
+  const map: Record<
+    SyncStatus,
+    {
+      variant: "default" | "secondary" | "outline" | "destructive";
+      icon: React.ComponentType<{ className?: string }>;
+    }
+  > = {
     pending: { variant: "secondary", icon: Clock },
     syncing: { variant: "outline", icon: Loader2 },
     synced: { variant: "default", icon: CheckCircle2 },
@@ -155,11 +160,7 @@ function SyncDashboardPage() {
               <Button variant="outline" size="sm" asChild>
                 <Link to="/sync/conflicts">Open conflicts</Link>
               </Button>
-              <Button
-                size="sm"
-                onClick={() => retryAll.mutate()}
-                disabled={retryAll.isPending}
-              >
+              <Button size="sm" onClick={() => retryAll.mutate()} disabled={retryAll.isPending}>
                 <RefreshCw className="mr-1 h-4 w-4" />
                 Retry all failed
               </Button>
@@ -179,9 +180,22 @@ function SyncDashboardPage() {
       ) : d ? (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-            <StatCard label="Backlog" value={d.totals.backlog} tone="warn" hint="pending + syncing" />
-            <StatCard label="Failed" value={d.queueStats.failed} tone={d.queueStats.failed > 0 ? "danger" : "default"} />
-            <StatCard label="Conflicts" value={d.totals.openConflicts} tone={d.totals.openConflicts > 0 ? "danger" : "default"} />
+            <StatCard
+              label="Backlog"
+              value={d.totals.backlog}
+              tone="warn"
+              hint="pending + syncing"
+            />
+            <StatCard
+              label="Failed"
+              value={d.queueStats.failed}
+              tone={d.queueStats.failed > 0 ? "danger" : "default"}
+            />
+            <StatCard
+              label="Conflicts"
+              value={d.totals.openConflicts}
+              tone={d.totals.openConflicts > 0 ? "danger" : "default"}
+            />
             <StatCard label="Synced" value={d.queueStats.synced} tone="ok" />
             <StatCard label="Failure rate" value={`${d.totals.failureRate}%`} />
             <StatCard label="Health" value={d.health} tone={healthTone} />
@@ -283,7 +297,11 @@ function SyncDashboardPage() {
         ) : queue.error ? (
           <ErrorState message={(queue.error as Error).message} />
         ) : !queue.data || queue.data.length === 0 ? (
-          <EmptyState icon={Activity} title="No queue items" description="Nothing has been queued yet." />
+          <EmptyState
+            icon={Activity}
+            title="No queue items"
+            description="Nothing has been queued yet."
+          />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border">
             <table className="w-full text-sm">

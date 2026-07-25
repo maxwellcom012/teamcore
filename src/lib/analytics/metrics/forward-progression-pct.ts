@@ -8,7 +8,8 @@ registerMetric({
   tags: ["progression"],
   description: "Share of directional events classified as forward (0..1).",
   compute: (ctx) => {
-    let fwd = 0, total = 0;
+    let fwd = 0,
+      total = 0;
     for (const p of ctx.pairs) {
       if (p.context.playDirection == null) continue;
       total++;

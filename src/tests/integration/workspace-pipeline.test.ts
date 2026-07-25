@@ -23,7 +23,14 @@ describe("integration: complete workspace pipeline", () => {
     expect(state.error).toBeUndefined();
 
     // Every canonical stage has execution metadata.
-    for (const key of ["analytics", "intelligence", "coachInsights", "profiles", "reportSections", "artifacts"] as const) {
+    for (const key of [
+      "analytics",
+      "intelligence",
+      "coachInsights",
+      "profiles",
+      "reportSections",
+      "artifacts",
+    ] as const) {
       expect(state.stages[key]).toBeDefined();
       expect(state.stages[key]!.cached).toBe(false);
       expect(state.stages[key]!.error).toBeUndefined();

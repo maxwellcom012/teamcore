@@ -3,7 +3,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { FORMATIONS } from "@/components/matches/tagging/formations";
 
 export interface MatchFormValues {
@@ -46,12 +52,19 @@ export function MatchForm({
   const [v, setV] = useState<MatchFormValues>({ ...DEFAULTS, ...initial });
 
   function bind<K extends keyof MatchFormValues>(k: K) {
-    return { value: (v[k] as string) ?? "", onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV({ ...v, [k]: e.target.value }) };
+    return {
+      value: (v[k] as string) ?? "",
+      onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+        setV({ ...v, [k]: e.target.value }),
+    };
   }
 
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); onSubmit(v); }}
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(v);
+      }}
       className="grid gap-4 md:grid-cols-2"
     >
       <div className="space-y-1.5">
@@ -64,11 +77,18 @@ export function MatchForm({
       </div>
       <div className="space-y-1.5">
         <Label>Competition Type</Label>
-        <Select value={v.competition_type} onValueChange={(x) => setV({ ...v, competition_type: x })}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+        <Select
+          value={v.competition_type}
+          onValueChange={(x) => setV({ ...v, competition_type: x })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
-            {["league","cup","friendly","tournament","training_match"].map((t) => (
-              <SelectItem key={t} value={t}>{t.replace("_", " ")}</SelectItem>
+            {["league", "cup", "friendly", "tournament", "training_match"].map((t) => (
+              <SelectItem key={t} value={t}>
+                {t.replace("_", " ")}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -76,10 +96,14 @@ export function MatchForm({
       <div className="space-y-1.5">
         <Label>Venue Type</Label>
         <Select value={v.venue_type} onValueChange={(x) => setV({ ...v, venue_type: x })}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
-            {["home","away","neutral"].map((t) => (
-              <SelectItem key={t} value={t}>{t}</SelectItem>
+            {["home", "away", "neutral"].map((t) => (
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
@@ -98,10 +122,19 @@ export function MatchForm({
       </div>
       <div className="space-y-1.5">
         <Label>Formation</Label>
-        <Select value={v.formation_own ?? "4-3-3"} onValueChange={(x) => setV({ ...v, formation_own: x })}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
+        <Select
+          value={v.formation_own ?? "4-3-3"}
+          onValueChange={(x) => setV({ ...v, formation_own: x })}
+        >
+          <SelectTrigger>
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
-            {FORMATIONS.map((f) => <SelectItem key={f.key} value={f.key}>{f.label}</SelectItem>)}
+            {FORMATIONS.map((f) => (
+              <SelectItem key={f.key} value={f.key}>
+                {f.label}
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
       </div>
@@ -110,7 +143,9 @@ export function MatchForm({
         <Textarea rows={3} {...bind("notes")} placeholder="Optional notes" />
       </div>
       <div className="md:col-span-2 flex flex-wrap gap-2 pt-2">
-        <Button type="submit" disabled={saving}>{submitLabel}</Button>
+        <Button type="submit" disabled={saving}>
+          {submitLabel}
+        </Button>
         {extraActions?.(v)}
       </div>
     </form>

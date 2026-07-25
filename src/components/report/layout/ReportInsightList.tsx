@@ -12,7 +12,5 @@ export function ReportInsightList({
   title = "Insights",
   className,
 }: ReportInsightListProps) {
-  return (
-    <ReportItemList title={title} items={items} variant="chip" className={className} />
-  );
+  return <ReportItemList title={title} items={items} variant="chip" className={className} />;
 }

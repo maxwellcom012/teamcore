@@ -54,9 +54,7 @@ export async function listLocalSessions(): Promise<LocalAttendanceSession[]> {
     .sort((a, b) => b.session_date.localeCompare(a.session_date));
 }
 
-export async function getLocalSession(
-  id: string,
-): Promise<LocalAttendanceSession | null> {
+export async function getLocalSession(id: string): Promise<LocalAttendanceSession | null> {
   const db = await getOfflineDB();
   return (await db.get("sessions", id)) ?? null;
 }
@@ -92,9 +90,7 @@ export async function removeLocalSession(id: string) {
 
 /* --------------------------- Records queries -------------------------- */
 
-export async function listLocalRecords(
-  sessionId: string,
-): Promise<LocalAttendanceRecord[]> {
+export async function listLocalRecords(sessionId: string): Promise<LocalAttendanceRecord[]> {
   const db = await getOfflineDB();
   return db.getAllFromIndex("records", "by_session", sessionId);
 }
@@ -117,7 +113,9 @@ export async function listCachedPlayers(): Promise<LocalPlayer[]> {
 
 /* ---------------------------- Outbox helpers -------------------------- */
 
-async function enqueue(op: Omit<OutboxOp, "op_id" | "created_at" | "attempts" | "in_flight" | "last_error">) {
+async function enqueue(
+  op: Omit<OutboxOp, "op_id" | "created_at" | "attempts" | "in_flight" | "last_error">,
+) {
   const db = await getOfflineDB();
   const full: OutboxOp = {
     op_id: newLocalId("op"),

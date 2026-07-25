@@ -119,8 +119,8 @@ function PlayerStatePage() {
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Combines Wellness (readiness) and sRPE (internal load) into a single
-          risk classification. Uses ACWR, Monotony, and readiness-adjusted load.
+          Combines Wellness (readiness) and sRPE (internal load) into a single risk classification.
+          Uses ACWR, Monotony, and readiness-adjusted load.
         </p>
         <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
           <SelectTrigger className="w-[140px]">
@@ -257,13 +257,7 @@ function StateCard({
   );
 }
 
-function RiskMatrix({
-  rows,
-  onPick,
-}: {
-  rows: SquadStateRow[];
-  onPick: (id: string) => void;
-}) {
+function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: string) => void }) {
   const data = rows
     .filter((r) => r.readiness !== null && r.acwr !== null)
     .map((r) => ({
@@ -334,13 +328,7 @@ function RiskMatrix({
   );
 }
 
-function SquadTable({
-  rows,
-  onPick,
-}: {
-  rows: SquadStateRow[];
-  onPick: (id: string) => void;
-}) {
+function SquadTable({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: string) => void }) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
@@ -371,9 +359,7 @@ function SquadTable({
                     <span className={cn("h-2 w-2 rounded-full", style.dot)} />
                     <span className="font-medium">{r.playerName}</span>
                     {r.jerseyNumber !== null && (
-                      <span className="text-xs text-muted-foreground">
-                        #{r.jerseyNumber}
-                      </span>
+                      <span className="text-xs text-muted-foreground">#{r.jerseyNumber}</span>
                     )}
                   </div>
                 </td>
@@ -382,7 +368,9 @@ function SquadTable({
                 </td>
                 <td className="px-3 py-2 text-right">
                   {r.readiness ?? "—"}
-                  <span className={cn("ml-1 text-[10px]", CONFIDENCE_STYLES[r.readinessConfidence])}>
+                  <span
+                    className={cn("ml-1 text-[10px]", CONFIDENCE_STYLES[r.readinessConfidence])}
+                  >
                     ●
                   </span>
                 </td>
@@ -419,13 +407,7 @@ function SquadTable({
   );
 }
 
-function ComplianceBadge({
-  value,
-  band,
-}: {
-  value: number;
-  band: "green" | "amber" | "red";
-}) {
+function ComplianceBadge({ value, band }: { value: number; band: "green" | "amber" | "red" }) {
   const cls =
     band === "green"
       ? "bg-emerald-500/15 text-emerald-700"
@@ -433,9 +415,7 @@ function ComplianceBadge({
         ? "bg-amber-500/15 text-amber-700"
         : "bg-destructive/15 text-destructive";
   return (
-    <span className={cn("rounded px-1.5 py-0.5 text-[11px]", cls)}>
-      {Math.round(value * 100)}%
-    </span>
+    <span className={cn("rounded px-1.5 py-0.5 text-[11px]", cls)}>{Math.round(value * 100)}%</span>
   );
 }
 
@@ -469,18 +449,10 @@ function PlayerDrilldown({
     );
   if (!query.data) return null;
 
-  return (
-    <PlayerDetail data={query.data} onClose={onClose} />
-  );
+  return <PlayerDetail data={query.data} onClose={onClose} />;
 }
 
-function PlayerDetail({
-  data,
-  onClose,
-}: {
-  data: PlayerStateResponse;
-  onClose: () => void;
-}) {
+function PlayerDetail({ data, onClose }: { data: PlayerStateResponse; onClose: () => void }) {
   const style = STATE_STYLES[data.state];
   const timelineData = useMemo(
     () =>
@@ -531,7 +503,10 @@ function PlayerDetail({
           </div>
           <div style={{ width: "100%", height: 240 }}>
             <ResponsiveContainer>
-              <ComposedChart data={timelineData} margin={{ top: 10, right: 12, bottom: 4, left: 0 }}>
+              <ComposedChart
+                data={timelineData}
+                margin={{ top: 10, right: 12, bottom: 4, left: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
                 <XAxis dataKey="date" fontSize={10} />
                 <YAxis yAxisId="load" fontSize={10} />
@@ -633,10 +608,7 @@ function MetricGrid({ data }: { data: PlayerStateResponse }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
       {tiles.map((t) => (
-        <div
-          key={t.label}
-          className="rounded-md border border-border/50 bg-muted/20 p-2.5"
-        >
+        <div key={t.label} className="rounded-md border border-border/50 bg-muted/20 p-2.5">
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
               {t.label}
@@ -652,13 +624,14 @@ function MetricGrid({ data }: { data: PlayerStateResponse }) {
           </div>
           <div className="mt-1 flex items-baseline gap-1">
             <span className="text-lg font-semibold">{t.value}</span>
-            {"trend" in t && typeof t.trend === "number" && t.trend !== 0 && (
-              t.trend > 0 ? (
+            {"trend" in t &&
+              typeof t.trend === "number" &&
+              t.trend !== 0 &&
+              (t.trend > 0 ? (
                 <TrendingUp className="h-3 w-3 text-emerald-600" />
               ) : (
                 <TrendingDown className="h-3 w-3 text-destructive" />
-              )
-            )}
+              ))}
           </div>
           <p className="mt-0.5 text-[10px] text-muted-foreground">{t.hint}</p>
         </div>

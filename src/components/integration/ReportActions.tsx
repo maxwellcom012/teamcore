@@ -28,22 +28,12 @@ export function ReportActions({
         </Button>
       ) : null}
       {onPrintReport ? (
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={onPrintReport}
-          disabled={disabled}
-        >
+        <Button size="sm" variant="outline" onClick={onPrintReport} disabled={disabled}>
           Print
         </Button>
       ) : null}
       {onCopyReportLink ? (
-        <Button
-          size="sm"
-          variant="ghost"
-          onClick={onCopyReportLink}
-          disabled={disabled}
-        >
+        <Button size="sm" variant="ghost" onClick={onCopyReportLink} disabled={disabled}>
           Copy link
         </Button>
       ) : null}

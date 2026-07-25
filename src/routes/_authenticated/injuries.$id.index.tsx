@@ -94,7 +94,9 @@ function InjuryDetailPage() {
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="ghost" size="sm">
-              <Link to="/injuries"><ChevronLeft className="mr-1.5 h-4 w-4" /> All injuries</Link>
+              <Link to="/injuries">
+                <ChevronLeft className="mr-1.5 h-4 w-4" /> All injuries
+              </Link>
             </Button>
             {canManage && isOpen && (
               <Button size="sm" onClick={() => setResolveOpen(true)}>
@@ -112,7 +114,9 @@ function InjuryDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => { if (confirm("Archive this injury?")) archive.mutate(); }}
+                onClick={() => {
+                  if (confirm("Archive this injury?")) archive.mutate();
+                }}
               >
                 <Archive className="mr-1.5 h-4 w-4" /> Archive
               </Button>
@@ -190,11 +194,14 @@ function InjuryDetailPage() {
               />
             </div>
             <p className="text-xs text-muted-foreground">
-              Marking a return will resolve the injury and generate a system-sourced availability entry.
+              Marking a return will resolve the injury and generate a system-sourced availability
+              entry.
             </p>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setResolveOpen(false)}>Cancel</Button>
+            <Button variant="outline" onClick={() => setResolveOpen(false)}>
+              Cancel
+            </Button>
             <Button onClick={() => resolve.mutate()} disabled={resolve.isPending}>
               {resolve.isPending ? "Saving…" : "Confirm return"}
             </Button>

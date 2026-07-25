@@ -22,9 +22,7 @@ export const Route = createFileRoute("/_authenticated")({
     }
     // Warm the me cache so sidebar, badge, guards render immediately.
     // Tolerate transient failures so a stale token never blanks the shell.
-    await context.queryClient
-      .ensureQueryData(meQueryOptions())
-      .catch(() => undefined);
+    await context.queryClient.ensureQueryData(meQueryOptions()).catch(() => undefined);
     return { user };
   },
   component: AuthenticatedLayout,

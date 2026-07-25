@@ -1,6 +1,9 @@
 // Builder for ReportDocument.
 
-import type { ReportDocument, TableOfContentsEntry } from "@/lib/report-template/core/template-result";
+import type {
+  ReportDocument,
+  TableOfContentsEntry,
+} from "@/lib/report-template/core/template-result";
 import type { ReportSection } from "@/lib/report/core/report-result";
 
 export function buildReportSection(overrides: Partial<ReportSection> = {}): ReportSection {

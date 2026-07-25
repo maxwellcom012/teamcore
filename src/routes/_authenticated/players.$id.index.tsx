@@ -66,14 +66,10 @@ function PlayerProfilePage() {
     (hasPermission("injuries.view") || hasPermission("injuries.manage"));
   const canViewAvailability =
     hasPermission("availability.view") || hasPermission("availability.manage");
-  const canViewAttendance =
-    hasPermission("attendance.view") || hasPermission("attendance.manage");
-  const canViewWellness =
-    hasPermission("wellness.view") || hasPermission("wellness.manage");
+  const canViewAttendance = hasPermission("attendance.view") || hasPermission("attendance.manage");
+  const canViewWellness = hasPermission("wellness.view") || hasPermission("wellness.manage");
   const canViewLoad =
-    hasPermission("srpe.view") ||
-    hasPermission("srpe.manage") ||
-    hasPermission("load.view");
+    hasPermission("srpe.view") || hasPermission("srpe.manage") || hasPermission("load.view");
 
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -148,9 +144,10 @@ function PlayerProfilePage() {
   async function handleFile(file: File) {
     if (!file.type.startsWith("image/")) return toast.error("Choose an image file");
     if (file.size > MAX_BYTES) return toast.error("Image is larger than 4 MB");
-    const upload = file.type === "image/svg+xml"
-      ? file
-      : await compressImage(file, { maxDim: 1024, quality: 0.82 });
+    const upload =
+      file.type === "image/svg+xml"
+        ? file
+        : await compressImage(file, { maxDim: 1024, quality: 0.82 });
     const ext = upload.name.split(".").pop() ?? "jpg";
     const path = `${id}/photo-${Date.now()}.${ext}`;
     const { error } = await supabase.storage
@@ -163,7 +160,12 @@ function PlayerProfilePage() {
 
   if (playerQuery.isLoading) return <LoadingRows rows={8} />;
   if (playerQuery.error)
-    return <ErrorState message={(playerQuery.error as Error).message} reset={() => playerQuery.refetch()} />;
+    return (
+      <ErrorState
+        message={(playerQuery.error as Error).message}
+        reset={() => playerQuery.refetch()}
+      />
+    );
   const p = playerQuery.data!;
 
   return (
@@ -189,19 +191,22 @@ function PlayerProfilePage() {
                 </Link>
               </Button>
             )}
-            {canManage && (
-              p.deleted_at ? (
+            {canManage &&
+              (p.deleted_at ? (
                 <Button variant="outline" size="sm" onClick={() => restore.mutate()}>
                   <ArchiveRestore className="mr-1.5 h-4 w-4" /> Restore
                 </Button>
               ) : (
-                <Button variant="outline" size="sm" onClick={() => {
-                  if (confirm("Archive this player?")) archive.mutate();
-                }}>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (confirm("Archive this player?")) archive.mutate();
+                  }}
+                >
                   <Archive className="mr-1.5 h-4 w-4" /> Archive
                 </Button>
-              )
-            )}
+              ))}
           </div>
         }
       />
@@ -235,7 +240,11 @@ function PlayerProfilePage() {
             <CardTitle className="text-sm">Identity</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col items-center gap-4">
-            <PlayerPhoto path={p.photo_path} fallbackText={p.full_name ?? undefined} className="h-32 w-32" />
+            <PlayerPhoto
+              path={p.photo_path}
+              fallbackText={p.full_name ?? undefined}
+              className="h-32 w-32"
+            />
             {canManage && (
               <div className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}>
@@ -259,14 +268,25 @@ function PlayerProfilePage() {
               </div>
             )}
             <div className="w-full space-y-1 text-sm">
-              <InfoRow label="Jersey" value={p.jersey_number != null ? `#${p.jersey_number}` : "—"} />
+              <InfoRow
+                label="Jersey"
+                value={p.jersey_number != null ? `#${p.jersey_number}` : "—"}
+              />
               <InfoRow label="Position" value={p.primary_position ?? "—"} />
-              {p.secondary_position && (
-                <InfoRow label="Secondary" value={p.secondary_position} />
-              )}
+              {p.secondary_position && <InfoRow label="Secondary" value={p.secondary_position} />}
               <InfoRow label="Preferred foot" value={p.preferred_foot ?? "—"} />
-              <InfoRow label="Availability" value={<AvailabilityBadge state={p.current_availability} />} />
-              <InfoRow label="Status" value={<Badge variant="outline" className="capitalize">{p.status}</Badge>} />
+              <InfoRow
+                label="Availability"
+                value={<AvailabilityBadge state={p.current_availability} />}
+              />
+              <InfoRow
+                label="Status"
+                value={
+                  <Badge variant="outline" className="capitalize">
+                    {p.status}
+                  </Badge>
+                }
+              />
             </div>
           </CardContent>
         </Card>
@@ -301,11 +321,7 @@ function PlayerProfilePage() {
             <InfoRow label="Season" value={p.season?.name ?? "—"} />
             <InfoRow
               label="Season dates"
-              value={
-                p.season?.start_date
-                  ? `${p.season.start_date} → ${p.season.end_date}`
-                  : "—"
-              }
+              value={p.season?.start_date ? `${p.season.start_date} → ${p.season.end_date}` : "—"}
             />
           </CardContent>
         </Card>
@@ -323,7 +339,9 @@ function PlayerProfilePage() {
           </CardHeader>
           <CardContent>
             {!canViewAvailability ? (
-              <p className="text-sm text-muted-foreground">You lack permission to view availability.</p>
+              <p className="text-sm text-muted-foreground">
+                You lack permission to view availability.
+              </p>
             ) : availabilityQuery.isLoading ? (
               <LoadingRows rows={3} />
             ) : (availabilityQuery.data ?? []).length === 0 ? (
@@ -331,7 +349,10 @@ function PlayerProfilePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {(availabilityQuery.data ?? []).slice(0, 5).map((row) => (
-                  <li key={row.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
+                  <li
+                    key={row.id}
+                    className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                  >
                     <div className="flex items-center gap-2">
                       <AvailabilityBadge state={row.state} />
                       <SourceBadge source={row.source} />
@@ -353,10 +374,16 @@ function PlayerProfilePage() {
           <CardContent className="text-sm">
             {p.profile ? (
               <div className="flex flex-col gap-1">
-                <span className="font-medium">{p.profile.full_name || p.profile.display_name || "—"}</span>
+                <span className="font-medium">
+                  {p.profile.full_name || p.profile.display_name || "—"}
+                </span>
                 <span className="text-xs text-muted-foreground">{p.profile.email}</span>
-                {p.profile.phone && <span className="text-xs text-muted-foreground">{p.profile.phone}</span>}
-                <Badge variant="outline" className="mt-1 w-fit capitalize">{p.profile.status}</Badge>
+                {p.profile.phone && (
+                  <span className="text-xs text-muted-foreground">{p.profile.phone}</span>
+                )}
+                <Badge variant="outline" className="mt-1 w-fit capitalize">
+                  {p.profile.status}
+                </Badge>
               </div>
             ) : (
               <p className="text-sm text-muted-foreground">No linked account.</p>
@@ -393,8 +420,15 @@ function PlayerProfilePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {(injuriesQuery.data ?? []).slice(0, 5).map((inj) => (
-                  <li key={inj.id} className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm">
-                    <Link to="/injuries/$id" params={{ id: inj.id }} className="flex flex-col leading-tight">
+                  <li
+                    key={inj.id}
+                    className="flex items-center justify-between rounded-md border border-border/60 px-3 py-2 text-sm"
+                  >
+                    <Link
+                      to="/injuries/$id"
+                      params={{ id: inj.id }}
+                      className="flex flex-col leading-tight"
+                    >
                       <span className="font-medium">{inj.injury_type}</span>
                       <span className="text-xs text-muted-foreground">
                         {inj.body_area ?? "—"} · {inj.injured_on}
@@ -419,9 +453,7 @@ function PlayerProfilePage() {
             </div>
             {canViewAttendance && (
               <Button asChild size="sm" variant="ghost">
-                <Link to="/attendance">
-                  View full attendance history
-                </Link>
+                <Link to="/attendance">View full attendance history</Link>
               </Button>
             )}
           </CardHeader>
@@ -447,9 +479,7 @@ function PlayerProfilePage() {
                       className="flex flex-col leading-tight"
                     >
                       <span className="font-medium">{row.session_title}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {row.session_date}
-                      </span>
+                      <span className="text-xs text-muted-foreground">{row.session_date}</span>
                     </Link>
                     <div className="flex items-center gap-1">
                       <SessionTypeBadge type={row.session_type} />
@@ -473,9 +503,7 @@ function PlayerProfilePage() {
           </CardHeader>
           <CardContent>
             {!canViewWellness ? (
-              <p className="text-sm text-muted-foreground">
-                You lack permission to view wellness.
-              </p>
+              <p className="text-sm text-muted-foreground">You lack permission to view wellness.</p>
             ) : wellnessQuery.isLoading ? (
               <LoadingRows rows={3} />
             ) : (wellnessQuery.data ?? []).length === 0 ? (

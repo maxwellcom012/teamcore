@@ -7,20 +7,20 @@
 import type { EventCategory, MatchOutcome } from "@/lib/matches/event-schema";
 
 export const CATEGORY_COLOR: Record<EventCategory, string> = {
-  passing: "#3b82f6",     // blue
-  attacking: "#f97316",   // orange
-  defensive: "#14b8a6",   // teal
-  duels: "#a855f7",       // purple
-  set_pieces: "#84cc16",  // lime
-  discipline: "#eab308",  // yellow
-  other: "#94a3b8",       // slate
+  passing: "#3b82f6", // blue
+  attacking: "#f97316", // orange
+  defensive: "#14b8a6", // teal
+  duels: "#a855f7", // purple
+  set_pieces: "#84cc16", // lime
+  discipline: "#eab308", // yellow
+  other: "#94a3b8", // slate
 };
 
 // Outcome tints (applied on top of the category color).
 export const OUTCOME_COLOR: Record<MatchOutcome, string> = {
-  successful: "#22c55e",   // green — completed
+  successful: "#22c55e", // green — completed
   unsuccessful: "#ef4444", // red — failed
-  neutral: "#f59e0b",      // amber — informational
+  neutral: "#f59e0b", // amber — informational
 };
 
 // Overrides for events that carry a distinct visual meaning regardless of
@@ -40,7 +40,11 @@ export const EVENT_COLOR_OVERRIDE: Record<string, string> = {
   second_yellow: "#f97316",
 };
 
-export function eventColor(eventType: string, category: EventCategory, outcome?: MatchOutcome): string {
+export function eventColor(
+  eventType: string,
+  category: EventCategory,
+  outcome?: MatchOutcome,
+): string {
   if (EVENT_COLOR_OVERRIDE[eventType]) return EVENT_COLOR_OVERRIDE[eventType];
   if (outcome && outcome !== "neutral") return OUTCOME_COLOR[outcome];
   return CATEGORY_COLOR[category];

@@ -2,8 +2,14 @@ import { Badge } from "@/components/ui/badge";
 
 const STATUS_META: Record<string, { label: string; className: string }> = {
   active: { label: "Active", className: "bg-red-500/15 text-red-600 border-red-500/30" },
-  recovering: { label: "Recovering", className: "bg-amber-500/15 text-amber-600 border-amber-500/30" },
-  resolved: { label: "Resolved", className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30" },
+  recovering: {
+    label: "Recovering",
+    className: "bg-amber-500/15 text-amber-600 border-amber-500/30",
+  },
+  resolved: {
+    label: "Resolved",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30",
+  },
   chronic: { label: "Chronic", className: "bg-slate-500/15 text-slate-600 border-slate-500/30" },
 };
 

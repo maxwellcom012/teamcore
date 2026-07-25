@@ -26,8 +26,10 @@ export function fixtureFor(dataset: Dataset): MatchFixture {
 // (browser, some edge runtimes) memory assertions become no-ops so tests
 // remain portable.
 export function memoryAvailable(): boolean {
-  const proc = (globalThis as unknown as {
-    process?: { memoryUsage?: () => unknown };
-  }).process;
+  const proc = (
+    globalThis as unknown as {
+      process?: { memoryUsage?: () => unknown };
+    }
+  ).process;
   return !!(proc && typeof proc.memoryUsage === "function");
 }

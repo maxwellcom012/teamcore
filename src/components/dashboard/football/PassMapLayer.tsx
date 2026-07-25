@@ -31,8 +31,7 @@ export function PassMapLayer({
         const y1 = toPitchY(p.from.y);
         const x2 = toPitchX(p.to.x);
         const y2 = toPitchY(p.to.y);
-        const stroke =
-          p.color ?? (p.successful === false ? failureColor : successColor);
+        const stroke = p.color ?? (p.successful === false ? failureColor : successColor);
         return (
           <g key={p.id}>
             <line

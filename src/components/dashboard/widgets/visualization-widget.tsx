@@ -38,20 +38,12 @@ function mapsToLegend(maps: VisualizationReference[]): PitchLegendItem[] {
   }));
 }
 
-export function VisualizationWidget({
-  title,
-  payload,
-}: VisualizationWidgetProps) {
+export function VisualizationWidget({ title, payload }: VisualizationWidgetProps) {
   const isEmpty =
-    payload.maps.length === 0 &&
-    payload.reports.length === 0 &&
-    payload.templates.length === 0;
+    payload.maps.length === 0 && payload.reports.length === 0 && payload.templates.length === 0;
 
   return (
-    <DashboardWidget
-      title={title}
-      description="Available visualization references"
-    >
+    <DashboardWidget title={title} description="Available visualization references">
       {isEmpty ? (
         <EmptyState message="No visualization references available." />
       ) : (
@@ -63,10 +55,7 @@ export function VisualizationWidget({
               <div className="flex flex-col gap-3">
                 <FootballPitch ariaLabel="Visualization maps pitch" />
                 <PitchLegend items={mapsToLegend(payload.maps)} />
-                <ReportList
-                  items={refItems(payload.maps)}
-                  emptyMessage="No maps available."
-                />
+                <ReportList items={refItems(payload.maps)} emptyMessage="No maps available." />
               </div>
             )}
           </SectionCard>

@@ -10,7 +10,10 @@ registerMetric({
   compute: (ctx) => {
     const pairs = filterPairs(ctx, (p) => isPassPair(p) && p.context.playDirection === "forward");
     const lengths: number[] = [];
-    for (const p of pairs) { const l = passLength(p); if (l != null) lengths.push(l); }
+    for (const p of pairs) {
+      const l = passLength(p);
+      if (l != null) lengths.push(l);
+    }
     return {
       metricId: "average_forward_pass_distance",
       label: "Average Forward Pass Distance",

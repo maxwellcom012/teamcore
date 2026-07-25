@@ -23,13 +23,29 @@ export const MapFrame = forwardRef<SVGSVGElement, MapFrameProps>(function MapFra
 });
 
 function MapFrameInner(props: MapFrameProps & { svgRef: React.Ref<SVGSVGElement> }) {
-  const { map, events, roster, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect, svgRef } = props;
+  const { map, events, roster, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect, svgRef } =
+    props;
   const { view } = useMapViewport();
-  const { wrapRef, onWheel, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } = useViewportPointerHandlers();
+  const { wrapRef, onWheel, onPointerDown, onPointerMove, onPointerUp, onPointerCancel } =
+    useViewportPointerHandlers();
   const layerCtxRef = useRef<LayerContextValue>({
-    events, roster, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect,
+    events,
+    roster,
+    hoveredId,
+    selectedIds,
+    bookmarkedIds,
+    onHover,
+    onSelect,
   });
-  layerCtxRef.current = { events, roster, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect };
+  layerCtxRef.current = {
+    events,
+    roster,
+    hoveredId,
+    selectedIds,
+    bookmarkedIds,
+    onHover,
+    onSelect,
+  };
 
   const layerValue = useMemo<LayerContextValue>(
     () => ({ events, roster, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect }),

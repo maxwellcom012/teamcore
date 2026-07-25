@@ -65,10 +65,13 @@ registerInsight({
     }
 
     const metricSignal =
-      vert != null && vert < 0.35 ? 70
-      : direct != null && direct > 0.65 ? 75
-      : balance != null && Math.abs(balance) > 0.2 ? 65
-      : 40;
+      vert != null && vert < 0.35
+        ? 70
+        : direct != null && direct > 0.65
+          ? 75
+          : balance != null && Math.abs(balance) > 0.2
+            ? 65
+            : 40;
 
     const confidence = blendConfidence([finding.confidence, metricSignal]);
 

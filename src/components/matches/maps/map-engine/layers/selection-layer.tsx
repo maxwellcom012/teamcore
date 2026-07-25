@@ -11,7 +11,15 @@ export function SelectionLayer() {
       {events.map((e) => {
         if (!selectedIds.has(e.id) || e.x_start == null || e.y_start == null) return null;
         return (
-          <circle key={e.id} cx={e.x_start} cy={e.y_start} r={2.8} fill="none" stroke="#3b82f6" strokeWidth={0.45} />
+          <circle
+            key={e.id}
+            cx={e.x_start}
+            cy={e.y_start}
+            r={2.8}
+            fill="none"
+            stroke="#3b82f6"
+            strokeWidth={0.45}
+          />
         );
       })}
     </g>

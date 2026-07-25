@@ -38,7 +38,6 @@ export const Route = createFileRoute("/_authenticated/notifications/admin")({
   component: NotificationsAdminPage,
 });
 
-
 function StatCard({
   icon: Icon,
   label,
@@ -115,7 +114,6 @@ function NotificationsAdminPage() {
           ) : null
         }
       />
-
 
       {isLoading ? (
         <LoadingRows rows={4} />

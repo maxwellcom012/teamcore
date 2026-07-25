@@ -14,10 +14,7 @@ import type {
   RegistryCounts,
 } from "./pipeline-summary";
 
-function checkRegistries(
-  registries: RegistryCounts,
-  warnings: PipelineWarning[],
-): void {
+function checkRegistries(registries: RegistryCounts, warnings: PipelineWarning[]): void {
   (Object.keys(registries) as Array<keyof RegistryCounts>).forEach((k) => {
     if (registries[k] === 0) {
       warnings.push({
@@ -29,10 +26,7 @@ function checkRegistries(
   });
 }
 
-function checkStageOutputs(
-  workspace: AnalysisWorkspace,
-  warnings: PipelineWarning[],
-): void {
+function checkStageOutputs(workspace: AnalysisWorkspace, warnings: PipelineWarning[]): void {
   const empties: Array<[WorkspaceCacheKey, number]> = [
     ["analytics", workspace.analytics?.metrics.length ?? 0],
     ["intelligence", workspace.intelligence?.findings.length ?? 0],
@@ -52,25 +46,12 @@ function checkStageOutputs(
   }
 }
 
-function checkDependencies(
-  workspace: AnalysisWorkspace,
-  warnings: PipelineWarning[],
-): void {
-  const metricIds = new Set(
-    (workspace.analytics?.metrics ?? []).map((m) => m.metricId),
-  );
-  const findingIds = new Set(
-    (workspace.intelligence?.findings ?? []).map((f) => f.id),
-  );
-  const insightIds = new Set(
-    (workspace.coachInsights?.insights ?? []).map((i) => i.id),
-  );
-  const profileIds = new Set(
-    (workspace.profiles?.profiles ?? []).map((p) => p.id),
-  );
-  const sectionIds = new Set(
-    (workspace.report?.sections ?? []).map((s) => s.id),
-  );
+function checkDependencies(workspace: AnalysisWorkspace, warnings: PipelineWarning[]): void {
+  const metricIds = new Set((workspace.analytics?.metrics ?? []).map((m) => m.metricId));
+  const findingIds = new Set((workspace.intelligence?.findings ?? []).map((f) => f.id));
+  const insightIds = new Set((workspace.coachInsights?.insights ?? []).map((i) => i.id));
+  const profileIds = new Set((workspace.profiles?.profiles ?? []).map((p) => p.id));
+  const sectionIds = new Set((workspace.report?.sections ?? []).map((s) => s.id));
 
   // Insight → supporting findings & metrics
   for (const insight of workspace.coachInsights?.insights ?? []) {
@@ -101,11 +82,7 @@ function checkDependencies(
   // Profile → evidence (insights / findings / metrics)
   for (const profile of workspace.profiles?.profiles ?? []) {
     for (const ref of profile.evidence ?? []) {
-      if (
-        !insightIds.has(ref) &&
-        !findingIds.has(ref) &&
-        !metricIds.has(ref)
-      ) {
+      if (!insightIds.has(ref) && !findingIds.has(ref) && !metricIds.has(ref)) {
         warnings.push({
           kind: "missing_dependency",
           owner: `profile:${profile.id}`,
@@ -192,10 +169,7 @@ function checkDependencies(
   }
 }
 
-function checkErrors(
-  workspace: AnalysisWorkspace,
-  errors: PipelineError[],
-): void {
+function checkErrors(workspace: AnalysisWorkspace, errors: PipelineError[]): void {
   if (workspace.status === WorkspaceStatus.Failed) {
     errors.push({
       kind: "workspace_failed",
@@ -225,9 +199,7 @@ function checkErrors(
   }
 }
 
-export function validateWorkspace(
-  workspace: AnalysisWorkspace,
-): ValidationResult {
+export function validateWorkspace(workspace: AnalysisWorkspace): ValidationResult {
   const summary = buildPipelineSummary(workspace);
   const warnings: PipelineWarning[] = [];
   const errors: PipelineError[] = [];

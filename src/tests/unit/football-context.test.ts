@@ -117,20 +117,28 @@ describe("football-context: possessions", () => {
   it("aggregates possession stats from event contexts", () => {
     const events = [
       buildRawEvent({
-        id: "p_a", possession_id: "p1", event_type: "pass",
-        x_start: 40, y_start: 20, x_end: 40, y_end: 55,
+        id: "p_a",
+        possession_id: "p1",
+        event_type: "pass",
+        x_start: 40,
+        y_start: 20,
+        x_end: 40,
+        y_end: 55,
       }),
       buildRawEvent({
-        id: "p_b", possession_id: "p1", event_type: "pass",
-        x_start: 40, y_start: 55, x_end: 55, y_end: 90,
+        id: "p_b",
+        possession_id: "p1",
+        event_type: "pass",
+        x_start: 40,
+        y_start: 55,
+        x_end: 55,
+        y_end: 90,
       }),
     ];
     const contextEvents = events.map(toContextEvent);
     const contexts = contextEvents.map((e) => buildEventContext(e, orientation));
     const idx = indexContexts(contexts, contextEvents);
-    const eventsByPoss = new Map<string, typeof contextEvents>([
-      ["p1", contextEvents],
-    ]);
+    const eventsByPoss = new Map<string, typeof contextEvents>([["p1", contextEvents]]);
     const possessions = buildPossessionContexts(idx.byPossession, eventsByPoss);
 
     expect(possessions).toHaveLength(1);

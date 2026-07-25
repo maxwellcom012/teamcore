@@ -32,14 +32,10 @@ export function AnalysisHeader({
           {eyebrow}
         </span>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-            {title}
-          </h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
           <WorkspaceStatus workspace={workspace} />
         </div>
-        {subtitle ? (
-          <p className="text-sm text-muted-foreground">{subtitle}</p>
-        ) : null}
+        {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
       </div>
       {toolbar ? <AnalysisToolbar {...toolbar} /> : null}
     </header>

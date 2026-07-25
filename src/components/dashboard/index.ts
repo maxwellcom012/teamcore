@@ -34,18 +34,9 @@ export {
   type DashboardPageType,
 } from "./dashboard-page-factory";
 export { DashboardRouter, type DashboardRouterProps } from "./dashboard-router";
-export {
-  DashboardNavigation,
-  type DashboardNavigationProps,
-} from "./dashboard-navigation";
-export {
-  DashboardSidebar,
-  type DashboardSidebarProps,
-} from "./dashboard-sidebar";
-export {
-  DashboardBreadcrumb,
-  type DashboardBreadcrumbProps,
-} from "./dashboard-breadcrumb";
+export { DashboardNavigation, type DashboardNavigationProps } from "./dashboard-navigation";
+export { DashboardSidebar, type DashboardSidebarProps } from "./dashboard-sidebar";
+export { DashboardBreadcrumb, type DashboardBreadcrumbProps } from "./dashboard-breadcrumb";
 
 // Phase 8C.2 — Layout helpers (composition only)
 export {

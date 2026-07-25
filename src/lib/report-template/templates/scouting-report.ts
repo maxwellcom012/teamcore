@@ -3,9 +3,7 @@ import { assembleDocument } from "../core/template-engine";
 
 // Scouting Report references only sections produced by the Report Engine.
 
-const SECTIONS = [
-  "overview",
-];
+const SECTIONS = ["overview"];
 
 registerReportTemplate({
   id: "scouting_report",

@@ -158,9 +158,7 @@ export function imputeWellness(
 
   // 14-day rolling mean
   const cutoff = isoDaysAgo(14, new Date(day + "T00:00:00Z"));
-  const window = history.filter(
-    (r) => r.score !== null && r.date >= cutoff && r.date < day,
-  );
+  const window = history.filter((r) => r.score !== null && r.date >= cutoff && r.date < day);
   if (window.length === 0) return { value: null, imputed: false };
   const m = mean(window.map((r) => r.score!));
   return { value: Math.round(m), imputed: true };
@@ -285,9 +283,7 @@ export function computePlayerState(
   const last28 = daily.slice(-28);
 
   // Readiness
-  const wellness7 = last7
-    .map((d) => d.wellness)
-    .filter((v): v is number => typeof v === "number");
+  const wellness7 = last7.map((d) => d.wellness).filter((v): v is number => typeof v === "number");
   const prior7 = daily
     .slice(-14, -7)
     .map((d) => d.wellness)
@@ -337,15 +333,9 @@ export function computePlayerState(
   if (acwr !== null && acwr > ACWR_DANGER) {
     state = "high-risk";
     reasons.push(`ACWR ${acwr.toFixed(2)} exceeds danger threshold (${ACWR_DANGER})`);
-  } else if (
-    readinessScore !== null &&
-    readinessScore < WELLNESS_LOW &&
-    acute7d > chronic28d / 4
-  ) {
+  } else if (readinessScore !== null && readinessScore < WELLNESS_LOW && acute7d > chronic28d / 4) {
     state = "high-risk";
-    reasons.push(
-      `Low readiness (${readinessScore}) combined with above-average acute load`,
-    );
+    reasons.push(`Low readiness (${readinessScore}) combined with above-average acute load`);
   } else if (acwr !== null && acwr >= ACWR_SWEET_HIGH) {
     state = "caution";
     reasons.push(`ACWR ${acwr.toFixed(2)} in caution zone`);

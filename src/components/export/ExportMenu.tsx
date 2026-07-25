@@ -39,9 +39,7 @@ export function ExportMenu({
         <DropdownMenuLabel>Choose format</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {exporters.length === 0 ? (
-          <div className="px-2 py-1.5 text-xs text-muted-foreground">
-            No exporters available.
-          </div>
+          <div className="px-2 py-1.5 text-xs text-muted-foreground">No exporters available.</div>
         ) : (
           exporters.map((e) => (
             <DropdownMenuItem

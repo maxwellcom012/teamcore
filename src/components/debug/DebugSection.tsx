@@ -23,10 +23,7 @@ export function DebugSection({
   const [open, setOpen] = useState(defaultOpen);
   return (
     <section
-      className={cn(
-        "rounded-lg border border-border bg-card/50 text-card-foreground",
-        className,
-      )}
+      className={cn("rounded-lg border border-border bg-card/50 text-card-foreground", className)}
     >
       <button
         type="button"
@@ -35,9 +32,7 @@ export function DebugSection({
       >
         <div className="flex flex-col">
           <span className="text-sm font-semibold">{title}</span>
-          {subtitle ? (
-            <span className="text-xs text-muted-foreground">{subtitle}</span>
-          ) : null}
+          {subtitle ? <span className="text-xs text-muted-foreground">{subtitle}</span> : null}
         </div>
         {open ? (
           <ChevronDown className="h-4 w-4 text-muted-foreground" />

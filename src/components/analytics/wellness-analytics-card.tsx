@@ -55,7 +55,10 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                 label="Latest score"
                 value={
                   <div className="flex items-center gap-2">
-                    <ScoreBadge score={q.data.latest?.score ?? null} thresholds={q.data.thresholds} />
+                    <ScoreBadge
+                      score={q.data.latest?.score ?? null}
+                      thresholds={q.data.thresholds}
+                    />
                     <BandBadge band={q.data.latest?.band ?? null} />
                   </div>
                 }
@@ -72,7 +75,11 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                 <ResponsiveContainer width="100%" height={180}>
                   <AreaChart data={q.data.daily}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(d) => d.slice(5)}
+                    />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip {...chartTooltipProps} />
                     <Area
@@ -90,10 +97,20 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                 <ResponsiveContainer width="100%" height={180}>
                   <LineChart data={q.data.rolling7}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(d) => d.slice(5)}
+                    />
                     <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} />
                     <Tooltip {...chartTooltipProps} />
-                    <Line type="monotone" dataKey="avg7" stroke="hsl(var(--primary))" dot={false} connectNulls />
+                    <Line
+                      type="monotone"
+                      dataKey="avg7"
+                      stroke="hsl(var(--primary))"
+                      dot={false}
+                      connectNulls
+                    />
                   </LineChart>
                 </ResponsiveContainer>
               </ChartBox>

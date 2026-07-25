@@ -24,9 +24,9 @@ export type { MatchMetadata };
 // downstream consumers (Dashboard, PDF/PPTX/CSV/JSON export, AI) can detect
 // when the contract they were coded against has changed.
 
-export const WORKSPACE_VERSION = "1.0.0";     // AnalysisWorkspace shape
-export const SCHEMA_VERSION = "1.0.0";        // cached slot payload shapes
-export const PIPELINE_VERSION = "1.0.0";      // manifest / execution model
+export const WORKSPACE_VERSION = "1.0.0"; // AnalysisWorkspace shape
+export const SCHEMA_VERSION = "1.0.0"; // cached slot payload shapes
+export const PIPELINE_VERSION = "1.0.0"; // manifest / execution model
 
 // -- Status --------------------------------------------------------------
 
@@ -111,7 +111,7 @@ export type WorkspaceDocuments = WorkspaceArtifacts;
 // version envelope. Distinct from the cached pipeline outputs themselves.
 export interface AnalysisSession {
   readonly id: string;
-  readonly createdAt: string;   // ISO
+  readonly createdAt: string; // ISO
   readonly workspaceVersion: string;
   readonly pipelineVersion: string;
   readonly schemaVersion: string;
@@ -122,10 +122,10 @@ export interface AnalysisSession {
 export interface StageExecutionMeta {
   key: WorkspaceCacheKey;
   version: string;
-  startedAt: string;             // ISO
-  finishedAt: string;            // ISO
-  duration: number;              // ms
-  cached: boolean;               // true if slot was reused (no compute)
+  startedAt: string; // ISO
+  finishedAt: string; // ISO
+  duration: number; // ms
+  cached: boolean; // true if slot was reused (no compute)
   error?: string;
 }
 
@@ -138,8 +138,8 @@ export interface WorkspaceDiagnostics {
   cacheMisses: number;
   failedStages: WorkspaceCacheKey[];
   warnings: string[];
-  executionDuration: number;     // ms, last run() total
-  runs: number;                  // number of run() invocations
+  executionDuration: number; // ms, last run() total
+  runs: number; // number of run() invocations
 }
 
 // -- Events -------------------------------------------------------------

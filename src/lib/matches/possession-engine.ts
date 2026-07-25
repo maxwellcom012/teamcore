@@ -68,10 +68,7 @@ export function suggestPossessionChange(params: {
 
 // Suggest a phase transition WITHIN the same possession (no team change).
 // Pitch progression heuristic based on end coordinate x (0-100, own goal at 0).
-export function suggestPhase(params: {
-  team: PossessionTeam;
-  x?: number;
-}): PossessionPhase | null {
+export function suggestPhase(params: { team: PossessionTeam; x?: number }): PossessionPhase | null {
   const { team, x } = params;
   if (x == null) return null;
   // Normalise so "attacking direction" is always toward x=100 in the mental model.

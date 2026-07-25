@@ -8,11 +8,7 @@ import { listExporters } from "@/lib/export-manager/core/export-registry";
 import type { MatchFixture } from "../fixtures/match-fixtures";
 import { createTestWorkspace } from "../helpers/workspace-helpers";
 import { disposeWorkspace } from "@/lib/workspace/core/workspace-engine";
-import {
-  sampleMemory,
-  time,
-  type BenchmarkResult,
-} from "./benchmark-utils";
+import { sampleMemory, time, type BenchmarkResult } from "./benchmark-utils";
 
 export function benchmarkDashboard(fixture: MatchFixture): BenchmarkResult {
   const handle = createTestWorkspace({
@@ -40,8 +36,7 @@ export function benchmarkExport(fixture: MatchFixture): BenchmarkResult {
     orientation: fixture.orientation,
   });
   const state = handle.run();
-  const document =
-    state.artifacts?.documents?.[0] ?? state.documents?.documents?.[0];
+  const document = state.artifacts?.documents?.[0] ?? state.documents?.documents?.[0];
 
   let memory;
   const timing = time(

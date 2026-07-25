@@ -21,11 +21,7 @@ export function ExportOptions({
   emptyLabel = "No exporters available.",
 }: ExportOptionsProps) {
   if (exporters.length === 0) {
-    return (
-      <div className="text-sm text-muted-foreground py-6 text-center">
-        {emptyLabel}
-      </div>
-    );
+    return <div className="text-sm text-muted-foreground py-6 text-center">{emptyLabel}</div>;
   }
 
   const disabled = new Set(disabledIds ?? []);

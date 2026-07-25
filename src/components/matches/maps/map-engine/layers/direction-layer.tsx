@@ -4,7 +4,10 @@
 export function DirectionLayer({
   label = "Attacking direction",
   color = "rgba(255,255,255,0.7)",
-}: { label?: string; color?: string }) {
+}: {
+  label?: string;
+  color?: string;
+}) {
   return (
     <g>
       <path
@@ -15,7 +18,9 @@ export function DirectionLayer({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <text x="50" y="3.4" textAnchor="middle" fontSize="2.2" fill={color}>{label}</text>
+      <text x="50" y="3.4" textAnchor="middle" fontSize="2.2" fill={color}>
+        {label}
+      </text>
     </g>
   );
 }

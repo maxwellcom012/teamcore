@@ -18,10 +18,7 @@ import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
 import { runProfiles } from "@/lib/profile/core/profile-engine";
 import { runReport } from "@/lib/report/core/report-engine";
 import { getReportTemplate } from "./template-registry";
-import {
-  buildTemplateContext,
-  type MatchMetadata,
-} from "./template-context";
+import { buildTemplateContext, type MatchMetadata } from "./template-context";
 import type { ReportDocument, TableOfContentsEntry } from "./template-result";
 import type { ReportScope } from "./template-types";
 
@@ -70,19 +67,12 @@ export function assembleDocument(input: {
 }
 
 // Run a specific template over pre-computed report sections.
-export function runTemplate(
-  templateId: string,
-  input: TemplateRunInput,
-): ReportDocument {
+export function runTemplate(templateId: string, input: TemplateRunInput): ReportDocument {
   const template = getReportTemplate(templateId);
-  const scope: ReportScope =
-    input.scope ??
-    (template.supportedScopes[0] ?? "match");
+  const scope: ReportScope = input.scope ?? template.supportedScopes[0] ?? "match";
 
   if (!template.supportedScopes.includes(scope)) {
-    throw new Error(
-      `Template "${templateId}" does not support scope "${scope}"`,
-    );
+    throw new Error(`Template "${templateId}" does not support scope "${scope}"`);
   }
 
   const ctx = buildTemplateContext({

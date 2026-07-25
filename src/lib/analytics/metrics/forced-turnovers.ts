@@ -7,11 +7,13 @@ registerMetric({
   label: "Forced Turnovers",
   category: "defensive",
   tags: ["turnover"],
-  description: "Defensive actions that produced possession change: successful tackles + ball recoveries.",
-  compute: (ctx) => makeCountResult(
-    "forced_turnovers",
-    "Forced Turnovers",
-    "defensive",
-    filterPairs(ctx, isForcedTurnover),
-  ),
+  description:
+    "Defensive actions that produced possession change: successful tackles + ball recoveries.",
+  compute: (ctx) =>
+    makeCountResult(
+      "forced_turnovers",
+      "Forced Turnovers",
+      "defensive",
+      filterPairs(ctx, isForcedTurnover),
+    ),
 });

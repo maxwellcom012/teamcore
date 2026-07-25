@@ -12,7 +12,8 @@ registerMetric({
   description: `Share of attacking transitions lasting > ${FAST_ATTACK_MAX_SECONDS}s (0..1).`,
   compute: (ctx) => {
     const trans = getAttackingTransitions(ctx);
-    let n = 0, denom = 0;
+    let n = 0,
+      denom = 0;
     for (const t of trans) {
       if (t.durationSeconds == null) continue;
       denom++;

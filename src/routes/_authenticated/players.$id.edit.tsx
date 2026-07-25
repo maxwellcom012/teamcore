@@ -29,8 +29,7 @@ function EditPlayerPage() {
   });
 
   const mutation = useMutation({
-    mutationFn: (values: PlayerSubmitValues) =>
-      updatePlayer({ data: { id, ...values } }),
+    mutationFn: (values: PlayerSubmitValues) => updatePlayer({ data: { id, ...values } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.players.all });
       qc.invalidateQueries({ queryKey: qk.players.detail(id) });
@@ -71,7 +70,9 @@ function EditPlayerPage() {
         defaultValues={initial}
         currentProfileLabel={data.profile?.email ?? data.profile?.full_name ?? undefined}
         submitting={mutation.isPending}
-        onSubmit={async (v) => { await mutation.mutateAsync(v); }}
+        onSubmit={async (v) => {
+          await mutation.mutateAsync(v);
+        }}
         onCancel={() => navigate({ to: "/players/$id", params: { id } })}
       />
     </div>

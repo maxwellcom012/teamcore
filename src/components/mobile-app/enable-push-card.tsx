@@ -21,9 +21,7 @@ function isIosDevice(): boolean {
   const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(ua);
   // iPadOS 13+ reports as Mac; detect by touch support.
   const isIPadOs =
-    /Macintosh/i.test(ua) &&
-    typeof document !== "undefined" &&
-    "ontouchend" in document;
+    /Macintosh/i.test(ua) && typeof document !== "undefined" && "ontouchend" in document;
   return isIPhoneOrIPad || isIPadOs;
 }
 
@@ -34,7 +32,10 @@ function detectDevice(): { deviceType: string; deviceName: string; userAgent: st
   else if (/iPhone|iPad|iPod/i.test(ua)) deviceType = "ios";
   else if (/Mobile/i.test(ua)) deviceType = "mobile";
   const nameMatch =
-    ua.match(/\((?:[^)]+;\s*)?([^)]+)\)/)?.[1]?.split(";")[0]?.trim() ?? "";
+    ua
+      .match(/\((?:[^)]+;\s*)?([^)]+)\)/)?.[1]
+      ?.split(";")[0]
+      ?.trim() ?? "";
   return { deviceType, deviceName: nameMatch || deviceType, userAgent: ua };
 }
 
@@ -48,12 +49,10 @@ function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   return output;
 }
 
-
 export function EnablePushCard() {
   const queryClient = useQueryClient();
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("notifications.manage");
-
 
   const [supported] = useState(() => supportsPushNotifications());
   const [permission, setPermission] = useState<Perm>(() =>
@@ -77,24 +76,27 @@ export function EnablePushCard() {
   const register = useServerFn(registerPushSubscription);
   const testPush = useServerFn(sendTestPush);
 
-  const registerSubscriptionWithServer = useCallback(async (sub: PushSubscription) => {
-    const json = sub.toJSON();
-    const p256dh = json.keys?.p256dh;
-    const auth = json.keys?.auth;
-    if (!p256dh || !auth) throw new Error("Missing subscription keys.");
+  const registerSubscriptionWithServer = useCallback(
+    async (sub: PushSubscription) => {
+      const json = sub.toJSON();
+      const p256dh = json.keys?.p256dh;
+      const auth = json.keys?.auth;
+      if (!p256dh || !auth) throw new Error("Missing subscription keys.");
 
-    const device = detectDevice();
-    await register({
-      data: {
-        endpoint: sub.endpoint,
-        p256dh,
-        auth,
-        deviceType: device.deviceType,
-        deviceName: device.deviceName,
-        userAgent: device.userAgent,
-      },
-    });
-  }, [register]);
+      const device = detectDevice();
+      await register({
+        data: {
+          endpoint: sub.endpoint,
+          p256dh,
+          auth,
+          deviceType: device.deviceType,
+          deviceName: device.deviceName,
+          userAgent: device.userAgent,
+        },
+      });
+    },
+    [register],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -270,7 +272,9 @@ export function EnablePushCard() {
               <li>Add this app to your Home Screen (Share ▸ Add to Home Screen).</li>
               <li>Open the app from the new Home Screen icon — not Safari.</li>
               <li>Tap Enable notifications below and allow the prompt.</li>
-              <li>In iOS Settings ▸ Notifications ▸ SHABANA FC, allow Banners, Sounds &amp; Badges.</li>
+              <li>
+                In iOS Settings ▸ Notifications ▸ SHABANA FC, allow Banners, Sounds &amp; Badges.
+              </li>
               <li>Make sure Focus / Do Not Disturb is off.</li>
             </ol>
           </div>

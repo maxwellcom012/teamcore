@@ -30,7 +30,11 @@ const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "insights", title: "Coach Insights", description: "Observations & recommendations" },
   { key: "report", title: "Scouting Reports", description: "Generated report documents" },
   { key: "timeline", title: "Pipeline Timeline", description: "Pipeline stages" },
-  { key: "visualization", title: "Visual References", description: "Available maps, sections, and templates" },
+  {
+    key: "visualization",
+    title: "Visual References",
+    description: "Available maps, sections, and templates",
+  },
 ] as const;
 
 export function ScoutingAnalysisPage({
@@ -61,13 +65,7 @@ export function ScoutingAnalysisPage({
   if (!computed.ok) {
     return (
       <DashboardShell
-        header={
-          <DashboardHeader
-            title={title}
-            subtitle={derivedSubtitle}
-            eyebrow={eyebrow}
-          />
-        }
+        header={<DashboardHeader title={title} subtitle={derivedSubtitle} eyebrow={eyebrow} />}
       >
         <DashboardError message={computed.error} />
       </DashboardShell>

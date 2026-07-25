@@ -7,19 +7,13 @@
 import type { TemplateContext } from "./template-context";
 import type { ReportDocument } from "./template-result";
 
-export type ReportScope =
-  | "match"
-  | "opponent"
-  | "team"
-  | "player"
-  | "training"
-  | "scouting";
+export type ReportScope = "match" | "opponent" | "team" | "player" | "training" | "scouting";
 
 export interface ReportTemplateDefinition {
-  id: string;                          // stable template id
-  title: string;                       // short human label
+  id: string; // stable template id
+  title: string; // short human label
   description?: string;
-  priority?: number;                   // registry sort order; lower first
+  priority?: number; // registry sort order; lower first
 
   // Which scopes this template can be used for.
   supportedScopes: ReportScope[];

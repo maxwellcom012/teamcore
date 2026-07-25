@@ -1,10 +1,7 @@
 // Analytics-layer benchmark. Measures Football Context build time and
 // analytics-engine execution time in isolation. No mutation, no logging.
 
-import {
-  buildAnalyticsContext,
-  runMetrics,
-} from "@/lib/analytics/core/analytics-engine";
+import { buildAnalyticsContext, runMetrics } from "@/lib/analytics/core/analytics-engine";
 import type { MatchFixture } from "../fixtures/match-fixtures";
 import { sampleMemory, summarizeWorkspace, time, type BenchmarkResult } from "./benchmark-utils";
 

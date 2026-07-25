@@ -1,14 +1,23 @@
 import { Badge } from "@/components/ui/badge";
 
 const STATE_META: Record<string, { label: string; className: string }> = {
-  available: { label: "Available", className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30" },
+  available: {
+    label: "Available",
+    className: "bg-emerald-500/15 text-emerald-600 border-emerald-500/30",
+  },
   modified_training: {
     label: "Modified Training",
     className: "bg-amber-500/15 text-amber-600 border-amber-500/30",
   },
-  unavailable: { label: "Unavailable", className: "bg-slate-500/15 text-slate-600 border-slate-500/30" },
+  unavailable: {
+    label: "Unavailable",
+    className: "bg-slate-500/15 text-slate-600 border-slate-500/30",
+  },
   injured: { label: "Injured", className: "bg-red-500/15 text-red-600 border-red-500/30" },
-  suspended: { label: "Suspended", className: "bg-violet-500/15 text-violet-600 border-violet-500/30" },
+  suspended: {
+    label: "Suspended",
+    className: "bg-violet-500/15 text-violet-600 border-violet-500/30",
+  },
 };
 
 export function AvailabilityBadge({ state }: { state: string | null | undefined }) {

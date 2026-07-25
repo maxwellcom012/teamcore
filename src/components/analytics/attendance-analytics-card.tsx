@@ -42,7 +42,9 @@ export function AttendanceAnalyticsCard({ playerId }: { playerId: string }) {
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Metric
                 label="Attendance %"
-                value={q.data.totals.attendance_pct != null ? `${q.data.totals.attendance_pct}%` : "—"}
+                value={
+                  q.data.totals.attendance_pct != null ? `${q.data.totals.attendance_pct}%` : "—"
+                }
                 tone="ok"
               />
               <Metric label="Present" value={q.data.totals.present} tone="ok" />
@@ -54,7 +56,11 @@ export function AttendanceAnalyticsCard({ playerId }: { playerId: string }) {
                 <ResponsiveContainer width="100%" height={200}>
                   <BarChart data={q.data.trend}>
                     <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                    <XAxis dataKey="date" tick={{ fontSize: 10 }} tickFormatter={(d) => d.slice(5)} />
+                    <XAxis
+                      dataKey="date"
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(d) => d.slice(5)}
+                    />
                     <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                     <Tooltip {...chartTooltipProps} />
                     <Legend wrapperStyle={{ fontSize: 10 }} />
@@ -73,12 +79,18 @@ export function AttendanceAnalyticsCard({ playerId }: { playerId: string }) {
                       {
                         type: "Training",
                         present: q.data.by_type.training.present,
-                        missed: Math.max(0, q.data.by_type.training.total - q.data.by_type.training.present),
+                        missed: Math.max(
+                          0,
+                          q.data.by_type.training.total - q.data.by_type.training.present,
+                        ),
                       },
                       {
                         type: "Match",
                         present: q.data.by_type.match.present,
-                        missed: Math.max(0, q.data.by_type.match.total - q.data.by_type.match.present),
+                        missed: Math.max(
+                          0,
+                          q.data.by_type.match.total - q.data.by_type.match.present,
+                        ),
                       },
                     ]}
                   >

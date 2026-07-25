@@ -11,7 +11,9 @@ registerMetric({
     metricId: "direct_build_ups",
     label: "Direct Build-Ups",
     category: "possession",
-    total: getBuildUps(ctx).filter((p) => isSuccessfulBuildUp(p) && p.passCount <= DIRECT_BUILDUP_MAX_PASSES).length,
+    total: getBuildUps(ctx).filter(
+      (p) => isSuccessfulBuildUp(p) && p.passCount <= DIRECT_BUILDUP_MAX_PASSES,
+    ).length,
     meta: { passThreshold: DIRECT_BUILDUP_MAX_PASSES },
   }),
 });

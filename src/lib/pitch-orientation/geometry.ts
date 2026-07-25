@@ -16,8 +16,10 @@ export function isValidPoint(p: Point | null | undefined): p is Point {
     !!p &&
     Number.isFinite(p.x) &&
     Number.isFinite(p.y) &&
-    p.x >= 0 && p.x <= 100 &&
-    p.y >= 0 && p.y <= 100
+    p.x >= 0 &&
+    p.x <= 100 &&
+    p.y >= 0 &&
+    p.y <= 100
   );
 }
 

@@ -42,8 +42,7 @@ registerInsight({
       summary = "Team supposedly reorganises after regains but still plays straight forward.";
       explanation =
         "Slow-transition share is dominant while transition directness is high — the reset pass keeps going long instead of settling possession.";
-      recommendation =
-        "Use the pivot as a mandatory outlet after regains before any forward pass.";
+      recommendation = "Use the pivot as a mandatory outlet after regains before any forward pass.";
       priority = InsightPriority.Medium;
     } else if (fast != null && fast < 0.35 && counter != null && counter > 0.06) {
       title = "Counter-attacking opportunity underused";
@@ -56,10 +55,13 @@ registerInsight({
     }
 
     const metricSignal =
-      fast != null && counter != null && fast > 0.55 && counter < 0.04 ? 70
-      : slow != null && direct != null && slow > 0.55 && direct > 0.5 ? 65
-      : fast != null && counter != null && fast < 0.35 && counter > 0.06 ? 70
-      : 40;
+      fast != null && counter != null && fast > 0.55 && counter < 0.04
+        ? 70
+        : slow != null && direct != null && slow > 0.55 && direct > 0.5
+          ? 65
+          : fast != null && counter != null && fast < 0.35 && counter > 0.06
+            ? 70
+            : 40;
 
     const confidence = blendConfidence([finding.confidence, metricSignal]);
 

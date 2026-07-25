@@ -27,9 +27,10 @@ registerReportSection({
       bulletFor("possession.profile"),
     ]);
 
-    const summary = profiles.length > 0
-      ? "A tactical identity snapshot built from every downstream layer."
-      : "No tactical identity established from the available data.";
+    const summary =
+      profiles.length > 0
+        ? "A tactical identity snapshot built from every downstream layer."
+        : "No tactical identity established from the available data.";
 
     return {
       id: "overview",

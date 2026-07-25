@@ -6,12 +6,7 @@
 // All new fields are OPTIONAL and additive so existing rules compile
 // unchanged and existing engine behaviour is untouched.
 
-export type IntelligenceCategory =
-  | "style"
-  | "strength"
-  | "weakness"
-  | "tendency"
-  | "warning";
+export type IntelligenceCategory = "style" | "strength" | "weakness" | "tendency" | "warning";
 
 // Typed enums (previously free strings / implicit). Backwards compatible —
 // nothing in the engine currently reads these, but rule authors and
@@ -50,11 +45,11 @@ export interface IntelligenceReasoning {
 }
 
 export interface IntelligenceRecommendation {
-  id: string;                  // stable id within the rule
-  title: string;               // short label
+  id: string; // stable id within the rule
+  title: string; // short label
   description?: string;
   priority?: IntelligenceImportance;
-  targetPhase?: string;        // e.g. "build_up", "defensive_transition"
+  targetPhase?: string; // e.g. "build_up", "defensive_transition"
 }
 
 export interface IntelligenceComparison {
@@ -64,16 +59,16 @@ export interface IntelligenceComparison {
   baselineLabel?: string;
   ourValue: number;
   referenceValue: number;
-  delta: number;               // ourValue - referenceValue
+  delta: number; // ourValue - referenceValue
   deltaDirection?: "higher" | "lower" | "similar";
 }
 
 export interface IntelligenceTrend {
   // Direction of change vs. prior observations.
   direction: "up" | "down" | "flat";
-  window?: string;             // e.g. "last_5_matches"
-  changePct?: number;          // signed relative change
-  samples?: number;            // number of observations in the window
+  window?: string; // e.g. "last_5_matches"
+  changePct?: number; // signed relative change
+  samples?: number; // number of observations in the window
 }
 
 export interface IntelligenceReference {
@@ -81,20 +76,20 @@ export interface IntelligenceReference {
   // possession chain, article, coaching note). No I/O implied — just data.
   kind: "event" | "possession" | "clip" | "note" | "url" | "custom";
   label?: string;
-  ref: string;                 // opaque identifier or URL
+  ref: string; // opaque identifier or URL
 }
 
 // ---- Finding --------------------------------------------------------------
 
 export interface IntelligenceFinding {
   // Core (unchanged — required, existing rules keep compiling as-is)
-  id: string;                       // stable rule id
-  title: string;                    // short human label
+  id: string; // stable rule id
+  title: string; // short human label
   category: IntelligenceCategory;
-  confidence: number;               // 0..100 integer
-  summary: string;                  // one-sentence description
-  details: string[];                // deterministic supporting sentences
-  evidence: string[];               // list of metric ids consulted
+  confidence: number; // 0..100 integer
+  summary: string; // one-sentence description
+  details: string[]; // deterministic supporting sentences
+  evidence: string[]; // list of metric ids consulted
   meta: Record<string, unknown>;
 
   // Optional classification (typed enums, additive)

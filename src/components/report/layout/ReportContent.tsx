@@ -10,9 +10,5 @@ export interface ReportContentProps {
  * Standardized vertical stack for report section content. Presentation only.
  */
 export function ReportContent({ children, className }: ReportContentProps) {
-  return (
-    <div className={cn("flex flex-col gap-4 min-w-0", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("flex flex-col gap-4 min-w-0", className)}>{children}</div>;
 }

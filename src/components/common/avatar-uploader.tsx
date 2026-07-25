@@ -6,11 +6,7 @@ import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  clearMyAvatar,
-  getAvatarSignedUrl,
-  setMyAvatar,
-} from "@/lib/profile.functions";
+import { clearMyAvatar, getAvatarSignedUrl, setMyAvatar } from "@/lib/profile.functions";
 import { compressImage } from "@/lib/image-compress";
 import { qk } from "@/lib/query-keys";
 import { useAuth } from "@/hooks/use-auth";
@@ -106,7 +102,10 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
     } catch (e) {
       // If DB commit failed but the file was uploaded, remove the orphan.
       if (uploaded) {
-        await supabase.storage.from("avatars").remove([path]).catch(() => {});
+        await supabase.storage
+          .from("avatars")
+          .remove([path])
+          .catch(() => {});
       }
       toast.error(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -128,11 +127,7 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
           />
         ) : null}
         <AvatarFallback>
-          {fallbackText ? (
-            fallbackText.slice(0, 2).toUpperCase()
-          ) : (
-            <UserIcon className="h-8 w-8" />
-          )}
+          {fallbackText ? fallbackText.slice(0, 2).toUpperCase() : <UserIcon className="h-8 w-8" />}
         </AvatarFallback>
       </Avatar>
 
@@ -165,7 +160,9 @@ export function AvatarUploader({ avatarPath, fallbackText }: AvatarUploaderProps
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">PNG, JPG or WebP. Auto-compressed on upload.</p>
+        <p className="text-xs text-muted-foreground">
+          PNG, JPG or WebP. Auto-compressed on upload.
+        </p>
       </div>
 
       <input

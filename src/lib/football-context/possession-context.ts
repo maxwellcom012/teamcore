@@ -7,7 +7,13 @@
 import type { EventContext } from "./event-context";
 import type { PitchThird } from "@/lib/pitch-orientation";
 
-export type PossessionOutcome = "shot" | "goal" | "final_third" | "penalty_area" | "turnover" | "unknown";
+export type PossessionOutcome =
+  | "shot"
+  | "goal"
+  | "final_third"
+  | "penalty_area"
+  | "turnover"
+  | "unknown";
 
 export interface PossessionContext {
   possessionId: string;
@@ -24,10 +30,10 @@ export interface PossessionContext {
   lateralEvents: number;
 
   progressiveEvents: number;
-  totalDistanceGain: number;   // sum of signed progress toward opp goal
+  totalDistanceGain: number; // sum of signed progress toward opp goal
 
   passCount: number;
-  events: EventContext[];      // ordered as given
+  events: EventContext[]; // ordered as given
 }
 
 export interface PossessionEventLike {
@@ -42,16 +48,22 @@ export function buildPossessionContext(
   events?: PossessionEventLike[],
 ): PossessionContext {
   const first = contexts[0];
-  const last  = contexts[contexts.length - 1];
+  const last = contexts[contexts.length - 1];
 
-  let forward = 0, backward = 0, lateral = 0, progressive = 0, gain = 0, passes = 0;
-  let reachedFT = false, reachedPA = false;
+  let forward = 0,
+    backward = 0,
+    lateral = 0,
+    progressive = 0,
+    gain = 0,
+    passes = 0;
+  let reachedFT = false,
+    reachedPA = false;
 
   for (let i = 0; i < contexts.length; i++) {
     const c = contexts[i];
-    if (c.playDirection === "forward")  forward++;
+    if (c.playDirection === "forward") forward++;
     else if (c.playDirection === "backward") backward++;
-    else if (c.playDirection === "lateral")  lateral++;
+    else if (c.playDirection === "lateral") lateral++;
     if (c.isProgressive) progressive++;
     if (c.distanceGain != null) gain += c.distanceGain;
     if (c.endThird === "attacking" || c.enteredFinalThird) reachedFT = true;

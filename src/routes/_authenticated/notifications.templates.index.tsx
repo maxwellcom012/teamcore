@@ -27,10 +27,7 @@ import {
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
 import { listNotificationTemplates } from "@/lib/notifications.functions";
-import {
-  NOTIFICATION_MODULE_KEYS,
-  NOTIFICATION_TYPES,
-} from "@/lib/notifications.shared";
+import { NOTIFICATION_MODULE_KEYS, NOTIFICATION_TYPES } from "@/lib/notifications.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/notifications/templates/")({
@@ -88,25 +85,35 @@ function TemplatesPage() {
           />
         </div>
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="w-48"><SelectValue placeholder="Type" /></SelectTrigger>
+          <SelectTrigger className="w-48">
+            <SelectValue placeholder="Type" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="__all">All types</SelectItem>
             {NOTIFICATION_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>{t}</SelectItem>
+              <SelectItem key={t} value={t}>
+                {t}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select value={moduleKey} onValueChange={setModuleKey}>
-          <SelectTrigger className="w-40"><SelectValue placeholder="Module" /></SelectTrigger>
+          <SelectTrigger className="w-40">
+            <SelectValue placeholder="Module" />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="__all">All modules</SelectItem>
             {NOTIFICATION_MODULE_KEYS.map((m) => (
-              <SelectItem key={m} value={m}>{m}</SelectItem>
+              <SelectItem key={m} value={m}>
+                {m}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-          <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-32">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All</SelectItem>
             <SelectItem value="active">Active</SelectItem>
@@ -153,9 +160,7 @@ function TemplatesPage() {
                   <TableCell className="font-mono text-xs">{t.key}</TableCell>
                   <TableCell className="text-xs">{t.type}</TableCell>
                   <TableCell className="text-xs">{t.module_key ?? "—"}</TableCell>
-                  <TableCell className="text-xs">
-                    {t.default_channels.join(", ") || "—"}
-                  </TableCell>
+                  <TableCell className="text-xs">{t.default_channels.join(", ") || "—"}</TableCell>
                   <TableCell>
                     <Badge variant={t.is_active ? "default" : "secondary"}>
                       {t.is_active ? "Active" : "Inactive"}

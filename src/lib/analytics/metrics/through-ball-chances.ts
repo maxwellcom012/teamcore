@@ -9,7 +9,9 @@ registerMetric({
   description: "Shot-ending possessions containing at least one through ball.",
   compute: (ctx) => {
     const shots = possessionsEndingWithShot(ctx);
-    const n = shots.filter((a) => a.pairs.some((p) => p.event.event_type === "through_ball")).length;
+    const n = shots.filter((a) =>
+      a.pairs.some((p) => p.event.event_type === "through_ball"),
+    ).length;
     return {
       metricId: "through_ball_chances",
       label: "Through Ball Chances",

@@ -41,22 +41,62 @@ export function FootballPitch({
       aria-label={ariaLabel}
       className={"w-full h-auto " + (className ?? "")}
     >
-      <rect x={0} y={0} width={w} height={h} fill={fillColor} stroke={lineColor} strokeWidth={0.3} />
+      <rect
+        x={0}
+        y={0}
+        width={w}
+        height={h}
+        fill={fillColor}
+        stroke={lineColor}
+        strokeWidth={0.3}
+      />
       {/* Halfway line */}
       <line x1={cx} y1={0} x2={cx} y2={h} stroke={lineColor} strokeWidth={0.3} />
       {/* Center circle */}
       <circle cx={cx} cy={cy} r={9.15} fill="none" stroke={lineColor} strokeWidth={0.3} />
       <circle cx={cx} cy={cy} r={0.4} fill={lineColor} />
       {/* Left penalty area */}
-      <rect x={0} y={penY} width={penX} height={penH} fill="none" stroke={lineColor} strokeWidth={0.3} />
+      <rect
+        x={0}
+        y={penY}
+        width={penX}
+        height={penH}
+        fill="none"
+        stroke={lineColor}
+        strokeWidth={0.3}
+      />
       {/* Left goal area */}
-      <rect x={0} y={goalY} width={goalX} height={goalH} fill="none" stroke={lineColor} strokeWidth={0.3} />
+      <rect
+        x={0}
+        y={goalY}
+        width={goalX}
+        height={goalH}
+        fill="none"
+        stroke={lineColor}
+        strokeWidth={0.3}
+      />
       {/* Left penalty spot */}
       <circle cx={spotOffset} cy={cy} r={0.4} fill={lineColor} />
       {/* Right penalty area */}
-      <rect x={w - penX} y={penY} width={penX} height={penH} fill="none" stroke={lineColor} strokeWidth={0.3} />
+      <rect
+        x={w - penX}
+        y={penY}
+        width={penX}
+        height={penH}
+        fill="none"
+        stroke={lineColor}
+        strokeWidth={0.3}
+      />
       {/* Right goal area */}
-      <rect x={w - goalX} y={goalY} width={goalX} height={goalH} fill="none" stroke={lineColor} strokeWidth={0.3} />
+      <rect
+        x={w - goalX}
+        y={goalY}
+        width={goalX}
+        height={goalH}
+        fill="none"
+        stroke={lineColor}
+        strokeWidth={0.3}
+      />
       {/* Right penalty spot */}
       <circle cx={w - spotOffset} cy={cy} r={0.4} fill={lineColor} />
       {children}

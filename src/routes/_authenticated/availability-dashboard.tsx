@@ -114,7 +114,11 @@ function SquadAvailabilityDashboardPage() {
                               {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                               {r.player_name}
                             </span>
-                            <AvailabilityCategoryBadge category={r.category} score={r.score} compact />
+                            <AvailabilityCategoryBadge
+                              category={r.category}
+                              score={r.score}
+                              compact
+                            />
                           </div>
                           <div className="flex items-center justify-between text-xs text-muted-foreground">
                             <span>{r.primary_position ?? "—"}</span>

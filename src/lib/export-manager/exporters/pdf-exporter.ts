@@ -1,17 +1,15 @@
 import { registerExporter } from "../core/export-registry";
 import type { ExportArtifact } from "../core/export-result";
-import {
-  runEngine as runPdfEngine,
-  findPdfTemplatesForReport,
-} from "@/lib/pdf-export/core";
+import { runEngine as runPdfEngine, findPdfTemplatesForReport } from "@/lib/pdf-export/core";
 import "@/lib/pdf-export/templates";
 
 function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    || "report";
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "report"
+  );
 }
 
 registerExporter({

@@ -1,5 +1,11 @@
 import { registerMap } from "../map-engine/map-registry";
-import { ArrowsLayer, DirectionLayer, SelectionLayer, BookmarksLayer, StartPointsLayer } from "../map-engine/layers";
+import {
+  ArrowsLayer,
+  DirectionLayer,
+  SelectionLayer,
+  BookmarksLayer,
+  StartPointsLayer,
+} from "../map-engine/layers";
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 
 registerMap({

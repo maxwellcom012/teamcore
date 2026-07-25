@@ -38,9 +38,24 @@ export function DynamicManifest() {
         { src: maskable512, sizes: "512x512", type: "image/png", purpose: "maskable" },
       ],
       shortcuts: [
-        { name: "Wellness", short_name: "Wellness", url: "/wellness/today", icons: [{ src: icon192, sizes: "192x192" }] },
-        { name: "Training Load", short_name: "sRPE", url: "/training-load", icons: [{ src: icon192, sizes: "192x192" }] },
-        { name: "My Correctives", short_name: "Correctives", url: "/my-correctives", icons: [{ src: icon192, sizes: "192x192" }] },
+        {
+          name: "Wellness",
+          short_name: "Wellness",
+          url: "/wellness/today",
+          icons: [{ src: icon192, sizes: "192x192" }],
+        },
+        {
+          name: "Training Load",
+          short_name: "sRPE",
+          url: "/training-load",
+          icons: [{ src: icon192, sizes: "192x192" }],
+        },
+        {
+          name: "My Correctives",
+          short_name: "Correctives",
+          url: "/my-correctives",
+          icons: [{ src: icon192, sizes: "192x192" }],
+        },
       ],
     };
 

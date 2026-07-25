@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  Bell,
-  CheckCircle2,
-  FileText,
-  Smartphone,
-  XCircle,
-} from "lucide-react";
+import { Bell, CheckCircle2, FileText, Smartphone, XCircle } from "lucide-react";
 
 import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -43,7 +37,6 @@ function MobileAppStatusPage() {
   );
 }
 
-
 type PwaStatus = Awaited<ReturnType<typeof readPwaStatus>> | undefined;
 
 function StatusPill({ ok, okText, badText }: { ok: boolean; okText: string; badText: string }) {
@@ -68,14 +61,8 @@ function AppStatusCard({ status }: { status: PwaStatus }) {
         </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <p className="font-display text-lg">
-          {status?.installed ? "Installed" : "Not installed"}
-        </p>
-        <StatusPill
-          ok={!!status?.installed}
-          okText="Running standalone"
-          badText="Browser tab"
-        />
+        <p className="font-display text-lg">{status?.installed ? "Installed" : "Not installed"}</p>
+        <StatusPill ok={!!status?.installed} okText="Running standalone" badText="Browser tab" />
       </CardContent>
     </Card>
   );
@@ -149,4 +136,3 @@ function PushPermissionCard({ status }: { status: PwaStatus }) {
     </Card>
   );
 }
-

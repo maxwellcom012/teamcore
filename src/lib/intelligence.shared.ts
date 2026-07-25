@@ -207,12 +207,7 @@ export function computeLoadFromDaily(dailyByDate: Map<string, number>): {
 /* -------------------- Rule-based squad insights -------------------- */
 
 export type SquadInsightSeverity = "info" | "warning" | "critical";
-export type SquadInsightCategory =
-  | "load"
-  | "wellness"
-  | "injury"
-  | "corrective"
-  | "availability";
+export type SquadInsightCategory = "load" | "wellness" | "injury" | "corrective" | "availability";
 
 export type SquadInsight = {
   id: string;

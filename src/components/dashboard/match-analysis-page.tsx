@@ -39,7 +39,11 @@ const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "insights", title: "Coach Insights", description: "Observations & recommendations" },
   { key: "timeline", title: "Match Timeline", description: "Pipeline stages" },
   { key: "report", title: "Reports", description: "Generated report documents" },
-  { key: "visualization", title: "Visualization References", description: "Available maps, sections, and templates" },
+  {
+    key: "visualization",
+    title: "Visualization References",
+    description: "Available maps, sections, and templates",
+  },
 ] as const;
 
 function MatchHeader({
@@ -93,12 +97,7 @@ export function MatchAnalysisPage({
     return (
       <DashboardShell
         header={
-          <MatchHeader
-            workspace={workspace}
-            title={title}
-            subtitle={subtitle}
-            eyebrow={eyebrow}
-          />
+          <MatchHeader workspace={workspace} title={title} subtitle={subtitle} eyebrow={eyebrow} />
         }
       >
         <DashboardError message={computed.error} />
@@ -138,11 +137,7 @@ export function MatchAnalysisPage({
 }
 
 // Also allow direct widget rendering for callers that want a flat list.
-export function MatchAnalysisWidgetList({
-  widgets,
-}: {
-  widgets: readonly DashboardWidget[];
-}) {
+export function MatchAnalysisWidgetList({ widgets }: { widgets: readonly DashboardWidget[] }) {
   return (
     <div className="flex flex-col gap-3">
       {widgets.map((w) => (

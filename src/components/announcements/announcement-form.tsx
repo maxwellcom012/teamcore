@@ -14,10 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import type {
-  AnnouncementAudience,
-  AnnouncementInput,
-} from "@/lib/announcements.functions";
+import type { AnnouncementAudience, AnnouncementInput } from "@/lib/announcements.functions";
 
 const AUDIENCES: AnnouncementAudience[] = ["all", "players", "staff", "role"];
 
@@ -139,10 +136,7 @@ export function AnnouncementForm({
             type="datetime-local"
             value={value.published_at ? value.published_at.slice(0, 16) : ""}
             onChange={(e) =>
-              set(
-                "published_at",
-                e.target.value ? new Date(e.target.value).toISOString() : null,
-              )
+              set("published_at", e.target.value ? new Date(e.target.value).toISOString() : null)
             }
             disabled={!canManage}
           />
@@ -154,10 +148,7 @@ export function AnnouncementForm({
             type="datetime-local"
             value={value.expires_at ? value.expires_at.slice(0, 16) : ""}
             onChange={(e) =>
-              set(
-                "expires_at",
-                e.target.value ? new Date(e.target.value).toISOString() : null,
-              )
+              set("expires_at", e.target.value ? new Date(e.target.value).toISOString() : null)
             }
             disabled={!canManage}
           />
@@ -189,12 +180,7 @@ export function AnnouncementForm({
               {saving === "publish" ? "Publishing…" : submitLabel}
             </Button>
             {onArchive && !isArchived && (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onArchive}
-                disabled={archiving}
-              >
+              <Button type="button" variant="outline" onClick={onArchive} disabled={archiving}>
                 {archiving ? "Archiving…" : "Archive"}
               </Button>
             )}

@@ -12,12 +12,7 @@
  * score, trend delta, and red-flag day count.
  */
 
-export type WellnessCategory =
-  | "sleep"
-  | "fatigue"
-  | "soreness"
-  | "stress"
-  | "mood";
+export type WellnessCategory = "sleep" | "fatigue" | "soreness" | "stress" | "mood";
 
 /** Map wellness_questions.key → intelligence category. */
 export const WELLNESS_KEY_TO_CATEGORY: Record<string, WellnessCategory> = {

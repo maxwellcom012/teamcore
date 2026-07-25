@@ -30,7 +30,11 @@ const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "metrics", title: "Opponent Metrics", description: "Aggregated analytics" },
   { key: "report", title: "Opponent Reports", description: "Generated report documents" },
   { key: "timeline", title: "Pipeline Timeline", description: "Pipeline stages" },
-  { key: "visualization", title: "Visualization References", description: "Available maps, sections, and templates" },
+  {
+    key: "visualization",
+    title: "Visualization References",
+    description: "Available maps, sections, and templates",
+  },
 ] as const;
 
 export function OpponentAnalysisPage({
@@ -61,13 +65,7 @@ export function OpponentAnalysisPage({
   if (!computed.ok) {
     return (
       <DashboardShell
-        header={
-          <DashboardHeader
-            title={title}
-            subtitle={derivedSubtitle}
-            eyebrow={eyebrow}
-          />
-        }
+        header={<DashboardHeader title={title} subtitle={derivedSubtitle} eyebrow={eyebrow} />}
       >
         <DashboardError message={computed.error} />
       </DashboardShell>

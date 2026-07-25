@@ -9,7 +9,8 @@ registerMetric({
   tags: ["territory"],
   description: "Share of events ending in the opponent half (0..1).",
   compute: (ctx) => {
-    let n = 0, total = 0;
+    let n = 0,
+      total = 0;
     for (const p of ctx.pairs) {
       if (!p.context.end) continue;
       total++;

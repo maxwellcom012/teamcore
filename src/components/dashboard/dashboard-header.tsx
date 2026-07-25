@@ -6,12 +6,7 @@ export interface DashboardHeaderProps {
   generatedAt?: string;
 }
 
-export function DashboardHeader({
-  title,
-  subtitle,
-  eyebrow,
-  generatedAt,
-}: DashboardHeaderProps) {
+export function DashboardHeader({ title, subtitle, eyebrow, generatedAt }: DashboardHeaderProps) {
   return (
     <header className="flex flex-col gap-1">
       {eyebrow ? (
@@ -29,9 +24,7 @@ export function DashboardHeader({
           </span>
         ) : null}
       </div>
-      {subtitle ? (
-        <p className="text-sm text-muted-foreground">{subtitle}</p>
-      ) : null}
+      {subtitle ? <p className="text-sm text-muted-foreground">{subtitle}</p> : null}
     </header>
   );
 }

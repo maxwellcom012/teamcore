@@ -69,10 +69,7 @@ export function PullToRefresh({
         setRefreshing(true);
         setDistance(56);
         try {
-          await Promise.all([
-            router.invalidate(),
-            qc.invalidateQueries(),
-          ]);
+          await Promise.all([router.invalidate(), qc.invalidateQueries()]);
         } catch {
           /* swallow — pull-to-refresh should never break the UI */
         } finally {

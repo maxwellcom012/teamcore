@@ -10,18 +10,11 @@ export interface MetricCardProps {
   className?: string;
 }
 
-export function MetricCard({
-  label,
-  value,
-  hint,
-  badge,
-  className,
-}: MetricCardProps) {
+export function MetricCard({ label, value, hint, badge, className }: MetricCardProps) {
   return (
     <div
       className={
-        "flex flex-col gap-1 rounded-md border border-border/60 bg-card p-3 " +
-        (className ?? "")
+        "flex flex-col gap-1 rounded-md border border-border/60 bg-card p-3 " + (className ?? "")
       }
     >
       <div className="flex items-center justify-between gap-2">

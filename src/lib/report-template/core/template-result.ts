@@ -8,18 +8,18 @@ import type { ReportScope } from "./template-types";
 export type { ReportScope };
 
 export interface TableOfContentsEntry {
-  id: string;                          // section id
-  title: string;                       // section title
-  order: number;                       // display order within the document
+  id: string; // section id
+  title: string; // section title
+  order: number; // display order within the document
 }
 
 export interface ReportDocument {
-  id: string;                          // stable document id (template.id)
-  title: string;                       // human title
-  template: string;                    // template id used to build it
-  scope: ReportScope;                  // which scope was chosen
-  sections: ReportSection[];           // ordered, unmodified sections
+  id: string; // stable document id (template.id)
+  title: string; // human title
+  template: string; // template id used to build it
+  scope: ReportScope; // which scope was chosen
+  sections: ReportSection[]; // ordered, unmodified sections
   tableOfContents: TableOfContentsEntry[];
-  generatedAt: string;                 // ISO timestamp
-  metadata: Record<string, unknown>;   // opaque passthrough (match info etc.)
+  generatedAt: string; // ISO timestamp
+  metadata: Record<string, unknown>; // opaque passthrough (match info etc.)
 }

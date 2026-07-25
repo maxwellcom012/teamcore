@@ -23,9 +23,6 @@ export const Route = createFileRoute("/api/public/hooks/corrective-reminders")({
           return new Response("Unauthorized", { status: 401 });
         }
         try {
-
-
-
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
 
@@ -51,10 +48,7 @@ export const Route = createFileRoute("/api/public/hooks/corrective-reminders")({
           const [{ data: players }, { data: progs }] = await Promise.all([
             supabaseAdmin.from("players").select("id,profile_id").in("id", playerIds),
             programIds.length
-              ? supabaseAdmin
-                  .from("corrective_programs")
-                  .select("id,name")
-                  .in("id", programIds)
+              ? supabaseAdmin.from("corrective_programs").select("id,name").in("id", programIds)
               : Promise.resolve({ data: [] as Array<{ id: string; name: string }> }),
           ]);
           const userByPlayer = new Map<string, string>();

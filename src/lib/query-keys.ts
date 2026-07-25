@@ -24,12 +24,8 @@ export const qk = {
   avatar: (path: string | null) => ["avatar-url", path] as const,
   players: {
     all: ["players"] as const,
-    list: (filters: {
-      q?: string;
-      status?: string;
-      position?: string;
-      seasonId?: string;
-    }) => ["players", "list", filters] as const,
+    list: (filters: { q?: string; status?: string; position?: string; seasonId?: string }) =>
+      ["players", "list", filters] as const,
     detail: (id: string) => ["players", "detail", id] as const,
     photo: (path: string | null) => ["player-photo-url", path] as const,
   },
@@ -157,7 +153,8 @@ export const qk = {
   },
   matches: {
     all: ["matches"] as const,
-    list: (filters?: { status?: string; q?: string }) => ["matches", "list", filters ?? {}] as const,
+    list: (filters?: { status?: string; q?: string }) =>
+      ["matches", "list", filters ?? {}] as const,
     detail: (id: string) => ["matches", "detail", id] as const,
     squad: (id: string) => ["matches", "squad", id] as const,
     events: (id: string) => ["matches", "events", id] as const,
@@ -170,6 +167,3 @@ export const qk = {
     test: () => ["push", "test"] as const,
   },
 };
-
-
-

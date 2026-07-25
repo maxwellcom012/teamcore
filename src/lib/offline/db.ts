@@ -11,12 +11,7 @@ import { openDB, type DBSchema, type IDBPDatabase } from "idb";
  */
 
 export type LocalSessionType = "training" | "match";
-export type LocalAttendanceStatus =
-  | "present"
-  | "absent"
-  | "late"
-  | "excused"
-  | "injured";
+export type LocalAttendanceStatus = "present" | "absent" | "late" | "excused" | "injured";
 
 export type LocalAttendanceSession = {
   /** Server id once synced, otherwise a `local-<uuid>` placeholder. */
@@ -63,11 +58,7 @@ export type LocalPlayer = {
   cached_at: string;
 };
 
-export type OutboxOpKind =
-  | "create_session"
-  | "update_session"
-  | "archive_session"
-  | "bulk_mark";
+export type OutboxOpKind = "create_session" | "update_session" | "archive_session" | "bulk_mark";
 
 export type OutboxOp = {
   op_id: string;

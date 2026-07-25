@@ -12,7 +12,10 @@ export interface ThirdCounts {
 }
 
 export function countByEndThird(ctx: AnalyticsContext): ThirdCounts {
-  let d = 0, m = 0, a = 0, t = 0;
+  let d = 0,
+    m = 0,
+    a = 0,
+    t = 0;
   for (const p of ctx.pairs) {
     const th = p.context.endThird;
     if (!th) continue;
@@ -33,6 +36,12 @@ export function endInFinalThird(p: EventPair): boolean {
 }
 
 // Y coordinate in normalized frame = height toward opponent goal (0..100).
-export function startY(p: EventPair): number | null { return p.context.start?.y ?? null; }
-export function endY(p: EventPair): number | null { return p.context.end?.y ?? null; }
-export function startX(p: EventPair): number | null { return p.context.start?.x ?? null; }
+export function startY(p: EventPair): number | null {
+  return p.context.start?.y ?? null;
+}
+export function endY(p: EventPair): number | null {
+  return p.context.end?.y ?? null;
+}
+export function startX(p: EventPair): number | null {
+  return p.context.start?.x ?? null;
+}

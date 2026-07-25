@@ -1,14 +1,19 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
-import { computeScore, normalizeQuestion, resolveMyPlayerId, toDbFields } from "@/lib/wellness.shared";
-import type {
-  QuestionInput,
+import {
+  computeScore,
+  normalizeQuestion,
+  resolveMyPlayerId,
+  toDbFields,
+} from "@/lib/wellness.shared";
+import type { QuestionInput, WellnessAnswerInput, WellnessQuestion } from "@/lib/wellness.shared";
+
+export type {
   WellnessAnswerInput,
   WellnessQuestion,
+  WellnessQuestionType,
 } from "@/lib/wellness.shared";
-
-export type { WellnessAnswerInput, WellnessQuestion, WellnessQuestionType } from "@/lib/wellness.shared";
 
 /* -------------------- Questions Admin -------------------- */
 
@@ -293,8 +298,8 @@ async function attachAnswers(
 
 export const getMyWellnessHistory = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { limit?: number; fromDate?: string; toDate?: string } | undefined) =>
-    input ?? {},
+  .inputValidator(
+    (input: { limit?: number; fromDate?: string; toDate?: string } | undefined) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<WellnessHistoryRow[]> => {
     const { supabase, userId } = context;
@@ -419,7 +424,10 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
 
     // Compute rolling 7-day (recent) vs previous 7-day per player
     const cutoff7 = new Date(endTs - 6 * dayMs).toISOString().slice(0, 10);
-    const trendMap = new Map<string, { sum7: number; n7: number; sumPrev: number; nPrev: number }>();
+    const trendMap = new Map<
+      string,
+      { sum7: number; n7: number; sumPrev: number; nPrev: number }
+    >();
     for (const s of (trendSubsRes.data ?? []) as Array<{
       player_id: string;
       submission_date: string;
@@ -484,7 +492,7 @@ export const getTeamWellnessDashboard = createServerFn({ method: "GET" })
           score: sub?.score ?? null,
           submission_id: sub?.id ?? null,
           band,
-          answers: sub ? answerMap.get(sub.id) ?? [] : [],
+          answers: sub ? (answerMap.get(sub.id) ?? []) : [],
           avg7,
           prev7,
           trend,
@@ -514,8 +522,8 @@ const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export type WellnessWindow = {
   start_time: string; // "HH:mm"
-  end_time: string;   // "HH:mm"
-  timezone: string;   // IANA tz name (informational)
+  end_time: string; // "HH:mm"
+  timezone: string; // IANA tz name (informational)
 };
 
 const DEFAULT_WINDOW: WellnessWindow = {
@@ -537,7 +545,9 @@ export const getWellnessWindow = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
     const v = (data?.value ?? {}) as Partial<WellnessWindow>;
     return {
-      start_time: TIME_RE.test(v.start_time ?? "") ? (v.start_time as string) : DEFAULT_WINDOW.start_time,
+      start_time: TIME_RE.test(v.start_time ?? "")
+        ? (v.start_time as string)
+        : DEFAULT_WINDOW.start_time,
       end_time: TIME_RE.test(v.end_time ?? "") ? (v.end_time as string) : DEFAULT_WINDOW.end_time,
       timezone: (v.timezone as string) || DEFAULT_WINDOW.timezone,
     };

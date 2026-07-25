@@ -6,5 +6,6 @@ registerMetric({
   id: "clearances",
   label: "Clearances",
   category: "defensive",
-  compute: (ctx) => makeCountResult("clearances", "Clearances", "defensive", filterPairs(ctx, isClearance)),
+  compute: (ctx) =>
+    makeCountResult("clearances", "Clearances", "defensive", filterPairs(ctx, isClearance)),
 });

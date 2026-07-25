@@ -1,7 +1,16 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarCheck, Plus, Search, Pencil, ClipboardCheck, Archive, Eye, CloudOff } from "lucide-react";
+import {
+  CalendarCheck,
+  Plus,
+  Search,
+  Pencil,
+  ClipboardCheck,
+  Archive,
+  Eye,
+  CloudOff,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -41,7 +50,6 @@ import {
 } from "@/lib/offline/attendance-outbox";
 import { replacePlayersCache } from "@/lib/offline/attendance-outbox";
 import { useSyncStatus } from "@/hooks/use-sync-status";
-
 
 export const Route = createFileRoute("/_authenticated/attendance/")({
   component: AttendanceIndex,
@@ -155,9 +163,7 @@ function AttendanceIndex() {
       }));
 
     // Attach pending flags to server rows that still have queued updates.
-    const pendingMap = new Map(
-      (localSessionsQuery.data ?? []).map((s) => [s.id, s]),
-    );
+    const pendingMap = new Map((localSessionsQuery.data ?? []).map((s) => [s.id, s]));
     const serverWithFlags: MergedRow[] = serverRows.map((r) => {
       const p = pendingMap.get(r.id);
       return {
@@ -188,13 +194,11 @@ function AttendanceIndex() {
       />
       <AttendanceTabs />
 
-
-
       {!online && (
         <div className="flex items-center gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-800 dark:text-amber-200">
           <CloudOff className="h-4 w-4" />
-          You are offline. New sessions and attendance changes will be saved
-          locally and synced automatically when the connection returns.
+          You are offline. New sessions and attendance changes will be saved locally and synced
+          automatically when the connection returns.
         </div>
       )}
 
@@ -284,18 +288,16 @@ function AttendanceIndex() {
                               ? "bg-destructive/10 text-destructive"
                               : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                           }`}
-                          title={
-                            s.is_failed
-                              ? "Sync failed — will retry"
-                              : "Pending sync"
-                          }
+                          title={s.is_failed ? "Sync failed — will retry" : "Pending sync"}
                         >
                           {s.is_failed ? "Failed" : s.is_local ? "Offline" : "Pending"}
                         </span>
                       )}
                     </div>
                   </TableCell>
-                  <TableCell><SessionTypeBadge type={s.session_type} /></TableCell>
+                  <TableCell>
+                    <SessionTypeBadge type={s.session_type} />
+                  </TableCell>
                   <TableCell className="text-sm">{s.records_count}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">
                     {s.created_by_name ?? "—"}

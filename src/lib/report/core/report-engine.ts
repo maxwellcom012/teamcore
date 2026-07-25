@@ -23,11 +23,7 @@ import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
 import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
 import { runProfiles } from "@/lib/profile/core/profile-engine";
 import { listReportSections } from "./report-registry";
-import {
-  buildReportContext,
-  type ReportContext,
-  type MatchMetadata,
-} from "./report-context";
+import { buildReportContext, type ReportContext, type MatchMetadata } from "./report-context";
 import type { ReportSection } from "./report-result";
 
 export interface ReportEngineInput {

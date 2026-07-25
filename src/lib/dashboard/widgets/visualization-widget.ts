@@ -36,10 +36,12 @@ const DEFINITION: DashboardWidgetDefinition<VisualizationPayload> = {
       title: s.title,
     }));
 
-    const templates: VisualizationReference[] = (ws.context.analysisScope.templates ?? []).map((id) => ({
-      id,
-      kind: "report-template",
-    }));
+    const templates: VisualizationReference[] = (ws.context.analysisScope.templates ?? []).map(
+      (id) => ({
+        id,
+        kind: "report-template",
+      }),
+    );
 
     // Report documents also correspond to concrete rendered templates.
     // Use only the canonical ReportDocument.template field.

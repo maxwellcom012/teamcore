@@ -20,11 +20,11 @@ export interface InsightContext {
   getFinding(ruleId: string): IntelligenceFinding | undefined;
   hasFinding(ruleId: string): boolean;
   findingsByCategory(category: IntelligenceCategory): IntelligenceFinding[];
-  confidenceOf(ruleId: string): number | undefined;    // 0..100
+  confidenceOf(ruleId: string): number | undefined; // 0..100
 
   // Metrics API — mirrors IntelligenceContext.value() semantics.
   getMetric(id: string): MetricResult | undefined;
-  value(id: string): number | undefined;               // value ?? successRate ?? total
+  value(id: string): number | undefined; // value ?? successRate ?? total
   hasMetric(id: string): boolean;
   isHeuristic(id: string): boolean;
 }

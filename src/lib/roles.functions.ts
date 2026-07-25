@@ -52,9 +52,7 @@ export const getRolePermissions = createServerFn({ method: "GET" })
 
 export const toggleRolePermission = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { roleId: string; permissionId: string; enabled: boolean }) => input,
-  )
+  .inputValidator((input: { roleId: string; permissionId: string; enabled: boolean }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "roles.manage");
@@ -119,9 +117,7 @@ export const setRoleModuleAccess = createServerFn({ method: "POST" })
 
 export const createRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { key: string; name: string; description?: string | null }) => input,
-  )
+  .inputValidator((input: { key: string; name: string; description?: string | null }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "roles.manage");
@@ -137,9 +133,7 @@ export const createRole = createServerFn({ method: "POST" })
 
 export const updateRole = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { id: string; name: string; description?: string | null }) => input,
-  )
+  .inputValidator((input: { id: string; name: string; description?: string | null }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "roles.manage");

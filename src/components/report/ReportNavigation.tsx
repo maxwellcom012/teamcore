@@ -36,12 +36,7 @@ export function ReportNavigation({
         <ChevronLeft className="h-4 w-4 mr-1" />
         <span className="truncate">{previousLabel ?? "Previous"}</span>
       </Button>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={onNext}
-        disabled={disableNext || !onNext}
-      >
+      <Button variant="outline" size="sm" onClick={onNext} disabled={disableNext || !onNext}>
         <span className="truncate">{nextLabel ?? "Next"}</span>
         <ChevronRight className="h-4 w-4 ml-1" />
       </Button>

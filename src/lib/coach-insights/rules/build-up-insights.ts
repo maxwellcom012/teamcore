@@ -67,10 +67,7 @@ registerInsight({
     }
 
     const findingConf = finding.confidence;
-    const metricSignal =
-      exit != null && exit < 0.4 ? 90
-      : exit != null && exit < 0.55 ? 60
-      : 40;
+    const metricSignal = exit != null && exit < 0.4 ? 90 : exit != null && exit < 0.55 ? 60 : 40;
 
     const confidence = blendConfidence([findingConf, metricSignal]);
 
@@ -80,7 +77,8 @@ registerInsight({
       summary,
       explanation,
       recommendation,
-      priority: confidence >= 70 ? InsightPriority.High : priority ?? priorityFromConfidence(confidence),
+      priority:
+        confidence >= 70 ? InsightPriority.High : (priority ?? priorityFromConfidence(confidence)),
       confidence,
       supportingFindings: ["build_up_style"],
       supportingMetrics: [

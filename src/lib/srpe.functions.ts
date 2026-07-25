@@ -150,8 +150,7 @@ function computeMonotony(dailyLoads: number[]): number | null {
   if (n < 2) return null;
   const mean = dailyLoads.reduce((a, b) => a + b, 0) / n;
   if (mean <= 0) return null;
-  const variance =
-    dailyLoads.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) / n;
+  const variance = dailyLoads.reduce((acc, v) => acc + (v - mean) * (v - mean), 0) / n;
   const stdev = Math.sqrt(variance);
   if (stdev <= 0) return null;
   return Math.round((mean / stdev) * 100) / 100;
@@ -191,7 +190,10 @@ async function loadTrainingLoadSettings(
   if (error) throw new Error(error.message);
   let days = DEFAULT_SUBMISSION_DAYS;
   let hours = DEFAULT_EDIT_WINDOW_HOURS;
-  for (const row of (data ?? []) as Array<{ key: string; value: { days?: number; hours?: number } | null }>) {
+  for (const row of (data ?? []) as Array<{
+    key: string;
+    value: { days?: number; hours?: number } | null;
+  }>) {
     if (row.key === "training_load_submission_days") {
       const v = Number(row.value?.days);
       if (Number.isFinite(v) && v > 0) days = Math.min(365, Math.round(v));
@@ -219,10 +221,7 @@ type AvailRow = {
   effective_to: string | null;
 };
 
-function availabilityForDate(
-  availabilities: AvailRow[],
-  sessionDate: string,
-): AvailRow | null {
+function availabilityForDate(availabilities: AvailRow[], sessionDate: string): AvailRow | null {
   // session_date is "YYYY-MM-DD"; effective_* are ISO timestamps.
   const dayEnd = new Date(sessionDate + "T23:59:59.999Z").getTime();
   const dayStart = new Date(sessionDate + "T00:00:00.000Z").getTime();
@@ -257,7 +256,12 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
       .maybeSingle();
     if (playerErr) throw new Error(playerErr.message);
     if (!player) {
-      return { items: [], excluded: [], edit_window_hours: settings.edit_window_hours, submission_days: settings.submission_days };
+      return {
+        items: [],
+        excluded: [],
+        edit_window_hours: settings.edit_window_hours,
+        submission_days: settings.submission_days,
+      };
     }
 
     // Manager override permission
@@ -511,11 +515,9 @@ export const submitSrpe = createServerFn({ method: "POST" })
       updated_by: userId,
     };
 
-    const { error: upErr } = await supabase
-      .from("srpe_submissions")
-      .upsert(payload, {
-        onConflict: "player_id,session_date,session_type,attendance_session_id",
-      });
+    const { error: upErr } = await supabase.from("srpe_submissions").upsert(payload, {
+      onConflict: "player_id,session_date,session_type,attendance_session_id",
+    });
     if (upErr) throw new Error(upErr.message);
     return { ok: true };
   });
@@ -543,9 +545,11 @@ export const listSessionSrpe = createServerFn({ method: "GET" })
       .eq("attendance_session_id", data.sessionId)
       .order("submitted_at", { ascending: false });
     if (error) throw new Error(error.message);
-    return ((rows ?? []) as unknown as Array<
-      Omit<SrpeSubmissionRow, "player_name"> & { player: { full_name: string } }
-    >).map((r) => ({
+    return (
+      (rows ?? []) as unknown as Array<
+        Omit<SrpeSubmissionRow, "player_name"> & { player: { full_name: string } }
+      >
+    ).map((r) => ({
       id: r.id,
       player_id: r.player_id,
       player_name: r.player.full_name,
@@ -664,18 +668,20 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
       .order("session_date", { ascending: true });
     if (error) throw new Error(error.message);
 
-    const subs = ((rows ?? []) as Array<{
-      id: string;
-      player_id: string;
-      attendance_session_id: string | null;
-      session_date: string;
-      session_type: SrpeSessionType;
-      duration_minutes: number;
-      rpe: number;
-      session_load: number | null;
-      notes: string | null;
-      submitted_at: string;
-    }>).map((r) => ({ ...r, session_load: Number(r.session_load ?? 0) }));
+    const subs = (
+      (rows ?? []) as Array<{
+        id: string;
+        player_id: string;
+        attendance_session_id: string | null;
+        session_date: string;
+        session_type: SrpeSessionType;
+        duration_minutes: number;
+        rpe: number;
+        session_load: number | null;
+        notes: string | null;
+        submitted_at: string;
+      }>
+    ).map((r) => ({ ...r, session_load: Number(r.session_load ?? 0) }));
 
     const combinedSubs: SubLite[] = subs.map((s) => ({
       session_date: s.session_date,
@@ -801,10 +807,7 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
         .from("srpe_submissions")
         .select("player_id,session_date,session_type,session_load")
         .gte("session_date", from),
-      supabase
-        .from("players")
-        .select("id,full_name,jersey_number")
-        .is("deleted_at", null),
+      supabase.from("players").select("id,full_name,jersey_number").is("deleted_at", null),
     ]);
     if (subsRes.error) throw new Error(subsRes.error.message);
     if (playersRes.error) throw new Error(playersRes.error.message);
@@ -814,12 +817,14 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
       full_name: string;
       jersey_number: number | null;
     }>;
-    const allSubs = ((subsRes.data ?? []) as Array<{
-      player_id: string;
-      session_date: string;
-      session_type: SrpeSessionType;
-      session_load: number | null;
-    }>).map((s) => ({
+    const allSubs = (
+      (subsRes.data ?? []) as Array<{
+        player_id: string;
+        session_date: string;
+        session_type: SrpeSessionType;
+        session_load: number | null;
+      }>
+    ).map((s) => ({
       player_id: s.player_id,
       session_date: s.session_date,
       session_type: s.session_type,

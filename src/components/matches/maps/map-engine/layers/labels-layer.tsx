@@ -20,7 +20,8 @@ export function LabelsLayer({
         const player = e.player_id ? roster.get(e.player_id) : undefined;
         let text = "";
         if (field === "minute") text = String(e.minute);
-        else if (field === "jersey") text = player?.jersey_number != null ? `#${player.jersey_number}` : "";
+        else if (field === "jersey")
+          text = player?.jersey_number != null ? `#${player.jersey_number}` : "";
         else text = player?.full_name?.split(" ").slice(-1)[0] ?? "";
         if (!text) return null;
         return (

@@ -11,9 +11,17 @@ export const Route = createFileRoute("/_authenticated/matches/$id/visualization"
   head: () => ({
     meta: [
       { title: "Match Visualization — SHABANA FC" },
-      { name: "description", content: "Football maps engine — pass, shot, defensive and set piece maps for tagged match events." },
+      {
+        name: "description",
+        content:
+          "Football maps engine — pass, shot, defensive and set piece maps for tagged match events.",
+      },
       { property: "og:title", content: "Match Visualization — SHABANA FC" },
-      { property: "og:description", content: "Football maps engine — pass, shot, defensive and set piece maps for tagged match events." },
+      {
+        property: "og:description",
+        content:
+          "Football maps engine — pass, shot, defensive and set piece maps for tagged match events.",
+      },
     ],
   }),
   component: VisualizationPage,
@@ -21,15 +29,27 @@ export const Route = createFileRoute("/_authenticated/matches/$id/visualization"
 
 function VisualizationPage() {
   const { id } = Route.useParams();
-  const matchQ = useQuery({ queryKey: qk.matches.detail(id), queryFn: () => getMatch({ data: { id } }) });
-  const eventsQ = useQuery({ queryKey: qk.matches.events(id), queryFn: () => listEvents({ data: { matchId: id } }) });
-  const possQ = useQuery({ queryKey: qk.matches.possessions(id), queryFn: () => listPossessions({ data: { matchId: id } }) });
+  const matchQ = useQuery({
+    queryKey: qk.matches.detail(id),
+    queryFn: () => getMatch({ data: { id } }),
+  });
+  const eventsQ = useQuery({
+    queryKey: qk.matches.events(id),
+    queryFn: () => listEvents({ data: { matchId: id } }),
+  });
+  const possQ = useQuery({
+    queryKey: qk.matches.possessions(id),
+    queryFn: () => listPossessions({ data: { matchId: id } }),
+  });
   const rosterQ = useQuery({
     queryKey: qk.players.list({ status: "active" }),
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
   });
   // Load the squad so filters can restrict to players who actually played.
-  const squadQ = useQuery({ queryKey: qk.matches.squad(id), queryFn: () => getMatchSquad({ data: { matchId: id } }) });
+  const squadQ = useQuery({
+    queryKey: qk.matches.squad(id),
+    queryFn: () => getMatchSquad({ data: { matchId: id } }),
+  });
 
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !possQ.data || !squadQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading visualization…</div>;
@@ -37,7 +57,9 @@ function VisualizationPage() {
 
   const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
   const events = eventsQ.data as unknown as OverlayEvent[];
-  const possessions = ((possQ.data as unknown as Array<{ id: string; team: string }>) ?? []).map((p, i) => ({ id: p.id, index: i + 1, team: p.team }));
+  const possessions = ((possQ.data as unknown as Array<{ id: string; team: string }>) ?? []).map(
+    (p, i) => ({ id: p.id, index: i + 1, team: p.team }),
+  );
 
   return (
     <VisualizationWorkspace

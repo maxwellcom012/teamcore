@@ -7,11 +7,7 @@ registerProfile({
   category: "possession",
   requiresInsights: ["possession.insight"],
   requiresFindings: ["possession_style"],
-  requiresMetrics: [
-    "possession_share",
-    "pass_completion_rate",
-    "average_possession_duration",
-  ],
+  requiresMetrics: ["possession_share", "pass_completion_rate", "average_possession_duration"],
   evaluate: (ctx) => {
     const finding = ctx.getFinding("possession_style");
     const insight = ctx.getInsight("possession.insight");

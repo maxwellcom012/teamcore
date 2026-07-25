@@ -2,12 +2,17 @@
 // Engine from the Football Context layer, then passed unchanged to each
 // metric so metrics never touch raw DB rows, orientation, or geometry.
 
-import type { ContextEvent, ContextIndex, EventContext, PossessionContext } from "@/lib/football-context";
+import type {
+  ContextEvent,
+  ContextIndex,
+  EventContext,
+  PossessionContext,
+} from "@/lib/football-context";
 
 export interface AnalyticsFilters {
   teamId?: string;
   playerIds?: string[];
-  segmentIds?: string[];   // e.g. ["first_half"] or a subset of clips
+  segmentIds?: string[]; // e.g. ["first_half"] or a subset of clips
   minMinute?: number;
   maxMinute?: number;
 }
@@ -77,7 +82,9 @@ export function matchesFilters(pair: EventPair, filters: AnalyticsFilters): bool
   if (filters.segmentIds && filters.segmentIds.length > 0) {
     if (!filters.segmentIds.includes(context.segmentId)) return false;
   }
-  if (filters.minMinute != null && event.minute != null && event.minute < filters.minMinute) return false;
-  if (filters.maxMinute != null && event.minute != null && event.minute > filters.maxMinute) return false;
+  if (filters.minMinute != null && event.minute != null && event.minute < filters.minMinute)
+    return false;
+  if (filters.maxMinute != null && event.minute != null && event.minute > filters.maxMinute)
+    return false;
   return true;
 }

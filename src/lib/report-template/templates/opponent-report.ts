@@ -4,13 +4,7 @@ import { assembleDocument } from "../core/template-engine";
 // Opponent Report only orders sections and omits missing ones. All
 // referenced section ids MUST be produced by the Report Engine.
 
-const SECTIONS = [
-  "overview",
-  "build_up",
-  "defensive",
-  "transition",
-  "summary",
-];
+const SECTIONS = ["overview", "build_up", "defensive", "transition", "summary"];
 
 registerReportTemplate({
   id: "opponent_report",

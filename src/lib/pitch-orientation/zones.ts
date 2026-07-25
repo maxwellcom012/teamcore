@@ -25,10 +25,18 @@ function inBox(p: Point, b: { xMin: number; xMax: number; yMin: number; yMax: nu
   return p.x >= b.xMin && p.x <= b.xMax && p.y >= b.yMin && p.y <= b.yMax;
 }
 
-export function inOpponentPenaltyArea(p: Point): boolean { return inBox(p, OPP_PENALTY_AREA); }
-export function inOpponentSixYardBox(p: Point): boolean { return inBox(p, OPP_SIX_YARD_BOX); }
-export function inOwnPenaltyArea(p: Point): boolean { return inBox(p, OWN_PENALTY_AREA); }
-export function inOwnSixYardBox(p: Point): boolean { return inBox(p, OWN_SIX_YARD_BOX); }
+export function inOpponentPenaltyArea(p: Point): boolean {
+  return inBox(p, OPP_PENALTY_AREA);
+}
+export function inOpponentSixYardBox(p: Point): boolean {
+  return inBox(p, OPP_SIX_YARD_BOX);
+}
+export function inOwnPenaltyArea(p: Point): boolean {
+  return inBox(p, OWN_PENALTY_AREA);
+}
+export function inOwnSixYardBox(p: Point): boolean {
+  return inBox(p, OWN_SIX_YARD_BOX);
+}
 
 export function enteredPenaltyArea(from: Point, to: Point): boolean {
   return !inOpponentPenaltyArea(from) && inOpponentPenaltyArea(to);
@@ -40,8 +48,12 @@ export function enteredOwnPenaltyArea(from: Point, to: Point): boolean {
 // -- Distance / angle to goal (implementations added by the Analytics phase)
 // Declared here so consumers import them from a stable location.
 
-export function distanceToOpponentGoal(p: Point): number { return distance(p, OPP_GOAL); }
-export function distanceToOwnGoal(p: Point): number { return distance(p, OWN_GOAL); }
+export function distanceToOpponentGoal(p: Point): number {
+  return distance(p, OPP_GOAL);
+}
+export function distanceToOwnGoal(p: Point): number {
+  return distance(p, OWN_GOAL);
+}
 
 // -- Reserved surface for future geometry ----------------------------------
 // The following concepts belong here; leaving intentional TODO markers so

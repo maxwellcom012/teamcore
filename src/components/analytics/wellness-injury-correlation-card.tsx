@@ -42,7 +42,9 @@ export function WellnessInjuryCorrelationCard({ playerId }: { playerId: string }
             </div>
 
             {q.data.injury_events.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No injuries in this window — informational only.</p>
+              <p className="text-sm text-muted-foreground">
+                No injuries in this window — informational only.
+              </p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {q.data.injury_events.map((i) => (
@@ -59,7 +61,10 @@ export function WellnessInjuryCorrelationCard({ playerId }: { playerId: string }
                       <span className="text-muted-foreground">Prior 3d avg:</span>
                       <Badge variant="outline">{i.preceding_avg ?? "—"}</Badge>
                       {i.preceding_red_flags > 0 && (
-                        <Badge variant="outline" className="gap-1 bg-red-500/10 text-red-600 border-red-500/30">
+                        <Badge
+                          variant="outline"
+                          className="gap-1 bg-red-500/10 text-red-600 border-red-500/30"
+                        >
                           <AlertTriangle className="h-3 w-3" />
                           {i.preceding_red_flags} red day{i.preceding_red_flags === 1 ? "" : "s"}
                         </Badge>
@@ -70,7 +75,8 @@ export function WellnessInjuryCorrelationCard({ playerId }: { playerId: string }
               </ul>
             )}
             <p className="text-xs text-muted-foreground">
-              Informational analytics only — not a clinical predictor. Red flag = wellness score below the amber threshold.
+              Informational analytics only — not a clinical predictor. Red flag = wellness score
+              below the amber threshold.
             </p>
           </div>
         )}

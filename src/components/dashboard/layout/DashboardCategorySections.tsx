@@ -42,10 +42,7 @@ function groupByCategory(
   return grouped;
 }
 
-export function DashboardCategorySections({
-  sections,
-  widgets,
-}: DashboardCategorySectionsProps) {
+export function DashboardCategorySections({ sections, widgets }: DashboardCategorySectionsProps) {
   const grouped = groupByCategory(widgets);
   return (
     <>

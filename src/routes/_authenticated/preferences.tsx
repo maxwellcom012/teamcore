@@ -40,9 +40,7 @@ export const Route = createFileRoute("/_authenticated/preferences")({
     context.queryClient.ensureQueryData(meQueryOptions());
   },
   component: PreferencesPage,
-  errorComponent: ({ error, reset }) => (
-    <ErrorState message={error.message} reset={reset} />
-  ),
+  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
 });
 
 const POSITION_LABELS: Record<string, string> = {
@@ -114,7 +112,9 @@ function PreferencesPage() {
         <CardContent className="flex flex-col gap-6">
           <AvatarUploader
             avatarPath={me.profile?.avatar_url ?? null}
-            fallbackText={me.profile?.display_name || me.profile?.full_name || me.profile?.email || undefined}
+            fallbackText={
+              me.profile?.display_name || me.profile?.full_name || me.profile?.email || undefined
+            }
           />
 
           <form
@@ -330,7 +330,7 @@ function ReadOnlyRow({ data }: { data: MyPlayerRow }) {
     {
       label: "Position",
       value: data.primary_position
-        ? POSITION_LABELS[data.primary_position] ?? data.primary_position
+        ? (POSITION_LABELS[data.primary_position] ?? data.primary_position)
         : "—",
     },
     { label: "Jersey", value: data.jersey_number != null ? `#${data.jersey_number}` : "—" },

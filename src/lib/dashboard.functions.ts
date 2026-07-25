@@ -80,11 +80,8 @@ export const getDashboardOverview = createServerFn({ method: "GET" })
       .from("wellness_submissions")
       .select("player_id")
       .eq("submission_date", today);
-    const submittedToday = new Set(
-      (wellnessTodayRes.data ?? []).map((r) => r.player_id),
-    ).size;
-    const completionRate =
-      totalPlayers > 0 ? Math.round((submittedToday / totalPlayers) * 100) : 0;
+    const submittedToday = new Set((wellnessTodayRes.data ?? []).map((r) => r.player_id)).size;
+    const completionRate = totalPlayers > 0 ? Math.round((submittedToday / totalPlayers) * 100) : 0;
 
     // Latest attendance session -> present rate
     const latestSessionRes = await supabase

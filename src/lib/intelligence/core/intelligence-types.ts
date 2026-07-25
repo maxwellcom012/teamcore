@@ -8,8 +8,8 @@ export interface IntelligenceRuleDefinition {
   title: string;
   // Optional descriptive metadata — engine does not gate on these.
   description?: string;
-  priority?: number;               // lower runs first; default 100
-  requires?: string[];             // metric ids this rule consults
+  priority?: number; // lower runs first; default 100
+  requires?: string[]; // metric ids this rule consults
 
   // A rule evaluates the context and returns a finding or null.
   evaluate: (ctx: IntelligenceContext) => IntelligenceFinding | null;

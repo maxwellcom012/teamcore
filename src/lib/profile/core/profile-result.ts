@@ -7,15 +7,15 @@ import type { ProfileCategory } from "./profile-types";
 export type { ProfileCategory };
 
 export interface TacticalProfile {
-  id: string;                     // stable rule id (== ProfileDefinition.id)
-  title: string;                  // short label (e.g. "Build-up Identity")
-  description: string;            // one-sentence identity statement
-  confidence: number;             // 0..100 integer
-  category: ProfileCategory;      // identity dimension
-  style: string;                  // canonical style label (e.g. "Patient Positional Build-up")
+  id: string; // stable rule id (== ProfileDefinition.id)
+  title: string; // short label (e.g. "Build-up Identity")
+  description: string; // one-sentence identity statement
+  confidence: number; // 0..100 integer
+  category: ProfileCategory; // identity dimension
+  style: string; // canonical style label (e.g. "Patient Positional Build-up")
 
   // Traceability — plain-data pointers, no I/O.
-  evidence: string[];             // insight / finding / metric ids consulted
+  evidence: string[]; // insight / finding / metric ids consulted
 
   meta?: Record<string, unknown>;
 }

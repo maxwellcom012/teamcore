@@ -29,7 +29,9 @@ function MyCorrectiveHistory() {
         title="Corrective history"
         actions={
           <Button asChild variant="ghost" size="sm">
-            <Link to="/my-correctives"><ChevronLeft className="mr-1.5 h-4 w-4" /> Back</Link>
+            <Link to="/my-correctives">
+              <ChevronLeft className="mr-1.5 h-4 w-4" /> Back
+            </Link>
           </Button>
         }
       />
@@ -41,7 +43,11 @@ function MyCorrectiveHistory() {
       ) : (q.data ?? []).length === 0 ? (
         <Card>
           <CardContent className="py-8">
-            <EmptyState icon={History} title="No past assignments" description="Completed and cancelled programs will show up here." />
+            <EmptyState
+              icon={History}
+              title="No past assignments"
+              description="Completed and cancelled programs will show up here."
+            />
           </CardContent>
         </Card>
       ) : (
@@ -53,10 +59,14 @@ function MyCorrectiveHistory() {
                   <div className="flex items-center justify-between gap-2">
                     <div>
                       <div className="font-medium">{r.program_name}</div>
-                      <div className="text-xs text-muted-foreground">{r.start_date} → {r.end_date ?? "—"}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {r.start_date} → {r.end_date ?? "—"}
+                      </div>
                     </div>
                     <div className="flex flex-col items-end">
-                      <Badge variant="outline" className="capitalize">{r.status.replace("_", " ")}</Badge>
+                      <Badge variant="outline" className="capitalize">
+                        {r.status.replace("_", " ")}
+                      </Badge>
                       <span className="mt-1 font-mono text-xs">{r.completion_pct.toFixed(0)}%</span>
                     </div>
                   </div>

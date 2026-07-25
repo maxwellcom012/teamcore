@@ -149,9 +149,7 @@ export async function drainOnce(): Promise<{ processed: number; failed: number }
       scheduleQueryInvalidations();
       if (processed > 0 && failed === 0) {
         toast.success(
-          processed === 1
-            ? "Synced 1 offline change"
-            : `Synced ${processed} offline changes`,
+          processed === 1 ? "Synced 1 offline change" : `Synced ${processed} offline changes`,
         );
       } else if (failed > 0) {
         toast.error(

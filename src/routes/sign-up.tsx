@@ -45,10 +45,7 @@ function SignUpPage() {
     const schema = z.object({
       full_name: z.string().trim().min(2, "Enter your full name").max(120),
       email: z.string().trim().email("Enter a valid email").max(255),
-      password: z
-        .string()
-        .min(minLen, `Password must be at least ${minLen} characters`)
-        .max(72),
+      password: z.string().min(minLen, `Password must be at least ${minLen} characters`).max(72),
     });
     const parsed = schema.safeParse({ full_name, email, password });
     if (!parsed.success) {
@@ -132,9 +129,7 @@ function SignUpPage() {
             onChange={(e) => setPassword(e.target.value)}
             aria-invalid={!!errors.password}
           />
-          <p className="text-[11px] text-muted-foreground">
-            Minimum {minLen} characters.
-          </p>
+          <p className="text-[11px] text-muted-foreground">Minimum {minLen} characters.</p>
           {errors.password && <p className="text-xs text-destructive">{errors.password}</p>}
         </div>
         <Button type="submit" disabled={loading || settingsLoading} className="mt-2 w-full">

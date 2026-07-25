@@ -75,14 +75,15 @@ function MobileAppDevicesPage() {
         toast.error(res.error ?? "Subscription no longer valid; removed.");
         queryClient.invalidateQueries({ queryKey: qk.pushSubscriptions.all });
       } else {
-        toast.error(`[${res.statusCode ?? "?"}] ${res.error ?? "Push service rejected the notification."}`);
+        toast.error(
+          `[${res.statusCode ?? "?"}] ${res.error ?? "Push service rejected the notification."}`,
+        );
       }
     },
     onError: (err: unknown) => {
       toast.error(err instanceof Error ? err.message : "Failed to send test");
     },
   });
-
 
   return (
     <Card className="shadow-card">
@@ -132,7 +133,9 @@ function MobileAppDevicesPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      <div className="font-medium text-foreground">{row.user_name ?? "Unknown user"}</div>
+                      <div className="font-medium text-foreground">
+                        {row.user_name ?? "Unknown user"}
+                      </div>
                       {row.user_email && <div className="mt-0.5 text-xs">{row.user_email}</div>}
                     </TableCell>
                     <TableCell>
@@ -179,7 +182,6 @@ function MobileAppDevicesPage() {
                         </Button>
                       </div>
                     </TableCell>
-
                   </TableRow>
                 ))}
               </TableBody>

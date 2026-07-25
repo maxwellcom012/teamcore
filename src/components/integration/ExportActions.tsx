@@ -29,19 +29,9 @@ export function ExportActions({
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
       {exporters.length === 1 ? (
-        <ExportButton
-          exporter={exporters[0]}
-          onExport={onExport}
-          disabled={disabled}
-          size="sm"
-        />
+        <ExportButton exporter={exporters[0]} onExport={onExport} disabled={disabled} size="sm" />
       ) : (
-        <ExportMenu
-          exporters={exporters}
-          onSelect={onExport}
-          disabled={disabled}
-        />
-
+        <ExportMenu exporters={exporters} onSelect={onExport} disabled={disabled} />
       )}
       {onOpenExportDialog ? (
         <button

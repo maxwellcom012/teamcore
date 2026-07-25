@@ -10,9 +10,5 @@ export interface ReportContainerProps {
  * Outer layout wrapper for a report page. Presentation only.
  */
 export function ReportContainer({ children, className }: ReportContainerProps) {
-  return (
-    <div className={cn("w-full min-h-full flex flex-col", className)}>
-      {children}
-    </div>
-  );
+  return <div className={cn("w-full min-h-full flex flex-col", className)}>{children}</div>;
 }

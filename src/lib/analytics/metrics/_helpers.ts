@@ -5,8 +5,13 @@ import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 import type { MetricBreakdown, MetricResult, MetricCategory } from "../core/metric-result";
 
 export function isPassType(type?: string): boolean {
-  return type === "pass" || type === "pass_key" || type === "cross" ||
-         type === "through_ball" || type === "long_ball";
+  return (
+    type === "pass" ||
+    type === "pass_key" ||
+    type === "cross" ||
+    type === "through_ball" ||
+    type === "long_ball"
+  );
 }
 
 export function isSuccess(outcome?: string): boolean {
@@ -31,15 +36,18 @@ export function isSuccessfulPassPair(p: EventPair): boolean {
 // Uses the orientation-normalized coordinates from FootballContext so the value
 // is independent of attacking direction.
 export function passLength(p: EventPair): number | null {
-  const s = p.context.start, e = p.context.end;
+  const s = p.context.start,
+    e = p.context.end;
   if (!s || !e) return null;
-  const dx = e.x - s.x, dy = e.y - s.y;
+  const dx = e.x - s.x,
+    dy = e.y - s.y;
   return Math.sqrt(dx * dx + dy * dy);
 }
 
 // Absolute lateral swing on normalized coords. Used for switch-of-play detection.
 export function lateralSwing(p: EventPair): number | null {
-  const s = p.context.start, e = p.context.end;
+  const s = p.context.start,
+    e = p.context.end;
   if (!s || !e) return null;
   return Math.abs(e.x - s.x);
 }
@@ -58,7 +66,9 @@ export interface CountByOutcome {
 }
 
 export function countByOutcome(pairs: EventPair[]): CountByOutcome {
-  let total = 0, successful = 0, unsuccessful = 0;
+  let total = 0,
+    successful = 0,
+    unsuccessful = 0;
   for (const p of pairs) {
     total++;
     if (isSuccess(p.event.outcome)) successful++;
@@ -87,9 +97,8 @@ export function makeCountResult(
   pairs: EventPair[],
 ): MetricResult {
   const { total, successful, unsuccessful } = countByOutcome(pairs);
-  const successRate = successful + unsuccessful > 0
-    ? successful / (successful + unsuccessful)
-    : undefined;
+  const successRate =
+    successful + unsuccessful > 0 ? successful / (successful + unsuccessful) : undefined;
   return {
     metricId,
     label,
@@ -143,4 +152,3 @@ export function eventTimeSeconds(e: { minute?: number; second?: number }): numbe
   if (e.minute == null) return null;
   return e.minute * 60 + (e.second ?? 0);
 }
-

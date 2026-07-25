@@ -150,9 +150,7 @@ function AnnouncementsListPage() {
                 <tr
                   key={row.id}
                   className="cursor-pointer hover:bg-muted/40"
-                  onClick={() =>
-                    navigate({ to: "/announcements/$id", params: { id: row.id } })
-                  }
+                  onClick={() => navigate({ to: "/announcements/$id", params: { id: row.id } })}
                 >
                   <td className="px-3 py-2 font-medium">
                     {row.is_pinned && (
@@ -169,9 +167,7 @@ function AnnouncementsListPage() {
                   <td className="px-3 py-2 text-muted-foreground">
                     {row.published_at ? new Date(row.published_at).toLocaleString() : "—"}
                   </td>
-                  <td className="px-3 py-2 text-muted-foreground">
-                    {row.author_name ?? "—"}
-                  </td>
+                  <td className="px-3 py-2 text-muted-foreground">{row.author_name ?? "—"}</td>
                   <td className="px-3 py-2 text-muted-foreground">
                     {new Date(row.created_at).toLocaleString()}
                   </td>

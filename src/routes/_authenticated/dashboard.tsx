@@ -10,7 +10,6 @@ import {
   Bandage,
   Dumbbell,
   ArrowUpRight,
-  
 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -29,7 +28,6 @@ import { getMyCorrectiveQueue } from "@/lib/corrective.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { AiAlertsWidget } from "@/components/ai-assistant/ai-alerts-widget";
-
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
@@ -54,7 +52,13 @@ const MODULE_LABELS: Record<string, string> = {
 function DashboardPage() {
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
-  const { hasRole, hasAnyPermission, isLoading: permsLoading, profile, isModuleActive } = usePermissions();
+  const {
+    hasRole,
+    hasAnyPermission,
+    isLoading: permsLoading,
+    profile,
+    isModuleActive,
+  } = usePermissions();
   const injuriesActive = isModuleActive("injuries");
 
   useEffect(() => {
@@ -102,25 +106,19 @@ function DashboardPage() {
     return <PlayerDashboard firstName={firstName} />;
   }
 
-
-
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-primary">
           Overview
         </span>
-        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">
-          Dashboard
-        </h1>
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
           Snapshot of your club&rsquo;s day-to-day operations.
         </p>
       </div>
 
       <AiAlertsWidget />
-
-
 
       {isLoading ? (
         <LoadingRows />
@@ -214,9 +212,7 @@ function DashboardPage() {
                         <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
                         <div className="flex-1">
                           <p className="text-sm font-medium">{a.title}</p>
-                          {a.detail && (
-                            <p className="text-xs text-muted-foreground">{a.detail}</p>
-                          )}
+                          {a.detail && <p className="text-xs text-muted-foreground">{a.detail}</p>}
                         </div>
                         <span className="whitespace-nowrap text-xs text-muted-foreground">
                           {formatDistanceToNow(new Date(a.at), { addSuffix: true })}
@@ -362,10 +358,8 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
 
   // Pending = server responded and there is still something to do today.
   const wellnessPending = wellness.isSuccess && wellness.data == null;
-  const srpePending =
-    srpe.isSuccess && (srpe.data?.items ?? []).some((i) => !i.submitted);
-  const correctivesPending =
-    correctives.isSuccess && (correctives.data ?? []).length > 0;
+  const srpePending = srpe.isSuccess && (srpe.data?.items ?? []).some((i) => !i.submitted);
+  const correctivesPending = correctives.isSuccess && (correctives.data ?? []).length > 0;
 
   type Tile = {
     key: string;
@@ -514,4 +508,3 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
     </div>
   );
 }
-

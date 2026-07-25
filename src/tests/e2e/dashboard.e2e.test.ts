@@ -5,12 +5,7 @@
 
 import { describe, it, expect } from "vitest";
 import { mediumMatchFixture } from "@/tests/fixtures";
-import {
-  openMatchAnalysis,
-  leaveMatchAnalysis,
-  readDashboard,
-  runCount,
-} from "./e2e-helpers";
+import { openMatchAnalysis, leaveMatchAnalysis, readDashboard, runCount } from "./e2e-helpers";
 
 describe("e2e: dashboard sub-view", () => {
   it("renders widgets from the existing workspace without a rerun", () => {

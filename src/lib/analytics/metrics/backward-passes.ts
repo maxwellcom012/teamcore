@@ -5,10 +5,14 @@ registerMetric({
   id: "backward_passes",
   label: "Backward Passes",
   category: "passing",
-  compute: (ctx) => makeCountResult(
-    "backward_passes",
-    "Backward Passes",
-    "passing",
-    filterPairs(ctx, (p) => isPassType(p.event.event_type) && p.context.playDirection === "backward"),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "backward_passes",
+      "Backward Passes",
+      "passing",
+      filterPairs(
+        ctx,
+        (p) => isPassType(p.event.event_type) && p.context.playDirection === "backward",
+      ),
+    ),
 });

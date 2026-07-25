@@ -6,20 +6,10 @@
 
 import type { ReportDocument } from "@/lib/report-template/core/template-result";
 import type { ReportSection } from "@/lib/report/core/report-result";
-import {
-  findPdfTemplatesForReport,
-  getPdfTemplate,
-} from "./pdf-registry";
+import { findPdfTemplatesForReport, getPdfTemplate } from "./pdf-registry";
 import { buildPdfContext } from "./pdf-context";
-import type {
-  PdfBlock,
-  PdfSectionBlock,
-  PdfTemplateDefinition,
-} from "./pdf-types";
-import type {
-  PdfDocumentDefinition,
-  PdfDocumentMetadata,
-} from "./pdf-result";
+import type { PdfBlock, PdfSectionBlock, PdfTemplateDefinition } from "./pdf-types";
+import type { PdfDocumentDefinition, PdfDocumentMetadata } from "./pdf-result";
 
 export interface PdfRunOptions {
   metadata?: Partial<PdfDocumentMetadata>;
@@ -143,14 +133,10 @@ export function runEngine(
   if (options?.templateId) {
     return runPdfTemplate(options.templateId, document);
   }
-  const candidates: PdfTemplateDefinition[] = findPdfTemplatesForReport(
-    document.template,
-  );
+  const candidates: PdfTemplateDefinition[] = findPdfTemplatesForReport(document.template);
   const chosen = candidates[0];
   if (!chosen) {
-    throw new Error(
-      `No PDF template registered for report template "${document.template}"`,
-    );
+    throw new Error(`No PDF template registered for report template "${document.template}"`);
   }
   return runPdfTemplate(chosen.id, document);
 }

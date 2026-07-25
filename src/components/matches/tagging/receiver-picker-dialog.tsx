@@ -43,7 +43,12 @@ export function ReceiverPickerDialog({
     return squad
       .map((s) => ({ s, p: rosterMap.get(s.player_id) }))
       .filter(({ p }) => !!p && p.id !== excludePlayerId)
-      .filter(({ p }) => !q || p!.full_name.toLowerCase().includes(q) || String(p!.jersey_number ?? "").includes(q));
+      .filter(
+        ({ p }) =>
+          !q ||
+          p!.full_name.toLowerCase().includes(q) ||
+          String(p!.jersey_number ?? "").includes(q),
+      );
   }, [squad, rosterMap, query, excludePlayerId]);
 
   function pick(id: string) {
@@ -82,12 +87,23 @@ export function ReceiverPickerDialog({
           </div>
         </DialogHeader>
 
-
         {view === "formation" ? (
           <div className="p-4">
             <div className="relative aspect-[16/10] w-full overflow-hidden rounded-md bg-gradient-to-b from-emerald-800 to-emerald-900">
-              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full text-white/40">
-                <rect x="1" y="1" width="98" height="98" fill="none" stroke="currentColor" strokeWidth="0.4" />
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                className="absolute inset-0 h-full w-full text-white/40"
+              >
+                <rect
+                  x="1"
+                  y="1"
+                  width="98"
+                  height="98"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="0.4"
+                />
                 <line x1="1" y1="50" x2="99" y2="50" stroke="currentColor" strokeWidth="0.3" />
                 <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" strokeWidth="0.3" />
               </svg>
@@ -121,18 +137,28 @@ export function ReceiverPickerDialog({
                           : "border-white/80 bg-white/95 text-black hover:scale-110 hover:border-primary hover:bg-primary hover:text-primary-foreground",
                     )}
                     style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%`, minWidth: 54 }}
-                    title={isSelf ? "This is the passer" : `#${p.jersey_number ?? "?"} ${p.full_name}`}
+                    title={
+                      isSelf ? "This is the passer" : `#${p.jersey_number ?? "?"} ${p.full_name}`
+                    }
                   >
-                    <span className="text-sm font-bold tabular-nums leading-none">#{p.jersey_number ?? "?"}</span>
-                    <span className="max-w-[68px] truncate text-[10px] font-medium leading-tight">{shortName(p.full_name)}</span>
-                    <span className="text-[9px] uppercase leading-none opacity-70">{slot.label}</span>
+                    <span className="text-sm font-bold tabular-nums leading-none">
+                      #{p.jersey_number ?? "?"}
+                    </span>
+                    <span className="max-w-[68px] truncate text-[10px] font-medium leading-tight">
+                      {shortName(p.full_name)}
+                    </span>
+                    <span className="text-[9px] uppercase leading-none opacity-70">
+                      {slot.label}
+                    </span>
                   </button>
                 );
               })}
             </div>
             {bench.length > 0 && (
               <div className="mt-3">
-                <div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">Bench</div>
+                <div className="mb-1 text-[10px] font-semibold uppercase text-muted-foreground">
+                  Bench
+                </div>
                 <div className="flex flex-wrap gap-1.5">
                   {bench.map((s) => {
                     const p = rosterMap.get(s.player_id);
@@ -144,7 +170,9 @@ export function ReceiverPickerDialog({
                         onClick={() => pick(p.id)}
                         className={cn(
                           "rounded border px-2 py-1 text-xs",
-                          selectedId === p.id ? "bg-primary text-primary-foreground" : "bg-background hover:bg-muted",
+                          selectedId === p.id
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-background hover:bg-muted",
                         )}
                       >
                         #{p.jersey_number ?? "-"} {shortName(p.full_name)}
@@ -186,12 +214,15 @@ export function ReceiverPickerDialog({
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">
                     <span className="truncate font-medium">{p!.full_name}</span>
                     <span className="truncate text-[11px] uppercase text-muted-foreground">
-                      {s.position_code ?? p!.primary_position ?? "—"} · {s.role === "starter" ? "XI" : "SUB"}
+                      {s.position_code ?? p!.primary_position ?? "—"} ·{" "}
+                      {s.role === "starter" ? "XI" : "SUB"}
                     </span>
                   </span>
                 </button>
               ))}
-              {listPlayers.length === 0 && <div className="p-4 text-sm text-muted-foreground">No matching players.</div>}
+              {listPlayers.length === 0 && (
+                <div className="p-4 text-sm text-muted-foreground">No matching players.</div>
+              )}
             </div>
           </div>
         )}

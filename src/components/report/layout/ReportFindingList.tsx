@@ -12,7 +12,5 @@ export function ReportFindingList({
   title = "Findings",
   className,
 }: ReportFindingListProps) {
-  return (
-    <ReportItemList title={title} items={items} variant="chip" className={className} />
-  );
+  return <ReportItemList title={title} items={items} variant="chip" className={className} />;
 }

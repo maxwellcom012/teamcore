@@ -50,8 +50,10 @@ export const listPlayers = createServerFn({ method: "GET" })
       .is("deleted_at", null)
       .order("last_name");
 
-    if (data.status && data.status !== "all") q = q.eq("status", data.status as "active" | "injured" | "suspended" | "unavailable");
-    if (data.position && data.position !== "all") q = q.eq("primary_position", data.position as "GK");
+    if (data.status && data.status !== "all")
+      q = q.eq("status", data.status as "active" | "injured" | "suspended" | "unavailable");
+    if (data.position && data.position !== "all")
+      q = q.eq("primary_position", data.position as "GK");
     if (data.seasonId && data.seasonId !== "all") q = q.eq("season_id", data.seasonId);
     if (data.q) {
       const like = `%${data.q}%`;
@@ -166,7 +168,10 @@ export const listLinkableProfiles = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "players.manage");
 
-    const { data: existing } = await supabase.from("players").select("profile_id").is("deleted_at", null);
+    const { data: existing } = await supabase
+      .from("players")
+      .select("profile_id")
+      .is("deleted_at", null);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const taken = new Set((existing ?? []).map((r: any) => r.profile_id));
 

@@ -13,16 +13,8 @@ const COLS: Record<NonNullable<MetricGridProps["columns"]>, string> = {
   4: "sm:grid-cols-2 lg:grid-cols-4",
 };
 
-export function MetricGrid({
-  children,
-  columns = 3,
-  className,
-}: MetricGridProps) {
+export function MetricGrid({ children, columns = 3, className }: MetricGridProps) {
   return (
-    <div
-      className={`grid grid-cols-1 gap-3 ${COLS[columns]} ${className ?? ""}`}
-    >
-      {children}
-    </div>
+    <div className={`grid grid-cols-1 gap-3 ${COLS[columns]} ${className ?? ""}`}>{children}</div>
   );
 }

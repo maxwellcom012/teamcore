@@ -49,8 +49,7 @@ export function ScheduleForm({ initial, submitLabel, onSubmit, canManage }: Prop
     queryFn: () => listNotificationTemplates({ data: { status: "active" } }),
   });
 
-  const filteredTemplates =
-    templates?.filter((t) => t.type === value.type) ?? [];
+  const filteredTemplates = templates?.filter((t) => t.type === value.type) ?? [];
 
   const toggleDay = (d: number) => {
     set(
@@ -71,7 +70,10 @@ export function ScheduleForm({ initial, submitLabel, onSubmit, canManage }: Prop
   };
 
   const removeTime = (t: string) =>
-    set("reminder_times", value.reminder_times.filter((x) => x !== t));
+    set(
+      "reminder_times",
+      value.reminder_times.filter((x) => x !== t),
+    );
 
   const next = computeNextExecution(value.reminder_times, value.days_of_week);
 

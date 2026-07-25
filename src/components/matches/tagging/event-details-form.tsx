@@ -47,10 +47,19 @@ export function EventDetailsForm({
     (!def.needsReceiver || pending.relatedPlayerId);
 
   const steps: Step[] = [];
-  if (def.needsPlayer) steps.push({ key: "player", label: "Player", done: !!pending.playerId, required: true });
-  if (def.needsStart) steps.push({ key: "start", label: "Start", done: pending.xStart != null, required: true });
-  if (def.needsEnd) steps.push({ key: "end", label: "End", done: pending.xEnd != null, required: true });
-  if (def.needsReceiver) steps.push({ key: "receiver", label: "Receiver", done: !!pending.relatedPlayerId, required: true });
+  if (def.needsPlayer)
+    steps.push({ key: "player", label: "Player", done: !!pending.playerId, required: true });
+  if (def.needsStart)
+    steps.push({ key: "start", label: "Start", done: pending.xStart != null, required: true });
+  if (def.needsEnd)
+    steps.push({ key: "end", label: "End", done: pending.xEnd != null, required: true });
+  if (def.needsReceiver)
+    steps.push({
+      key: "receiver",
+      label: "Receiver",
+      done: !!pending.relatedPlayerId,
+      required: true,
+    });
   steps.push({ key: "save", label: "Save", done: false, required: true });
 
   const playerPending = pending.playerId ? rosterMap.get(pending.playerId) : null;
@@ -62,7 +71,9 @@ export function EventDetailsForm({
       <div className="min-h-0 flex-1 overflow-hidden p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
-          <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>{def.label}</span>
+          <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>
+            {def.label}
+          </span>
         </div>
 
         {/* Compact horizontal progress */}
@@ -80,7 +91,12 @@ export function EventDetailsForm({
               >
                 {st.done ? <Check className="h-3 w-3" /> : i + 1}
               </div>
-              <span className={cn("truncate text-[10px]", st.done ? "text-muted-foreground line-through" : "text-foreground/80")}>
+              <span
+                className={cn(
+                  "truncate text-[10px]",
+                  st.done ? "text-muted-foreground line-through" : "text-foreground/80",
+                )}
+              >
                 {st.label}
               </span>
             </div>
@@ -93,7 +109,9 @@ export function EventDetailsForm({
             <span className="inline-flex h-6 w-6 items-center justify-center rounded-full border bg-background text-[11px] font-bold tabular-nums">
               {playerPending.jersey_number ?? "?"}
             </span>
-            <span className="min-w-0 flex-1 truncate text-xs font-medium">{playerPending.full_name}</span>
+            <span className="min-w-0 flex-1 truncate text-xs font-medium">
+              {playerPending.full_name}
+            </span>
             <span className="text-[9px] uppercase text-muted-foreground">Passer</span>
           </div>
         )}
@@ -110,9 +128,11 @@ export function EventDetailsForm({
                   className={cn(
                     "flex-1 rounded-md border px-2 py-1 text-xs capitalize transition",
                     pending.outcome === o
-                      ? o === "successful" ? "border-emerald-500/40 bg-emerald-500/20"
-                        : o === "unsuccessful" ? "border-red-500/40 bg-red-500/20"
-                        : "border-blue-500/40 bg-blue-500/20"
+                      ? o === "successful"
+                        ? "border-emerald-500/40 bg-emerald-500/20"
+                        : o === "unsuccessful"
+                          ? "border-red-500/40 bg-red-500/20"
+                          : "border-blue-500/40 bg-blue-500/20"
                       : "bg-muted hover:bg-muted/70",
                   )}
                 >
@@ -131,7 +151,9 @@ export function EventDetailsForm({
               onClick={() => setReceiverOpen(true)}
               className={cn(
                 "flex h-11 w-full items-center gap-2 rounded-md border px-2 text-left text-xs transition",
-                receiverPlayer ? "bg-primary/10 hover:bg-primary/15" : "bg-background hover:bg-muted/50",
+                receiverPlayer
+                  ? "bg-primary/10 hover:bg-primary/15"
+                  : "bg-background hover:bg-muted/50",
               )}
             >
               {receiverPlayer ? (
@@ -149,7 +171,9 @@ export function EventDetailsForm({
               ) : (
                 <>
                   <UserCircle2 className="h-5 w-5 text-muted-foreground" />
-                  <span className="flex-1 text-muted-foreground">Tap to pick receiver on pitch</span>
+                  <span className="flex-1 text-muted-foreground">
+                    Tap to pick receiver on pitch
+                  </span>
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                 </>
               )}
@@ -163,7 +187,6 @@ export function EventDetailsForm({
               excludePlayerId={pending.playerId}
               selectedId={pending.relatedPlayerId}
               onSelect={(id) => onChange({ relatedPlayerId: id })}
-              
             />
           </div>
         )}

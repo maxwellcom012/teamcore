@@ -31,4 +31,3 @@ export function isPressingActionPair(p: EventPair): boolean {
 export function pressingActionPairs(ctx: AnalyticsContext): EventPair[] {
   return ctx.pairs.filter(isPressingActionPair);
 }
-

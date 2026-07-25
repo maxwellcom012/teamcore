@@ -10,7 +10,10 @@ registerMetric({
   compute: (ctx) => {
     const pairs = filterPairs(ctx, isPassPair);
     const lengths: number[] = [];
-    for (const p of pairs) { const l = passLength(p); if (l != null) lengths.push(l); }
+    for (const p of pairs) {
+      const l = passLength(p);
+      if (l != null) lengths.push(l);
+    }
     return {
       metricId: "average_pass_length",
       label: "Average Pass Length",

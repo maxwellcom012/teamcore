@@ -2,15 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
 
 import { useQuery } from "@tanstack/react-query";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Bandage, Download, AlertTriangle } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -122,12 +114,13 @@ function InjuryDashboardPage() {
         }
       />
 
-
       {q.isLoading ? (
         <LoadingRows rows={6} />
       ) : q.error ? (
         <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
-      ) : !q.data ? null : q.data.active_count === 0 && q.data.total_days_lost === 0 && q.data.monthly_trend.length === 0 ? (
+      ) : !q.data ? null : q.data.active_count === 0 &&
+        q.data.total_days_lost === 0 &&
+        q.data.monthly_trend.length === 0 ? (
         <Card>
           <CardContent className="py-8">
             <EmptyState
@@ -153,7 +146,11 @@ function InjuryDashboardPage() {
               </CardHeader>
               <CardContent>
                 {q.data.severity_distribution.length === 0 ? (
-                  <EmptyState icon={Bandage} title="No data" description="No injuries in this window." />
+                  <EmptyState
+                    icon={Bandage}
+                    title="No data"
+                    description="No injuries in this window."
+                  />
                 ) : (
                   <Table>
                     <TableHeader>
@@ -165,7 +162,9 @@ function InjuryDashboardPage() {
                     <TableBody>
                       {q.data.severity_distribution.map((r) => (
                         <TableRow key={r.severity}>
-                          <TableCell className="capitalize">{r.severity.replace("_", " ")}</TableCell>
+                          <TableCell className="capitalize">
+                            {r.severity.replace("_", " ")}
+                          </TableCell>
                           <TableCell className="text-right font-mono">{r.count}</TableCell>
                         </TableRow>
                       ))}
@@ -181,7 +180,11 @@ function InjuryDashboardPage() {
               </CardHeader>
               <CardContent>
                 {q.data.monthly_trend.length === 0 ? (
-                  <EmptyState icon={Bandage} title="No trend data" description="Not enough data to plot a trend." />
+                  <EmptyState
+                    icon={Bandage}
+                    title="No trend data"
+                    description="Not enough data to plot a trend."
+                  />
                 ) : (
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={q.data.monthly_trend}>
@@ -200,11 +203,17 @@ function InjuryDashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-destructive" />
-              <CardTitle className="text-sm">Overdue return-to-play ({q.data.overdue.length})</CardTitle>
+              <CardTitle className="text-sm">
+                Overdue return-to-play ({q.data.overdue.length})
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {q.data.overdue.length === 0 ? (
-                <EmptyState icon={Bandage} title="No overdue returns" description="All open injuries are on track with their expected return date." />
+                <EmptyState
+                  icon={Bandage}
+                  title="No overdue returns"
+                  description="All open injuries are on track with their expected return date."
+                />
               ) : (
                 <Table>
                   <TableHeader>
@@ -221,7 +230,11 @@ function InjuryDashboardPage() {
                     {q.data.overdue.map((r) => (
                       <TableRow key={r.injury_id}>
                         <TableCell>
-                          <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
+                          <Link
+                            to="/players/$id"
+                            params={{ id: r.player_id }}
+                            className="hover:underline"
+                          >
                             {r.player_name}
                           </Link>
                         </TableCell>
@@ -246,7 +259,11 @@ function InjuryDashboardPage() {
             </CardHeader>
             <CardContent>
               {q.data.upcoming_returns.length === 0 ? (
-                <EmptyState icon={Bandage} title="No upcoming returns" description="No expected returns in the next 30 days." />
+                <EmptyState
+                  icon={Bandage}
+                  title="No upcoming returns"
+                  description="No expected returns in the next 30 days."
+                />
               ) : (
                 <Table>
                   <TableHeader>
@@ -262,7 +279,11 @@ function InjuryDashboardPage() {
                     {q.data.upcoming_returns.map((r) => (
                       <TableRow key={r.injury_id}>
                         <TableCell>
-                          <Link to="/players/$id" params={{ id: r.player_id }} className="hover:underline">
+                          <Link
+                            to="/players/$id"
+                            params={{ id: r.player_id }}
+                            className="hover:underline"
+                          >
                             {r.player_name}
                           </Link>
                         </TableCell>
@@ -287,7 +308,11 @@ function InjuryDashboardPage() {
             </CardHeader>
             <CardContent>
               {q.data.incidence_by_position.length === 0 ? (
-                <EmptyState icon={Bandage} title="No positional data" description="Assign positions and record attendance to compute incidence." />
+                <EmptyState
+                  icon={Bandage}
+                  title="No positional data"
+                  description="Assign positions and record attendance to compute incidence."
+                />
               ) : (
                 <Table>
                   <TableHeader>
@@ -320,8 +345,17 @@ function InjuryDashboardPage() {
   );
 }
 
-function KPI({ label, value, tone }: { label: string; value: string | number; tone?: "red" | "amber" }) {
-  const cls = tone === "red" ? "text-destructive" : tone === "amber" ? "text-amber-600" : "text-foreground";
+function KPI({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  tone?: "red" | "amber";
+}) {
+  const cls =
+    tone === "red" ? "text-destructive" : tone === "amber" ? "text-amber-600" : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card px-4 py-3">
       <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>

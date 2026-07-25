@@ -21,16 +21,13 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  listModuleSettings,
-  toggleModule,
-  type ModuleSetting,
-} from "@/lib/settings.functions";
+import { listModuleSettings, toggleModule, type ModuleSetting } from "@/lib/settings.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/module-settings")({
-  beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "settings.manage" }),
+  beforeLoad: ({ context }) =>
+    guardRoute({ queryClient: context.queryClient, permission: "settings.manage" }),
   component: ModuleSettingsPage,
   errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
 });
@@ -46,7 +43,19 @@ function ModuleSettingsPage() {
 
   const toggle = useMutation({
     mutationFn: (v: { module_key: ModuleSetting["module_key"]; is_active: boolean }) =>
-      toggleModule({ data: v as { module_key: "attendance" | "corrective" | "gps" | "srpe" | "training_load" | "wellness" | "injuries"; is_active: boolean } }),
+      toggleModule({
+        data: v as {
+          module_key:
+            | "attendance"
+            | "corrective"
+            | "gps"
+            | "srpe"
+            | "training_load"
+            | "wellness"
+            | "injuries";
+          is_active: boolean;
+        },
+      }),
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: qk.settings.modules });
       qc.invalidateQueries({ queryKey: qk.me });
@@ -76,10 +85,10 @@ function ModuleSettingsPage() {
             <Card key={m.module_key} className="shadow-card">
               <CardHeader className="flex flex-row items-start justify-between space-y-0">
                 <div>
-                  <CardTitle className="font-display capitalize">
-                    {m.display_name}
-                  </CardTitle>
-                  <p className="mt-1 text-xs text-muted-foreground">{m.description ?? m.module_key}</p>
+                  <CardTitle className="font-display capitalize">{m.display_name}</CardTitle>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {m.description ?? m.module_key}
+                  </p>
                 </div>
                 <Badge variant={m.is_active ? "default" : "outline"}>
                   {m.is_active ? "Active" : "Disabled"}
@@ -107,7 +116,8 @@ function ModuleSettingsPage() {
           <AlertDialogHeader>
             <AlertDialogTitle>Disable {pending?.display_name}?</AlertDialogTitle>
             <AlertDialogDescription>
-              Users will lose access to this module. Data is preserved and can be restored by re-enabling it.
+              Users will lose access to this module. Data is preserved and can be restored by
+              re-enabling it.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

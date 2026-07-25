@@ -128,9 +128,7 @@ function SubmitRpePage() {
             <Card>
               <CardHeader className="flex-row items-center gap-2">
                 <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-                <CardTitle className="text-sm">
-                  Excluded sessions ({excluded.length})
-                </CardTitle>
+                <CardTitle className="text-sm">Excluded sessions ({excluded.length})</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-2">
                 <p className="text-xs text-muted-foreground">
@@ -202,8 +200,8 @@ function SessionRpeCard({
       <CardContent className="flex flex-col gap-4">
         {noDuration && (
           <p className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
-            This session has no duration set. Ask a coach to add duration to the attendance
-            session before rating.
+            This session has no duration set. Ask a coach to add duration to the attendance session
+            before rating.
           </p>
         )}
         {editLocked && (

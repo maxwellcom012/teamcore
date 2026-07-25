@@ -4,11 +4,7 @@
 // Listeners are invoked in registration order; a throwing listener does
 // not affect the others.
 
-import type {
-  WorkspaceCacheKey,
-  WorkspaceEvent,
-  WorkspaceEventName,
-} from "./workspace-types";
+import type { WorkspaceCacheKey, WorkspaceEvent, WorkspaceEventName } from "./workspace-types";
 
 export type WorkspaceEventListener = (event: WorkspaceEvent) => void;
 

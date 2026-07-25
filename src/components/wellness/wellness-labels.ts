@@ -38,12 +38,7 @@ export const WELLNESS_LABELS: Record<string, Record<number, string>> = {
   },
 };
 
-export function labelForAnswer(
-  key: string,
-  value: number,
-  scaleMin = 1,
-  scaleMax = 5,
-): string {
+export function labelForAnswer(key: string, value: number, scaleMin = 1, scaleMax = 5): string {
   const map = WELLNESS_LABELS[key];
   if (map && map[value]) return map[value];
   return `${value}/${scaleMax - scaleMin + 1 === scaleMax ? scaleMax : scaleMax}`;

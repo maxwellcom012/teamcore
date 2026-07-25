@@ -80,11 +80,7 @@ export function ExportDialog({
         </div>
 
         <DialogFooter>
-          <Button
-            variant="outline"
-            onClick={() => onOpenChange(false)}
-            disabled={isRunning}
-          >
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isRunning}>
             {cancelLabel}
           </Button>
           <Button

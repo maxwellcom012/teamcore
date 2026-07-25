@@ -16,11 +16,7 @@ export function isPwaInstalled(): boolean {
 /** True when the browser has the APIs required for Web Push. */
 export function supportsPushNotifications(): boolean {
   if (!isBrowser()) return false;
-  return (
-    "serviceWorker" in navigator &&
-    "PushManager" in window &&
-    "Notification" in window
-  );
+  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
 export function supportsServiceWorker(): boolean {
@@ -68,9 +64,7 @@ export async function registerAppServiceWorker(): Promise<void> {
     if (!shouldRegisterServiceWorker()) {
       const regs = await navigator.serviceWorker.getRegistrations();
       await Promise.allSettled(
-        regs
-          .filter((r) => r.active?.scriptURL.endsWith("/sw.js"))
-          .map((r) => r.unregister()),
+        regs.filter((r) => r.active?.scriptURL.endsWith("/sw.js")).map((r) => r.unregister()),
       );
       return;
     }

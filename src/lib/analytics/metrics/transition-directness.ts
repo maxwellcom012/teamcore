@@ -18,7 +18,9 @@ registerMetric({
       category: "attacking",
       total: trans.length,
       value: meanBy(trans, (a) =>
-        a.possession.eventCount > 0 ? a.possession.totalDistanceGain / a.possession.eventCount : null,
+        a.possession.eventCount > 0
+          ? a.possession.totalDistanceGain / a.possession.eventCount
+          : null,
       ),
       meta: { heuristic: true },
     };

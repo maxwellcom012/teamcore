@@ -32,7 +32,10 @@ export function FocusModeBar({
         return { icon: <Users className="h-3 w-3" />, text: `Focus: ${cap(f.team)}` };
       case "possession": {
         const p = possessions.find((x) => x.id === f.possessionId);
-        return { icon: <Layers className="h-3 w-3" />, text: `Focus: Poss #${p?.index ?? "?"} (${p?.team ?? ""})` };
+        return {
+          icon: <Layers className="h-3 w-3" />,
+          text: `Focus: Poss #${p?.index ?? "?"} (${p?.team ?? ""})`,
+        };
       }
       case "period":
         return { icon: <Timer className="h-3 w-3" />, text: `Focus: ${f.period}` };
@@ -52,4 +55,6 @@ export function FocusModeBar({
   );
 }
 
-function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

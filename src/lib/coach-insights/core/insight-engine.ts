@@ -10,10 +10,7 @@
 
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
 import type { IntelligenceFinding } from "@/lib/intelligence/core/intelligence-result";
-import {
-  runEngine as runIntelligenceEngine,
-  type MatchMetadata,
-} from "@/lib/intelligence/core";
+import { runEngine as runIntelligenceEngine, type MatchMetadata } from "@/lib/intelligence/core";
 import {
   buildAnalyticsContext,
   runMetrics,
@@ -21,10 +18,7 @@ import {
 } from "@/lib/analytics/core/analytics-engine";
 import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
 import { listInsights } from "./insight-registry";
-import {
-  buildInsightContext,
-  type InsightContext,
-} from "./insight-context";
+import { buildInsightContext, type InsightContext } from "./insight-context";
 import type { CoachInsight } from "./insight-result";
 
 export interface InsightEngineInput {

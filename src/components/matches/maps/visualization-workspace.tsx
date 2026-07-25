@@ -28,15 +28,30 @@ export interface VisualizationWorkspaceProps {
   possessions: Array<{ id: string; index: number; team: string }>;
 }
 
-export function VisualizationWorkspace({ matchId, events, roster, possessions }: VisualizationWorkspaceProps) {
+export function VisualizationWorkspace({
+  matchId,
+  events,
+  roster,
+  possessions,
+}: VisualizationWorkspaceProps) {
   return (
     <MapProvider>
-      <VisualizationWorkspaceInner matchId={matchId} events={events} roster={roster} possessions={possessions} />
+      <VisualizationWorkspaceInner
+        matchId={matchId}
+        events={events}
+        roster={roster}
+        possessions={possessions}
+      />
     </MapProvider>
   );
 }
 
-function VisualizationWorkspaceInner({ matchId, events, roster, possessions }: VisualizationWorkspaceProps) {
+function VisualizationWorkspaceInner({
+  matchId,
+  events,
+  roster,
+  possessions,
+}: VisualizationWorkspaceProps) {
   const store = useWorkspaceStore(matchId);
   const [activeId, setActiveId] = useState<string>(() => listMaps()[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? listMaps()[0];
@@ -65,7 +80,9 @@ function VisualizationWorkspaceInner({ matchId, events, roster, possessions }: V
           <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
             <Filter className="mr-1 h-4 w-4" /> Analysis panel
             {store.activeFilterCount > 0 && (
-              <Badge variant="default" className="ml-1.5 h-5 px-1.5">{store.activeFilterCount}</Badge>
+              <Badge variant="default" className="ml-1.5 h-5 px-1.5">
+                {store.activeFilterCount}
+              </Badge>
             )}
           </Button>
         </div>

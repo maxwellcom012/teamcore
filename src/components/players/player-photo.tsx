@@ -36,11 +36,7 @@ export function PlayerPhoto({ path, fallbackText, className }: PlayerPhotoProps)
         />
       ) : null}
       <AvatarFallback>
-        {fallbackText ? (
-          fallbackText.slice(0, 2).toUpperCase()
-        ) : (
-          <User className="h-4 w-4" />
-        )}
+        {fallbackText ? fallbackText.slice(0, 2).toUpperCase() : <User className="h-4 w-4" />}
       </AvatarFallback>
     </Avatar>
   );

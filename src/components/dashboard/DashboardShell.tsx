@@ -12,11 +12,7 @@ export interface DashboardShellProps {
   className?: string;
 }
 
-export function DashboardShell({
-  header,
-  children,
-  className,
-}: DashboardShellProps) {
+export function DashboardShell({ header, children, className }: DashboardShellProps) {
   return (
     <div className={cn("flex flex-col gap-6", className)}>
       {header}

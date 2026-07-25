@@ -35,9 +35,7 @@ export function StageTimeline({ stages }: StageTimelineProps) {
                   </span>
                 ) : null}
               </div>
-              <span className="font-mono text-muted-foreground">
-                {s.duration}ms
-              </span>
+              <span className="font-mono text-muted-foreground">{s.duration}ms</span>
             </div>
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
               <div
@@ -49,9 +47,7 @@ export function StageTimeline({ stages }: StageTimelineProps) {
               />
             </div>
             {s.error ? (
-              <p className="font-mono text-[11px] text-red-600 dark:text-red-400">
-                {s.error}
-              </p>
+              <p className="font-mono text-[11px] text-red-600 dark:text-red-400">{s.error}</p>
             ) : null}
           </li>
         );

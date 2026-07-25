@@ -5,10 +5,7 @@ import type { PeriodOrientationConfig } from "@/lib/pitch-orientation";
 import type { AnalyticsFilters } from "@/lib/analytics/core/analytics-context";
 import type { MatchMetadata } from "@/lib/intelligence/core/intelligence-context";
 import type { AnalysisScope } from "@/lib/workspace/core/workspace-types";
-import {
-  createWorkspace,
-  type WorkspaceHandle,
-} from "@/lib/workspace/core/workspace-engine";
+import { createWorkspace, type WorkspaceHandle } from "@/lib/workspace/core/workspace-engine";
 import { DEFAULT_ORIENTATION } from "../fixtures/match-fixtures";
 import { buildMatchMetadata } from "../builders/match-metadata-builder";
 
@@ -22,9 +19,7 @@ export interface CreateTestWorkspaceOptions {
   id?: string;
 }
 
-export function createTestWorkspace(
-  opts: CreateTestWorkspaceOptions = {},
-): WorkspaceHandle {
+export function createTestWorkspace(opts: CreateTestWorkspaceOptions = {}): WorkspaceHandle {
   return createWorkspace({
     id: opts.id,
     input: {

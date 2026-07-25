@@ -18,13 +18,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   getSiteSettings,
   updateSiteSetting,
@@ -131,7 +125,10 @@ function ClubSettingsPage() {
 
   const themeSetting = byKey.get("club.theme");
   const currentTheme = (typeof themeSetting?.value === "string" ? themeSetting.value : "pitch") as
-    "pitch" | "midnight" | "sunset" | "ocean";
+    | "pitch"
+    | "midnight"
+    | "sunset"
+    | "ocean";
 
   return (
     <div className="flex flex-col gap-6">
@@ -272,11 +269,7 @@ function AuthSettingsCard() {
           />
         </div>
         <div className="flex justify-end">
-          <Button
-            size="sm"
-            disabled={!dirty || save.isPending}
-            onClick={() => save.mutate(draft)}
-          >
+          <Button size="sm" disabled={!dirty || save.isPending} onClick={() => save.mutate(draft)}>
             {save.isPending ? (
               <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
             ) : (
@@ -377,9 +370,7 @@ function SettingField({ setting }: { setting: SiteSetting }) {
       </div>
       <div className="w-full space-y-1">
         <Input
-          type={
-            spec.kind.type === "email" ? "email" : spec.kind.type === "tel" ? "tel" : "text"
-          }
+          type={spec.kind.type === "email" ? "email" : spec.kind.type === "tel" ? "tel" : "text"}
           maxLength={spec.kind.type === "text" ? spec.kind.maxLength : undefined}
           value={value}
           onChange={(e) => {
@@ -563,9 +554,7 @@ function ThemeCard({
         <CardTitle className="font-display flex items-center gap-2">
           <Palette className="h-4 w-4" /> Theme
         </CardTitle>
-        <CardDescription>
-          Choose the color scheme applied across the platform.
-        </CardDescription>
+        <CardDescription>Choose the color scheme applied across the platform.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

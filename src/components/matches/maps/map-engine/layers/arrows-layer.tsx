@@ -11,7 +11,8 @@ export function ArrowsLayer() {
   return (
     <g>
       {events.map((e) => {
-        if (e.x_start == null || e.y_start == null || e.x_end == null || e.y_end == null) return null;
+        if (e.x_start == null || e.y_start == null || e.x_end == null || e.y_end == null)
+          return null;
         const isActive = activeId === e.id;
         const isSelected = selectedIds.has(e.id);
         const faded = !!activeId && !isActive;

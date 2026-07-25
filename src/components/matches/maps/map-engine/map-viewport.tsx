@@ -2,9 +2,22 @@
 // zooms toward the cursor; drag pans; toolbar exposes fit/reset/step.
 // No external library — plain refs + pointer events.
 
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
-export interface ViewBox { x: number; y: number; w: number; h: number }
+export interface ViewBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
 
 const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: 100, h: 100 };
 const MIN_W = 12; // ~8x zoom in
@@ -62,7 +75,10 @@ export function MapViewportProvider({ children }: { children: ReactNode }) {
   const zoomOut = useCallback(() => setView((v) => centeredZoom(v, 1.25)), []);
   const reset = useCallback(() => setView(DEFAULT_VIEW), []);
 
-  const value = useMemo<ViewportCtx>(() => ({ view, zoomAt, pan, reset, zoomIn, zoomOut, setView }), [view, zoomAt, pan, reset, zoomIn, zoomOut]);
+  const value = useMemo<ViewportCtx>(
+    () => ({ view, zoomAt, pan, reset, zoomIn, zoomOut, setView }),
+    [view, zoomAt, pan, reset, zoomIn, zoomOut],
+  );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
@@ -72,7 +88,9 @@ function centeredZoom(v: ViewBox, factor: number): ViewBox {
   const cy = v.y + v.h / 2;
   return { x: clamp(cx - nw / 2, 0, 100 - nw), y: clamp(cy - nw / 2, 0, 100 - nw), w: nw, h: nw };
 }
-function clamp(n: number, lo: number, hi: number) { return Math.max(lo, Math.min(hi, n)); }
+function clamp(n: number, lo: number, hi: number) {
+  return Math.max(lo, Math.min(hi, n));
+}
 
 /** Attaches wheel + drag handlers to a wrapping div and forwards the ref. */
 export function useViewportPointerHandlers() {
@@ -99,7 +117,16 @@ export function useViewportPointerHandlers() {
     dragRef.current = { x: e.clientX, y: e.clientY };
     vp.pan(dx, dy, wrapRef.current.getBoundingClientRect());
   };
-  const onPointerUp = () => { dragRef.current = null; };
+  const onPointerUp = () => {
+    dragRef.current = null;
+  };
 
-  return { wrapRef, onWheel, onPointerDown, onPointerMove, onPointerUp, onPointerCancel: onPointerUp };
+  return {
+    wrapRef,
+    onWheel,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel: onPointerUp,
+  };
 }

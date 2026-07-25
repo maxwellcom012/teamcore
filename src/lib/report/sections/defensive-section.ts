@@ -10,12 +10,7 @@ registerReportSection({
   requiresProfiles: ["defensive.profile"],
   requiresInsights: ["defensive.insight"],
   requiresFindings: ["defensive_style"],
-  requiresMetrics: [
-    "defensive_line_height",
-    "ppda",
-    "high_press_intensity",
-    "block_compactness",
-  ],
+  requiresMetrics: ["defensive_line_height", "ppda", "high_press_intensity", "block_compactness"],
   evaluate: (ctx) => {
     const profile = ctx.getProfile("defensive.profile");
     const insight = ctx.getInsight("defensive.insight");
@@ -36,12 +31,7 @@ registerReportSection({
       strengths: keepDefined([profile ? `Identified style — ${profile.style}` : undefined]),
       weaknesses: keepDefined([insight?.summary]),
       recommendations: keepDefined([insight?.recommendation]),
-      metrics: [
-        "defensive_line_height",
-        "ppda",
-        "high_press_intensity",
-        "block_compactness",
-      ],
+      metrics: ["defensive_line_height", "ppda", "high_press_intensity", "block_compactness"],
       findings: finding ? [finding.id] : [],
       insights: insight ? [insight.id] : [],
     };

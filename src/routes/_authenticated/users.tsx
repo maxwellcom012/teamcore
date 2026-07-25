@@ -56,27 +56,36 @@ import { guardRoute } from "@/lib/module-guard";
 import { usePermissions } from "@/hooks/use-permissions";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  getPublicAuthSettings,
-  updateAuthSettings,
-} from "@/lib/public-branding.functions";
+import { getPublicAuthSettings, updateAuthSettings } from "@/lib/public-branding.functions";
 
 export const Route = createFileRoute("/_authenticated/users")({
-  beforeLoad: ({ context }) => guardRoute({ queryClient: context.queryClient, permission: "users.view" }),
+  beforeLoad: ({ context }) =>
+    guardRoute({ queryClient: context.queryClient, permission: "users.view" }),
   component: UsersPage,
   errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
 });
 
-function initials(u: { display_name: string | null; full_name: string | null; email: string | null }) {
+function initials(u: {
+  display_name: string | null;
+  full_name: string | null;
+  email: string | null;
+}) {
   const s = u.display_name || u.full_name || u.email || "?";
-  return s.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
+  return s
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
 }
 
 function UsersPage() {
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [selected, setSelected] = useState<string | null>(null);
-  const [confirm, setConfirm] = useState<{ id: string; action: "deactivate" | "activate" } | null>(null);
+  const [confirm, setConfirm] = useState<{ id: string; action: "deactivate" | "activate" } | null>(
+    null,
+  );
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("users.manage");
   const canManageRoles = hasPermission("roles.manage");
@@ -115,8 +124,7 @@ function UsersPage() {
     staleTime: 30_000,
   });
   const updateSettings = useMutation({
-    mutationFn: (patch: { require_admin_approval: boolean }) =>
-      updateAuthSettings({ data: patch }),
+    mutationFn: (patch: { require_admin_approval: boolean }) => updateAuthSettings({ data: patch }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.settings.auth });
       toast.success("Settings updated");
@@ -141,32 +149,26 @@ function UsersPage() {
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base">Account activation</CardTitle>
-            <CardDescription>
-              Choose how new accounts become active.
-            </CardDescription>
+            <CardDescription>Choose how new accounts become active.</CardDescription>
           </CardHeader>
           <CardContent>
             <label className="flex items-start justify-between gap-4">
               <div className="flex flex-col">
-                <span className="text-sm font-medium">
-                  Require admin approval for new accounts
-                </span>
+                <span className="text-sm font-medium">Require admin approval for new accounts</span>
                 <span className="text-xs text-muted-foreground">
-                  When enabled, new sign-ups appear here as <strong>Invited</strong> and cannot sign in until you approve them. Email confirmation is skipped.
+                  When enabled, new sign-ups appear here as <strong>Invited</strong> and cannot sign
+                  in until you approve them. Email confirmation is skipped.
                 </span>
               </div>
               <Switch
                 checked={!!authSettings.data?.require_admin_approval}
                 disabled={authSettings.isLoading || updateSettings.isPending}
-                onCheckedChange={(v) =>
-                  updateSettings.mutate({ require_admin_approval: v })
-                }
+                onCheckedChange={(v) => updateSettings.mutate({ require_admin_approval: v })}
               />
             </label>
           </CardContent>
         </Card>
       )}
-
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[220px]">
@@ -193,7 +195,11 @@ function UsersPage() {
       ) : error ? (
         <ErrorState message={(error as Error).message} />
       ) : !data?.length ? (
-        <EmptyState icon={ShieldCheck} title="No users match" description="Try changing the filters." />
+        <EmptyState
+          icon={ShieldCheck}
+          title="No users match"
+          description="Try changing the filters."
+        />
       ) : (
         <div className="overflow-hidden rounded-lg border border-border">
           <Table>
@@ -215,9 +221,7 @@ function UsersPage() {
                         <AvatarFallback>{initials(u)}</AvatarFallback>
                       </Avatar>
                       <div>
-                        <div className="font-medium">
-                          {u.display_name || u.full_name || "—"}
-                        </div>
+                        <div className="font-medium">{u.display_name || u.full_name || "—"}</div>
                         <div className="text-xs text-muted-foreground">{u.email}</div>
                       </div>
                     </div>
@@ -321,7 +325,10 @@ function UsersPage() {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  const map: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  const map: Record<
+    string,
+    { label: string; variant: "default" | "secondary" | "destructive" | "outline" }
+  > = {
     active: { label: "Active", variant: "default" },
     suspended: { label: "Deactivated", variant: "destructive" },
     invited: { label: "Invited", variant: "secondary" },
@@ -414,20 +421,41 @@ function UserDrawer({
         </SheetHeader>
 
         {isLoading || !user ? (
-          <div className="mt-6"><LoadingRows rows={4} /></div>
+          <div className="mt-6">
+            <LoadingRows rows={4} />
+          </div>
         ) : (
           <div className="mt-6 flex flex-col gap-6">
             <div className="grid grid-cols-1 gap-3">
-              <label className="text-xs font-medium">Full name
-                <Input className="mt-1" value={form.full_name} onChange={(e) => setForm({ ...form, full_name: e.target.value })} disabled={!canManage} />
+              <label className="text-xs font-medium">
+                Full name
+                <Input
+                  className="mt-1"
+                  value={form.full_name}
+                  onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                  disabled={!canManage}
+                />
               </label>
-              <label className="text-xs font-medium">Display name
-                <Input className="mt-1" value={form.display_name} onChange={(e) => setForm({ ...form, display_name: e.target.value })} disabled={!canManage} />
+              <label className="text-xs font-medium">
+                Display name
+                <Input
+                  className="mt-1"
+                  value={form.display_name}
+                  onChange={(e) => setForm({ ...form, display_name: e.target.value })}
+                  disabled={!canManage}
+                />
               </label>
-              <label className="text-xs font-medium">Phone
-                <Input className="mt-1" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} disabled={!canManage} />
+              <label className="text-xs font-medium">
+                Phone
+                <Input
+                  className="mt-1"
+                  value={form.phone}
+                  onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                  disabled={!canManage}
+                />
               </label>
-              <label className="text-xs font-medium">Email
+              <label className="text-xs font-medium">
+                Email
                 <Input className="mt-1" value={user.email ?? ""} disabled />
               </label>
               {canManage && (
@@ -450,7 +478,9 @@ function UserDrawer({
                       <span>
                         {r.name}
                         {r.is_system && (
-                          <Badge variant="outline" className="ml-2 text-[10px]">system</Badge>
+                          <Badge variant="outline" className="ml-2 text-[10px]">
+                            system
+                          </Badge>
                         )}
                       </span>
                       <Checkbox
@@ -476,7 +506,8 @@ function UserDrawer({
               <div>
                 <h4 className="mb-2 text-sm font-semibold">Reset password</h4>
                 <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                  <label className="text-xs font-medium">New password
+                  <label className="text-xs font-medium">
+                    New password
                     <Input
                       type="password"
                       className="mt-1"
@@ -486,7 +517,8 @@ function UserDrawer({
                       autoComplete="new-password"
                     />
                   </label>
-                  <label className="text-xs font-medium">Confirm password
+                  <label className="text-xs font-medium">
+                    Confirm password
                     <Input
                       type="password"
                       className="mt-1"
@@ -511,14 +543,13 @@ function UserDrawer({
                         setPassword.mutate(pw.password);
                       }}
                     >
-                      {setPassword.isPending && (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      )}
+                      {setPassword.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                       Update password
                     </Button>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    The user's active sessions may remain until they sign out. Share the new password securely.
+                    The user's active sessions may remain until they sign out. Share the new
+                    password securely.
                   </p>
                 </div>
               </div>

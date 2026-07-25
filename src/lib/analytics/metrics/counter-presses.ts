@@ -11,7 +11,8 @@ registerMetric({
   label: "Counter Presses",
   category: "defensive",
   tags: ["pressing", "transition", "heuristic"],
-  description: "Recoveries that occur within 5s of a ball loss — an immediate press after losing possession.",
+  description:
+    "Recoveries that occur within 5s of a ball loss — an immediate press after losing possession.",
   compute: (ctx) => {
     let count = 0;
     let lastLossTime: number | null = null;
@@ -21,7 +22,12 @@ registerMetric({
         if (t != null) lastLossTime = t;
         continue;
       }
-      if (isRecovery(p) && lastLossTime != null && t != null && t - lastLossTime <= COUNTER_PRESS_WINDOW_SECONDS) {
+      if (
+        isRecovery(p) &&
+        lastLossTime != null &&
+        t != null &&
+        t - lastLossTime <= COUNTER_PRESS_WINDOW_SECONDS
+      ) {
         count++;
         lastLossTime = null; // consume
       }

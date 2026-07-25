@@ -20,12 +20,7 @@ export interface TimelineTableProps {
   className?: string;
 }
 
-export function TimelineTable({
-  columns,
-  rows,
-  emptyMessage,
-  className,
-}: TimelineTableProps) {
+export function TimelineTable({ columns, rows, emptyMessage, className }: TimelineTableProps) {
   if (rows.length === 0) {
     return <EmptyState message={emptyMessage ?? "No entries."} />;
   }

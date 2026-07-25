@@ -76,7 +76,9 @@ function EditInjuryPage() {
         lockPlayer
         currentPlayerLabel={data.player?.full_name ?? undefined}
         submitting={mutation.isPending}
-        onSubmit={async (v) => { await mutation.mutateAsync(v); }}
+        onSubmit={async (v) => {
+          await mutation.mutateAsync(v);
+        }}
         onCancel={() => navigate({ to: "/injuries/$id", params: { id } })}
       />
     </div>

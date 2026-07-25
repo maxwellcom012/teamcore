@@ -9,7 +9,8 @@ registerMetric({
   tags: ["style"],
   description: "Share of events starting on the right half of the pitch (0..1).",
   compute: (ctx) => {
-    let n = 0, total = 0;
+    let n = 0,
+      total = 0;
     for (const p of ctx.pairs) {
       const s = pairStart(p);
       if (!s) continue;

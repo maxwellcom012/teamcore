@@ -63,7 +63,11 @@ export function InjuryForm({
   const errors = form.formState.errors;
 
   return (
-    <form className="flex flex-col gap-5" onSubmit={form.handleSubmit((v) => onSubmit(v))} noValidate>
+    <form
+      className="flex flex-col gap-5"
+      onSubmit={form.handleSubmit((v) => onSubmit(v))}
+      noValidate
+    >
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Field label="Player" error={errors.player_id?.message as string | undefined}>
           {lockPlayer ? (
@@ -73,10 +77,14 @@ export function InjuryForm({
               value={form.watch("player_id") ?? ""}
               onValueChange={(v) => form.setValue("player_id", v, { shouldDirty: true })}
             >
-              <SelectTrigger><SelectValue placeholder="Select…" /></SelectTrigger>
+              <SelectTrigger>
+                <SelectValue placeholder="Select…" />
+              </SelectTrigger>
               <SelectContent>
                 {(players.data?.rows ?? []).map((p) => (
-                  <SelectItem key={p.id} value={p.id}>{p.full_name}</SelectItem>
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.full_name}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -87,10 +95,14 @@ export function InjuryForm({
             value={form.watch("season_id") ?? ""}
             onValueChange={(v) => form.setValue("season_id", v || null, { shouldDirty: true })}
           >
-            <SelectTrigger><SelectValue placeholder="—" /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue placeholder="—" />
+            </SelectTrigger>
             <SelectContent>
               {(seasons.data ?? []).map((s) => (
-                <SelectItem key={s.id} value={s.id}>{s.name}</SelectItem>
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -110,12 +122,18 @@ export function InjuryForm({
         <Field label="Side" error={errors.body_side?.message as string | undefined}>
           <Select
             value={form.watch("body_side")}
-            onValueChange={(v) => form.setValue("body_side", v as typeof BODY_SIDES[number], { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("body_side", v as (typeof BODY_SIDES)[number], { shouldDirty: true })
+            }
           >
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {BODY_SIDES.map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                <SelectItem key={s} value={s} className="capitalize">
+                  {s}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -123,12 +141,20 @@ export function InjuryForm({
         <Field label="Severity" error={errors.severity?.message as string | undefined}>
           <Select
             value={form.watch("severity")}
-            onValueChange={(v) => form.setValue("severity", v as typeof INJURY_SEVERITY[number], { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("severity", v as (typeof INJURY_SEVERITY)[number], {
+                shouldDirty: true,
+              })
+            }
           >
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {INJURY_SEVERITY.map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">{s.replace("_", " ")}</SelectItem>
+                <SelectItem key={s} value={s} className="capitalize">
+                  {s.replace("_", " ")}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -136,12 +162,18 @@ export function InjuryForm({
         <Field label="Status" error={errors.status?.message as string | undefined}>
           <Select
             value={form.watch("status")}
-            onValueChange={(v) => form.setValue("status", v as typeof INJURY_STATUS[number], { shouldDirty: true })}
+            onValueChange={(v) =>
+              form.setValue("status", v as (typeof INJURY_STATUS)[number], { shouldDirty: true })
+            }
           >
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger>
+              <SelectValue />
+            </SelectTrigger>
             <SelectContent>
               {INJURY_STATUS.map((s) => (
-                <SelectItem key={s} value={s} className="capitalize">{s}</SelectItem>
+                <SelectItem key={s} value={s} className="capitalize">
+                  {s}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -152,10 +184,16 @@ export function InjuryForm({
         <Field label="Injured on" error={errors.injured_on?.message as string | undefined}>
           <Input type="date" {...form.register("injured_on")} />
         </Field>
-        <Field label="Expected return" error={errors.expected_return_date?.message as string | undefined}>
+        <Field
+          label="Expected return"
+          error={errors.expected_return_date?.message as string | undefined}
+        >
           <Input type="date" {...form.register("expected_return_date")} />
         </Field>
-        <Field label="Actual return" error={errors.actual_return_date?.message as string | undefined}>
+        <Field
+          label="Actual return"
+          error={errors.actual_return_date?.message as string | undefined}
+        >
           <Input type="date" {...form.register("actual_return_date")} />
         </Field>
       </section>
@@ -170,7 +208,9 @@ export function InjuryForm({
 
       <div className="flex items-center justify-end gap-2 pt-2">
         {onCancel && (
-          <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
         )}
         <Button type="submit" disabled={submitting}>
           {submitting ? "Saving…" : mode === "create" ? "Create injury" : "Save changes"}

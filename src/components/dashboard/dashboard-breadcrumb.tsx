@@ -2,10 +2,7 @@
 // Presentation only. No routing.
 
 import { cn } from "@/lib/utils";
-import {
-  getDashboardPageDescriptor,
-  type DashboardPageType,
-} from "./dashboard-page-factory";
+import { getDashboardPageDescriptor, type DashboardPageType } from "./dashboard-page-factory";
 
 export type DashboardBreadcrumbProps = {
   page: DashboardPageType;
@@ -22,10 +19,7 @@ export function DashboardBreadcrumb({
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn(
-        "flex items-center gap-1 text-sm text-muted-foreground",
-        className,
-      )}
+      className={cn("flex items-center gap-1 text-sm text-muted-foreground", className)}
     >
       <span>{root}</span>
       <span aria-hidden="true" className="px-1">

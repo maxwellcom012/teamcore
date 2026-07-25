@@ -87,7 +87,13 @@ const questionSchema = z
       .max(64)
       .regex(/^[a-z0-9_]+$/i, "Use letters, digits and underscores"),
     label: z.string().trim().min(1, "Label required").max(200),
-    description: z.string().trim().max(500).nullable().optional().transform((v) => v ?? null),
+    description: z
+      .string()
+      .trim()
+      .max(500)
+      .nullable()
+      .optional()
+      .transform((v) => v ?? null),
     question_type: z.enum(["scale", "numeric", "text", "boolean"]),
     scale_min: z.coerce.number().int().min(0).max(10),
     scale_max: z.coerce.number().int().min(1).max(10),
@@ -175,7 +181,6 @@ function WellnessQuestionsPage() {
 
       <WindowSettingsCard canManage={canManage} />
 
-
       {isLoading ? (
         <LoadingRows rows={5} />
       ) : error ? (
@@ -244,7 +249,10 @@ function WellnessQuestionsPage() {
                         {q.question_type === "scale" ? `${q.scale_min}–${q.scale_max}` : "—"}
                       </span>
                       {q.question_type === "scale" && (
-                        <Badge variant={q.invert ? "destructive" : "secondary"} className="text-[10px]">
+                        <Badge
+                          variant={q.invert ? "destructive" : "secondary"}
+                          className="text-[10px]"
+                        >
                           invert: {q.invert ? "on" : "off"}
                         </Badge>
                       )}
@@ -349,9 +357,8 @@ function WellnessQuestionsPage() {
             <AlertDialogDescription>
               {deleting ? (
                 <>
-                  This will permanently delete <b>{deleting.label}</b>. Questions
-                  that already have submissions cannot be deleted — deactivate them
-                  instead.
+                  This will permanently delete <b>{deleting.label}</b>. Questions that already have
+                  submissions cannot be deleted — deactivate them instead.
                 </>
               ) : null}
             </AlertDialogDescription>
@@ -373,7 +380,6 @@ function WellnessQuestionsPage() {
     </div>
   );
 }
-
 
 function QuestionDialog({
   open,
@@ -407,8 +413,7 @@ function QuestionDialog({
   const type = watch("question_type");
   const invert = watch("invert");
   const keyValue = watch("key");
-  const directionWarning =
-    type === "scale" && invert && !!WELLNESS_LABELS[keyValue ?? ""];
+  const directionWarning = type === "scale" && invert && !!WELLNESS_LABELS[keyValue ?? ""];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -530,10 +535,7 @@ function WindowSettingsCard({ canManage }: { canManage: boolean }) {
   });
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const tz =
-    typeof Intl !== "undefined"
-      ? Intl.DateTimeFormat().resolvedOptions().timeZone
-      : "UTC";
+  const tz = typeof Intl !== "undefined" ? Intl.DateTimeFormat().resolvedOptions().timeZone : "UTC";
 
   useEffect(() => {
     if (data) {
@@ -570,7 +572,9 @@ function WindowSettingsCard({ canManage }: { canManage: boolean }) {
       ) : (
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
-            <Label htmlFor="win-start" className="text-xs">Start time</Label>
+            <Label htmlFor="win-start" className="text-xs">
+              Start time
+            </Label>
             <Input
               id="win-start"
               type="time"
@@ -581,7 +585,9 @@ function WindowSettingsCard({ canManage }: { canManage: boolean }) {
             />
           </div>
           <div className="flex flex-col gap-1">
-            <Label htmlFor="win-end" className="text-xs">End time</Label>
+            <Label htmlFor="win-end" className="text-xs">
+              End time
+            </Label>
             <Input
               id="win-end"
               type="time"
@@ -601,13 +607,10 @@ function WindowSettingsCard({ canManage }: { canManage: boolean }) {
             </Button>
           )}
           {invalid && (
-            <p className="text-xs text-destructive">
-              End time must be greater than start time.
-            </p>
+            <p className="text-xs text-destructive">End time must be greater than start time.</p>
           )}
         </div>
       )}
     </div>
   );
 }
-

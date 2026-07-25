@@ -7,7 +7,11 @@ import type { Point } from "@/lib/pitch-orientation";
 
 export type LaneThree = "left" | "central" | "right";
 export type LaneFive =
-  | "left_wing" | "left_halfspace" | "central" | "right_halfspace" | "right_wing";
+  | "left_wing"
+  | "left_halfspace"
+  | "central"
+  | "right_halfspace"
+  | "right_wing";
 
 // 3-lane split (thirds of x).
 export function laneThreeOf(pt: Point | null): LaneThree | null {
@@ -46,5 +50,9 @@ export function isRightHalf(pt: Point | null): boolean {
   return pt != null && pt.x >= 50;
 }
 
-export function pairStart(p: EventPair): Point | null { return p.context.start; }
-export function pairEnd(p: EventPair): Point | null { return p.context.end; }
+export function pairStart(p: EventPair): Point | null {
+  return p.context.start;
+}
+export function pairEnd(p: EventPair): Point | null {
+  return p.context.end;
+}

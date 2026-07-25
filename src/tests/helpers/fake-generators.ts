@@ -8,7 +8,13 @@ import type { ReportSectionCategory } from "@/lib/report/core/report-result";
 import type { DashboardWidgetCategory } from "@/lib/dashboard/core/dashboard-types";
 
 export function generateFakeReport(sectionCount = 3): ReportDocument {
-  const cats: ReportSectionCategory[] = ["overview", "build_up", "progression", "attacking", "defensive"];
+  const cats: ReportSectionCategory[] = [
+    "overview",
+    "build_up",
+    "progression",
+    "attacking",
+    "defensive",
+  ];
   const sections = Array.from({ length: sectionCount }, (_, i) =>
     buildReportSection({
       id: `section_${i + 1}`,
@@ -22,7 +28,13 @@ export function generateFakeReport(sectionCount = 3): ReportDocument {
 }
 
 export function generateFakeDashboard(widgetCount = 3): DashboardResult {
-  const cats: DashboardWidgetCategory[] = ["overview", "metrics", "insights", "report", "visualization"];
+  const cats: DashboardWidgetCategory[] = [
+    "overview",
+    "metrics",
+    "insights",
+    "report",
+    "visualization",
+  ];
   const widgets = Array.from({ length: widgetCount }, (_, i) =>
     buildDashboardWidget({
       id: `widget_${i + 1}`,

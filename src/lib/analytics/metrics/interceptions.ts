@@ -6,5 +6,11 @@ registerMetric({
   id: "interceptions",
   label: "Interceptions",
   category: "defensive",
-  compute: (ctx) => makeCountResult("interceptions", "Interceptions", "defensive", filterPairs(ctx, isInterception)),
+  compute: (ctx) =>
+    makeCountResult(
+      "interceptions",
+      "Interceptions",
+      "defensive",
+      filterPairs(ctx, isInterception),
+    ),
 });

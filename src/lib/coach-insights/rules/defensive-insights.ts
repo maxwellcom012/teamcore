@@ -58,9 +58,11 @@ registerInsight({
     }
 
     const metricSignal =
-      high != null && pressing != null && high > 0.5 && pressing < 0.4 ? 80
-      : high != null && line != null && high > 0.5 && line < 40 ? 80
-      : 45;
+      high != null && pressing != null && high > 0.5 && pressing < 0.4
+        ? 80
+        : high != null && line != null && high > 0.5 && line < 40
+          ? 80
+          : 45;
 
     const confidence = blendConfidence([finding.confidence, metricSignal]);
 

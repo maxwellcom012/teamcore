@@ -29,9 +29,7 @@ export function ReportDocumentView({
     <ReportShell
       className={className}
       header={header ? <ReportHeader document={document} /> : null}
-      sidebar={
-        sidebar ? <ReportSidebar entries={document.tableOfContents} /> : null
-      }
+      sidebar={sidebar ? <ReportSidebar entries={document.tableOfContents} /> : null}
       navigation={navigation}
     >
       <ReportContent>

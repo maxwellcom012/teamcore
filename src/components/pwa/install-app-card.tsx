@@ -6,11 +6,7 @@ import { toast } from "sonner";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  readPwaStatus,
-  subscribeInstallPrompt,
-  triggerInstallPrompt,
-} from "@/lib/pwa";
+import { readPwaStatus, subscribeInstallPrompt, triggerInstallPrompt } from "@/lib/pwa";
 import { qk } from "@/lib/query-keys";
 import { useClubBranding } from "@/hooks/use-club-branding";
 
@@ -64,14 +60,15 @@ export function InstallAppCard() {
             <CheckCircle2 className="mr-1 h-3 w-3" /> Installed
           </Badge>
         ) : (
-          <Badge variant="outline" className="ml-auto">Not installed</Badge>
+          <Badge variant="outline" className="ml-auto">
+            Not installed
+          </Badge>
         )}
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
         {installed ? (
           <p className="text-sm text-muted-foreground">
-            You&rsquo;re running the installed app. Launch it from your home screen or app
-            drawer.
+            You&rsquo;re running the installed app. Launch it from your home screen or app drawer.
           </p>
         ) : (
           <>
@@ -82,8 +79,8 @@ export function InstallAppCard() {
             {!canPrompt && (
               <p className="text-xs text-muted-foreground">
                 Your browser hasn&rsquo;t offered an install prompt yet. On iOS, tap the Share
-                button and choose &ldquo;Add to Home Screen&rdquo;. On Android/desktop Chrome,
-                open the browser menu and choose &ldquo;Install app&rdquo;.
+                button and choose &ldquo;Add to Home Screen&rdquo;. On Android/desktop Chrome, open
+                the browser menu and choose &ldquo;Install app&rdquo;.
               </p>
             )}
           </>

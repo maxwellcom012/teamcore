@@ -79,12 +79,28 @@ function WellnessHistoryPage() {
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor="from" className="text-xs">From</Label>
-          <Input id="from" type="date" className="w-40" value={fromDate} onChange={(e) => setFromDate(e.target.value)} />
+          <Label htmlFor="from" className="text-xs">
+            From
+          </Label>
+          <Input
+            id="from"
+            type="date"
+            className="w-40"
+            value={fromDate}
+            onChange={(e) => setFromDate(e.target.value)}
+          />
         </div>
         <div className="flex flex-col gap-1">
-          <Label htmlFor="to" className="text-xs">To</Label>
-          <Input id="to" type="date" className="w-40" value={toDate} onChange={(e) => setToDate(e.target.value)} />
+          <Label htmlFor="to" className="text-xs">
+            To
+          </Label>
+          <Input
+            id="to"
+            type="date"
+            className="w-40"
+            value={toDate}
+            onChange={(e) => setToDate(e.target.value)}
+          />
         </div>
         {avg !== null && (
           <div className="ml-auto rounded-lg border border-border bg-card px-4 py-2 text-sm">
@@ -119,10 +135,18 @@ function WellnessHistoryPage() {
             <TableBody>
               {rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap font-medium">{r.submission_date}</TableCell>
-                  <TableCell><AnswerBreakdown answers={r.answers} /></TableCell>
-                  <TableCell><ScoreBadge score={r.score} /></TableCell>
-                  <TableCell><BandBadge band={scoreBand(r.score)} /></TableCell>
+                  <TableCell className="whitespace-nowrap font-medium">
+                    {r.submission_date}
+                  </TableCell>
+                  <TableCell>
+                    <AnswerBreakdown answers={r.answers} />
+                  </TableCell>
+                  <TableCell>
+                    <ScoreBadge score={r.score} />
+                  </TableCell>
+                  <TableCell>
+                    <BandBadge band={scoreBand(r.score)} />
+                  </TableCell>
                   <TableCell className="text-sm text-muted-foreground">{r.notes ?? "—"}</TableCell>
                 </TableRow>
               ))}

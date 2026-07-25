@@ -15,8 +15,14 @@ function MatchSquadPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
 
-  const matchQ = useQuery({ queryKey: qk.matches.detail(id), queryFn: () => getMatch({ data: { id } }) });
-  const squadQ = useQuery({ queryKey: qk.matches.squad(id), queryFn: () => getMatchSquad({ data: { matchId: id } }) });
+  const matchQ = useQuery({
+    queryKey: qk.matches.detail(id),
+    queryFn: () => getMatch({ data: { id } }),
+  });
+  const squadQ = useQuery({
+    queryKey: qk.matches.squad(id),
+    queryFn: () => getMatchSquad({ data: { matchId: id } }),
+  });
   const rosterQ = useQuery({
     queryKey: qk.players.list({ status: "active" }),
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
@@ -24,7 +30,10 @@ function MatchSquadPage() {
 
   const saveM = useMutation({
     mutationFn: (entries: SquadEntry[]) => saveMatchSquad({ data: { matchId: id, entries } }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: qk.matches.squad(id) }); toast.success("Squad saved"); },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.squad(id) });
+      toast.success("Squad saved");
+    },
     onError: (e: Error) => toast.error(e.message),
   });
   const formationM = useMutation({
@@ -33,8 +42,16 @@ function MatchSquadPage() {
   });
 
   const match = matchQ.data as { formation_own: string | null } | undefined;
-  const roster = ((rosterQ.data?.rows ?? []) as RosterPlayer[]);
-  const initialEntries = ((squadQ.data ?? []) as Array<{ player_id: string; role: string; shirt_number: number | null; position_code: string | null; is_captain: boolean }>).map((e) => ({
+  const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
+  const initialEntries = (
+    (squadQ.data ?? []) as Array<{
+      player_id: string;
+      role: string;
+      shirt_number: number | null;
+      position_code: string | null;
+      is_captain: boolean;
+    }>
+  ).map((e) => ({
     player_id: e.player_id,
     role: (e.role as "starter" | "substitute" | "unused_sub") ?? "starter",
     shirt_number: e.shirt_number,
@@ -50,7 +67,9 @@ function MatchSquadPage() {
       initialEntries={initialEntries}
       formationKey={match.formation_own ?? "4-3-3"}
       onFormationChange={(k) => formationM.mutate(k)}
-      onSave={(entries) => saveM.mutate(entries, { onSuccess: () => nav({ to: "/matches/$id", params: { id } }) })}
+      onSave={(entries) =>
+        saveM.mutate(entries, { onSuccess: () => nav({ to: "/matches/$id", params: { id } }) })
+      }
       saving={saveM.isPending}
     />
   );

@@ -26,10 +26,7 @@ export function WorkspaceSummary({
     { label: "Report sections", value: workspace.report?.sections.length ?? 0 },
     {
       label: "Documents",
-      value:
-        workspace.artifacts?.documents.length ??
-        workspace.documents?.documents.length ??
-        0,
+      value: workspace.artifacts?.documents.length ?? workspace.documents?.documents.length ?? 0,
     },
   ];
 

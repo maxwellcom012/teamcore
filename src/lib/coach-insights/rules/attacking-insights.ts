@@ -51,11 +51,7 @@ registerInsight({
       recommendation =
         "Occupy the far post with a runner and instruct full-backs to overlap on the weak side.";
       priority = InsightPriority.Medium;
-    } else if (
-      left != null &&
-      right != null &&
-      Math.abs(left - right) > 0.2
-    ) {
+    } else if (left != null && right != null && Math.abs(left - right) > 0.2) {
       title = "Attack is one-sided";
       summary = `Attacks are concentrated on the ${left > right ? "left" : "right"} side.`;
       explanation =
@@ -73,9 +69,11 @@ registerInsight({
     }
 
     const metricSignal =
-      wing != null && wing > 0.65 ? 70
-      : left != null && right != null && Math.abs(left - right) > 0.2 ? 65
-      : 45;
+      wing != null && wing > 0.65
+        ? 70
+        : left != null && right != null && Math.abs(left - right) > 0.2
+          ? 65
+          : 45;
 
     const confidence = blendConfidence([finding.confidence, metricSignal]);
 

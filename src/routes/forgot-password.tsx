@@ -46,11 +46,16 @@ function ForgotPasswordPage() {
 
   if (settings?.allow_password_reset === false) {
     return (
-      <AuthLayout title="Password reset disabled" subtitle="Contact your club administrator for help.">
+      <AuthLayout
+        title="Password reset disabled"
+        subtitle="Contact your club administrator for help."
+      >
         <div className="flex flex-col gap-3 text-sm text-muted-foreground">
           <p>Password reset is currently disabled by your club.</p>
           <Button asChild variant="outline">
-            <Link to="/auth"><ArrowLeft className="mr-2 h-4 w-4" /> Back to sign in</Link>
+            <Link to="/auth">
+              <ArrowLeft className="mr-2 h-4 w-4" /> Back to sign in
+            </Link>
           </Button>
         </div>
       </AuthLayout>
@@ -65,8 +70,8 @@ function ForgotPasswordPage() {
       {sent ? (
         <div className="flex flex-col gap-4 text-center">
           <p className="text-sm text-muted-foreground">
-            Check <span className="font-medium text-foreground">{email}</span> for a
-            reset link. It may take a couple of minutes.
+            Check <span className="font-medium text-foreground">{email}</span> for a reset link. It
+            may take a couple of minutes.
           </p>
           <Button asChild variant="outline">
             <Link to="/auth">

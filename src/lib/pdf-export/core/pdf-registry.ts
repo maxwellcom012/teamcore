@@ -23,18 +23,12 @@ export function hasPdfTemplate(id: string): boolean {
 }
 
 export function listPdfTemplates(): PdfTemplateDefinition[] {
-  return Array.from(registry.values()).sort(
-    (a, b) => (a.priority ?? 100) - (b.priority ?? 100),
-  );
+  return Array.from(registry.values()).sort((a, b) => (a.priority ?? 100) - (b.priority ?? 100));
 }
 
 // Discover templates that support a given report template id.
-export function findPdfTemplatesForReport(
-  reportTemplateId: string,
-): PdfTemplateDefinition[] {
-  return listPdfTemplates().filter((t) =>
-    t.supportedReportTemplates.includes(reportTemplateId),
-  );
+export function findPdfTemplatesForReport(reportTemplateId: string): PdfTemplateDefinition[] {
+  return listPdfTemplates().filter((t) => t.supportedReportTemplates.includes(reportTemplateId));
 }
 
 // Test-only.

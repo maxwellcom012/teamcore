@@ -14,9 +14,9 @@ export interface PdfDocumentMetadata {
 }
 
 export interface PdfDocumentDefinition {
-  id: string;                              // stable document id
-  template: string;                        // pdf template id used
-  sourceReportTemplate: string;            // report template id
+  id: string; // stable document id
+  template: string; // pdf template id used
+  sourceReportTemplate: string; // report template id
   metadata: PdfDocumentMetadata;
   blocks: PdfBlock[];
 }

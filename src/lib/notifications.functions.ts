@@ -77,7 +77,11 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       computed: false,
     }));
 
-    const player = playerRes.data as { id: string; first_name?: string | null; full_name?: string | null } | null;
+    const player = playerRes.data as {
+      id: string;
+      first_name?: string | null;
+      full_name?: string | null;
+    } | null;
     const wellnessActive = !!moduleRes.data?.is_active;
     const hasQuestions = (questionsRes.count ?? 0) > 0;
 
@@ -146,8 +150,11 @@ const READ_PERMS = ["notifications.view", "notifications.manage"];
 export const listNotificationTemplates = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" } | undefined) =>
-      input ?? {},
+    (
+      input:
+        | { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<NotificationTemplateRow[]> => {
     const { supabase, userId } = context;
@@ -262,8 +269,11 @@ export type NotificationScheduleRow = {
 export const listNotificationSchedules = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" } | undefined) =>
-      input ?? {},
+    (
+      input:
+        | { q?: string; type?: string; module_key?: string; status?: "active" | "inactive" | "all" }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<NotificationScheduleRow[]> => {
     const { supabase, userId } = context;
@@ -397,15 +407,29 @@ export const getNotificationsAdminSummary = createServerFn({ method: "GET" })
 
     const [tTotal, tActive, sTotal, sActive, nToday, nTotal, nOpened, recent] = await Promise.all([
       supabase.from("notification_templates").select("id", { count: "exact", head: true }),
-      supabase.from("notification_templates").select("id", { count: "exact", head: true }).eq("is_active", true),
+      supabase
+        .from("notification_templates")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true),
       supabase.from("notification_schedules").select("id", { count: "exact", head: true }),
-      supabase.from("notification_schedules").select("id", { count: "exact", head: true }).eq("is_active", true),
-      supabase.from("notifications").select("id", { count: "exact", head: true }).gte("created_at", startIso),
-      supabase.from("notifications").select("id", { count: "exact", head: true }),
-      supabase.from("notifications").select("id", { count: "exact", head: true }).not("opened_at", "is", null),
+      supabase
+        .from("notification_schedules")
+        .select("id", { count: "exact", head: true })
+        .eq("is_active", true),
       supabase
         .from("notifications")
-        .select("id,title,message,type,status,module_key,created_at,sent_at,opened_at,recipient_user_id")
+        .select("id", { count: "exact", head: true })
+        .gte("created_at", startIso),
+      supabase.from("notifications").select("id", { count: "exact", head: true }),
+      supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .not("opened_at", "is", null),
+      supabase
+        .from("notifications")
+        .select(
+          "id,title,message,type,status,module_key,created_at,sent_at,opened_at,recipient_user_id",
+        )
         .order("created_at", { ascending: false })
         .limit(10),
     ]);
@@ -505,7 +529,6 @@ type ScheduleRow = {
     type: NotificationType;
   } | null;
 };
-
 
 async function resolveAudience(
   // biome-ignore lint/suspicious/noExplicitAny: pass-through supabase client

@@ -6,7 +6,12 @@ export const Route = createFileRoute("/_authenticated/matches")({
     guardRoute({
       queryClient: context.queryClient,
       module: "match_analysis",
-      permission: ["match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review"],
+      permission: [
+        "match_analysis.view",
+        "match_analysis.manage",
+        "match_analysis.tag",
+        "match_analysis.review",
+      ],
     }),
   component: () => <Outlet />,
 });

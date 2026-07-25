@@ -24,7 +24,7 @@ export function EventPalette({
               "rounded-md px-2 py-1 text-xs font-medium transition",
               openCat === c.key
                 ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground hover:bg-muted/70"
+                : "bg-muted text-muted-foreground hover:bg-muted/70",
             )}
           >
             {c.label}
@@ -40,11 +40,13 @@ export function EventPalette({
             className={cn(
               "flex flex-col items-start gap-0.5 rounded-md border px-2 py-2 text-left text-xs transition hover:shadow",
               d.colorClass,
-              activeType === d.type && "ring-2 ring-primary"
+              activeType === d.type && "ring-2 ring-primary",
             )}
           >
             <span className="font-semibold">{d.label}</span>
-            {d.hotkey && <span className="text-[10px] opacity-70">Shortcut: {d.hotkey.toUpperCase()}</span>}
+            {d.hotkey && (
+              <span className="text-[10px] opacity-70">Shortcut: {d.hotkey.toUpperCase()}</span>
+            )}
           </button>
         ))}
       </div>

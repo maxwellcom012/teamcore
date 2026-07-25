@@ -217,8 +217,8 @@ function WellnessSettingsPage() {
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4">
             <p className="mb-2 text-xs text-muted-foreground">
-              Raw scoring configuration. Edit only if instructed by support &mdash; incorrect
-              values may break wellness scoring.
+              Raw scoring configuration. Edit only if instructed by support &mdash; incorrect values
+              may break wellness scoring.
             </p>
             <Textarea
               rows={10}

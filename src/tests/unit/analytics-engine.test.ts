@@ -82,7 +82,9 @@ describe("analytics: metric execution", () => {
   it("runs a chosen subset of metrics", () => {
     const f = smallMatchFixture();
     const ctx = buildAnalyticsContext({ events: f.events, orientation: f.orientation });
-    const ids = listMetrics().slice(0, 3).map((m) => m.id);
+    const ids = listMetrics()
+      .slice(0, 3)
+      .map((m) => m.id);
     const results = runMetrics(ctx, ids);
     expect(results.map((r) => r.metricId)).toEqual(ids);
   });

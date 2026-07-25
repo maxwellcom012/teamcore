@@ -1,12 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { chartTooltipProps } from "@/components/common/chart-tooltip";
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from "recharts";
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Bandage } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -48,7 +42,11 @@ export function InjuryAnalyticsCard({ playerId }: { playerId: string }) {
           <div className="flex flex-col gap-6">
             <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
               <Metric label="Total injuries" value={q.data.totals.total} />
-              <Metric label="Open" value={q.data.totals.open} tone={q.data.totals.open > 0 ? "danger" : undefined} />
+              <Metric
+                label="Open"
+                value={q.data.totals.open}
+                tone={q.data.totals.open > 0 ? "danger" : undefined}
+              />
               <Metric label="Days unavailable" value={q.data.totals.days_unavailable} tone="warn" />
               <Metric
                 label="Current status"

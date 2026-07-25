@@ -6,9 +6,7 @@ import { outboxCount } from "@/lib/offline/attendance-outbox";
  * Polls the outbox every 2s (cheap: IndexedDB count).
  */
 export function useSyncStatus() {
-  const [online, setOnline] = useState(
-    typeof navigator === "undefined" ? true : navigator.onLine,
-  );
+  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
   const [pending, setPending] = useState(0);
 
   useEffect(() => {

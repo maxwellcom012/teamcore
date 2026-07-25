@@ -3,7 +3,13 @@ import { Play, Pause, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { PERIOD_OPTIONS, formatClock } from "@/lib/matches/clock";
 import type { TaggingStore } from "./tagging-store";
 
@@ -39,9 +45,15 @@ export function MatchClock({ store }: { store: TaggingStore }) {
         {state.clock.running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
       </Button>
       <Select value={state.clock.period} onValueChange={(v) => setPeriod(v as never)}>
-        <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+        <SelectTrigger className="w-32">
+          <SelectValue />
+        </SelectTrigger>
         <SelectContent>
-          {PERIOD_OPTIONS.map((p) => <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>)}
+          {PERIOD_OPTIONS.map((p) => (
+            <SelectItem key={p.key} value={p.key}>
+              {p.label}
+            </SelectItem>
+          ))}
         </SelectContent>
       </Select>
       <Popover open={jumpOpen} onOpenChange={setJumpOpen}>
@@ -51,18 +63,26 @@ export function MatchClock({ store }: { store: TaggingStore }) {
           </Button>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-56 p-3">
-          <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">Jump to minute</div>
+          <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+            Jump to minute
+          </div>
           <Input
             autoFocus
             placeholder="e.g. 64:30"
             value={jumpValue}
             onChange={(e) => setJumpValue(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") applyJump(); }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") applyJump();
+            }}
             className="h-8"
           />
           <div className="mt-2 flex justify-end gap-1">
-            <Button size="sm" variant="ghost" onClick={() => setJumpOpen(false)}>Cancel</Button>
-            <Button size="sm" onClick={applyJump}>Jump</Button>
+            <Button size="sm" variant="ghost" onClick={() => setJumpOpen(false)}>
+              Cancel
+            </Button>
+            <Button size="sm" onClick={applyJump}>
+              Jump
+            </Button>
           </div>
         </PopoverContent>
       </Popover>

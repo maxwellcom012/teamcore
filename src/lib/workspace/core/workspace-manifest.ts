@@ -5,18 +5,12 @@
 // execution order and downstream invalidation from this manifest — no
 // hardcoded chains anywhere else.
 
-import {
-  buildAnalyticsContext,
-  runMetrics,
-} from "@/lib/analytics/core/analytics-engine";
+import { buildAnalyticsContext, runMetrics } from "@/lib/analytics/core/analytics-engine";
 import { runIntelligence } from "@/lib/intelligence/core/intelligence-engine";
 import { runCoachInsights } from "@/lib/coach-insights/core/insight-engine";
 import { runProfiles } from "@/lib/profile/core/profile-engine";
 import { runReport } from "@/lib/report/core/report-engine";
-import {
-  runTemplate,
-  type TemplateRunInput,
-} from "@/lib/report-template/core/template-engine";
+import { runTemplate, type TemplateRunInput } from "@/lib/report-template/core/template-engine";
 import type { ReportDocument } from "@/lib/report-template/core/template-result";
 
 import type { WorkspaceCache } from "./workspace-cache";
@@ -61,10 +55,7 @@ const analyticsStage: PipelineStage = {
   dependsOn: [],
   compute(context) {
     const ctx = buildAnalyticsContext(context.input);
-    const metrics = runMetrics(
-      ctx,
-      context.metricIds ? [...context.metricIds] : undefined,
-    );
+    const metrics = runMetrics(ctx, context.metricIds ? [...context.metricIds] : undefined);
     const value: WorkspaceAnalytics = { context: ctx, metrics };
     return value;
   },
@@ -223,9 +214,7 @@ function directDownstream(key: WorkspaceCacheKey): PipelineStage[] {
 }
 
 /** Transitive downstream cache keys of `key`, excluding `key` itself. */
-export function downstreamKeys(
-  key: WorkspaceCacheKey,
-): WorkspaceCacheKey[] {
+export function downstreamKeys(key: WorkspaceCacheKey): WorkspaceCacheKey[] {
   const seen = new Set<WorkspaceCacheKey>();
   const stack = directDownstream(key).map((s) => s.key);
   while (stack.length) {
@@ -248,10 +237,7 @@ export function getStage(key: WorkspaceCacheKey): PipelineStage | undefined {
 }
 
 /** Read every cached slot the given stage depends on. */
-export function collectDeps(
-  stage: PipelineStage,
-  cache: WorkspaceCache,
-): StageDeps {
+export function collectDeps(stage: PipelineStage, cache: WorkspaceCache): StageDeps {
   const deps: StageDeps = {};
   for (const key of stage.dependsOn) {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any

@@ -32,7 +32,13 @@ import {
   getTeamWellnessDashboard,
   getWellnessWindow,
 } from "@/lib/wellness.functions";
-import { BandBadge, RiskBadge, ScoreBadge, TrendBadge, scoreBand } from "@/components/wellness/score-badge";
+import {
+  BandBadge,
+  RiskBadge,
+  ScoreBadge,
+  TrendBadge,
+  scoreBand,
+} from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -107,8 +113,16 @@ function WellnessDashboardPage() {
       />
       <div className="flex flex-wrap items-end gap-3">
         <div className="flex flex-col gap-1">
-          <Label htmlFor="date" className="text-xs">Date</Label>
-          <Input id="date" type="date" className="w-40" value={date} onChange={(e) => setDate(e.target.value)} />
+          <Label htmlFor="date" className="text-xs">
+            Date
+          </Label>
+          <Input
+            id="date"
+            type="date"
+            className="w-40"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </div>
       </div>
 
@@ -136,7 +150,11 @@ function WellnessDashboardPage() {
           )}
 
           {data.rows.length === 0 ? (
-            <EmptyState icon={Users} title="No players" description="Add active players to see wellness data." />
+            <EmptyState
+              icon={Users}
+              title="No players"
+              description="Add active players to see wellness data."
+            />
           ) : (
             <div className="rounded-lg border border-border bg-card">
               <Table>
@@ -158,10 +176,7 @@ function WellnessDashboardPage() {
                     const isOpen = expanded.has(r.player_id);
                     return (
                       <Fragment key={r.player_id}>
-                        <TableRow
-                          className="cursor-pointer"
-                          onClick={() => toggle(r.player_id)}
-                        >
+                        <TableRow className="cursor-pointer" onClick={() => toggle(r.player_id)}>
                           <TableCell>
                             {isOpen ? (
                               <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -183,9 +198,15 @@ function WellnessDashboardPage() {
                               <span className="text-amber-600 text-sm">Missing</span>
                             )}
                           </TableCell>
-                          <TableCell><ScoreBadge score={r.score} thresholds={data.thresholds} /></TableCell>
-                          <TableCell><RiskBadge band={r.band} /></TableCell>
-                          <TableCell><TrendBadge trend={r.trend} /></TableCell>
+                          <TableCell>
+                            <ScoreBadge score={r.score} thresholds={data.thresholds} />
+                          </TableCell>
+                          <TableCell>
+                            <RiskBadge band={r.band} />
+                          </TableCell>
+                          <TableCell>
+                            <TrendBadge trend={r.trend} />
+                          </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
                               <Button
@@ -216,14 +237,8 @@ function WellnessDashboardPage() {
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                   <InsightMetric label="7-day avg" value={r.avg7 ?? "—"} />
                                   <InsightMetric label="Prev 7-day avg" value={r.prev7 ?? "—"} />
-                                  <InsightMetric
-                                    label="Band"
-                                    value={<BandBadge band={r.band} />}
-                                  />
-                                  <InsightMetric
-                                    label="Risk"
-                                    value={<RiskBadge band={r.band} />}
-                                  />
+                                  <InsightMetric label="Band" value={<BandBadge band={r.band} />} />
+                                  <InsightMetric label="Risk" value={<RiskBadge band={r.band} />} />
                                 </div>
                                 {r.submitted ? (
                                   <div>
@@ -289,9 +304,7 @@ function PlayerHistoryDrawer({ id, name }: { id: string; name: string }) {
                 </div>
               </div>
               <AnswerBreakdown answers={r.answers} />
-              {r.notes && (
-                <p className="mt-2 text-xs text-muted-foreground">{r.notes}</p>
-              )}
+              {r.notes && <p className="mt-2 text-xs text-muted-foreground">{r.notes}</p>}
             </li>
           ))}
         </ul>

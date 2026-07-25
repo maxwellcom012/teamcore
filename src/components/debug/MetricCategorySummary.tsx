@@ -4,14 +4,10 @@ export interface MetricCategorySummaryProps {
   metricsByCategory: Record<string, number>;
 }
 
-export function MetricCategorySummary({
-  metricsByCategory,
-}: MetricCategorySummaryProps) {
+export function MetricCategorySummary({ metricsByCategory }: MetricCategorySummaryProps) {
   const entries = Object.entries(metricsByCategory).sort((a, b) => b[1] - a[1]);
   if (entries.length === 0) {
-    return (
-      <p className="text-xs text-muted-foreground">No metrics categorized.</p>
-    );
+    return <p className="text-xs text-muted-foreground">No metrics categorized.</p>;
   }
   const total = entries.reduce((acc, [, n]) => acc + n, 0);
   return (

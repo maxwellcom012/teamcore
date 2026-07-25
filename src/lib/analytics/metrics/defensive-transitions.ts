@@ -6,7 +6,8 @@ registerMetric({
   label: "Defensive Transitions",
   category: "possession",
   tags: ["transition"],
-  description: "Possessions ending with a ball loss (turnover_lost) — the moment we must reorganize defensively.",
+  description:
+    "Possessions ending with a ball loss (turnover_lost) — the moment we must reorganize defensively.",
   compute: (ctx) => ({
     metricId: "defensive_transitions",
     label: "Defensive Transitions",

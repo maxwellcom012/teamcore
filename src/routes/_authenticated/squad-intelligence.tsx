@@ -2,10 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { SquadIntelligence } from "@/lib/intelligence.functions";
-import {
-  ChevronDown,
-  ChevronRight,
-} from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import {
   Activity,
   AlertTriangle,
@@ -106,7 +103,6 @@ function SquadIntelligencePage() {
       />
       <IntelligenceTabs />
 
-
       {q.isLoading ? (
         <LoadingRows rows={6} />
       ) : q.error ? (
@@ -127,10 +123,7 @@ function SquadIntelligencePage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
             <StatTile label="Players" value={q.data.totals.players} />
             <StatTile label="Readiness" value={q.data.readiness.squad_readiness_score} />
-            <StatTile
-              label="Available"
-              value={q.data.totals.available}
-            />
+            <StatTile label="Available" value={q.data.totals.available} />
             <StatTile label="Monitor" value={q.data.totals.monitor} />
             <StatTile label="Limited" value={q.data.totals.limited} />
             <StatTile label="Unavailable" value={q.data.totals.unavailable} />
@@ -235,8 +228,6 @@ function SquadIntelligencePage() {
             {/* Wellness Risk Overview (Phase 3C) */}
             <WellnessRiskOverviewCard data={q.data.wellness_intelligence} />
 
-
-
             {/* Injuries */}
             {injuriesActive && (
               <Card>
@@ -294,10 +285,7 @@ function SquadIntelligencePage() {
                     label="With active"
                     value={q.data.corrective.players_with_active_assignments}
                   />
-                  <StatTile
-                    label="Avg completion %"
-                    value={q.data.corrective.avg_completion_pct}
-                  />
+                  <StatTile label="Avg completion %" value={q.data.corrective.avg_completion_pct} />
                   <StatTile
                     label="Low compliance"
                     value={q.data.corrective.low_compliance_players}
@@ -384,10 +372,7 @@ const WELLNESS_RISK_ROWS: Array<{
 
 function WellnessRiskOverviewCard({ data }: { data: WellnessIntelBundle }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  const totalFlagged = WELLNESS_RISK_ROWS.reduce(
-    (n, r) => n + (data[r.countKey] as number),
-    0,
-  );
+  const totalFlagged = WELLNESS_RISK_ROWS.reduce((n, r) => n + (data[r.countKey] as number), 0);
   return (
     <Card>
       <CardHeader className="flex-row items-center gap-2">
@@ -399,9 +384,7 @@ function WellnessRiskOverviewCard({ data }: { data: WellnessIntelBundle }) {
       </CardHeader>
       <CardContent className="flex flex-col gap-1.5">
         {totalFlagged === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            No wellness risk flags across the squad.
-          </p>
+          <p className="text-xs text-muted-foreground">No wellness risk flags across the squad.</p>
         ) : (
           WELLNESS_RISK_ROWS.map((r) => {
             const count = data[r.countKey] as number;
@@ -468,4 +451,3 @@ function WellnessRiskOverviewCard({ data }: { data: WellnessIntelBundle }) {
     </Card>
   );
 }
-

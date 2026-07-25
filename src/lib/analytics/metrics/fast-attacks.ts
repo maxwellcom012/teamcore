@@ -1,5 +1,9 @@
 import { registerMetric } from "../core/metric-registry";
-import { FAST_ATTACK_MAX_SECONDS, getAttackingTransitions, isFastAttack } from "./_transition-helpers";
+import {
+  FAST_ATTACK_MAX_SECONDS,
+  getAttackingTransitions,
+  isFastAttack,
+} from "./_transition-helpers";
 
 registerMetric({
   id: "fast_attacks",

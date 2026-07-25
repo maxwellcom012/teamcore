@@ -6,10 +6,11 @@ registerMetric({
   label: "Final Third Entries",
   category: "attacking",
   tags: ["progression"],
-  compute: (ctx) => makeCountResult(
-    "final_third_entries",
-    "Final Third Entries",
-    "attacking",
-    filterPairs(ctx, (p) => p.context.enteredFinalThird),
-  ),
+  compute: (ctx) =>
+    makeCountResult(
+      "final_third_entries",
+      "Final Third Entries",
+      "attacking",
+      filterPairs(ctx, (p) => p.context.enteredFinalThird),
+    ),
 });

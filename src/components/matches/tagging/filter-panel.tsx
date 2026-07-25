@@ -39,14 +39,20 @@ export function FilterPanel({
   const filteredRoster = useMemo(() => {
     const q = playerQuery.trim().toLowerCase();
     if (!q) return roster.slice(0, 30);
-    return roster.filter((r) => r.full_name.toLowerCase().includes(q) || String(r.jersey_number ?? "").includes(q)).slice(0, 30);
+    return roster
+      .filter(
+        (r) => r.full_name.toLowerCase().includes(q) || String(r.jersey_number ?? "").includes(q),
+      )
+      .slice(0, 30);
   }, [roster, playerQuery]);
 
   return (
     <div className="flex flex-col gap-3 text-xs">
       {/* Search */}
       <div>
-        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">Search</label>
+        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">
+          Search
+        </label>
         <div className="relative">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -84,27 +90,45 @@ export function FilterPanel({
 
       {/* Minute range */}
       <div>
-        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">Minute range</label>
+        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">
+          Minute range
+        </label>
         <div className="flex items-center gap-2">
           <Input
-            type="number" min={0} max={130}
+            type="number"
+            min={0}
+            max={130}
             value={filters.minuteFrom ?? ""}
-            onChange={(e) => actions.patchFilters({ minuteFrom: e.target.value === "" ? null : Number(e.target.value) })}
-            placeholder="from" className="h-8 w-20"
+            onChange={(e) =>
+              actions.patchFilters({
+                minuteFrom: e.target.value === "" ? null : Number(e.target.value),
+              })
+            }
+            placeholder="from"
+            className="h-8 w-20"
           />
           <span className="text-muted-foreground">→</span>
           <Input
-            type="number" min={0} max={130}
+            type="number"
+            min={0}
+            max={130}
             value={filters.minuteTo ?? ""}
-            onChange={(e) => actions.patchFilters({ minuteTo: e.target.value === "" ? null : Number(e.target.value) })}
-            placeholder="to" className="h-8 w-20"
+            onChange={(e) =>
+              actions.patchFilters({
+                minuteTo: e.target.value === "" ? null : Number(e.target.value),
+              })
+            }
+            placeholder="to"
+            className="h-8 w-20"
           />
         </div>
       </div>
 
       {/* Player filter */}
       <div>
-        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">Players (actor)</label>
+        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">
+          Players (actor)
+        </label>
         <ActiveIds
           ids={filters.playerIds}
           roster={roster}
@@ -122,10 +146,15 @@ export function FilterPanel({
               <button
                 key={r.id}
                 type="button"
-                onClick={() => { actions.toggleFilterValue("playerIds", r.id); setPlayerQuery(""); }}
+                onClick={() => {
+                  actions.toggleFilterValue("playerIds", r.id);
+                  setPlayerQuery("");
+                }}
                 className="flex w-full items-center gap-2 px-2 py-1 text-left hover:bg-muted"
               >
-                <span className="w-6 tabular-nums text-muted-foreground">#{r.jersey_number ?? "–"}</span>
+                <span className="w-6 tabular-nums text-muted-foreground">
+                  #{r.jersey_number ?? "–"}
+                </span>
                 <span className="truncate">{r.full_name}</span>
               </button>
             ))}
@@ -135,7 +164,9 @@ export function FilterPanel({
 
       {/* Possession filter */}
       <div>
-        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">Possessions</label>
+        <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">
+          Possessions
+        </label>
         <div className="flex max-h-24 flex-wrap gap-1 overflow-y-auto">
           {possessions.slice(-30).map((p) => {
             const active = filters.possessionIds.includes(p.id);
@@ -144,24 +175,35 @@ export function FilterPanel({
                 key={p.id}
                 type="button"
                 onClick={() => actions.toggleFilterValue("possessionIds", p.id)}
-                className={"rounded border px-1.5 py-0.5 text-[10px] " + (active ? "border-primary bg-primary/10" : "hover:bg-muted")}
+                className={
+                  "rounded border px-1.5 py-0.5 text-[10px] " +
+                  (active ? "border-primary bg-primary/10" : "hover:bg-muted")
+                }
               >
                 #{p.index} {p.team}
               </button>
             );
           })}
-          {possessions.length === 0 && <span className="text-muted-foreground">No possessions yet.</span>}
+          {possessions.length === 0 && (
+            <span className="text-muted-foreground">No possessions yet.</span>
+          )}
         </div>
       </div>
 
       {/* Bookmarks / notes toggle */}
       <div className="flex flex-col gap-2 rounded border bg-card/40 p-2">
         <label className="flex items-center gap-2">
-          <Checkbox checked={filters.bookmarkedOnly} onCheckedChange={(v) => actions.patchFilters({ bookmarkedOnly: !!v })} />
+          <Checkbox
+            checked={filters.bookmarkedOnly}
+            onCheckedChange={(v) => actions.patchFilters({ bookmarkedOnly: !!v })}
+          />
           <span>Bookmarked only ({state.bookmarks.length})</span>
         </label>
         <label className="flex items-center gap-2">
-          <Checkbox checked={filters.notedOnly} onCheckedChange={(v) => actions.patchFilters({ notedOnly: !!v })} />
+          <Checkbox
+            checked={filters.notedOnly}
+            onCheckedChange={(v) => actions.patchFilters({ notedOnly: !!v })}
+          />
           <span>With notes only ({Object.keys(state.notes).length})</span>
         </label>
       </div>
@@ -175,7 +217,12 @@ export function FilterPanel({
   );
 }
 
-function ChipGroup({ label, options, active, onToggle }: {
+function ChipGroup({
+  label,
+  options,
+  active,
+  onToggle,
+}: {
   label: string;
   options: { v: string; label: string }[];
   active: string[];
@@ -183,7 +230,9 @@ function ChipGroup({ label, options, active, onToggle }: {
 }) {
   return (
     <div>
-      <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">{label}</label>
+      <label className="mb-1 block font-semibold uppercase tracking-wide text-muted-foreground">
+        {label}
+      </label>
       <div className="flex flex-wrap gap-1">
         {options.map((o) => {
           const on = active.includes(o.v);
@@ -192,7 +241,10 @@ function ChipGroup({ label, options, active, onToggle }: {
               key={o.v}
               type="button"
               onClick={() => onToggle(o.v)}
-              className={"rounded border px-2 py-0.5 text-[11px] " + (on ? "border-primary bg-primary/10" : "hover:bg-muted")}
+              className={
+                "rounded border px-2 py-0.5 text-[11px] " +
+                (on ? "border-primary bg-primary/10" : "hover:bg-muted")
+              }
             >
               {o.label}
             </button>
@@ -203,7 +255,15 @@ function ChipGroup({ label, options, active, onToggle }: {
   );
 }
 
-function ActiveIds({ ids, roster, onRemove }: { ids: string[]; roster: RosterPlayer[]; onRemove: (id: string) => void }) {
+function ActiveIds({
+  ids,
+  roster,
+  onRemove,
+}: {
+  ids: string[];
+  roster: RosterPlayer[];
+  onRemove: (id: string) => void;
+}) {
   const rmap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   if (ids.length === 0) return null;
   return (
@@ -213,7 +273,11 @@ function ActiveIds({ ids, roster, onRemove }: { ids: string[]; roster: RosterPla
         return (
           <Badge key={id} variant="secondary" className="gap-1 pr-1 text-[10px]">
             #{r?.jersey_number ?? "–"} {r?.full_name ?? id.slice(0, 6)}
-            <button type="button" onClick={() => onRemove(id)} className="ml-0.5 rounded hover:bg-background/40">
+            <button
+              type="button"
+              onClick={() => onRemove(id)}
+              className="ml-0.5 rounded hover:bg-background/40"
+            >
               <X className="h-3 w-3" />
             </button>
           </Badge>
@@ -223,4 +287,6 @@ function ActiveIds({ ids, roster, onRemove }: { ids: string[]; roster: RosterPla
   );
 }
 
-function cap(s: string) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function cap(s: string) {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}

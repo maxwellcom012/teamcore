@@ -6,6 +6,6 @@ import type { DashboardWidget } from "./dashboard-types";
 
 export interface DashboardResult {
   widgets: DashboardWidget[];
-  generatedAt: string;   // ISO
+  generatedAt: string; // ISO
   workspaceId: string;
 }

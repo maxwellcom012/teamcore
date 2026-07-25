@@ -5,14 +5,8 @@
 // manifest, caches their outputs, records per-stage execution metadata,
 // updates diagnostics, and emits lifecycle events. No football logic.
 
-import {
-  buildWorkspaceContext,
-  type WorkspaceContextInput,
-} from "./workspace-context";
-import {
-  createWorkspaceCache,
-  type WorkspaceCache,
-} from "./workspace-cache";
+import { buildWorkspaceContext, type WorkspaceContextInput } from "./workspace-context";
+import { createWorkspaceCache, type WorkspaceCache } from "./workspace-cache";
 import {
   createWorkspaceEmitter,
   makeEvent,
@@ -261,10 +255,7 @@ export function runWorkspace(handle: WorkspaceHandle): AnalysisWorkspace {
 // Explicit invalidation APIs — no automatic re-run.
 // ------------------------------------------------------------------------
 
-export function invalidateWorkspace(
-  handle: WorkspaceHandle,
-  key: WorkspaceCacheKey,
-): void {
+export function invalidateWorkspace(handle: WorkspaceHandle, key: WorkspaceCacheKey): void {
   const internal = workspaces.get(handle.id);
   if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
   internal.cache.invalidate(key);
@@ -273,10 +264,7 @@ export function invalidateWorkspace(
   internal.emitter.emit(makeEvent("workspace:updated", handle.id, { key }));
 }
 
-export function invalidateWorkspaceFrom(
-  handle: WorkspaceHandle,
-  key: WorkspaceCacheKey,
-): void {
+export function invalidateWorkspaceFrom(handle: WorkspaceHandle, key: WorkspaceCacheKey): void {
   const internal = workspaces.get(handle.id);
   if (!internal) throw new Error(`Unknown workspace: ${handle.id}`);
   internal.cache.invalidateFrom(key, (k) => downstreamKeys(k));

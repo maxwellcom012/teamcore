@@ -47,10 +47,7 @@ type NavItem = {
   hideIfAnyPermission?: string[];
 };
 
-
-const overview: NavItem[] = [
-  { title: "Dashboard", url: "/dashboard", icon: LayoutDashboard },
-];
+const overview: NavItem[] = [{ title: "Dashboard", url: "/dashboard", icon: LayoutDashboard }];
 
 const squad: NavItem[] = [
   { title: "Players", url: "/players", icon: Users, permission: "players.view" },
@@ -79,11 +76,15 @@ const squad: NavItem[] = [
     title: "Matches",
     url: "/matches",
     icon: ClipboardList,
-    permission: ["match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review"],
+    permission: [
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
+    ],
     module: "match_analysis",
   },
 ];
-
 
 const wellbeing: NavItem[] = [
   {
@@ -116,7 +117,6 @@ const wellbeing: NavItem[] = [
     playerAccess: true,
     hideIfAnyPermission: ["corrective.view", "corrective.manage"],
   },
-
 ];
 
 const comms: NavItem[] = [
@@ -154,14 +154,37 @@ const comms: NavItem[] = [
 const admin: NavItem[] = [
   { title: "Users", url: "/users", icon: Shield, permission: "users.view" },
   { title: "Roles", url: "/roles", icon: ShieldCheck, permission: "roles.manage" },
-  { title: "AI Assistant", url: "/ai-assistant", icon: Sparkles, permission: ["ai.view", "ai.manage"], module: "ai_assistant" },
+  {
+    title: "AI Assistant",
+    url: "/ai-assistant",
+    icon: Sparkles,
+    permission: ["ai.view", "ai.manage"],
+    module: "ai_assistant",
+  },
   { title: "Club Settings", url: "/site-settings", icon: Settings, permission: "settings.manage" },
-  { title: "Wellness Settings", url: "/wellness/settings", icon: HeartPulse, permission: ["wellness.manage", "settings.manage"], module: "wellness" },
-  { title: "Training Load Settings", url: "/training-load/settings", icon: Dumbbell, permission: ["srpe.manage", "settings.manage"], module: "srpe" },
+  {
+    title: "Wellness Settings",
+    url: "/wellness/settings",
+    icon: HeartPulse,
+    permission: ["wellness.manage", "settings.manage"],
+    module: "wellness",
+  },
+  {
+    title: "Training Load Settings",
+    url: "/training-load/settings",
+    icon: Dumbbell,
+    permission: ["srpe.manage", "settings.manage"],
+    module: "srpe",
+  },
   { title: "Mobile App", url: "/mobile-app", icon: Smartphone, permission: "settings.manage" },
   { title: "Modules", url: "/module-settings", icon: Blocks, permission: "settings.manage" },
   { title: "Seasons", url: "/seasons", icon: Trophy, permission: "seasons.view" },
-  { title: "Sync", url: "/sync", icon: Activity, permission: ["notifications.view", "notifications.manage"] },
+  {
+    title: "Sync",
+    url: "/sync",
+    icon: Activity,
+    permission: ["notifications.view", "notifications.manage"],
+  },
   { title: "Audit Logs", url: "/audit-logs", icon: ScrollText, permission: "audit.view" },
 ];
 
@@ -230,7 +253,6 @@ export function AppSidebar() {
     .slice(0, 3)
     .toUpperCase();
 
-
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="border-b border-sidebar-border">
@@ -260,7 +282,6 @@ export function AppSidebar() {
           )}
         </div>
       </SidebarHeader>
-
 
       <SidebarContent>
         <Group

@@ -37,11 +37,7 @@ export function TimelineWidget({ title, payload }: TimelineWidgetProps) {
       title={title}
       description={`${payload.entries.length} pipeline stage${payload.entries.length === 1 ? "" : "s"}`}
     >
-      <TimelineTable
-        columns={COLUMNS}
-        rows={rows}
-        emptyMessage="No stages recorded."
-      />
+      <TimelineTable columns={COLUMNS} rows={rows} emptyMessage="No stages recorded." />
     </DashboardWidget>
   );
 }

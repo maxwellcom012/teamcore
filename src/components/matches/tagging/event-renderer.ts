@@ -7,20 +7,20 @@ import { eventColor } from "./event-colors";
 import { EVENT_ICONS } from "./event-icons";
 
 export type GlyphKind =
-  | "arrow_straight"    // pass, pass_key
-  | "arrow_curved"      // cross, through_ball
-  | "arrow_dashed"      // long_ball
-  | "arrow_dotted"      // dribble
-  | "arrow_shot"        // shot (arrow + terminal marker)
-  | "path_thin_dotted"  // carry-like
-  | "icon"              // one-position event drawn as an icon
-  | "marker";           // fallback dot
+  | "arrow_straight" // pass, pass_key
+  | "arrow_curved" // cross, through_ball
+  | "arrow_dashed" // long_ball
+  | "arrow_dotted" // dribble
+  | "arrow_shot" // shot (arrow + terminal marker)
+  | "path_thin_dotted" // carry-like
+  | "icon" // one-position event drawn as an icon
+  | "marker"; // fallback dot
 
 export interface GlyphSpec {
   kind: GlyphKind;
   color: string;
   strokeWidth: number;
-  iconKey?: string;   // key into EVENT_ICONS
+  iconKey?: string; // key into EVENT_ICONS
   curvature?: number; // for curved arrows
 }
 
@@ -42,7 +42,12 @@ export function resolveGlyph(eventType: string, outcome?: string): GlyphSpec {
     return { kind: "arrow_shot", color, strokeWidth: 1.2 };
   }
   if (CURVED_TYPES.has(eventType)) {
-    return { kind: "arrow_curved", color, strokeWidth: 0.9, curvature: eventType === "cross" ? -12 : -6 };
+    return {
+      kind: "arrow_curved",
+      color,
+      strokeWidth: 0.9,
+      curvature: eventType === "cross" ? -12 : -6,
+    };
   }
   if (DASHED_TYPES.has(eventType)) {
     return { kind: "arrow_dashed", color, strokeWidth: 0.9 };

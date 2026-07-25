@@ -7,8 +7,13 @@ import { isSuccess } from "./_helpers";
 
 // Canonical defensive event taxonomy, aligned with the Phase 6A event schema.
 export const DEFENSIVE_ACTION_TYPES = new Set<string>([
-  "tackle", "interception", "clearance", "block",
-  "duel", "aerial_duel", "turnover_won",
+  "tackle",
+  "interception",
+  "clearance",
+  "block",
+  "duel",
+  "aerial_duel",
+  "turnover_won",
 ]);
 
 export const DEFENSIVE_DUEL_TYPES = new Set<string>(["duel", "aerial_duel"]);

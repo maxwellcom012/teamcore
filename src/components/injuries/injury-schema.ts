@@ -37,14 +37,14 @@ export const injurySchema = z
       .nullable()
       .transform((v) => (v && v.length ? v : null)),
   })
-  .refine(
-    (v) => !v.expected_return_date || v.expected_return_date >= v.injured_on,
-    { path: ["expected_return_date"], message: "Must be on/after injury date" },
-  )
-  .refine(
-    (v) => !v.actual_return_date || v.actual_return_date >= v.injured_on,
-    { path: ["actual_return_date"], message: "Must be on/after injury date" },
-  );
+  .refine((v) => !v.expected_return_date || v.expected_return_date >= v.injured_on, {
+    path: ["expected_return_date"],
+    message: "Must be on/after injury date",
+  })
+  .refine((v) => !v.actual_return_date || v.actual_return_date >= v.injured_on, {
+    path: ["actual_return_date"],
+    message: "Must be on/after injury date",
+  });
 
 export type InjuryFormValues = z.input<typeof injurySchema>;
 export type InjurySubmitValues = z.output<typeof injurySchema>;

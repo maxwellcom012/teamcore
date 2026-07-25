@@ -14,12 +14,23 @@ import { PossessionPanel } from "./possession-panel";
 import { EventTimeline } from "./event-timeline";
 import { DraftRecoveryDialog } from "./draft-recovery-dialog";
 import { readLocal, useTaggingStore, clearLocal } from "./tagging-store";
-import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP, type PossessionPhase } from "@/lib/matches/event-schema";
+import {
+  EVENT_DEF_MAP,
+  POSSESSION_PHASE_MAP,
+  type PossessionPhase,
+} from "@/lib/matches/event-schema";
 import { suggestPossessionChange } from "@/lib/matches/possession-engine";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import {
-  createEvent, deleteEvent, endPossession, listEvents, listPossessions,
-  startPossession, updateEvent, updatePossession, type SquadRow,
+  createEvent,
+  deleteEvent,
+  endPossession,
+  listEvents,
+  listPossessions,
+  startPossession,
+  updateEvent,
+  updatePossession,
+  type SquadRow,
 } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
@@ -58,40 +69,82 @@ export function TaggingWorkspace({
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
 
-  const eventsQ = useQuery({ queryKey: qk.matches.events(matchId), queryFn: () => listEvents({ data: { matchId } }) });
-  const possQ = useQuery({ queryKey: qk.matches.possessions(matchId), queryFn: () => listPossessions({ data: { matchId } }) });
+  const eventsQ = useQuery({
+    queryKey: qk.matches.events(matchId),
+    queryFn: () => listEvents({ data: { matchId } }),
+  });
+  const possQ = useQuery({
+    queryKey: qk.matches.possessions(matchId),
+    queryFn: () => listPossessions({ data: { matchId } }),
+  });
 
   const events = (eventsQ.data ?? []) as OverlayEvent[];
-  const possessions = (possQ.data ?? []) as Array<{ id: string; team: string; metadata: { phase?: string } | null; end_minute: number | null }>;
+  const possessions = (possQ.data ?? []) as Array<{
+    id: string;
+    team: string;
+    metadata: { phase?: string } | null;
+    end_minute: number | null;
+  }>;
 
-  const possessionsIndexed = useMemo(() => possessions.map((p, i) => ({ id: p.id, team: p.team, phase: (p.metadata?.phase as string) ?? "build_up", index: i + 1 })), [possessions]);
+  const possessionsIndexed = useMemo(
+    () =>
+      possessions.map((p, i) => ({
+        id: p.id,
+        team: p.team,
+        phase: (p.metadata?.phase as string) ?? "build_up",
+        index: i + 1,
+      })),
+    [possessions],
+  );
   const currentPoss = possessionsIndexed.find((p) => p.id === state.currentPossessionId) ?? null;
-  const currentPossEventCount = events.filter((e) => e.possession_id === state.currentPossessionId).length;
+  const currentPossEventCount = events.filter(
+    (e) => e.possession_id === state.currentPossessionId,
+  ).length;
 
   // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
   const ws = useWorkspaceStore(matchId);
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
-  const filteredEvents = useMemo(() => applyWorkspace(events, ws.state, rosterMap), [events, ws.state, rosterMap]);
+  const filteredEvents = useMemo(
+    () => applyWorkspace(events, ws.state, rosterMap),
+    [events, ws.state, rosterMap],
+  );
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
   const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
   const notedSet = useMemo(() => new Set(Object.keys(ws.state.notes)), [ws.state.notes]);
 
   // --- mutations ---
   const startPossM = useMutation({
-    mutationFn: (v: { team: "own" | "opponent" | "contested"; phase: PossessionPhase }) => startPossession({ data: {
-      match_id: matchId, team: v.team, period: state.clock.period, start_minute: minute, start_second: second, phase: v.phase,
-    } }),
+    mutationFn: (v: { team: "own" | "opponent" | "contested"; phase: PossessionPhase }) =>
+      startPossession({
+        data: {
+          match_id: matchId,
+          team: v.team,
+          period: state.clock.period,
+          start_minute: minute,
+          start_second: second,
+          phase: v.phase,
+        },
+      }),
     onSuccess: (row) => {
       qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) });
-      store.setPossession(row.id, row.team as never, ((row.metadata as { phase?: string })?.phase as PossessionPhase) ?? "build_up");
+      store.setPossession(
+        row.id,
+        row.team as never,
+        ((row.metadata as { phase?: string })?.phase as PossessionPhase) ?? "build_up",
+      );
     },
   });
   const endPossM = useMutation({
-    mutationFn: (id: string) => endPossession({ data: { id, end_minute: minute, end_second: second } }),
+    mutationFn: (id: string) =>
+      endPossession({ data: { id, end_minute: minute, end_second: second } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) }),
   });
   const updatePossM = useMutation({
-    mutationFn: (v: { id: string; team?: "own" | "opponent" | "contested"; phase?: PossessionPhase }) => updatePossession({ data: v }),
+    mutationFn: (v: {
+      id: string;
+      team?: "own" | "opponent" | "contested";
+      phase?: PossessionPhase;
+    }) => updatePossession({ data: v }),
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.possessions(matchId) }),
   });
 
@@ -124,7 +177,10 @@ export function TaggingWorkspace({
 
   // Aggregate per-player stats for hover cards / list badges.
   const playerStats = useMemo(() => {
-    const m = new Map<string, { events: number; passes: number; recoveries: number; tackles: number; shots: number }>();
+    const m = new Map<
+      string,
+      { events: number; passes: number; recoveries: number; tackles: number; shots: number }
+    >();
     const bump = (id: string | null, key: "passes" | "recoveries" | "tackles" | "shots" | null) => {
       if (!id) return;
       const s = m.get(id) ?? { events: 0, passes: 0, recoveries: 0, tackles: 0, shots: 0 };
@@ -134,7 +190,8 @@ export function TaggingWorkspace({
     };
     for (const ev of events) {
       let k: "passes" | "recoveries" | "tackles" | "shots" | null = null;
-      if (ev.event_type === "pass" || ev.event_type === "cross" || ev.event_type === "long_ball") k = "passes";
+      if (ev.event_type === "pass" || ev.event_type === "cross" || ev.event_type === "long_ball")
+        k = "passes";
       else if (ev.event_type === "recovery" || ev.event_type === "interception") k = "recoveries";
       else if (ev.event_type === "tackle") k = "tackles";
       else if (ev.event_type === "shot") k = "shots";
@@ -155,10 +212,22 @@ export function TaggingWorkspace({
     if (!p) return;
     const def = EVENT_DEF_MAP[p.eventType];
     if (!def) return;
-    if (def.needsPlayer && !p.playerId) { toast.error("Select a player"); return; }
-    if (def.needsStart && p.xStart == null) { toast.error("Pick start location"); return; }
-    if (def.needsEnd && p.xEnd == null) { toast.error("Pick end location"); return; }
-    if (def.needsReceiver && !p.relatedPlayerId) { toast.error("Pick receiver"); return; }
+    if (def.needsPlayer && !p.playerId) {
+      toast.error("Select a player");
+      return;
+    }
+    if (def.needsStart && p.xStart == null) {
+      toast.error("Pick start location");
+      return;
+    }
+    if (def.needsEnd && p.xEnd == null) {
+      toast.error("Pick end location");
+      return;
+    }
+    if (def.needsReceiver && !p.relatedPlayerId) {
+      toast.error("Pick receiver");
+      return;
+    }
 
     // Edit mode: patch the existing event; skip possession auto-flow.
     if (editingEventId) {
@@ -166,11 +235,13 @@ export function TaggingWorkspace({
         id: editingEventId,
         patch: {
           event_type: p.eventType,
-          outcome: (p.outcome ?? def.outcomes[0]),
+          outcome: p.outcome ?? def.outcomes[0],
           player_id: p.playerId ?? null,
           related_player_id: p.relatedPlayerId ?? null,
-          x_start: p.xStart ?? null, y_start: p.yStart ?? null,
-          x_end: p.xEnd ?? null,     y_end: p.yEnd ?? null,
+          x_start: p.xStart ?? null,
+          y_start: p.yStart ?? null,
+          x_end: p.xEnd ?? null,
+          y_end: p.yEnd ?? null,
         },
       });
       setEditingEventId(null);
@@ -192,14 +263,17 @@ export function TaggingWorkspace({
     await createM.mutateAsync({
       match_id: matchId,
       event_type: p.eventType,
-      outcome: (p.outcome ?? def.outcomes[0]),
+      outcome: p.outcome ?? def.outcomes[0],
       side,
       period: state.clock.period,
-      minute, second,
+      minute,
+      second,
       player_id: p.playerId ?? null,
       related_player_id: p.relatedPlayerId ?? null,
-      x_start: p.xStart ?? null, y_start: p.yStart ?? null,
-      x_end: p.xEnd ?? null,     y_end: p.yEnd ?? null,
+      x_start: p.xStart ?? null,
+      y_start: p.yStart ?? null,
+      x_end: p.xEnd ?? null,
+      y_end: p.yEnd ?? null,
       possession_id: possId ?? null,
       tags: [],
       metadata: {},
@@ -256,28 +330,69 @@ export function TaggingWorkspace({
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
       if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
-      if (e.code === "Space") { e.preventDefault(); store.toggleClock(); return; }
-      if (e.key === "Enter" && state.pending) { e.preventDefault(); void commitPending(); return; }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); void undo(); return; }
+      if (e.code === "Space") {
+        e.preventDefault();
+        store.toggleClock();
+        return;
+      }
+      if (e.key === "Enter" && state.pending) {
+        e.preventDefault();
+        void commitPending();
+        return;
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        void undo();
+        return;
+      }
       // Workspace shortcuts
       if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault(); ws.actions.setPanelOpen(!ws.state.panelOpen); return;
+        e.preventDefault();
+        ws.actions.setPanelOpen(!ws.state.panelOpen);
+        return;
       }
       if (e.key.toLowerCase() === "b" && !e.ctrlKey && !e.metaKey && selectedEventId) {
-        e.preventDefault(); ws.actions.toggleBookmark(selectedEventId); return;
+        e.preventDefault();
+        ws.actions.toggleBookmark(selectedEventId);
+        return;
       }
       if (e.key === "Escape") {
-        if (ws.state.focus.kind !== "none") { e.preventDefault(); ws.actions.clearFocus(); return; }
-        if (ws.state.selection.length) { e.preventDefault(); ws.actions.clearSelection(); return; }
+        if (ws.state.focus.kind !== "none") {
+          e.preventDefault();
+          ws.actions.clearFocus();
+          return;
+        }
+        if (ws.state.selection.length) {
+          e.preventDefault();
+          ws.actions.clearSelection();
+          return;
+        }
       }
       // event hotkeys
-      const found = Object.values(EVENT_DEF_MAP).find((d) => d.hotkey && d.hotkey === e.key.toLowerCase());
-      if (found) { e.preventDefault(); store.startEvent(found.type); store.updatePending({ outcome: defaultOutcome(found.type), playerId: state.selectedPlayerId }); }
+      const found = Object.values(EVENT_DEF_MAP).find(
+        (d) => d.hotkey && d.hotkey === e.key.toLowerCase(),
+      );
+      if (found) {
+        e.preventDefault();
+        store.startEvent(found.type);
+        store.updatePending({
+          outcome: defaultOutcome(found.type),
+          playerId: state.selectedPlayerId,
+        });
+      }
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.pending, state.currentPossessionId, state.selectedPlayerId, ws.state.panelOpen, ws.state.focus.kind, ws.state.selection.length, selectedEventId]);
+  }, [
+    state.pending,
+    state.currentPossessionId,
+    state.selectedPlayerId,
+    ws.state.panelOpen,
+    ws.state.focus.kind,
+    ws.state.selection.length,
+    selectedEventId,
+  ]);
 
   // When the user picks an event, pre-fill player from selection.
   useEffect(() => {
@@ -288,14 +403,22 @@ export function TaggingWorkspace({
   }, [state.pending?.eventType]);
 
   const readOnly = status === "completed";
-  const timelinePoss = possessionsIndexed.map((p) => ({ id: p.id, team: p.team, phase: p.phase, index: p.index }));
+  const timelinePoss = possessionsIndexed.map((p) => ({
+    id: p.id,
+    team: p.team,
+    phase: p.phase,
+    index: p.index,
+  }));
 
   return (
     <div className="flex h-[calc(100vh-4rem)] flex-col">
       <DraftRecoveryDialog
         open={showRecovery}
         onResume={() => setShowRecovery(false)}
-        onDiscard={() => { clearLocal(matchId); window.location.reload(); }}
+        onDiscard={() => {
+          clearLocal(matchId);
+          window.location.reload();
+        }}
       />
 
       {/* Top bar */}
@@ -316,10 +439,15 @@ export function TaggingWorkspace({
             <Filter className="h-3.5 w-3.5" />
             Filters
             {ws.activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">{ws.activeFilterCount}</Badge>
+              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
+                {ws.activeFilterCount}
+              </Badge>
             )}
             {ws.anyLayerOff && (
-              <span className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500" title="Some layers hidden" />
+              <span
+                className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500"
+                title="Some layers hidden"
+              />
             )}
           </Button>
           <button
@@ -336,7 +464,9 @@ export function TaggingWorkspace({
                 filtered_count: filteredEvents.length,
                 counts: { events: events.length, possessions: possessions.length },
               };
-              const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+              const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                type: "application/json",
+              });
               const url = URL.createObjectURL(blob);
               const a = document.createElement("a");
               a.href = url;
@@ -358,7 +488,10 @@ export function TaggingWorkspace({
           <EventPalette
             activeType={state.pending?.eventType ?? null}
             onPick={(t) => {
-              if (readOnly) { toast.error("Match is submitted — read-only"); return; }
+              if (readOnly) {
+                toast.error("Match is submitted — read-only");
+                return;
+              }
               store.startEvent(t as never);
               store.updatePending({ outcome: defaultOutcome(t), playerId: state.selectedPlayerId });
             }}
@@ -369,8 +502,16 @@ export function TaggingWorkspace({
         <div className="flex min-w-0 flex-1 flex-col p-3">
           <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
           <PitchCanvas
-            start={state.pending?.xStart != null ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 } : null}
-            end={state.pending?.xEnd != null ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 } : null}
+            start={
+              state.pending?.xStart != null
+                ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 }
+                : null
+            }
+            end={
+              state.pending?.xEnd != null
+                ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 }
+                : null
+            }
             needsStart={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false}
             needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
             onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
@@ -385,17 +526,27 @@ export function TaggingWorkspace({
               multiSelectedIds={multiSet}
               onHover={setHoveredEventId}
               onSelect={(id, opts) => {
-                if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
-                if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+                if (id && opts?.additive) {
+                  ws.actions.toggleSelected(id);
+                  return;
+                }
+                if (id && !readOnly) editEvent(id);
+                else setSelectedEventId(id);
               }}
             />
           </PitchCanvas>
           <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>
-              Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause · <kbd className="rounded border px-1">Enter</kbd> save · <kbd className="rounded border px-1">Ctrl+Z</kbd> undo · <kbd className="rounded border px-1">F</kbd> filters · <kbd className="rounded border px-1">B</kbd> bookmark
+              Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause ·{" "}
+              <kbd className="rounded border px-1">Enter</kbd> save ·{" "}
+              <kbd className="rounded border px-1">Ctrl+Z</kbd> undo ·{" "}
+              <kbd className="rounded border px-1">F</kbd> filters ·{" "}
+              <kbd className="rounded border px-1">B</kbd> bookmark
             </span>
             {filteredEvents.length !== events.length && (
-              <span className="tabular-nums">Showing {filteredEvents.length} of {events.length}</span>
+              <span className="tabular-nums">
+                Showing {filteredEvents.length} of {events.length}
+              </span>
             )}
           </div>
         </div>
@@ -409,10 +560,12 @@ export function TaggingWorkspace({
                 squad={squad}
                 roster={roster}
                 formationKey={formationKey}
-                
                 onChange={(patch) => store.updatePending(patch)}
                 onSave={() => void commitPending()}
-                onCancel={() => { store.clearPending(); setEditingEventId(null); }}
+                onCancel={() => {
+                  store.clearPending();
+                  setEditingEventId(null);
+                }}
                 saving={createM.isPending || updateEventM.isPending}
               />
             </div>
@@ -438,11 +591,13 @@ export function TaggingWorkspace({
                   eventCount={currentPossEventCount}
                   onTeamChange={(t) => {
                     store.setPossession(state.currentPossessionId, t, state.currentPhase);
-                    if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, team: t });
+                    if (state.currentPossessionId)
+                      updatePossM.mutate({ id: state.currentPossessionId, team: t });
                   }}
                   onPhaseChange={(p) => {
                     store.setPhase(p);
-                    if (state.currentPossessionId) updatePossM.mutate({ id: state.currentPossessionId, phase: p });
+                    if (state.currentPossessionId)
+                      updatePossM.mutate({ id: state.currentPossessionId, phase: p });
                   }}
                   onEndPossession={() => void handleEndPossession()}
                 />
@@ -453,19 +608,31 @@ export function TaggingWorkspace({
       </div>
 
       {/* Keep the timeline compact while editing so the full form stays above the fold. */}
-      <div className={state.pending ? "h-28 shrink-0 border-t bg-background" : "h-48 shrink-0 border-t bg-background"}>
+      <div
+        className={
+          state.pending
+            ? "h-28 shrink-0 border-t bg-background"
+            : "h-48 shrink-0 border-t bg-background"
+        }
+      >
         <EventTimeline
           events={filteredEvents}
           possessions={timelinePoss}
           roster={roster}
-          onDelete={(id) => { if (!readOnly) deleteM.mutate(id); }}
+          onDelete={(id) => {
+            if (!readOnly) deleteM.mutate(id);
+          }}
           onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
           hoveredId={hoveredEventId}
           selectedId={selectedEventId}
           onHover={setHoveredEventId}
           onSelect={(id, opts) => {
-            if (id && opts?.additive) { ws.actions.toggleSelected(id); return; }
-            if (id && !readOnly) editEvent(id); else setSelectedEventId(id);
+            if (id && opts?.additive) {
+              ws.actions.toggleSelected(id);
+              return;
+            }
+            if (id && !readOnly) editEvent(id);
+            else setSelectedEventId(id);
           }}
           bookmarkedIds={bookmarksSet}
           multiSelectedIds={multiSet}

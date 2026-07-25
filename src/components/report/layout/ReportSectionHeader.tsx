@@ -8,11 +8,7 @@ export interface ReportSectionHeaderProps {
   className?: string;
 }
 
-export function ReportSectionHeader({
-  title,
-  category,
-  className,
-}: ReportSectionHeaderProps) {
+export function ReportSectionHeader({ title, category, className }: ReportSectionHeaderProps) {
   return (
     <CardHeader className={cn("pb-3", className)}>
       {category ? (

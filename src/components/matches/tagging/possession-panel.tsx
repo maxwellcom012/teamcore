@@ -1,6 +1,16 @@
-import { POSSESSION_PHASES, POSSESSION_PHASE_MAP, type PossessionPhase } from "@/lib/matches/event-schema";
+import {
+  POSSESSION_PHASES,
+  POSSESSION_PHASE_MAP,
+  type PossessionPhase,
+} from "@/lib/matches/event-schema";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export function PossessionPanel({
   possessionIndex,
@@ -33,7 +43,9 @@ export function PossessionPanel({
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Select value={team} onValueChange={(v) => onTeamChange(v as never)}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             <SelectItem value="own">Own</SelectItem>
             <SelectItem value="opponent">Opponent</SelectItem>
@@ -41,15 +53,21 @@ export function PossessionPanel({
           </SelectContent>
         </Select>
         <Select value={phase} onValueChange={(v) => onPhaseChange(v as PossessionPhase)}>
-          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 text-xs">
+            <SelectValue />
+          </SelectTrigger>
           <SelectContent>
             {POSSESSION_PHASES.map((p) => (
-              <SelectItem key={p.key} value={p.key}>{p.label}</SelectItem>
+              <SelectItem key={p.key} value={p.key}>
+                {p.label}
+              </SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-      <Button size="sm" variant="outline" className="w-full" onClick={onEndPossession}>End possession & start new</Button>
+      <Button size="sm" variant="outline" className="w-full" onClick={onEndPossession}>
+        End possession & start new
+      </Button>
     </div>
   );
 }

@@ -57,9 +57,11 @@ registerInsight({
     }
 
     const metricSignal =
-      poss != null && retention != null && poss > 0.6 && retention < 0.6 ? 80
-      : poss != null && poss < 0.4 ? 70
-      : 45;
+      poss != null && retention != null && poss > 0.6 && retention < 0.6
+        ? 80
+        : poss != null && poss < 0.4
+          ? 70
+          : 45;
 
     const confidence = blendConfidence([finding.confidence, metricSignal]);
 

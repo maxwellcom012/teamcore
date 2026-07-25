@@ -62,8 +62,11 @@ function deriveStatus(row: {
 export const listAnnouncements = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
-    (input: { search?: string; status?: AnnouncementStatus; audience?: AnnouncementAudience } | undefined) =>
-      input ?? {},
+    (
+      input:
+        | { search?: string; status?: AnnouncementStatus; audience?: AnnouncementAudience }
+        | undefined,
+    ) => input ?? {},
   )
   .handler(async ({ data, context }): Promise<AnnouncementRow[]> => {
     const { supabase, userId } = context;
@@ -96,7 +99,9 @@ export const listAnnouncements = createServerFn({ method: "GET" })
     if (error) throw new Error(error.message);
 
     const authorIds = Array.from(
-      new Set((rows ?? []).map((r) => r.created_by as string | null).filter((v): v is string => !!v)),
+      new Set(
+        (rows ?? []).map((r) => r.created_by as string | null).filter((v): v is string => !!v),
+      ),
     );
     const nameById = new Map<string, string>();
     if (authorIds.length) {
@@ -202,9 +207,7 @@ export const createAnnouncement = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, MANAGE_PERM);
 
-    const publishedAt = data.publish
-      ? (data.published_at ?? new Date().toISOString())
-      : null;
+    const publishedAt = data.publish ? (data.published_at ?? new Date().toISOString()) : null;
 
     const { data: row, error } = await supabase
       .from("announcements")
@@ -281,10 +284,7 @@ async function resolveAnnouncementAudienceUserIds(
       .filter((id) => !excluded.has(id));
   }
   if (audience === "role" && roles.length > 0) {
-    const { data: roleRows } = await client
-      .from("roles")
-      .select("id,key")
-      .in("key", roles);
+    const { data: roleRows } = await client.from("roles").select("id,key").in("key", roles);
     const roleIds = ((roleRows ?? []) as Array<{ id: string }>).map((r) => r.id);
     if (roleIds.length === 0) return [];
     const { data: urRows } = await client
@@ -292,9 +292,7 @@ async function resolveAnnouncementAudienceUserIds(
       .select("user_id")
       .in("role_id", roleIds);
     return Array.from(
-      new Set(
-        ((urRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id).filter(Boolean),
-      ),
+      new Set(((urRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id).filter(Boolean)),
     );
   }
   // audience === "all" (or fallback)

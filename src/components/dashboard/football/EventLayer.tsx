@@ -37,15 +37,7 @@ function Marker({
   const shape = event.shape ?? "circle";
   let marker: ReactNode;
   if (shape === "square") {
-    marker = (
-      <rect
-        x={cx - size}
-        y={cy - size}
-        width={size * 2}
-        height={size * 2}
-        fill={color}
-      />
-    );
+    marker = <rect x={cx - size} y={cy - size} width={size * 2} height={size * 2} fill={color} />;
   } else if (shape === "triangle") {
     const p = `${cx},${cy - size} ${cx - size},${cy + size} ${cx + size},${cy + size}`;
     marker = <polygon points={p} fill={color} />;

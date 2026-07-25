@@ -53,10 +53,25 @@ export function PitchEventsOverlay({
           return (
             <g key={e.id}>
               {isBookmarked && (
-                <circle cx={e.x_start as number} cy={e.y_start as number} r={2.4} fill="none" stroke="#eab308" strokeWidth={0.5} strokeDasharray="0.6 0.6" />
+                <circle
+                  cx={e.x_start as number}
+                  cy={e.y_start as number}
+                  r={2.4}
+                  fill="none"
+                  stroke="#eab308"
+                  strokeWidth={0.5}
+                  strokeDasharray="0.6 0.6"
+                />
               )}
               {isMulti && (
-                <circle cx={e.x_start as number} cy={e.y_start as number} r={3.0} fill="none" stroke="#3b82f6" strokeWidth={0.5} />
+                <circle
+                  cx={e.x_start as number}
+                  cy={e.y_start as number}
+                  r={3.0}
+                  fill="none"
+                  stroke="#3b82f6"
+                  strokeWidth={0.5}
+                />
               )}
               <EventGlyph
                 id={e.id}

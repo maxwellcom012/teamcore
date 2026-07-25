@@ -48,4 +48,3 @@ export function startedInOpponentHalf(p: PossessionAggregate): boolean {
 export function startedInOwnHalf(p: PossessionAggregate): boolean {
   return p.pairs[0]?.context.startHalf === "own";
 }
-

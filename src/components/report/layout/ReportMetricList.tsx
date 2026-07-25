@@ -7,12 +7,6 @@ export interface ReportMetricListProps {
   className?: string;
 }
 
-export function ReportMetricList({
-  items,
-  title = "Metrics",
-  className,
-}: ReportMetricListProps) {
-  return (
-    <ReportItemList title={title} items={items} variant="chip" className={className} />
-  );
+export function ReportMetricList({ items, title = "Metrics", className }: ReportMetricListProps) {
+  return <ReportItemList title={title} items={items} variant="chip" className={className} />;
 }

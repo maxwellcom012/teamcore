@@ -65,10 +65,10 @@ export type PdfBlock =
   | PdfPageBreakBlock;
 
 export interface PdfTemplateDefinition {
-  id: string;                          // stable template id
-  title: string;                       // short human label
+  id: string; // stable template id
+  title: string; // short human label
   description?: string;
-  priority?: number;                   // registry sort order; lower first
+  priority?: number; // registry sort order; lower first
 
   // Which report template ids this pdf template supports.
   supportedReportTemplates: string[];
