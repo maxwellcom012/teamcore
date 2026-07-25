@@ -288,11 +288,17 @@ export interface TeamIdentity {
   buildUpStyle: string;
 }
 
-function statOf(stats: TeamStatisticResult[], id: string): TeamStatisticResult | undefined {
-  return stats.find((s) => s.id === id);
+function statOf(
+  stats: Record<string, TeamStatisticResult> | TeamStatisticResult[],
+  id: string,
+): TeamStatisticResult | undefined {
+  if (Array.isArray(stats)) return stats.find((s) => s.id === id);
+  return stats[id];
 }
 
-export function deriveTeamIdentity(stats: TeamStatisticResult[]): TeamIdentity {
+export function deriveTeamIdentity(
+  stats: Record<string, TeamStatisticResult> | TeamStatisticResult[],
+): TeamIdentity {
   const matches = statOf(stats, "matches")?.raw ?? 0;
   const goalsFor = statOf(stats, "goals_for")?.raw ?? 0;
   const goalsAgainst = statOf(stats, "goals_against")?.raw ?? 0;

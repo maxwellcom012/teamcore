@@ -38,11 +38,11 @@ function fmt(n: number | null, digits = 0) {
 }
 
 function statValue(
-  stats: { id: string; raw: number }[] | null | undefined,
+  stats: { [id: string]: { raw: number } } | null | undefined,
   id: string,
 ): number | null {
   if (!stats) return null;
-  const s = stats.find((x) => x.id === id);
+  const s = stats[id];
   return s ? s.raw : null;
 }
 
