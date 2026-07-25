@@ -1,6 +1,7 @@
-// Renders the TimelinePayload from the dashboard engine.
+// Renders the TimelinePayload via reusable visualization primitives.
 import type { TimelinePayload } from "@/lib/dashboard/widgets/timeline-widget";
 import { DashboardWidget } from "../dashboard-widget";
+import { TimelineTable, type TimelineTableColumn } from "../visualizations";
 import { Badge } from "@/components/ui/badge";
 
 export interface TimelineWidgetProps {
@@ -8,38 +9,39 @@ export interface TimelineWidgetProps {
   payload: TimelinePayload;
 }
 
+const COLUMNS: TimelineTableColumn[] = [
+  { key: "stage", header: "Stage" },
+  { key: "startedAt", header: "Started" },
+  { key: "duration", header: "Duration" },
+  { key: "status", header: "Status" },
+];
+
 export function TimelineWidget({ title, payload }: TimelineWidgetProps) {
+  const rows = payload.entries.map((e) => ({
+    id: `${e.key}-${e.startedAt}`,
+    cells: {
+      stage: e.key,
+      startedAt: new Date(e.startedAt).toLocaleTimeString(),
+      duration: `${e.duration}ms`,
+      status: (
+        <Badge variant={e.cached ? "secondary" : "outline"}>
+          {e.cached ? "cached" : "ran"}
+          {e.error ? ` · ${e.error}` : ""}
+        </Badge>
+      ),
+    },
+  }));
+
   return (
     <DashboardWidget
       title={title}
       description={`${payload.entries.length} pipeline stage${payload.entries.length === 1 ? "" : "s"}`}
     >
-      {payload.entries.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No stages recorded.</p>
-      ) : (
-        <ol className="flex flex-col divide-y divide-border">
-          {payload.entries.map((e) => (
-            <li
-              key={`${e.key}-${e.startedAt}`}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{e.key}</p>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(e.startedAt).toLocaleTimeString()} · {e.duration}ms
-                  {e.error ? ` · ${e.error}` : ""}
-                </p>
-              </div>
-              <Badge
-                variant={e.cached ? "secondary" : "outline"}
-                className="shrink-0"
-              >
-                {e.cached ? "cached" : "ran"}
-              </Badge>
-            </li>
-          ))}
-        </ol>
-      )}
+      <TimelineTable
+        columns={COLUMNS}
+        rows={rows}
+        emptyMessage="No stages recorded."
+      />
     </DashboardWidget>
   );
 }

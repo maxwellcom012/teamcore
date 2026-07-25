@@ -1,7 +1,7 @@
-// Renders the ProfilesPayload from the dashboard engine.
+// Renders the ProfilesPayload via reusable visualization primitives.
 import type { ProfilesPayload } from "@/lib/dashboard/widgets/profiles-widget";
 import { DashboardWidget } from "../dashboard-widget";
-import { Badge } from "@/components/ui/badge";
+import { ProfileCard, EmptyState } from "../visualizations";
 
 export interface ProfilesWidgetProps {
   title: string;
@@ -15,24 +15,19 @@ export function ProfilesWidget({ title, payload }: ProfilesWidgetProps) {
       description={`${payload.count} tactical profile${payload.count === 1 ? "" : "s"}`}
     >
       {payload.profiles.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No profiles available.</p>
+        <EmptyState message="No profiles available." />
       ) : (
-        <ul className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {payload.profiles.map((p) => (
-            <li
+            <ProfileCard
               key={p.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border/60 px-3 py-2"
-            >
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{p.title}</p>
-                <p className="text-xs text-muted-foreground">{p.category}</p>
-              </div>
-              <Badge variant="outline" className="shrink-0">
-                {(p as { label?: string }).label ?? p.id}
-              </Badge>
-            </li>
+              title={p.title}
+              category={p.category}
+              label={p.style}
+              description={p.description}
+            />
           ))}
-        </ul>
+        </div>
       )}
     </DashboardWidget>
   );

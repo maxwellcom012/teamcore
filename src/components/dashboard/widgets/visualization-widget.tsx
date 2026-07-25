@@ -1,57 +1,63 @@
-// Renders the VisualizationPayload from the dashboard engine.
-// Reference-only listing; never renders the visualizations themselves.
+// Renders the VisualizationPayload via reusable visualization primitives.
+// Reference-only listing; never renders visualizations themselves.
 import type {
   VisualizationPayload,
   VisualizationReference,
 } from "@/lib/dashboard/widgets/visualization-widget";
 import { DashboardWidget } from "../dashboard-widget";
-import { Badge } from "@/components/ui/badge";
+import { SectionCard, ReportList, EmptyState } from "../visualizations";
 
 export interface VisualizationWidgetProps {
   title: string;
   payload: VisualizationPayload;
 }
 
-function RefList({
-  label,
-  items,
-}: {
-  label: string;
-  items: VisualizationReference[];
-}) {
-  return (
-    <section className="flex flex-col gap-2">
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        {label} ({items.length})
-      </h3>
-      {items.length === 0 ? (
-        <p className="text-xs text-muted-foreground">None available.</p>
-      ) : (
-        <ul className="flex flex-wrap gap-2">
-          {items.map((r) => (
-            <li key={`${r.kind}:${r.id}`}>
-              <Badge variant="outline" className="font-mono">
-                {r.title ?? r.id}
-              </Badge>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
+function refItems(items: VisualizationReference[]) {
+  return items.map((r) => ({
+    id: `${r.kind}:${r.id}`,
+    title: r.title ?? r.id,
+    badge: r.kind,
+  }));
 }
 
 export function VisualizationWidget({
   title,
   payload,
 }: VisualizationWidgetProps) {
+  const isEmpty =
+    payload.maps.length === 0 &&
+    payload.reports.length === 0 &&
+    payload.templates.length === 0;
+
   return (
-    <DashboardWidget title={title} description="Available visualization references">
-      <div className="flex flex-col gap-4">
-        <RefList label="Maps" items={payload.maps} />
-        <RefList label="Report sections" items={payload.reports} />
-        <RefList label="Report templates" items={payload.templates} />
-      </div>
+    <DashboardWidget
+      title={title}
+      description="Available visualization references"
+    >
+      {isEmpty ? (
+        <EmptyState message="No visualization references available." />
+      ) : (
+        <div className="flex flex-col gap-3">
+          <SectionCard title={`Maps (${payload.maps.length})`}>
+            <ReportList
+              items={refItems(payload.maps)}
+              emptyMessage="No maps available."
+            />
+          </SectionCard>
+          <SectionCard title={`Report sections (${payload.reports.length})`}>
+            <ReportList
+              items={refItems(payload.reports)}
+              emptyMessage="No report sections available."
+            />
+          </SectionCard>
+          <SectionCard title={`Report templates (${payload.templates.length})`}>
+            <ReportList
+              items={refItems(payload.templates)}
+              emptyMessage="No templates available."
+            />
+          </SectionCard>
+        </div>
+      )}
     </DashboardWidget>
   );
 }

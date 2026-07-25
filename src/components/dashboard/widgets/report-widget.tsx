@@ -1,7 +1,7 @@
-// Renders the ReportPayload from the dashboard engine.
+// Renders the ReportPayload via reusable visualization primitives.
 import type { ReportPayload } from "@/lib/dashboard/widgets/report-widget";
 import { DashboardWidget } from "../dashboard-widget";
-import { Badge } from "@/components/ui/badge";
+import { ReportList, SectionCard, EmptyState } from "../visualizations";
 
 export interface ReportWidgetProps {
   title: string;
@@ -15,21 +15,26 @@ export function ReportWidget({ title, payload }: ReportWidgetProps) {
       description={`${payload.count} report document${payload.count === 1 ? "" : "s"}`}
     >
       {payload.documents.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No reports available.</p>
+        <EmptyState message="No reports available." />
       ) : (
-        <ul className="flex flex-col divide-y divide-border">
+        <div className="flex flex-col gap-3">
           {payload.documents.map((d) => (
-            <li
+            <SectionCard
               key={d.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-2"
+              title={d.title}
+              description={d.template}
             >
-              <p className="truncate text-sm font-medium">{d.title}</p>
-              <Badge variant="secondary" className="shrink-0 font-mono">
-                {d.id}
-              </Badge>
-            </li>
+              <ReportList
+                items={d.sections.map((s) => ({
+                  id: s.id,
+                  title: s.title,
+                  badge: s.id,
+                }))}
+                emptyMessage="No sections in this report."
+              />
+            </SectionCard>
           ))}
-        </ul>
+        </div>
       )}
     </DashboardWidget>
   );
