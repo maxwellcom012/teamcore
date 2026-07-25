@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, Trophy } from "lucide-react";
 
 import {
   createTeamStatisticsEngine,
@@ -130,24 +130,22 @@ export function TeamRankingView() {
     return map;
   }, [engine, teams, filters]);
 
-  const rankingEntries: TeamRankingEntry[] = useMemo(
-    () =>
-      teams
-        .map((t) => {
-          const stats = statsByTeam[t.teamId];
-          if (!stats) return null;
-          return {
-            teamId: t.teamId,
-            label: t.label,
-            clubName: t.clubName,
-            seasonId: t.seasonId,
-            seasonName: t.seasonName,
-            stats,
-          } satisfies TeamRankingEntry;
-        })
-        .filter((e): e is TeamRankingEntry => !!e),
-    [teams, statsByTeam],
-  );
+  const rankingEntries: TeamRankingEntry[] = useMemo(() => {
+    const out: TeamRankingEntry[] = [];
+    for (const t of teams) {
+      const stats = statsByTeam[t.teamId];
+      if (!stats) continue;
+      out.push({
+        teamId: t.teamId,
+        label: t.label,
+        clubName: t.clubName,
+        seasonId: t.seasonId,
+        seasonName: t.seasonName,
+        stats,
+      });
+    }
+    return out;
+  }, [teams, statsByTeam]);
 
   // Pure projection — sort/rank never touches the engine.
   const rankedRows = useMemo(
