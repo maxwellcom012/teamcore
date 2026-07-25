@@ -71,6 +71,9 @@ function MatchLayout() {
         <Button asChild variant={inVizView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/visualization" params={{ id }}>Visualization</Link>
         </Button>
+        <Button asChild variant={inAnalysisView ? "default" : "outline"} size="sm">
+          <Link to="/matches/$id/analysis" params={{ id }}>Analysis</Link>
+        </Button>
       </div>
       <Outlet />
     </div>
