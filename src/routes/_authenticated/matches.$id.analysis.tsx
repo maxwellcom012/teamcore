@@ -87,22 +87,32 @@ function AnalysisPage() {
   const [exportError, setExportError] = useState<string | null>(null);
   const [history, setHistory] = useState<ExportArtifact[]>([]);
 
-  if (matchQ.isLoading || eventsQ.isLoading || !workspace) {
-    return <div className="p-6 text-sm text-muted-foreground">Loading analysis workspace…</div>;
+  // Pre-workspace: data fetching for match/events only. The analysis
+  // workspace does not yet exist, so no workspace.status is available.
+  if (!workspace) {
+    if (matchQ.error || eventsQ.error) {
+      const msg = (matchQ.error ?? eventsQ.error) as Error;
+      return <div className="p-6 text-sm text-destructive">{msg.message}</div>;
+    }
+    return <div className="p-6 text-sm text-muted-foreground">Loading match data…</div>;
   }
 
-  if (matchQ.error || eventsQ.error) {
-    const msg = (matchQ.error ?? eventsQ.error) as Error;
-    return <div className="p-6 text-sm text-destructive">{msg.message}</div>;
-  }
-
-  if (workspace.status === WorkspaceStatus.Failed) {
-    return (
-      <div className="p-6 text-sm text-destructive">
-        Workspace failed{workspace.error?.stage ? ` at ${workspace.error.stage}` : ""}:{" "}
-        {workspace.error?.message ?? "Unknown error"}
-      </div>
-    );
+  // Once the workspace exists, all analysis loading/error/render state
+  // is driven exclusively by workspace.status and workspace.error.
+  switch (workspace.status) {
+    case WorkspaceStatus.Idle:
+      return <div className="p-6 text-sm text-muted-foreground">Analysis workspace is idle.</div>;
+    case WorkspaceStatus.Running:
+      return <div className="p-6 text-sm text-muted-foreground">Running analysis workspace…</div>;
+    case WorkspaceStatus.Failed:
+      return (
+        <div className="p-6 text-sm text-destructive">
+          Workspace failed{workspace.error?.stage ? ` at ${workspace.error.stage}` : ""}:{" "}
+          {workspace.error?.message ?? "Unknown error"}
+        </div>
+      );
+    case WorkspaceStatus.Completed:
+      break;
   }
 
   const documents = workspace.artifacts?.documents ?? [];
