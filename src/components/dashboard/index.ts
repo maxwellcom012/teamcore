@@ -46,3 +46,21 @@ export {
   DashboardBreadcrumb,
   type DashboardBreadcrumbProps,
 } from "./dashboard-breadcrumb";
+
+// Phase 8C.2 — Layout helpers (composition only)
+export {
+  DashboardContent,
+  DashboardSection,
+  type DashboardSectionProps,
+  DashboardSectionHeader,
+  type DashboardSectionHeaderProps,
+  DashboardTwoColumn,
+  type DashboardTwoColumnProps,
+  DashboardThreeColumn,
+  type DashboardThreeColumnProps,
+  DashboardCategorySections,
+  type DashboardCategorySectionsProps,
+  type DashboardSectionSpec,
+  DashboardFootballSection,
+  type DashboardFootballSectionProps,
+} from "./layout";

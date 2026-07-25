@@ -1,26 +1,18 @@
-// OpponentAnalysisPage — composition of Dashboard UI + widgets + football
-// visualization primitives for an opponent-focused AnalysisWorkspace.
-//
-// Composition only:
-//  - Accepts an AnalysisWorkspace OR a pre-computed DashboardResult.
-//  - Calls runDashboard() only when a workspace is given.
-//  - Groups widgets by category into labeled SectionCards.
-//  - No engine calls beyond runDashboard, no calculations, no derivations.
+// OpponentAnalysisPage — composition only.
 import { useMemo } from "react";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
-import type {
-  DashboardWidget,
-  DashboardWidgetCategory,
-} from "@/lib/dashboard/core/dashboard-types";
 import { runDashboard } from "@/lib/dashboard/core/dashboard-engine";
 import { DashboardShell } from "./DashboardShell";
 import { DashboardHeader } from "./dashboard-header";
-import { DashboardGrid } from "./dashboard-grid";
 import { DashboardEmpty } from "./dashboard-empty";
 import { DashboardError } from "./dashboard-error";
-import { SectionCard, EmptyState } from "./visualizations";
-import { FootballPitch, PitchLegend } from "./football";
+import {
+  DashboardContent,
+  DashboardCategorySections,
+  DashboardFootballSection,
+  type DashboardSectionSpec,
+} from "./layout";
 
 export type OpponentAnalysisPageProps = {
   title?: string;
@@ -31,13 +23,7 @@ export type OpponentAnalysisPageProps = {
   | { result: DashboardResult; workspace?: never }
 );
 
-interface SectionSpec {
-  key: DashboardWidgetCategory;
-  title: string;
-  description?: string;
-}
-
-const SECTIONS: readonly SectionSpec[] = [
+const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "overview", title: "Opponent Overview", description: "Workspace snapshot" },
   { key: "profiles", title: "Opponent Profiles", description: "Tactical identity signals" },
   { key: "insights", title: "Coach Insights", description: "Observations & recommendations" },
@@ -46,55 +32,6 @@ const SECTIONS: readonly SectionSpec[] = [
   { key: "timeline", title: "Pipeline Timeline", description: "Pipeline stages" },
   { key: "visualization", title: "Visualization References", description: "Available maps, sections, and templates" },
 ] as const;
-
-function groupWidgets(
-  widgets: readonly DashboardWidget[],
-): Record<DashboardWidgetCategory, DashboardWidget[]> {
-  const grouped: Record<DashboardWidgetCategory, DashboardWidget[]> = {
-    overview: [],
-    metrics: [],
-    profiles: [],
-    insights: [],
-    report: [],
-    timeline: [],
-    visualization: [],
-  };
-  for (const w of widgets) {
-    (grouped[w.category] ??= []).push(w);
-  }
-  for (const key of Object.keys(grouped) as DashboardWidgetCategory[]) {
-    grouped[key].sort((a, b) => a.priority - b.priority);
-  }
-  return grouped;
-}
-
-function OpponentHeader({
-  workspace,
-  title,
-  subtitle,
-  eyebrow,
-  generatedAt,
-}: {
-  workspace?: AnalysisWorkspace;
-  title: string;
-  subtitle?: string;
-  eyebrow: string;
-  generatedAt?: string;
-}) {
-  const derivedSubtitle =
-    subtitle ??
-    (workspace
-      ? `Workspace ${workspace.id} · Match ${workspace.match?.matchId ?? "—"} · Status ${workspace.status}`
-      : undefined);
-  return (
-    <DashboardHeader
-      title={title}
-      subtitle={derivedSubtitle}
-      eyebrow={eyebrow}
-      generatedAt={generatedAt}
-    />
-  );
-}
 
 export function OpponentAnalysisPage({
   workspace,
@@ -115,14 +52,19 @@ export function OpponentAnalysisPage({
     }
   }, [workspace, result]);
 
+  const derivedSubtitle =
+    subtitle ??
+    (workspace
+      ? `Workspace ${workspace.id} · Match ${workspace.match?.matchId ?? "—"} · Status ${workspace.status}`
+      : undefined);
+
   if (!computed.ok) {
     return (
       <DashboardShell
         header={
-          <OpponentHeader
-            workspace={workspace}
+          <DashboardHeader
             title={title}
-            subtitle={subtitle}
+            subtitle={derivedSubtitle}
             eyebrow={eyebrow}
           />
         }
@@ -133,15 +75,13 @@ export function OpponentAnalysisPage({
   }
 
   const { widgets, generatedAt } = computed.value;
-  const grouped = groupWidgets(widgets);
 
   return (
     <DashboardShell
       header={
-        <OpponentHeader
-          workspace={workspace}
+        <DashboardHeader
           title={title}
-          subtitle={subtitle}
+          subtitle={derivedSubtitle}
           eyebrow={eyebrow}
           generatedAt={generatedAt}
         />
@@ -150,42 +90,15 @@ export function OpponentAnalysisPage({
       {widgets.length === 0 ? (
         <DashboardEmpty />
       ) : (
-        <div className="flex flex-col gap-6">
-          {SECTIONS.map((s) => {
-            const items = grouped[s.key];
-            return (
-              <SectionCard
-                key={s.key}
-                title={s.title}
-                description={s.description}
-              >
-                {items.length === 0 ? (
-                  <EmptyState message={`No ${s.title.toLowerCase()} widgets.`} />
-                ) : (
-                  <DashboardGrid widgets={items} />
-                )}
-              </SectionCard>
-            );
-          })}
-
-          <SectionCard
-            title="Football Visualizations"
-            description="Pitch canvas — layers render when prepared visualization data is available."
-          >
-            <div className="flex flex-col gap-3">
-              <FootballPitch />
-              <PitchLegend
-                items={[
-                  { id: "opponent", label: "Opponent", color: "hsl(var(--primary))" },
-                  { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
-                ]}
-              />
-              <p className="text-xs text-muted-foreground">
-                No prepared visualization data provided.
-              </p>
-            </div>
-          </SectionCard>
-        </div>
+        <DashboardContent>
+          <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
+          <DashboardFootballSection
+            legend={[
+              { id: "opponent", label: "Opponent", color: "hsl(var(--primary))" },
+              { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
+            ]}
+          />
+        </DashboardContent>
       )}
     </DashboardShell>
   );

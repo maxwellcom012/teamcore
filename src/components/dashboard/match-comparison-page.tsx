@@ -1,6 +1,4 @@
 // MatchComparisonPage — side-by-side composition of two Match Dashboards.
-//
-// Composition only. No comparisons, diffs or merges.
 import { useMemo } from "react";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
@@ -9,8 +7,13 @@ import { DashboardShell } from "./DashboardShell";
 import { DashboardHeader } from "./dashboard-header";
 import { DashboardGrid } from "./dashboard-grid";
 import { DashboardError } from "./dashboard-error";
-import { SectionCard, EmptyState } from "./visualizations";
-import { FootballPitch, PitchLegend } from "./football";
+import { EmptyState } from "./visualizations";
+import {
+  DashboardContent,
+  DashboardSection,
+  DashboardTwoColumn,
+  DashboardFootballSection,
+} from "./layout";
 
 type SideInput =
   | { workspace: AnalysisWorkspace; result?: never }
@@ -47,14 +50,14 @@ function computeSide(side: SideInput): Computed {
 function SidePanel({ label, computed }: { label: string; computed: Computed }) {
   if (!computed.ok) {
     return (
-      <SectionCard title={label}>
+      <DashboardSection title={label}>
         <DashboardError message={computed.error} />
-      </SectionCard>
+      </DashboardSection>
     );
   }
   const { widgets, generatedAt } = computed.value;
   return (
-    <SectionCard
+    <DashboardSection
       title={label}
       description={
         generatedAt ? new Date(generatedAt).toLocaleString() : undefined
@@ -65,7 +68,7 @@ function SidePanel({ label, computed }: { label: string; computed: Computed }) {
       ) : (
         <DashboardGrid widgets={widgets} />
       )}
-    </SectionCard>
+    </DashboardSection>
   );
 }
 
@@ -87,28 +90,19 @@ export function MatchComparisonPage({
         <DashboardHeader title={title} subtitle={subtitle} eyebrow={eyebrow} />
       }
     >
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <SidePanel label={leftLabel} computed={leftComputed} />
-        <SidePanel label={rightLabel} computed={rightComputed} />
-      </div>
+      <DashboardContent>
+        <DashboardTwoColumn>
+          <SidePanel label={leftLabel} computed={leftComputed} />
+          <SidePanel label={rightLabel} computed={rightComputed} />
+        </DashboardTwoColumn>
 
-      <SectionCard
-        title="Football Visualizations"
-        description="Pitch canvas — layers render when prepared visualization data is available."
-      >
-        <div className="flex flex-col gap-3">
-          <FootballPitch />
-          <PitchLegend
-            items={[
-              { id: "left", label: leftLabel, color: "hsl(var(--primary))" },
-              { id: "right", label: rightLabel, color: "hsl(var(--muted-foreground))" },
-            ]}
-          />
-          <p className="text-xs text-muted-foreground">
-            No prepared visualization data provided.
-          </p>
-        </div>
-      </SectionCard>
+        <DashboardFootballSection
+          legend={[
+            { id: "left", label: leftLabel, color: "hsl(var(--primary))" },
+            { id: "right", label: rightLabel, color: "hsl(var(--muted-foreground))" },
+          ]}
+        />
+      </DashboardContent>
     </DashboardShell>
   );
 }

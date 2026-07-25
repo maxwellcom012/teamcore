@@ -1,19 +1,18 @@
-// TrainingAnalysisPage — composition-only training-focused dashboard.
+// TrainingAnalysisPage — composition only.
 import { useMemo } from "react";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { DashboardResult } from "@/lib/dashboard/core/dashboard-result";
-import type {
-  DashboardWidget,
-  DashboardWidgetCategory,
-} from "@/lib/dashboard/core/dashboard-types";
 import { runDashboard } from "@/lib/dashboard/core/dashboard-engine";
 import { DashboardShell } from "./DashboardShell";
 import { DashboardHeader } from "./dashboard-header";
-import { DashboardGrid } from "./dashboard-grid";
 import { DashboardEmpty } from "./dashboard-empty";
 import { DashboardError } from "./dashboard-error";
-import { SectionCard, EmptyState } from "./visualizations";
-import { FootballPitch, PitchLegend } from "./football";
+import {
+  DashboardContent,
+  DashboardCategorySections,
+  DashboardFootballSection,
+  type DashboardSectionSpec,
+} from "./layout";
 
 export type TrainingAnalysisPageProps = {
   title?: string;
@@ -24,13 +23,7 @@ export type TrainingAnalysisPageProps = {
   | { result: DashboardResult; workspace?: never }
 );
 
-interface SectionSpec {
-  key: DashboardWidgetCategory;
-  title: string;
-  description?: string;
-}
-
-const SECTIONS: readonly SectionSpec[] = [
+const SECTIONS: readonly DashboardSectionSpec[] = [
   { key: "overview", title: "Training Overview", description: "Workspace snapshot" },
   { key: "metrics", title: "Training Metrics", description: "Session analytics" },
   { key: "profiles", title: "Training Profiles", description: "Identity signals" },
@@ -39,27 +32,6 @@ const SECTIONS: readonly SectionSpec[] = [
   { key: "timeline", title: "Session Timeline", description: "Pipeline stages" },
   { key: "visualization", title: "Visualization References", description: "Available maps, sections, and templates" },
 ] as const;
-
-function groupWidgets(
-  widgets: readonly DashboardWidget[],
-): Record<DashboardWidgetCategory, DashboardWidget[]> {
-  const grouped: Record<DashboardWidgetCategory, DashboardWidget[]> = {
-    overview: [],
-    metrics: [],
-    profiles: [],
-    insights: [],
-    report: [],
-    timeline: [],
-    visualization: [],
-  };
-  for (const w of widgets) {
-    (grouped[w.category] ??= []).push(w);
-  }
-  for (const key of Object.keys(grouped) as DashboardWidgetCategory[]) {
-    grouped[key].sort((a, b) => a.priority - b.priority);
-  }
-  return grouped;
-}
 
 export function TrainingAnalysisPage({
   workspace,
@@ -103,7 +75,6 @@ export function TrainingAnalysisPage({
   }
 
   const { widgets, generatedAt } = computed.value;
-  const grouped = groupWidgets(widgets);
 
   return (
     <DashboardShell
@@ -119,38 +90,15 @@ export function TrainingAnalysisPage({
       {widgets.length === 0 ? (
         <DashboardEmpty />
       ) : (
-        <div className="flex flex-col gap-6">
-          {SECTIONS.map((s) => {
-            const items = grouped[s.key];
-            return (
-              <SectionCard key={s.key} title={s.title} description={s.description}>
-                {items.length === 0 ? (
-                  <EmptyState message={`No ${s.title.toLowerCase()} widgets.`} />
-                ) : (
-                  <DashboardGrid widgets={items} />
-                )}
-              </SectionCard>
-            );
-          })}
-
-          <SectionCard
-            title="Football Visualizations"
-            description="Pitch canvas — layers render when prepared visualization data is available."
-          >
-            <div className="flex flex-col gap-3">
-              <FootballPitch />
-              <PitchLegend
-                items={[
-                  { id: "session", label: "Session", color: "hsl(var(--primary))" },
-                  { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
-                ]}
-              />
-              <p className="text-xs text-muted-foreground">
-                No prepared visualization data provided.
-              </p>
-            </div>
-          </SectionCard>
-        </div>
+        <DashboardContent>
+          <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
+          <DashboardFootballSection
+            legend={[
+              { id: "session", label: "Session", color: "hsl(var(--primary))" },
+              { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
+            ]}
+          />
+        </DashboardContent>
       )}
     </DashboardShell>
   );
