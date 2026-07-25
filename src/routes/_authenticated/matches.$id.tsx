@@ -78,6 +78,11 @@ function MatchLayout() {
             Squad
           </Link>
         </Button>
+        <Button asChild variant={inParticipationView ? "default" : "outline"} size="sm">
+          <Link to="/matches/$id/participation" params={{ id }}>
+            Participation
+          </Link>
+        </Button>
         {canTag && (
           <Button asChild variant="outline" size="sm">
             <Link to="/matches/$id/tag" params={{ id }}>
