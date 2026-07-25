@@ -1,24 +1,36 @@
 // Plugin registry for exporters. Exporter modules self-register at
 // import time. The engine has zero knowledge of specific exporters.
 //
-// Self-registration: the trailing `import "../exporters"` guarantees that
-// loading this module through ANY import path (barrel or deep alias) also
-// evaluates the built-in exporter modules, which call `registerExporter`
-// on import. Mirrors the Report Template Engine pattern.
+// Deterministic registration across import paths:
 //
-// The registry Map is exposed through a lazy getter (`getRegistry`) rather
-// than a module-scope `const`. ESM hoists the side-effect `import` above
-// local declarations, so exporters would otherwise hit a TDZ error
-// ("Cannot access 'registry' before initialization") when they call
-// `registerExporter` during their own module evaluation. The lazy getter
-// side-steps that ordering constraint without changing any contract.
+//   1. The trailing `import "../exporters"` at the bottom guarantees that
+//      loading this module — through the package barrel OR through a deep
+//      alias such as `@/lib/export-manager/core/export-registry` — also
+//      evaluates the built-in exporter modules, which call
+//      `registerExporter` on import. Mirrors the Report Template Engine.
+//
+//   2. The backing Map is stored on `globalThis` under a versioned
+//      Symbol.for() key rather than a module-scope `let`/`const`. ESM
+//      hoists the side-effect `import` above local declarations, so a
+//      module-scope binding would hit a TDZ error the moment an exporter
+//      calls `registerExporter` during its own evaluation. Using
+//      `globalThis` also collapses any accidental double-instantiation of
+//      this module (Vite/HMR, aliased deep paths) onto a single shared
+//      registry — the "one registry instance at runtime" invariant.
 
 import type { ExporterDefinition, ExportFormat } from "./export-types";
 
-let _registry: Map<string, ExporterDefinition> | null = null;
+const REGISTRY_KEY = Symbol.for("shabana.export-manager.exporter-registry.v1");
+type RegistryHost = { [REGISTRY_KEY]?: Map<string, ExporterDefinition> };
+
 function getRegistry(): Map<string, ExporterDefinition> {
-  if (_registry === null) _registry = new Map<string, ExporterDefinition>();
-  return _registry;
+  const host = globalThis as unknown as RegistryHost;
+  let registry = host[REGISTRY_KEY];
+  if (!registry) {
+    registry = new Map<string, ExporterDefinition>();
+    host[REGISTRY_KEY] = registry;
+  }
+  return registry;
 }
 
 export function registerExporter(exporter: ExporterDefinition): void {
