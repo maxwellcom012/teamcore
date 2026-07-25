@@ -10,7 +10,7 @@ import type { PitchLegendItem } from "../football";
 export interface DashboardFootballSectionProps {
   title?: string;
   description?: string;
-  legend: readonly PitchLegendItem[];
+  legend: PitchLegendItem[];
   note?: string;
 }
 
