@@ -1,14 +1,10 @@
 import { registerReportTemplate } from "../core/template-registry";
 import { assembleDocument } from "../core/template-engine";
 
-// Training Report reuses existing sections as reusable slots. Missing
-// sections are silently omitted per the template contract.
+// Training Report references only sections produced by the Report Engine.
 
 const SECTIONS = [
   "overview",
-  "training_objectives", // optional upstream section
-  "key_findings",        // optional upstream section
-  "recommendations",     // optional upstream section
 ];
 
 registerReportTemplate({
