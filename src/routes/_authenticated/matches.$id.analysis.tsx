@@ -164,19 +164,33 @@ function AnalysisPage() {
           if (!primaryDocument) {
             setExportError("No report document available on the workspace.");
             setArtifact(null);
+            setExportStatus("error");
+            setExportProgress(0);
             return;
           }
+          setExportError(null);
+          setArtifact(null);
+          setExportStatus("running");
+          setExportProgress(50);
           try {
+            // Use the ReportDocument already produced by the workspace.
+            // No workspace rerun, no report regeneration. The resulting
+            // ExportArtifact stays entirely in memory — no download,
+            // no Blob, no file write.
             const next = runExporter(ex.id, primaryDocument);
             setArtifact(next);
-            setExportError(null);
             setHistory((h) => [next, ...h]);
+            setExportStatus("done");
+            setExportProgress(100);
           } catch (err) {
             setExportError(err instanceof Error ? err.message : String(err));
             setArtifact(null);
+            setExportStatus("error");
+            setExportProgress(0);
           }
         },
-        status: exportError ? "error" : artifact ? "done" : "idle",
+        status: exportStatus,
+        progress: exportProgress,
         artifact,
         error: exportError,
         history,
