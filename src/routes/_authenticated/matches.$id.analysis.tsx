@@ -30,6 +30,7 @@ import {
   type ExporterDefinition,
   type ExportArtifact,
 } from "@/lib/export-manager";
+import "@/_exporter-probe";
 
 import { AnalysisWorkspaceView } from "@/components/integration";
 
