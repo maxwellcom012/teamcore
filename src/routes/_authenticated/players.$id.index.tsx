@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 
-import { PlayerStatisticsTab } from "@/components/player-statistics";
+import { PlayerProfileStatisticsView } from "@/components/player-profile";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
