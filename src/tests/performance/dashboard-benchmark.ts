@@ -40,7 +40,8 @@ export function benchmarkExport(fixture: MatchFixture): BenchmarkResult {
     orientation: fixture.orientation,
   });
   const state = handle.run();
-  const document = state.artifacts?.documents?.[0] ?? state.documents?.[0];
+  const document =
+    state.artifacts?.documents?.[0] ?? state.documents?.documents?.[0];
 
   let memory;
   const timing = time(

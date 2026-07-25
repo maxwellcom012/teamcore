@@ -47,7 +47,7 @@ export function benchmarkPipeline(fixture: MatchFixture): PipelineBenchmark {
 
 export function benchmarkPipelineWithMemory(fixture: MatchFixture): BenchmarkResult {
   let pipeline: PipelineBenchmark | null = null;
-  let memory;
+  let memory: ReturnType<typeof sampleMemory> | undefined;
   const timing = time(
     `pipeline:${fixture.name}`,
     () => {
