@@ -1,17 +1,14 @@
 import { registerReportTemplate } from "../core/template-registry";
 import { assembleDocument } from "../core/template-engine";
 
-// Opponent Report only orders sections and omits missing ones. Any
-// "strengths" / "weaknesses" sections must be produced upstream by the
-// Report Engine; the template never inspects ReportSection internals.
+// Opponent Report only orders sections and omits missing ones. All
+// referenced section ids MUST be produced by the Report Engine.
 
 const SECTIONS = [
   "overview",
   "build_up",
   "defensive",
   "transition",
-  "strengths",
-  "weaknesses",
   "summary",
 ];
 
