@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v9";
+const CACHE_VERSION = "club-shell-v10";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
@@ -49,6 +49,20 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never intercept dynamic app data: TanStack server functions, API routes,
+  // and Supabase-backed calls. Caching these produces stale/empty payloads
+  // (all-zero player stats, blank team stats) on returning visitors.
+  if (
+    url.pathname.startsWith("/_serverFn") ||
+    url.pathname.startsWith("/_server") ||
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/rest/") ||
+    url.pathname.startsWith("/auth/v1") ||
+    url.pathname.startsWith("/functions/v1")
+  ) {
+    return;
+  }
 
   // HTML navigations: network-first, fall back to cached same-URL, then app shell, then offline page.
   if (req.mode === "navigate") {
