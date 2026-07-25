@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { GitCompare } from "lucide-react";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
-import { MatchesTabs } from "@/components/matches/matches-tabs";
+import { StatisticsNav } from "@/components/matches/statistics-nav";
 import { StatisticsPage } from "@/components/match-statistics";
 
 export const Route = createFileRoute("/_authenticated/matches/statistics")({
