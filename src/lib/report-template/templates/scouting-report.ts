@@ -1,17 +1,10 @@
 import { registerReportTemplate } from "../core/template-registry";
 import { assembleDocument } from "../core/template-engine";
 
-// Scouting Report only orders sections and omits missing ones. Any
-// strengths / weaknesses / playing_style / recommendations sections must
-// be produced upstream by the Report Engine; the template never inspects
-// ReportSection internals.
+// Scouting Report references only sections produced by the Report Engine.
 
 const SECTIONS = [
   "overview",
-  "strengths",
-  "weaknesses",
-  "playing_style",
-  "recommendations",
 ];
 
 registerReportTemplate({

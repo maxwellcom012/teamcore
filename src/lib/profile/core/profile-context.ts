@@ -3,6 +3,7 @@
 // nothing else.
 
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
+import { readMetricValue, isHeuristicMetric } from "@/lib/analytics/core/metric-readers";
 import type {
   IntelligenceFinding,
   IntelligenceCategory,
@@ -91,16 +92,10 @@ export function buildProfileContext(input: {
       return metricsById.has(id);
     },
     value(id) {
-      const m = metricsById.get(id);
-      if (!m) return undefined;
-      if (typeof m.value === "number" && Number.isFinite(m.value)) return m.value;
-      if (typeof m.successRate === "number" && Number.isFinite(m.successRate)) return m.successRate;
-      if (typeof m.total === "number" && Number.isFinite(m.total)) return m.total;
-      return undefined;
+      return readMetricValue(metricsById.get(id));
     },
     isHeuristic(id) {
-      const m = metricsById.get(id);
-      return Boolean(m?.meta && (m.meta as Record<string, unknown>).heuristic);
+      return isHeuristicMetric(metricsById.get(id));
     },
   };
 }

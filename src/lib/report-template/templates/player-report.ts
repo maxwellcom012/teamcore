@@ -1,11 +1,9 @@
 import { registerReportTemplate } from "../core/template-registry";
 import { assembleDocument } from "../core/template-engine";
 
-// Player Report expects section ids "technical", "tactical", "physical"
-// to be produced upstream by future player-scoped report sections.
-// Missing sections are silently omitted, so the template works today.
+// Player Report references only sections produced by the Report Engine.
 
-const SECTIONS = ["overview", "technical", "tactical", "physical", "summary"];
+const SECTIONS = ["overview", "summary"];
 
 registerReportTemplate({
   id: "player_report",
