@@ -38,9 +38,10 @@ export function ExportActions({
       ) : (
         <ExportMenu
           exporters={exporters}
-          onExport={onExport}
+          onSelect={onExport}
           disabled={disabled}
         />
+
       )}
       {onOpenExportDialog ? (
         <button
