@@ -21,6 +21,8 @@ export interface MatchFormValues {
   venue_type: string;
   venue_name: string | null;
   formation_own: string | null;
+  duration_minutes: number;
+  abandoned: boolean;
   notes: string | null;
 }
 
@@ -33,6 +35,8 @@ const DEFAULTS: MatchFormValues = {
   venue_type: "home",
   venue_name: "",
   formation_own: "4-3-3",
+  duration_minutes: 90,
+  abandoned: false,
   notes: "",
 };
 
