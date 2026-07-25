@@ -133,7 +133,7 @@ function AnalysisPage() {
             setArtifact(null);
           }
         },
-        status: exportError ? "error" : artifact ? "success" : "idle",
+        status: exportError ? "error" : artifact ? "done" : "idle",
         artifact,
         error: exportError,
         history,
