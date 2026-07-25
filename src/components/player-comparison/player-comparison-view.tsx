@@ -2,17 +2,20 @@
 //
 // Responsibilities:
 //   - Manage the selection of 2–4 players and shared statistics filters.
-//   - Fetch each selected player's dataset via getPlayerStatisticsDataset.
+//   - Sync the selection to the URL (?players=id,id,...).
+//   - Fetch each selected player's dataset once via getPlayerStatisticsDataset.
 //   - Run the pure Player Statistics Engine per player.
 //   - Hand the resulting PlayerStatisticSets to the multi-comparison engine.
-//   - Render category-grouped MultiComparisonTable views.
+//   - Render category-grouped MultiComparisonTable views with rank-based
+//     highlighting (best / second / worst / tie), a shared sort toolbar,
+//     and a position-mismatch advisory.
 //
 // No calculations live here; every number comes from the existing engines.
-// No radar, no charts — comparison tables only, per Phase 14C requirements.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { AlertTriangle, X } from "lucide-react";
 
 import {
   createPlayerStatisticsEngine,
@@ -21,42 +24,58 @@ import {
   type StatisticFilters,
 } from "@/lib/player-statistics";
 import { getPlayerStatisticsDataset } from "@/lib/player-statistics.functions";
-import { comparePlayersMulti } from "@/lib/player-comparison";
+import {
+  comparePlayersMulti,
+  hasPositionMismatch,
+  positionGroup,
+} from "@/lib/player-comparison";
 import { listPlayers } from "@/lib/players.functions";
 import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
+import { useClubBranding } from "@/hooks/use-club-branding";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   StatisticsFilterBar,
   type FilterSeasonOption,
 } from "@/components/player-statistics/statistics-filter-bar";
 
-import { PlayerPicker, type PlayerPickerOption } from "./player-picker";
-import { MultiComparisonTable } from "./multi-comparison-table";
+import {
+  GroupedPlayerPicker,
+  type GroupedPlayerOption,
+} from "./grouped-player-picker";
+import {
+  MultiComparisonTable,
+  type ComparisonSortMode,
+} from "./multi-comparison-table";
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
 
 export interface PlayerComparisonViewProps {
-  /** Optional initial selection (up to 4 ids). Extra ids are trimmed. */
   initialPlayerIds?: string[];
 }
 
-// Ordered category sections. "Passing" is the display name for the
-// engine's "creation" category. Goalkeeping renders only when calculators
-// exist for that category (empty otherwise, no placeholder rows).
+// Ordered category sections. "creation" is displayed as "Passing & Creation".
 const SECTIONS: Array<{ key: StatisticCategory; title: string }> = [
   { key: "participation", title: "Participation" },
   { key: "attacking", title: "Attacking" },
   { key: "creation", title: "Passing & Creation" },
   { key: "defensive", title: "Defensive" },
   { key: "discipline", title: "Discipline" },
+  { key: "goalkeeping" as StatisticCategory, title: "Goalkeeping" },
   { key: "other", title: "Other" },
 ];
 
-// Career Summary highlights — the four headline stats that surface first.
 const CAREER_SUMMARY_IDS = [
   "matches_played",
   "minutes_played",
@@ -82,15 +101,41 @@ function statisticIdsInCategory(
   return out;
 }
 
+// Sort toolbar options — resolve to a ComparisonSortMode + direction below.
+type SortOption =
+  | "label-asc"
+  | "label-desc"
+  | `raw-hi-${number}`
+  | `raw-lo-${number}`
+  | `per90-hi-${number}`
+  | `per90-lo-${number}`;
+
+function resolveSort(
+  opt: SortOption,
+): { sort: ComparisonSortMode; dir: "asc" | "desc" } {
+  if (opt === "label-asc") return { sort: { kind: "label" }, dir: "asc" };
+  if (opt === "label-desc") return { sort: { kind: "label" }, dir: "desc" };
+  const [kind, direction, idxStr] = opt.split("-");
+  const playerIndex = Number(idxStr);
+  const dir: "asc" | "desc" = direction === "hi" ? "desc" : "asc";
+  return {
+    sort: { kind: kind as "raw" | "per90", playerIndex },
+    dir,
+  };
+}
+
 export function PlayerComparisonView({
   initialPlayerIds = [],
 }: PlayerComparisonViewProps = {}) {
+  const navigate = useNavigate();
+
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const seed = initialPlayerIds.filter(Boolean).slice(0, MAX_PLAYERS);
     while (seed.length < MIN_PLAYERS) seed.push(null as unknown as string);
     return seed as (string | null)[];
   });
   const [filters, setFilters] = useState<StatisticFilters>({});
+  const [sortOption, setSortOption] = useState<SortOption>("label-asc");
 
   const playersQuery = useQuery({
     queryKey: ["players", "compare-picker"] as const,
@@ -102,12 +147,26 @@ export function PlayerComparisonView({
     queryFn: () => listSeasons(),
   });
 
+  const branding = useClubBranding();
+  const teamName = branding.name || null;
+
   const activeIds = slots.filter((id): id is string => !!id);
+  const activeKey = activeIds.join(",");
+
+  // Keep the URL in sync so refresh + share preserve the selection.
+  useEffect(() => {
+    void navigate({
+      to: "/players/compare",
+      search: activeKey ? { players: activeKey } : {},
+      replace: true,
+    });
+  }, [activeKey, navigate]);
 
   const datasetQueries = useQueries({
     queries: activeIds.map((playerId) => ({
       queryKey: ["player-statistics", "dataset", playerId] as const,
       queryFn: () => getPlayerStatisticsDataset({ data: { playerId } }),
+      staleTime: 5 * 60_000,
     })),
   });
 
@@ -125,10 +184,9 @@ export function PlayerComparisonView({
       }
     });
     return map;
-    // datasetQueries identity changes each render; depend on stable signals.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    activeIds.join("|"),
+    activeKey,
     filters,
     datasetQueries.map((q) => (q.data ? "ok" : q.isLoading ? "l" : "n")).join("|"),
   ]);
@@ -137,14 +195,13 @@ export function PlayerComparisonView({
     const ready = activeIds
       .map((pid) => ({ playerId: pid, stats: statsByPlayer[pid] }))
       .filter(
-        (p): p is { playerId: string; stats: PlayerStatisticSet } =>
-          !!p.stats,
+        (p): p is { playerId: string; stats: PlayerStatisticSet } => !!p.stats,
       );
     if (ready.length < MIN_PLAYERS) return null;
     return comparePlayersMulti({ players: ready });
   }, [activeIds, statsByPlayer]);
 
-  const playerOptions: PlayerPickerOption[] = useMemo(
+  const playerOptions: GroupedPlayerOption[] = useMemo(
     () =>
       (playersQuery.data?.rows ?? []).map((p) => ({
         id: p.id,
@@ -153,8 +210,10 @@ export function PlayerComparisonView({
           p.full_name ||
           `${p.first_name} ${p.last_name}`.trim() ||
           "Player",
+        position: p.primary_position ?? null,
+        team: teamName,
       })),
-    [playersQuery.data],
+    [playersQuery.data, teamName],
   );
 
   const seasonOptions: FilterSeasonOption[] = useMemo(
@@ -162,8 +221,8 @@ export function PlayerComparisonView({
     [seasonsQuery.data],
   );
 
-  const nameOf = (id: string | null) =>
-    playerOptions.find((o) => o.id === id)?.name ?? "Player";
+  const optionById = (id: string | null) =>
+    id ? playerOptions.find((o) => o.id === id) ?? null : null;
 
   const setSlot = (idx: number, value: string | null) =>
     setSlots((prev) => {
@@ -178,8 +237,7 @@ export function PlayerComparisonView({
   const removeSlot = (idx: number) =>
     setSlots((prev) => {
       if (prev.length <= MIN_PLAYERS) return prev;
-      const next = prev.filter((_, i) => i !== idx);
-      return next;
+      return prev.filter((_, i) => i !== idx);
     });
 
   if (playersQuery.isLoading) return <LoadingRows rows={3} />;
@@ -197,29 +255,41 @@ export function PlayerComparisonView({
     | Error
     | undefined;
 
-  const playerLabels = activeIds.map((id) => nameOf(id));
+  const playerLabels = activeIds.map((id) => {
+    const o = optionById(id);
+    if (!o) return "Player";
+    const meta = [o.position, o.team].filter(Boolean).join(" • ");
+    return meta ? `${o.name} — ${meta}` : o.name;
+  });
+  const activePositions = activeIds.map((id) => optionById(id)?.position ?? null);
+  const positionMismatch =
+    activeIds.length >= MIN_PLAYERS && hasPositionMismatch(activePositions);
+  const anyGoalkeeper = activePositions.some(
+    (p) => positionGroup(p) === "goalkeepers",
+  );
 
   const readyStats = activeIds.map((id) => statsByPlayer[id]);
   const summaryIds = CAREER_SUMMARY_IDS.filter((id) =>
     readyStats.some((s) => s && s[id] !== undefined),
   );
 
+  const { sort: sortMode, dir: sortDir } = resolveSort(sortOption);
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-3 rounded-md border border-border/60 bg-muted/30 p-3">
         <div className="flex flex-wrap items-end gap-3">
           {slots.map((val, i) => {
-            const disabledIds = slots.filter((s, j) => j !== i && !!s) as string[];
+            const excludeIds = slots.filter((s, j) => j !== i && !!s) as string[];
             return (
               <div key={i} className="flex items-end gap-1">
-                <PlayerPicker
+                <GroupedPlayerPicker
                   label={`Player ${i + 1}`}
                   options={playerOptions}
                   value={val}
                   onChange={(id) => setSlot(i, id)}
-                  disabledId={null}
+                  excludeIds={excludeIds}
                   placeholder="Select a player"
-                  excludeIds={disabledIds}
                 />
                 {slots.length > MIN_PLAYERS && (
                   <Button
@@ -249,6 +319,59 @@ export function PlayerComparisonView({
         onChange={setFilters}
       />
 
+      {positionMismatch && (
+        <Alert>
+          <AlertTriangle className="h-4 w-4" />
+          <AlertTitle>Positions differ</AlertTitle>
+          <AlertDescription>
+            Players are from different positions. Comparison may not be
+            meaningful — some metrics are inherently role-dependent.
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {activeIds.length >= MIN_PLAYERS && comparison ? (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="flex flex-col gap-1">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">
+              Sort by
+            </span>
+            <Select
+              value={sortOption}
+              onValueChange={(v) => setSortOption(v as SortOption)}
+            >
+              <SelectTrigger className="w-[240px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="label-asc">Alphabetical (A → Z)</SelectItem>
+                <SelectItem value="label-desc">Alphabetical (Z → A)</SelectItem>
+                {playerLabels.map((_, i) => (
+                  <SelectItem key={`raw-hi-${i}`} value={`raw-hi-${i}`}>
+                    Player {i + 1} · Raw · Highest first
+                  </SelectItem>
+                ))}
+                {playerLabels.map((_, i) => (
+                  <SelectItem key={`raw-lo-${i}`} value={`raw-lo-${i}`}>
+                    Player {i + 1} · Raw · Lowest first
+                  </SelectItem>
+                ))}
+                {playerLabels.map((_, i) => (
+                  <SelectItem key={`per90-hi-${i}`} value={`per90-hi-${i}`}>
+                    Player {i + 1} · /90 · Highest first
+                  </SelectItem>
+                ))}
+                {playerLabels.map((_, i) => (
+                  <SelectItem key={`per90-lo-${i}`} value={`per90-lo-${i}`}>
+                    Player {i + 1} · /90 · Lowest first
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      ) : null}
+
       {activeIds.length < MIN_PLAYERS ? (
         <p className="text-sm text-muted-foreground">
           Select at least {MIN_PLAYERS} players to view a side-by-side comparison.
@@ -268,11 +391,17 @@ export function PlayerComparisonView({
               result={comparison}
               playerLabels={playerLabels}
               statisticIds={summaryIds}
+              sort={sortMode}
+              sortDir={sortDir}
             />
           )}
           {SECTIONS.map((sec) => {
             const ids = statisticIdsInCategory(readyStats, sec.key);
             if (ids.length === 0) return null;
+            // Hide the goalkeeping section unless at least one GK is selected.
+            if (sec.key === ("goalkeeping" as StatisticCategory) && !anyGoalkeeper) {
+              return null;
+            }
             return (
               <MultiComparisonTable
                 key={sec.key}
@@ -280,6 +409,8 @@ export function PlayerComparisonView({
                 result={comparison}
                 playerLabels={playerLabels}
                 statisticIds={ids}
+                sort={sortMode}
+                sortDir={sortDir}
               />
             );
           })}
