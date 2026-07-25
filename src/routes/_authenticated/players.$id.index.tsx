@@ -179,6 +179,11 @@ function PlayerProfilePage() {
         description={p.display_name && p.display_name !== p.full_name ? p.display_name : undefined}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link to="/players/compare" search={{ players: id }}>
+                <ExternalLink className="mr-1.5 h-4 w-4" /> Compare
+              </Link>
+            </Button>
             {canViewAvailability && (
               <Button asChild variant="outline" size="sm">
                 <Link to="/players/$id/availability" params={{ id }}>
