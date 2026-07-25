@@ -54,7 +54,7 @@ const squad: NavItem[] = [
   { title: "Scouting", url: "/players/scouting", icon: Users, permission: "players.view" },
   { title: "Compare Players", url: "/players/compare", icon: Users, permission: "players.view" },
   { title: "Team Profile", url: "/team/profile", icon: Trophy, permission: "players.view" },
-  { title: "Team Rankings", url: "/team/rankings", icon: Trophy, permission: "players.view" },
+  
   {
     title: "Attendance",
     url: "/attendance",
