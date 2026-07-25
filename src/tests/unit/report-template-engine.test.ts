@@ -55,7 +55,7 @@ describe("report-template: registry & lookup", () => {
     const template = {
       id: "__test_dup_template__",
       title: "Dup",
-      supportedScopes: ["match"] as const,
+      supportedScopes: ["match"],
       sections: [],
       build: (ctx: Parameters<Parameters<typeof registerReportTemplate>[0]["build"]>[0]) => ({
         id: "__test_dup_template__",
