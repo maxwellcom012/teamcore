@@ -100,7 +100,7 @@ const wellbeing: NavItem[] = [
     title: "Wellness",
     url: "/wellness",
     icon: HeartPulse,
-    permission: ["wellness.view", "wellness.manage"],
+    permission: ["wellness.view", "wellness.manage", "wellness.submit"],
     module: "wellness",
   },
   {
