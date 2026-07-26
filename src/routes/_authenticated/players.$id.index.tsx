@@ -74,7 +74,7 @@ function PlayerProfilePage() {
     hasPermission("srpe.view") || hasPermission("srpe.manage") || hasPermission("load.view");
 
   const fileRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "statistics">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "statistics">("statistics");
 
   const playerQuery = useQuery({
     queryKey: qk.players.detail(id),
@@ -222,17 +222,6 @@ function PlayerProfilePage() {
       <div className="flex gap-1 rounded-lg bg-muted/50 p-1 w-fit">
         <button
           type="button"
-          onClick={() => setActiveTab("profile")}
-          className={`rounded-md px-3 py-1.5 text-sm ${
-            activeTab === "profile"
-              ? "bg-background shadow-sm"
-              : "text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Profile
-        </button>
-        <button
-          type="button"
           onClick={() => setActiveTab("statistics")}
           className={`rounded-md px-3 py-1.5 text-sm ${
             activeTab === "statistics"
@@ -241,6 +230,17 @@ function PlayerProfilePage() {
           }`}
         >
           Statistics
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("profile")}
+          className={`rounded-md px-3 py-1.5 text-sm ${
+            activeTab === "profile"
+              ? "bg-background shadow-sm"
+              : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          Profile
         </button>
         <Link
           to="/players/$id/intelligence"
