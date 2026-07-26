@@ -40,13 +40,21 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
   // Per-axis max across every series (visual scaling only).
   const axisMax: number[] = axisIds.map((id) => radarAxisMax(input, id, mode));
 
+  // When a stat has no per-90 value (e.g. Participation counts), fall back
+  // to raw in "per" mode so the polygon still renders instead of drawing
+  // nothing. Axis scaling below uses the same fallback for consistency.
+  const pick = (v: { raw: number | null; per: number | null } | undefined) => {
+    if (!v) return null;
+    if (mode === "raw") return v.raw;
+    return v.per ?? v.raw;
+  };
+
   const seriesPath = (seriesIdx: number): string => {
     const s = input.series[seriesIdx];
     const pts: Array<{ x: number; y: number }> = [];
     for (let i = 0; i < axisIds.length; i++) {
       const id = axisIds[i];
-      const v = s.values[id];
-      const raw = v ? (mode === "raw" ? v.raw : v.per) : null;
+      const raw = pick(s.values[id]);
       const n = radarNormalize(raw, axisMax[i]);
       if (n == null) continue;
       pts.push(polar(cx, cy, n * radius, startAngle + step * i));

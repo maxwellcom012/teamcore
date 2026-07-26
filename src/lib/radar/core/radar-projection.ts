@@ -103,7 +103,9 @@ export function radarAxisMax(
   for (const s of input.series) {
     const v = s.values[statId];
     if (!v) continue;
-    const n = mode === "raw" ? v.raw : v.per;
+    // Match the chart's per→raw fallback so scaling stays consistent for
+    // stats that only have a raw value (e.g. Participation counts).
+    const n = mode === "raw" ? v.raw : v.per ?? v.raw;
     if (n == null || !Number.isFinite(n)) continue;
     if (n > max) max = n;
   }
