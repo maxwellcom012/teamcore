@@ -130,6 +130,7 @@ export function TimeBreakdownView({ matchId }: { matchId: string }) {
             if (list.length === 0) return <TabsContent key={k} value={k} />;
             return (
               <TabsContent key={k} value={k} className="space-y-4">
+                <ActivityDensityChart rows={list} />
                 <HalfTimeline rows={list} />
                 <ActionsSummaryTable rows={list} />
                 {canManage && (
