@@ -1265,6 +1265,68 @@ export type Database = {
           },
         ]
       }
+      match_time_breakdown_actions: {
+        Row: {
+          action_key: string
+          action_label: string
+          bad_count: number
+          category: string
+          created_at: string
+          good_count: number
+          half: number
+          id: string
+          match_id: string
+          source_filename: string | null
+          timestamps_seconds: number[]
+          total_count: number
+          updated_at: string
+          uploaded_at: string
+          uploaded_by: string | null
+        }
+        Insert: {
+          action_key: string
+          action_label: string
+          bad_count?: number
+          category: string
+          created_at?: string
+          good_count?: number
+          half: number
+          id?: string
+          match_id: string
+          source_filename?: string | null
+          timestamps_seconds?: number[]
+          total_count?: number
+          updated_at?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Update: {
+          action_key?: string
+          action_label?: string
+          bad_count?: number
+          category?: string
+          created_at?: string
+          good_count?: number
+          half?: number
+          id?: string
+          match_id?: string
+          source_filename?: string | null
+          timestamps_seconds?: number[]
+          total_count?: number
+          updated_at?: string
+          uploaded_at?: string
+          uploaded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_time_breakdown_actions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           abandoned: boolean
