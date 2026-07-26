@@ -315,7 +315,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
       </SidebarContent>
     </Sidebar>
