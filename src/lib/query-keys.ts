@@ -160,6 +160,7 @@ export const qk = {
     events: (id: string) => ["matches", "events", id] as const,
     possessions: (id: string) => ["matches", "possessions", id] as const,
     participation: (id: string) => ["matches", "participation", id] as const,
+    timeBreakdown: (id: string) => ["matches", "time-breakdown", id] as const,
   },
   push: {
     all: ["push"] as const,
