@@ -4,9 +4,14 @@
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
-const TABS: Array<{ to: "/matches" | "/matches/statistics"; label: string; exact: boolean }> = [
+const TABS: Array<{
+  to: "/matches" | "/matches/statistics" | "/matches/trash";
+  label: string;
+  exact: boolean;
+}> = [
   { to: "/matches", label: "Matches", exact: true },
   { to: "/matches/statistics", label: "Statistics", exact: true },
+  { to: "/matches/trash", label: "Trash", exact: true },
 ];
 
 export function MatchesTabs() {
