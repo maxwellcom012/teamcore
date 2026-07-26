@@ -165,6 +165,7 @@ export function TimeBreakdownView({ matchId }: { matchId: string }) {
           })}
 
           <TabsContent value="full" className="space-y-4">
+            <ActivityDensityChart rows={merged} />
             <ActionsSummaryTable rows={merged} />
           </TabsContent>
         </Tabs>
