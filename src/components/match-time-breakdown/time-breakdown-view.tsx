@@ -25,6 +25,7 @@ import {
 } from "@/lib/time-breakdown/time-breakdown.functions";
 import type { Half, StoredActionRow } from "@/lib/time-breakdown/core/types";
 import { HalfTimeline } from "./half-timeline";
+import { ActivityDensityChart } from "./activity-density-chart";
 import { ActionsSummaryTable } from "./actions-summary-table";
 import { ExcelUploadDialog } from "./excel-upload-dialog";
 
