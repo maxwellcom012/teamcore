@@ -162,6 +162,22 @@ export const setMatchStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const deleteMatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "match_analysis.manage");
+    const { error } = await supabase
+      .from("matches")
+      .update({ deleted_at: new Date().toISOString() } as never)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
+
 // ---------- Squad ----------
 
 export type SquadRow = {
