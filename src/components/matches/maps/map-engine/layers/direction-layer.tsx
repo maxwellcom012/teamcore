@@ -11,14 +11,14 @@ export function DirectionLayer({
   return (
     <g>
       <path
-        d="M 34 4 L 66 4 M 63 2.6 L 66 4 L 63 5.4"
+        d="M 51 4 L 99 4 M 94.5 2.6 L 99 4 L 94.5 5.4"
         stroke={color}
         strokeWidth={0.4}
         fill="none"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <text x="50" y="3.4" textAnchor="middle" fontSize="2.2" fill={color}>
+      <text x="75" y="3.4" textAnchor="middle" fontSize="2.2" fill={color}>
         {label}
       </text>
     </g>

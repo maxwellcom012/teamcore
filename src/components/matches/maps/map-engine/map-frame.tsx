@@ -77,7 +77,7 @@ function MapFrameInner(props: MapFrameProps & { svgRef: React.Ref<SVGSVGElement>
         <svg
           ref={svgRef}
           viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
-          preserveAspectRatio="none"
+          preserveAspectRatio="xMidYMid meet"
           className="absolute inset-0 h-full w-full"
         >
           {/* Base pitch is always drawn — plugins compose their own layers above. */}

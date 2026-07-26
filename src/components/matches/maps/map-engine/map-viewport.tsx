@@ -1,6 +1,12 @@
 // Zoom + pan controller. Owns the SVG viewBox as component state. Wheel
 // zooms toward the cursor; drag pans; toolbar exposes fit/reset/step.
 // No external library — plain refs + pointer events.
+//
+// Coordinate system: user-space viewBox is 150 x 100 so the on-screen
+// aspect ratio (3:2) matches 1:1 with viewBox units. This eliminates the
+// horizontal stretching that previously distorted circles / arrowheads
+// drawn on top of the pitch. Every layer multiplies event x-coords by
+// 1.5 (SX) when placing them in this space; event y-coords stay 0-100.
 
 import {
   createContext,
@@ -19,9 +25,12 @@ export interface ViewBox {
   h: number;
 }
 
-const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: 100, h: 100 };
-const MIN_W = 12; // ~8x zoom in
-const MAX_W = 100;
+const PITCH_W = 150;
+const PITCH_H = 100;
+const ASPECT = PITCH_H / PITCH_W; // 2/3
+const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: PITCH_W, h: PITCH_H };
+const MIN_W = 18; // ~8x zoom in
+const MAX_W = PITCH_W;
 
 interface ViewportCtx {
   view: ViewBox;
@@ -47,14 +56,14 @@ export function MapViewportProvider({ children }: { children: ReactNode }) {
   const zoomAt = useCallback((clientX: number, clientY: number, factor: number, rect: DOMRect) => {
     setView((v) => {
       const nw = Math.min(MAX_W, Math.max(MIN_W, v.w * factor));
-      const nh = nw; // square viewBox is preserved (pitch aspect handled by container)
+      const nh = nw * ASPECT;
       // Point under cursor stays put.
       const px = (clientX - rect.left) / rect.width;
       const py = (clientY - rect.top) / rect.height;
       const cx = v.x + px * v.w;
       const cy = v.y + py * v.h;
-      const nx = clamp(cx - px * nw, 0, 100 - nw);
-      const ny = clamp(cy - py * nh, 0, 100 - nh);
+      const nx = clamp(cx - px * nw, 0, PITCH_W - nw);
+      const ny = clamp(cy - py * nh, 0, PITCH_H - nh);
       return { x: nx, y: ny, w: nw, h: nh };
     });
   }, []);
@@ -65,8 +74,8 @@ export function MapViewportProvider({ children }: { children: ReactNode }) {
       const ky = (dy / rect.height) * v.h;
       return {
         ...v,
-        x: clamp(v.x - kx, 0, 100 - v.w),
-        y: clamp(v.y - ky, 0, 100 - v.h),
+        x: clamp(v.x - kx, 0, PITCH_W - v.w),
+        y: clamp(v.y - ky, 0, PITCH_H - v.h),
       };
     });
   }, []);
@@ -84,9 +93,15 @@ export function MapViewportProvider({ children }: { children: ReactNode }) {
 
 function centeredZoom(v: ViewBox, factor: number): ViewBox {
   const nw = clamp(v.w * factor, MIN_W, MAX_W);
+  const nh = nw * ASPECT;
   const cx = v.x + v.w / 2;
   const cy = v.y + v.h / 2;
-  return { x: clamp(cx - nw / 2, 0, 100 - nw), y: clamp(cy - nw / 2, 0, 100 - nw), w: nw, h: nw };
+  return {
+    x: clamp(cx - nw / 2, 0, PITCH_W - nw),
+    y: clamp(cy - nh / 2, 0, PITCH_H - nh),
+    w: nw,
+    h: nh,
+  };
 }
 function clamp(n: number, lo: number, hi: number) {
   return Math.max(lo, Math.min(hi, n));

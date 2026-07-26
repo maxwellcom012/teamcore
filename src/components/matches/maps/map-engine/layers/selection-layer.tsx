@@ -13,7 +13,7 @@ export function SelectionLayer() {
         return (
           <circle
             key={e.id}
-            cx={e.x_start}
+            cx={(e.x_start ?? 0) * 1.5}
             cy={e.y_start}
             r={2.8}
             fill="none"
