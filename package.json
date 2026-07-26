@@ -14,7 +14,9 @@
     "**/dashboard/widgets/**",
     "**/export-manager/exporters/**",
     "**/pdf-export/templates/**",
-    "**/pptx-export/templates/**"
+    "**/pptx-export/templates/**",
+    "**/player-statistics/calculators/**",
+    "**/team-statistics/calculators/**"
   ],
   "type": "module",
   "scripts": {
