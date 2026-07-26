@@ -25,6 +25,7 @@ import {
 } from "@/lib/time-breakdown/time-breakdown.functions";
 import type { Half, StoredActionRow } from "@/lib/time-breakdown/core/types";
 import { HalfTimeline } from "./half-timeline";
+import { ActivityDensityChart } from "./activity-density-chart";
 import { ActionsSummaryTable } from "./actions-summary-table";
 import { ExcelUploadDialog } from "./excel-upload-dialog";
 
@@ -129,6 +130,7 @@ export function TimeBreakdownView({ matchId }: { matchId: string }) {
             if (list.length === 0) return <TabsContent key={k} value={k} />;
             return (
               <TabsContent key={k} value={k} className="space-y-4">
+                <ActivityDensityChart rows={list} />
                 <HalfTimeline rows={list} />
                 <ActionsSummaryTable rows={list} />
                 {canManage && (
@@ -163,6 +165,7 @@ export function TimeBreakdownView({ matchId }: { matchId: string }) {
           })}
 
           <TabsContent value="full" className="space-y-4">
+            <ActivityDensityChart rows={merged} />
             <ActionsSummaryTable rows={merged} />
           </TabsContent>
         </Tabs>
