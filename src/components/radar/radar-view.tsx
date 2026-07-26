@@ -1,19 +1,31 @@
 // Reusable Radar view for both Player and Team comparisons.
 //
 // Wraps the stateless RadarChart with dynamic controls:
-//   • Category multi-select (auto-discovered from the projection)
+//   • Position-aware template selector (Auto / Attacker / Midfielder /
+//     Defender / Goalkeeper / All) — inspired by StatsBomb & Wyscout
+//     positional radars.
+//   • Category multi-select (filtered to the active template's categories)
 //   • Value mode toggle (Raw / Per — engine-agnostic label)
 //   • Per-statistic hide toggles (chips)
 //   • Optional position-mismatch advisory (passed in, not computed)
 //
 // This component invokes NO statistics engines. It consumes a RadarInput
-// produced upstream from an already-computed comparison result.
+// produced upstream from an already-computed comparison result and simply
+// projects it through the selected radar template.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 
-import type { RadarInput, RadarValueMode } from "@/lib/radar";
-import { radarCategories } from "@/lib/radar";
+import {
+  applyRadarTemplate,
+  radarCategories,
+  RADAR_TEMPLATES,
+  RADAR_TEMPLATE_BY_ID,
+  type RadarInput,
+  type RadarTemplate,
+  type RadarTemplateId,
+  type RadarValueMode,
+} from "@/lib/radar";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -29,11 +41,18 @@ export interface RadarViewProps {
    * id with a first-letter capitalization.
    */
   categoryLabels?: Record<string, string>;
-  /** Default selected categories (defaults to all). */
+  /** Default selected categories (defaults to the template's categories). */
   defaultCategories?: string[];
   /** Optional advisory shown above the chart. */
   positionMismatchMessage?: string | null;
   title?: string;
+  /**
+   * Auto-picked template based on the selected entities. When provided and
+   * the user is in "auto" mode, the template is applied automatically.
+   */
+  autoTemplate?: RadarTemplate | null;
+  /** Hide the template selector (e.g. for team radars). */
+  showTemplates?: boolean;
 }
 
 function humanizeCategory(key: string, overrides?: Record<string, string>): string {
@@ -48,21 +67,44 @@ export function RadarView({
   defaultCategories,
   positionMismatchMessage,
   title = "Radar Comparison",
+  autoTemplate = null,
+  showTemplates = true,
 }: RadarViewProps) {
-  const categories = useMemo(() => radarCategories(input), [input]);
+  // Template selection. "auto" defers to the caller-provided autoTemplate.
+  const [templateId, setTemplateId] = useState<RadarTemplateId>("auto");
+
+  const activeTemplate: RadarTemplate | null = useMemo(() => {
+    if (!showTemplates) return null;
+    if (templateId === "auto") return autoTemplate ?? null;
+    return RADAR_TEMPLATE_BY_ID[templateId] ?? null;
+  }, [templateId, autoTemplate, showTemplates]);
+
+  const projected = useMemo<RadarInput>(
+    () => (activeTemplate ? applyRadarTemplate(input, activeTemplate) : input),
+    [input, activeTemplate],
+  );
+
+  const categories = useMemo(() => radarCategories(projected), [projected]);
 
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
     () => new Set(defaultCategories ?? categories),
   );
+  // Reset category selection when the template (and therefore the visible
+  // axis universe) changes.
+  useEffect(() => {
+    setSelectedCategories(new Set(categories));
+    setHidden(new Set());
+  }, [categories]);
+
   const [mode, setMode] = useState<RadarValueMode>("per");
   const [hidden, setHidden] = useState<Set<string>>(() => new Set());
 
   const visibleStats = useMemo(
     () =>
-      input.stats.filter(
+      projected.stats.filter(
         (s) => selectedCategories.has(s.category) && !hidden.has(s.id),
       ),
-    [input.stats, selectedCategories, hidden],
+    [projected.stats, selectedCategories, hidden],
   );
   const axisIds = useMemo(() => visibleStats.map((s) => s.id), [visibleStats]);
 
@@ -86,7 +128,14 @@ export function RadarView({
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle>{title}</CardTitle>
+        <div className="flex flex-col gap-0.5">
+          <CardTitle>{title}</CardTitle>
+          {showTemplates && templateId === "auto" && autoTemplate && (
+            <p className="text-xs text-muted-foreground">
+              Auto template: <span className="font-medium">{autoTemplate.label}</span>
+            </p>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <Button
             size="sm"
@@ -113,6 +162,31 @@ export function RadarView({
           </Alert>
         ) : null}
 
+        {showTemplates && (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              Radar template
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <TemplateChip
+                active={templateId === "auto"}
+                onClick={() => setTemplateId("auto")}
+              >
+                Auto{autoTemplate ? ` · ${autoTemplate.label}` : ""}
+              </TemplateChip>
+              {RADAR_TEMPLATES.map((tpl) => (
+                <TemplateChip
+                  key={tpl.id}
+                  active={templateId === tpl.id}
+                  onClick={() => setTemplateId(tpl.id)}
+                >
+                  {tpl.label}
+                </TemplateChip>
+              ))}
+            </div>
+          </div>
+        )}
+
         {categories.length > 0 && (
           <div className="flex flex-col gap-2">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -138,7 +212,7 @@ export function RadarView({
           </div>
         )}
 
-        <RadarChart input={input} axisIds={axisIds} mode={mode} />
+        <RadarChart input={projected} axisIds={axisIds} mode={mode} />
 
         {visibleStats.length + hidden.size > 0 && (
           <div className="flex flex-col gap-2">
@@ -146,7 +220,7 @@ export function RadarView({
               Statistics · click to toggle
             </p>
             <div className="flex flex-wrap gap-1.5">
-              {input.stats
+              {projected.stats
                 .filter((s) => selectedCategories.has(s.category))
                 .map((s) => {
                   const isHidden = hidden.has(s.id);
@@ -171,5 +245,23 @@ export function RadarView({
         )}
       </CardContent>
     </Card>
+  );
+}
+
+function TemplateChip({
+  active,
+  onClick,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button type="button" onClick={onClick} className="focus:outline-none">
+      <Badge variant={active ? "default" : "outline"} className="cursor-pointer">
+        {children}
+      </Badge>
+    </button>
   );
 }
