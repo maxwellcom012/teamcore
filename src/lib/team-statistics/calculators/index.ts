@@ -3,5 +3,5 @@
 
 import "./participation";
 import "./scoring";
-import "./discipline";
+
 import "./actions";

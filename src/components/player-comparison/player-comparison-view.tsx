@@ -73,7 +73,6 @@ const SECTIONS: Array<{ key: StatisticCategory; title: string }> = [
   { key: "attacking", title: "Attacking" },
   { key: "creation", title: "Passing & Creation" },
   { key: "defensive", title: "Defensive" },
-  { key: "discipline", title: "Discipline" },
   { key: "goalkeeping" as StatisticCategory, title: "Goalkeeping" },
   { key: "other", title: "Other" },
 ];

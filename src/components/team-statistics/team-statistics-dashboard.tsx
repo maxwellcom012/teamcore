@@ -44,7 +44,6 @@ const SECTIONS: Array<{ key: string; title: string; categories: string[] }> = [
   { key: "passing", title: "Passing", categories: ["passing", "creation"] },
   { key: "attacking", title: "Attacking", categories: ["attacking"] },
   { key: "defensive", title: "Defensive", categories: ["defensive"] },
-  { key: "discipline", title: "Discipline", categories: ["discipline"] },
 ];
 
 function groupByCategory(

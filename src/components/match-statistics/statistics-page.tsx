@@ -98,8 +98,6 @@ export function StatisticsPage() {
         minutes: stats.minutes_played?.raw ?? 0,
         goals: stats.goals?.raw ?? 0,
         assists: stats.assists?.raw ?? 0,
-        yellow_cards: stats.yellow_cards?.raw ?? 0,
-        red_cards: stats.red_cards?.raw ?? 0,
         minutes_per_match: stats.minutes_per_match?.raw ?? null,
       });
     }

@@ -39,8 +39,6 @@ export function MatchHistoryTable({ rows }: { rows: MatchHistoryRow[] }) {
                   <TableHead className="text-right">Minutes</TableHead>
                   <TableHead className="text-right">G</TableHead>
                   <TableHead className="text-right">A</TableHead>
-                  <TableHead className="text-right">Y</TableHead>
-                  <TableHead className="text-right">R</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -80,12 +78,6 @@ export function MatchHistoryTable({ rows }: { rows: MatchHistoryRow[] }) {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {r.assists || "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {r.yellow_cards || "—"}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {r.red_cards || "—"}
                     </TableCell>
                   </TableRow>
                 ))}

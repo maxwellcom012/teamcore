@@ -12,7 +12,6 @@ export const CATEGORY_COLOR: Record<EventCategory, string> = {
   defensive: "#14b8a6", // teal
   duels: "#a855f7", // purple
   set_pieces: "#84cc16", // lime
-  discipline: "#eab308", // yellow
   other: "#94a3b8", // slate
 };
 
@@ -35,9 +34,6 @@ export const EVENT_COLOR_OVERRIDE: Record<string, string> = {
   interception: "#14b8a6",
   recovery: "#22c55e",
   clearance: "#0ea5e9",
-  yellow_card: "#eab308",
-  red_card: "#ef4444",
-  second_yellow: "#f97316",
 };
 
 export function eventColor(

@@ -76,7 +76,6 @@ export type TeamStatisticCategory =
   | "scoring"
   | "attacking"
   | "defensive"
-  | "discipline"
   | "possession"
   | "other";
 

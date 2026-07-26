@@ -44,7 +44,7 @@ export type PositionGroupId =
 const ATTACKER: RadarTemplate = {
   id: "attacker",
   label: "Attacker",
-  categories: ["attacking", "creation", "participation", "discipline"],
+  categories: ["attacking", "creation", "participation"],
   excludeIds: ["own_goals"],
   matches: ["attackers"],
 };
@@ -52,7 +52,7 @@ const ATTACKER: RadarTemplate = {
 const MIDFIELDER: RadarTemplate = {
   id: "midfielder",
   label: "Midfielder",
-  categories: ["creation", "attacking", "defensive", "participation", "discipline"],
+  categories: ["creation", "attacking", "defensive", "participation"],
   excludeIds: ["own_goals"],
   matches: ["midfielders"],
 };
@@ -60,7 +60,7 @@ const MIDFIELDER: RadarTemplate = {
 const DEFENDER: RadarTemplate = {
   id: "defender",
   label: "Defender",
-  categories: ["defensive", "participation", "discipline", "creation"],
+  categories: ["defensive", "participation", "creation"],
   excludeIds: [],
   matches: ["defenders"],
 };
@@ -68,7 +68,7 @@ const DEFENDER: RadarTemplate = {
 const GOALKEEPER: RadarTemplate = {
   id: "goalkeeper",
   label: "Goalkeeper",
-  categories: ["goalkeeping", "participation", "discipline"],
+  categories: ["goalkeeping", "participation"],
   excludeIds: ["goals", "assists", "own_goals"],
   matches: ["goalkeepers"],
 };
@@ -81,7 +81,6 @@ const BALANCED: RadarTemplate = {
     "attacking",
     "creation",
     "defensive",
-    "discipline",
     "goalkeeping",
     "other",
   ],

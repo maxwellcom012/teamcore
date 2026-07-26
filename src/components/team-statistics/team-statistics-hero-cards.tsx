@@ -28,8 +28,6 @@ const HERO_CARDS: HeroSpec[] = [
   { id: "successful_passes" },
   { id: "shots" },
   { id: "shots_on_target" },
-  { id: "yellow_cards" },
-  { id: "red_cards" },
 ];
 
 export function TeamStatisticsHeroCards({

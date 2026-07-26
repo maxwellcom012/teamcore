@@ -70,7 +70,6 @@ const SECTIONS: Array<{ key: TeamStatisticCategory; title: string }> = [
   { key: "attacking", title: "Attacking" },
   { key: "possession", title: "Passing & Possession" },
   { key: "defensive", title: "Defensive" },
-  { key: "discipline", title: "Discipline" },
   { key: "other", title: "Other" },
 ];
 

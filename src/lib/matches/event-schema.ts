@@ -27,9 +27,6 @@ export type MatchEventType =
   | "foul_committed"
   | "foul_won"
   | "offside"
-  | "yellow_card"
-  | "red_card"
-  | "second_yellow"
   | "goal_kick"
   | "throw_in"
   | "corner_won"
@@ -48,7 +45,6 @@ export type EventCategory =
   | "defensive"
   | "duels"
   | "set_pieces"
-  | "discipline"
   | "other";
 
 export interface EventDef {
@@ -367,7 +363,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     type: "foul_committed",
     label: "Foul Committed",
-    category: "discipline",
+    category: "other",
     needsStart: true,
     needsEnd: false,
     needsReceiver: false,
@@ -378,7 +374,7 @@ export const EVENT_DEFS: EventDef[] = [
   {
     type: "foul_won",
     label: "Foul Won",
-    category: "discipline",
+    category: "other",
     needsStart: true,
     needsEnd: false,
     needsReceiver: false,
@@ -389,50 +385,13 @@ export const EVENT_DEFS: EventDef[] = [
   {
     type: "offside",
     label: "Offside",
-    category: "discipline",
+    category: "other",
     needsStart: true,
     needsEnd: false,
     needsReceiver: false,
     needsPlayer: true,
     outcomes: NEUTRAL_ONLY,
     colorClass: "bg-gray-500/15 text-gray-700 dark:text-gray-300 border-gray-500/30",
-  },
-
-  // Discipline
-  {
-    type: "yellow_card",
-    label: "Yellow Card",
-    category: "discipline",
-    hotkey: "y",
-    needsStart: false,
-    needsEnd: false,
-    needsReceiver: false,
-    needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
-    colorClass: "bg-yellow-400/25 text-yellow-800 dark:text-yellow-100 border-yellow-500/40",
-  },
-  {
-    type: "second_yellow",
-    label: "Second Yellow",
-    category: "discipline",
-    needsStart: false,
-    needsEnd: false,
-    needsReceiver: false,
-    needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
-    colorClass: "bg-orange-500/25 text-orange-800 dark:text-orange-100 border-orange-500/40",
-  },
-  {
-    type: "red_card",
-    label: "Red Card",
-    category: "discipline",
-    hotkey: "r",
-    needsStart: false,
-    needsEnd: false,
-    needsReceiver: false,
-    needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
-    colorClass: "bg-red-500/30 text-red-800 dark:text-red-100 border-red-500/50",
   },
 
   // Substitutions / other
@@ -482,7 +441,6 @@ export const EVENT_CATEGORIES: { key: EventCategory; label: string }[] = [
   { key: "defensive", label: "Defensive" },
   { key: "duels", label: "Duels & Transitions" },
   { key: "set_pieces", label: "Set Pieces" },
-  { key: "discipline", label: "Discipline" },
   { key: "other", label: "Other" },
 ];
 
