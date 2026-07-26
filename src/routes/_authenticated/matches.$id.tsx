@@ -26,6 +26,11 @@ function MatchLayout() {
   );
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
   const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
+  const inTimeBreakdownView = matches.some((m) =>
+    m.routeId.endsWith("matches/$id/time-breakdown"),
+  );
+  const { activeModules } = usePermissions();
+  const timeBreakdownOn = activeModules.includes("time_breakdown");
 
   const matchQ = useQuery({
     queryKey: qk.matches.detail(id),
@@ -100,6 +105,13 @@ function MatchLayout() {
             Analysis
           </Link>
         </Button>
+        {timeBreakdownOn && (
+          <Button asChild variant={inTimeBreakdownView ? "default" : "outline"} size="sm">
+            <Link to="/matches/$id/time-breakdown" params={{ id }}>
+              Time Breakdown
+            </Link>
+          </Button>
+        )}
       </div>
       <Outlet />
     </div>
