@@ -17,9 +17,11 @@ export function PointsLayer({
   return (
     <g>
       {events.map((e) => {
-        const x = anchor === "start" ? e.x_start : e.x_end;
-        const y = anchor === "start" ? e.y_start : e.y_end;
-        if (x == null || y == null) return null;
+        const rawX = anchor === "start" ? e.x_start : e.x_end;
+        const rawY = anchor === "start" ? e.y_start : e.y_end;
+        if (rawX == null || rawY == null) return null;
+        const x = rawX * 1.5;
+        const y = rawY;
         const def = EVENT_DEF_MAP[e.event_type];
         const color = eventColor(e.event_type, def?.category ?? "other", e.outcome as MatchOutcome);
         const active = hoveredId === e.id || selectedIds.has(e.id);

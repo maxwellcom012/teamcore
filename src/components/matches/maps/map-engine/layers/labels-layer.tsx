@@ -27,7 +27,7 @@ export function LabelsLayer({
         return (
           <text
             key={e.id}
-            x={e.x_start}
+            x={(e.x_start ?? 0) * 1.5}
             y={(e.y_start ?? 0) - offset}
             fontSize={fontSize}
             textAnchor="middle"

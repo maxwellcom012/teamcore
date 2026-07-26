@@ -30,9 +30,9 @@ export function ShotArrowsLayer() {
             id={e.id}
             eventType={e.event_type}
             outcome={e.outcome}
-            xStart={e.x_start}
+            xStart={e.x_start * 1.5}
             yStart={e.y_start}
-            xEnd={xEnd}
+            xEnd={xEnd * 1.5}
             yEnd={yEnd}
             highlighted={isActive || isSelected}
             faded={faded}

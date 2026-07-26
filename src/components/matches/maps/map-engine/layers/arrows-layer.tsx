@@ -22,9 +22,9 @@ export function ArrowsLayer() {
             id={e.id}
             eventType={e.event_type}
             outcome={e.outcome}
-            xStart={e.x_start}
+            xStart={e.x_start * 1.5}
             yStart={e.y_start}
-            xEnd={e.x_end}
+            xEnd={e.x_end * 1.5}
             yEnd={e.y_end}
             highlighted={isActive || isSelected}
             faded={faded}
