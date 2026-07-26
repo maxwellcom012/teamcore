@@ -249,6 +249,17 @@
   background-image: var(--gradient-surface);
 }
 
+@utility bg-gradient-brand {
+  background-image: var(--gradient-brand);
+}
+
+@utility text-gradient-brand {
+  background-image: var(--gradient-brand);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @utility shadow-glow {
   box-shadow: var(--shadow-glow);
 }
