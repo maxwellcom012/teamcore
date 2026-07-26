@@ -111,6 +111,7 @@ import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './ro
 import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
 import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
 import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
+import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './routes/_authenticated/matches.$id.time-breakdown'
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
 import { Route as AuthenticatedMatchesIdParticipationRouteImport } from './routes/_authenticated/matches.$id.participation'
@@ -706,6 +707,12 @@ const AuthenticatedMatchesIdVisualizationRoute =
     path: '/visualization',
     getParentRoute: () => AuthenticatedMatchesIdRoute,
   } as any)
+const AuthenticatedMatchesIdTimeBreakdownRoute =
+  AuthenticatedMatchesIdTimeBreakdownRouteImport.update({
+    id: '/time-breakdown',
+    path: '/time-breakdown',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
 const AuthenticatedMatchesIdTagRoute =
   AuthenticatedMatchesIdTagRouteImport.update({
     id: '/tag',
@@ -847,6 +854,7 @@ export interface FileRoutesByFullPath {
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -941,6 +949,7 @@ export interface FileRoutesByTo {
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -1055,6 +1064,7 @@ export interface FileRoutesById {
   '/_authenticated/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
+  '/_authenticated/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
   '/_authenticated/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/_authenticated/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -1169,6 +1179,7 @@ export interface FileRouteTypes {
     | '/matches/$id/participation'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
+    | '/matches/$id/time-breakdown'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
     | '/notifications/schedules/$id'
@@ -1263,6 +1274,7 @@ export interface FileRouteTypes {
     | '/matches/$id/participation'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
+    | '/matches/$id/time-breakdown'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
     | '/notifications/schedules/$id'
@@ -1376,6 +1388,7 @@ export interface FileRouteTypes {
     | '/_authenticated/matches/$id/participation'
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
+    | '/_authenticated/matches/$id/time-breakdown'
     | '/_authenticated/matches/$id/visualization'
     | '/_authenticated/matches/statistics/team'
     | '/_authenticated/notifications/schedules/$id'
@@ -2136,6 +2149,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMatchesIdVisualizationRouteImport
       parentRoute: typeof AuthenticatedMatchesIdRoute
     }
+    '/_authenticated/matches/$id/time-breakdown': {
+      id: '/_authenticated/matches/$id/time-breakdown'
+      path: '/time-breakdown'
+      fullPath: '/matches/$id/time-breakdown'
+      preLoaderRoute: typeof AuthenticatedMatchesIdTimeBreakdownRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
     '/_authenticated/matches/$id/tag': {
       id: '/_authenticated/matches/$id/tag'
       path: '/tag'
@@ -2359,6 +2379,7 @@ interface AuthenticatedMatchesIdRouteChildren {
   AuthenticatedMatchesIdParticipationRoute: typeof AuthenticatedMatchesIdParticipationRoute
   AuthenticatedMatchesIdSquadRoute: typeof AuthenticatedMatchesIdSquadRoute
   AuthenticatedMatchesIdTagRoute: typeof AuthenticatedMatchesIdTagRoute
+  AuthenticatedMatchesIdTimeBreakdownRoute: typeof AuthenticatedMatchesIdTimeBreakdownRoute
   AuthenticatedMatchesIdVisualizationRoute: typeof AuthenticatedMatchesIdVisualizationRoute
 }
 
@@ -2369,6 +2390,8 @@ const AuthenticatedMatchesIdRouteChildren: AuthenticatedMatchesIdRouteChildren =
       AuthenticatedMatchesIdParticipationRoute,
     AuthenticatedMatchesIdSquadRoute: AuthenticatedMatchesIdSquadRoute,
     AuthenticatedMatchesIdTagRoute: AuthenticatedMatchesIdTagRoute,
+    AuthenticatedMatchesIdTimeBreakdownRoute:
+      AuthenticatedMatchesIdTimeBreakdownRoute,
     AuthenticatedMatchesIdVisualizationRoute:
       AuthenticatedMatchesIdVisualizationRoute,
   }
@@ -2694,13 +2717,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
