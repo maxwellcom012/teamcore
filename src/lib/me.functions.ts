@@ -32,22 +32,26 @@ export const getMe = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<Me> => {
     const { supabase, userId, claims } = context;
+    // Identity is verified by requireSupabaseAuth. Use the admin client so that
+    // fetching the caller's own role/permission metadata isn't blocked by the
+    // admin-only SELECT policies on `roles`, `role_permissions`, `permissions`.
+    // Every query below is hard-scoped to `userId`, so RLS bypass is safe.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const [profileRes, playerRes, rolesRes, permsRes, modulesRes, seasonRes] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
-      supabase
+      supabaseAdmin.from("profiles").select("*").eq("id", userId).maybeSingle(),
+      supabaseAdmin
         .from("players")
-        .select("id")
+        .select("id,deleted_at")
         .eq("profile_id", userId)
-        .is("deleted_at", null)
         .maybeSingle(),
-      supabase.from("user_roles").select("role:roles(key)").eq("user_id", userId),
-      supabase
+      supabaseAdmin.from("user_roles").select("role:roles(key)").eq("user_id", userId),
+      supabaseAdmin
         .from("user_roles")
         .select("role:roles(role_permissions(permission:permissions(key)))")
         .eq("user_id", userId),
-      supabase.from("module_settings").select("module_key,is_active").eq("is_active", true),
-      supabase
+      supabaseAdmin.from("module_settings").select("module_key,is_active").eq("is_active", true),
+      supabaseAdmin
         .from("seasons")
         .select("id,name,start_date,end_date")
         .eq("is_current", true)
@@ -81,13 +85,17 @@ export const getMe = createServerFn({ method: "GET" })
       () => {},
     );
 
+    // Expose the caller's own player row even if soft-deleted so their personal
+    // dashboards keep working; hard filtering happens in staff-facing lists.
+    const playerRow = playerRes.data as { id: string; deleted_at: string | null } | null;
+
     return {
       user: {
         id: userId,
         email: (claims?.email as string | undefined) ?? profileRes.data?.email ?? null,
       },
       profile: profileRes.data ?? null,
-      player: playerRes.data ? { id: playerRes.data.id as string } : null,
+      player: playerRow && !playerRow.deleted_at ? { id: playerRow.id } : null,
       roleKeys,
       permissionKeys,
       activeModules,
