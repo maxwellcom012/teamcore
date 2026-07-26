@@ -57,7 +57,7 @@ import {
   MultiComparisonTable,
   type ComparisonSortMode,
 } from "./multi-comparison-table";
-import { radarFromPlayerComparison } from "@/lib/radar";
+import { radarFromPlayerComparison, pickTemplateForPositions } from "@/lib/radar";
 import { RadarView } from "@/components/radar";
 
 const MIN_PLAYERS = 2;
@@ -419,6 +419,9 @@ export function PlayerComparisonView({
           <RadarView
             input={radarFromPlayerComparison(comparison, playerLabels)}
             categoryLabels={{ creation: "Passing & Creation" }}
+            autoTemplate={pickTemplateForPositions(
+              activePositions.map((p) => positionGroup(p)),
+            )}
             positionMismatchMessage={
               positionMismatch
                 ? "Comparing players from different position groups. The radar still renders; interpret with care."

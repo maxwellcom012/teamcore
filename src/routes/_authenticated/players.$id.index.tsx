@@ -74,7 +74,7 @@ function PlayerProfilePage() {
     hasPermission("srpe.view") || hasPermission("srpe.manage") || hasPermission("load.view");
 
   const fileRef = useRef<HTMLInputElement>(null);
-  const [activeTab, setActiveTab] = useState<"profile" | "statistics">("profile");
+  const [activeTab, setActiveTab] = useState<"profile" | "statistics">("statistics");
 
   const playerQuery = useQuery({
     queryKey: qk.players.detail(id),
