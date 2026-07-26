@@ -1,6 +1,6 @@
 import { registerMap } from "../map-engine/map-registry";
 import {
-  ArrowsLayer,
+  ShotArrowsLayer,
   DirectionLayer,
   SelectionLayer,
   BookmarksLayer,
@@ -24,7 +24,7 @@ registerMap({
   render: () => (
     <>
       <DirectionLayer />
-      <ArrowsLayer />
+      <ShotArrowsLayer />
       <StartPointsLayer />
       <EndPointsLayer />
       <BookmarksLayer />
