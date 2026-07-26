@@ -27,8 +27,6 @@ export interface MatchHistoryRow {
   minutes: number;
   goals: number;
   assists: number;
-  yellow_cards: number;
-  red_cards: number;
 }
 
 function countPerMatch(
@@ -78,14 +76,6 @@ export function buildMatchHistory(
       minutes: p.minutes_played,
       goals: countPerMatch(playerEvents, playerId, m.id, ["goal"]),
       assists: countPerMatch(playerEvents, playerId, m.id, ["assist"]),
-      yellow_cards: countPerMatch(playerEvents, playerId, m.id, [
-        "yellow_card",
-        "second_yellow",
-      ]),
-      red_cards: countPerMatch(playerEvents, playerId, m.id, [
-        "red_card",
-        "second_yellow",
-      ]),
     });
   }
 

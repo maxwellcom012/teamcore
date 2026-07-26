@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/team/")({
       {
         name: "description",
         content:
-          "Team-level statistics across matches: participation, scoring, discipline, and actions.",
+          "Team-level statistics across matches: participation, scoring, and actions.",
       },
       { property: "og:title", content: "Team Statistics — SHABANA FC" },
       {

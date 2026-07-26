@@ -4,12 +4,11 @@
 import type { StatisticCategory } from "@/lib/player-statistics";
 
 /**
- * Direction rule per statistic. Discipline stats and own goals are lower-is-
- * better; everything else is higher-is-better. This is the single source of
- * truth for leader highlighting.
+ * Direction rule per statistic. Own goals are lower-is-better; everything
+ * else is higher-is-better. This is the single source of truth for leader
+ * highlighting.
  */
-export function isLowerBetter(category: StatisticCategory, id: string): boolean {
-  if (category === "discipline") return true;
+export function isLowerBetter(_category: StatisticCategory, id: string): boolean {
   if (id === "own_goals") return true;
   return false;
 }

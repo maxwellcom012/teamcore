@@ -72,7 +72,6 @@ export type StatisticCategory =
   | "attacking"
   | "creation"
   | "defensive"
-  | "discipline"
   | "other";
 
 export interface StatisticResult {

@@ -22,7 +22,7 @@ import {
 } from "./team-statistics-filter-bar";
 import { ParticipationSection } from "./participation-section";
 import { ScoringSection } from "./scoring-section";
-import { DisciplineSection } from "./discipline-section";
+
 import { ActionsSection } from "./actions-section";
 
 export function TeamStatisticsTab() {
@@ -75,7 +75,6 @@ export function TeamStatisticsTab() {
         <>
           <ParticipationSection stats={stats} />
           <ScoringSection stats={stats} />
-          <DisciplineSection stats={stats} />
           <ActionsSection stats={stats} />
         </>
       )}

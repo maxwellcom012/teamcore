@@ -11,8 +11,6 @@ const CAREER_IDS: ReadonlyArray<{ id: string; label: string }> = [
   { id: "minutes_per_match", label: "Minutes / Match" },
   { id: "goals", label: "Goals" },
   { id: "assists", label: "Assists" },
-  { id: "yellow_cards", label: "Yellow Cards" },
-  { id: "red_cards", label: "Red Cards" },
 ];
 
 function fmt(raw: number, unit?: string): string {

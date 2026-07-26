@@ -30,36 +30,6 @@ registerStatistic({
   compute: (ctx) => countOwn(ctx.events, ctx.playerId, "assist"),
 });
 
-registerStatistic({
-  id: "yellow_cards",
-  label: "Yellow Cards",
-  category: "discipline",
-  compute: (ctx) => {
-    // Count both first yellows and second yellows toward the yellow-card total,
-    // matching common football stat conventions.
-    let n = 0;
-    for (const e of ctx.events) {
-      if (e.player_id !== ctx.playerId) continue;
-      if (e.event_type === "yellow_card" || e.event_type === "second_yellow") n++;
-    }
-    return n;
-  },
-});
-
-registerStatistic({
-  id: "red_cards",
-  label: "Red Cards",
-  category: "discipline",
-  compute: (ctx) => {
-    // A red card is issued either directly or via a second yellow.
-    let n = 0;
-    for (const e of ctx.events) {
-      if (e.player_id !== ctx.playerId) continue;
-      if (e.event_type === "red_card" || e.event_type === "second_yellow") n++;
-    }
-    return n;
-  },
-});
 
 registerStatistic({
   id: "own_goals",

@@ -22,8 +22,6 @@ export type PlayerStatisticsColumnKey =
   | "minutes"
   | "goals"
   | "assists"
-  | "yellow_cards"
-  | "red_cards"
   | "minutes_per_match";
 
 export interface PlayerStatisticsRow {
@@ -35,8 +33,6 @@ export interface PlayerStatisticsRow {
   minutes: number;
   goals: number;
   assists: number;
-  yellow_cards: number;
-  red_cards: number;
   minutes_per_match: number | null;
 }
 
@@ -60,8 +56,6 @@ const COLUMNS: Array<{
   { key: "minutes", label: "Minutes", align: "right", numeric: true },
   { key: "goals", label: "Goals", align: "right", numeric: true },
   { key: "assists", label: "Assists", align: "right", numeric: true },
-  { key: "yellow_cards", label: "Y", align: "right", numeric: true },
-  { key: "red_cards", label: "R", align: "right", numeric: true },
   { key: "minutes_per_match", label: "Min/Match", align: "right", numeric: true },
 ];
 
@@ -128,8 +122,6 @@ export function PlayerStatisticsTable({
               <TableCell className="text-right">{fmt(r.minutes)}</TableCell>
               <TableCell className="text-right">{fmt(r.goals)}</TableCell>
               <TableCell className="text-right">{fmt(r.assists)}</TableCell>
-              <TableCell className="text-right">{fmt(r.yellow_cards)}</TableCell>
-              <TableCell className="text-right">{fmt(r.red_cards)}</TableCell>
               <TableCell className="text-right">{fmt(r.minutes_per_match)}</TableCell>
             </TableRow>
           ))}

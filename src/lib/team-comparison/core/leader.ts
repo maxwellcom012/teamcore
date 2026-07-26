@@ -3,12 +3,11 @@
 
 import type { TeamStatisticCategory } from "@/lib/team-statistics";
 
-/** Discipline stats (yellow / red cards, fouls) are lower-is-better. */
+/** Goals conceded and losses are lower-is-better. */
 export function isLowerBetterTeamMetric(
-  category: TeamStatisticCategory,
+  _category: TeamStatisticCategory,
   id: string,
 ): boolean {
-  if (category === "discipline") return true;
   if (id === "goals_against") return true;
   if (id === "losses") return true;
   return false;

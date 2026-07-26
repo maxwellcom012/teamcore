@@ -10,10 +10,9 @@ import type { StatisticCategory } from "@/lib/player-statistics";
 export type ValueRank = "best" | "second" | "worst" | "mid" | null;
 
 export function isLowerBetterMetric(
-  category: StatisticCategory,
+  _category: StatisticCategory,
   id: string,
 ): boolean {
-  if (category === "discipline") return true;
   if (id === "own_goals") return true;
   return false;
 }
