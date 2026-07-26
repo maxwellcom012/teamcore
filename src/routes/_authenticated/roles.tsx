@@ -181,10 +181,23 @@ function RolesPage() {
     enabled: !!currentRoleId,
   });
 
-  const grouped = useMemo(
-    () => groupPermissions((permissions ?? []) as Permission[]),
-    [permissions],
-  );
+  // Player role is a personal-account role and can never be elevated to
+  // administrative scopes. Hide the Administration module (users, roles,
+  // audit, sync, settings) entirely when configuring the `player` role.
+  const PLAYER_HIDDEN_MODULES = new Set(["admin", "audit", "sync"]);
+  const PLAYER_HIDDEN_FEATURES = new Set(["users", "roles", "settings"]);
+  const grouped = useMemo(() => {
+    const base = groupPermissions((permissions ?? []) as Permission[]);
+    if (currentRole?.key !== "player") return base;
+    return base
+      .filter(([module]) => !PLAYER_HIDDEN_MODULES.has(module))
+      .map(
+        ([module, feats]) =>
+          [module, feats.filter((f) => !PLAYER_HIDDEN_FEATURES.has(f.prefix))] as const,
+      )
+      .filter(([, feats]) => feats.length > 0);
+  }, [permissions, currentRole?.key]);
+
 
   const setAccess = useMutation({
     mutationFn: (v: { permissionIds: string[]; enabledIds: string[] }) =>
