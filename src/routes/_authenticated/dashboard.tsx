@@ -54,9 +54,11 @@ function DashboardPage() {
   const navigate = useNavigate();
   const {
     hasRole,
+    hasPermission,
     hasAnyPermission,
     isLoading: permsLoading,
     profile,
+    roleKeys,
     isModuleActive,
   } = usePermissions();
   const injuriesActive = isModuleActive("injuries");
@@ -75,31 +77,18 @@ function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isPlayerOnly =
-    hasRole("player") &&
-    !hasAnyPermission([
-      "players.view",
-      "players.manage",
-      "attendance.view",
-      "attendance.manage",
-      "wellness.view",
-      "wellness.manage",
-      "injuries.view",
-      "injuries.manage",
-      "corrective.manage",
-      "srpe.view",
-      "srpe.manage",
-      "notifications.view",
-      "notifications.manage",
-      "settings.manage",
-      "users.view",
-      "roles.manage",
-      "audit.view",
-      "match_analysis.view",
-      "match_analysis.manage",
-      "availability.view",
-      "availability.manage",
-    ]);
+  // A player may legitimately hold personal view/submit permissions. Those
+  // permissions must not promote the account to the staff dashboard.
+  const isPlayerOnly = hasRole("player") && roleKeys.every((role) => role === "player");
+  const canViewPlayers = hasAnyPermission(["players.view", "players.manage"]);
+  const canViewAvailability = hasAnyPermission(["availability.view", "availability.manage"]);
+  const canViewAttendance = hasAnyPermission(["attendance.view", "attendance.manage"]);
+  const canViewWellness = hasAnyPermission(["wellness.view", "wellness.manage"]);
+  const canViewNotifications = hasAnyPermission(["notifications.view", "notifications.manage"]);
+  const canViewInjuries = hasAnyPermission(["injuries.view", "injuries.manage"]);
+  const canViewCorrectives = hasAnyPermission(["corrective.view", "corrective.manage"]);
+  const canViewRecentActivity =
+    canViewAttendance || canViewWellness || canViewInjuries || canViewCorrectives;
 
   const { data, isLoading, error } = useQuery({
     queryKey: qk.dashboard.overview(),
@@ -116,7 +105,13 @@ function DashboardPage() {
       (profile?.display_name || profile?.full_name || profile?.email || "")
         .trim()
         .split(/\s+/)[0] || null;
-    return <PlayerDashboard firstName={firstName} />;
+    return (
+      <PlayerDashboard
+        firstName={firstName}
+        hasPermission={hasPermission}
+        canViewNotifications={canViewNotifications}
+      />
+    );
   }
 
   return (
@@ -140,42 +135,50 @@ function DashboardPage() {
       ) : data ? (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label="Available players"
-              value={`${data.players.available}/${data.players.total}`}
-              hint={`${data.players.unavailable} unavailable`}
-              icon={Users}
-              to="/players"
-            />
-            <StatCard
-              label="Latest session"
-              value={
-                data.attendance.latest_session_rate == null
-                  ? "—"
-                  : `${data.attendance.latest_session_rate}%`
-              }
-              hint="Attendance rate"
-              icon={CalendarCheck}
-              to="/attendance"
-            />
-            <StatCard
-              label="Wellness today"
-              value={`${data.wellness.completion_rate_today}%`}
-              hint={`${data.wellness.submitted_today} submitted`}
-              icon={HeartPulse}
-              to="/wellness/dashboard"
-            />
-            <StatCard
-              label="Unread notifications"
-              value={String(data.notifications.unread_count)}
-              hint="Inbox"
-              icon={Bell}
-              to="/notifications"
-            />
+            {canViewPlayers && canViewAvailability && (
+              <StatCard
+                label="Available players"
+                value={`${data.players.available}/${data.players.total}`}
+                hint={`${data.players.unavailable} unavailable`}
+                icon={Users}
+                to="/players"
+              />
+            )}
+            {canViewAttendance && (
+              <StatCard
+                label="Latest session"
+                value={
+                  data.attendance.latest_session_rate == null
+                    ? "—"
+                    : `${data.attendance.latest_session_rate}%`
+                }
+                hint="Attendance rate"
+                icon={CalendarCheck}
+                to="/attendance"
+              />
+            )}
+            {canViewWellness && (
+              <StatCard
+                label="Wellness today"
+                value={`${data.wellness.completion_rate_today}%`}
+                hint={`${data.wellness.submitted_today} submitted`}
+                icon={HeartPulse}
+                to="/wellness/dashboard"
+              />
+            )}
+            {canViewNotifications && (
+              <StatCard
+                label="Unread notifications"
+                value={String(data.notifications.unread_count)}
+                hint="Inbox"
+                icon={Bell}
+                to="/notifications"
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {injuriesActive && (
+            {injuriesActive && canViewInjuries && (
               <StatCard
                 label="Active injuries"
                 value={String(data.injuries.active)}
@@ -184,24 +187,28 @@ function DashboardPage() {
                 to="/injuries"
               />
             )}
-            <StatCard
-              label="Corrective assignments"
-              value={String(data.corrective.active_assignments)}
-              hint={`${data.corrective.overdue_assignments} overdue`}
-              icon={Dumbbell}
-              to="/corrective-programs"
-            />
-            <StatCard
-              label="Squad size"
-              value={String(data.players.total)}
-              hint="Active players"
-              icon={Activity}
-              to="/players"
-            />
+            {canViewCorrectives && (
+              <StatCard
+                label="Corrective assignments"
+                value={String(data.corrective.active_assignments)}
+                hint={`${data.corrective.overdue_assignments} overdue`}
+                icon={Dumbbell}
+                to="/corrective-programs"
+              />
+            )}
+            {canViewPlayers && (
+              <StatCard
+                label="Squad size"
+                value={String(data.players.total)}
+                hint="Active players"
+                icon={Activity}
+                to="/players"
+              />
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card className="lg:col-span-2 shadow-card">
+            {canViewRecentActivity && <Card className="lg:col-span-2 shadow-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="font-display">Recent activity</CardTitle>
@@ -235,9 +242,9 @@ function DashboardPage() {
                   </ul>
                 )}
               </CardContent>
-            </Card>
+            </Card>}
 
-            <Card className="shadow-card">
+            {canViewAvailability && <Card className="shadow-card">
               <CardHeader>
                 <CardTitle className="font-display">Squad availability</CardTitle>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -267,7 +274,7 @@ function DashboardPage() {
                   tone="muted"
                 />
               </CardContent>
-            </Card>
+            </Card>}
           </div>
         </>
       ) : null}
@@ -338,12 +345,33 @@ function AvailabilityRow({
   );
 }
 
-function PlayerDashboard({ firstName }: { firstName: string | null }) {
+function PlayerDashboard({
+  firstName,
+  hasPermission,
+  canViewNotifications,
+}: {
+  firstName: string | null;
+  hasPermission: (key: string) => boolean;
+  canViewNotifications: boolean;
+}) {
   // Include today's local date in the query key so a persisted cache from
   // yesterday can't mask a fresh "not submitted yet" state after midnight,
   // and force a refetch on every mount / focus / reconnect so the dashboard
   // reflects the latest server state instead of stale PWA cache.
   const today = new Date().toISOString().slice(0, 10);
+  const canUseWellness =
+    hasPermission("wellness.submit") ||
+    hasPermission("wellness.view") ||
+    hasPermission("wellness.manage");
+  const canUseSrpe =
+    hasPermission("srpe.submit") ||
+    hasPermission("srpe.view") ||
+    hasPermission("srpe.manage") ||
+    hasPermission("load.view");
+  const canUseCorrectives =
+    hasPermission("corrective.view") ||
+    hasPermission("corrective.complete") ||
+    hasPermission("corrective.manage");
   const wellness = useQuery({
     queryKey: [...qk.wellness.today, today] as const,
     queryFn: () => getMyTodaySubmission(),
@@ -351,6 +379,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+    enabled: canUseWellness,
   });
   const srpe = useQuery({
     queryKey: [...qk.srpe.myQueue, today] as const,
@@ -359,6 +388,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+    enabled: canUseSrpe,
   });
   const correctives = useQuery({
     queryKey: [...qk.corrective.myQueue, today] as const,
@@ -367,6 +397,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+    enabled: canUseCorrectives,
   });
 
   // Pending = server responded and there is still something to do today.
@@ -424,7 +455,12 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
       doneCta: "View",
       doneTo: "/my-correctives/history",
     },
-  ];
+  ].filter((tile) => {
+    if (tile.key === "wellness") return canUseWellness;
+    if (tile.key === "srpe") return canUseSrpe;
+    if (tile.key === "correctives") return canUseCorrectives;
+    return true;
+  });
 
   const notifications: Tile = {
     key: "notifications",
@@ -454,7 +490,7 @@ function PlayerDashboard({ firstName }: { firstName: string | null }) {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {[...tiles, notifications].map((t) => {
+        {[...tiles, ...(canViewNotifications ? [notifications] : [])].map((t) => {
           const to = t.pending ? t.to : t.doneTo;
           const text = t.pending ? t.pendingText : t.doneText;
           const cta = t.pending ? t.pendingCta : t.doneCta;

@@ -43,7 +43,6 @@ type NavItem = {
   icon: React.ComponentType<{ className?: string }>;
   permission?: string | string[];
   module?: string;
-  playerAccess?: boolean;
   hideIfAnyPermission?: string[];
 };
 
@@ -68,7 +67,6 @@ const squad: NavItem[] = [
     icon: Activity,
     permission: ["srpe.view", "srpe.manage", "srpe.submit", "load.view"],
     module: "srpe",
-    playerAccess: true,
   },
   {
     title: "Squad Intelligence",
@@ -104,7 +102,6 @@ const wellbeing: NavItem[] = [
     icon: HeartPulse,
     permission: ["wellness.view", "wellness.manage"],
     module: "wellness",
-    playerAccess: true,
   },
   {
     title: "Corrective Programs",
@@ -117,8 +114,8 @@ const wellbeing: NavItem[] = [
     title: "My Correctives",
     url: "/my-correctives",
     icon: Dumbbell,
+    permission: ["corrective.view", "corrective.complete", "corrective.manage"],
     module: "corrective",
-    playerAccess: true,
     hideIfAnyPermission: ["corrective.view", "corrective.manage"],
   },
 ];
@@ -128,6 +125,7 @@ const comms: NavItem[] = [
     title: "Inbox",
     url: "/notifications",
     icon: Bell,
+    permission: ["notifications.view", "notifications.manage"],
   },
   {
     title: "Templates",
@@ -198,22 +196,18 @@ function Group({
   currentPath,
   hasPermission,
   isModuleActive,
-  isPlayer,
 }: {
   label: string;
   items: NavItem[];
   currentPath: string;
   hasPermission: (k: string) => boolean;
   isModuleActive: (m: string) => boolean;
-  isPlayer: boolean;
 }) {
   const visible = items.filter((it) => {
     if (it.hideIfAnyPermission && it.hideIfAnyPermission.some(hasPermission)) return false;
     if (it.permission) {
       const req = Array.isArray(it.permission) ? it.permission : [it.permission];
-      if (!req.some(hasPermission) && !(it.playerAccess && isPlayer)) return false;
-    } else if (it.playerAccess && !isPlayer) {
-      return false;
+      if (!req.some(hasPermission)) return false;
     }
     if (it.module && !isModuleActive(it.module)) return false;
     return true;
@@ -246,9 +240,8 @@ export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
-  const { player, hasPermission, isModuleActive } = usePermissions();
+  const { hasPermission, isModuleActive } = usePermissions();
   const branding = useClubBranding();
-  const isPlayer = !!player;
 
   const badge = (branding.name || "TC")
     .split(/\s+/)
@@ -294,7 +287,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
         <Group
           label="Squad"
@@ -302,7 +294,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
         <Group
           label="Wellbeing"
@@ -310,7 +301,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
         <Group
           label="Comms"
@@ -318,7 +308,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
         <Group
           label="Administration"
@@ -326,7 +315,6 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
-          isPlayer={isPlayer}
         />
       </SidebarContent>
     </Sidebar>
