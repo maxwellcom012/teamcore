@@ -105,7 +105,13 @@ function DashboardPage() {
       (profile?.display_name || profile?.full_name || profile?.email || "")
         .trim()
         .split(/\s+/)[0] || null;
-    return <PlayerDashboard firstName={firstName} hasPermission={hasPermission} />;
+    return (
+      <PlayerDashboard
+        firstName={firstName}
+        hasPermission={hasPermission}
+        canViewNotifications={canViewNotifications}
+      />
+    );
   }
 
   return (
@@ -342,9 +348,11 @@ function AvailabilityRow({
 function PlayerDashboard({
   firstName,
   hasPermission,
+  canViewNotifications,
 }: {
   firstName: string | null;
   hasPermission: (key: string) => boolean;
+  canViewNotifications: boolean;
 }) {
   // Include today's local date in the query key so a persisted cache from
   // yesterday can't mask a fresh "not submitted yet" state after midnight,
@@ -482,7 +490,7 @@ function PlayerDashboard({
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {[...tiles, notifications].map((t) => {
+        {[...tiles, ...(canViewNotifications ? [notifications] : [])].map((t) => {
           const to = t.pending ? t.to : t.doneTo;
           const text = t.pending ? t.pendingText : t.doneText;
           const cta = t.pending ? t.pendingCta : t.doneCta;
