@@ -78,7 +78,7 @@ function PlayersIndex() {
   });
 
   const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.players.list({ q, status, position, seasonId }),
+    queryKey: [...qk.players.list({ q, status, position, seasonId }), page, pageSize],
     queryFn: () => listPlayers({ data: filters }),
     enabled: !!me,
   });
