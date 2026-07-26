@@ -1,6 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,9 +13,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { MatchesTabs } from "@/components/matches/matches-tabs";
-import { listMatches } from "@/lib/matches.functions";
+import { deleteMatch, listMatches } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -30,9 +42,24 @@ export const Route = createFileRoute("/_authenticated/matches/")({
 function MatchesIndex() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("match_analysis.manage");
+  const queryClient = useQueryClient();
+  const [pending, setPending] = useState<{ id: string; label: string } | null>(null);
+
   const { data = [], isLoading } = useQuery({
     queryKey: qk.matches.list({}),
     queryFn: () => listMatches({ data: {} }),
+  });
+
+  const removeMutation = useMutation({
+    mutationFn: (id: string) => deleteMatch({ data: { id } }),
+    onSuccess: () => {
+      toast.success("Match deleted");
+      queryClient.invalidateQueries({ queryKey: qk.matches.list({}) });
+      setPending(null);
+    },
+    onError: (err: Error) => {
+      toast.error(err.message ?? "Failed to delete match");
+    },
   });
 
   return (
@@ -87,17 +114,62 @@ function MatchesIndex() {
                   <MatchStatusBadge status={m.status} />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button asChild size="sm" variant="outline">
-                    <Link to="/matches/$id" params={{ id: m.id }}>
-                      Open
-                    </Link>
-                  </Button>
+                  <div className="flex justify-end gap-2">
+                    <Button asChild size="sm" variant="outline">
+                      <Link to="/matches/$id" params={{ id: m.id }}>
+                        Open
+                      </Link>
+                    </Button>
+                    {canManage && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-destructive hover:text-destructive"
+                        onClick={() =>
+                          setPending({ id: m.id, label: `vs ${m.opponent_name}` })
+                        }
+                        aria-label={`Delete match vs ${m.opponent_name}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
                 </TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+
+      <AlertDialog
+        open={pending !== null}
+        onOpenChange={(open) => {
+          if (!open) setPending(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete match?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will remove the match {pending?.label ?? ""} along with its events,
+              squad, and participations. This action cannot be undone from the UI.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removeMutation.isPending}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={removeMutation.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                if (pending) removeMutation.mutate(pending.id);
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {removeMutation.isPending ? "Deleting…" : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
