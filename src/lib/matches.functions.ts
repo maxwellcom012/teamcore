@@ -176,6 +176,39 @@ export const deleteMatch = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export const listDeletedMatches = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { q?: string } | undefined) => input ?? {})
+  .handler(async ({ data, context }): Promise<(MatchListItem & { deleted_at: string })[]> => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "match_analysis.manage");
+    let q = supabase
+      .from("matches")
+      .select(
+        "id,opponent_name,competition_type,competition_name,venue_type,venue_name,kickoff_at,status,score_own,score_opponent,formation_own,notes,season_id,deleted_at",
+      )
+      .not("deleted_at", "is", null)
+      .order("deleted_at", { ascending: false });
+    if (data.q) q = q.ilike("opponent_name", `%${data.q}%`);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as (MatchListItem & { deleted_at: string })[];
+  });
+
+export const restoreMatch = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "match_analysis.manage");
+    const { error } = await supabase
+      .from("matches")
+      .update({ deleted_at: null } as never)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 
 
 // ---------- Squad ----------
