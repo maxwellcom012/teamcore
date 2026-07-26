@@ -86,7 +86,8 @@ export const getMe = createServerFn({ method: "GET" })
     );
 
     // Expose the caller's own player row even if soft-deleted so their personal
-    // dashboards keep working; hard filtering happens in staff-facing lists.
+    // dashboards (wellness, correctives, sRPE) keep working; hard filtering
+    // happens in staff-facing lists via RLS + explicit deleted_at filters.
     const playerRow = playerRes.data as { id: string; deleted_at: string | null } | null;
 
     return {
@@ -95,7 +96,7 @@ export const getMe = createServerFn({ method: "GET" })
         email: (claims?.email as string | undefined) ?? profileRes.data?.email ?? null,
       },
       profile: profileRes.data ?? null,
-      player: playerRow && !playerRow.deleted_at ? { id: playerRow.id } : null,
+      player: playerRow ? { id: playerRow.id } : null,
       roleKeys,
       permissionKeys,
       activeModules,
