@@ -5,3 +5,5 @@
 
 export * from "./core/radar-types";
 export * from "./core/radar-projection";
+export * from "./core/radar-templates";
+
