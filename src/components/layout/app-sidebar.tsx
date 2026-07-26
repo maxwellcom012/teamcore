@@ -52,7 +52,7 @@ const overview: NavItem[] = [{ title: "Dashboard", url: "/dashboard", icon: Layo
 const squad: NavItem[] = [
   { title: "Players", url: "/players", icon: Users, permission: "players.view" },
   { title: "Scouting", url: "/players/scouting", icon: Users, permission: "players.view" },
-  { title: "Compare Players", url: "/players/compare", icon: Users, permission: "players.view" },
+  
   { title: "Team Profile", url: "/team/profile", icon: Trophy, permission: "players.view" },
   
   {
