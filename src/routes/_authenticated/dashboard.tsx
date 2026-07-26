@@ -487,6 +487,19 @@ function PlayerDashboard({
         <p className="text-sm text-muted-foreground">
           Your personal dashboard — check in, review your program, and stay up to date.
         </p>
+        <div className="mt-2 flex items-center gap-2">
+          <span className="h-px w-8 bg-gradient-brand" />
+          <span
+            className="animate-slogan-reveal animate-slogan-shimmer bg-clip-text font-display text-xs font-bold uppercase tracking-[0.35em] text-transparent"
+            style={{
+              backgroundImage:
+                "linear-gradient(90deg, var(--primary), var(--brand-red), var(--primary))",
+            }}
+          >
+            Tore Bobe
+          </span>
+          <span className="h-px flex-1 bg-gradient-brand opacity-40" />
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

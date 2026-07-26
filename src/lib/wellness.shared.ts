@@ -73,11 +73,16 @@ export function toDbFields(input: QuestionInput) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function resolveMyPlayerId(supabase: any, userId: string): Promise<string> {
+  // Resolve the caller's own player row. We intentionally do NOT filter
+  // `deleted_at is null` here: personal dashboards (wellness, sRPE,
+  // correctives) must keep working for the caller even if a staff member
+  // soft-deleted their player row, matching the behaviour of getMe().
   const { data, error } = await supabase
     .from("players")
-    .select("id")
+    .select("id,deleted_at")
     .eq("profile_id", userId)
-    .is("deleted_at", null)
+    .order("deleted_at", { ascending: true, nullsFirst: true })
+    .limit(1)
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error("No player profile linked to your account");

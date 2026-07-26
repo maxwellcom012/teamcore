@@ -79,6 +79,15 @@ export function SplashScreen() {
           <p className="mt-1 text-xs uppercase tracking-[0.25em] text-muted-foreground">
             {branding.tagline}
           </p>
+          <p
+            className="mt-3 animate-slogan-reveal animate-slogan-shimmer bg-clip-text font-display text-sm font-bold uppercase tracking-[0.35em] text-transparent"
+            style={{
+              backgroundImage:
+                "linear-gradient(90deg, var(--primary), var(--brand-red), var(--primary))",
+            }}
+          >
+            Tore Bobe
+          </p>
         </div>
         <div className="mt-2 flex gap-1.5">
           <span
