@@ -91,7 +91,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
       <svg
         viewBox={`0 0 ${size} ${size}`}
         width="100%"
-        style={{ maxWidth: size }}
+        style={{ maxWidth: size, overflow: "visible" }}
         role="img"
         aria-label="Radar comparison chart"
       >
@@ -114,15 +114,25 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
 
         {/* Axes + labels */}
         {axisIds.map((id, i) => {
-          const outer = polar(cx, cy, radius, startAngle + step * i);
-          const labelPt = polar(cx, cy, radius + 16, startAngle + step * i);
+          const angle = startAngle + step * i;
+          const outer = polar(cx, cy, radius, angle);
+          const labelPt = polar(cx, cy, radius + LABEL_OFFSET, angle);
           const stat = input.stats.find((s) => s.id === id);
-          const anchor =
-            Math.abs(labelPt.x - cx) < 12
-              ? "middle"
-              : labelPt.x > cx
-              ? "start"
-              : "end";
+          const dx = labelPt.x - cx;
+          const dy = labelPt.y - cy;
+          const anchor: "start" | "middle" | "end" =
+            Math.abs(dx) < 14 ? "middle" : dx > 0 ? "start" : "end";
+          const baseline: "auto" | "middle" | "hanging" =
+            Math.abs(dy) < 14 ? "middle" : dy > 0 ? "hanging" : "auto";
+          const lines = wrapLabel(stat?.label ?? id, 14);
+          const lineHeight = 12;
+          // Vertically center a multi-line label around its anchor point.
+          const yOffset =
+            baseline === "hanging"
+              ? 0
+              : baseline === "auto"
+              ? -(lines.length - 1) * lineHeight
+              : -((lines.length - 1) * lineHeight) / 2;
           return (
             <g key={`axis-${id}`}>
               <line
@@ -135,13 +145,21 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
               />
               <text
                 x={labelPt.x}
-                y={labelPt.y}
+                y={labelPt.y + yOffset}
                 textAnchor={anchor}
-                dominantBaseline="middle"
+                dominantBaseline={baseline}
                 className="fill-muted-foreground"
                 fontSize={11}
               >
-                {stat?.label ?? id}
+                {lines.map((ln, li) => (
+                  <tspan
+                    key={li}
+                    x={labelPt.x}
+                    dy={li === 0 ? 0 : lineHeight}
+                  >
+                    {ln}
+                  </tspan>
+                ))}
               </text>
             </g>
           );
