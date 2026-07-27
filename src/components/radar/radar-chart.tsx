@@ -16,7 +16,27 @@ export interface RadarChartProps {
 }
 
 const RINGS = 4;
-const PADDING = 56;
+const PADDING = 96;
+const LABEL_OFFSET = 20;
+const LABEL_CHAR_WIDTH = 6.2; // approx px per char at 11px font
+
+function wrapLabel(text: string, maxChars = 12): string[] {
+  if (text.length <= maxChars) return [text];
+  const words = text.split(/\s+/);
+  if (words.length === 1) return [text];
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    if (!current) current = w;
+    else if ((current + " " + w).length <= maxChars) current += " " + w;
+    else {
+      lines.push(current);
+      current = w;
+    }
+  }
+  if (current) lines.push(current);
+  return lines;
+}
 
 function polar(cx: number, cy: number, r: number, angle: number) {
   return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
