@@ -167,11 +167,12 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
   };
 
   return (
-    <div className="relative flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative w-full" style={{ maxWidth: size }}>
       <svg
         viewBox={`0 0 ${size} ${size}`}
         width="100%"
-        style={{ maxWidth: size, overflow: "visible" }}
+        style={{ overflow: "visible" }}
         role="img"
         aria-label="Radar comparison chart"
       >
@@ -317,37 +318,27 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
           );
         })}
 
-        {hover ? (
-          <g pointerEvents="none">
-            <rect
-              x={hover.x + 8}
-              y={hover.y - 34}
-              width={Math.max(120, hover.axisLabel.length * 6.5 + 40)}
-              height={30}
-              rx={4}
-              fill="hsl(var(--popover))"
-              stroke="hsl(var(--border))"
-            />
-            <text
-              x={hover.x + 14}
-              y={hover.y - 20}
-              fontSize={10}
-              fill="hsl(var(--muted-foreground))"
-            >
-              {hover.seriesLabel} · {hover.axisLabel}
-            </text>
-            <text
-              x={hover.x + 14}
-              y={hover.y - 8}
-              fontSize={11}
-              fontWeight={600}
-              fill="hsl(var(--popover-foreground))"
-            >
-              {hover.value}
-            </text>
-          </g>
-        ) : null}
       </svg>
+
+      {hover ? (
+        <div
+          className="pointer-events-none absolute z-10 rounded-md border border-border bg-popover px-2.5 py-1.5 shadow-md"
+          style={{
+            left: `${(hover.x / size) * 100}%`,
+            top: `${(hover.y / size) * 100}%`,
+            transform: "translate(-50%, calc(-100% - 10px))",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <div className="text-[10px] font-medium text-muted-foreground">
+            {hover.seriesLabel} · {hover.axisLabel}
+          </div>
+          <div className="text-sm font-semibold text-popover-foreground tabular-nums">
+            {hover.value}
+          </div>
+        </div>
+      ) : null}
+      </div>
 
       <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
         {input.series.map((s) => (
