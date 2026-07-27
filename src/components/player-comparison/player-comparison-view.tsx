@@ -138,6 +138,8 @@ export function PlayerComparisonView({
   });
   const [filters, setFilters] = useState<StatisticFilters>({});
   const [sortOption, setSortOption] = useState<SortOption>("label-asc");
+  const [viewMode, setViewMode] = useState<"bars" | "table">("bars");
+  const [barMode, setBarMode] = useState<"raw" | "per90">("per90");
 
   const playersQuery = useQuery({
     queryKey: ["players", "compare-picker"] as const,
