@@ -87,6 +87,7 @@ const MODULE_LABELS: Record<string, string> = {
   players: "Players",
   seasons: "Seasons",
   srpe: "sRPE (Training Load)",
+  stats: "Statistics",
   sync: "Sync Queue",
   training_load: "Training Load",
   wellness: "Wellness",

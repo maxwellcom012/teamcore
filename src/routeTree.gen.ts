@@ -27,6 +27,7 @@ import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenti
 import { Route as AuthenticatedPlayersRouteImport } from './routes/_authenticated/players'
 import { Route as AuthenticatedPlayerStateRouteImport } from './routes/_authenticated/player-state'
 import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
 import { Route as AuthenticatedMyCorrectivesRouteImport } from './routes/_authenticated/my-correctives'
 import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authenticated/module-settings'
 import { Route as AuthenticatedMobileAppRouteImport } from './routes/_authenticated/mobile-app'
@@ -218,6 +219,11 @@ const AuthenticatedNotificationsRoute =
     path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedMyStatsRoute = AuthenticatedMyStatsRouteImport.update({
+  id: '/my-stats',
+  path: '/my-stats',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMyCorrectivesRoute =
   AuthenticatedMyCorrectivesRouteImport.update({
     id: '/my-correctives',
@@ -793,6 +799,7 @@ export interface FileRoutesByFullPath {
   '/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
+  '/my-stats': typeof AuthenticatedMyStatsRoute
   '/notifications': typeof AuthenticatedNotificationsRouteWithChildren
   '/player-state': typeof AuthenticatedPlayerStateRoute
   '/players': typeof AuthenticatedPlayersRouteWithChildren
@@ -900,6 +907,7 @@ export interface FileRoutesByTo {
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
+  '/my-stats': typeof AuthenticatedMyStatsRoute
   '/player-state': typeof AuthenticatedPlayerStateRoute
   '/preferences': typeof AuthenticatedPreferencesRoute
   '/roles': typeof AuthenticatedRolesRoute
@@ -1005,6 +1013,7 @@ export interface FileRoutesById {
   '/_authenticated/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/_authenticated/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/_authenticated/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
+  '/_authenticated/my-stats': typeof AuthenticatedMyStatsRoute
   '/_authenticated/notifications': typeof AuthenticatedNotificationsRouteWithChildren
   '/_authenticated/player-state': typeof AuthenticatedPlayerStateRoute
   '/_authenticated/players': typeof AuthenticatedPlayersRouteWithChildren
@@ -1121,6 +1130,7 @@ export interface FileRouteTypes {
     | '/mobile-app'
     | '/module-settings'
     | '/my-correctives'
+    | '/my-stats'
     | '/notifications'
     | '/player-state'
     | '/players'
@@ -1228,6 +1238,7 @@ export interface FileRouteTypes {
     | '/availability-dashboard'
     | '/dashboard'
     | '/module-settings'
+    | '/my-stats'
     | '/player-state'
     | '/preferences'
     | '/roles'
@@ -1332,6 +1343,7 @@ export interface FileRouteTypes {
     | '/_authenticated/mobile-app'
     | '/_authenticated/module-settings'
     | '/_authenticated/my-correctives'
+    | '/_authenticated/my-stats'
     | '/_authenticated/notifications'
     | '/_authenticated/player-state'
     | '/_authenticated/players'
@@ -1572,6 +1584,13 @@ declare module '@tanstack/react-router' {
       path: '/notifications'
       fullPath: '/notifications'
       preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/my-stats': {
+      id: '/_authenticated/my-stats'
+      path: '/my-stats'
+      fullPath: '/my-stats'
+      preLoaderRoute: typeof AuthenticatedMyStatsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/my-correctives': {
@@ -2666,6 +2685,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedMobileAppRoute: typeof AuthenticatedMobileAppRouteWithChildren
   AuthenticatedModuleSettingsRoute: typeof AuthenticatedModuleSettingsRoute
   AuthenticatedMyCorrectivesRoute: typeof AuthenticatedMyCorrectivesRouteWithChildren
+  AuthenticatedMyStatsRoute: typeof AuthenticatedMyStatsRoute
   AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRouteWithChildren
   AuthenticatedPlayerStateRoute: typeof AuthenticatedPlayerStateRoute
   AuthenticatedPlayersRoute: typeof AuthenticatedPlayersRouteWithChildren
@@ -2698,6 +2718,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedMobileAppRoute: AuthenticatedMobileAppRouteWithChildren,
   AuthenticatedModuleSettingsRoute: AuthenticatedModuleSettingsRoute,
   AuthenticatedMyCorrectivesRoute: AuthenticatedMyCorrectivesRouteWithChildren,
+  AuthenticatedMyStatsRoute: AuthenticatedMyStatsRoute,
   AuthenticatedNotificationsRoute: AuthenticatedNotificationsRouteWithChildren,
   AuthenticatedPlayerStateRoute: AuthenticatedPlayerStateRoute,
   AuthenticatedPlayersRoute: AuthenticatedPlayersRouteWithChildren,
