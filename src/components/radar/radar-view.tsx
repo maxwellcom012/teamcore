@@ -89,15 +89,19 @@ export function RadarView({
   const [selectedCategories, setSelectedCategories] = useState<Set<string>>(
     () => new Set(defaultCategories ?? categories),
   );
-  // Reset category selection when the template (and therefore the visible
-  // axis universe) changes.
+  const [mode, setMode] = useState<RadarValueMode>("per");
+  const [hidden, setHidden] = useState<Set<string>>(
+    () => new Set(activeTemplate?.defaultHiddenIds ?? []),
+  );
+  // Reset category selection AND default-hidden ids when the template
+  // (and therefore the visible axis universe) changes. Participation
+  // counters like matches_played / starts / minutes_per_match remain in
+  // the chip list so the user can click to enable them.
   useEffect(() => {
     setSelectedCategories(new Set(categories));
-    setHidden(new Set());
-  }, [categories]);
+    setHidden(new Set(activeTemplate?.defaultHiddenIds ?? []));
+  }, [categories, activeTemplate]);
 
-  const [mode, setMode] = useState<RadarValueMode>("per");
-  const [hidden, setHidden] = useState<Set<string>>(() => new Set());
 
   const visibleStats = useMemo(
     () =>
