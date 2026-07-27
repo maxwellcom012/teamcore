@@ -167,11 +167,12 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
   };
 
   return (
-    <div className="relative flex flex-col items-center gap-4">
+    <div className="flex flex-col items-center gap-4">
+      <div className="relative w-full" style={{ maxWidth: size }}>
       <svg
         viewBox={`0 0 ${size} ${size}`}
         width="100%"
-        style={{ maxWidth: size, overflow: "visible" }}
+        style={{ overflow: "visible" }}
         role="img"
         aria-label="Radar comparison chart"
       >
