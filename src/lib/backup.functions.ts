@@ -52,7 +52,7 @@ export type BackupTable = (typeof BACKUP_TABLES)[number];
 export interface FullBackup {
   version: 1;
   exportedAt: string;
-  tables: Record<string, unknown[]>;
+  tables: Record<string, Record<string, unknown>[]>;
 }
 
 // ---------- EXPORT ----------
