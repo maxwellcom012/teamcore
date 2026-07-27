@@ -56,18 +56,20 @@ export interface FullBackup {
 }
 
 // ---------- EXPORT ----------
+// Returns the backup as a JSON string to sidestep TanStack's serializer
+// bailing on `Record<string, unknown>` — the client parses it back.
 export const exportFullBackup = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<string> => {
     await requirePermission(context.supabase, context.userId, "settings.manage");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const tables: Record<string, unknown[]> = {};
+    const tables: Record<string, Record<string, unknown>[]> = {};
     for (const t of BACKUP_TABLES) {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const { data, error } = await (supabaseAdmin.from(t as any) as any).select("*");
       if (error) throw new Error(`Failed to export ${t}: ${error.message}`);
-      tables[t] = data ?? [];
+      tables[t] = (data ?? []) as Record<string, unknown>[];
     }
 
     const backup: FullBackup = {
@@ -75,7 +77,7 @@ export const exportFullBackup = createServerFn({ method: "POST" })
       exportedAt: new Date().toISOString(),
       tables,
     };
-    return backup;
+    return JSON.stringify(backup);
   });
 
 // ---------- RESTORE ----------
