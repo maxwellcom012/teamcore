@@ -26,7 +26,22 @@ export const getPlayerStatisticsDataset = createServerFn({ method: "GET" })
   .inputValidator((input: { playerId: string }) => input)
   .handler(async ({ data, context }): Promise<PlayerStatisticsDataset> => {
     const { supabase, userId } = context;
-    await requireAnyPermission(supabase, userId, ["players.view", "players.manage"]);
+    // Players may always view their own statistics; staff needs stats/players
+    // permissions to view any player.
+    const { data: ownPlayer } = await supabase
+      .from("players")
+      .select("id")
+      .eq("profile_id", userId)
+      .maybeSingle();
+    const isSelf = ownPlayer?.id === data.playerId;
+    if (!isSelf) {
+      await requireAnyPermission(supabase, userId, [
+        "stats.view",
+        "stats.manage",
+        "players.view",
+        "players.manage",
+      ]);
+    }
 
     // 1) Participation rows for this player.
     const { data: pRows, error: pErr } = await supabase
