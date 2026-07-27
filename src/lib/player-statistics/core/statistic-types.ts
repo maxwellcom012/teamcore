@@ -43,6 +43,8 @@ export interface StatisticEventRow {
   event_type: string;
   outcome: string;
   tags?: string[] | null;
+  x_start?: number | null;
+  y_start?: number | null;
 }
 
 export interface PlayerStatisticsDataset {
