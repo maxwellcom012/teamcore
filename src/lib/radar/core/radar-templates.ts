@@ -27,6 +27,13 @@ export interface RadarTemplate {
   includeIds?: string[];
   /** Stat-ids to always exclude regardless of category. */
   excludeIds?: string[];
+  /**
+   * Stat-ids that remain **available** in the template but start hidden
+   * (rendered as clickable toggles). Used for participation counters
+   * (matches played / starts / minutes per match) that clutter the radar
+   * unless the coach explicitly wants them.
+   */
+  defaultHiddenIds?: string[];
   /** Positional group ids this template auto-matches. */
   matches: readonly PositionGroupId[];
 }
@@ -41,11 +48,16 @@ export type PositionGroupId =
 // ---- Concrete templates ----------------------------------------------------
 // Ordering of the `categories` array drives the axis order on the radar.
 
+// Participation counters that are visually noisy on a radar (they scale
+// with match count, not performance). Kept as opt-in chips.
+const PARTICIPATION_HIDDEN = ["matches_played", "starts", "minutes_per_match"];
+
 const ATTACKER: RadarTemplate = {
   id: "attacker",
   label: "Attacker",
   categories: ["attacking", "creation", "participation"],
   excludeIds: ["own_goals"],
+  defaultHiddenIds: PARTICIPATION_HIDDEN,
   matches: ["attackers"],
 };
 
@@ -54,6 +66,7 @@ const MIDFIELDER: RadarTemplate = {
   label: "Midfielder",
   categories: ["creation", "attacking", "defensive", "participation"],
   excludeIds: ["own_goals"],
+  defaultHiddenIds: PARTICIPATION_HIDDEN,
   matches: ["midfielders"],
 };
 
@@ -62,6 +75,7 @@ const DEFENDER: RadarTemplate = {
   label: "Defender",
   categories: ["defensive", "participation", "creation"],
   excludeIds: [],
+  defaultHiddenIds: PARTICIPATION_HIDDEN,
   matches: ["defenders"],
 };
 
@@ -70,6 +84,7 @@ const GOALKEEPER: RadarTemplate = {
   label: "Goalkeeper",
   categories: ["goalkeeping", "participation"],
   excludeIds: ["goals", "assists", "own_goals"],
+  defaultHiddenIds: PARTICIPATION_HIDDEN,
   matches: ["goalkeepers"],
 };
 
@@ -84,6 +99,7 @@ const BALANCED: RadarTemplate = {
     "goalkeeping",
     "other",
   ],
+  defaultHiddenIds: PARTICIPATION_HIDDEN,
   matches: ["other"],
 };
 
