@@ -114,10 +114,10 @@ export function ComparisonProgressionSection({
           const values = row.cells.map((c) =>
             mode === "raw" ? c.raw : c.per90,
           );
-          const rowMax = values.reduce<number>(
-            (m, v) => (v != null && Number.isFinite(v) && v > m ? v : m),
-            0,
-          );
+          let rowMax = 0;
+          for (const v of values) {
+            if (v != null && Number.isFinite(v) && v > rowMax) rowMax = v;
+          }
           const leaderIdx =
             mode === "raw" ? row.leaderIndexRaw : row.leaderIndexPer90;
           return (
