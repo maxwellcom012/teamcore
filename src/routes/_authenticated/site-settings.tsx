@@ -32,6 +32,7 @@ import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/image-compress";
+import { DataManagementCard } from "@/components/site-settings/data-management-card";
 
 export const Route = createFileRoute("/_authenticated/site-settings")({
   beforeLoad: ({ context }) =>
@@ -158,6 +159,7 @@ function ClubSettingsPage() {
           />
           <ThemeCard currentTheme={currentTheme} settingId={themeSetting?.id ?? null} />
           <AuthSettingsCard />
+          <DataManagementCard />
         </>
       )}
     </div>
