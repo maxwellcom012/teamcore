@@ -159,6 +159,7 @@ function ClubSettingsPage() {
           />
           <ThemeCard currentTheme={currentTheme} settingId={themeSetting?.id ?? null} />
           <AuthSettingsCard />
+          <DataManagementCard />
         </>
       )}
     </div>
