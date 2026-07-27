@@ -18,7 +18,7 @@ export interface RadarChartProps {
 const RINGS = 4;
 const PADDING = 96;
 const LABEL_OFFSET = 20;
-const LABEL_CHAR_WIDTH = 6.2; // approx px per char at 11px font
+
 
 function wrapLabel(text: string, maxChars = 12): string[] {
   if (text.length <= maxChars) return [text];
