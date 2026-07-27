@@ -1,28 +1,25 @@
 // Sub-navigation for the Statistics area.
-// The redundant "Players" tab (identical target to Overview) was removed.
-// Team statistics now live under /team; this nav links there directly.
 
 import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const TABS: Array<{
-  to: "/matches/statistics" | "/team" | "/players/compare" | "/players/scouting";
+  to: "/matches/statistics" | "/team" | "/players/compare";
   label: string;
   exact: boolean;
 }> = [
   { to: "/matches/statistics", label: "Overview", exact: true },
   { to: "/team", label: "Team", exact: true },
   { to: "/players/compare", label: "Comparison", exact: true },
-  { to: "/players/scouting", label: "Scouting", exact: true },
 ];
 
 export function StatisticsNav({
   active,
 }: {
-  active: "overview" | "team" | "comparison" | "scouting";
+  active: "overview" | "team" | "comparison";
 }) {
   const activeIndex =
-    active === "overview" ? 0 : active === "team" ? 1 : active === "comparison" ? 2 : 3;
+    active === "overview" ? 0 : active === "team" ? 1 : 2;
 
   return (
     <nav className="inline-flex rounded-md border border-border/60 bg-muted/40 p-1">
