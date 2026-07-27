@@ -59,6 +59,13 @@ function MatchLayout() {
         actions={
           <div className="flex items-center gap-2">
             {match && <MatchStatusBadge status={match.status} />}
+            {canManage && (
+              <Button asChild size="sm" variant="outline">
+                <Link to="/matches/$id/edit" params={{ id }}>
+                  Edit
+                </Link>
+              </Button>
+            )}
             {canManage && match?.status === "scheduled" && (
               <Button size="sm" variant="outline" onClick={() => statusM.mutate("live")}>
                 Start tagging
