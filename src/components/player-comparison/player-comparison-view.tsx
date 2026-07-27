@@ -338,6 +338,56 @@ export function PlayerComparisonView({
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
+              View
+            </span>
+            <div className="inline-flex rounded-md border border-border/60 bg-muted/40 p-0.5">
+              <Button
+                size="sm"
+                variant={viewMode === "bars" ? "default" : "ghost"}
+                className="h-8"
+                onClick={() => setViewMode("bars")}
+              >
+                Bars
+              </Button>
+              <Button
+                size="sm"
+                variant={viewMode === "table" ? "default" : "ghost"}
+                className="h-8"
+                onClick={() => setViewMode("table")}
+              >
+                Table
+              </Button>
+            </div>
+          </div>
+
+          {viewMode === "bars" ? (
+            <div className="flex flex-col gap-1">
+              <span className="text-xs uppercase tracking-wider text-muted-foreground">
+                Values
+              </span>
+              <div className="inline-flex rounded-md border border-border/60 bg-muted/40 p-0.5">
+                <Button
+                  size="sm"
+                  variant={barMode === "raw" ? "default" : "ghost"}
+                  className="h-8"
+                  onClick={() => setBarMode("raw")}
+                >
+                  Total
+                </Button>
+                <Button
+                  size="sm"
+                  variant={barMode === "per90" ? "default" : "ghost"}
+                  className="h-8"
+                  onClick={() => setBarMode("per90")}
+                >
+                  per 90
+                </Button>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="flex flex-col gap-1">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">
               Sort by
             </span>
             <Select
@@ -389,16 +439,27 @@ export function PlayerComparisonView({
         />
       ) : comparison ? (
         <div className="flex flex-col gap-6">
-          {summaryIds.length > 0 && (
-            <MultiComparisonTable
-              title="Career Summary"
-              result={comparison}
-              playerLabels={playerLabels}
-              statisticIds={summaryIds}
-              sort={sortMode}
-              sortDir={sortDir}
-            />
-          )}
+          {summaryIds.length > 0 &&
+            (viewMode === "bars" ? (
+              <ComparisonProgressionSection
+                title="Career Summary"
+                result={comparison}
+                playerLabels={playerLabels}
+                statisticIds={summaryIds}
+                mode={barMode}
+                sort={sortMode}
+                sortDir={sortDir}
+              />
+            ) : (
+              <MultiComparisonTable
+                title="Career Summary"
+                result={comparison}
+                playerLabels={playerLabels}
+                statisticIds={summaryIds}
+                sort={sortMode}
+                sortDir={sortDir}
+              />
+            ))}
           {SECTIONS.map((sec) => {
             const ids = statisticIdsInCategory(readyStats, sec.key);
             if (ids.length === 0) return null;
@@ -406,7 +467,18 @@ export function PlayerComparisonView({
             if (sec.key === ("goalkeeping" as StatisticCategory) && !anyGoalkeeper) {
               return null;
             }
-            return (
+            return viewMode === "bars" ? (
+              <ComparisonProgressionSection
+                key={sec.key}
+                title={sec.title}
+                result={comparison}
+                playerLabels={playerLabels}
+                statisticIds={ids}
+                mode={barMode}
+                sort={sortMode}
+                sortDir={sortDir}
+              />
+            ) : (
               <MultiComparisonTable
                 key={sec.key}
                 title={sec.title}
