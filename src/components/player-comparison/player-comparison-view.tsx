@@ -57,6 +57,7 @@ import {
   MultiComparisonTable,
   type ComparisonSortMode,
 } from "./multi-comparison-table";
+import { ComparisonProgressionSection } from "./comparison-progression-section";
 import { radarFromPlayerComparison, pickTemplateForPositions } from "@/lib/radar";
 import { RadarView } from "@/components/radar";
 
