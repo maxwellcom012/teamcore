@@ -566,6 +566,8 @@ export function TaggingWorkspace({
             {filteredEvents.length !== events.length && (
               <span className="tabular-nums">
                 Showing {filteredEvents.length} of {events.length}
+                {periodLock ? " (period-locked)" : ""}
+
               </span>
             )}
           </div>
