@@ -38,13 +38,23 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
           const win = (winRow?.value ?? {}) as {
             start_time?: string;
             end_time?: string;
+            timezone?: string;
           };
-          const start = /^\d{2}:\d{2}$/.test(win.start_time ?? "") ? win.start_time! : "05:00";
-          const end = /^\d{2}:\d{2}$/.test(win.end_time ?? "") ? win.end_time! : "11:00";
-          const hhmm = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}`;
+          const start = /^\d{2}:\d{2}$/.test(win.start_time ?? "") ? win.start_time! : "06:00";
+          const end = /^\d{2}:\d{2}$/.test(win.end_time ?? "") ? win.end_time! : "12:00";
+          const tz = win.timezone || "Africa/Cairo";
+          // Compare against CLUB-LOCAL time, not UTC — otherwise the window
+          // drifts by the timezone offset and players get pinged at odd hours.
+          const hhmm = new Intl.DateTimeFormat("en-GB", {
+            timeZone: tz,
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false,
+          }).format(now);
           if (hhmm < start || hhmm >= end) {
-            return Response.json({ ok: true, skipped: "outside-window", now: hhmm, start, end });
+            return Response.json({ ok: true, skipped: "outside-window", now: hhmm, start, end, tz });
           }
+
 
           const today = now.toISOString().slice(0, 10);
 
