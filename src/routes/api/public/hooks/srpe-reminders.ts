@@ -29,9 +29,23 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
 
           const today = now.toISOString().slice(0, 10);
 
+          // Reminder window per session, configurable from the dashboard
+          // (Notifications settings → key `srpe_window`).
+          const { data: winRow } = await supabaseAdmin
+            .from("site_settings")
+            .select("value")
+            .eq("key", "srpe_window")
+            .maybeSingle();
+          const win = (winRow?.value ?? {}) as {
+            delay_minutes?: number;
+            cutoff_hours?: number;
+          };
+          const delayMs = Math.max(0, Number(win.delay_minutes ?? 60)) * 60_000;
+          const cutoffMs = Math.max(1, Number(win.cutoff_hours ?? 6)) * 3_600_000;
+
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
-            .select("id,title,session_type,session_date,duration_minutes")
+            .select("id,title,session_type,session_date,duration_minutes,created_at")
             .eq("session_date", today)
             .is("deleted_at", null);
           if (sErr) throw sErr;
@@ -40,9 +54,14 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             return Response.json({ ok: true, sessions: 0, reminders: 0 });
           }
           const validSessionIds = todaysSessions
-            .filter(
-              (s) => (s.duration_minutes as number | null) && (s.duration_minutes as number) > 0,
-            )
+            .filter((s) => {
+              const dur = s.duration_minutes as number | null;
+              if (!dur || dur <= 0) return false;
+              // Open 1h after the session was opened, close 6h after that.
+              const opened = new Date(s.created_at as string).getTime();
+              const age = now.getTime() - opened;
+              return age >= delayMs && age <= delayMs + cutoffMs;
+            })
             .map((s) => s.id as string);
           if (validSessionIds.length === 0) {
             return Response.json({ ok: true, sessions: todaysSessions.length, reminders: 0 });
@@ -54,6 +73,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
               type: (s.session_type as string | null) ?? "training",
             });
           }
+
 
           const { data: records, error: rErr } = await supabaseAdmin
             .from("attendance_records")

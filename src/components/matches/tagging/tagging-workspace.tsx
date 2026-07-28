@@ -104,10 +104,19 @@ export function TaggingWorkspace({
   // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
   const ws = useWorkspaceStore(matchId);
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
-  const filteredEvents = useMemo(
-    () => applyWorkspace(events, ws.state, rosterMap),
-    [events, ws.state, rosterMap],
+
+  // Period isolation: while tagging the second half the analyst must not see
+  // first-half events overlapping the pitch or the timeline. On by default.
+  const [periodLock, setPeriodLock] = useState(true);
+  const periodEvents = useMemo(
+    () => (periodLock ? events.filter((e) => e.period === state.clock.period) : events),
+    [events, periodLock, state.clock.period],
   );
+  const filteredEvents = useMemo(
+    () => applyWorkspace(periodEvents, ws.state, rosterMap),
+    [periodEvents, ws.state, rosterMap],
+  );
+
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
   const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
   const notedSet = useMemo(() => new Set(Object.keys(ws.state.notes)), [ws.state.notes]);
@@ -431,6 +440,17 @@ export function TaggingWorkspace({
           <Button
             type="button"
             size="sm"
+            variant={periodLock ? "secondary" : "ghost"}
+            className="gap-1"
+            onClick={() => setPeriodLock((v) => !v)}
+            title="Show only the events of the period currently on the clock"
+          >
+            {periodLock ? "This period only" : "All periods"}
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
             variant="outline"
             className="gap-1"
             onClick={() => ws.actions.setPanelOpen(true)}
@@ -546,6 +566,8 @@ export function TaggingWorkspace({
             {filteredEvents.length !== events.length && (
               <span className="tabular-nums">
                 Showing {filteredEvents.length} of {events.length}
+                {periodLock ? " (period-locked)" : ""}
+
               </span>
             )}
           </div>

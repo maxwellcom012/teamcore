@@ -330,3 +330,33 @@ div[class*="lovable"][class*="badge"] {
   height: 0 !important;
   overflow: hidden !important;
 }
+
+/* ---- Global scrollbars -------------------------------------------------
+   Some browsers render the default OS scrollbar (or hide it entirely on
+   overlay-scrollbar platforms), which makes long pages feel unscrollable.
+   A thin, always-visible themed scrollbar fixes both. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--color-muted-foreground) 45%, transparent) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--color-muted-foreground) 40%, transparent);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklch, var(--color-muted-foreground) 70%, transparent);
+}
+html,
+body {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+}

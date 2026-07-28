@@ -30,6 +30,9 @@ export function PossessionPanel({
   onEndPossession: () => void;
 }) {
   const color = POSSESSION_PHASE_MAP[phase]?.color ?? "#999";
+  // We only model OUR OWN build-up. Opponent spells are tracked as a single
+  // block (start → end) so the analyst never has to phase the opponent.
+  const isOwn = team === "own";
   return (
     <div className="space-y-2 border-t p-3">
       <div className="flex items-center justify-between">
@@ -37,11 +40,16 @@ export function PossessionPanel({
         <span className="rounded bg-muted px-1.5 py-0.5 text-xs">#{possessionIndex}</span>
       </div>
       <div className="flex items-center gap-2">
-        <span className="inline-block h-2 w-2 rounded-full" style={{ background: color }} />
-        <span className="text-sm font-medium">{POSSESSION_PHASE_MAP[phase]?.label ?? phase}</span>
+        <span
+          className="inline-block h-2 w-2 rounded-full"
+          style={{ background: isOwn ? color : "#94a3b8" }}
+        />
+        <span className="text-sm font-medium">
+          {isOwn ? (POSSESSION_PHASE_MAP[phase]?.label ?? phase) : "Opponent in possession"}
+        </span>
         <span className="ml-auto text-xs text-muted-foreground">{eventCount} events</span>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className={isOwn ? "grid grid-cols-2 gap-2" : "grid grid-cols-1 gap-2"}>
         <Select value={team} onValueChange={(v) => onTeamChange(v as never)}>
           <SelectTrigger className="h-8 text-xs">
             <SelectValue />
@@ -52,22 +60,30 @@ export function PossessionPanel({
             <SelectItem value="contested">Contested</SelectItem>
           </SelectContent>
         </Select>
-        <Select value={phase} onValueChange={(v) => onPhaseChange(v as PossessionPhase)}>
-          <SelectTrigger className="h-8 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {POSSESSION_PHASES.map((p) => (
-              <SelectItem key={p.key} value={p.key}>
-                {p.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {isOwn && (
+          <Select value={phase} onValueChange={(v) => onPhaseChange(v as PossessionPhase)}>
+            <SelectTrigger className="h-8 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {POSSESSION_PHASES.map((p) => (
+                <SelectItem key={p.key} value={p.key}>
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
+      <p className="text-[11px] leading-snug text-muted-foreground">
+        {isOwn
+          ? "A possession is one continuous spell with the ball. It starts and switches automatically when you tag a recovery, tackle, turnover, set piece or goal — you only adjust the phase when the build-up changes."
+          : "Opponent spells are logged as one block; build-up phases are only tracked for our own possession."}
+      </p>
       <Button size="sm" variant="outline" className="w-full" onClick={onEndPossession}>
         End possession & start new
       </Button>
     </div>
   );
 }
+
