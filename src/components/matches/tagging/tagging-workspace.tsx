@@ -440,6 +440,17 @@ export function TaggingWorkspace({
           <Button
             type="button"
             size="sm"
+            variant={periodLock ? "secondary" : "ghost"}
+            className="gap-1"
+            onClick={() => setPeriodLock((v) => !v)}
+            title="Show only the events of the period currently on the clock"
+          >
+            {periodLock ? "This period only" : "All periods"}
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
             variant="outline"
             className="gap-1"
             onClick={() => ws.actions.setPanelOpen(true)}
