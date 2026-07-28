@@ -13,7 +13,12 @@ import type {
 import { getAttendanceSession } from "@/lib/attendance.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
-import { enqueueUpdateSession, getLocalSession, isLocalId } from "@/lib/offline/attendance-outbox";
+import {
+  enqueueUpdateSession,
+  getLocalSession,
+  isLocalId,
+  resolveSessionAlias,
+} from "@/lib/offline/attendance-outbox";
 import { drainOnce } from "@/lib/offline/sync-engine";
 
 export const Route = createFileRoute("/_authenticated/attendance/$id/edit")({
