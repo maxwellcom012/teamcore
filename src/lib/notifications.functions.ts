@@ -34,6 +34,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<MyNotification[]> => {
     const { supabase, userId } = context;
     const today = new Date().toISOString().slice(0, 10);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const [notificationsRes, moduleRes, playerRes, questionsRes] = await Promise.all([
       supabase
@@ -42,7 +43,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
         .eq("recipient_user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30),
-      supabase
+      supabaseAdmin
         .from("module_settings")
         .select("is_active")
         .eq("module_key", "wellness")
