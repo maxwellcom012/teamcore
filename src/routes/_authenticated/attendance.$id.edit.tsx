@@ -23,7 +23,8 @@ export const Route = createFileRoute("/_authenticated/attendance/$id/edit")({
 });
 
 function EditAttendancePage() {
-  const { id } = Route.useParams();
+  const { id: routeId } = Route.useParams();
+  const id = resolveSessionAlias(routeId);
   const navigate = useNavigate();
   const qc = useQueryClient();
 
