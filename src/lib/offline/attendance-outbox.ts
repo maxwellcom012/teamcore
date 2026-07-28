@@ -296,6 +296,7 @@ export async function enqueueBulkMark(sessionId: string, entries: BulkMarkEntry[
  */
 export async function rewriteLocalToServerId(localId: string, serverId: string) {
   if (localId === serverId) return;
+  rememberSessionAlias(localId, serverId);
   const db = await getOfflineDB();
   const tx = db.transaction(["sessions", "records", "outbox"], "readwrite");
 
