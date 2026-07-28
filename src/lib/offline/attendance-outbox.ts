@@ -54,9 +54,45 @@ export async function listLocalSessions(): Promise<LocalAttendanceSession[]> {
     .sort((a, b) => b.session_date.localeCompare(a.session_date));
 }
 
+/* ------------------- local id -> server id alias map ------------------ */
+// Once a locally-created session syncs, its `local-…` id disappears from
+// IndexedDB. Any screen still sitting on the old URL would break, so we keep
+// a small persistent alias map to translate the old id to the real one.
+
+const ALIAS_KEY = "SHABANA_FC_ATT_ID_ALIASES";
+
+function readAliases(): Record<string, string> {
+  if (typeof window === "undefined") return {};
+  try {
+    return JSON.parse(window.localStorage.getItem(ALIAS_KEY) ?? "{}") as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export function resolveSessionAlias(id: string): string {
+  if (!isLocalId(id)) return id;
+  return readAliases()[id] ?? id;
+}
+
+export function rememberSessionAlias(localId: string, serverId: string) {
+  if (typeof window === "undefined" || localId === serverId) return;
+  try {
+    const map = readAliases();
+    map[localId] = serverId;
+    window.localStorage.setItem(ALIAS_KEY, JSON.stringify(map));
+  } catch {
+    /* storage full/private */
+  }
+}
+
 export async function getLocalSession(id: string): Promise<LocalAttendanceSession | null> {
   const db = await getOfflineDB();
-  return (await db.get("sessions", id)) ?? null;
+  const direct = await db.get("sessions", id);
+  if (direct) return direct;
+  const aliased = resolveSessionAlias(id);
+  if (aliased !== id) return (await db.get("sessions", aliased)) ?? null;
+  return null;
 }
 
 export async function putSessionCache(
