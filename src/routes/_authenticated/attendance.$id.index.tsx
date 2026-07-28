@@ -30,6 +30,7 @@ import { CalendarCheck, CloudOff } from "lucide-react";
 import {
   getLocalSession,
   isLocalId,
+  resolveSessionAlias,
   listCachedPlayers,
   listLocalRecords,
 } from "@/lib/offline/attendance-outbox";
@@ -39,7 +40,8 @@ export const Route = createFileRoute("/_authenticated/attendance/$id/")({
 });
 
 function AttendanceDetailPage() {
-  const { id } = Route.useParams();
+  const { id: routeId } = Route.useParams();
+  const id = resolveSessionAlias(routeId);
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("attendance.manage");
   const isLocal = isLocalId(id);

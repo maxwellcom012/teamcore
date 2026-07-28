@@ -37,6 +37,7 @@ import {
   enqueueBulkMark,
   getLocalSession,
   isLocalId,
+  resolveSessionAlias,
   listCachedPlayers,
   listLocalRecords,
   replacePlayersCache,
@@ -70,7 +71,8 @@ type BoardRow = {
 };
 
 function MarkAttendancePage() {
-  const { id } = Route.useParams();
+  const { id: routeId } = Route.useParams();
+  const id = resolveSessionAlias(routeId);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { online } = useSyncStatus();
