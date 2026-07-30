@@ -243,10 +243,12 @@ function AlertCard({
         </div>
         <p className="text-sm text-foreground/90">{a.summary}</p>
         {a.recommendation && (
-          <p className="rounded-md border border-dashed bg-muted/30 p-2 text-xs text-muted-foreground">
-            💡 {a.recommendation}
+          <p className="flex items-start gap-1.5 rounded-md border border-dashed bg-muted/30 p-2 text-xs text-muted-foreground">
+            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+            <span>{a.recommendation}</span>
           </p>
         )}
+
       </CardContent>
     </Card>
   );
