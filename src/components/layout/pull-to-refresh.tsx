@@ -141,8 +141,9 @@ export function PullToRefresh({
 
       <div
         ref={scrollRef}
-        className="h-full w-full overflow-y-auto"
+        className="h-full w-full overflow-y-auto [-webkit-overflow-scrolling:touch]"
         style={{
+          touchAction: "pan-y",
           transform: distance > 0 ? `translateY(${distance}px)` : undefined,
           transition: refreshing || distance === 0 ? "transform 200ms ease-out" : "none",
           overscrollBehaviorY: "contain",
