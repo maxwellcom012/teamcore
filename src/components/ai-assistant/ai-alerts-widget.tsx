@@ -47,9 +47,11 @@ export function AiAlertsWidget() {
       </CardHeader>
       <CardContent className="pt-0">
         {alerts.length === 0 ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">
-            No open alerts. All systems nominal ✨
+          <p className="flex items-center justify-center gap-2 py-4 text-center text-sm text-muted-foreground">
+            <Sparkles className="h-3.5 w-3.5 text-primary" />
+            No open alerts. All systems nominal
           </p>
+
         ) : (
           <ul className="divide-y">
             {alerts.map((a) => {
