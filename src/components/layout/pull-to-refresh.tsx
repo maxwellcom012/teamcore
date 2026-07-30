@@ -34,8 +34,9 @@ export function PullToRefresh({
 
     function onTouchStart(e: TouchEvent) {
       if (!el || refreshing) return;
-      // Only arm when we are at the very top.
-      if (el.scrollTop > 0) {
+      // Only arm for a single finger at the very top; multi-touch (pinch/zoom)
+      // and mid-scroll positions must stay fully native.
+      if (e.touches.length !== 1 || el.scrollTop > 0) {
         startY.current = null;
         return;
       }
@@ -45,14 +46,21 @@ export function PullToRefresh({
 
     function onTouchMove(e: TouchEvent) {
       if (startY.current == null || refreshing) return;
-      const dy = e.touches[0].clientY - startY.current;
-      if (dy <= 0) {
+      if (!el || e.touches.length !== 1 || el.scrollTop > 0) {
+        startY.current = null;
+        pulling.current = false;
         setDistance(0);
+        return;
+      }
+      const dy = e.touches[0].clientY - startY.current;
+      // Downward-only, and only after a deliberate drag so normal upward
+      // scrolling is never intercepted.
+      if (dy <= 12) {
+        if (pulling.current) setDistance(0);
         pulling.current = false;
         return;
       }
-      // Rubber-band curve so it feels natural.
-      const eased = Math.min(MAX, dy * 0.5);
+      const eased = Math.min(MAX, (dy - 12) * 0.5);
       pulling.current = eased > 4;
       if (pulling.current) {
         // Prevent the browser's native overscroll while we handle the gesture.
