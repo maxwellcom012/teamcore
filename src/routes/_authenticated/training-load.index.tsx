@@ -289,7 +289,7 @@ function PlayerTrainingLoadView({ playerId }: { playerId: string }) {
             <EmptyState
               icon={Activity}
               title="No session today"
-              description="Enjoy your rest 💪 — sRPE opens on training or match days after your session ends."
+              description="Enjoy your rest — sRPE opens on training or match days after your session ends."
             />
           ) : items.length === 0 ? (
             <p className="text-sm text-muted-foreground">
