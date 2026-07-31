@@ -207,11 +207,13 @@ function UsersPage() {
               <TableRow>
                 <TableHead>User</TableHead>
                 <TableHead>Roles</TableHead>
+                <TableHead>Player record</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Last login</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
               {data.map((u) => (
                 <TableRow key={u.id} className={u.status === "suspended" ? "opacity-70" : ""}>
@@ -240,7 +242,21 @@ function UsersPage() {
                     </div>
                   </TableCell>
                   <TableCell>
+                    {u.player_link === "active" ? (
+                      <Badge variant="secondary" className="text-[10px]">
+                        Linked
+                      </Badge>
+                    ) : u.player_link === "archived" ? (
+                      <Badge variant="outline" className="text-[10px]">
+                        Archived record
+                      </Badge>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Not a player</span>
+                    )}
+                  </TableCell>
+                  <TableCell>
                     <StatusBadge status={u.status} />
+
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {u.last_login_at ? new Date(u.last_login_at).toLocaleString() : "Never"}

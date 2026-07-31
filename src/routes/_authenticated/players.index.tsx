@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Plus, Search, Users, ChevronLeft, ChevronRight } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Users, ChevronLeft, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
 import { EmptyState } from "@/components/common/empty-state";
@@ -25,12 +26,14 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge } from "@/components/players/availability-badge";
-import { listPlayers } from "@/lib/players.functions";
+import { listDeletedPlayers, listPlayers, restorePlayer } from "@/lib/players.functions";
 import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+
 
 const POSITIONS = [
   "GK",
@@ -77,10 +80,28 @@ function PlayersIndex() {
     enabled: !!me,
   });
 
+  const [view, setView] = useState<"active" | "archived">("active");
+  const queryClient = useQueryClient();
+
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: [...qk.players.list({ q, status, position, seasonId }), page, pageSize],
     queryFn: () => listPlayers({ data: filters }),
     enabled: !!me,
+  });
+
+  const archivedQuery = useQuery({
+    queryKey: [...qk.players.all, "deleted"],
+    queryFn: () => listDeletedPlayers(),
+    enabled: !!me && canManage && view === "archived",
+  });
+
+  const restoreMutation = useMutation({
+    mutationFn: (id: string) => restorePlayer({ data: { id } }),
+    onSuccess: () => {
+      toast.success("Player restored");
+      queryClient.invalidateQueries({ queryKey: qk.players.all });
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   const total = data?.total ?? 0;
@@ -104,7 +125,76 @@ function PlayersIndex() {
         }
       />
 
+      {canManage && (
+        <Tabs value={view} onValueChange={(v) => setView(v as "active" | "archived")}>
+          <TabsList>
+            <TabsTrigger value="active">Roster</TabsTrigger>
+            <TabsTrigger value="archived">
+              <Trash2 className="mr-1.5 h-3.5 w-3.5" />
+              Archived
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
+      {view === "archived" ? (
+        archivedQuery.isLoading ? (
+          <LoadingRows rows={5} />
+        ) : archivedQuery.error ? (
+          <ErrorState
+            message={(archivedQuery.error as Error).message}
+            reset={() => archivedQuery.refetch()}
+          />
+        ) : (archivedQuery.data ?? []).length === 0 ? (
+          <EmptyState
+            icon={Trash2}
+            title="No archived players"
+            description="Deleted player records will appear here and can be restored."
+          />
+        ) : (
+          <div className="rounded-lg border border-border bg-card">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Player</TableHead>
+                  <TableHead>Linked account</TableHead>
+                  <TableHead>#</TableHead>
+                  <TableHead>Deleted</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {(archivedQuery.data ?? []).map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">{p.full_name}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {p.profile?.email ?? "—"}
+                    </TableCell>
+                    <TableCell>{p.jersey_number ?? "—"}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {p.deleted_at ? new Date(p.deleted_at).toLocaleDateString() : "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={restoreMutation.isPending}
+                        onClick={() => restoreMutation.mutate(p.id)}
+                      >
+                        <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                        Restore
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )
+      ) : (
+        <>
       <div className="flex flex-wrap items-center gap-2">
+
         <div className="relative w-full max-w-xs">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
@@ -277,6 +367,9 @@ function PlayersIndex() {
           </div>
         </>
       )}
+        </>
+      )}
     </div>
+
   );
 }
