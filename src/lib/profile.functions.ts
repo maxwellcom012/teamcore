@@ -197,3 +197,69 @@ export const updateMyPlayer = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// -------------------- Password change (all account types) --------------------
+
+/**
+ * Lets any authenticated user change their own password after re-verifying
+ * their current password. Verification uses an isolated publishable-key client
+ * so the caller's active session is never disturbed.
+ */
+export const changeMyPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { currentPassword: string; newPassword: string }) => {
+    if (typeof input?.currentPassword !== "string" || input.currentPassword.length < 1) {
+      throw new Error("Current password is required");
+    }
+    if (typeof input?.newPassword !== "string" || input.newPassword.length < 8) {
+      throw new Error("New password must be at least 8 characters");
+    }
+    if (input.newPassword.length > 128) {
+      throw new Error("New password must be at most 128 characters");
+    }
+    if (input.newPassword === input.currentPassword) {
+      throw new Error("New password must be different from the current password");
+    }
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { userId } = context;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: userRes, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (userErr || !userRes?.user?.email) throw new Error("Unable to resolve your account email");
+    const email = userRes.user.email;
+
+    const SUPABASE_URL = process.env.SUPABASE_URL!;
+    const SUPABASE_PUBLISHABLE_KEY = process.env.SUPABASE_PUBLISHABLE_KEY!;
+    const { createClient } = await import("@supabase/supabase-js");
+    const isolated = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const h = new Headers(init?.headers);
+          if (
+            SUPABASE_PUBLISHABLE_KEY.startsWith("sb_") &&
+            h.get("Authorization") === `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+          ) {
+            h.delete("Authorization");
+          }
+          h.set("apikey", SUPABASE_PUBLISHABLE_KEY);
+          return fetch(input, { ...init, headers: h });
+        },
+      },
+    });
+
+    const { error: signInErr } = await isolated.auth.signInWithPassword({
+      email,
+      password: data.currentPassword,
+    });
+    if (signInErr) throw new Error("Current password is incorrect");
+
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, {
+      password: data.newPassword,
+    });
+    if (error) throw new Error(error.message);
+
+    return { ok: true };
+  });
