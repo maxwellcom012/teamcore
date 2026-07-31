@@ -207,6 +207,35 @@ export const createPlayer = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "players.manage");
+
+    // profile_id is globally unique on players (including soft-deleted rows),
+    // so reuse an existing row instead of inserting a duplicate.
+    const { data: existing } = await supabase
+      .from("players")
+      .select("id,deleted_at")
+      .eq("profile_id", data.profile_id)
+      .maybeSingle();
+
+    if (existing) {
+      if (!existing.deleted_at) {
+        throw new Error("This user account is already linked to an existing player.");
+      }
+      const { error: restoreError } = await supabase
+        .from("players")
+        .update({
+          ...data,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          primary_position: data.primary_position as any,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          secondary_position: data.secondary_position as any,
+          deleted_at: null,
+          updated_by: userId,
+        })
+        .eq("id", existing.id);
+      if (restoreError) throw new Error(restoreError.message);
+      return { id: existing.id as string };
+    }
+
     const { data: row, error } = await supabase
       .from("players")
       .insert({
@@ -220,7 +249,12 @@ export const createPlayer = createServerFn({ method: "POST" })
       })
       .select("id")
       .single();
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (error.message.includes("players_profile_id_key")) {
+        throw new Error("This user account is already linked to an existing player.");
+      }
+      throw new Error(error.message);
+    }
     return { id: row.id as string };
   });
 
