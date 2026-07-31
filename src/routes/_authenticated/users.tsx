@@ -207,11 +207,13 @@ function UsersPage() {
               <TableRow>
                 <TableHead>User</TableHead>
                 <TableHead>Roles</TableHead>
+                <TableHead>Player record</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Last login</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
+
             <TableBody>
               {data.map((u) => (
                 <TableRow key={u.id} className={u.status === "suspended" ? "opacity-70" : ""}>
