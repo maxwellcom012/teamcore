@@ -168,10 +168,7 @@ export const listLinkableProfiles = createServerFn({ method: "GET" })
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "players.manage");
 
-    const { data: existing } = await supabase
-      .from("players")
-      .select("profile_id")
-      .is("deleted_at", null);
+    const { data: existing } = await supabase.from("players").select("profile_id");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const taken = new Set((existing ?? []).map((r: any) => r.profile_id));
 
