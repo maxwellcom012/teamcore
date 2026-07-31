@@ -164,23 +164,29 @@ export const getPlayer = createServerFn({ method: "GET" })
 // Users eligible to be linked as a player.
 // Profiles tied to an ACTIVE player row are excluded. Profiles whose only player
 // row is soft-deleted stay selectable — createPlayer restores that row.
+export type LinkableProfile = {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  display_name: string | null;
+  has_archived_player: boolean;
+};
+
 export const listLinkableProfiles = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .handler(async ({ context }) => {
+  .handler(async ({ context }): Promise<LinkableProfile[]> => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "players.manage");
 
     const { data: existing } = await supabase.from("players").select("profile_id,deleted_at");
-    const takenActive = new Set(
-      (existing ?? [])
-        .filter((r: { deleted_at: string | null }) => !r.deleted_at)
-        .map((r: { profile_id: string | null }) => r.profile_id),
-    );
-    const archived = new Set(
-      (existing ?? [])
-        .filter((r: { deleted_at: string | null }) => !!r.deleted_at)
-        .map((r: { profile_id: string | null }) => r.profile_id),
-    );
+    const takenActive = new Set<string>();
+    const archived = new Set<string>();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (existing ?? []).forEach((r: any) => {
+      if (!r.profile_id) return;
+      if (r.deleted_at) archived.add(r.profile_id);
+      else takenActive.add(r.profile_id);
+    });
 
     const { data, error } = await supabase
       .from("profiles")
@@ -188,9 +194,19 @@ export const listLinkableProfiles = createServerFn({ method: "GET" })
       .eq("status", "active")
       .order("full_name");
     if (error) throw new Error(error.message);
-    return (data ?? [])
-      .filter((p: { id: string }) => !takenActive.has(p.id))
-      .map((p: { id: string }) => ({ ...p, has_archived_player: archived.has(p.id) }));
+    return (
+      (data ?? [])
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .filter((p: any) => !takenActive.has(p.id))
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((p: any) => ({
+          id: p.id,
+          email: p.email ?? null,
+          full_name: p.full_name ?? null,
+          display_name: p.display_name ?? null,
+          has_archived_player: archived.has(p.id),
+        }))
+    );
   });
 
 export type DeletedPlayerItem = {
@@ -227,20 +243,6 @@ export const listDeletedPlayers = createServerFn({ method: "GET" })
     }));
   });
 
-export const restorePlayer = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
-  .inputValidator((input: { id: string }) => input)
-  .handler(async ({ data, context }) => {
-    const { supabase, userId } = context;
-    await requirePermission(supabase, userId, "players.manage");
-
-    const { error } = await supabase
-      .from("players")
-      .update({ deleted_at: null, updated_by: userId })
-      .eq("id", data.id);
-    if (error) throw new Error(error.message);
-    return { id: data.id };
-  });
 
 
 type PlayerInput = {
