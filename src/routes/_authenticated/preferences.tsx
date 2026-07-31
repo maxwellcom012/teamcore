@@ -24,6 +24,7 @@ import {
   updateMyProfile,
   getMyPlayer,
   updateMyPlayer,
+  changeMyPassword,
   type MyPlayerRow,
 } from "@/lib/profile.functions";
 import { meQueryOptions } from "@/hooks/use-permissions";
