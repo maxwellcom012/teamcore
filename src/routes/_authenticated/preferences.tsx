@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Loader2, Save, User as UserIcon, Activity } from "lucide-react";
+import { Loader2, Save, User as UserIcon, Activity, KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 
