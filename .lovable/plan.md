@@ -1,75 +1,37 @@
-## المساعد الذكي لطاقم العمل — الخطة النهائية
+# Tablet / iPad Landscape UX (Dashboard + Tagging Workspace)
 
-تحويل Squad Intelligence إلى "عضو افتراضي في الطاقم الفني" يراقب اللاعبين يومياً ويرسل تنبيهات لـ Admin و Coach عند وجود حالة خطرة (حِمل sRPE مرتفع، غيابات/تأخيرات متكررة، هبوط في الـ wellness، تأخر في تنفيذ برامج التصحيح…).
+## Goal
+Make the app comfortable on iPads, tablets and touch screens, with a real landscape mode where the workspace expands to fill the width. Priority: the Tagging Workspace.
 
-### القرارات المعتمدة
-- **Push notifications**: للحالات **الحرجة (critical) فقط** لتجنب إرهاق التنبيهات.
-- **Coach scope**: يرى كل اللاعبين (النظام حالياً لا يربط coach بفريق فرعي — يمكن التوسع لاحقاً).
-- **لغة النصوص التي يولّدها الذكاء الاصطناعي**: إنجليزية (اتساقاً مع باقي التطبيق).
+## Current state (verified)
+- `src/components/matches/tagging/tagging-workspace.tsx` uses a fixed 3-column desktop layout: left palette `w-64`, center pitch, right panel `w-96`, inside `h-[calc(100vh-4rem)]`. On a tablet (≈1024–1180px wide) the two fixed side columns eat ~640px, so the pitch is squeezed; in portrait it overflows.
+- `src/components/layout/app-shell.tsx` wraps content in `max-w-7xl p-4 md:p-6 lg:p-8` — good for dashboards, but it caps and pads the tagging surface unnecessarily.
+- Height uses `100vh`, not `100dvh`, so iOS Safari browser chrome clips the bottom row.
 
----
+## What changes
 
-### 1) موديول جديد قابل للتحكم
-- إضافة قيمة `ai_assistant` إلى enum الخاص بالموديولات + صف افتراضي في `module_settings` (مفعّل).
-- إدراجه في صفحة Modules ليمكن تفعيله/إيقافه.
-- كل UI/API/Cron يخص هذه الميزة يفحص `isModuleActive('ai_assistant')` ويختفي بالكامل عند الإيقاف.
+### 1. Orientation-aware layout primitive
+Add a small hook (`src/hooks/use-orientation.ts`) exposing `isLandscape`, `isTablet`, `isTouch` from `matchMedia` (`(orientation: landscape)`, width ranges, `(pointer: coarse)`), hydration-safe (read in `useEffect`).
 
-### 2) صلاحيات ضمن Roles
-صلاحيات جديدة تحت module `ai_assistant`:
-- `ai.view` — عرض التنبيهات وواجهة المساعد
-- `ai.manage` — تعديل الحدود، snooze/dismiss، تشغيل الفحص يدوياً
-- `ai.export` — تصدير سجل التنبيهات
+### 2. Tagging workspace: three responsive modes
+- **Tablet/desktop landscape (≥900px wide, landscape):** full-bleed 3-column layout using `grid grid-cols-[minmax(200px,15rem)_minmax(0,1fr)_minmax(280px,22rem)]` with fluid side columns instead of fixed `w-64`/`w-96`, so the pitch always gets the remaining space. Side panels become collapsible (chevron buttons) so the pitch can go near-fullwidth for tagging.
+- **Portrait tablet / small screens:** single column — pitch first, palette as a bottom sheet/drawer trigger, right panel as a drawer. No horizontal overflow.
+- Height switches to `h-[100dvh]` minus the header, with `min-h-0` on scroll regions so inner lists scroll with one finger (consistent with the pull-to-refresh fix already in place).
+- Full-bleed: the tagging route opts out of the shell's `max-w-7xl` padding via a shell prop (`fullBleed`), keeping other pages unchanged.
 
-الافتراضي:
-- **Admin**: كامل (مقفول)
-- **Coach**: `view` (المستقبِل الرئيسي للتنبيهات)
-- **Staff / Analyst / Player**: لا شيء
+### 3. Touch ergonomics in the workspace
+- Larger hit targets on the event palette, player selector and clock controls at coarse pointers (min 44px).
+- Pitch canvas keeps its aspect ratio and scales to available width/height (no stretching), tap-to-place unchanged.
+- Suppress hover-only affordances on touch (hover cards become tap-to-open).
 
-كل هذا يظهر مباشرة في صفحة Roles الجديدة (Off / View only / View & Manage + إضافات) دون تعديل إضافي عليها.
+### 4. Landscape hint (optional, portrait only)
+On phones/small portrait tablets opening the tagging workspace, show a dismissible one-line hint: "Rotate to landscape for the full tagging layout."
 
-### 3) جداول قاعدة البيانات
-- **`ai_alerts`**: severity (info/warning/critical), category (load_spike, monotony, absence_pattern, wellness_drop, corrective_lag), player_id, title, summary (نص يولّده الذكاء الاصطناعي)، evidence (jsonb بالمقاييس)، status (open/acknowledged/snoozed/resolved)، acknowledged_by، snoozed_until.
-- **`ai_alert_recipients`**: صف لكل مستلم (read/unread, notified_at) للتحكم بحالة القراءة لكل مستخدم.
-- **`ai_assistant_settings`**: حدود قابلة للتعديل من `ai.manage`:
-  - نسبة قفزة sRPE (افتراضي > 1.5× متوسط 7 أيام)
-  - Monotony (weekly load / sd)
-  - نمط الغياب (3 غيابات أو 2 تأخير خلال 14 يوم)
-  - هبوط wellness (>15 نقطة عن متوسط 7 أيام أو <50 مطلق)
-  - تأخر برنامج التصحيح (< 40% إتمام في اليوم 5)
-  - فئات مفعلة، حدّ severity للـ push (افتراضي: critical فقط)
+### 5. Dashboard and analysis pages
+- Widen the shell cap on large landscape tablets/desktop (`max-w-7xl` → `xl:max-w-[110rem]`) so dashboards expand instead of leaving big side gutters.
+- Audit dashboard/analysis grids to add a `lg:`/`xl:` column step where they currently stop at 2 columns, plus `min-w-0` on text containers per the responsive rules.
 
-RLS + GRANTs بالنمط المعتاد.
-
-### 4) محرك الكشف (منطق + صياغة ذكية)
-1. **مسح منطقي (SQL / server function)**: يحسب المقاييس من الجداول الموجودة (`srpe_submissions`, `attendance_records`, `wellness_submissions`, `corrective_assignments`). هذه الطبقة هي التي تقرر متى يوجد تنبيه — رخيصة ومفهومة.
-2. **طبقة الصياغة (Lovable AI, `google/gemini-3.6-flash`)**: تحوّل الأرقام إلى رسالة قصيرة بأسلوب طاقم فني:
-   > "Ahmed's sRPE jumped 62% above his 7-day average yesterday while wellness dropped to 48. Consider a lighter session or recovery check."
-   الذكاء الاصطناعي لا يقرر التنبيه، فقط يصيغه ويقترح الإجراء.
-3. **Dedup**: نفس (player, category) مفتوح خلال 24 ساعة → يُحدَّث بدل التكرار.
-
-### 5) التوصيل
-- **لوحة Dashboard**: قسم "AI Assistant" لـ Admin/Coach يعرض التنبيهات المفتوحة مصنفة حسب الخطورة، مع أزرار Acknowledge / Snooze / Resolve ورابط لصفحة اللاعب.
-- **جرس التنبيهات**: التنبيهات تدخل نظام الإشعارات القائم فيظهر الشارة على البِل.
-- **Web Push (VAPID)**: يُرسل **فقط** للتنبيهات ذات severity = `critical` (مع احترام تفضيلات المستخدم).
-- **Squad Intelligence**: قسم "Assistant Insights" أعلى الصفحة بملخص آخر 24 ساعة.
-- **Player Intelligence**: عرض التنبيهات المفتوحة الخاصة باللاعب داخل صفحته.
-
-### 6) التحكم اليدوي (لـ `ai.manage`)
-- زر "Run scan now" يستدعي نفس الدالة التي يستخدمها الـ cron.
-- Drawer لضبط الحدود.
-- Snooze لفئة/لاعب لمدة N يوم.
-- سجل تاريخي لكل التنبيهات ونتائجها.
-
-### 7) الجدولة
-`pg_cron` كل ساعة يستدعي `/api/public/hooks/ai-scan` (تأمين بـ anon `apikey` مثل باقي hooks المشروع). المسار يتحقق من تفعيل الموديول قبل أي عمل.
-
-### 8) ترتيب التنفيذ
-1. Migration: enum + module_settings + الجداول الثلاثة + الصلاحيات + منح افتراضي للـ roles.
-2. Backend: دالة الكشف + مساعد الصياغة (AI) + hook عام + جدولة cron.
-3. UI: ربط زر الموديول، قسم Dashboard، قسم Squad Intelligence، تنبيهات داخل Player Intelligence، Drawer الإعدادات.
-4. دمج مع نظام Notifications + Push (critical فقط).
-5. اختبار: فحص يدوي → ظهور تنبيه لـ Admin و Coach → Snooze/Resolve → إيقاف الموديول والتأكد من اختفاء كل شيء.
-
----
-
-بانتظار موافقتك للبدء بالتنفيذ.
+## Technical notes
+- No database, permission or business-logic changes; presentation only.
+- Files touched: new `src/hooks/use-orientation.ts`; `src/components/matches/tagging/tagging-workspace.tsx` (layout shell only, tagging logic untouched); `src/components/layout/app-shell.tsx` (fullBleed + wider cap); `src/routes/_authenticated/matches.$id.tag.tsx` (pass fullBleed); minor class tweaks in palette/selection/timeline panels and dashboard grids.
+- Verification: Playwright screenshots at iPad landscape (1180×820), iPad portrait (820×1180) and desktop (1280) for the tagging workspace and dashboard.
