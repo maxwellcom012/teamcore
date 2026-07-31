@@ -68,6 +68,20 @@ export const listUsers = createServerFn({ method: "GET" })
       });
     }
 
+    const playerLink = new Map<string, "active" | "archived">();
+    if (ids.length) {
+      const { data: plRows } = await supabase
+        .from("players")
+        .select("profile_id,deleted_at")
+        .in("profile_id", ids);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (plRows ?? []).forEach((p: any) => {
+        if (!p.profile_id) return;
+        if (!p.deleted_at) playerLink.set(p.profile_id, "active");
+        else if (!playerLink.has(p.profile_id)) playerLink.set(p.profile_id, "archived");
+      });
+    }
+
     let out: UserListItem[] = (rows ?? []).map(
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (r: any) => ({
@@ -79,8 +93,10 @@ export const listUsers = createServerFn({ method: "GET" })
         status: r.status,
         last_login_at: r.last_login_at,
         roles: rolesByUser.get(r.id) ?? [],
+        player_link: playerLink.get(r.id) ?? "none",
       }),
     );
+
 
     if (data.role) {
       out = out.filter((u) => u.roles.some((r) => r.key === data.role));
