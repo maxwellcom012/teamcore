@@ -170,8 +170,91 @@ function PreferencesPage() {
 
       {isPlayer && <PlayerDetailsCard />}
 
+      <PasswordCard />
+
       <EnablePushCard />
     </div>
+  );
+}
+
+function PasswordCard() {
+  const [form, setForm] = useState({ current: "", next: "", confirm: "" });
+  const [err, setErr] = useState<Record<string, string>>({});
+
+  const change = useMutation({
+    mutationFn: () =>
+      changeMyPassword({ data: { currentPassword: form.current, newPassword: form.next } }),
+    onSuccess: () => {
+      setForm({ current: "", next: "", confirm: "" });
+      toast.success("Password updated");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <CardTitle className="font-display flex items-center gap-2">
+          <KeyRound className="h-4 w-4" /> Password
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form
+          className="grid grid-cols-1 gap-4 md:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const errs: Record<string, string> = {};
+            if (!form.current) errs.current = "Enter your current password";
+            if (form.next.length < 8) errs.next = "At least 8 characters";
+            if (form.next !== form.confirm) errs.confirm = "Passwords do not match";
+            setErr(errs);
+            if (Object.keys(errs).length) return;
+            change.mutate();
+          }}
+        >
+          <Field label="Current password" error={err.current}>
+            <Input
+              type="password"
+              autoComplete="current-password"
+              value={form.current}
+              onChange={(e) => setForm({ ...form, current: e.target.value })}
+            />
+          </Field>
+          <div className="hidden md:block" />
+          <Field label="New password" error={err.next}>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={form.next}
+              onChange={(e) => setForm({ ...form, next: e.target.value })}
+            />
+          </Field>
+          <Field label="Confirm new password" error={err.confirm}>
+            <Input
+              type="password"
+              autoComplete="new-password"
+              value={form.confirm}
+              onChange={(e) => setForm({ ...form, confirm: e.target.value })}
+            />
+          </Field>
+
+          <div className="md:col-span-2">
+            <Button type="submit" disabled={change.isPending}>
+              {change.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <KeyRound className="mr-2 h-4 w-4" />
+              )}
+              Update password
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground md:col-span-2">
+            Your current password is required. This works for every account type.
+          </p>
+        </form>
+      </CardContent>
+    </Card>
   );
 }
 
