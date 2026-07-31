@@ -24,7 +24,9 @@ export type UserListItem = {
   status: string;
   last_login_at: string | null;
   roles: { id: string; key: string; name: string }[];
+  player_link: "none" | "active" | "archived";
 };
+
 
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
