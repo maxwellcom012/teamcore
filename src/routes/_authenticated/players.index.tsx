@@ -367,6 +367,9 @@ function PlayersIndex() {
           </div>
         </>
       )}
+        </>
+      )}
     </div>
+
   );
 }
