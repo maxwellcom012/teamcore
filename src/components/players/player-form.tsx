@@ -83,8 +83,10 @@ export function PlayerForm({
                 {(linkables.data ?? []).map((p) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.full_name || p.display_name || p.email || p.id}
+                    {p.has_archived_player ? " · archived player record (will be restored)" : ""}
                   </SelectItem>
                 ))}
+
               </SelectContent>
             </Select>
           )}
