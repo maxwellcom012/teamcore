@@ -1,0 +1,289 @@
+// Presentation summaries for the Analysis Panel. These are simple counts of
+// the events the pitch is already showing — the same array, described in
+// words. No analytics engine, no persistence, no derived football metrics
+// beyond the geometry helpers the maps themselves use.
+
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import type { MapCategory } from "../map-engine/map-types";
+import {
+  eventLength,
+  inFinalThird,
+  inPenaltyBox,
+  isProgressive,
+  passDirection,
+} from "../map-engine/pitch-geometry";
+
+export interface StatRow {
+  label: string;
+  value: string;
+  emphasis?: boolean;
+}
+
+export interface StatBlock {
+  title: string;
+  rows: StatRow[];
+}
+
+const pct = (n: number, d: number) => (d === 0 ? "—" : `${Math.round((n / d) * 100)}%`);
+const one = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "—");
+
+function thirds(events: OverlayEvent[]): StatBlock {
+  const total = events.filter((e) => e.x_start != null).length;
+  let def = 0;
+  let mid = 0;
+  let fin = 0;
+  for (const e of events) {
+    const x = e.x_start;
+    if (x == null) continue;
+    if (x < 100 / 3) def++;
+    else if (x < 200 / 3) mid++;
+    else fin++;
+  }
+  return {
+    title: "Pitch Zones",
+    rows: [
+      { label: "Defensive third", value: `${def} · ${pct(def, total)}` },
+      { label: "Middle third", value: `${mid} · ${pct(mid, total)}` },
+      { label: "Final third", value: `${fin} · ${pct(fin, total)}` },
+    ],
+  };
+}
+
+function passingBlocks(events: OverlayEvent[]): StatBlock[] {
+  const completed = events.filter((e) => e.outcome === "successful").length;
+  let fwd = 0;
+  let back = 0;
+  let lat = 0;
+  let lenSum = 0;
+  let lenN = 0;
+  for (const e of events) {
+    const d = passDirection(e);
+    if (d === "forward") fwd++;
+    else if (d === "backward") back++;
+    else if (d === "lateral") lat++;
+    const l = eventLength(e);
+    if (l != null) {
+      lenSum += l;
+      lenN++;
+    }
+  }
+  const key = events.filter((e) => e.event_type === "pass_key").length;
+  const long = events.filter((e) => e.event_type === "long_ball").length;
+  const prog = events.filter(isProgressive).length;
+  const crosses = events.filter((e) => e.event_type === "cross").length;
+
+  return [
+    {
+      title: "Passing",
+      rows: [
+        { label: "Total passes", value: String(events.length), emphasis: true },
+        { label: "Completed", value: String(completed) },
+        { label: "Completion", value: pct(completed, events.length), emphasis: true },
+        { label: "Average length", value: lenN ? `${one(lenSum / lenN)} u` : "—" },
+      ],
+    },
+    {
+      title: "Direction",
+      rows: [
+        { label: "Forward", value: `${fwd} · ${pct(fwd, events.length)}` },
+        { label: "Backward", value: `${back} · ${pct(back, events.length)}` },
+        { label: "Lateral", value: `${lat} · ${pct(lat, events.length)}` },
+      ],
+    },
+    {
+      title: "Quality",
+      rows: [
+        { label: "Progressive", value: String(prog) },
+        { label: "Key passes", value: String(key) },
+        { label: "Long passes", value: String(long) },
+        { label: "Crosses", value: String(crosses) },
+      ],
+    },
+    thirds(events),
+  ];
+}
+
+function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
+  const shots = events.filter((e) =>
+    ["shot", "goal", "penalty", "own_goal"].includes(e.event_type),
+  );
+  const goals = events.filter((e) => e.event_type === "goal").length;
+  const onTarget = shots.filter(
+    (e) => e.outcome === "successful" || e.event_type === "goal",
+  ).length;
+  const offTarget = shots.filter(
+    (e) => e.outcome === "unsuccessful" && e.event_type === "shot",
+  ).length;
+  const insideBox = shots.filter((e) => inPenaltyBox(e.x_start, e.y_start)).length;
+  const dribbles = events.filter((e) => e.event_type === "dribble");
+  const dribbleWon = dribbles.filter((e) => e.outcome === "successful").length;
+  const boxTouches = events.filter((e) => inPenaltyBox(e.x_start, e.y_start)).length;
+  const finalThird = events.filter((e) => inFinalThird(e.x_end ?? e.x_start)).length;
+
+  let distSum = 0;
+  let distN = 0;
+  for (const e of shots) {
+    if (e.x_start == null || e.y_start == null) continue;
+    const dx = 100 - e.x_start;
+    const dy = 50 - e.y_start;
+    distSum += Math.sqrt(dx * dx + dy * dy);
+    distN++;
+  }
+
+  const blocks: StatBlock[] = [];
+  if (shots.length) {
+    blocks.push({
+      title: "Shooting",
+      rows: [
+        { label: "Shots", value: String(shots.length), emphasis: true },
+        { label: "Goals", value: String(goals), emphasis: true },
+        { label: "On target", value: String(onTarget) },
+        { label: "Off target", value: String(offTarget) },
+        { label: "Inside box", value: String(insideBox) },
+        { label: "Outside box", value: String(shots.length - insideBox) },
+        { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
+      ],
+    });
+  }
+  blocks.push({
+    title: "Attacking Volume",
+    rows: [
+      { label: "Actions shown", value: String(events.length), emphasis: true },
+      { label: "Touches in box", value: String(boxTouches) },
+      { label: "Final third actions", value: String(finalThird) },
+      ...(dribbles.length
+        ? [
+            { label: "Dribbles", value: String(dribbles.length) },
+            { label: "Dribble success", value: pct(dribbleWon, dribbles.length) },
+          ]
+        : []),
+    ],
+  });
+  blocks.push(thirds(events));
+  return blocks;
+}
+
+function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
+  const count = (t: string) => events.filter((e) => e.event_type === t).length;
+  const won = events.filter((e) => e.outcome === "successful").length;
+  return [
+    {
+      title: "Defensive Actions",
+      rows: [
+        { label: "Total actions", value: String(events.length), emphasis: true },
+        { label: "Recoveries", value: String(count("turnover_won")) },
+        { label: "Interceptions", value: String(count("interception")) },
+        { label: "Tackles", value: String(count("tackle")) },
+        { label: "Blocks", value: String(count("block")) },
+        { label: "Clearances", value: String(count("clearance")) },
+        { label: "Duels", value: String(count("duel") + count("aerial_duel")) },
+        { label: "Success rate", value: pct(won, events.length), emphasis: true },
+      ],
+    },
+    thirds(events),
+  ];
+}
+
+function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
+  const count = (t: string) => events.filter((e) => e.event_type === t).length;
+  const distribution = events.filter((e) => e.event_type === "goal_kick");
+  const completed = distribution.filter((e) => e.outcome === "successful").length;
+  let lenSum = 0;
+  let lenN = 0;
+  for (const e of distribution) {
+    const l = eventLength(e);
+    if (l != null) {
+      lenSum += l;
+      lenN++;
+    }
+  }
+  return [
+    {
+      title: "Goalkeeper",
+      rows: [
+        { label: "Total actions", value: String(events.length), emphasis: true },
+        { label: "Saves", value: String(count("save")) },
+        { label: "Goal kicks", value: String(distribution.length) },
+        { label: "Clearances", value: String(count("clearance")) },
+        { label: "Distribution completed", value: pct(completed, distribution.length) },
+        { label: "Avg. distribution", value: lenN ? `${one(lenSum / lenN)} u` : "—" },
+      ],
+    },
+    thirds(events),
+  ];
+}
+
+function setPieceBlocks(events: OverlayEvent[]): StatBlock[] {
+  const count = (t: string) => events.filter((e) => e.event_type === t).length;
+  return [
+    {
+      title: "Set Pieces",
+      rows: [
+        { label: "Total restarts", value: String(events.length), emphasis: true },
+        { label: "Corners won", value: String(count("corner_won")) },
+        { label: "Corners conceded", value: String(count("corner_conceded")) },
+        { label: "Throw-ins", value: String(count("throw_in")) },
+        { label: "Goal kicks", value: String(count("goal_kick")) },
+        { label: "Free kicks won", value: String(count("foul_won")) },
+        { label: "Penalties", value: String(count("penalty")) },
+      ],
+    },
+    thirds(events),
+  ];
+}
+
+function overviewBlocks(events: OverlayEvent[]): StatBlock[] {
+  const byType = new Map<string, number>();
+  for (const e of events) byType.set(e.event_type, (byType.get(e.event_type) ?? 0) + 1);
+  const top = [...byType.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+  return [
+    {
+      title: "Density",
+      rows: [{ label: "Actions shown", value: String(events.length), emphasis: true }],
+    },
+    {
+      title: "Most Frequent Actions",
+      rows: top.map(([t, n]) => ({ label: t.replace(/_/g, " "), value: String(n) })),
+    },
+    thirds(events),
+  ];
+}
+
+/** Builds the Analysis Panel content for the active visualization. */
+export function buildStatBlocks(category: MapCategory, events: OverlayEvent[]): StatBlock[] {
+  if (!events.length) return [];
+  switch (category) {
+    case "passing":
+      return passingBlocks(events);
+    case "attacking":
+      return attackingBlocks(events);
+    case "defensive":
+      return defensiveBlocks(events);
+    case "goalkeeping":
+      return goalkeepingBlocks(events);
+    case "set_pieces":
+      return setPieceBlocks(events);
+    default:
+      return overviewBlocks(events);
+  }
+}
+
+/** Top contributors for the current view — presentation ranking only. */
+export function topContributors(
+  events: OverlayEvent[],
+  nameOf: (id: string) => string | undefined,
+  limit = 6,
+): Array<{ id: string; name: string; count: number; success: number }> {
+  const acc = new Map<string, { count: number; success: number }>();
+  for (const e of events) {
+    if (!e.player_id) continue;
+    const cur = acc.get(e.player_id) ?? { count: 0, success: 0 };
+    cur.count++;
+    if (e.outcome === "successful") cur.success++;
+    acc.set(e.player_id, cur);
+  }
+  return [...acc.entries()]
+    .map(([id, v]) => ({ id, name: nameOf(id) ?? "Unknown", ...v }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}

@@ -61,12 +61,25 @@ function VisualizationPage() {
     (p, i) => ({ id: p.id, index: i + 1, team: p.team }),
   );
 
+  const m = matchQ.data as unknown as Record<string, unknown>;
+
   return (
     <VisualizationWorkspace
       matchId={id}
       events={events}
       roster={roster}
       possessions={possessions}
+      match={{
+        opponent: (m?.["opponent_name"] ?? m?.["opponent"]) as string | null,
+        competition: (m?.["competition"] ?? m?.["competition_name"]) as string | null,
+        matchDate: (m?.["match_date"] ?? m?.["kickoff_at"]) as string | null,
+        venue: m?.["venue"] as string | null,
+        homeAway: (m?.["home_away"] ?? m?.["venue_type"]) as string | null,
+        goalsFor: (m?.["goals_for"] ?? m?.["score_for"]) as number | null,
+        goalsAgainst: (m?.["goals_against"] ?? m?.["score_against"]) as number | null,
+        status: m?.["status"] as string | null,
+      }}
     />
   );
 }
+

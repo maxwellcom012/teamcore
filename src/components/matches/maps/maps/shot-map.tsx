@@ -16,10 +16,36 @@ registerMap({
   category: "attacking",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
   legend: [
-    { label: "Goal", color: EVENT_COLOR_OVERRIDE.goal, shape: "dot" },
-    { label: "Shot on target", color: OUTCOME_COLOR.successful, shape: "arrow" },
-    { label: "Shot off target", color: OUTCOME_COLOR.unsuccessful, shape: "arrow" },
-    { label: "Own goal", color: EVENT_COLOR_OVERRIDE.own_goal, shape: "x" },
+    {
+      label: "Goal",
+      color: EVENT_COLOR_OVERRIDE.goal,
+      shape: "dot",
+      match: (e) => e.event_type === "goal",
+    },
+    {
+      label: "On target",
+      color: OUTCOME_COLOR.successful,
+      shape: "arrow",
+      match: (e) => e.event_type === "shot" && e.outcome === "successful",
+    },
+    {
+      label: "Off target",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "arrow",
+      match: (e) => e.event_type === "shot" && e.outcome !== "successful",
+    },
+    {
+      label: "Penalty",
+      color: "#eab308",
+      shape: "dot",
+      match: (e) => e.event_type === "penalty",
+    },
+    {
+      label: "Own goal",
+      color: EVENT_COLOR_OVERRIDE.own_goal,
+      shape: "x",
+      match: (e) => e.event_type === "own_goal",
+    },
   ],
   render: () => (
     <>

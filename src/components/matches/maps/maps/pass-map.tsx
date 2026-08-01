@@ -15,9 +15,31 @@ registerMap({
   category: "passing",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "long_ball"],
   legend: [
-    { label: "Successful", color: OUTCOME_COLOR.successful, shape: "arrow" },
-    { label: "Unsuccessful", color: OUTCOME_COLOR.unsuccessful, shape: "arrow" },
-    { label: "Long ball", color: CATEGORY_COLOR.passing, shape: "dashed" },
+    {
+      label: "Completed",
+      color: OUTCOME_COLOR.successful,
+      shape: "arrow",
+      match: (e) => e.outcome === "successful",
+    },
+    {
+      label: "Incomplete",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "arrow",
+      match: (e) => e.outcome === "unsuccessful",
+    },
+    {
+      label: "Long ball",
+      color: CATEGORY_COLOR.passing,
+      shape: "dashed",
+      match: (e) => e.event_type === "long_ball",
+    },
+    {
+      label: "Key pass",
+      color: "#a855f7",
+      shape: "arrow",
+      match: (e) => e.event_type === "pass_key",
+    },
+    { label: "Cross", color: "#0ea5e9", shape: "arrow", match: (e) => e.event_type === "cross" },
   ],
   render: () => (
     <>
