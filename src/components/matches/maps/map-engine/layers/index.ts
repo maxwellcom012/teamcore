@@ -7,6 +7,7 @@ export { PitchLayer } from "./pitch-layer";
 export { DirectionLayer } from "./direction-layer";
 export { ArrowsLayer } from "./arrows-layer";
 export { ShotArrowsLayer } from "./shot-arrows-layer";
+export { HeatmapLayer } from "./heatmap-layer";
 export { PointsLayer, StartPointsLayer, EndPointsLayer } from "./points-layer";
 export { LabelsLayer } from "./labels-layer";
 export { SelectionLayer } from "./selection-layer";
