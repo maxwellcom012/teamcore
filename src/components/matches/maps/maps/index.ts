@@ -2,6 +2,9 @@
 // file self-registers by calling `registerMap(...)` at module scope.
 // Adding a new map = drop a file here and add one line below.
 import "./pass-map";
+import "./passing-maps";
+import "./attacking-maps";
+import "./set-piece-maps";
 import "./shot-map";
 import "./defensive-actions-map";
 import "./ball-recoveries-map";
