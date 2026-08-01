@@ -1,20 +1,23 @@
-// Visualization workspace — standalone analysis surface. Depends only on:
-//   - workspace-store (shared with tagging)
-//   - filteredEvents (via use-filtered-events)
-//   - MapDefinition (via the plugin registry)
-// It does NOT import tagging-workspace or any tagging-only surface, so the
-// same shell can be reused later inside Match Analysis, Player Reports,
-// Team Reports, Opposition Analysis and Season Analysis.
+// Visualization Center — orchestration/layout only.
+// Match Header -> Toolbar -> Filter Bar -> Stage (60-65%) + Analysis Panel.
+// All filtering flows through the shared workspace store and the existing
+// map registry; no engine, tagging or data logic lives here.
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { MapProvider } from "./map-engine/map-provider";
-import { MapFrame } from "./map-engine/map-frame";
-import { MapPicker } from "./map-picker";
+import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { useFilteredEvents } from "./map-engine/use-filtered-events";
+import { sortMaps } from "./center/viz-catalogue";
+import { VizToolbar } from "./center/viz-toolbar";
+import { VizFilterBar } from "./center/viz-filter-bar";
+import { VizStageCard } from "./center/viz-stage-card";
+import { VizAnalysisPanel } from "./center/viz-analysis-panel";
+import { VizMatchHeader, type VizMatchInfo } from "./center/viz-match-header";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
 import { WorkspacePanel } from "@/components/matches/tagging/workspace-panel";
 import { FocusModeBar } from "@/components/matches/tagging/focus-mode-bar";
@@ -26,23 +29,18 @@ export interface VisualizationWorkspaceProps {
   events: OverlayEvent[];
   roster: RosterPlayer[];
   possessions: Array<{ id: string; index: number; team: string }>;
+  match?: VizMatchInfo;
 }
 
-export function VisualizationWorkspace({
-  matchId,
-  events,
-  roster,
-  possessions,
-}: VisualizationWorkspaceProps) {
+export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
   return (
-    <MapProvider>
-      <VisualizationWorkspaceInner
-        matchId={matchId}
-        events={events}
-        roster={roster}
-        possessions={possessions}
-      />
-    </MapProvider>
+    <TooltipProvider delayDuration={200}>
+      <MapProvider>
+        <MapViewportProvider>
+          <VisualizationWorkspaceInner {...props} />
+        </MapViewportProvider>
+      </MapProvider>
+    </TooltipProvider>
   );
 }
 
@@ -51,55 +49,125 @@ function VisualizationWorkspaceInner({
   events,
   roster,
   possessions,
+  match,
 }: VisualizationWorkspaceProps) {
   const store = useWorkspaceStore(matchId);
-  const [activeId, setActiveId] = useState<string>(() => listMaps()[0]?.id ?? "pass-map");
-  const map = getMap(activeId) ?? listMaps()[0];
+  const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
+  const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
-  const filteredEvents = useFilteredEvents(events, store, roster, map?.eventTypes ?? []);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
+  const onChangeMap = useCallback((id: string) => {
+    setActiveId(id);
+    setHidden(new Set<string>());
+  }, []);
+  const onToggleLegend = useCallback((label: string) => {
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    });
+  }, []);
+
+  // Presentation-level filter: the map's own filter plus the legend toggles.
+  const extraFilter = useMemo(() => {
+    const legendPredicates = (map?.legend ?? [])
+      .filter((it) => it.match && hidden.has(it.label))
+      .map((it) => it.match!);
+    const own = map?.filter;
+    if (!legendPredicates.length && !own) return undefined;
+    return (e: OverlayEvent) => {
+      if (own && !own(e)) return false;
+      return !legendPredicates.some((p) => p(e));
+    };
+  }, [map, hidden]);
+
+  const filteredEvents = useFilteredEvents(
+    events,
+    store,
+    roster,
+    map?.eventTypes ?? [],
+    extraFilter,
+  );
+
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const selectedIds = useMemo(() => new Set(store.state.selection), [store.state.selection]);
   const bookmarkedIds = useMemo(() => new Set(store.state.bookmarks), [store.state.bookmarks]);
 
-  const onSelect = (id: string, opts?: { additive?: boolean }) => {
-    if (opts?.additive) store.actions.toggleSelected(id);
-    else store.actions.setSelection([id]);
-  };
+  // Legend counts are computed against the unhidden-map view so numbers stay
+  // stable while chips are toggled off.
+  const baseForCounts = useFilteredEvents(
+    events,
+    store,
+    roster,
+    map?.eventTypes ?? [],
+    map?.filter,
+  );
+  const legendCounts = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const it of map?.legend ?? []) {
+      if (it.match) out[it.label] = baseForCounts.filter(it.match).length;
+    }
+    return out;
+  }, [map, baseForCounts]);
+
+  const onSelect = useCallback(
+    (id: string, opts?: { additive?: boolean }) => {
+      if (opts?.additive) store.actions.toggleSelected(id);
+      else store.actions.setSelection([id]);
+    },
+    [store.actions],
+  );
 
   if (!map) return <div className="text-sm text-muted-foreground">No maps registered.</div>;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <MapPicker activeId={activeId} onChange={setActiveId} />
-        <div className="flex items-center gap-2">
-          <Badge variant="secondary" className="tabular-nums">
-            {filteredEvents.length} / {events.length} events
-          </Badge>
-          <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
-            <Filter className="mr-1 h-4 w-4" /> Analysis panel
-            {store.activeFilterCount > 0 && (
-              <Badge variant="default" className="ml-1.5 h-5 px-1.5">
-                {store.activeFilterCount}
-              </Badge>
-            )}
-          </Button>
-        </div>
+    <div className="flex min-w-0 flex-col gap-4">
+      <VizMatchHeader match={match} eventCount={events.length} />
+
+      <VizToolbar activeId={map.id} onChange={onChangeMap} />
+
+      <VizFilterBar store={store} roster={roster} />
+
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
+        <Badge variant="secondary" className="tabular-nums">
+          {filteredEvents.length} / {events.length} events in view
+        </Badge>
+        <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
+          <Filter className="mr-1 h-4 w-4" /> Advanced filters
+          {store.activeFilterCount > 0 && (
+            <Badge variant="default" className="ml-1.5 h-5 px-1.5">
+              {store.activeFilterCount}
+            </Badge>
+          )}
+        </Button>
       </div>
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
 
-      <MapFrame
-        map={map}
-        events={filteredEvents}
-        roster={rosterMap}
-        hoveredId={hoveredId}
-        selectedIds={selectedIds}
-        bookmarkedIds={bookmarkedIds}
-        onHover={setHoveredId}
-        onSelect={onSelect}
-      />
+      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
+        <VizStageCard
+          map={map}
+          events={filteredEvents}
+          roster={rosterMap}
+          hoveredId={hoveredId}
+          selectedIds={selectedIds}
+          bookmarkedIds={bookmarkedIds}
+          onHover={setHoveredId}
+          onSelect={onSelect}
+          hiddenLegend={hidden}
+          onToggleLegend={onToggleLegend}
+          legendCounts={legendCounts}
+          filename={`${map.id}-${matchId}`}
+        />
+        <VizAnalysisPanel
+          map={map}
+          events={filteredEvents}
+          roster={rosterMap}
+          totalEvents={events.length}
+        />
+      </div>
 
       <WorkspacePanel
         store={store}
