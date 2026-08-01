@@ -13,6 +13,10 @@ export interface LegendItem {
   label: string;
   color: string;
   shape?: "dot" | "line" | "dashed" | "arrow" | "x";
+  /** Optional predicate. When present the legend chip becomes interactive:
+   *  clicking it hides/shows exactly the events it matches. Presentation
+   *  only — it never touches the stored event model. */
+  match?: (e: OverlayEvent) => boolean;
 }
 
 export type MapCategory =
@@ -44,5 +48,10 @@ export interface MapDefinition {
   category: MapCategory;
   eventTypes: readonly MatchEventType[];
   legend?: LegendItem[];
+  /** Optional presentation-level narrowing applied after the shared
+   *  workspace filters + the eventTypes allow-list. Used by derived views
+   *  (progressive passes, touches in box, final third entries…) so they can
+   *  reuse the exact same tagged events without any new analytics. */
+  filter?: (e: OverlayEvent) => boolean;
   render: ComponentType<MapRenderProps>;
 }

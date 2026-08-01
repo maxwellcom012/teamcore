@@ -15,11 +15,13 @@ export function useFilteredEvents(
   store: WorkspaceStoreApi,
   roster: RosterPlayer[],
   eventTypes: readonly MatchEventType[],
+  extraFilter?: (e: OverlayEvent) => boolean,
 ): OverlayEvent[] {
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const allowed = useMemo(() => new Set<string>(eventTypes), [eventTypes]);
   return useMemo(() => {
     const filtered = applyWorkspace(events, store.state, rosterMap);
-    return filtered.filter((e) => allowed.has(e.event_type));
-  }, [events, store.state, rosterMap, allowed]);
+    const byType = filtered.filter((e) => allowed.has(e.event_type));
+    return extraFilter ? byType.filter(extraFilter) : byType;
+  }, [events, store.state, rosterMap, allowed, extraFilter]);
 }
