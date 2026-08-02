@@ -9,6 +9,7 @@ import {
   CircleDot,
   Crosshair,
   Flag,
+  Flame,
   Footprints,
   Goal,
   Hand,
