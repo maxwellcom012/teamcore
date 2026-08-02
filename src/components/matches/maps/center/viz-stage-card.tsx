@@ -45,10 +45,16 @@ export function VizStageCard({
   legendCounts: Record<string, number>;
   filename: string;
 }) {
-  const { zoomIn, zoomOut, reset } = useMapViewport();
+  const { zoomIn, zoomOut, reset, setBase } = useMapViewport();
   const cardRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const [fullscreen, setFullscreen] = useState(false);
+  const [frame, setFrame] = useState<PitchFrameKey>(map.frame ?? "full");
+
+  // A new map resets the framing to its declared preference.
+  useEffect(() => setFrame(map.frame ?? "full"), [map.id, map.frame]);
+  useEffect(() => setBase(PITCH_FRAMES[frame].rect), [frame, setBase]);
+
 
   const toggleFullscreen = useCallback(async () => {
     const el = cardRef.current;
