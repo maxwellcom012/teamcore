@@ -466,6 +466,25 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
       // has not been ended yet has no duration and cannot be rated. It appears
       // in the queue as soon as the coach ends it.
       if (!r.session.duration_minutes || r.session.duration_minutes <= 0) continue;
+
+      // Configurable open/close window relative to the real session end.
+      const { opensAt, closesAt } = srpeWindowFor(r.session, srpeWin);
+      if (!canOverrideEdit && !sub && (now < opensAt || now > closesAt)) {
+        const when = new Date(now < opensAt ? opensAt : closesAt).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        excluded.push({
+          session_id: r.session.id,
+          session_date: r.session.session_date,
+          session_type: r.session.session_type,
+          title: r.session.title,
+          reason: "out_of_window",
+          detail: now < opensAt ? `Survey opens at ${when}.` : `Survey closed at ${when}.`,
+        });
+        continue;
+      }
+
       items.push({
         session_id: r.session.id,
         session_date: r.session.session_date,
