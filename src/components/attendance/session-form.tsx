@@ -102,22 +102,12 @@ export function AttendanceSessionForm({
           )}
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="duration_minutes">Duration (minutes)</Label>
-          <Input
-            id="duration_minutes"
-            type="number"
-            min={1}
-            max={600}
-            placeholder="e.g. 90"
-            {...register("duration_minutes")}
-          />
-          <p className="text-xs text-muted-foreground">
-            Used for sRPE session load (duration × RPE). Optional.
+        <div className="flex flex-col justify-end gap-1.5">
+          <Label>Session duration</Label>
+          <p className="rounded-md border border-dashed border-border bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+            Measured automatically from the live session timer — start the session when training
+            actually begins and end it when it finishes.
           </p>
-          {errors.duration_minutes && (
-            <p className="text-xs text-destructive">{errors.duration_minutes.message}</p>
-          )}
         </div>
 
         <div className="md:col-span-2 flex flex-col gap-1.5">
