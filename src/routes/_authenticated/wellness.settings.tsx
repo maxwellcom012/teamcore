@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { getSiteSettings, updateSiteSetting, type SiteSetting } from "@/lib/settings.functions";
+import { getWellnessWindow, setWellnessWindow } from "@/lib/wellness.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -266,5 +267,67 @@ function PreviewSwatch({
       <p className="mt-1 text-xs font-medium">{label}</p>
       <p className="text-[10px] opacity-70">{helper}</p>
     </div>
+  );
+}
+
+function WellnessWindowCard() {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: qk.wellness.window,
+    queryFn: () => getWellnessWindow(),
+  });
+  const [start, setStart] = useState("06:00");
+  const [end, setEnd] = useState("12:00");
+
+  useEffect(() => {
+    if (!data) return;
+    setStart(data.start_time);
+    setEnd(data.end_time);
+  }, [data?.start_time, data?.end_time, data]);
+
+  const save = useMutation({
+    mutationFn: () =>
+      setWellnessWindow({
+        data: { start_time: start, end_time: end, timezone: data?.timezone ?? "UTC" },
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.wellness.window });
+      qc.invalidateQueries({ queryKey: qk.wellness.all });
+      toast.success("Wellness window updated");
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <CardTitle className="font-display">Daily survey window</CardTitle>
+        <CardDescription>
+          Players can only submit the wellness survey between these times each day.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Opens at</Label>
+            <Input type="time" value={start} onChange={(e) => setStart(e.target.value)} />
+          </div>
+          <div className="space-y-2">
+            <Label>Closes at</Label>
+            <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+          </div>
+        </div>
+        <div className="flex justify-end">
+          <Button onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
+            Save window
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
