@@ -164,6 +164,39 @@ export const submitWellness = createServerFn({ method: "POST" })
     const playerId = await resolveMyPlayerId(supabase, userId);
     const today = new Date().toISOString().slice(0, 10);
 
+    // Daily submission window (configurable in Wellness settings).
+    const { data: winRow } = await supabase
+      .from("site_settings")
+      .select("value")
+      .eq("key", "wellness_window")
+      .maybeSingle();
+    const win = (winRow?.value ?? {}) as {
+      start_time?: string;
+      end_time?: string;
+      timezone?: string;
+    };
+    if (win.start_time && win.end_time) {
+      const { data: canManage } = await supabase.rpc("has_permission", {
+        _user_id: userId,
+        _permission_key: "wellness.manage",
+      });
+      if (!canManage) {
+        const hhmm = new Intl.DateTimeFormat("en-GB", {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+          timeZone: win.timezone || "UTC",
+        }).format(new Date());
+        if (hhmm < win.start_time) {
+          throw new Error(`The wellness survey opens at ${win.start_time}.`);
+        }
+        if (hhmm >= win.end_time) {
+          throw new Error(`Today's wellness survey closed at ${win.end_time}.`);
+        }
+      }
+    }
+
+
     // Reject duplicate submission for today
     const { data: existing } = await supabase
       .from("wellness_submissions")

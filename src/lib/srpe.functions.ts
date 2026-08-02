@@ -211,6 +211,100 @@ export const getTrainingLoadSettings = createServerFn({ method: "GET" })
     return loadTrainingLoadSettings(context.supabase);
   });
 
+/* -------------------- sRPE survey open/close window -------------------- */
+
+export type SrpeWindow = { delay_minutes: number; cutoff_hours: number };
+
+const DEFAULT_SRPE_WINDOW: SrpeWindow = { delay_minutes: 0, cutoff_hours: 12 };
+
+async function loadSrpeWindow(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+): Promise<SrpeWindow> {
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("key", "srpe_window")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  const v = (data?.value ?? {}) as Partial<SrpeWindow>;
+  const delay = Number(v.delay_minutes);
+  const cutoff = Number(v.cutoff_hours);
+  return {
+    delay_minutes:
+      Number.isFinite(delay) && delay >= 0
+        ? Math.min(24 * 60, Math.round(delay))
+        : DEFAULT_SRPE_WINDOW.delay_minutes,
+    cutoff_hours:
+      Number.isFinite(cutoff) && cutoff > 0
+        ? Math.min(24 * 14, Math.round(cutoff))
+        : DEFAULT_SRPE_WINDOW.cutoff_hours,
+  };
+}
+
+export const getSrpeWindow = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<SrpeWindow> => loadSrpeWindow(context.supabase));
+
+export const setSrpeWindow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: SrpeWindow) => {
+    if (!Number.isFinite(input.delay_minutes) || input.delay_minutes < 0)
+      throw new Error("Opening delay must be 0 minutes or more");
+    if (!Number.isFinite(input.cutoff_hours) || input.cutoff_hours <= 0)
+      throw new Error("Closing time must be more than 0 hours");
+    return {
+      delay_minutes: Math.min(24 * 60, Math.round(input.delay_minutes)),
+      cutoff_hours: Math.min(24 * 14, Math.round(input.cutoff_hours)),
+    };
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["srpe.manage", "settings.manage"]);
+    const { data: existing } = await supabase
+      .from("site_settings")
+      .select("id")
+      .eq("key", "srpe_window")
+      .maybeSingle();
+    if (existing) {
+      const { error } = await supabase
+        .from("site_settings")
+        .update({ value: data, updated_by: userId })
+        .eq("id", existing.id);
+      if (error) throw new Error(error.message);
+    } else {
+      const { error } = await supabase.from("site_settings").insert({
+        category: "notifications_behavior",
+        key: "srpe_window",
+        value: data,
+        description: "sRPE survey open/close window relative to session end",
+        is_secret: false,
+        created_by: userId,
+        updated_by: userId,
+      });
+      if (error) throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
+/** Open/close instants for a session's sRPE survey. */
+function srpeWindowFor(
+  session: { session_date: string; ended_at?: string | null },
+  win: SrpeWindow,
+): { opensAt: number; closesAt: number } {
+  if (session.ended_at) {
+    const opensAt = new Date(session.ended_at).getTime() + win.delay_minutes * 60_000;
+    return { opensAt, closesAt: opensAt + win.cutoff_hours * 3_600_000 };
+  }
+  // Legacy sessions with a manual duration and no recorded end time: open now,
+  // close at the end of the session day.
+  return {
+    opensAt: 0,
+    closesAt: new Date(session.session_date + "T23:59:59.999Z").getTime(),
+  };
+}
+
+
 /* -------------------- Availability helper -------------------- */
 
 const BLOCKING_STATES = new Set(["injured", "unavailable", "suspended"]);
@@ -245,7 +339,10 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<SrpeQueueResponse> => {
     const { supabase, userId } = context;
 
-    const settings = await loadTrainingLoadSettings(supabase);
+    const [settings, srpeWin] = await Promise.all([
+      loadTrainingLoadSettings(supabase),
+      loadSrpeWindow(supabase),
+    ]);
 
     // Locate player row for the caller
     const { data: player, error: playerErr } = await supabase
@@ -272,15 +369,15 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
     const canOverrideEdit = !!canManage;
 
     const today = todayIso();
-    // Player queue is scoped to today only: sRPE opens after the session ends
-    // and closes at end of the same day.
-    const from = today;
+    // Sessions can end just before midnight, so look back a day and let the
+    // configured open/close window decide what is actually ratable.
+    const from = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
     const [recordsRes, availRes] = await Promise.all([
       supabase
         .from("attendance_records")
         .select(
-          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,deleted_at)",
+          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,ended_at,deleted_at)",
         )
         .eq("player_id", player.id)
         .in("status", ["present", "late"])
@@ -304,8 +401,10 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         session_type: SrpeSessionType;
         title: string;
         duration_minutes: number | null;
+        ended_at: string | null;
       };
     };
+
     const rows = (recordsRes.data ?? []) as unknown as Rec[];
     const availabilities = (availRes.data ?? []) as AvailRow[];
     const sessionIds = rows.map((r) => r.session.id);
@@ -367,6 +466,25 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
       // has not been ended yet has no duration and cannot be rated. It appears
       // in the queue as soon as the coach ends it.
       if (!r.session.duration_minutes || r.session.duration_minutes <= 0) continue;
+
+      // Configurable open/close window relative to the real session end.
+      const { opensAt, closesAt } = srpeWindowFor(r.session, srpeWin);
+      if (!canOverrideEdit && !sub && (now < opensAt || now > closesAt)) {
+        const when = new Date(now < opensAt ? opensAt : closesAt).toLocaleTimeString([], {
+          hour: "2-digit",
+          minute: "2-digit",
+        });
+        excluded.push({
+          session_id: r.session.id,
+          session_date: r.session.session_date,
+          session_type: r.session.session_type,
+          title: r.session.title,
+          reason: "out_of_window",
+          detail: now < opensAt ? `Survey opens at ${when}.` : `Survey closed at ${when}.`,
+        });
+        continue;
+      }
+
       items.push({
         session_id: r.session.id,
         session_date: r.session.session_date,
@@ -407,13 +525,16 @@ export const submitSrpe = createServerFn({ method: "POST" })
       throw new Error("RPE must be between 0 and 10");
     }
 
-    const settings = await loadTrainingLoadSettings(supabase);
+    const [settings, srpeWin] = await Promise.all([
+      loadTrainingLoadSettings(supabase),
+      loadSrpeWindow(supabase),
+    ]);
     const today = todayIso();
 
     // Load session (title, date, type, duration)
     const { data: session, error: sErr } = await supabase
       .from("attendance_sessions")
-      .select("id,session_date,session_type,duration_minutes,season_id,deleted_at")
+      .select("id,session_date,session_type,duration_minutes,ended_at,season_id,deleted_at")
       .eq("id", data.attendance_session_id)
       .maybeSingle();
     if (sErr) throw new Error(sErr.message);
@@ -431,17 +552,26 @@ export const submitSrpe = createServerFn({ method: "POST" })
     });
     const canOverrideEdit = !!canManage;
 
-    // Submission window — players can only rate today's session; it closes at end of day.
+    // Submission window — configurable: opens N minutes after the session ends
+    // and closes H hours later.
     if (!canOverrideEdit) {
       if (session.session_date > today) {
         throw new Error("Cannot submit RPE for a future session.");
       }
-      if (session.session_date < today) {
+      const { opensAt, closesAt } = srpeWindowFor(session, srpeWin);
+      const now = Date.now();
+      if (now < opensAt) {
         throw new Error(
-          "Submission closed — sRPE can only be submitted on the same day as the session.",
+          `The sRPE survey for this session is not open yet — it opens ${srpeWin.delay_minutes} minutes after the session ends.`,
+        );
+      }
+      if (now > closesAt) {
+        throw new Error(
+          `Submission closed — the sRPE survey closed ${srpeWin.cutoff_hours}h after the session ended.`,
         );
       }
     }
+
 
     // Locate caller's player row
     const { data: player, error: pErr } = await supabase
