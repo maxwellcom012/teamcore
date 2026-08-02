@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Filter } from "lucide-react";
+import { Eye, EyeOff, Filter } from "lucide-react";
+
+const RECENT_OPTIONS = [0, 10, 25, 50] as const;
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -116,6 +118,18 @@ export function TaggingWorkspace({
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
   );
+
+  // Pitch clutter controls (display only): hide all markers, cap to the most
+  // recent N tags, or dim them so the pitch stays readable while tagging.
+  const [tagsVisible, setTagsVisible] = useState(true);
+  const [recentLimit, setRecentLimit] = useState<number>(0);
+  const [dimOld, setDimOld] = useState(false);
+  const overlayEvents = useMemo(() => {
+    if (!tagsVisible) return [];
+    if (recentLimit > 0 && filteredEvents.length > recentLimit)
+      return filteredEvents.slice(-recentLimit);
+    return filteredEvents;
+  }, [tagsVisible, recentLimit, filteredEvents]);
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
   const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
