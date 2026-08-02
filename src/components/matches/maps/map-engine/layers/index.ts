@@ -8,7 +8,7 @@ export { DirectionLayer } from "./direction-layer";
 export { ArrowsLayer } from "./arrows-layer";
 export { ShotArrowsLayer } from "./shot-arrows-layer";
 export { HeatmapLayer } from "./heatmap-layer";
-export { PointsLayer, StartPointsLayer, EndPointsLayer } from "./points-layer";
+export { PointsLayer, StartPointsLayer, EndPointsLayer, TouchPointsLayer } from "./points-layer";
 export { LabelsLayer } from "./labels-layer";
 export { SelectionLayer } from "./selection-layer";
 export { BookmarksLayer } from "./bookmarks-layer";

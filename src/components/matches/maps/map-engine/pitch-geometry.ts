@@ -5,7 +5,12 @@
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 export const FINAL_THIRD_X = 200 / 3; // 66.67
-export const BOX_X = 83;
+// The drawn penalty area starts at 125.25 in the 150-wide pitch space, i.e.
+// 83.5 in normalized 0-100 units. Keeping the predicate on the same number as
+// the white line is what stops markers rendering just outside the box.
+export const BOX_X = 83.5;
+/** Mirror of BOX_X — our own penalty area, where opponent situations happen. */
+export const DEF_BOX_X = 16.5;
 export const BOX_Y_MIN = 21;
 export const BOX_Y_MAX = 79;
 
@@ -16,6 +21,41 @@ export function inFinalThird(x: number | null | undefined): boolean {
 export function inPenaltyBox(x: number | null | undefined, y: number | null | undefined): boolean {
   return x != null && y != null && x >= BOX_X && y >= BOX_Y_MIN && y <= BOX_Y_MAX;
 }
+
+/** Our own penalty area — used for opponent situations against our goal. */
+export function inDefensiveBox(x: number | null | undefined, y: number | null | undefined): boolean {
+  return x != null && y != null && x <= DEF_BOX_X && y >= BOX_Y_MIN && y <= BOX_Y_MAX;
+}
+
+/**
+ * We only analyse our own team. Opponent-tagged events exist purely as
+ * situations against us (a conceded goal, a shot on our goal), so their
+ * "box" is our own penalty area, not the opposition one.
+ */
+export function inBoxForSide(
+  e: OverlayEvent,
+  x: number | null | undefined,
+  y: number | null | undefined,
+): boolean {
+  return e.side === "opponent" ? inDefensiveBox(x, y) : inPenaltyBox(x, y);
+}
+
+/**
+ * The point a box/zone map should both test and draw: where the ball action
+ * ended when the event has an end point, otherwise where it started.
+ */
+export function touchPoint(e: OverlayEvent): { x: number; y: number } | null {
+  if (e.x_end != null && e.y_end != null) return { x: e.x_end, y: e.y_end };
+  if (e.x_start != null && e.y_start != null) return { x: e.x_start, y: e.y_start };
+  return null;
+}
+
+/** True when the drawn touch point itself lies inside the relevant box. */
+export function touchInBox(e: OverlayEvent): boolean {
+  const p = touchPoint(e);
+  return !!p && inBoxForSide(e, p.x, p.y);
+}
+
 
 /** A pass that meaningfully advances the ball upfield. */
 export function isProgressive(e: OverlayEvent): boolean {

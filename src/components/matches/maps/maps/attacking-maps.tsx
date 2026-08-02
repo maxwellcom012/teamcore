@@ -9,10 +9,12 @@ import {
   BookmarksLayer,
   StartPointsLayer,
   EndPointsLayer,
+  TouchPointsLayer,
   HeatmapLayer,
 } from "../map-engine/layers";
-import { endsInBox, startsInBox } from "../map-engine/pitch-geometry";
+import { touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEFS } from "@/lib/matches/event-schema";
 
@@ -44,17 +46,27 @@ registerMap({
 registerMap({
   id: "touches-in-box-map",
   title: "Touches in Box",
-  description: "Ball actions taken inside the opposition penalty area.",
+  description: "Ball actions whose touch point is inside the penalty area.",
   category: "attacking",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
-  filter: (e: OverlayEvent) => startsInBox(e) || endsInBox(e),
+  filter: (e: OverlayEvent) => touchInBox(e),
   legend: [
-    { label: "Successful", color: OUTCOME_COLOR.successful, shape: "dot" },
-    { label: "Unsuccessful", color: OUTCOME_COLOR.unsuccessful, shape: "dot" },
+    {
+      label: "Successful",
+      color: OUTCOME_COLOR.successful,
+      shape: "dot",
+      match: (e: OverlayEvent) => e.outcome === "successful",
+    },
+    {
+      label: "Unsuccessful",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "dot",
+      match: (e: OverlayEvent) => e.outcome !== "successful",
+    },
   ],
   render: () => (
     <>
-      <StartPointsLayer />
+      <TouchPointsLayer />
       <BookmarksLayer />
       <SelectionLayer />
     </>
