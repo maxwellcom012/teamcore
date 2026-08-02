@@ -68,7 +68,9 @@ const MAP_ICON: Record<string, LucideIcon> = {
   "crosses-map": Wind,
   "through-balls-map": Split,
   "shot-map": Target,
+  "attacking-heat-map": Flame,
   "touches-in-box-map": LandPlot,
+
   "final-third-entries-map": Flag,
   "dribbles-map": Footprints,
   "ball-recoveries-map": Activity,
