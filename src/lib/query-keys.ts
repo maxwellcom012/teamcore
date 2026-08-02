@@ -51,6 +51,9 @@ export const qk = {
     records: (sessionId: string) => ["attendance", "records", sessionId] as const,
     marking: (sessionId: string) => ["attendance", "marking", sessionId] as const,
     forPlayer: (playerId: string) => ["attendance", "for-player", playerId] as const,
+    activeTimer: ["attendance", "active-timer"] as const,
+    startable: ["attendance", "startable"] as const,
+    timer: (id: string) => ["attendance", "timer", id] as const,
     dashboard: (range?: { fromDate?: string; toDate?: string }) =>
       ["attendance", "dashboard", range ?? {}] as const,
   },
