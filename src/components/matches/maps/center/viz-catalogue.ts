@@ -9,6 +9,7 @@ import {
   CircleDot,
   Crosshair,
   Flag,
+  Flame,
   Footprints,
   Goal,
   Hand,
@@ -37,7 +38,9 @@ export const MAP_ORDER: readonly string[] = [
   "crosses-map",
   "through-balls-map",
   "shot-map",
+  "attacking-heat-map",
   "touches-in-box-map",
+
   "final-third-entries-map",
   "dribbles-map",
   "ball-recoveries-map",
@@ -66,7 +69,9 @@ const MAP_ICON: Record<string, LucideIcon> = {
   "crosses-map": Wind,
   "through-balls-map": Split,
   "shot-map": Target,
+  "attacking-heat-map": Flame,
   "touches-in-box-map": LandPlot,
+
   "final-third-entries-map": Flag,
   "dribbles-map": Footprints,
   "ball-recoveries-map": Activity,
@@ -98,6 +103,12 @@ const CATEGORY_ICON: Record<MapCategory, LucideIcon> = {
 export function mapIcon(def: MapDefinition): LucideIcon {
   return MAP_ICON[def.id] ?? CATEGORY_ICON[def.category] ?? Layers;
 }
+
+export function CATEGORY_ICON_FOR(category: MapCategory): LucideIcon {
+  return CATEGORY_ICON[category] ?? Layers;
+}
+
+
 
 export const CATEGORY_GROUPS: ReadonlyArray<{ key: MapCategory; label: string }> = [
   { key: "passing", label: "Passing" },

@@ -127,6 +127,15 @@
   --shadow-glow: 0 10px 40px -12px oklch(0.72 0.19 148 / 0.35);
   --shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 8px 24px -12px oklch(0 0 0 / 0.5);
 
+  /* Visualization pitch canvas — dark, app-native analysis surface.
+     Used by the Match Visualization Center (pitch background + line work). */
+  --pitch-surface: oklch(0.15 0.018 250);
+  --pitch-surface-2: oklch(0.19 0.022 250);
+  --pitch-line: oklch(0.97 0.005 250 / 0.42);
+  --pitch-line-soft: oklch(0.97 0.005 250 / 0.16);
+  --pitch-accent: oklch(0.72 0.19 148 / 0.35);
+
+
   /* Statistic-category palette — used by Radar wedges and Comparison
      progression bars. Kept theme-agnostic (works across all variants). */
   --cat-attacking: oklch(0.66 0.22 25);

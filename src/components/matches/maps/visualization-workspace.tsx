@@ -17,6 +17,7 @@ import { VizToolbar } from "./center/viz-toolbar";
 import { VizFilterBar } from "./center/viz-filter-bar";
 import { VizStageCard } from "./center/viz-stage-card";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
+import { HeatmapBoard } from "./center/heatmap-board";
 import { VizMatchHeader, type VizMatchInfo } from "./center/viz-match-header";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
 import { WorkspacePanel } from "@/components/matches/tagging/workspace-panel";
@@ -168,6 +169,11 @@ function VisualizationWorkspaceInner({
           totalEvents={events.length}
         />
       </div>
+
+      {map.id.includes("heat-map") && (
+        <HeatmapBoard events={filteredEvents} roster={rosterMap} />
+      )}
+
 
       <WorkspacePanel
         store={store}

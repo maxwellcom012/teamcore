@@ -2,8 +2,8 @@
 // (filters.periods / minuteFrom / minuteTo / playerIds) so every map, layer
 // and heatmap reacts with no per-map code.
 
-import { useMemo } from "react";
-import { Clock, Users, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Clock, Search, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,11 +68,22 @@ export function VizFilterBar({
   const timeKey = activeTimeKey(filters.periods, filters.minuteFrom, filters.minuteTo);
 
   const selected = useMemo(() => new Set(filters.playerIds), [filters.playerIds]);
+  const [query, setQuery] = useState("");
   const sortedRoster = useMemo(
-    () =>
-      [...roster].sort((a, b) => (a.jersey_number ?? 99) - (b.jersey_number ?? 99)),
+    () => [...roster].sort((a, b) => (a.jersey_number ?? 99) - (b.jersey_number ?? 99)),
     [roster],
   );
+  const visibleRoster = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return sortedRoster;
+    return sortedRoster.filter(
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        String(r.jersey_number ?? "").includes(q) ||
+        (r.primary_position ?? "").toLowerCase().includes(q),
+    );
+  }, [sortedRoster, query]);
+
 
   const applyPreset = (p: TimePreset) =>
     store.actions.patchFilters({ periods: p.periods, minuteFrom: p.from, minuteTo: p.to });
@@ -179,7 +190,7 @@ export function VizFilterBar({
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" align="end">
+          <PopoverContent className="w-80 p-0" align="end">
             <div className="flex flex-wrap gap-1 border-b p-2.5">
               <button
                 type="button"
@@ -199,9 +210,23 @@ export function VizFilterBar({
                 </button>
               ))}
             </div>
+            <div className="border-b p-2">
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search player or number…"
+                  className="h-8 pl-7 text-xs"
+                />
+              </div>
+            </div>
             <ScrollArea className="h-64">
               <div className="p-1.5">
-                {sortedRoster.map((r) => (
+                {visibleRoster.length === 0 && (
+                  <p className="p-3 text-center text-xs text-muted-foreground">No players match.</p>
+                )}
+                {visibleRoster.map((r) => (
                   <button
                     key={r.id}
                     type="button"
@@ -211,19 +236,28 @@ export function VizFilterBar({
                       selected.has(r.id) ? "bg-primary/10 text-primary" : "hover:bg-muted",
                     )}
                   >
-                    <span className="w-6 shrink-0 text-center font-semibold tabular-nums text-muted-foreground">
+                    <span
+                      className={cn(
+                        "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold tabular-nums",
+                        selected.has(r.id)
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground",
+                      )}
+                    >
                       {r.jersey_number ?? "-"}
                     </span>
                     <span className="min-w-0 flex-1 truncate">{r.full_name}</span>
                     <span className="shrink-0 text-[10px] uppercase text-muted-foreground">
                       {r.primary_position ?? ""}
                     </span>
+                    {selected.has(r.id) && <Check className="h-3.5 w-3.5 shrink-0" />}
                   </button>
                 ))}
               </div>
             </ScrollArea>
           </PopoverContent>
         </Popover>
+
 
         {(filters.playerIds.length > 0 || timeKey !== "all") && (
           <Button

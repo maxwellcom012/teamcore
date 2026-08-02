@@ -1,20 +1,27 @@
-// Point layer — small markers for one-coordinate events (or the start /
-// end anchors of two-coordinate events). Reused by shot maps, defensive
-// action maps, recoveries/losses/set pieces.
+// Point layer — markers for one-coordinate events (or the start / end /
+// touch anchor of two-coordinate events). Two marker styles form the shared
+// visual language used across every map:
+//   dot  — filled origin marker (where the action started)
+//   ring — hollow destination marker (where the action arrived)
 
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import { touchPoint } from "../pitch-geometry";
 import { useLayerContext } from "./layer-context";
 
+export type PointStyle = "dot" | "ring";
+
 export function PointsLayer({
   anchor = "start",
-  radius = 1.1,
+  radius = 1.05,
+  style,
 }: {
   anchor?: "start" | "end" | "touch";
   radius?: number;
+  style?: PointStyle;
 }) {
   const { events, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect } = useLayerContext();
+  const shape: PointStyle = style ?? (anchor === "end" ? "ring" : "dot");
   return (
     <g>
       {events.map((e) => {
@@ -29,26 +36,30 @@ export function PointsLayer({
         const color = eventColor(e.event_type, def?.category ?? "other", e.outcome as MatchOutcome);
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
+        const r = active ? radius * 1.55 : radius;
         return (
-          <g key={e.id} opacity={faded ? 0.25 : 1}>
+          <g key={e.id} opacity={faded ? 0.22 : 1}>
             {bookmarkedIds.has(e.id) && (
               <circle
                 cx={x}
                 cy={y}
-                r={radius * 2}
+                r={r * 2.1}
                 fill="none"
                 stroke="#eab308"
-                strokeWidth={0.35}
+                strokeWidth={0.28}
                 strokeDasharray="0.6 0.6"
               />
+            )}
+            {active && (
+              <circle cx={x} cy={y} r={r * 2.4} fill={color} opacity={0.18} pointerEvents="none" />
             )}
             <circle
               cx={x}
               cy={y}
-              r={active ? radius * 1.5 : radius}
-              fill={color}
-              stroke="white"
-              strokeWidth={0.25}
+              r={r}
+              fill={shape === "dot" ? color : "none"}
+              stroke={shape === "dot" ? "var(--pitch-surface)" : color}
+              strokeWidth={shape === "dot" ? 0.22 : 0.42}
               style={{ cursor: "pointer" }}
               onMouseEnter={() => onHover(e.id)}
               onMouseLeave={() => onHover(null)}
@@ -64,7 +75,7 @@ export function PointsLayer({
   );
 }
 
-export const StartPointsLayer = () => <PointsLayer anchor="start" />;
-export const EndPointsLayer = () => <PointsLayer anchor="end" />;
+export const StartPointsLayer = () => <PointsLayer anchor="start" style="dot" />;
+export const EndPointsLayer = () => <PointsLayer anchor="end" style="ring" />;
 /** Draws the point a zone/box map actually tests: end point when present. */
-export const TouchPointsLayer = () => <PointsLayer anchor="touch" />;
+export const TouchPointsLayer = () => <PointsLayer anchor="touch" style="dot" />;
