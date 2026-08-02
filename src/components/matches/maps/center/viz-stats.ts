@@ -115,10 +115,11 @@ function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
   const offTarget = shots.filter(
     (e) => e.outcome === "unsuccessful" && e.event_type === "shot",
   ).length;
-  const insideBox = shots.filter((e) => inPenaltyBox(e.x_start, e.y_start)).length;
+  const insideBox = shots.filter((e) => inBoxForSide(e, e.x_start, e.y_start)).length;
   const dribbles = events.filter((e) => e.event_type === "dribble");
   const dribbleWon = dribbles.filter((e) => e.outcome === "successful").length;
-  const boxTouches = events.filter((e) => inPenaltyBox(e.x_start, e.y_start)).length;
+  // Same predicate the Touches in Box map draws, so panel and pitch agree.
+  const boxTouches = events.filter(touchInBox).length;
   const finalThird = events.filter((e) => inFinalThird(e.x_end ?? e.x_start)).length;
 
   let distSum = 0;
