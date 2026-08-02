@@ -204,6 +204,10 @@ function WellnessSettingsPage() {
         </CardContent>
       </Card>
 
+      <WellnessWindowCard />
+
+
+
       <Accordion type="single" collapsible>
         <AccordionItem value="advanced" className="rounded-lg border border-border">
           <AccordionTrigger className="px-4 text-sm">
