@@ -22,7 +22,7 @@ export interface PitchFrame {
 
 export const PITCH_FRAMES: Record<PitchFrameKey, PitchFrame> = {
   full: { key: "full", label: "Full pitch", rect: { x: 0, y: 0, w: 150, h: 100 } },
-  half: { key: "half", label: "Attacking half", rect: { x: 75, y: 0, w: 75, h: 100 }, portrait: true },
+  half: { key: "half", label: "Attacking half", rect: { x: 66, y: 0, w: 84, h: 100 }, portrait: true },
   box: { key: "box", label: "Penalty area", rect: { x: 110, y: 8, w: 40, h: 84 }, portrait: true },
 };
 
