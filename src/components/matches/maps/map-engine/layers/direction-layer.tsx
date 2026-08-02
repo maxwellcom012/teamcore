@@ -25,14 +25,14 @@ export function DirectionLayer({
     return (
       <g transform={inverse}>
         <path
-          d={`M ${w / 2} ${h * 0.13} L ${w / 2} ${h * 0.04} M ${w / 2 - 1.6} ${h * 0.06} L ${w / 2} ${h * 0.04} L ${w / 2 + 1.6} ${h * 0.06}`}
+          d={`M ${w / 2} ${h * 0.97} L ${w / 2} ${h * 0.9} M ${w / 2 - 1.6} ${h * 0.92} L ${w / 2} ${h * 0.9} L ${w / 2 + 1.6} ${h * 0.92}`}
           stroke={color}
           strokeWidth={0.4}
           fill="none"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <text x={w / 2} y={h * 0.165} textAnchor="middle" fontSize="2.2" fill={color}>
+        <text x={w / 2} y={h * 0.87} textAnchor="middle" fontSize="2.2" fill={color}>
           {label}
         </text>
       </g>
