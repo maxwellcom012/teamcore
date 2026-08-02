@@ -53,7 +53,7 @@ registerMap({
     <>
       <DirectionLayer />
       <ShotArrowsLayer />
-      <StartPointsLayer />
+      <ShotPointsLayer />
       <EndPointsLayer />
       <BookmarksLayer />
       <SelectionLayer />
