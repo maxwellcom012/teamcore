@@ -4,7 +4,7 @@ import {
   DirectionLayer,
   SelectionLayer,
   BookmarksLayer,
-  StartPointsLayer,
+  ShotPointsLayer,
   EndPointsLayer,
 } from "../map-engine/layers";
 import { OUTCOME_COLOR, EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
@@ -14,7 +14,9 @@ registerMap({
   title: "Shot Map",
   description: "Shots, goals, penalties and own goals with strike direction.",
   category: "attacking",
+  frame: "box",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
+
   legend: [
     {
       label: "Goal",
