@@ -44,12 +44,35 @@ registerMap({
 });
 
 registerMap({
+  id: "attacking-heat-map",
+  title: "Attacking Heat Map",
+  description: "Where our attacking actions concentrate in the final third.",
+  category: "attacking",
+  frame: "half",
+  eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
+  legend: [
+    { label: "Low density", color: "#1d4ed8", shape: "dot" },
+    { label: "High", color: "#f97316", shape: "dot" },
+    { label: "Peak", color: "#ef4444", shape: "dot" },
+  ],
+  render: () => (
+    <>
+      <HeatmapLayer />
+      <BookmarksLayer />
+      <SelectionLayer />
+    </>
+  ),
+});
+
+registerMap({
   id: "touches-in-box-map",
   title: "Touches in Box",
   description: "Ball actions whose touch point is inside the penalty area.",
   category: "attacking",
+  frame: "box",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
   filter: (e: OverlayEvent) => touchInBox(e),
+
   legend: [
     {
       label: "Successful",
