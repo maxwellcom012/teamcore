@@ -53,5 +53,10 @@ export interface MapDefinition {
    *  (progressive passes, touches in box, final third entries…) so they can
    *  reuse the exact same tagged events without any new analytics. */
   filter?: (e: OverlayEvent) => boolean;
+  /** Preferred pitch framing (see ./pitch-frames.ts). Presentation only —
+   *  it changes how much of the pitch the stage shows, never the data.
+   *  Shot / box maps default to "box", GK maps to "half". */
+  frame?: PitchFrameKey;
   render: ComponentType<MapRenderProps>;
 }
+
