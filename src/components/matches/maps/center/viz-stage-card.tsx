@@ -1,18 +1,22 @@
-// Pitch card — the stage plus its professional chrome: zoom, reset,
-// fullscreen, PNG download and the interactive legend. Layout only.
+// Pitch card — the stage plus its professional chrome: pitch framing
+// (full / attacking half / penalty area), zoom, reset, fullscreen, PNG
+// download and the interactive legend. Layout only.
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Download, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import { MapStage } from "../map-engine/map-stage";
 import { useMapViewport } from "../map-engine/map-viewport";
+import { FRAME_ORDER, PITCH_FRAMES, type PitchFrameKey } from "../map-engine/pitch-frames";
 import type { MapDefinition } from "../map-engine/map-types";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { VizLegend } from "./viz-legend";
 import { downloadStagePng } from "./download-stage-png";
+
 
 export function VizStageCard({
   map,
