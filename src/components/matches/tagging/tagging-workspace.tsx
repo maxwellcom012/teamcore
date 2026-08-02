@@ -590,21 +590,22 @@ export function TaggingWorkspace({
             <g opacity={dimOld ? 0.45 : 1}>
               <PitchEventsOverlay
                 events={overlayEvents}
-              roster={roster}
-              hoveredId={hoveredEventId}
-              selectedId={selectedEventId}
-              bookmarkedIds={bookmarksSet}
-              multiSelectedIds={multiSet}
-              onHover={setHoveredEventId}
-              onSelect={(id, opts) => {
-                if (id && opts?.additive) {
-                  ws.actions.toggleSelected(id);
-                  return;
-                }
-                if (id && !readOnly) editEvent(id);
-                else setSelectedEventId(id);
-              }}
-            />
+                roster={roster}
+                hoveredId={hoveredEventId}
+                selectedId={selectedEventId}
+                bookmarkedIds={bookmarksSet}
+                multiSelectedIds={multiSet}
+                onHover={setHoveredEventId}
+                onSelect={(id, opts) => {
+                  if (id && opts?.additive) {
+                    ws.actions.toggleSelected(id);
+                    return;
+                  }
+                  if (id && !readOnly) editEvent(id);
+                  else setSelectedEventId(id);
+                }}
+              />
+            </g>
           </PitchCanvas>
           <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>
