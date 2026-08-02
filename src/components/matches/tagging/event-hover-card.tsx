@@ -39,7 +39,9 @@ export function EventHoverCard({
         >
           {def?.label ?? event.event_type}
         </span>
-        <span className="text-[10px] uppercase text-muted-foreground">{event.outcome}</span>
+        <span className="text-[10px] uppercase text-muted-foreground">
+          {outcomeLabel(event.event_type, event.outcome)}
+        </span>
       </div>
       <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5">
         <span className="text-muted-foreground">Player</span>

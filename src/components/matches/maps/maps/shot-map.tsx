@@ -12,7 +12,7 @@ import { OUTCOME_COLOR, EVENT_COLOR_OVERRIDE } from "@/components/matches/taggin
 registerMap({
   id: "shot-map",
   title: "Shot Map",
-  description: "Shots, goals, penalties and own goals with strike direction.",
+  description: "Shots, goals, penalties and own goals with on/off target direction.",
   category: "attacking",
   frame: "half",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
