@@ -4,21 +4,24 @@
 
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
+import { touchPoint } from "../pitch-geometry";
 import { useLayerContext } from "./layer-context";
 
 export function PointsLayer({
   anchor = "start",
   radius = 1.1,
 }: {
-  anchor?: "start" | "end";
+  anchor?: "start" | "end" | "touch";
   radius?: number;
 }) {
   const { events, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect } = useLayerContext();
   return (
     <g>
       {events.map((e) => {
-        const rawX = anchor === "start" ? e.x_start : e.x_end;
-        const rawY = anchor === "start" ? e.y_start : e.y_end;
+        const touch = anchor === "touch" ? touchPoint(e) : null;
+        const rawX = anchor === "touch" ? touch?.x : anchor === "start" ? e.x_start : e.x_end;
+        const rawY = anchor === "touch" ? touch?.y : anchor === "start" ? e.y_start : e.y_end;
+
         if (rawX == null || rawY == null) return null;
         const x = rawX * 1.5;
         const y = rawY;
