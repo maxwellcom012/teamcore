@@ -1,40 +1,88 @@
-## Visualization Center v2 — UI/UX only
+# Plan — Live Session Timer, Tag Visibility, Shot Map Polish
 
-No changes to database, tagging, event model, analytics/intelligence engines, workspace store logic, reports or exports. All work stays in `src/components/matches/maps/**` plus one CSS token block.
+Three separate changes: (1) real session timing for Attendance so sRPE/load is accurate, (2) hide/show tags in the tagging workspace, (3) shot map wording and arrow styling.
 
-### 1. Dark pitch theme (matches app background)
-- `map-stage.tsx`: replace the green gradient + mown-grass banding with app-surface tokens — deep `background`/`card` gradient, subtle vignette, faint grid, thin inner ring. New pitch tokens (`--pitch-surface`, `--pitch-line`, `--pitch-line-soft`, `--pitch-accent`) added to `src/styles.css` for light + dark.
-- `map-pitch.tsx`: redraw lines with hairline low-opacity strokes, add the missing D-arcs, corner arcs and goals, so the pitch reads like the reference screenshot (dark canvas, ghost-white lines).
+---
 
-### 2. Professional marker language (Pass Map / all arrow maps)
-- `arrows-layer.tsx`: thinner tapered lines, rounded caps, small crisp arrowheads, opacity ramp, dashed for long balls; hovered/selected action lifts with a glow instead of a colour swap.
-- `points-layer.tsx`: two marker styles — filled origin dot and hollow ring destination — exactly the origin-dot/ring pairing in the reference. Sizes scale with zoom so they stay legible.
-- Shots get distinct glyphs: goal = filled ring + halo, on target = solid dot, off target = hollow, blocked = cross.
+## 1. Attendance: live session timer replaces manual duration
 
-### 3. Half-pitch and box views
-- New `MapPitch` variants: `full`, `attacking-half`, `penalty-box` (side-aware, reusing existing `pitch-geometry` constants — no geometry math changes).
-- `MapDefinition` gains an optional presentation-only `frame` field (`"full" | "half" | "box"`, default `full`). Shot Map, Touches in Box, Saves and Set-piece box maps declare `half`/`box`; container aspect switches accordingly. Pass Map stays full pitch, as requested.
-- A small view-mode switch on the stage card lets staff flip Full ↔ Half ↔ Box on any map.
+### New flow
 
-### 4. Heatmap suite (the missing piece)
-Existing `HeatmapLayer` becomes a real analysis surface via a new `HeatmapBoard` shown when a heat map is active:
-- Large **Team Heatmap** with a vertical More/Less colour scale legend.
-- Side-by-side **1st Half / 2nd Half** mini heatmaps (period-scoped, independent of the global time filter so they're always comparable).
-- **Individual Player Heatmaps** — responsive card grid of per-player mini pitches (shirt number, name, event count), grid/list toggle, player search, and click-to-expand fullscreen.
-- Heatmap rendering improvements: gaussian splat kernel instead of a 3×3 box, higher resolution grid, smoothed cool→warm ramp on the dark pitch.
-- Extra heat variants registered from existing events only: Touch Heatmap, Pass-origin Heatmap, Defensive-actions Heatmap, Attacking-third Heatmap.
+```text
+New session (title, type, date, notes)      <- duration field removed
+        |
+        v
+Attendance marking page (present/absent...) -> Save
+        |
+        v
+"Start session now"  (floating button, visible app-wide)
+        |
+        v   records real start time
+Running: elapsed counter + "Pause session" / "End session now"
+        |
+        v   computes duration from real elapsed time
+Session report page (attendance summary + start/end time + minutes)
+```
 
-### 5. Stronger toolbar / filter UX
-- Toolbar: two-tier — category tabs (Passing · Attacking · Defending · Goalkeeper · Set Pieces · Overview) on row one, the maps of the active category as pills on row two. Matches the reference and removes today's crowded single wall of buttons.
-- Filter bar: right-aligned time segment control (Full Match · 1st · 2nd · Custom) with the 15-minute presets tucked into the Custom popover; left side keeps Team / Players / Zone as compact selects.
-- Player filter upgraded to a searchable multi-select with shirt-number avatars, position-group quick picks, and removable chips for the current selection.
-- Legend moves to a left rail inside the stage card (radio-style chips with counts) as in the reference, collapsing under the pitch on narrow screens.
-- Stage controls consolidated: zoom in/out, reset, fullscreen, PNG download in one icon cluster.
+### Database
 
-### 6. Analysis panel polish
-Same numbers from `viz-stats.ts`; new presentation only — a summary strip of KPI tiles under the stage plus tightened top-contributor rows with inline bars.
+New migration on `attendance_sessions`:
 
-### Technical notes
-- `MapDefinition` only gains the optional `frame` field; every existing plugin keeps working untouched (registry, filters and `useFilteredEvents` unchanged).
-- Heatmap board reads the same `useFilteredEvents` output; per-player and per-half slices are derived in the component, no new queries.
-- All colours via semantic tokens; verified in light and dark mode, at tablet landscape and desktop widths.
+- `started_at timestamptz`, `ended_at timestamptz`
+- `live_state text` (`not_started` | `running` | `paused` | `ended`, default `not_started`)
+- `accumulated_seconds integer default 0` — total counted time, excluding pauses
+- `last_resumed_at timestamptz` — anchor for the currently running segment
+- `duration_minutes` stays (it is what sRPE, ACWR, monotony and strain already read), but becomes **derived**: on End it is set to `round(accumulated_seconds / 60)`. No consumer of sRPE/load has to change.
+
+Only one session may be `running` at a time; a partial unique index enforces that. Existing rows keep their manual `duration_minutes` and stay `not_started`, so historical load stays intact.
+
+### Backend (server functions in `src/lib/attendance.functions.ts`)
+
+- `startSession`, `pauseSession`, `resumeSession`, `endSession` — all `attendance.manage`, all compute time **server-side** from `now()` so a phone clock cannot inflate load.
+- `getActiveSession` — returns the running/paused session for the floating widget.
+- `SessionInput` loses `duration_minutes`; create/update stop writing it.
+- `endSession` refuses to end with 0 elapsed minutes, and warns (not blocks) when no attendance record exists yet.
+
+### Frontend
+
+- `session-schema.ts` / `session-form.tsx`: remove the duration field and its helper text.
+- `attendance.new.tsx`: after create, keep navigating to the marking page (unchanged), whose Save button now leads to "Start session now".
+- New `<SessionTimerDock />` mounted once in the authenticated app shell:
+  - mobile-first bottom sheet / floating pill, safe-area aware, thumb reachable;
+  - visible only to users with `attendance.manage` and only when a session is not yet ended for today;
+  - states: `Start session now` -> `Pause` + `End session now`;
+  - under the button: start time (e.g. `Started 17:20`) and a live `MM:SS` / `1h 04m` counter that ticks locally and re-syncs from the server on focus/refresh, so a closed PWA does not lose time.
+- `attendance.$id.index.tsx` becomes the session report: attendance table plus start time, end time, pauses, and total minutes. `End session now` navigates here.
+- `attendance.$id.edit.tsx`: duration read-only, shown as measured time; an admin override stays available for sessions that were never timed.
+
+### sRPE / Wellness verification
+
+`srpe.functions.ts` already blocks submission when `duration_minutes` is null or 0 and computes `session_load = rpe x duration_minutes`; ACWR, monotony and strain build on `session_load`. So after this change the numbers become real instead of estimated. Verification pass: time a short session end-to-end, submit sRPE against it, and confirm session load, weekly acute/chronic ratio and monotony all recompute from the measured minutes; also confirm the sRPE reminder hook only targets sessions that actually ended.
+
+---
+
+## 2. Tagging workspace: hide/show tags on the pitch
+
+Presentation-only, no data changes. On the pitch toolbar in the tagging workspace:
+
+- an eye toggle: `Hide tags` / `Show tags` — hides every marker in one tap while keeping the timeline and counts;
+- a `Dim` mode that renders older events at low opacity so only recent work stands out;
+- a `Last N` control (e.g. last 10 / 25 / 50 / all) so a busy pitch stays readable;
+- the existing per-category Layer Manager stays as the fine-grained control.
+
+State lives in the workspace store next to the current `layers` state and persists per match.
+
+---
+
+## 3. Shot map
+
+- Wording: for shot-type events the UI reads **On target / Off target** instead of Successful / Unsuccessful — in the tagging outcome buttons, event details, hover cards, legend and analysis panel. The stored enum values are unchanged, so history and all statistics engines keep working.
+- Arrows: shot direction lines get a thin hairline shaft and a small, sharp arrowhead (matching the pass map refinement), so the box reads clearly when many shots overlap.
+
+---
+
+## Technical notes
+
+- One migration, with GRANTs untouched (columns added to an existing table).
+- Timer math is server-authoritative; the client only renders a counter.
+- `duration_minutes` remains the single input for load maths, so no statistics engine, radar, or report code changes.
