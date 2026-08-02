@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getSiteSettings, updateSiteSetting, type SiteSetting } from "@/lib/settings.functions";
+import { getSrpeWindow, setSrpeWindow } from "@/lib/srpe.functions";
+
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 
