@@ -191,13 +191,20 @@ function AttendanceDetailPage() {
             <Row label="Title" value={s.title} />
             <Row label="Date" value={s.session_date} />
             <Row label="Type" value={<SessionTypeBadge type={s.session_type} />} />
+            <Row label="Session state" value={<SessionStateLabel state={live.live_state} />} />
+            <Row label="Started at" value={formatClock(live.started_at)} />
+            <Row label="Ended at" value={formatClock(live.ended_at)} />
             <Row
-              label="Duration"
+              label="Measured duration"
               value={
-                (s as { duration_minutes: number | null }).duration_minutes
-                  ? `${(s as { duration_minutes: number | null }).duration_minutes} min`
-                  : "—"
+                live.live_state === "not_started"
+                  ? (live.duration_minutes ? `${live.duration_minutes} min` : "not timed yet")
+                  : `${Math.round(live.elapsed_seconds / 60)} min (${formatElapsed(live.elapsed_seconds)})`
               }
+            />
+            <Row
+              label="Used for sRPE load"
+              value={live.duration_minutes ? `${live.duration_minutes} min` : "—"}
             />
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Notes</div>
