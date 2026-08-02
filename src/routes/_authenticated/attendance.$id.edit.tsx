@@ -72,7 +72,11 @@ function EditAttendancePage() {
   });
 
   async function handleSubmit(v: AttendanceSessionSubmitValues) {
-    await enqueueUpdateSession(id, v);
+    // Duration is measured by the live session timer, so it is preserved as-is.
+    await enqueueUpdateSession(id, {
+      ...v,
+      duration_minutes: (data as { duration_minutes?: number | null })?.duration_minutes ?? null,
+    });
     qc.invalidateQueries({ queryKey: qk.attendance.all });
     qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
     qc.invalidateQueries({ queryKey: ["attendance", "local-sessions"] });
@@ -93,7 +97,7 @@ function EditAttendancePage() {
     title: data.title,
     session_type: data.session_type,
     session_date: data.session_date,
-    duration_minutes: (data as { duration_minutes: number | null }).duration_minutes ?? null,
+    
     notes: data.notes ?? null,
   };
 

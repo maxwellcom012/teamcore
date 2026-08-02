@@ -250,46 +250,61 @@ export type Database = {
       }
       attendance_sessions: {
         Row: {
+          accumulated_seconds: number
           created_at: string
           created_by: string | null
           deleted_at: string | null
           deleted_by: string | null
           duration_minutes: number | null
+          ended_at: string | null
           id: string
+          last_resumed_at: string | null
+          live_state: string
           notes: string | null
           season_id: string
           session_date: string
           session_type: Database["public"]["Enums"]["attendance_session_type"]
+          started_at: string | null
           title: string
           updated_at: string
           updated_by: string | null
         }
         Insert: {
+          accumulated_seconds?: number
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           duration_minutes?: number | null
+          ended_at?: string | null
           id?: string
+          last_resumed_at?: string | null
+          live_state?: string
           notes?: string | null
           season_id: string
           session_date: string
           session_type: Database["public"]["Enums"]["attendance_session_type"]
+          started_at?: string | null
           title: string
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
+          accumulated_seconds?: number
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
           duration_minutes?: number | null
+          ended_at?: string | null
           id?: string
+          last_resumed_at?: string | null
+          live_state?: string
           notes?: string | null
           season_id?: string
           session_date?: string
           session_type?: Database["public"]["Enums"]["attendance_session_type"]
+          started_at?: string | null
           title?: string
           updated_at?: string
           updated_by?: string | null

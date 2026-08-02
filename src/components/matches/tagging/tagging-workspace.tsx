@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Filter } from "lucide-react";
+import { Eye, EyeOff, Filter } from "lucide-react";
+
+const RECENT_OPTIONS = [0, 10, 25, 50] as const;
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -116,6 +118,18 @@ export function TaggingWorkspace({
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
   );
+
+  // Pitch clutter controls (display only): hide all markers, cap to the most
+  // recent N tags, or dim them so the pitch stays readable while tagging.
+  const [tagsVisible, setTagsVisible] = useState(true);
+  const [recentLimit, setRecentLimit] = useState<number>(0);
+  const [dimOld, setDimOld] = useState(false);
+  const overlayEvents = useMemo(() => {
+    if (!tagsVisible) return [];
+    if (recentLimit > 0 && filteredEvents.length > recentLimit)
+      return filteredEvents.slice(-recentLimit);
+    return filteredEvents;
+  }, [tagsVisible, recentLimit, filteredEvents]);
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
   const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
@@ -521,6 +535,56 @@ export function TaggingWorkspace({
         {/* Center — pitch */}
         <div className="flex min-w-0 flex-1 flex-col p-3">
           <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
+
+          {/* Pitch clutter controls — display only, no filter/data changes. */}
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={tagsVisible ? "outline" : "secondary"}
+              className="gap-1"
+              onClick={() => setTagsVisible((v) => !v)}
+              title="Hide or show every tagged event on the pitch"
+            >
+              {tagsVisible ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              {tagsVisible ? "Tags visible" : "Tags hidden"}
+            </Button>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span>Show</span>
+              {RECENT_OPTIONS.map((n) => (
+                <Button
+                  key={n}
+                  type="button"
+                  size="sm"
+                  variant={recentLimit === n ? "secondary" : "ghost"}
+                  className="h-7 px-2 text-xs"
+                  disabled={!tagsVisible}
+                  onClick={() => setRecentLimit(n)}
+                >
+                  {n === 0 ? "All" : `Last ${n}`}
+                </Button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={dimOld ? "secondary" : "ghost"}
+              className="h-7 px-2 text-xs"
+              disabled={!tagsVisible}
+              onClick={() => setDimOld((v) => !v)}
+              title="Fade the pitch markers so the pitch stays readable"
+            >
+              Dim markers
+            </Button>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {overlayEvents.length} on pitch
+            </span>
+          </div>
+
           <PitchCanvas
             start={
               state.pending?.xStart != null
@@ -537,23 +601,25 @@ export function TaggingWorkspace({
             onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
           >
-            <PitchEventsOverlay
-              events={filteredEvents}
-              roster={roster}
-              hoveredId={hoveredEventId}
-              selectedId={selectedEventId}
-              bookmarkedIds={bookmarksSet}
-              multiSelectedIds={multiSet}
-              onHover={setHoveredEventId}
-              onSelect={(id, opts) => {
-                if (id && opts?.additive) {
-                  ws.actions.toggleSelected(id);
-                  return;
-                }
-                if (id && !readOnly) editEvent(id);
-                else setSelectedEventId(id);
-              }}
-            />
+            <g opacity={dimOld ? 0.45 : 1}>
+              <PitchEventsOverlay
+                events={overlayEvents}
+                roster={roster}
+                hoveredId={hoveredEventId}
+                selectedId={selectedEventId}
+                bookmarkedIds={bookmarksSet}
+                multiSelectedIds={multiSet}
+                onHover={setHoveredEventId}
+                onSelect={(id, opts) => {
+                  if (id && opts?.additive) {
+                    ws.actions.toggleSelected(id);
+                    return;
+                  }
+                  if (id && !readOnly) editEvent(id);
+                  else setSelectedEventId(id);
+                }}
+              />
+            </g>
           </PitchCanvas>
           <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
             <span>

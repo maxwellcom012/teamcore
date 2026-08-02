@@ -1,3 +1,4 @@
+import { outcomeLabel } from "@/lib/matches/outcome-labels";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -126,7 +127,7 @@ export function EventDetailsForm({
                   type="button"
                   onClick={() => onChange({ outcome: o })}
                   className={cn(
-                    "flex-1 rounded-md border px-2 py-1 text-xs capitalize transition",
+                    "flex-1 rounded-md border px-2 py-1 text-xs transition",
                     pending.outcome === o
                       ? o === "successful"
                         ? "border-emerald-500/40 bg-emerald-500/20"
@@ -136,7 +137,7 @@ export function EventDetailsForm({
                       : "bg-muted hover:bg-muted/70",
                   )}
                 >
-                  {o}
+                  {outcomeLabel(pending.eventType, o)}
                 </button>
               ))}
             </div>

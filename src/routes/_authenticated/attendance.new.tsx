@@ -31,7 +31,6 @@ function NewAttendancePage() {
     title: "",
     session_type: "training",
     session_date: today,
-    duration_minutes: 90,
     notes: null,
   };
 
@@ -40,7 +39,7 @@ function NewAttendancePage() {
       title: v.title,
       session_type: v.session_type,
       session_date: v.session_date,
-      duration_minutes: v.duration_minutes,
+      duration_minutes: null,
       notes: v.notes,
       createdBy: {
         id: profile?.id ?? null,

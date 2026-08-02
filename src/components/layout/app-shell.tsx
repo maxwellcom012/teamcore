@@ -23,6 +23,7 @@ import { listMyNotifications } from "@/lib/notifications.functions";
 import { sendReloginPush } from "@/lib/push.functions";
 import { SyncStatusBadge } from "./sync-status-badge";
 import { PullToRefresh } from "./pull-to-refresh";
+import { SessionTimerDock } from "@/components/attendance/session-timer-dock";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -33,10 +34,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <TopBar />
           <PullToRefresh className="flex-1">
             <main>
-              <div className="mx-auto w-full max-w-7xl p-4 md:p-6 lg:p-8">{children}</div>
+              <div className="mx-auto w-full max-w-7xl p-4 pb-28 md:p-6 md:pb-28 lg:p-8 lg:pb-28">
+                {children}
+              </div>
             </main>
           </PullToRefresh>
         </div>
+        <SessionTimerDock />
       </div>
     </SidebarProvider>
   );

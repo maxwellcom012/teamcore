@@ -34,6 +34,34 @@ import {
   listCachedPlayers,
   listLocalRecords,
 } from "@/lib/offline/attendance-outbox";
+import type { SessionLiveState } from "@/lib/attendance-timer.functions";
+import { formatElapsed } from "@/components/attendance/session-timer-dock";
+import { Badge } from "@/components/ui/badge";
+
+function formatClock(iso: string | null): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString([], {
+    month: "short",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+const STATE_LABEL: Record<SessionLiveState, string> = {
+  not_started: "Not started",
+  running: "Live",
+  paused: "Paused",
+  ended: "Completed",
+};
+
+function SessionStateLabel({ state }: { state: SessionLiveState }) {
+  return (
+    <Badge variant={state === "running" ? "default" : state === "ended" ? "secondary" : "outline"}>
+      {STATE_LABEL[state]}
+    </Badge>
+  );
+}
 
 export const Route = createFileRoute("/_authenticated/attendance/$id/")({
   component: AttendanceDetailPage,
@@ -120,6 +148,21 @@ function AttendanceDetailPage() {
   const board = boardQuery.data ?? [];
   if (!s) return null;
 
+  const raw = s as {
+    live_state?: SessionLiveState;
+    started_at?: string | null;
+    ended_at?: string | null;
+    accumulated_seconds?: number | null;
+    duration_minutes?: number | null;
+  };
+  const live = {
+    live_state: raw.live_state ?? ("not_started" as SessionLiveState),
+    started_at: raw.started_at ?? null,
+    ended_at: raw.ended_at ?? null,
+    duration_minutes: raw.duration_minutes ?? null,
+    elapsed_seconds: raw.accumulated_seconds ?? 0,
+  };
+
   const marked = board.filter((b) => b.record);
   const counts: Record<AttendanceStatus, number> = {
     present: 0,
@@ -191,13 +234,20 @@ function AttendanceDetailPage() {
             <Row label="Title" value={s.title} />
             <Row label="Date" value={s.session_date} />
             <Row label="Type" value={<SessionTypeBadge type={s.session_type} />} />
+            <Row label="Session state" value={<SessionStateLabel state={live.live_state} />} />
+            <Row label="Started at" value={formatClock(live.started_at)} />
+            <Row label="Ended at" value={formatClock(live.ended_at)} />
             <Row
-              label="Duration"
+              label="Measured duration"
               value={
-                (s as { duration_minutes: number | null }).duration_minutes
-                  ? `${(s as { duration_minutes: number | null }).duration_minutes} min`
-                  : "—"
+                live.live_state === "not_started"
+                  ? (live.duration_minutes ? `${live.duration_minutes} min` : "not timed yet")
+                  : `${Math.round(live.elapsed_seconds / 60)} min (${formatElapsed(live.elapsed_seconds)})`
               }
+            />
+            <Row
+              label="Used for sRPE load"
+              value={live.duration_minutes ? `${live.duration_minutes} min` : "—"}
             />
             <div>
               <div className="text-xs uppercase tracking-wider text-muted-foreground">Notes</div>
