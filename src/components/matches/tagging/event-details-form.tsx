@@ -1,3 +1,4 @@
+import { outcomeLabel } from "@/lib/matches/outcome-labels";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";

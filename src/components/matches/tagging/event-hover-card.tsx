@@ -1,3 +1,4 @@
+import { outcomeLabel } from "@/lib/matches/outcome-labels";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { OverlayEvent } from "./event-selection";
