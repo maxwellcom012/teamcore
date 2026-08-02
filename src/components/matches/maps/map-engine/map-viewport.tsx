@@ -2,11 +2,10 @@
 // zooms toward the cursor; drag pans; toolbar exposes fit/reset/step.
 // No external library — plain refs + pointer events.
 //
-// Coordinate system: user-space viewBox is 150 x 100 so the on-screen
-// aspect ratio (3:2) matches 1:1 with viewBox units. This eliminates the
-// horizontal stretching that previously distorted circles / arrowheads
-// drawn on top of the pitch. Every layer multiplies event x-coords by
-// 1.5 (SX) when placing them in this space; event y-coords stay 0-100.
+// Coordinate system: user-space is 150 x 100 (attacking to the right). A
+// "base" rectangle (see pitch-frames.ts) selects which part of that space
+// the stage frames — full pitch, attacking half or penalty area — and all
+// zoom/pan clamping happens inside that rectangle.
 
 import {
   createContext,
@@ -17,6 +16,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { PITCH_FRAMES } from "./pitch-frames";
 
 export interface ViewBox {
   x: number;
@@ -25,15 +25,13 @@ export interface ViewBox {
   h: number;
 }
 
-const PITCH_W = 150;
-const PITCH_H = 100;
-const ASPECT = PITCH_H / PITCH_W; // 2/3
-const DEFAULT_VIEW: ViewBox = { x: 0, y: 0, w: PITCH_W, h: PITCH_H };
-const MIN_W = 18; // ~8x zoom in
-const MAX_W = PITCH_W;
+const FULL = PITCH_FRAMES.full.rect;
+const MIN_W = 14; // deepest zoom in
 
 interface ViewportCtx {
   view: ViewBox;
+  base: ViewBox;
+  setBase: (v: ViewBox) => void;
   zoomAt: (clientX: number, clientY: number, factor: number, svgRect: DOMRect) => void;
   pan: (dx: number, dy: number, svgRect: DOMRect) => void;
   reset: () => void;
@@ -51,54 +49,72 @@ export function useMapViewport(): ViewportCtx {
 }
 
 export function MapViewportProvider({ children }: { children: ReactNode }) {
-  const [view, setView] = useState<ViewBox>(DEFAULT_VIEW);
+  const [base, setBaseState] = useState<ViewBox>(FULL);
+  const [view, setView] = useState<ViewBox>(FULL);
 
-  const zoomAt = useCallback((clientX: number, clientY: number, factor: number, rect: DOMRect) => {
-    setView((v) => {
-      const nw = Math.min(MAX_W, Math.max(MIN_W, v.w * factor));
-      const nh = nw * ASPECT;
-      // Point under cursor stays put.
-      const px = (clientX - rect.left) / rect.width;
-      const py = (clientY - rect.top) / rect.height;
-      const cx = v.x + px * v.w;
-      const cy = v.y + py * v.h;
-      const nx = clamp(cx - px * nw, 0, PITCH_W - nw);
-      const ny = clamp(cy - py * nh, 0, PITCH_H - nh);
-      return { x: nx, y: ny, w: nw, h: nh };
-    });
+  const setBase = useCallback((v: ViewBox) => {
+    setBaseState((prev) =>
+      prev.x === v.x && prev.y === v.y && prev.w === v.w && prev.h === v.h ? prev : v,
+    );
+    setView((prev) =>
+      prev.x === v.x && prev.y === v.y && prev.w === v.w && prev.h === v.h ? prev : v,
+    );
   }, []);
 
-  const pan = useCallback((dx: number, dy: number, rect: DOMRect) => {
-    setView((v) => {
-      const kx = (dx / rect.width) * v.w;
-      const ky = (dy / rect.height) * v.h;
-      return {
-        ...v,
-        x: clamp(v.x - kx, 0, PITCH_W - v.w),
-        y: clamp(v.y - ky, 0, PITCH_H - v.h),
-      };
-    });
-  }, []);
+  const zoomAt = useCallback(
+    (clientX: number, clientY: number, factor: number, rect: DOMRect) => {
+      setView((v) => {
+        const nw = clamp(v.w * factor, Math.min(MIN_W, base.w), base.w);
+        const nh = nw * (base.h / base.w);
+        const px = (clientX - rect.left) / rect.width;
+        const py = (clientY - rect.top) / rect.height;
+        const cx = v.x + px * v.w;
+        const cy = v.y + py * v.h;
+        return {
+          x: clamp(cx - px * nw, base.x, base.x + base.w - nw),
+          y: clamp(cy - py * nh, base.y, base.y + base.h - nh),
+          w: nw,
+          h: nh,
+        };
+      });
+    },
+    [base],
+  );
 
-  const zoomIn = useCallback(() => setView((v) => centeredZoom(v, 0.8)), []);
-  const zoomOut = useCallback(() => setView((v) => centeredZoom(v, 1.25)), []);
-  const reset = useCallback(() => setView(DEFAULT_VIEW), []);
+  const pan = useCallback(
+    (dx: number, dy: number, rect: DOMRect) => {
+      setView((v) => {
+        const kx = (dx / rect.width) * v.w;
+        const ky = (dy / rect.height) * v.h;
+        return {
+          ...v,
+          x: clamp(v.x - kx, base.x, base.x + base.w - v.w),
+          y: clamp(v.y - ky, base.y, base.y + base.h - v.h),
+        };
+      });
+    },
+    [base],
+  );
+
+  const zoomIn = useCallback(() => setView((v) => centeredZoom(v, 0.8, base)), [base]);
+  const zoomOut = useCallback(() => setView((v) => centeredZoom(v, 1.25, base)), [base]);
+  const reset = useCallback(() => setView(base), [base]);
 
   const value = useMemo<ViewportCtx>(
-    () => ({ view, zoomAt, pan, reset, zoomIn, zoomOut, setView }),
-    [view, zoomAt, pan, reset, zoomIn, zoomOut],
+    () => ({ view, base, setBase, zoomAt, pan, reset, zoomIn, zoomOut, setView }),
+    [view, base, setBase, zoomAt, pan, reset, zoomIn, zoomOut],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-function centeredZoom(v: ViewBox, factor: number): ViewBox {
-  const nw = clamp(v.w * factor, MIN_W, MAX_W);
-  const nh = nw * ASPECT;
+function centeredZoom(v: ViewBox, factor: number, base: ViewBox): ViewBox {
+  const nw = clamp(v.w * factor, Math.min(MIN_W, base.w), base.w);
+  const nh = nw * (base.h / base.w);
   const cx = v.x + v.w / 2;
   const cy = v.y + v.h / 2;
   return {
-    x: clamp(cx - nw / 2, 0, PITCH_W - nw),
-    y: clamp(cy - nh / 2, 0, PITCH_H - nh),
+    x: clamp(cx - nw / 2, base.x, base.x + base.w - nw),
+    y: clamp(cy - nh / 2, base.y, base.y + base.h - nh),
     w: nw,
     h: nh,
   };
