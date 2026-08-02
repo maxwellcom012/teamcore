@@ -363,6 +363,10 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         canEdit = false;
         editLockedReason = "Editing disabled by admin.";
       }
+      // Session duration comes from the live session timer, so a session that
+      // has not been ended yet has no duration and cannot be rated. It appears
+      // in the queue as soon as the coach ends it.
+      if (!r.session.duration_minutes || r.session.duration_minutes <= 0) continue;
       items.push({
         session_id: r.session.id,
         session_date: r.session.session_date,
@@ -416,7 +420,7 @@ export const submitSrpe = createServerFn({ method: "POST" })
     if (!session || session.deleted_at) throw new Error("Session not found");
     if (!session.duration_minutes || session.duration_minutes <= 0) {
       throw new Error(
-        "This session has no duration set. Ask a coach to add duration to the attendance session before submitting RPE.",
+        "This session hasn't been ended yet. The coach must end the live session so its real duration is recorded before RPE can be submitted.",
       );
     }
 
