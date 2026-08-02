@@ -104,6 +104,12 @@ export function mapIcon(def: MapDefinition): LucideIcon {
   return MAP_ICON[def.id] ?? CATEGORY_ICON[def.category] ?? Layers;
 }
 
+export function CATEGORY_ICON_FOR(category: MapCategory): LucideIcon {
+  return CATEGORY_ICON[category] ?? Layers;
+}
+
+
+
 export const CATEGORY_GROUPS: ReadonlyArray<{ key: MapCategory; label: string }> = [
   { key: "passing", label: "Passing" },
   { key: "attacking", label: "Attacking" },
