@@ -94,7 +94,25 @@ export function VizStageCard({
             <p className="truncate text-xs text-muted-foreground">{map.description}</p>
           )}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+          <div className="mr-1 flex items-center rounded-lg border bg-muted/40 p-0.5">
+            {FRAME_ORDER.map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setFrame(k)}
+                aria-pressed={frame === k}
+                className={cn(
+                  "h-7 rounded-md px-2 text-[11px] font-medium transition-colors",
+                  frame === k
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {PITCH_FRAMES[k].label}
+              </button>
+            ))}
+          </div>
           <IconAction label="Zoom out" onClick={zoomOut} icon={ZoomOut} />
           <IconAction label="Zoom in" onClick={zoomIn} icon={ZoomIn} />
           <IconAction label="Reset view" onClick={reset} icon={RotateCcw} />
@@ -106,6 +124,7 @@ export function VizStageCard({
           />
         </div>
       </div>
+
 
       <div className="px-0 sm:px-2">
         <MapStage
