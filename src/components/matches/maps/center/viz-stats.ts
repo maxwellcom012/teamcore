@@ -7,10 +7,11 @@ import type { OverlayEvent } from "@/components/matches/tagging/event-selection"
 import type { MapCategory } from "../map-engine/map-types";
 import {
   eventLength,
+  inBoxForSide,
   inFinalThird,
-  inPenaltyBox,
   isProgressive,
   passDirection,
+  touchInBox,
 } from "../map-engine/pitch-geometry";
 
 export interface StatRow {
