@@ -3,6 +3,7 @@
 // Adding a new map = drop a file here and add one line below.
 import "./pass-map";
 import "./passing-maps";
+import "./pass-network-map";
 import "./attacking-maps";
 import "./set-piece-maps";
 import "./shot-map";

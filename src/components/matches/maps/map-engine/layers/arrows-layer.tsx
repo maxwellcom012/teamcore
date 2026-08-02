@@ -1,8 +1,7 @@
 // Renders arrows for events that have both start and end coordinates.
-// Visual language (shared with the shot layer): a tapered shaft that grows
-// from the origin toward the destination, a filled origin dot and a hollow
-// destination ring — the marker vocabulary used by professional analysis
-// platforms. Presentation only; no filtering or analytics happen here.
+// Visual language: a thin hairline shaft with a small arrowhead, a small
+// filled origin dot and an optional hollow destination ring — the light
+// marker vocabulary used by professional analysis platforms. Presentation only; no filtering or analytics happen here.
 
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
@@ -64,11 +63,11 @@ export function ArrowsLayer({ showEndRing = true }: { showEndRing?: boolean }) {
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
         const dashed = e.event_type === "long_ball" || e.outcome === "unsuccessful";
-        const scale = active ? 1.5 : 1;
+        const scale = active ? 1.8 : 1;
         return (
           <g
             key={e.id}
-            opacity={faded ? 0.18 : active ? 1 : 0.9}
+            opacity={faded ? 0.16 : active ? 1 : 0.85}
             style={{ cursor: "pointer" }}
             onMouseEnter={() => onHover(e.id)}
             onMouseLeave={() => onHover(null)}
@@ -79,31 +78,27 @@ export function ArrowsLayer({ showEndRing = true }: { showEndRing?: boolean }) {
           >
             {/* Invisible fat hit-line keeps thin arrows easy to hover. */}
             <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="transparent" strokeWidth={2.4} />
-            {dashed ? (
-              <line
-                x1={x1}
-                y1={y1}
-                x2={x2}
-                y2={y2}
-                stroke={color}
-                strokeWidth={0.32 * scale}
-                strokeDasharray="1.6 1.2"
-                strokeLinecap="round"
-              />
-            ) : (
-              <path d={taperedShaft(x1, y1, x2, y2, 0.12 * scale, 0.52 * scale)} fill={color} />
-            )}
-            <path d={arrowHead(x1, y1, x2, y2, 0.75 * scale)} fill={color} />
-            <circle cx={x1} cy={y1} r={0.75 * scale} fill={color} />
+            <line
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              stroke={color}
+              strokeWidth={0.22 * scale}
+              strokeLinecap="round"
+              {...(dashed ? { strokeDasharray: "1.4 1.1" } : {})}
+            />
+            <path d={arrowHead(x1, y1, x2, y2, 0.42 * scale)} fill={color} />
+            <circle cx={x1} cy={y1} r={0.42 * scale} fill={color} />
             {showEndRing && (
               <circle
                 cx={x2}
                 cy={y2}
-                r={0.9 * scale}
+                r={0.5 * scale}
                 fill="none"
                 stroke={color}
-                strokeWidth={0.28 * scale}
-                opacity={0.9}
+                strokeWidth={0.18 * scale}
+                opacity={0.85}
               />
             )}
           </g>

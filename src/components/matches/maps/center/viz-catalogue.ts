@@ -16,6 +16,7 @@ import {
   LandPlot,
   Layers,
   MoveUpRight,
+  Network,
   Radar,
   Send,
   Shield,
@@ -31,6 +32,7 @@ import type { MapCategory, MapDefinition } from "../map-engine/map-types";
 /** Explicit priority order requested by the analysis staff. */
 export const MAP_ORDER: readonly string[] = [
   "pass-map",
+  "pass-network-map",
   "heat-map",
   "key-passes-map",
   "progressive-passes-map",
@@ -62,6 +64,7 @@ export const MAP_ORDER: readonly string[] = [
 
 const MAP_ICON: Record<string, LucideIcon> = {
   "pass-map": Send,
+  "pass-network-map": Network,
   "heat-map": Radar,
   "key-passes-map": Crosshair,
   "progressive-passes-map": MoveUpRight,

@@ -4,7 +4,7 @@
 // map registry; no engine, tagging or data logic lives here.
 
 import { useCallback, useMemo, useState } from "react";
-import { Filter } from "lucide-react";
+import { Filter, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -12,6 +12,7 @@ import { MapProvider } from "./map-engine/map-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { useFilteredEvents } from "./map-engine/use-filtered-events";
+import { orientEvents } from "./map-engine/orient-events";
 import { sortMaps } from "./center/viz-catalogue";
 import { VizToolbar } from "./center/viz-toolbar";
 import { VizFilterBar } from "./center/viz-filter-bar";
@@ -47,15 +48,19 @@ export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
 
 function VisualizationWorkspaceInner({
   matchId,
-  events,
+  events: rawEvents,
   roster,
   possessions,
   match,
 }: VisualizationWorkspaceProps) {
+  // Sides swap at half time, so every map works on direction-normalized
+  // coordinates: our team always attacks to the right.
+  const events = useMemo(() => orientEvents(rawEvents), [rawEvents]);
   const store = useWorkspaceStore(matchId);
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
+  const [showHeatmaps, setShowHeatmaps] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
   const onChangeMap = useCallback((id: string) => {
     setActiveId(id);
@@ -135,6 +140,14 @@ function VisualizationWorkspaceInner({
         <Badge variant="secondary" className="tabular-nums">
           {filteredEvents.length} / {events.length} events in view
         </Badge>
+        <Button
+          variant={showHeatmaps ? "default" : "outline"}
+          size="sm"
+          onClick={() => setShowHeatmaps((v) => !v)}
+          aria-pressed={showHeatmaps}
+        >
+          <Flame className="mr-1 h-4 w-4" /> Heatmaps
+        </Button>
         <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
           <Filter className="mr-1 h-4 w-4" /> Advanced filters
           {store.activeFilterCount > 0 && (
@@ -170,7 +183,7 @@ function VisualizationWorkspaceInner({
         />
       </div>
 
-      {map.id.includes("heat-map") && (
+      {(showHeatmaps || map.id.includes("heat-map")) && (
         <HeatmapBoard events={filteredEvents} roster={rosterMap} />
       )}
 
