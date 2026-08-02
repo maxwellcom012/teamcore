@@ -117,9 +117,99 @@ function TrainingLoadSettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <SrpeWindowCard />
     </div>
   );
 }
+
+function SrpeWindowCard() {
+  const qc = useQueryClient();
+  const { data } = useQuery({
+    queryKey: ["settings", "srpe-window"],
+    queryFn: () => getSrpeWindow(),
+  });
+  const [delay, setDelay] = useState<number>(0);
+  const [cutoff, setCutoff] = useState<number>(12);
+
+  useEffect(() => {
+    if (!data) return;
+    setDelay(data.delay_minutes);
+    setCutoff(data.cutoff_hours);
+  }, [data?.delay_minutes, data?.cutoff_hours, data]);
+
+  const save = useMutation({
+    mutationFn: () => setSrpeWindow({ data: { delay_minutes: delay, cutoff_hours: cutoff } }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["settings", "srpe-window"] });
+      qc.invalidateQueries({ queryKey: qk.srpe.all });
+      toast.success("sRPE survey window updated");
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  return (
+    <Card className="shadow-card">
+      <CardHeader>
+        <CardTitle className="font-display">sRPE survey window</CardTitle>
+        <CardDescription>
+          Controls when the session RPE survey opens and closes for players, measured from the
+          moment the coach ends the live session. Reminders follow the same window.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="grid gap-4 md:grid-cols-2">
+        <div className="rounded-lg border border-border p-3">
+          <Label className="text-sm font-medium">Opens after session end</Label>
+          <div className="mt-2 flex items-center gap-2">
+            <Input
+              type="number"
+              min={0}
+              max={1440}
+              value={delay}
+              onChange={(e) => setDelay(Number(e.target.value))}
+              className="w-32"
+            />
+            <span className="text-sm text-muted-foreground">minutes</span>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Use 0 to open the survey as soon as the session ends.
+          </p>
+        </div>
+        <div className="rounded-lg border border-border p-3">
+          <Label className="text-sm font-medium">Stays open for</Label>
+          <div className="mt-2 flex items-center gap-2">
+            <Input
+              type="number"
+              min={1}
+              max={336}
+              value={cutoff}
+              onChange={(e) => setCutoff(Number(e.target.value))}
+              className="w-32"
+            />
+            <span className="text-sm text-muted-foreground">hours</span>
+            <Button
+              size="sm"
+              className="ml-auto"
+              onClick={() => save.mutate()}
+              disabled={save.isPending}
+            >
+              {save.isPending ? (
+                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="mr-1 h-3.5 w-3.5" />
+              )}
+              Save
+            </Button>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            After this, players can no longer submit RPE for that session.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 
 function FieldRow({
   label,
