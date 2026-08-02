@@ -37,7 +37,9 @@ export const MAP_ORDER: readonly string[] = [
   "crosses-map",
   "through-balls-map",
   "shot-map",
+  "attacking-heat-map",
   "touches-in-box-map",
+
   "final-third-entries-map",
   "dribbles-map",
   "ball-recoveries-map",
