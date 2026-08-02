@@ -339,7 +339,10 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
   .handler(async ({ context }): Promise<SrpeQueueResponse> => {
     const { supabase, userId } = context;
 
-    const settings = await loadTrainingLoadSettings(supabase);
+    const [settings, srpeWin] = await Promise.all([
+      loadTrainingLoadSettings(supabase),
+      loadSrpeWindow(supabase),
+    ]);
 
     // Locate player row for the caller
     const { data: player, error: playerErr } = await supabase
@@ -366,15 +369,15 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
     const canOverrideEdit = !!canManage;
 
     const today = todayIso();
-    // Player queue is scoped to today only: sRPE opens after the session ends
-    // and closes at end of the same day.
-    const from = today;
+    // Sessions can end just before midnight, so look back a day and let the
+    // configured open/close window decide what is actually ratable.
+    const from = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
 
     const [recordsRes, availRes] = await Promise.all([
       supabase
         .from("attendance_records")
         .select(
-          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,deleted_at)",
+          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,ended_at,deleted_at)",
         )
         .eq("player_id", player.id)
         .in("status", ["present", "late"])
@@ -398,8 +401,10 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         session_type: SrpeSessionType;
         title: string;
         duration_minutes: number | null;
+        ended_at: string | null;
       };
     };
+
     const rows = (recordsRes.data ?? []) as unknown as Rec[];
     const availabilities = (availRes.data ?? []) as AvailRow[];
     const sessionIds = rows.map((r) => r.session.id);
