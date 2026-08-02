@@ -2,8 +2,8 @@
 // (filters.periods / minuteFrom / minuteTo / playerIds) so every map, layer
 // and heatmap reacts with no per-map code.
 
-import { useMemo } from "react";
-import { Clock, Users, X } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Check, Clock, Search, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
