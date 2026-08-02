@@ -68,11 +68,22 @@ export function VizFilterBar({
   const timeKey = activeTimeKey(filters.periods, filters.minuteFrom, filters.minuteTo);
 
   const selected = useMemo(() => new Set(filters.playerIds), [filters.playerIds]);
+  const [query, setQuery] = useState("");
   const sortedRoster = useMemo(
-    () =>
-      [...roster].sort((a, b) => (a.jersey_number ?? 99) - (b.jersey_number ?? 99)),
+    () => [...roster].sort((a, b) => (a.jersey_number ?? 99) - (b.jersey_number ?? 99)),
     [roster],
   );
+  const visibleRoster = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return sortedRoster;
+    return sortedRoster.filter(
+      (r) =>
+        r.full_name.toLowerCase().includes(q) ||
+        String(r.jersey_number ?? "").includes(q) ||
+        (r.primary_position ?? "").toLowerCase().includes(q),
+    );
+  }, [sortedRoster, query]);
+
 
   const applyPreset = (p: TimePreset) =>
     store.actions.patchFilters({ periods: p.periods, minuteFrom: p.from, minuteTo: p.to });
