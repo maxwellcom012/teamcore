@@ -48,7 +48,6 @@ registerMap({
   title: "Attacking Heat Map",
   description: "Where our attacking actions concentrate in the final third.",
   category: "attacking",
-  frame: "half",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
   legend: [
     { label: "Low density", color: "#1d4ed8", shape: "dot" },
@@ -69,7 +68,7 @@ registerMap({
   title: "Touches in Box",
   description: "Ball actions whose touch point is inside the penalty area.",
   category: "attacking",
-  frame: "box",
+  frame: "half",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
   filter: (e: OverlayEvent) => touchInBox(e),
 

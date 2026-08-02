@@ -14,7 +14,7 @@ registerMap({
   title: "Shot Map",
   description: "Shots, goals, penalties and own goals with strike direction.",
   category: "attacking",
-  frame: "box",
+  frame: "half",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
 
   legend: [
