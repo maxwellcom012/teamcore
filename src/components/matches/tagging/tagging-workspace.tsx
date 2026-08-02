@@ -521,6 +521,56 @@ export function TaggingWorkspace({
         {/* Center — pitch */}
         <div className="flex min-w-0 flex-1 flex-col p-3">
           <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
+
+          {/* Pitch clutter controls — display only, no filter/data changes. */}
+          <div className="mb-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={tagsVisible ? "outline" : "secondary"}
+              className="gap-1"
+              onClick={() => setTagsVisible((v) => !v)}
+              title="Hide or show every tagged event on the pitch"
+            >
+              {tagsVisible ? (
+                <Eye className="h-3.5 w-3.5" />
+              ) : (
+                <EyeOff className="h-3.5 w-3.5" />
+              )}
+              {tagsVisible ? "Tags visible" : "Tags hidden"}
+            </Button>
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <span>Show</span>
+              {RECENT_OPTIONS.map((n) => (
+                <Button
+                  key={n}
+                  type="button"
+                  size="sm"
+                  variant={recentLimit === n ? "secondary" : "ghost"}
+                  className="h-7 px-2 text-xs"
+                  disabled={!tagsVisible}
+                  onClick={() => setRecentLimit(n)}
+                >
+                  {n === 0 ? "All" : `Last ${n}`}
+                </Button>
+              ))}
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={dimOld ? "secondary" : "ghost"}
+              className="h-7 px-2 text-xs"
+              disabled={!tagsVisible}
+              onClick={() => setDimOld((v) => !v)}
+              title="Fade the pitch markers so the pitch stays readable"
+            >
+              Dim markers
+            </Button>
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {overlayEvents.length} on pitch
+            </span>
+          </div>
+
           <PitchCanvas
             start={
               state.pending?.xStart != null
@@ -537,8 +587,9 @@ export function TaggingWorkspace({
             onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
             onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
           >
-            <PitchEventsOverlay
-              events={filteredEvents}
+            <g opacity={dimOld ? 0.45 : 1}>
+              <PitchEventsOverlay
+                events={overlayEvents}
               roster={roster}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
