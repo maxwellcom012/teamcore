@@ -7,6 +7,7 @@ import { forwardRef, useId, useMemo } from "react";
 import type { MapDefinition, MapRenderProps } from "./map-types";
 import { MapPitch } from "./map-pitch";
 import { useMapViewport, useViewportPointerHandlers } from "./map-viewport";
+import { isPortraitRect } from "./pitch-frames";
 import { LayerContext, type LayerContextValue, HoverLayer } from "./layers";
 
 export interface MapStageProps extends MapRenderProps {
@@ -27,12 +28,21 @@ export const MapStage = forwardRef<SVGSVGElement, MapStageProps>(function MapSta
 
   const Plugin = map.render;
 
+  // Cropped framings (attacking half / penalty area) are drawn upright so the
+  // card stays compact — a pure rotation of the same user space, no mirroring.
+  const portrait = isPortraitRect(base);
+  const viewBox = portrait
+    ? `0 0 ${view.h} ${view.w}`
+    : `${view.x} ${view.y} ${view.w} ${view.h}`;
+  const rotate = `matrix(0 -1 1 0 ${-view.y} ${view.x + view.w})`;
+
   return (
     <div
       ref={wrapRef}
-      className="relative w-full select-none touch-none overflow-hidden rounded-xl ring-1 ring-inset ring-white/10"
+      className="relative mx-auto w-full select-none touch-none overflow-hidden rounded-xl ring-1 ring-inset ring-white/10"
       style={{
-        aspectRatio: `${base.w} / ${base.h}`,
+        aspectRatio: portrait ? `${base.h} / ${base.w}` : `${base.w} / ${base.h}`,
+        maxWidth: portrait ? "min(100%, 30rem)" : undefined,
         background:
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
         cursor: "grab",
@@ -50,7 +60,7 @@ export const MapStage = forwardRef<SVGSVGElement, MapStageProps>(function MapSta
         style={{
           backgroundImage:
             "linear-gradient(to right, var(--pitch-line-soft) 1px, transparent 1px), linear-gradient(to bottom, var(--pitch-line-soft) 1px, transparent 1px)",
-          backgroundSize: "8.33% 12.5%",
+  backgroundSize: portrait ? "12.5% 8.33%" : "8.33% 12.5%",
           maskImage: "radial-gradient(120% 90% at 50% 50%, black 45%, transparent 100%)",
         }}
       />
@@ -61,7 +71,7 @@ export const MapStage = forwardRef<SVGSVGElement, MapStageProps>(function MapSta
       />
       <svg
         ref={ref}
-        viewBox={`${view.x} ${view.y} ${view.w} ${view.h}`}
+        viewBox={viewBox}
         preserveAspectRatio="xMidYMid meet"
         className="absolute inset-0 h-full w-full"
       >
@@ -75,18 +85,20 @@ export const MapStage = forwardRef<SVGSVGElement, MapStageProps>(function MapSta
             </feMerge>
           </filter>
         </defs>
-        <MapPitch />
-        <LayerContext.Provider value={layerValue}>
-          <Plugin
+        <g transform={portrait ? rotate : undefined}>
+          <MapPitch />
+          <LayerContext.Provider value={layerValue}>
+            <Plugin
             events={events}
             roster={roster}
             hoveredId={hoveredId}
             selectedIds={selectedIds}
             bookmarkedIds={bookmarkedIds}
             onHover={onHover}
-            onSelect={onSelect}
-          />
-        </LayerContext.Provider>
+              onSelect={onSelect}
+            />
+          </LayerContext.Provider>
+        </g>
       </svg>
 
       {/* Hover card sits outside the SVG viewport transform so zoom/pan
