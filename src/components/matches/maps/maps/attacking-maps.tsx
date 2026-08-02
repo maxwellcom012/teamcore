@@ -9,10 +9,12 @@ import {
   BookmarksLayer,
   StartPointsLayer,
   EndPointsLayer,
+  TouchPointsLayer,
   HeatmapLayer,
 } from "../map-engine/layers";
-import { endsInBox, startsInBox } from "../map-engine/pitch-geometry";
+import { touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEFS } from "@/lib/matches/event-schema";
 
