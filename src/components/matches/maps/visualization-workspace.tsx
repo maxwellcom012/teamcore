@@ -169,6 +169,11 @@ function VisualizationWorkspaceInner({
         />
       </div>
 
+      {map.id.includes("heat-map") && (
+        <HeatmapBoard events={filteredEvents} roster={rosterMap} />
+      )}
+
+
       <WorkspacePanel
         store={store}
         roster={roster}
