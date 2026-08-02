@@ -66,3 +66,5 @@ export function PointsLayer({
 
 export const StartPointsLayer = () => <PointsLayer anchor="start" />;
 export const EndPointsLayer = () => <PointsLayer anchor="end" />;
+/** Draws the point a zone/box map actually tests: end point when present. */
+export const TouchPointsLayer = () => <PointsLayer anchor="touch" />;
