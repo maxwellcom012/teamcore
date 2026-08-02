@@ -1,0 +1,85 @@
+// Shot markers — distinct glyphs per shot result so the box reads at a
+// glance: goal = filled dot with halo, on target = solid dot, off target =
+// hollow ring, blocked/own goal = cross. Presentation only.
+
+import { EVENT_COLOR_OVERRIDE, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
+import { useLayerContext } from "./layer-context";
+
+type Glyph = "goal" | "on" | "off" | "cross";
+
+function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string } {
+  if (type === "goal") return { glyph: "goal", color: EVENT_COLOR_OVERRIDE.goal };
+  if (type === "own_goal") return { glyph: "cross", color: EVENT_COLOR_OVERRIDE.own_goal };
+  if (type === "penalty")
+    return {
+      glyph: outcome === "successful" ? "goal" : "off",
+      color: outcome === "successful" ? EVENT_COLOR_OVERRIDE.goal : "#eab308",
+    };
+  if (outcome === "successful") return { glyph: "on", color: OUTCOME_COLOR.successful };
+  return { glyph: "off", color: OUTCOME_COLOR.unsuccessful };
+}
+
+export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
+  const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
+  return (
+    <g>
+      {events.map((e) => {
+        if (e.x_start == null || e.y_start == null) return null;
+        const x = e.x_start * 1.5;
+        const y = e.y_start;
+        const { glyph, color } = glyphOf(e.event_type, e.outcome);
+        const active = hoveredId === e.id || selectedIds.has(e.id);
+        const faded = !!hoveredId && hoveredId !== e.id;
+        const r = active ? radius * 1.5 : radius;
+        const handlers = {
+          onMouseEnter: () => onHover(e.id),
+          onMouseLeave: () => onHover(null),
+          onClick: (ev: React.MouseEvent) => {
+            ev.stopPropagation();
+            onSelect(e.id, { additive: ev.ctrlKey || ev.metaKey });
+          },
+          style: { cursor: "pointer" as const },
+        };
+        return (
+          <g key={e.id} opacity={faded ? 0.22 : 1}>
+            {(glyph === "goal" || active) && (
+              <circle cx={x} cy={y} r={r * 2.5} fill={color} opacity={0.2} pointerEvents="none" />
+            )}
+            {glyph === "cross" ? (
+              <g {...handlers}>
+                <path
+                  d={`M ${x - r} ${y - r} L ${x + r} ${y + r} M ${x + r} ${y - r} L ${x - r} ${y + r}`}
+                  stroke={color}
+                  strokeWidth={0.45}
+                  strokeLinecap="round"
+                  fill="none"
+                />
+              </g>
+            ) : (
+              <circle
+                cx={x}
+                cy={y}
+                r={r}
+                fill={glyph === "off" ? "none" : color}
+                stroke={glyph === "off" ? color : "var(--pitch-surface)"}
+                strokeWidth={glyph === "off" ? 0.42 : 0.24}
+                {...handlers}
+              />
+            )}
+            {glyph === "goal" && (
+              <circle
+                cx={x}
+                cy={y}
+                r={r * 1.8}
+                fill="none"
+                stroke={color}
+                strokeWidth={0.28}
+                pointerEvents="none"
+              />
+            )}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
