@@ -525,13 +525,16 @@ export const submitSrpe = createServerFn({ method: "POST" })
       throw new Error("RPE must be between 0 and 10");
     }
 
-    const settings = await loadTrainingLoadSettings(supabase);
+    const [settings, srpeWin] = await Promise.all([
+      loadTrainingLoadSettings(supabase),
+      loadSrpeWindow(supabase),
+    ]);
     const today = todayIso();
 
     // Load session (title, date, type, duration)
     const { data: session, error: sErr } = await supabase
       .from("attendance_sessions")
-      .select("id,session_date,session_type,duration_minutes,season_id,deleted_at")
+      .select("id,session_date,session_type,duration_minutes,ended_at,season_id,deleted_at")
       .eq("id", data.attendance_session_id)
       .maybeSingle();
     if (sErr) throw new Error(sErr.message);
@@ -549,17 +552,26 @@ export const submitSrpe = createServerFn({ method: "POST" })
     });
     const canOverrideEdit = !!canManage;
 
-    // Submission window — players can only rate today's session; it closes at end of day.
+    // Submission window — configurable: opens N minutes after the session ends
+    // and closes H hours later.
     if (!canOverrideEdit) {
       if (session.session_date > today) {
         throw new Error("Cannot submit RPE for a future session.");
       }
-      if (session.session_date < today) {
+      const { opensAt, closesAt } = srpeWindowFor(session, srpeWin);
+      const now = Date.now();
+      if (now < opensAt) {
         throw new Error(
-          "Submission closed — sRPE can only be submitted on the same day as the session.",
+          `The sRPE survey for this session is not open yet — it opens ${srpeWin.delay_minutes} minutes after the session ends.`,
+        );
+      }
+      if (now > closesAt) {
+        throw new Error(
+          `Submission closed — the sRPE survey closed ${srpeWin.cutoff_hours}h after the session ended.`,
         );
       }
     }
+
 
     // Locate caller's player row
     const { data: player, error: pErr } = await supabase
