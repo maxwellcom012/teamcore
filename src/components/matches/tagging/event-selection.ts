@@ -10,6 +10,8 @@ export interface OverlayEvent {
   minute: number;
   second: number;
   period?: string;
+  /** "own" = our action, "opponent" = an opponent situation against us. */
+  side?: string | null;
   player_id: string | null;
   related_player_id: string | null;
   possession_id: string | null;
