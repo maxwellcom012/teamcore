@@ -8,6 +8,7 @@ import type { ComponentType } from "react";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { MatchEventType } from "@/lib/matches/event-schema";
+import type { PitchFrameKey } from "./pitch-frames";
 
 export interface LegendItem {
   label: string;
