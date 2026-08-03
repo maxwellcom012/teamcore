@@ -213,9 +213,19 @@ export const getTrainingLoadSettings = createServerFn({ method: "GET" })
 
 /* -------------------- sRPE survey open/close window -------------------- */
 
-export type SrpeWindow = { delay_minutes: number; cutoff_hours: number };
+export type SrpeWindow = {
+  delay_minutes: number;
+  cutoff_hours: number;
+  reminder_enabled: boolean;
+  reminder_interval_minutes: number;
+};
 
-const DEFAULT_SRPE_WINDOW: SrpeWindow = { delay_minutes: 0, cutoff_hours: 12 };
+const DEFAULT_SRPE_WINDOW: SrpeWindow = {
+  delay_minutes: 0,
+  cutoff_hours: 12,
+  reminder_enabled: true,
+  reminder_interval_minutes: 10,
+};
 
 async function loadSrpeWindow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -230,6 +240,7 @@ async function loadSrpeWindow(
   const v = (data?.value ?? {}) as Partial<SrpeWindow>;
   const delay = Number(v.delay_minutes);
   const cutoff = Number(v.cutoff_hours);
+  const interval = Number(v.reminder_interval_minutes);
   return {
     delay_minutes:
       Number.isFinite(delay) && delay >= 0
@@ -239,6 +250,11 @@ async function loadSrpeWindow(
       Number.isFinite(cutoff) && cutoff > 0
         ? Math.min(24 * 14, Math.round(cutoff))
         : DEFAULT_SRPE_WINDOW.cutoff_hours,
+    reminder_enabled: v.reminder_enabled === undefined ? true : !!v.reminder_enabled,
+    reminder_interval_minutes:
+      Number.isFinite(interval) && interval >= 10
+        ? Math.min(24 * 60, Math.round(interval))
+        : DEFAULT_SRPE_WINDOW.reminder_interval_minutes,
   };
 }
 
@@ -253,11 +269,16 @@ export const setSrpeWindow = createServerFn({ method: "POST" })
       throw new Error("Opening delay must be 0 minutes or more");
     if (!Number.isFinite(input.cutoff_hours) || input.cutoff_hours <= 0)
       throw new Error("Closing time must be more than 0 hours");
+    if (!Number.isFinite(input.reminder_interval_minutes) || input.reminder_interval_minutes < 10)
+      throw new Error("Reminder interval must be at least 10 minutes");
     return {
       delay_minutes: Math.min(24 * 60, Math.round(input.delay_minutes)),
       cutoff_hours: Math.min(24 * 14, Math.round(input.cutoff_hours)),
+      reminder_enabled: !!input.reminder_enabled,
+      reminder_interval_minutes: Math.min(24 * 60, Math.round(input.reminder_interval_minutes)),
     };
   })
+
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, ["srpe.manage", "settings.manage"]);

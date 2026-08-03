@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           const today = now.toISOString().slice(0, 10);
 
           // Reminder window per session, configurable from the dashboard
-          // (Notifications settings → key `srpe_window`).
+          // (Training load → settings).
           const { data: winRow } = await supabaseAdmin
             .from("site_settings")
             .select("value")
@@ -39,9 +39,19 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           const win = (winRow?.value ?? {}) as {
             delay_minutes?: number;
             cutoff_hours?: number;
+            reminder_enabled?: boolean;
+            reminder_interval_minutes?: number;
           };
+          if (win.reminder_enabled === false) {
+            return Response.json({ ok: true, skipped: "reminders-disabled" });
+          }
+          const intervalRaw = Number(win.reminder_interval_minutes ?? 10);
+          const intervalMs =
+            (Number.isFinite(intervalRaw) && intervalRaw >= 10 ? Math.round(intervalRaw) : 10) *
+            60_000;
           const delayMs = Math.max(0, Number(win.delay_minutes ?? 60)) * 60_000;
           const cutoffMs = Math.max(1, Number(win.cutoff_hours ?? 6)) * 3_600_000;
+
 
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
@@ -126,9 +136,34 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             return Response.json({ ok: true, sessions: validSessionIds.length, reminders: 0 });
           }
 
+          // Respect the configured interval: skip anyone already pinged for the
+          // same session within the last `intervalMs`.
+          const since = new Date(now.getTime() - intervalMs).toISOString();
+          const { data: recent } = await supabaseAdmin
+            .from("notifications")
+            .select("recipient_user_id,related_id")
+            .eq("type", "srpe_reminder")
+            .eq("related_type", "attendance_session")
+            .in("related_id", validSessionIds)
+            .gte("created_at", since);
+          const recentSet = new Set(
+            (recent ?? []).map((r) => `${r.recipient_user_id}:${r.related_id}`),
+          );
+          const dueTargets = targets.filter(
+            (t) => !recentSet.has(`${t.userId}:${t.sessionId}`),
+          );
+          if (dueTargets.length === 0) {
+            return Response.json({
+              ok: true,
+              sessions: validSessionIds.length,
+              reminders: 0,
+              skipped: "interval-not-elapsed",
+            });
+          }
+
           // Group targets by session so message can name the session cleanly
           const bySession = new Map<string, string[]>();
-          for (const t of targets) {
+          for (const t of dueTargets) {
             const arr = bySession.get(t.sessionId) ?? [];
             arr.push(t.userId);
             bySession.set(t.sessionId, arr);
@@ -137,19 +172,37 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           for (const [sid, userIds] of bySession) {
             const meta = sessionMeta.get(sid);
             const label = meta?.title?.trim() || meta?.type || "training";
+            const title = "Rate today's session";
+            const body = `Please submit your sRPE for ${label}.`;
             await notifyUserIdsPersonalized(userIds, (first) => ({
               title: `${first}, rate today's session`,
-              body: `Please submit your sRPE for ${label}.`,
+              body,
               url: `/training-load/submit?session=${sid}`,
               tag: `srpe-${sid}`,
             }));
+            await supabaseAdmin.from("notifications").insert(
+              userIds.map((uid) => ({
+                recipient_user_id: uid,
+                type: "srpe_reminder" as const,
+                channel: "push" as const,
+                module_key: "srpe" as const,
+                title,
+                message: body,
+                related_type: "attendance_session",
+                related_id: sid,
+                status: "sent" as const,
+                sent_at: now.toISOString(),
+              })),
+            );
           }
 
           return Response.json({
             ok: true,
             sessions: validSessionIds.length,
-            reminders: targets.length,
+            reminders: dueTargets.length,
+            interval_minutes: intervalMs / 60_000,
           });
+
         } catch (err) {
           console.error("[srpe-reminders]", err);
           return new Response("error", { status: 500 });
