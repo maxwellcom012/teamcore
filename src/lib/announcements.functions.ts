@@ -228,17 +228,17 @@ export const createAnnouncement = createServerFn({ method: "POST" })
     const id = row.id as string;
 
     if (publishedAt) {
-      // Best-effort push fan-out (never blocks the response)
-      void (async () => {
-        try {
-          const { notifyUserIds } = await import("@/lib/push-triggers.server");
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-          const targets = await resolveAnnouncementAudienceUserIds(
-            supabaseAdmin,
-            data.audience,
-            data.audience_roles,
-          );
-          if (targets.length === 0) return;
+      // Awaited on purpose: the serverless worker cancels pending work as soon
+      // as the response is returned, so a fire-and-forget fan-out never sends.
+      try {
+        const { notifyUserIds } = await import("@/lib/push-triggers.server");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const targets = await resolveAnnouncementAudienceUserIds(
+          supabaseAdmin,
+          data.audience,
+          data.audience_roles,
+        );
+        if (targets.length > 0) {
           const preview = data.body.replace(/\s+/g, " ").trim().slice(0, 140);
           await notifyUserIds(targets, {
             title: data.title,
@@ -246,11 +246,12 @@ export const createAnnouncement = createServerFn({ method: "POST" })
             url: `/announcements/${id}`,
             tag: `announcement-${id}`,
           });
-        } catch (err) {
-          console.warn("[announcements] push fan-out failed", (err as Error).message);
         }
-      })();
+      } catch (err) {
+        console.warn("[announcements] push fan-out failed", (err as Error).message);
+      }
     }
+
     return { id };
   });
 

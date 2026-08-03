@@ -55,7 +55,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
 
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
-            .select("id,title,session_type,session_date,duration_minutes,created_at")
+            .select("id,title,session_type,session_date,duration_minutes,created_at,ended_at")
             .eq("session_date", today)
             .is("deleted_at", null);
           if (sErr) throw sErr;
@@ -67,12 +67,18 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             .filter((s) => {
               const dur = s.duration_minutes as number | null;
               if (!dur || dur <= 0) return false;
-              // Open 1h after the session was opened, close 6h after that.
-              const opened = new Date(s.created_at as string).getTime();
-              const age = now.getTime() - opened;
-              return age >= delayMs && age <= delayMs + cutoffMs;
+              // Must match the player-facing survey window exactly: it opens
+              // `delay_minutes` after the session ENDED and closes
+              // `cutoff_hours` later. Sessions still running have nothing to rate.
+              const endedAt = s.ended_at as string | null;
+              if (!endedAt) return false;
+              const opensAt = new Date(endedAt).getTime() + delayMs;
+              const closesAt = opensAt + cutoffMs;
+              const t = now.getTime();
+              return t >= opensAt && t <= closesAt;
             })
             .map((s) => s.id as string);
+
           if (validSessionIds.length === 0) {
             return Response.json({ ok: true, sessions: todaysSessions.length, reminders: 0 });
           }
