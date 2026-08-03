@@ -198,12 +198,14 @@ function Group({
   currentPath,
   hasPermission,
   isModuleActive,
+  onNavigate,
 }: {
   label: string;
   items: NavItem[];
   currentPath: string;
   hasPermission: (k: string) => boolean;
   isModuleActive: (m: string) => boolean;
+  onNavigate?: () => void;
 }) {
   const visible = items.filter((it) => {
     if (it.hideIfAnyPermission && it.hideIfAnyPermission.some(hasPermission)) return false;
@@ -225,7 +227,12 @@ function Group({
           {visible.map((item) => (
             <SidebarMenuItem key={item.url}>
               <SidebarMenuButton asChild isActive={isActive(item.url)} tooltip={item.title}>
-                <Link to={item.url} preload="render" className="flex items-center gap-2">
+                <Link
+                  to={item.url}
+                  preload="render"
+                  onClick={onNavigate}
+                  className="flex items-center gap-2"
+                >
                   <item.icon className="h-4 w-4" />
                   <span>{item.title}</span>
                 </Link>
@@ -239,11 +246,15 @@ function Group({
 }
 
 export function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, isMobile, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const currentPath = useRouterState({ select: (r) => r.location.pathname });
   const { hasPermission, isModuleActive } = usePermissions();
   const branding = useClubBranding();
+  // On phones the sidebar is a sheet — dismiss it as soon as a link is tapped.
+  const closeOnMobile = () => {
+    if (isMobile) setOpenMobile(false);
+  };
 
   const badge = (branding.name || "TC")
     .split(/\s+/)
@@ -289,6 +300,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          onNavigate={closeOnMobile}
         />
         <Group
           label="Squad"
@@ -296,6 +308,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          onNavigate={closeOnMobile}
         />
         <Group
           label="Wellbeing"
@@ -303,6 +316,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          onNavigate={closeOnMobile}
         />
         <Group
           label="Comms"
@@ -310,6 +324,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          onNavigate={closeOnMobile}
         />
         <Group
           label="Administration"
@@ -317,6 +332,7 @@ export function AppSidebar() {
           currentPath={currentPath}
           hasPermission={hasPermission}
           isModuleActive={isModuleActive}
+          onNavigate={closeOnMobile}
         />
       </SidebarContent>
     </Sidebar>
