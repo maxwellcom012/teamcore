@@ -292,9 +292,30 @@ function PlayerTrainingLoadView({ playerId }: { playerId: string }) {
               description="Enjoy your rest — sRPE opens on training or match days after your session ends."
             />
           ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              You were marked unavailable for today&rsquo;s session — nothing to rate.
-            </p>
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted-foreground">
+                No session is open for rating right now.
+              </p>
+              <ul className="flex flex-col gap-1.5">
+                {excluded.map((e) => (
+                  <li
+                    key={e.session_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-dashed border-border/60 px-3 py-2 text-sm"
+                  >
+                    <div className="flex flex-col leading-tight">
+                      <span className="font-medium">{e.title}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {e.session_date} · {e.session_type} · {e.detail}
+                      </span>
+                    </div>
+                    <Badge variant="outline" className="capitalize">
+                      {e.reason.replace(/_/g, " ")}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
           ) : (
             <ul className="flex flex-col gap-2">
               {items.map((it) => (
