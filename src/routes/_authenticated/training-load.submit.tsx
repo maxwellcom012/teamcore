@@ -211,38 +211,16 @@ function SessionRpeCard({
           </p>
         )}
 
-        <div>
+        <div className="flex flex-col gap-3">
           <Label className="text-xs uppercase tracking-wider text-muted-foreground">
             How hard was it? (0–10)
           </Label>
-          <div className="mt-2 grid grid-cols-11 gap-1.5">
-            {Array.from({ length: 11 }, (_, n) => n).map((n) => (
-              <button
-                key={n}
-                type="button"
-                disabled={disabled || submitting}
-                onClick={() => setRpe(n)}
-                className={`h-10 rounded-md border text-sm font-semibold transition ${
-                  rpe === n
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-border bg-card hover:bg-muted"
-                } disabled:cursor-not-allowed disabled:opacity-50`}
-              >
-                {n}
-              </button>
-            ))}
-          </div>
+          <RpeScalePicker value={rpe} onChange={setRpe} disabled={disabled || submitting} />
           {rpe !== null && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              {rpe} · {RPE_LABELS[rpe]}
-              {item.duration_minutes ? (
-                <>
-                  {" · "}Load ≈ <span className="font-mono">{rpe * item.duration_minutes}</span>
-                </>
-              ) : null}
-            </p>
+            <RpeSelectionSummary value={rpe} durationMinutes={item.duration_minutes} />
           )}
         </div>
+
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`notes-${item.session_id}`}>Notes (optional)</Label>
