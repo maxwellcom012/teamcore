@@ -202,25 +202,54 @@ function SrpeWindowCard() {
               className="w-32"
             />
             <span className="text-sm text-muted-foreground">hours</span>
-            <Button
-              size="sm"
-              className="ml-auto"
-              onClick={() => save.mutate()}
-              disabled={save.isPending}
-            >
-              {save.isPending ? (
-                <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Save className="mr-1 h-3.5 w-3.5" />
-              )}
-              Save
-            </Button>
           </div>
           <p className="mt-2 text-xs text-muted-foreground">
             After this, players can no longer submit RPE for that session.
           </p>
         </div>
+
+        <div className="rounded-lg border border-border p-3">
+          <div className="flex items-center justify-between gap-2">
+            <Label className="text-sm font-medium">Push reminders to players</Label>
+            <Switch checked={remEnabled} onCheckedChange={setRemEnabled} />
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            When on, every player marked present who has not answered the sRPE question yet gets a
+            push notification until they submit.
+          </p>
+        </div>
+        <div className="rounded-lg border border-border p-3">
+          <Label className="text-sm font-medium">Reminder every</Label>
+          <div className="mt-2 flex items-center gap-2">
+            <Input
+              type="number"
+              min={10}
+              max={1440}
+              step={10}
+              value={remInterval}
+              onChange={(e) => setRemInterval(Number(e.target.value))}
+              className="w-32"
+              disabled={!remEnabled}
+            />
+            <span className="text-sm text-muted-foreground">minutes</span>
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Minimum 10 minutes (reminders are checked every 10 minutes).
+          </p>
+        </div>
+
+        <div className="md:col-span-2 flex justify-end">
+          <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
+            {save.isPending ? (
+              <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Save className="mr-1 h-3.5 w-3.5" />
+            )}
+            Save
+          </Button>
+        </div>
       </CardContent>
+
     </Card>
   );
 }
