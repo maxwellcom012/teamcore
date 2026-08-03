@@ -133,15 +133,27 @@ function SrpeWindowCard() {
   });
   const [delay, setDelay] = useState<number>(0);
   const [cutoff, setCutoff] = useState<number>(12);
+  const [remEnabled, setRemEnabled] = useState<boolean>(true);
+  const [remInterval, setRemInterval] = useState<number>(10);
 
   useEffect(() => {
     if (!data) return;
     setDelay(data.delay_minutes);
     setCutoff(data.cutoff_hours);
-  }, [data?.delay_minutes, data?.cutoff_hours, data]);
+    setRemEnabled(data.reminder_enabled);
+    setRemInterval(data.reminder_interval_minutes);
+  }, [data]);
 
   const save = useMutation({
-    mutationFn: () => setSrpeWindow({ data: { delay_minutes: delay, cutoff_hours: cutoff } }),
+    mutationFn: () =>
+      setSrpeWindow({
+        data: {
+          delay_minutes: delay,
+          cutoff_hours: cutoff,
+          reminder_enabled: remEnabled,
+          reminder_interval_minutes: remInterval,
+        },
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings", "srpe-window"] });
       qc.invalidateQueries({ queryKey: qk.srpe.all });
@@ -149,6 +161,7 @@ function SrpeWindowCard() {
     },
     onError: (e) => toast.error((e as Error).message),
   });
+
 
   return (
     <Card className="shadow-card">
