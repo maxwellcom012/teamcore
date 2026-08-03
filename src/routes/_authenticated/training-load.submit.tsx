@@ -21,24 +21,12 @@ import {
   type SrpeExcludedQueueItem,
 } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { RpeScalePicker, RpeSelectionSummary } from "@/components/srpe/rpe-scale";
 
 export const Route = createFileRoute("/_authenticated/training-load/submit")({
   component: SubmitRpePage,
 });
 
-const RPE_LABELS: Record<number, string> = {
-  0: "Rest",
-  1: "Very easy",
-  2: "Easy",
-  3: "Moderate",
-  4: "Somewhat hard",
-  5: "Hard",
-  6: "Hard+",
-  7: "Very hard",
-  8: "Very hard+",
-  9: "Extremely hard",
-  10: "Maximal",
-};
 
 function SubmitRpePage() {
   const { player, hasPermission } = usePermissions();
