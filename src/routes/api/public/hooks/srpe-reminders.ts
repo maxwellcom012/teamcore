@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           const today = now.toISOString().slice(0, 10);
 
           // Reminder window per session, configurable from the dashboard
-          // (Notifications settings → key `srpe_window`).
+          // (Training load → settings).
           const { data: winRow } = await supabaseAdmin
             .from("site_settings")
             .select("value")
@@ -39,9 +39,19 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
           const win = (winRow?.value ?? {}) as {
             delay_minutes?: number;
             cutoff_hours?: number;
+            reminder_enabled?: boolean;
+            reminder_interval_minutes?: number;
           };
+          if (win.reminder_enabled === false) {
+            return Response.json({ ok: true, skipped: "reminders-disabled" });
+          }
+          const intervalRaw = Number(win.reminder_interval_minutes ?? 10);
+          const intervalMs =
+            (Number.isFinite(intervalRaw) && intervalRaw >= 10 ? Math.round(intervalRaw) : 10) *
+            60_000;
           const delayMs = Math.max(0, Number(win.delay_minutes ?? 60)) * 60_000;
           const cutoffMs = Math.max(1, Number(win.cutoff_hours ?? 6)) * 3_600_000;
+
 
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
