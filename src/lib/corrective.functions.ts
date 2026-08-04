@@ -976,6 +976,12 @@ export const createAssignments = createServerFn({ method: "POST" })
       await seedProgressForAssignment(supabase, row.id, data.program_id, userId);
     }
 
+    // Notifications are held until the program's start date (EAT, UTC+3): a
+    // future-dated assignment must not ping the player from creation day —
+    // the reminders cron starts notifying on the start date itself.
+    const todayEAT = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+    const notifyNow = data.start_date <= todayEAT;
+
     // Fire assignment_created notifications (best-effort — do not break creation).
     const { data: prog } = await supabase
       .from("corrective_programs")
@@ -987,7 +993,7 @@ export const createAssignments = createServerFn({ method: "POST" })
       .select("id,title_template,message_template,default_channels")
       .eq("key", "corrective.assigned")
       .maybeSingle();
-    if (template && (created ?? []).length > 0) {
+    if (notifyNow && template && (created ?? []).length > 0) {
       const { data: playerProfiles } = await supabase
         .from("players")
         .select("id,profile_id,first_name,full_name")
@@ -1033,24 +1039,26 @@ export const createAssignments = createServerFn({ method: "POST" })
       }
     }
 
-    // Web-push to each assigned player (best-effort).
-    try {
-      const { notifyPlayer } = await import("@/lib/push-triggers.server");
-      const programName = (prog as { name?: string } | null)?.name ?? "New corrective program";
-      await Promise.all(
-        ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
-          notifyPlayer(row.player_id, {
-            title: "New corrective program assigned",
-            body: `${programName} — starts ${data.start_date}`,
-            url: `/my-correctives/${row.id}`,
-            tag: `corrective-assigned-${row.id}`,
-            icon: "/icons/icon-192.png",
-            badge: "/icons/icon-192.png",
-          }),
-        ),
-      );
-    } catch (err) {
-      console.warn("[corrective] push notify failed", (err as Error).message);
+    // Web-push to each assigned player (best-effort) — only from the start date.
+    if (notifyNow) {
+      try {
+        const { notifyPlayer } = await import("@/lib/push-triggers.server");
+        const programName = (prog as { name?: string } | null)?.name ?? "New corrective program";
+        await Promise.all(
+          ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
+            notifyPlayer(row.player_id, {
+              title: "New corrective program assigned",
+              body: `${programName} — starts ${data.start_date}`,
+              url: `/my-correctives/${row.id}`,
+              tag: `corrective-assigned-${row.id}`,
+              icon: "/icons/icon-192.png",
+              badge: "/icons/icon-192.png",
+            }),
+          ),
+        );
+      } catch (err) {
+        console.warn("[corrective] push notify failed", (err as Error).message);
+      }
     }
     return { ids: ((created ?? []) as Array<{ id: string }>).map((r) => r.id) };
   });
@@ -1693,13 +1701,18 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
       await seedProgressForAssignment(supabase, row.id, programId, userId);
     }
 
+    // Notifications are held until the program's start date (EAT, UTC+3) —
+    // see createAssignments.
+    const todayEAT = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+    const notifyNow = data.start_date <= todayEAT;
+
     // Best-effort assignment notifications (mirrors createAssignments).
     const { data: template } = await supabase
       .from("notification_templates")
       .select("id,title_template,message_template,default_channels")
       .eq("key", "corrective.assigned")
       .maybeSingle();
-    if (template && (created ?? []).length > 0) {
+    if (notifyNow && template && (created ?? []).length > 0) {
       const { data: playerProfiles } = await supabase
         .from("players")
         .select("id,profile_id,first_name,full_name")
@@ -1744,23 +1757,25 @@ export const createCustomAssignment = createServerFn({ method: "POST" })
       }
     }
 
-    // Web-push to each assigned player (best-effort).
-    try {
-      const { notifyPlayer } = await import("@/lib/push-triggers.server");
-      await Promise.all(
-        ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
-          notifyPlayer(row.player_id, {
-            title: "New corrective program assigned",
-            body: `${programName} — starts ${data.start_date}`,
-            url: `/my-correctives/${row.id}`,
-            tag: `corrective-assigned-${row.id}`,
-            icon: "/icons/icon-192.png",
-            badge: "/icons/icon-192.png",
-          }),
-        ),
-      );
-    } catch (err) {
-      console.warn("[corrective] push notify failed", (err as Error).message);
+    // Web-push to each assigned player (best-effort) — only from the start date.
+    if (notifyNow) {
+      try {
+        const { notifyPlayer } = await import("@/lib/push-triggers.server");
+        await Promise.all(
+          ((created ?? []) as Array<{ id: string; player_id: string }>).map((row) =>
+            notifyPlayer(row.player_id, {
+              title: "New corrective program assigned",
+              body: `${programName} — starts ${data.start_date}`,
+              url: `/my-correctives/${row.id}`,
+              tag: `corrective-assigned-${row.id}`,
+              icon: "/icons/icon-192.png",
+              badge: "/icons/icon-192.png",
+            }),
+          ),
+        );
+      } catch (err) {
+        console.warn("[corrective] push notify failed", (err as Error).message);
+      }
     }
 
     return {
