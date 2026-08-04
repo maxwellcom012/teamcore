@@ -80,7 +80,10 @@ export function resolveReportRange(
     to = `${y}-${pad2(m)}-${pad2(lastDay)}`;
   }
 
-  const span = formatSpan(from, to);
+  const span =
+    mode === "monthly"
+      ? `${MONTHS[Number(from.split("-")[1]) - 1]} ${from.split("-")[0]}`
+      : formatSpan(from, to);
   return { from, to, span, label: `${MODE_LABEL[mode]} · ${span}` };
 }
 
