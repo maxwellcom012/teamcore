@@ -1,7 +1,7 @@
 import { Fragment, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, ChevronDown, ChevronRight, HeartPulse, Users } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronRight, FileDown, HeartPulse, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -40,6 +40,7 @@ import {
   scoreBand,
 } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
+import { WellnessReportDialog } from "@/components/wellness/wellness-report-dialog";
 import { guardRoute } from "@/lib/module-guard";
 
 export const Route = createFileRoute("/_authenticated/wellness/dashboard")({
@@ -59,6 +60,7 @@ function WellnessDashboardPage() {
   const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [drawerPlayer, setDrawerPlayer] = useState<{ id: string; name: string } | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.wellness.dashboard(date),
@@ -104,11 +106,17 @@ function WellnessDashboardPage() {
             : "Daily team overview, red flags, and missing submissions."
         }
         actions={
-          canManage ? (
-            <Button asChild size="sm" variant="outline">
-              <Link to="/wellness/questions">Questions</Link>
+          <>
+            <Button size="sm" variant="outline" onClick={() => setReportOpen(true)}>
+              <FileDown className="mr-1 h-4 w-4" />
+              Report
             </Button>
-          ) : undefined
+            {canManage ? (
+              <Button asChild size="sm" variant="outline">
+                <Link to="/wellness/questions">Questions</Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
       <div className="flex flex-wrap items-end gap-3">
@@ -271,6 +279,8 @@ function WellnessDashboardPage() {
           {drawerPlayer && <PlayerHistoryDrawer id={drawerPlayer.id} name={drawerPlayer.name} />}
         </SheetContent>
       </Sheet>
+
+      <WellnessReportDialog open={reportOpen} onOpenChange={setReportOpen} />
     </div>
   );
 }
