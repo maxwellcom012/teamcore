@@ -100,7 +100,7 @@ function metricCell(value: string, label: string, color: string = INK): Content 
 
 const metricStripLayout: CustomTableLayout = {
   hLineWidth: () => 0,
-  vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length ? 0 : 1),
+  vLineWidth: (i, node) => (i === 0 || i === (node.table.widths?.length ?? 0) ? 0 : 1),
   vLineColor: () => "#ffffff",
   fillColor: () => "#f8fafc",
   paddingTop: () => 8,
