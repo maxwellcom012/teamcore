@@ -4,9 +4,10 @@ import { createFileRoute } from "@tanstack/react-router";
  * Corrective reminder cron — every 10 minutes.
  *
  * For every open corrective assignment (status pending / in_progress) with a
- * player_id, sends a personalized push. Reminders stop the moment status
- * flips to completed / cancelled — simply opening the program does not stop
- * them, only tapping Complete does.
+ * player_id, sends a personalized push. Reminders only begin on the
+ * assignment's start_date (EAT) — future-dated programs stay silent — and
+ * stop the moment status flips to completed / cancelled: simply opening the
+ * program does not stop them, only tapping Complete does.
  *
  * Applies a quiet window (08:00–20:00 UTC) so players are not pinged
  * overnight for multi-day plans.
@@ -26,12 +27,17 @@ export const Route = createFileRoute("/api/public/hooks/corrective-reminders")({
           const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
           const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
 
+          // Only remind from the program's start date (EAT, UTC+3) onwards —
+          // future-dated assignments stay silent until their start day, then
+          // remind until the player marks the program completed.
+          const todayEAT = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
           const { data: assigns, error } = await supabaseAdmin
             .from("corrective_assignments")
             .select("id,player_id,program_id,status")
             .in("status", ["pending", "in_progress"])
             .is("deleted_at", null)
-            .not("player_id", "is", null);
+            .not("player_id", "is", null)
+            .lte("start_date", todayEAT);
           if (error) throw error;
           const open = (assigns ?? []) as Array<{
             id: string;

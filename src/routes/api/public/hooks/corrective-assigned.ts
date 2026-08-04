@@ -28,12 +28,20 @@ export const Route = createFileRoute("/api/public/hooks/corrective-assigned")({
 
           const { data: a, error } = await supabaseAdmin
             .from("corrective_assignments")
-            .select("id,player_id,program_id,status,deleted_at")
+            .select("id,player_id,program_id,status,deleted_at,start_date")
             .eq("id", assignmentId)
             .maybeSingle();
           if (error) throw error;
           if (!a || a.deleted_at || !a.player_id) {
             return Response.json({ ok: true, skipped: "no-target" });
+          }
+
+          // Hold notifications until the program's start date (EAT, UTC+3):
+          // a future-dated assignment stays silent until its start day, when
+          // the reminders cron takes over.
+          const todayEAT = new Date(Date.now() + 3 * 3600_000).toISOString().slice(0, 10);
+          if ((a.start_date as string) > todayEAT) {
+            return Response.json({ ok: true, skipped: "future-start" });
           }
 
           const { data: player } = await supabaseAdmin
