@@ -1,31 +1,62 @@
-# Fix: sRPE reminder pushes never reach players
+# Wellness PDF Report — يومي / أسبوعي / شهري
 
-## What I found (verified)
+## الهدف
+إضافة إمكانية تصدير تقرير Wellness بصيغة PDF من لوحة تحكم Wellness، بثلاث فترات: **يومي، أسبوعي، شهري**. التقرير باللغة الإنجليزية (مثل باقي التطبيق) ويحتوي بالترتيب:
 
-- The cron job `srpe-reminders-every-10min` runs fine and the endpoint answers `200`.
-- Its latest responses are `{"ok":true,"sessions":1,"reminders":0}` — it sees today's session but treats it as "out of window", so nobody is notified.
-- Reason: the reminder endpoint measures the survey window from the moment the session was **created**, while the player-facing survey measures it from the moment the session **ended**.
-  - Today's session: created 04:48 UTC, ended 09:23 UTC, window = 0 min delay + 7 h.
-  - Reminder logic: 04:48 → 11:48 (already closed hours ago → 0 reminders).
-  - Player page logic: 09:23 → 16:23 (still open now).
-- Push delivery itself is healthy: the account `xml_55@hotmail.com` has 8 active device subscriptions, and other reminder types (corrective) are delivering successfully.
-- Zero `srpe_reminder` records exist for that account, confirming nothing was ever sent (not a device/PWA problem).
+1. **Header**: شعار النادي + اسم النادي + عنوان التقرير + الفترة + تاريخ الإنشاء، مع خط ملون بهوية النادي.
+2. **Summary**: متوسط الـ Score العام، عدد من أجاب/لم يجب، توزيع Green/Amber/Red، وجدول متوسطات الإجابات لكل سؤال.
+3. **جدول اللاعبين بالترتيب** (رقم القميص ثم الاسم): كل لاعب في صف، والأعمدة هي الأسئلة + الـ Score + الـ Band (ملوّن أخضر/كهرمان/أحمر). اللاعب الذي لم يجب يظهر بعلامة "—".
 
-## The fix
+### محتوى الجدول حسب الفترة
+- **يومي**: الإجابات الفعلية لذلك اليوم لكل لاعب.
+- **أسبوعي / شهري**: متوسط إجابات كل لاعب لكل سؤال خلال الفترة + عدد مرات التسليم + متوسط الـ Score، مع جدول إضافي صغير "Daily team average" (التاريخ، متوسط الفريق، عدد التسليمات).
 
-1. In the sRPE reminder endpoint, replace the created_at-based window check with the same rule the survey uses: window opens `delay_minutes` after `ended_at` and closes `cutoff_hours` later. Sessions with no `ended_at` yet (still running/paused) are skipped, since there is nothing to rate.
-2. Keep the existing guards unchanged: session must have a recorded duration, player must be marked present/late, players who already submitted are excluded, and each player is pinged at most once per configured interval (10 min minimum).
-3. Keep the quiet-hours guard so no pings go out overnight.
-4. Also review the wellness/corrective reminder hooks for the same created_at-vs-ended_at drift, and look into one cron call that currently returns a server error (502) so all three reminder jobs are healthy.
+## تجربة الاستخدام
+- زر جديد **"Report"** (أيقونة FileDown) بجانب زر "Questions" في صفحة `/wellness/dashboard` — يظهر لمن لديه `wellness.view` أو `wellness.manage`.
+- الزر يفتح Dialog فيه:
+  - اختيار الفترة: Daily / Weekly / Monthly.
+  - منتقي تاريخ: اليوم نفسه لليومي، الأسبوع (Mon–Sun) المحتوي للتاريخ للأسبوعي، الشهر الكامل للشهري.
+  - زر **Download PDF** مع حالة تحميل؛ إذا لم توجد أي تسليمات في الفترة تظهر رسالة توضيحية بدل التصدير.
 
-## Verification
+## التنفيذ التقني
 
-- Call the reminder endpoint manually and confirm the response reports reminders sent for today's session.
-- Confirm a `srpe_reminder` row appears for the test account and that the push arrives on the device.
-- Confirm a second immediate call reports `interval-not-elapsed` (no spam).
+### 1) Backend — دالة جديدة
+`src/lib/wellness-report.functions.ts`:
+- `getWellnessReport({ mode: "daily" | "weekly" | "monthly", date })` عبر `createServerFn` + `requireSupabaseAuth` + `requireAnyPermission(["wellness.view","wellness.manage"])`.
+- تحسب نطاق التواريخ (from/to)، وتجلب: اللاعبين النشطين، التسليمات + الإجابات في النطاق، الأسئلة النشطة مرتبة، وحدود التصنيف (thresholds) من `site_settings`.
+- تستخدم `context.supabase` (RLS كالمستخدم الحالي) — لا جداول جديدة، لا migrations.
 
-## Technical notes
+### 2) منطق التجميع — Pure & Testable
+`src/lib/wellness-report.shared.ts`:
+- دوال نقية تبني ViewModel: الملخص، متوسطات الأسئلة، صفوف اللاعبين (مرتبة: jersey_number ثم الاسم)، والسلسلة اليومية للفريق.
+- نفس منطق الـ band الموجود في `wellness.shared.ts` (أخضر/كهرمان/أحمر حسب thresholds).
 
-- File: `src/routes/api/public/hooks/srpe-reminders.ts` — window computation only.
-- Reuse the shared window helper already used by `src/lib/srpe.functions.ts` so the two paths can't drift again.
-- No database schema or settings changes needed; `srpe_window` settings stay as configured (delay 0 min, open 7 h, reminders every 10 min).
+### 3) توليد الـ PDF — Client-side
+`src/lib/wellness-report-pdf.ts`:
+- إضافة مكتبة **pdfmake** (تُحمَّل ديناميكياً `await import("pdfmake/...")` عند الضغط على Download فقط — لا تؤثر على حجم التطبيق الأولي، وتعمل offline داخل الـ PWA).
+- الشعار: جلب `logoUrl` من `getPublicBranding()` وتحويله إلى data URL؛ عند الفشل (offline/CORS) يُعرض Header نصي فقط بدون شعار.
+- صفحة A4؛ تتحول تلقائياً إلى **landscape** إذا كان عدد الأسئلة أكبر من 6 حتى لا تضغط الأعمدة.
+- Footer فيه اسم النادي + أرقام الصفحات.
+- لماذا ليس محرك PDF الموجود (Phase 9)؟ لأنه ينتج نموذجاً تجريدياً فقط بلا جداول/صور/ملف فعلي — هذا أول Renderer حقيقي، ولا يمس ذلك المحرك.
+
+### 4) الواجهة
+- `src/components/wellness/wellness-report-dialog.tsx`: Dialog الاختيار والتصدير.
+- تعديل `src/routes/_authenticated/wellness.dashboard.tsx`: إضافة زر Report في `PageHeader` actions.
+
+### 5) اختبارات
+- `src/tests/unit/wellness-report.test.ts`: اختبارات وحدة لدوال التجميع (متوسطات، ترتيب اللاعبين، bands، نطاقات التواريخ لكل mode).
+
+## الملفات
+| الملف | الحالة |
+|---|---|
+| `src/lib/wellness-report.functions.ts` | جديد |
+| `src/lib/wellness-report.shared.ts` | جديد |
+| `src/lib/wellness-report-pdf.ts` | جديد |
+| `src/components/wellness/wellness-report-dialog.tsx` | جديد |
+| `src/routes/_authenticated/wellness.dashboard.tsx` | تعديل (زر) |
+| `package.json` | إضافة pdfmake |
+| `src/tests/unit/wellness-report.test.ts` | جديد |
+
+## التحقق
+- تشغيل اختبارات الوحدة الجديدة + الموجودة.
+- فتح `/wellness/dashboard` عبر المتصفح، توليد PDF يومي وأسبوعي فعليين، تحويلهما لصور وفحص التصميم بصرياً (الشعار، الجدول، الألوان، عدم قص النصوص).
