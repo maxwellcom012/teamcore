@@ -13,8 +13,7 @@
 // No calculations live here; every number comes from the Team Statistics
 // Engine. The comparison layer is a pure projection over those results.
 
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
