@@ -5,6 +5,7 @@
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { MapCategory } from "../map-engine/map-types";
+import { CHANNELS, channelOfY } from "../map-engine/channels";
 import {
   eventLength,
   inBoxForSide,
@@ -251,9 +252,44 @@ function overviewBlocks(events: OverlayEvent[]): StatBlock[] {
   ];
 }
 
+/** Channel maps show the five-lane breakdown — the same bucketing the
+ *  ChannelsLayer draws (action origin), so panel and pitch always agree. */
+const CHANNEL_MAP_TITLES: Record<string, string> = {
+  "attacking-channels-map": "Attacks by Channel",
+  "defensive-channels-map": "Attacks Against by Channel",
+  "box-entry-channels-map": "Box Entries by Channel",
+};
+
+function channelBlock(events: OverlayEvent[], title: string): StatBlock {
+  const counts = new Map<string, number>();
+  let total = 0;
+  for (const e of events) {
+    if (e.y_start == null) continue;
+    const key = channelOfY(e.y_start).key;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+    total++;
+  }
+  return {
+    title,
+    rows: [
+      ...CHANNELS.map((c) => {
+        const n = counts.get(c.key) ?? 0;
+        return { label: c.label, value: `${n} · ${pct(n, total)}` };
+      }),
+      { label: "Total", value: String(total), emphasis: true },
+    ],
+  };
+}
+
 /** Builds the Analysis Panel content for the active visualization. */
-export function buildStatBlocks(category: MapCategory, events: OverlayEvent[]): StatBlock[] {
+export function buildStatBlocks(
+  category: MapCategory,
+  events: OverlayEvent[],
+  mapId?: string,
+): StatBlock[] {
   if (!events.length) return [];
+  const channelTitle = mapId ? CHANNEL_MAP_TITLES[mapId] : undefined;
+  if (channelTitle) return [channelBlock(events, channelTitle), thirds(events)];
   switch (category) {
     case "passing":
       return passingBlocks(events);
