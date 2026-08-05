@@ -278,17 +278,27 @@ function WellnessWindowCard() {
   });
   const [start, setStart] = useState("06:00");
   const [end, setEnd] = useState("12:00");
+  const [intervalMin, setIntervalMin] = useState(10);
+  const [maxPerDay, setMaxPerDay] = useState(0);
 
   useEffect(() => {
     if (!data) return;
     setStart(data.start_time);
     setEnd(data.end_time);
+    setIntervalMin(data.reminder_interval_minutes ?? 10);
+    setMaxPerDay(data.max_reminders_per_day ?? 0);
   }, [data?.start_time, data?.end_time, data]);
 
   const save = useMutation({
     mutationFn: () =>
       setWellnessWindow({
-        data: { start_time: start, end_time: end, timezone: data?.timezone ?? "UTC" },
+        data: {
+          start_time: start,
+          end_time: end,
+          timezone: data?.timezone ?? "UTC",
+          reminder_interval_minutes: intervalMin,
+          max_reminders_per_day: maxPerDay,
+        },
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.wellness.window });
@@ -315,6 +325,32 @@ function WellnessWindowCard() {
           <div className="space-y-2">
             <Label>Closes at</Label>
             <Input type="time" value={end} onChange={(e) => setEnd(e.target.value)} />
+          </div>
+        </div>
+        <div className="grid gap-4 border-t border-border pt-4 md:grid-cols-2">
+          <div className="space-y-2">
+            <Label>Reminder interval (minutes)</Label>
+            <Input
+              type="number"
+              min={5}
+              max={180}
+              value={intervalMin}
+              onChange={(e) => setIntervalMin(Number(e.target.value))}
+            />
+            <p className="text-xs text-muted-foreground">
+              Players who haven&apos;t submitted get a push at most this often.
+            </p>
+          </div>
+          <div className="space-y-2">
+            <Label>Max reminders per day</Label>
+            <Input
+              type="number"
+              min={0}
+              max={50}
+              value={maxPerDay}
+              onChange={(e) => setMaxPerDay(Number(e.target.value))}
+            />
+            <p className="text-xs text-muted-foreground">0 = unlimited while the window is open.</p>
           </div>
         </div>
         <div className="flex justify-end">

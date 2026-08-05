@@ -200,6 +200,15 @@ export const getAnnouncement = createServerFn({ method: "GET" })
 
 /* -------------------- Create / Update / Archive -------------------- */
 
+/**
+ * Delivery outcome returned to the UI so it can tell the staff member exactly
+ * what happened (sent now vs. scheduled vs. draft).
+ */
+export type AnnouncementDeliveryInfo =
+  | { kind: "sent"; targeted: number; pushReachable: number; pushSent: number }
+  | { kind: "scheduled"; at: string }
+  | { kind: "none" };
+
 export const createAnnouncement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: AnnouncementInput) => input)
@@ -227,79 +236,16 @@ export const createAnnouncement = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const id = row.id as string;
 
-    if (publishedAt) {
-      // Awaited on purpose: the serverless worker cancels pending work as soon
-      // as the response is returned, so a fire-and-forget fan-out never sends.
-      try {
-        const { notifyUserIds } = await import("@/lib/push-triggers.server");
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const targets = await resolveAnnouncementAudienceUserIds(
-          supabaseAdmin,
-          data.audience,
-          data.audience_roles,
-        );
-        if (targets.length > 0) {
-          const preview = data.body.replace(/\s+/g, " ").trim().slice(0, 140);
-          await notifyUserIds(targets, {
-            title: data.title,
-            body: preview || "New announcement",
-            url: `/announcements/${id}`,
-            tag: `announcement-${id}`,
-          });
-        }
-      } catch (err) {
-        console.warn("[announcements] push fan-out failed", (err as Error).message);
-      }
-    }
+    // Awaited on purpose: the serverless worker cancels pending work as soon
+    // as the response is returned, so a fire-and-forget fan-out never sends.
+    const delivery: AnnouncementDeliveryInfo = publishedAt
+      ? await (
+          await import("@/lib/announcements-dispatch.server")
+        ).dispatchAnnouncementIfDue(id, publishedAt)
+      : { kind: "none" };
 
-    return { id };
+    return { id, delivery };
   });
-
-async function resolveAnnouncementAudienceUserIds(
-  admin: unknown,
-  audience: AnnouncementAudience,
-  roles: string[],
-): Promise<string[]> {
-  const client = admin as import("@supabase/supabase-js").SupabaseClient;
-  if (audience === "players") {
-    const { data } = await client
-      .from("players")
-      .select("profile_id")
-      .is("deleted_at", null)
-      .not("profile_id", "is", null);
-    return ((data ?? []) as Array<{ profile_id: string | null }>)
-      .map((r) => r.profile_id)
-      .filter((v): v is string => !!v);
-  }
-  if (audience === "staff") {
-    const { data: playerIds } = await client
-      .from("players")
-      .select("profile_id")
-      .not("profile_id", "is", null);
-    const excluded = new Set(
-      ((playerIds ?? []) as Array<{ profile_id: string }>).map((r) => r.profile_id),
-    );
-    const { data: profs } = await client.from("profiles").select("id");
-    return ((profs ?? []) as Array<{ id: string }>)
-      .map((r) => r.id)
-      .filter((id) => !excluded.has(id));
-  }
-  if (audience === "role" && roles.length > 0) {
-    const { data: roleRows } = await client.from("roles").select("id,key").in("key", roles);
-    const roleIds = ((roleRows ?? []) as Array<{ id: string }>).map((r) => r.id);
-    if (roleIds.length === 0) return [];
-    const { data: urRows } = await client
-      .from("user_roles")
-      .select("user_id")
-      .in("role_id", roleIds);
-    return Array.from(
-      new Set(((urRows ?? []) as Array<{ user_id: string }>).map((r) => r.user_id).filter(Boolean)),
-    );
-  }
-  // audience === "all" (or fallback)
-  const { data: profs } = await client.from("profiles").select("id");
-  return ((profs ?? []) as Array<{ id: string }>).map((r) => r.id);
-}
 
 export const updateAnnouncement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -309,6 +255,18 @@ export const updateAnnouncement = createServerFn({ method: "POST" })
     await requirePermission(supabase, userId, MANAGE_PERM);
     const { id, publish, published_at, ...rest } = data;
 
+    // Read current state so the draft → published transition also notifies
+    // (previously only create-with-publish sent anything).
+    const { data: existing, error: eErr } = await supabase
+      .from("announcements")
+      .select("published_at,notification_sent_at")
+      .eq("id", id)
+      .maybeSingle();
+    if (eErr) throw new Error(eErr.message);
+    if (!existing) throw new Error("Announcement not found");
+
+    const newPublishedAt = publish ? (published_at ?? new Date().toISOString()) : null;
+
     const patch: Database["public"]["Tables"]["announcements"]["Update"] = {
       title: rest.title,
       body: rest.body,
@@ -317,12 +275,22 @@ export const updateAnnouncement = createServerFn({ method: "POST" })
       is_pinned: rest.is_pinned,
       expires_at: rest.expires_at,
       updated_by: userId,
-      published_at: publish ? (published_at ?? new Date().toISOString()) : null,
+      published_at: newPublishedAt,
     };
 
     const { error } = await supabase.from("announcements").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
-    return { ok: true };
+
+    // Notify exactly once: only when published and never dispatched before.
+    const alreadySent = !!existing.notification_sent_at;
+    const delivery: AnnouncementDeliveryInfo =
+      newPublishedAt && !alreadySent
+        ? await (
+            await import("@/lib/announcements-dispatch.server")
+          ).dispatchAnnouncementIfDue(id, newPublishedAt)
+        : { kind: "none" };
+
+    return { ok: true, delivery };
   });
 
 export const archiveAnnouncement = createServerFn({ method: "POST" })

@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { AnnouncementForm } from "@/components/announcements/announcement-form";
 import { usePermissions } from "@/hooks/use-permissions";
 import { createAnnouncement } from "@/lib/announcements.functions";
+import { describeAnnouncementDelivery } from "@/lib/announcements.shared";
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/announcements/new")({
@@ -39,9 +40,13 @@ function NewAnnouncementPage() {
           expires_at: null,
         }}
         onSubmit={async (v, publish) => {
-          const { id } = await createAnnouncement({ data: v });
+          const { id, delivery } = await createAnnouncement({ data: v });
           qc.invalidateQueries({ queryKey: qk.announcements.all });
-          toast.success(publish ? "Announcement published" : "Draft saved");
+          const note = describeAnnouncementDelivery(delivery);
+          toast.success(
+            publish ? "Announcement published" : "Draft saved",
+            note ? { description: note } : undefined,
+          );
           navigate({ to: "/announcements/$id", params: { id } });
         }}
       />

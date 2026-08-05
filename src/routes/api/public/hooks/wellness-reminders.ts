@@ -39,7 +39,17 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
             start_time?: string;
             end_time?: string;
             timezone?: string;
+            reminder_interval_minutes?: number;
+            max_reminders_per_day?: number;
           };
+          const intervalMin = Math.min(
+            180,
+            Math.max(5, Math.round(Number(win.reminder_interval_minutes) || 10)),
+          );
+          const maxPerDay = Math.min(
+            50,
+            Math.max(0, Math.round(Number(win.max_reminders_per_day) || 0)),
+          );
           const start = /^\d{2}:\d{2}$/.test(win.start_time ?? "") ? win.start_time! : "06:00";
           const end = /^\d{2}:\d{2}$/.test(win.end_time ?? "") ? win.end_time! : "12:00";
           const tz = win.timezone || "Africa/Cairo";
@@ -76,9 +86,39 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
           if (sErr) throw sErr;
           const submitted = new Set((subsRows ?? []).map((s) => s.player_id as string));
 
-          const pending = allPlayers.filter((p) => !submitted.has(p.id));
+          let pending = allPlayers.filter((p) => !submitted.has(p.id));
           if (pending.length === 0) {
             return Response.json({ ok: true, reminders: 0 });
+          }
+
+          // Reminder pacing: skip players reminded within the configured
+          // interval or who already hit the daily cap (staff-configurable in
+          // Wellness → Settings). Dispatch rows are today's history.
+          {
+            const { data: dispRows } = await supabaseAdmin
+              .from("wellness_push_dispatches")
+              .select("player_id,sent_at")
+              .eq("window_date", today)
+              .in("player_id", pending.map((p) => p.id));
+            const stats = new Map<string, { count: number; last: number }>();
+            for (const r of dispRows ?? []) {
+              const s = stats.get(r.player_id as string) ?? { count: 0, last: 0 };
+              s.count += 1;
+              const t = new Date(r.sent_at as string).getTime();
+              if (t > s.last) s.last = t;
+              stats.set(r.player_id as string, s);
+            }
+            const nowMs = now.getTime();
+            pending = pending.filter((p) => {
+              const s = stats.get(p.id);
+              if (!s) return true;
+              if (maxPerDay > 0 && s.count >= maxPerDay) return false;
+              if (nowMs - s.last < intervalMin * 60_000) return false;
+              return true;
+            });
+            if (pending.length === 0) {
+              return Response.json({ ok: true, reminders: 0, skipped: "paced" });
+            }
           }
 
           if (!isVapidConfigured()) {

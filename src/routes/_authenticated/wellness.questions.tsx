@@ -546,7 +546,15 @@ function WindowSettingsCard({ canManage }: { canManage: boolean }) {
 
   const save = useMutation({
     mutationFn: () =>
-      setWellnessWindow({ data: { start_time: start, end_time: end, timezone: tz } }),
+      setWellnessWindow({
+        data: {
+          start_time: start,
+          end_time: end,
+          timezone: tz,
+          reminder_interval_minutes: data?.reminder_interval_minutes ?? 10,
+          max_reminders_per_day: data?.max_reminders_per_day ?? 0,
+        },
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.wellness.window });
       toast.success("Submission window saved");

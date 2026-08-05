@@ -2,7 +2,6 @@
 //
 // Responsibilities:
 //   • Manage 2–4 team slots (Club × Season) and shared team filters.
-//   • Sync the selection to the URL (?teams=id,id,...).
 //   • Fetch the Team Statistics dataset ONCE (shared across all teams).
 //   • Build the Team Statistics Engine ONCE from that dataset.
 //   • Per team, run engine.getTeamStatistics({...filters, season_id}) —
@@ -13,8 +12,7 @@
 // No calculations live here; every number comes from the Team Statistics
 // Engine. The comparison layer is a pure projection over those results.
 
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 
@@ -114,8 +112,6 @@ function resolveSort(
 export function TeamComparisonView({
   initialTeamIds = [],
 }: TeamComparisonViewProps = {}) {
-  const navigate = useNavigate();
-
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const seed = initialTeamIds.filter(Boolean).slice(0, MAX_TEAMS);
     while (seed.length < MIN_TEAMS) seed.push(null as unknown as string);
@@ -163,14 +159,6 @@ export function TeamComparisonView({
 
   const activeIds = slots.filter((id): id is string => !!id);
   const activeKey = activeIds.join(",");
-
-  useEffect(() => {
-    void navigate({
-      to: "/team/compare",
-      search: activeKey ? { teams: activeKey } : {},
-      replace: true,
-    });
-  }, [activeKey, navigate]);
 
   // Per-team stats: engine.getTeamStatistics({ ...userFilters, season_id }).
   // Only recomputes when engine / filters / active team set change.

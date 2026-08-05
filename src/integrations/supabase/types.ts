@@ -142,6 +142,7 @@ export type Database = {
           expires_at: string | null
           id: string
           is_pinned: boolean
+          notification_sent_at: string | null
           published_at: string | null
           title: string
           updated_at: string
@@ -158,6 +159,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_pinned?: boolean
+          notification_sent_at?: string | null
           published_at?: string | null
           title: string
           updated_at?: string
@@ -174,6 +176,7 @@ export type Database = {
           expires_at?: string | null
           id?: string
           is_pinned?: boolean
+          notification_sent_at?: string | null
           published_at?: string | null
           title?: string
           updated_at?: string

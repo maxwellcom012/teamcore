@@ -100,6 +100,7 @@ import { Route as ApiPublicHooksPresenceHeartbeatRouteImport } from './routes/ap
 import { Route as ApiPublicHooksCorrectiveRemindersRouteImport } from './routes/api/public/hooks/corrective-reminders'
 import { Route as ApiPublicHooksCorrectiveCompletedRouteImport } from './routes/api/public/hooks/corrective-completed'
 import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
+import { Route as ApiPublicHooksAnnouncementDispatchRouteImport } from './routes/api/public/hooks/announcement-dispatch'
 import { Route as ApiPublicHooksAiScanRouteImport } from './routes/api/public/hooks/ai-scan'
 import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
 import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
@@ -642,6 +643,12 @@ const ApiPublicHooksCorrectiveAssignedRoute =
     path: '/api/public/hooks/corrective-assigned',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksAnnouncementDispatchRoute =
+  ApiPublicHooksAnnouncementDispatchRouteImport.update({
+    id: '/api/public/hooks/announcement-dispatch',
+    path: '/api/public/hooks/announcement-dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksAiScanRoute = ApiPublicHooksAiScanRouteImport.update({
   id: '/api/public/hooks/ai-scan',
   path: '/api/public/hooks/ai-scan',
@@ -873,6 +880,7 @@ export interface FileRoutesByFullPath {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
+  '/api/public/hooks/announcement-dispatch': typeof ApiPublicHooksAnnouncementDispatchRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -969,6 +977,7 @@ export interface FileRoutesByTo {
   '/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
+  '/api/public/hooks/announcement-dispatch': typeof ApiPublicHooksAnnouncementDispatchRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -1085,6 +1094,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id/intelligence': typeof AuthenticatedPlayersIdIntelligenceRoute
   '/_authenticated/sync/conflicts/$id': typeof AuthenticatedSyncConflictsIdRoute
   '/api/public/hooks/ai-scan': typeof ApiPublicHooksAiScanRoute
+  '/api/public/hooks/announcement-dispatch': typeof ApiPublicHooksAnnouncementDispatchRoute
   '/api/public/hooks/corrective-assigned': typeof ApiPublicHooksCorrectiveAssignedRoute
   '/api/public/hooks/corrective-completed': typeof ApiPublicHooksCorrectiveCompletedRoute
   '/api/public/hooks/corrective-reminders': typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -1201,6 +1211,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/ai-scan'
+    | '/api/public/hooks/announcement-dispatch'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -1297,6 +1308,7 @@ export interface FileRouteTypes {
     | '/players/$id/intelligence'
     | '/sync/conflicts/$id'
     | '/api/public/hooks/ai-scan'
+    | '/api/public/hooks/announcement-dispatch'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -1412,6 +1424,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id/intelligence'
     | '/_authenticated/sync/conflicts/$id'
     | '/api/public/hooks/ai-scan'
+    | '/api/public/hooks/announcement-dispatch'
     | '/api/public/hooks/corrective-assigned'
     | '/api/public/hooks/corrective-completed'
     | '/api/public/hooks/corrective-reminders'
@@ -1436,6 +1449,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
   ApiPublicHooksAiScanRoute: typeof ApiPublicHooksAiScanRoute
+  ApiPublicHooksAnnouncementDispatchRoute: typeof ApiPublicHooksAnnouncementDispatchRoute
   ApiPublicHooksCorrectiveAssignedRoute: typeof ApiPublicHooksCorrectiveAssignedRoute
   ApiPublicHooksCorrectiveCompletedRoute: typeof ApiPublicHooksCorrectiveCompletedRoute
   ApiPublicHooksCorrectiveRemindersRoute: typeof ApiPublicHooksCorrectiveRemindersRoute
@@ -2084,6 +2098,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksCorrectiveAssignedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/announcement-dispatch': {
+      id: '/api/public/hooks/announcement-dispatch'
+      path: '/api/public/hooks/announcement-dispatch'
+      fullPath: '/api/public/hooks/announcement-dispatch'
+      preLoaderRoute: typeof ApiPublicHooksAnnouncementDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/ai-scan': {
       id: '/api/public/hooks/ai-scan'
       path: '/api/public/hooks/ai-scan'
@@ -2725,6 +2746,8 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
   ApiPublicHooksAiScanRoute: ApiPublicHooksAiScanRoute,
+  ApiPublicHooksAnnouncementDispatchRoute:
+    ApiPublicHooksAnnouncementDispatchRoute,
   ApiPublicHooksCorrectiveAssignedRoute: ApiPublicHooksCorrectiveAssignedRoute,
   ApiPublicHooksCorrectiveCompletedRoute:
     ApiPublicHooksCorrectiveCompletedRoute,
@@ -2738,13 +2761,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
