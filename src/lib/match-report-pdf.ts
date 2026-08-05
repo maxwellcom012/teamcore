@@ -257,6 +257,22 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
 
 // -- Entry point -----------------------------------------------------------
 
+function mapsTableBody(vm: MatchReportViewModel): TableCell[][] {
+  const header: TableCell[] = [
+    { text: "#", fontSize: 8.5, bold: true, color: INK },
+    { text: "Map", fontSize: 8.5, bold: true, color: INK },
+    { text: "Category", fontSize: 8.5, bold: true, color: INK },
+    { text: "Events", fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+  ];
+  const rows: TableCell[][] = vm.sections.map((s, i) => [
+    { text: String(i + 1).padStart(2, "0"), fontSize: 8.5, color: MUTED },
+    { text: s.title, fontSize: 8.5, color: INK },
+    { text: s.categoryLabel, fontSize: 8.5, color: MUTED },
+    { text: String(s.eventCount), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+  ]);
+  return [header, ...rows];
+}
+
 export async function downloadMatchReportPdf(
   vm: MatchReportViewModel,
   branding: MatchReportBranding,
