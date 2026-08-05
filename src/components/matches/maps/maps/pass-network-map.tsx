@@ -1,13 +1,23 @@
 // Pass Network — our own team only. Nodes are each player's average pass
-// origin, edges are completed passes between two of our players (using the
-// already tagged passer / receiver pair). Presentation only: it aggregates
-// the events the engine already handed down, no new metrics are stored.
+// origin labelled with shirt number + name; edges are DIRECTED completed
+// passes (from → to) drawn as hairline curved arcs with small heads, so the
+// two directions between a pair separate visually and you can read exactly
+// who passed to whom. Presentation only: it aggregates the events the
+// engine already handed down, no new metrics are stored.
 
 import { registerMap } from "../map-engine/map-registry";
 import { BookmarksLayer, SelectionLayer, useLayerContext } from "../map-engine/layers";
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 
 const PASS_TYPES = ["pass", "pass_key", "cross", "through_ball", "long_ball"] as const;
+
+/** Football-style short name: last name, falling back to the full name. */
+function shortName(full: string | undefined): string | null {
+  if (!full) return null;
+  const parts = full.trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return null;
+  return parts.length === 1 ? parts[0] : parts[parts.length - 1];
+}
 
 function PassNetwork() {
   const { events, roster } = useLayerContext();
@@ -31,48 +41,88 @@ function PassNetwork() {
     pos.set(id, { x: (v.x / v.n) * 1.5, y: v.y / v.n, n: v.n });
   }
 
-  // Edges: completed passes between two known players (undirected pairs).
-  const edges = new Map<string, { a: string; b: string; n: number }>();
+  const maxNode = Math.max(1, ...[...pos.values()].map((p) => p.n));
+  const radii = new Map<string, number>();
+  for (const [id, p] of pos) radii.set(id, 1.4 + (p.n / maxNode) * 1.6);
+
+  // Directed edges: completed passes from one known player to another.
+  const edges = new Map<string, { from: string; to: string; n: number }>();
   for (const e of own) {
     if (e.outcome !== "successful") continue;
     const a = e.player_id;
     const b = e.related_player_id;
     if (!a || !b || a === b || !pos.has(a) || !pos.has(b)) continue;
-    const key = a < b ? `${a}|${b}` : `${b}|${a}`;
-    const cur = edges.get(key) ?? { a, b, n: 0 };
+    const key = `${a}|${b}`;
+    const cur = edges.get(key) ?? { from: a, to: b, n: 0 };
     cur.n += 1;
     edges.set(key, cur);
   }
 
   const maxEdge = Math.max(1, ...[...edges.values()].map((e) => e.n));
-  const maxNode = Math.max(1, ...[...pos.values()].map((p) => p.n));
 
   return (
     <g pointerEvents="none">
       <g>
         {[...edges.entries()].map(([key, e]) => {
-          const a = pos.get(e.a)!;
-          const b = pos.get(e.b)!;
+          const a = pos.get(e.from)!;
+          const b = pos.get(e.to)!;
           const t = e.n / maxEdge;
+
+          // Trim both ends so the shaft runs circle-edge → circle-edge.
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const ux = dx / len;
+          const uy = dy / len;
+          const sx = a.x + ux * ((radii.get(e.from) ?? 1.4) + 0.5);
+          const sy = a.y + uy * ((radii.get(e.from) ?? 1.4) + 0.5);
+          const ex = b.x - ux * ((radii.get(e.to) ?? 1.4) + 0.9);
+          const ey = b.y - uy * ((radii.get(e.to) ?? 1.4) + 0.9);
+
+          // Curve to the left of travel — a→b and b→a separate visually.
+          const nx = -uy;
+          const ny = ux;
+          const bend = Math.min(4, Math.max(1.4, len * 0.12));
+          const cx = (sx + ex) / 2 + nx * bend;
+          const cy = (sy + ey) / 2 + ny * bend;
+
+          // Arrowhead sized by link weight, aligned with the end tangent.
+          const tx = ex - cx;
+          const ty = ey - cy;
+          const tl = Math.hypot(tx, ty) || 1;
+          const hx = tx / tl;
+          const hy = ty / tl;
+          const px = -hy;
+          const py = hx;
+          const hs = 0.55 + t * 0.4;
+          const bx = ex - hx * hs * 1.8;
+          const by = ey - hy * hs * 1.8;
+
           return (
-            <line
-              key={key}
-              x1={a.x}
-              y1={a.y}
-              x2={b.x}
-              y2={b.y}
-              stroke={CATEGORY_COLOR.passing}
-              strokeWidth={0.18 + t * 0.85}
-              strokeLinecap="round"
-              opacity={0.25 + t * 0.5}
-            />
+            <g key={key}>
+              <path
+                d={`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`}
+                fill="none"
+                stroke={CATEGORY_COLOR.passing}
+                strokeWidth={0.16 + t * 0.6}
+                strokeLinecap="round"
+                opacity={0.28 + t * 0.5}
+              />
+              <path
+                d={`M ${ex} ${ey} L ${bx + px * hs} ${by + py * hs} L ${bx - px * hs} ${by - py * hs} Z`}
+                fill={CATEGORY_COLOR.passing}
+                opacity={0.45 + t * 0.5}
+              />
+            </g>
           );
         })}
       </g>
       <g>
         {[...pos.entries()].map(([id, p]) => {
-          const r = 1.4 + (p.n / maxNode) * 1.6;
-          const label = roster.get(id)?.jersey_number;
+          const r = radii.get(id) ?? 1.4;
+          const player = roster.get(id);
+          const label = player?.jersey_number;
+          const name = shortName(player?.full_name);
           return (
             <g key={id}>
               <circle
@@ -97,6 +147,21 @@ function PassNetwork() {
                   {label}
                 </text>
               )}
+              {name && (
+                <text
+                  x={p.x}
+                  y={p.y + r + 2.5}
+                  fontSize={2.4}
+                  fontWeight={600}
+                  textAnchor="middle"
+                  className="fill-foreground"
+                  paintOrder="stroke"
+                  stroke="var(--pitch-surface)"
+                  strokeWidth={0.7}
+                >
+                  {name}
+                </text>
+              )}
             </g>
           );
         })}
@@ -108,12 +173,12 @@ function PassNetwork() {
 registerMap({
   id: "pass-network-map",
   title: "Pass Network",
-  description: "Average positions and passing links between our players.",
+  description: "Average positions with player names and directed passing links (from → to).",
   category: "passing",
   eventTypes: PASS_TYPES,
   legend: [
-    { label: "Player (pass volume)", color: OUTCOME_COLOR.successful, shape: "dot" },
-    { label: "Passing link (frequency)", color: CATEGORY_COLOR.passing, shape: "line" },
+    { label: "Player (shirt · name · volume)", color: OUTCOME_COLOR.successful, shape: "dot" },
+    { label: "Directed passes (from → to)", color: CATEGORY_COLOR.passing, shape: "arrow" },
   ],
   render: () => (
     <>
