@@ -8,8 +8,10 @@
 // Analysis Panel shows.
 
 import type {
+  Column,
   Content,
   CustomTableLayout,
+  TableCell,
   TDocumentDefinitions,
   TVirtualFileSystem,
 } from "pdfmake/interfaces";
