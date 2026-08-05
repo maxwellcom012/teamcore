@@ -4,7 +4,7 @@
 // map registry; no engine, tagging or data logic lives here.
 
 import { useCallback, useMemo, useState } from "react";
-import { Filter, Flame } from "lucide-react";
+import { FileDown, Filter, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -20,6 +20,7 @@ import { VizStageCard } from "./center/viz-stage-card";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
 import { VizMatchHeader, type VizMatchInfo } from "./center/viz-match-header";
+import { MatchReportDialog } from "./report/match-report-dialog";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
 import { WorkspacePanel } from "@/components/matches/tagging/workspace-panel";
 import { FocusModeBar } from "@/components/matches/tagging/focus-mode-bar";
