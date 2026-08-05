@@ -169,20 +169,22 @@ function legendContent(items: ReportLegendItem[]): Content[] {
   const COLS = 2;
   const rows: ReportLegendItem[][] = [];
   for (let i = 0; i < items.length; i += COLS) rows.push(items.slice(i, i + COLS));
+  const body: TableCell[][] = rows.map((row) => {
+    const cells: TableCell[] = row.map((it) => ({
+      columns: [
+        { text: "●", color: it.color, fontSize: 8, width: 11 },
+        { text: `${it.label} · ${it.count}`, fontSize: 8, color: INK },
+      ] as Column[],
+    }));
+    while (cells.length < COLS) cells.push({ text: "" });
+    return cells;
+  });
   return [
     { text: "Legend", fontSize: 9.5, bold: true, color: INK, margin: [0, 9, 0, 3] },
     {
       table: {
         widths: rows[0]?.map(() => "*") ?? ["*"],
-        body: rows.map((row) => [
-          ...row.map((it) => ({
-            columns: [
-              { text: "●", color: it.color, fontSize: 8, width: 11 },
-              { text: `${it.label} · ${it.count}`, fontSize: 8, color: INK },
-            ] as Content,
-          })),
-          ...Array.from({ length: COLS - row.length }, () => ({ text: "" })),
-        ]),
+        body,
       },
       layout: noLinesLayout,
     },
