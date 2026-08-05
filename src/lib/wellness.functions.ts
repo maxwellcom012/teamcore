@@ -557,13 +557,23 @@ export type WellnessWindow = {
   start_time: string; // "HH:mm"
   end_time: string; // "HH:mm"
   timezone: string; // IANA tz name (informational)
+  reminder_interval_minutes: number; // min minutes between reminder pushes per player
+  max_reminders_per_day: number; // 0 = unlimited
 };
 
 const DEFAULT_WINDOW: WellnessWindow = {
   start_time: "05:00",
   end_time: "11:00",
   timezone: "UTC",
+  reminder_interval_minutes: 10,
+  max_reminders_per_day: 0,
 };
+
+function clampInt(v: unknown, min: number, max: number, fallback: number): number {
+  const n = typeof v === "number" ? v : Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
 
 export const getWellnessWindow = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -583,6 +593,18 @@ export const getWellnessWindow = createServerFn({ method: "GET" })
         : DEFAULT_WINDOW.start_time,
       end_time: TIME_RE.test(v.end_time ?? "") ? (v.end_time as string) : DEFAULT_WINDOW.end_time,
       timezone: (v.timezone as string) || DEFAULT_WINDOW.timezone,
+      reminder_interval_minutes: clampInt(
+        v.reminder_interval_minutes,
+        5,
+        180,
+        DEFAULT_WINDOW.reminder_interval_minutes,
+      ),
+      max_reminders_per_day: clampInt(
+        v.max_reminders_per_day,
+        0,
+        50,
+        DEFAULT_WINDOW.max_reminders_per_day,
+      ),
     };
   });
 
@@ -593,7 +615,11 @@ export const setWellnessWindow = createServerFn({ method: "POST" })
     if (!TIME_RE.test(input.end_time)) throw new Error("Invalid end time (HH:mm)");
     if (input.end_time <= input.start_time)
       throw new Error("End time must be greater than start time");
-    return input;
+    return {
+      ...input,
+      reminder_interval_minutes: clampInt(input.reminder_interval_minutes, 5, 180, 10),
+      max_reminders_per_day: clampInt(input.max_reminders_per_day, 0, 50, 0),
+    };
   })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
