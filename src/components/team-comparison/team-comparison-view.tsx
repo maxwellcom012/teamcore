@@ -2,7 +2,6 @@
 //
 // Responsibilities:
 //   • Manage 2–4 team slots (Club × Season) and shared team filters.
-//   • Sync the selection to the URL (?teams=id,id,...).
 //   • Fetch the Team Statistics dataset ONCE (shared across all teams).
 //   • Build the Team Statistics Engine ONCE from that dataset.
 //   • Per team, run engine.getTeamStatistics({...filters, season_id}) —
