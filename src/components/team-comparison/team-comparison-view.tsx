@@ -161,14 +161,6 @@ export function TeamComparisonView({
   const activeIds = slots.filter((id): id is string => !!id);
   const activeKey = activeIds.join(",");
 
-  useEffect(() => {
-    void navigate({
-      to: "/team/compare",
-      search: activeKey ? { teams: activeKey } : {},
-      replace: true,
-    });
-  }, [activeKey, navigate]);
-
   // Per-team stats: engine.getTeamStatistics({ ...userFilters, season_id }).
   // Only recomputes when engine / filters / active team set change.
   const statsByTeam = useMemo<Record<string, TeamStatisticSet | null>>(() => {
