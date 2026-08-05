@@ -23,7 +23,10 @@ export function VizAnalysisPanel({
   roster: Map<string, RosterPlayer>;
   totalEvents: number;
 }) {
-  const blocks = useMemo(() => buildStatBlocks(map.category, events), [map.category, events]);
+  const blocks = useMemo(
+    () => buildStatBlocks(map.category, events, map.id),
+    [map.category, map.id, events],
+  );
   const leaders = useMemo(
     () => topContributors(events, (id) => roster.get(id)?.full_name),
     [events, roster],

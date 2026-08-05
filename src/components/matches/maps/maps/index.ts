@@ -5,6 +5,7 @@ import "./pass-map";
 import "./passing-maps";
 import "./pass-network-map";
 import "./attacking-maps";
+import "./channel-maps";
 import "./set-piece-maps";
 import "./shot-map";
 import "./defensive-actions-map";
