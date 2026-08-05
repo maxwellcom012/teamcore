@@ -86,9 +86,39 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
           if (sErr) throw sErr;
           const submitted = new Set((subsRows ?? []).map((s) => s.player_id as string));
 
-          const pending = allPlayers.filter((p) => !submitted.has(p.id));
+          let pending = allPlayers.filter((p) => !submitted.has(p.id));
           if (pending.length === 0) {
             return Response.json({ ok: true, reminders: 0 });
+          }
+
+          // Reminder pacing: skip players reminded within the configured
+          // interval or who already hit the daily cap (staff-configurable in
+          // Wellness → Settings). Dispatch rows are today's history.
+          {
+            const { data: dispRows } = await supabaseAdmin
+              .from("wellness_push_dispatches")
+              .select("player_id,sent_at")
+              .eq("window_date", today)
+              .in("player_id", pending.map((p) => p.id));
+            const stats = new Map<string, { count: number; last: number }>();
+            for (const r of dispRows ?? []) {
+              const s = stats.get(r.player_id as string) ?? { count: 0, last: 0 };
+              s.count += 1;
+              const t = new Date(r.sent_at as string).getTime();
+              if (t > s.last) s.last = t;
+              stats.set(r.player_id as string, s);
+            }
+            const nowMs = now.getTime();
+            pending = pending.filter((p) => {
+              const s = stats.get(p.id);
+              if (!s) return true;
+              if (maxPerDay > 0 && s.count >= maxPerDay) return false;
+              if (nowMs - s.last < intervalMin * 60_000) return false;
+              return true;
+            });
+            if (pending.length === 0) {
+              return Response.json({ ok: true, reminders: 0, skipped: "paced" });
+            }
           }
 
           if (!isVapidConfigured()) {
