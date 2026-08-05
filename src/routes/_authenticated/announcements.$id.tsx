@@ -13,6 +13,7 @@ import {
   getAnnouncement,
   updateAnnouncement,
 } from "@/lib/announcements.functions";
+import { describeAnnouncementDelivery } from "@/lib/announcements.shared";
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/announcements/$id")({
