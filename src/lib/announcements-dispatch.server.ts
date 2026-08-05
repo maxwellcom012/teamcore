@@ -72,6 +72,28 @@ export async function resolveAnnouncementAudienceUserIds(
 }
 
 /**
+ * Dispatch now when the publish time has arrived; otherwise the
+ * announcement-dispatch cron sends it when `published_at` comes due.
+ * Never throws — failures are logged and reported as { kind: "none" }.
+ */
+export async function dispatchAnnouncementIfDue(
+  id: string,
+  publishedAt: string,
+): Promise<AnnouncementDeliveryInfo> {
+  if (new Date(publishedAt).getTime() > Date.now()) {
+    return { kind: "scheduled", at: publishedAt };
+  }
+  try {
+    const result = await dispatchAnnouncementNotifications(id);
+    if (result.sent) return { kind: "sent", ...result.delivery };
+    return { kind: "none" };
+  } catch (err) {
+    console.warn("[announcements] dispatch failed", (err as Error).message);
+    return { kind: "none" };
+  }
+}
+
+/**
  * Dispatch an announcement's notifications (in-app + push) if it is due.
  * Safe to call repeatedly — the `notification_sent_at` stamp makes it idempotent.
  */

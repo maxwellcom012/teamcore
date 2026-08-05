@@ -236,8 +236,12 @@ export const createAnnouncement = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const id = row.id as string;
 
+    // Awaited on purpose: the serverless worker cancels pending work as soon
+    // as the response is returned, so a fire-and-forget fan-out never sends.
     const delivery: AnnouncementDeliveryInfo = publishedAt
-      ? await dispatchIfDue(id, publishedAt)
+      ? await (
+          await import("@/lib/announcements-dispatch.server")
+        ).dispatchAnnouncementIfDue(id, publishedAt)
       : { kind: "none" };
 
     return { id, delivery };
@@ -280,7 +284,11 @@ export const updateAnnouncement = createServerFn({ method: "POST" })
     // Notify exactly once: only when published and never dispatched before.
     const alreadySent = !!existing.notification_sent_at;
     const delivery: AnnouncementDeliveryInfo =
-      newPublishedAt && !alreadySent ? await dispatchIfDue(id, newPublishedAt) : { kind: "none" };
+      newPublishedAt && !alreadySent
+        ? await (
+            await import("@/lib/announcements-dispatch.server")
+          ).dispatchAnnouncementIfDue(id, newPublishedAt)
+        : { kind: "none" };
 
     return { ok: true, delivery };
   });
