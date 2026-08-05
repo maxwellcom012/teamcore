@@ -209,29 +209,6 @@ export type AnnouncementDeliveryInfo =
   | { kind: "scheduled"; at: string }
   | { kind: "none" };
 
-/**
- * Dispatch now when the publish time has arrived; otherwise the
- * announcement-dispatch cron sends it when `published_at` comes due.
- */
-async function dispatchIfDue(id: string, publishedAt: string): Promise<AnnouncementDeliveryInfo> {
-  if (new Date(publishedAt).getTime() > Date.now()) {
-    return { kind: "scheduled", at: publishedAt };
-  }
-  try {
-    const { dispatchAnnouncementNotifications } = await import(
-      "@/lib/announcements-dispatch.server"
-    );
-    // Awaited on purpose: the serverless worker cancels pending work as soon
-    // as the response is returned, so a fire-and-forget fan-out never sends.
-    const result = await dispatchAnnouncementNotifications(id);
-    if (result.sent) return { kind: "sent", ...result.delivery };
-    return { kind: "none" };
-  } catch (err) {
-    console.warn("[announcements] dispatch failed", (err as Error).message);
-    return { kind: "none" };
-  }
-}
-
 export const createAnnouncement = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: AnnouncementInput) => input)

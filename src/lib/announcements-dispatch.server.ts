@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
+import type { AnnouncementDeliveryInfo } from "@/lib/announcements.functions";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { sendWebPushNotification, isVapidConfigured } from "@/lib/webpush";
 
