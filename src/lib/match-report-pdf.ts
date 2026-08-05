@@ -1,0 +1,415 @@
+// Match visualization report — client-side PDF renderer (pdfmake,
+// lazy-loaded so the main bundle stays lean). Page 1 carries the club
+// header (logo left; match title, date, competition and score right) plus
+// a scope summary and the list of included maps; every selected map then
+// gets its own landscape page with the rasterized stage image — captured
+// from the live SVG (see report-capture.tsx) so the printed maps match
+// the app pixel-for-pixel — and the same analysis numbers the on-screen
+// Analysis Panel shows.
+
+import type {
+  Content,
+  CustomTableLayout,
+  TDocumentDefinitions,
+  TVirtualFileSystem,
+} from "pdfmake/interfaces";
+
+export interface ReportStatRow {
+  label: string;
+  value: string;
+  emphasis?: boolean;
+}
+
+export interface ReportStatBlock {
+  title: string;
+  rows: ReportStatRow[];
+}
+
+export interface ReportLegendItem {
+  label: string;
+  color: string;
+  count: number;
+}
+
+export interface MatchReportSection {
+  title: string;
+  categoryLabel: string;
+  eventCount: number;
+  image: { dataUrl: string; width: number; height: number };
+  stats: ReportStatBlock[];
+  legend: ReportLegendItem[];
+}
+
+export interface MatchReportViewModel {
+  matchTitle: string;
+  dateLabel: string;
+  competitionLabel: string;
+  venueLabel: string;
+  scoreLabel: string | null;
+  timeScopeLabel: string;
+  totalEvents: number;
+  generatedLabel: string;
+  filtersNote: string | null;
+  fileName: string;
+  sections: MatchReportSection[];
+}
+
+export interface MatchReportBranding {
+  clubName: string;
+  theme: string;
+  logoDataUrl: string | null;
+}
+
+const ACCENT_BY_THEME: Record<string, string> = {
+  pitch: "#16a34a",
+  midnight: "#7c3aed",
+  sunset: "#ea580c",
+  ocean: "#0284c7",
+};
+
+const INK = "#0f172a";
+const MUTED = "#64748b";
+const LINE = "#e2e8f0";
+const HEADER_FILL = "#f1f5f9";
+const WHITE = "#ffffff";
+
+type PdfMakeApi = typeof import("pdfmake/build/pdfmake");
+
+async function loadPdfMake(): Promise<PdfMakeApi> {
+  const mod = await import("pdfmake/build/pdfmake");
+  const api = ((mod as unknown as { default?: PdfMakeApi }).default ?? mod) as PdfMakeApi;
+  const fontsMod = await import("pdfmake/build/vfs_fonts");
+  const vfs = (
+    (fontsMod as unknown as { default?: TVirtualFileSystem }).default ?? fontsMod
+  ) as TVirtualFileSystem;
+  api.addVirtualFileSystem(vfs);
+  return api;
+}
+
+// -- Layouts ---------------------------------------------------------------
+
+const metricStripLayout: CustomTableLayout = {
+  hLineWidth: () => 0,
+  vLineWidth: (i, node) => (i === 0 || i === (node.table.widths?.length ?? 0) ? 0 : 1),
+  vLineColor: () => WHITE,
+  fillColor: () => "#f8fafc",
+  paddingTop: () => 8,
+  paddingBottom: () => 8,
+  paddingLeft: () => 4,
+  paddingRight: () => 4,
+};
+
+const mapsTableLayout = (accent: string): CustomTableLayout => ({
+  hLineWidth: (i, node) => (i === 0 || i === 1 || i === node.table.body.length ? 1 : 0.5),
+  vLineWidth: () => 0,
+  hLineColor: (i) => (i <= 1 ? accent : LINE),
+  fillColor: (rowIndex) => (rowIndex === 0 ? HEADER_FILL : null),
+  paddingTop: () => 4.5,
+  paddingBottom: () => 4.5,
+  paddingLeft: () => 5,
+  paddingRight: () => 5,
+});
+
+const statTableLayout: CustomTableLayout = {
+  hLineWidth: (i) => (i === 0 ? 0 : 0.5),
+  hLineColor: () => LINE,
+  vLineWidth: () => 0,
+  paddingTop: () => 2.5,
+  paddingBottom: () => 2.5,
+  paddingLeft: () => 0,
+  paddingRight: () => 0,
+};
+
+const noLinesLayout: CustomTableLayout = {
+  hLineWidth: () => 0,
+  vLineWidth: () => 0,
+  paddingTop: () => 1.5,
+  paddingBottom: () => 1.5,
+  paddingLeft: () => 0,
+  paddingRight: () => 0,
+};
+
+// -- Building blocks -------------------------------------------------------
+
+function metricCell(value: string, label: string, fontSize = 14): Content {
+  return {
+    stack: [
+      { text: value, fontSize, bold: true, alignment: "center", color: INK },
+      { text: label, fontSize: 7.5, color: MUTED, alignment: "center", margin: [0, 2, 0, 0] },
+    ],
+  };
+}
+
+function statBlockContent(block: ReportStatBlock, accent: string): Content[] {
+  return [
+    { text: block.title, fontSize: 9.5, bold: true, color: INK, margin: [0, 7, 0, 2] },
+    {
+      table: {
+        widths: ["*", "auto"],
+        body: block.rows.map((r) => [
+          { text: r.label, fontSize: 8.5, color: MUTED },
+          {
+            text: r.value,
+            fontSize: 8.5,
+            bold: true,
+            alignment: "right",
+            color: r.emphasis ? accent : INK,
+          },
+        ]),
+      },
+      layout: statTableLayout,
+    },
+  ];
+}
+
+function legendContent(items: ReportLegendItem[]): Content[] {
+  if (!items.length) return [];
+  const COLS = 2;
+  const rows: ReportLegendItem[][] = [];
+  for (let i = 0; i < items.length; i += COLS) rows.push(items.slice(i, i + COLS));
+  return [
+    { text: "Legend", fontSize: 9.5, bold: true, color: INK, margin: [0, 9, 0, 3] },
+    {
+      table: {
+        widths: rows[0]?.map(() => "*") ?? ["*"],
+        body: rows.map((row) => [
+          ...row.map((it) => ({
+            columns: [
+              { text: "●", color: it.color, fontSize: 8, width: 11 },
+              { text: `${it.label} · ${it.count}`, fontSize: 8, color: INK },
+            ] as Content,
+          })),
+          ...Array.from({ length: COLS - row.length }, () => ({ text: "" })),
+        ]),
+      },
+      layout: noLinesLayout,
+    },
+  ];
+}
+
+function sectionContent(section: MatchReportSection, index: number, accent: string): Content[] {
+  const hasSide = section.stats.length > 0 || section.legend.length > 0;
+  const maxW = hasSide ? 470 : 730;
+  const maxH = hasSide ? 395 : 425;
+  const fit = Math.min(maxW / section.image.width, maxH / section.image.height);
+  const w = Math.round(section.image.width * fit);
+  const h = Math.round(section.image.height * fit);
+  const num = String(index + 1).padStart(2, "0");
+
+  const titleBar: Content = {
+    pageBreak: "before",
+    table: {
+      widths: ["*", "auto"],
+      body: [
+        [
+          { text: `${num} · ${section.title}`, color: WHITE, bold: true, fontSize: 11 },
+          {
+            text: `${section.eventCount} events · ${section.categoryLabel}`,
+            color: WHITE,
+            fontSize: 8,
+            alignment: "right",
+            margin: [0, 2, 0, 0],
+          },
+        ],
+      ],
+    },
+    layout: {
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      fillColor: () => accent,
+      paddingTop: () => 6,
+      paddingBottom: () => 6,
+      paddingLeft: () => 8,
+      paddingRight: () => 8,
+    },
+  };
+
+  const body: Content = hasSide
+    ? {
+        columns: [
+          { width: "auto", stack: [{ image: section.image.dataUrl, width: w, height: h }] },
+          {
+            width: "*",
+            margin: [12, 0, 0, 0],
+            stack: [
+              ...section.stats.flatMap((b) => statBlockContent(b, accent)),
+              ...legendContent(section.legend),
+            ],
+          },
+        ],
+        columnGap: 10,
+        margin: [0, 10, 0, 0],
+      }
+    : {
+        image: section.image.dataUrl,
+        width: w,
+        height: h,
+        alignment: "center",
+        margin: [0, 10, 0, 0],
+      };
+
+  return [titleBar, body];
+}
+
+// -- Entry point -----------------------------------------------------------
+
+export async function downloadMatchReportPdf(
+  vm: MatchReportViewModel,
+  branding: MatchReportBranding,
+): Promise<void> {
+  const pdfMake = await loadPdfMake();
+  const accent = ACCENT_BY_THEME[branding.theme] ?? ACCENT_BY_THEME.pitch;
+
+  const metaLine = [vm.dateLabel, vm.competitionLabel, vm.venueLabel]
+    .filter((p) => p && p !== "—")
+    .join("  ·  ");
+
+  const content: Content[] = [
+    { text: "Report Scope", fontSize: 11, bold: true, color: INK, margin: [0, 4, 0, 6] },
+    {
+      table: {
+        widths: ["*", "*", "*", "*"],
+        body: [
+          [
+            metricCell(vm.timeScopeLabel, "TIME SCOPE", 11),
+            metricCell(String(vm.totalEvents), "EVENTS IN SCOPE"),
+            metricCell(String(vm.sections.length), "MAPS INCLUDED"),
+            metricCell(vm.generatedLabel, "GENERATED", 9),
+          ],
+        ],
+      },
+      layout: metricStripLayout,
+    },
+    {
+      text: "All maps are direction-normalized: our team attacks left → right in both halves.",
+      fontSize: 8,
+      color: MUTED,
+      margin: [0, 6, 0, 0],
+    },
+    ...(vm.filtersNote
+      ? ([{ text: vm.filtersNote, fontSize: 8, color: MUTED, margin: [0, 3, 0, 0] }] as Content[])
+      : []),
+    { text: "Included Maps", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
+    {
+      table: {
+        widths: ["auto", "*", "auto", "auto"],
+        body: [
+          [
+            { text: "#", fontSize: 8.5, bold: true, color: INK },
+            { text: "Map", fontSize: 8.5, bold: true, color: INK },
+            { text: "Category", fontSize: 8.5, bold: true, color: INK },
+            { text: "Events", fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+          ],
+          ...vm.sections.map((s, i) => [
+            { text: String(i + 1).padStart(2, "0"), fontSize: 8.5, color: MUTED },
+            { text: s.title, fontSize: 8.5, color: INK },
+            { text: s.categoryLabel, fontSize: 8.5, color: MUTED },
+            { text: String(s.eventCount), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+          ]),
+        ],
+      },
+      layout: mapsTableLayout(accent),
+    },
+    ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
+  ];
+
+  const doc: TDocumentDefinitions = {
+    pageSize: "A4",
+    pageOrientation: "landscape",
+    pageMargins: [36, 92, 36, 42],
+    info: {
+      title: `${vm.matchTitle} — Match Visualization Report`,
+      author: branding.clubName,
+    },
+    header: (currentPage) => {
+      if (currentPage !== 1) {
+        return {
+          margin: [36, 20, 36, 0],
+          columns: [
+            { text: branding.clubName, fontSize: 8, bold: true, color: MUTED },
+            { text: vm.matchTitle, fontSize: 8, color: MUTED, alignment: "right" },
+          ],
+        };
+      }
+      return {
+        margin: [36, 24, 36, 0],
+        columns: [
+          {
+            width: "auto",
+            columns: [
+              ...(branding.logoDataUrl
+                ? ([
+                    {
+                      image: branding.logoDataUrl,
+                      width: 46,
+                      margin: [0, 0, 10, 0],
+                    },
+                  ] as Content[])
+                : []),
+              {
+                width: "auto",
+                stack: [
+                  { text: branding.clubName, fontSize: 16, bold: true, color: INK },
+                  {
+                    text: "Match Visualization Report",
+                    fontSize: 9,
+                    color: MUTED,
+                    margin: [0, 3, 0, 0],
+                  },
+                ],
+              },
+            ],
+          },
+          {
+            width: "*",
+            stack: [
+              { text: vm.matchTitle, fontSize: 14, bold: true, alignment: "right", color: INK },
+              ...(metaLine
+                ? ([
+                    {
+                      text: metaLine,
+                      fontSize: 8.5,
+                      color: MUTED,
+                      alignment: "right",
+                      margin: [0, 3, 0, 0],
+                    },
+                  ] as Content[])
+                : []),
+              ...(vm.scoreLabel
+                ? ([
+                    {
+                      text: `Score  ${vm.scoreLabel}`,
+                      fontSize: 12,
+                      bold: true,
+                      color: accent,
+                      alignment: "right",
+                      margin: [0, 4, 0, 0],
+                    },
+                  ] as Content[])
+                : []),
+            ],
+          },
+        ],
+      };
+    },
+    footer: (currentPage, pageCount) => ({
+      margin: [36, 0, 36, 18],
+      columns: [
+        {
+          text: `${branding.clubName} · Match Visualization Report · ${vm.timeScopeLabel}`,
+          fontSize: 7.5,
+          color: MUTED,
+        },
+        {
+          text: `Page ${currentPage} of ${pageCount}`,
+          fontSize: 7.5,
+          color: MUTED,
+          alignment: "right",
+        },
+      ],
+    }),
+    content,
+  };
+
+  pdfMake.createPdf(doc).download(vm.fileName);
+}
