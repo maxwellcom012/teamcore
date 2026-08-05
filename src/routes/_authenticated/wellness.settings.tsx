@@ -278,17 +278,27 @@ function WellnessWindowCard() {
   });
   const [start, setStart] = useState("06:00");
   const [end, setEnd] = useState("12:00");
+  const [intervalMin, setIntervalMin] = useState(10);
+  const [maxPerDay, setMaxPerDay] = useState(0);
 
   useEffect(() => {
     if (!data) return;
     setStart(data.start_time);
     setEnd(data.end_time);
+    setIntervalMin(data.reminder_interval_minutes ?? 10);
+    setMaxPerDay(data.max_reminders_per_day ?? 0);
   }, [data?.start_time, data?.end_time, data]);
 
   const save = useMutation({
     mutationFn: () =>
       setWellnessWindow({
-        data: { start_time: start, end_time: end, timezone: data?.timezone ?? "UTC" },
+        data: {
+          start_time: start,
+          end_time: end,
+          timezone: data?.timezone ?? "UTC",
+          reminder_interval_minutes: intervalMin,
+          max_reminders_per_day: maxPerDay,
+        },
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.wellness.window });
