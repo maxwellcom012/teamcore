@@ -1,0 +1,434 @@
+// Match Report builder — pick maps (whole categories or single event
+// views), set the time scope, choose whether analysis tables and legends
+// are printed, then generate a branded PDF. The maps are rendered
+// off-screen through the real <MapStage> pipeline (see ReportCapture) so
+// the PDF looks exactly like the app.
+
+import { useEffect, useMemo, useState } from "react";
+import { FileDown, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
+import { listMaps } from "../map-engine/map-registry";
+import type { MapDefinition } from "../map-engine/map-types";
+import { CATEGORY_GROUPS, groupMaps, mapIcon, sortMaps } from "../center/viz-catalogue";
+import { buildStatBlocks } from "../center/viz-stats";
+import type { VizMatchInfo } from "../center/viz-match-header";
+import { applyWorkspace } from "@/components/matches/tagging/event-filters";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import type { WorkspaceStoreApi } from "@/components/matches/tagging/workspace-store";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import { useClubBranding } from "@/hooks/use-club-branding";
+import { fetchLogoDataUrl } from "@/lib/wellness-report-pdf";
+import { downloadMatchReportPdf, type MatchReportSection } from "@/lib/match-report-pdf";
+import { ReportCapture, type CapturedMap } from "./report-capture";
+
+type TimeKey = "all" | "1h" | "2h" | "custom";
+
+interface TimeCfg {
+  periods: string[];
+  from: number | null;
+  to: number | null;
+  label: string;
+}
+
+const TIME_OPTIONS: Array<{ key: TimeKey; label: string }> = [
+  { key: "all", label: "Entire Match" },
+  { key: "1h", label: "First Half" },
+  { key: "2h", label: "Second Half" },
+  { key: "custom", label: "Custom Range" },
+];
+
+export interface MatchReportDialogProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  match?: VizMatchInfo;
+  /** Direction-normalized events (the same array the on-screen maps use). */
+  events: OverlayEvent[];
+  roster: RosterPlayer[];
+  store: WorkspaceStoreApi;
+}
+
+export function MatchReportDialog({
+  open,
+  onOpenChange,
+  match,
+  events,
+  roster,
+  store,
+}: MatchReportDialogProps) {
+  const branding = useClubBranding();
+  const maps = useMemo(() => sortMaps(listMaps()), []);
+  const groups = useMemo(() => groupMaps(maps), [maps]);
+
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [timeKey, setTimeKey] = useState<TimeKey>("all");
+  const [customFrom, setCustomFrom] = useState("0");
+  const [customTo, setCustomTo] = useState("90");
+  const [includeStats, setIncludeStats] = useState(true);
+  const [includeLegend, setIncludeLegend] = useState(true);
+  const [phase, setPhase] = useState<"idle" | "capturing" | "building">("idle");
+  const [captureItems, setCaptureItems] = useState<Array<{ def: MapDefinition; events: OverlayEvent[] }> | null>(null);
+
+  const timeCfg = useMemo<TimeCfg>(() => {
+    if (timeKey === "1h") return { periods: ["first_half"], from: null, to: null, label: "First Half" };
+    if (timeKey === "2h") return { periods: ["second_half"], from: null, to: null, label: "Second Half" };
+    if (timeKey === "custom") {
+      const from = Number.parseInt(customFrom, 10);
+      const to = Number.parseInt(customTo, 10);
+      const f = Number.isFinite(from) ? Math.max(0, from) : null;
+      const t = Number.isFinite(to) ? Math.max(0, to) : null;
+      return { periods: [], from: f, to: t, label: `Minutes ${f ?? 0}' – ${t ?? "∞"}'` };
+    }
+    return { periods: [], from: null, to: null, label: "Entire Match" };
+  }, [timeKey, customFrom, customTo]);
+
+  const customInvalid =
+    timeKey === "custom" &&
+    (timeCfg.from == null || timeCfg.to == null || timeCfg.from > timeCfg.to);
+
+  const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
+
+  // Events in the report's time scope, on top of the analyst's current
+  // workspace filters (players / teams / outcomes stay respected).
+  const scopedEvents = useMemo(() => {
+    const state = {
+      ...store.state,
+      filters: {
+        ...store.state.filters,
+        periods: timeCfg.periods,
+        minuteFrom: timeCfg.from,
+        minuteTo: timeCfg.to,
+      },
+    };
+    return applyWorkspace(events, state, rosterMap);
+  }, [events, store.state, rosterMap, timeCfg]);
+
+  const eventsForMap = useMemo(() => {
+    const cache = new Map<string, OverlayEvent[]>();
+    for (const def of maps) {
+      const allowed = new Set<string>(def.eventTypes);
+      let evs = scopedEvents.filter((e) => allowed.has(e.event_type));
+      if (def.filter) evs = evs.filter(def.filter);
+      cache.set(def.id, evs);
+    }
+    return cache;
+  }, [maps, scopedEvents]);
+
+  // Default selection: every map that has events in scope. Recomputed when
+  // the dialog opens.
+  useEffect(() => {
+    if (!open) return;
+    setSelected(new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)));
+    setPhase("idle");
+    setCaptureItems(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only
+  }, [open]);
+
+  const toggleMap = (id: string, on: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const toggleGroup = (defs: MapDefinition[], on: boolean) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const d of defs) {
+        if (on) next.add(d.id);
+        else next.delete(d.id);
+      }
+      return next;
+    });
+  };
+
+  const selectedCount = selected.size;
+  const busy = phase !== "idle";
+
+  const onGenerate = () => {
+    const items = maps
+      .filter((d) => selected.has(d.id))
+      .map((d) => ({ def: d, events: eventsForMap.get(d.id) ?? [] }));
+    const nonEmpty = items.filter((i) => i.events.length > 0);
+    if (!nonEmpty.length) {
+      toast.error("No events match the selected maps and time scope.");
+      return;
+    }
+    if (nonEmpty.length < items.length) {
+      toast.info(`${items.length - nonEmpty.length} map(s) skipped — no events in scope.`);
+    }
+    setPhase("capturing");
+    setCaptureItems(nonEmpty);
+  };
+
+  const onCaptured = async (captured: CapturedMap[]) => {
+    setCaptureItems(null);
+    if (!captured.length) {
+      setPhase("idle");
+      toast.error("Could not render the selected maps.");
+      return;
+    }
+    setPhase("building");
+    try {
+      const sections: MatchReportSection[] = captured.map((c) => ({
+        title: c.def.title,
+        categoryLabel:
+          CATEGORY_GROUPS.find((g) => g.key === c.def.category)?.label ?? c.def.category,
+        eventCount: c.events.length,
+        image: { dataUrl: c.image.dataUrl, width: c.image.width, height: c.image.height },
+        stats: includeStats ? buildStatBlocks(c.def.category, c.events, c.def.id) : [],
+        legend: includeLegend
+          ? (c.def.legend ?? []).map((it) => ({
+              label: it.label,
+              color: it.color,
+              count: it.match ? c.events.filter(it.match).length : c.events.length,
+            }))
+          : [],
+      }));
+
+      const opponent = match?.opponent ?? "match";
+      const date = match?.matchDate ? new Date(match.matchDate) : null;
+      const dateLabel =
+        date && !Number.isNaN(date.getTime())
+          ? date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+          : "—";
+      const hasScore = match?.goalsFor != null && match?.goalsAgainst != null;
+      const slug = opponent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const stamp = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
+
+      const logoDataUrl = branding.logoUrl ? await fetchLogoDataUrl(branding.logoUrl) : null;
+      await downloadMatchReportPdf(
+        {
+          matchTitle: match?.opponent ? `${branding.name} vs ${match.opponent}` : branding.name,
+          dateLabel,
+          competitionLabel: match?.competition ?? "—",
+          venueLabel: [match?.venue, match?.homeAway].filter(Boolean).join(" · ") || "—",
+          scoreLabel: hasScore ? `${match?.goalsFor} – ${match?.goalsAgainst}` : null,
+          timeScopeLabel: timeCfg.label,
+          totalEvents: scopedEvents.length,
+          generatedLabel: new Date().toLocaleString("en-GB", {
+            day: "numeric",
+            month: "short",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+          filtersNote:
+            store.activeFilterCount > 0
+              ? `${store.activeFilterCount} workspace filter(s) active — applied to every map (time scope above overrides period/minute filters).`
+              : null,
+          fileName: `match-report-${slug}-${stamp}.pdf`,
+          sections,
+        },
+        { clubName: branding.name, theme: branding.theme, logoDataUrl },
+      );
+      toast.success("Match report downloaded.");
+      onOpenChange(false);
+    } catch (err) {
+      console.error(err);
+      toast.error("Could not build the PDF report.");
+    } finally {
+      setPhase("idle");
+    }
+  };
+
+  return (
+    <>
+      <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
+        <DialogContent className="flex max-h-[88vh] max-w-2xl flex-col gap-0 p-0">
+          <DialogHeader className="border-b border-border/60 px-5 pb-3 pt-5">
+            <DialogTitle className="flex items-center gap-2">
+              <FileDown className="h-4 w-4" /> Match Report (PDF)
+            </DialogTitle>
+            <DialogDescription>
+              Choose the maps and the time scope — the PDF prints the maps exactly as they
+              appear in the app, with the club header on the first page.
+            </DialogDescription>
+          </DialogHeader>
+
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="space-y-5 px-5 py-4">
+              {/* Time scope */}
+              <section className="space-y-2">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Time scope
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {TIME_OPTIONS.map((o) => (
+                    <Button
+                      key={o.key}
+                      size="sm"
+                      variant={timeKey === o.key ? "default" : "outline"}
+                      className="h-7 text-xs"
+                      onClick={() => setTimeKey(o.key)}
+                    >
+                      {o.label}
+                    </Button>
+                  ))}
+                </div>
+                {timeKey === "custom" && (
+                  <div className="flex items-center gap-2 pt-1">
+                    <Label className="text-xs text-muted-foreground">From</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={130}
+                      value={customFrom}
+                      onChange={(e) => setCustomFrom(e.target.value)}
+                      className="h-8 w-20"
+                    />
+                    <Label className="text-xs text-muted-foreground">To</Label>
+                    <Input
+                      type="number"
+                      min={0}
+                      max={130}
+                      value={customTo}
+                      onChange={(e) => setCustomTo(e.target.value)}
+                      className="h-8 w-20"
+                    />
+                    <span className="text-xs text-muted-foreground">minutes</span>
+                  </div>
+                )}
+                {customInvalid && (
+                  <p className="text-xs text-destructive">Enter a valid minute range (from ≤ to).</p>
+                )}
+              </section>
+
+              <Separator />
+
+              {/* Map selection by category */}
+              <section className="space-y-4">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Maps in the report
+                </Label>
+                {groups.map((g) => {
+                  const selInGroup = g.maps.filter((m) => selected.has(m.id)).length;
+                  const allOn = selInGroup === g.maps.length;
+                  const someOn = selInGroup > 0 && !allOn;
+                  const GroupIcon = mapIcon(g.maps[0]!);
+                  return (
+                    <div key={g.key} className="rounded-lg border border-border/60">
+                      <div className="flex items-center gap-2 border-b border-border/60 bg-muted/40 px-3 py-2">
+                        <Checkbox
+                          checked={someOn ? "indeterminate" : allOn}
+                          onCheckedChange={(v) => toggleGroup(g.maps, v === true)}
+                          aria-label={`Toggle all ${g.label} maps`}
+                        />
+                        <GroupIcon className="h-3.5 w-3.5 text-muted-foreground" />
+                        <span className="text-sm font-semibold">{g.label}</span>
+                        <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                          {selInGroup}/{g.maps.length}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-1 p-2 sm:grid-cols-2">
+                        {g.maps.map((m) => {
+                          const count = eventsForMap.get(m.id)?.length ?? 0;
+                          const Icon = mapIcon(m);
+                          const id = `report-map-${m.id}`;
+                          return (
+                            <label
+                              key={m.id}
+                              htmlFor={id}
+                              className={`flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60 ${count === 0 ? "opacity-50" : ""}`}
+                            >
+                              <Checkbox
+                                id={id}
+                                checked={selected.has(m.id)}
+                                disabled={count === 0}
+                                onCheckedChange={(v) => toggleMap(m.id, v === true)}
+                              />
+                              <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+                              <span className="min-w-0 flex-1 truncate">{m.title}</span>
+                              <span className="text-xs tabular-nums text-muted-foreground">
+                                {count}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </section>
+
+              <Separator />
+
+              {/* Options */}
+              <section className="space-y-3">
+                <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  Report content
+                </Label>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm">Analysis tables</p>
+                    <p className="text-xs text-muted-foreground">
+                      The same numbers the Analysis Panel shows, next to each map.
+                    </p>
+                  </div>
+                  <Switch checked={includeStats} onCheckedChange={setIncludeStats} />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm">Legend with counts</p>
+                    <p className="text-xs text-muted-foreground">
+                      Color key and per-type totals under each map.
+                    </p>
+                  </div>
+                  <Switch checked={includeLegend} onCheckedChange={setIncludeLegend} />
+                </div>
+                {store.activeFilterCount > 0 && (
+                  <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+                    {store.activeFilterCount} workspace filter(s) are active and also apply to the
+                    report; the time scope above overrides period/minute filters.
+                  </p>
+                )}
+              </section>
+            </div>
+          </ScrollArea>
+
+          <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
+            <span className="text-xs tabular-nums text-muted-foreground">
+              {selectedCount} map(s) · {scopedEvents.length} events in scope
+            </span>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                onClick={onGenerate}
+                disabled={busy || selectedCount === 0 || customInvalid}
+              >
+                {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                {phase === "capturing"
+                  ? "Rendering maps…"
+                  : phase === "building"
+                    ? "Building PDF…"
+                    : "Generate PDF"}
+              </Button>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {captureItems && (
+        <ReportCapture items={captureItems} roster={rosterMap} onDone={(out) => void onCaptured(out)} />
+      )}
+    </>
+  );
+}
