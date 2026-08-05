@@ -39,7 +39,17 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
             start_time?: string;
             end_time?: string;
             timezone?: string;
+            reminder_interval_minutes?: number;
+            max_reminders_per_day?: number;
           };
+          const intervalMin = Math.min(
+            180,
+            Math.max(5, Math.round(Number(win.reminder_interval_minutes) || 10)),
+          );
+          const maxPerDay = Math.min(
+            50,
+            Math.max(0, Math.round(Number(win.max_reminders_per_day) || 0)),
+          );
           const start = /^\d{2}:\d{2}$/.test(win.start_time ?? "") ? win.start_time! : "06:00";
           const end = /^\d{2}:\d{2}$/.test(win.end_time ?? "") ? win.end_time! : "12:00";
           const tz = win.timezone || "Africa/Cairo";
