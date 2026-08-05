@@ -62,6 +62,7 @@ function VisualizationWorkspaceInner({
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
   const [showHeatmaps, setShowHeatmaps] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
   const onChangeMap = useCallback((id: string) => {
     setActiveId(id);
@@ -157,6 +158,9 @@ function VisualizationWorkspaceInner({
             </Badge>
           )}
         </Button>
+        <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
+          <FileDown className="mr-1 h-4 w-4" /> Report
+        </Button>
       </div>
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
@@ -194,6 +198,15 @@ function VisualizationWorkspaceInner({
         roster={roster}
         events={filteredEvents}
         possessions={possessions}
+      />
+
+      <MatchReportDialog
+        open={reportOpen}
+        onOpenChange={setReportOpen}
+        match={match}
+        events={events}
+        roster={roster}
+        store={store}
       />
     </div>
   );
