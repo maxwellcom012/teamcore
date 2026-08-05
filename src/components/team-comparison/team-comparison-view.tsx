@@ -113,8 +113,6 @@ function resolveSort(
 export function TeamComparisonView({
   initialTeamIds = [],
 }: TeamComparisonViewProps = {}) {
-  const navigate = useNavigate();
-
   const [slots, setSlots] = useState<(string | null)[]>(() => {
     const seed = initialTeamIds.filter(Boolean).slice(0, MAX_TEAMS);
     while (seed.length < MIN_TEAMS) seed.push(null as unknown as string);
