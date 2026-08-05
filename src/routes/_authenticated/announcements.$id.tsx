@@ -98,9 +98,13 @@ function AnnouncementDetailPage() {
               expires_at: data.expires_at,
             }}
             onSubmit={async (v, publish) => {
-              await updateAnnouncement({ data: { ...v, id } });
+              const res = await updateAnnouncement({ data: { ...v, id } });
               qc.invalidateQueries({ queryKey: qk.announcements.all });
-              toast.success(publish ? "Announcement updated" : "Reverted to draft");
+              const note = describeAnnouncementDelivery(res.delivery);
+              toast.success(
+                publish ? "Announcement updated" : "Reverted to draft",
+                note ? { description: note } : undefined,
+              );
               refetch();
             }}
           />

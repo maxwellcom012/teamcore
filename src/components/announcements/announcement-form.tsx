@@ -130,16 +130,20 @@ export function AnnouncementForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <Label htmlFor="ann-publish-date">Publish date (optional)</Label>
+          <Label htmlFor="ann-publish-date">Notify at (optional)</Label>
           <Input
             id="ann-publish-date"
             type="datetime-local"
-            value={value.published_at ? value.published_at.slice(0, 16) : ""}
+            value={toLocalInputValue(value.published_at)}
             onChange={(e) =>
               set("published_at", e.target.value ? new Date(e.target.value).toISOString() : null)
             }
             disabled={!canManage}
           />
+          <p className="text-xs text-muted-foreground">
+            Leave empty to notify immediately on publish. Pick a future time to
+            schedule the notification.
+          </p>
         </div>
         <div className="flex flex-col gap-2">
           <Label htmlFor="ann-expires">Expires at (optional)</Label>
