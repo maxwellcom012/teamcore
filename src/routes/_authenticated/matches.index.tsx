@@ -87,6 +87,7 @@ function MatchesIndex() {
               <TableHead>Competition</TableHead>
               <TableHead>Kickoff</TableHead>
               <TableHead>Venue</TableHead>
+              <TableHead>Result</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -110,6 +111,23 @@ function MatchesIndex() {
                 <TableCell>{m.competition_name ?? m.competition_type}</TableCell>
                 <TableCell>{new Date(m.kickoff_at).toLocaleString()}</TableCell>
                 <TableCell className="capitalize">{m.venue_type}</TableCell>
+                <TableCell>
+                  {m.score_own != null && m.score_opponent != null ? (
+                    <span
+                      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                        m.score_own > m.score_opponent
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600"
+                          : m.score_own < m.score_opponent
+                            ? "border-red-500/30 bg-red-500/10 text-red-600"
+                            : "border-border bg-muted text-muted-foreground"
+                      }`}
+                    >
+                      {m.score_own} – {m.score_opponent}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-muted-foreground">—</span>
+                  )}
+                </TableCell>
                 <TableCell>
                   <MatchStatusBadge status={m.status} />
                 </TableCell>
