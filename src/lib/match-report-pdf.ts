@@ -30,7 +30,9 @@ export interface ReportStatBlock {
 export interface ReportLegendItem {
   label: string;
   color: string;
-  count: number;
+  /** Per-category count. Null for informational glyphs (density scale,
+   *  shape keys) where a number would be meaningless. */
+  count: number | null;
 }
 
 export interface MatchReportSection {
@@ -197,7 +199,11 @@ function legendContent(items: ReportLegendItem[]): Content[] {
     const cells: TableCell[] = row.map((it) => ({
       columns: [
         { text: "●", color: it.color, fontSize: 8, width: 11 },
-        { text: `${pdfText(it.label)} · ${it.count}`, fontSize: 8, color: INK },
+        {
+          text: it.count != null ? `${pdfText(it.label)} · ${it.count}` : pdfText(it.label),
+          fontSize: 8,
+          color: INK,
+        },
       ] as Column[],
     }));
     while (cells.length < COLS) cells.push({ text: "" });

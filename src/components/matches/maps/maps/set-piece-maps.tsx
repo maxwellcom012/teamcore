@@ -19,8 +19,18 @@ registerMap({
   category: "goalkeeping",
   eventTypes: ["goal_kick", "clearance"],
   legend: [
-    { label: "Goal kick", color: CATEGORY_COLOR.set_pieces, shape: "arrow" },
-    { label: "Clearance", color: EVENT_COLOR_OVERRIDE.clearance, shape: "dot" },
+    {
+      label: "Goal kick",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "arrow",
+      match: (e) => e.event_type === "goal_kick",
+    },
+    {
+      label: "Clearance",
+      color: EVENT_COLOR_OVERRIDE.clearance,
+      shape: "dot",
+      match: (e) => e.event_type === "clearance",
+    },
   ],
   render: () => (
     <>
@@ -40,7 +50,14 @@ registerMap({
   description: "Shot-stopping actions and their locations.",
   category: "goalkeeping",
   eventTypes: ["save"],
-  legend: [{ label: "Save", color: EVENT_COLOR_OVERRIDE.save, shape: "dot" }],
+  legend: [
+    {
+      label: "Save",
+      color: EVENT_COLOR_OVERRIDE.save,
+      shape: "dot",
+      match: (e) => e.event_type === "save",
+    },
+  ],
   render: () => (
     <>
       <StartPointsLayer />
@@ -56,7 +73,14 @@ registerMap({
   description: "Corner deliveries won and conceded.",
   category: "set_pieces",
   eventTypes: ["corner_won", "corner_conceded"],
-  legend: [{ label: "Corner", color: CATEGORY_COLOR.set_pieces, shape: "arrow" }],
+  legend: [
+    {
+      label: "Corner",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "arrow",
+      match: (e) => e.event_type === "corner_won" || e.event_type === "corner_conceded",
+    },
+  ],
   render: () => (
     <>
       <DirectionLayer />
@@ -75,7 +99,14 @@ registerMap({
   description: "Throw-in restarts and their targets.",
   category: "set_pieces",
   eventTypes: ["throw_in"],
-  legend: [{ label: "Throw-in", color: CATEGORY_COLOR.set_pieces, shape: "arrow" }],
+  legend: [
+    {
+      label: "Throw-in",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "arrow",
+      match: (e) => e.event_type === "throw_in",
+    },
+  ],
   render: () => (
     <>
       <DirectionLayer />
@@ -94,7 +125,14 @@ registerMap({
   description: "Goal kick restarts and distribution length.",
   category: "set_pieces",
   eventTypes: ["goal_kick"],
-  legend: [{ label: "Goal kick", color: CATEGORY_COLOR.set_pieces, shape: "arrow" }],
+  legend: [
+    {
+      label: "Goal kick",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "arrow",
+      match: (e) => e.event_type === "goal_kick",
+    },
+  ],
   render: () => (
     <>
       <DirectionLayer />
@@ -114,8 +152,18 @@ registerMap({
   category: "set_pieces",
   eventTypes: ["foul_won", "foul_committed", "offside"],
   legend: [
-    { label: "Foul won", color: CATEGORY_COLOR.set_pieces, shape: "dot" },
-    { label: "Foul conceded", color: CATEGORY_COLOR.other, shape: "dot" },
+    {
+      label: "Foul won",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "dot",
+      match: (e) => e.event_type === "foul_won",
+    },
+    {
+      label: "Foul conceded",
+      color: CATEGORY_COLOR.other,
+      shape: "dot",
+      match: (e) => e.event_type === "foul_committed",
+    },
   ],
   render: () => (
     <>

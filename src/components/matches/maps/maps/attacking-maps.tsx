@@ -102,8 +102,18 @@ registerMap({
   category: "attacking",
   eventTypes: ["dribble"],
   legend: [
-    { label: "Completed", color: OUTCOME_COLOR.successful, shape: "arrow" },
-    { label: "Dispossessed", color: OUTCOME_COLOR.unsuccessful, shape: "arrow" },
+    {
+      label: "Completed",
+      color: OUTCOME_COLOR.successful,
+      shape: "arrow",
+      match: (e: OverlayEvent) => e.outcome === "successful",
+    },
+    {
+      label: "Dispossessed",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "arrow",
+      match: (e: OverlayEvent) => e.outcome === "unsuccessful",
+    },
     { label: "Carry", color: CATEGORY_COLOR.attacking, shape: "line" },
   ],
   render: () => (
@@ -125,8 +135,18 @@ registerMap({
   category: "defensive",
   eventTypes: ["duel", "aerial_duel"],
   legend: [
-    { label: "Duel won", color: OUTCOME_COLOR.successful, shape: "dot" },
-    { label: "Duel lost", color: OUTCOME_COLOR.unsuccessful, shape: "dot" },
+    {
+      label: "Duel won",
+      color: OUTCOME_COLOR.successful,
+      shape: "dot",
+      match: (e: OverlayEvent) => e.outcome === "successful",
+    },
+    {
+      label: "Duel lost",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "dot",
+      match: (e: OverlayEvent) => e.outcome === "unsuccessful",
+    },
   ],
   render: () => (
     <>
