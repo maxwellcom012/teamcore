@@ -88,6 +88,28 @@ async function loadPdfMake(): Promise<PdfMakeApi> {
   return api;
 }
 
+// -- Text sanitization -------------------------------------------------------
+
+// The Roboto build bundled with pdfmake has no arrow glyphs — →, ➜, ←, ↑, ↓
+// all print as empty boxes. On-screen strings (map descriptions, legend
+// labels, stat names) use real arrows, so swap them for the supported
+// look-alikes ‹ › (U+2039 / U+203A) at the PDF boundary.
+const PDF_ARROW_MAP: Record<string, string> = {
+  "\u2192": "\u203A", // →
+  "\u2190": "\u2039", // ←
+  "\u2194": "\u2039\u203A", // ↔
+  "\u2794": "\u203A", // ➔
+  "\u279C": "\u203A", // ➜
+  "\u27A1": "\u203A", // ➡
+  "\u2191": "^", // ↑
+  "\u2193": "v", // ↓
+};
+const PDF_UNSUPPORTED_RE = /[\u2190-\u21FF\u2790-\u27BF\u2B00-\u2BFF]/g;
+
+function pdfText(s: string): string {
+  return s.replace(PDF_UNSUPPORTED_RE, (ch) => PDF_ARROW_MAP[ch] ?? "");
+}
+
 // -- Layouts ---------------------------------------------------------------
 
 const metricStripLayout: CustomTableLayout = {
@@ -136,22 +158,22 @@ const noLinesLayout: CustomTableLayout = {
 function metricCell(value: string, label: string, fontSize = 14): Content {
   return {
     stack: [
-      { text: value, fontSize, bold: true, alignment: "center", color: INK },
-      { text: label, fontSize: 7.5, color: MUTED, alignment: "center", margin: [0, 2, 0, 0] },
+      { text: pdfText(value), fontSize, bold: true, alignment: "center", color: INK },
+      { text: pdfText(label), fontSize: 7.5, color: MUTED, alignment: "center", margin: [0, 2, 0, 0] },
     ],
   };
 }
 
 function statBlockContent(block: ReportStatBlock, accent: string): Content[] {
   return [
-    { text: block.title, fontSize: 9.5, bold: true, color: INK, margin: [0, 7, 0, 2] },
+    { text: pdfText(block.title), fontSize: 9.5, bold: true, color: INK, margin: [0, 7, 0, 2] },
     {
       table: {
         widths: ["*", "auto"],
         body: block.rows.map((r) => [
-          { text: r.label, fontSize: 8.5, color: MUTED },
+          { text: pdfText(r.label), fontSize: 8.5, color: MUTED },
           {
-            text: r.value,
+            text: pdfText(r.value),
             fontSize: 8.5,
             bold: true,
             alignment: "right",
@@ -173,7 +195,7 @@ function legendContent(items: ReportLegendItem[]): Content[] {
     const cells: TableCell[] = row.map((it) => ({
       columns: [
         { text: "●", color: it.color, fontSize: 8, width: 11 },
-        { text: `${it.label} · ${it.count}`, fontSize: 8, color: INK },
+        { text: `${pdfText(it.label)} · ${it.count}`, fontSize: 8, color: INK },
       ] as Column[],
     }));
     while (cells.length < COLS) cells.push({ text: "" });
@@ -206,9 +228,9 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
       widths: ["*", "auto"],
       body: [
         [
-          { text: `${num} · ${section.title}`, color: WHITE, bold: true, fontSize: 11 },
+          { text: `${num} · ${pdfText(section.title)}`, color: WHITE, bold: true, fontSize: 11 },
           {
-            text: `${section.eventCount} events · ${section.categoryLabel}`,
+            text: `${section.eventCount} events · ${pdfText(section.categoryLabel)}`,
             color: WHITE,
             fontSize: 8,
             alignment: "right",
@@ -266,8 +288,8 @@ function mapsTableBody(vm: MatchReportViewModel): TableCell[][] {
   ];
   const rows: TableCell[][] = vm.sections.map((s, i) => [
     { text: String(i + 1).padStart(2, "0"), fontSize: 8.5, color: MUTED },
-    { text: s.title, fontSize: 8.5, color: INK },
-    { text: s.categoryLabel, fontSize: 8.5, color: MUTED },
+    { text: pdfText(s.title), fontSize: 8.5, color: INK },
+    { text: pdfText(s.categoryLabel), fontSize: 8.5, color: MUTED },
     { text: String(s.eventCount), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
   ]);
   return [header, ...rows];
@@ -280,9 +302,11 @@ export async function downloadMatchReportPdf(
   const pdfMake = await loadPdfMake();
   const accent = ACCENT_BY_THEME[branding.theme] ?? ACCENT_BY_THEME.pitch;
 
-  const metaLine = [vm.dateLabel, vm.competitionLabel, vm.venueLabel]
-    .filter((p) => p && p !== "—")
-    .join("  ·  ");
+  const metaLine = pdfText(
+    [vm.dateLabel, vm.competitionLabel, vm.venueLabel]
+      .filter((p) => p && p !== "—")
+      .join("  ·  "),
+  );
 
   const content: Content[] = [
     { text: "Report Scope", fontSize: 11, bold: true, color: INK, margin: [0, 4, 0, 6] },
@@ -301,13 +325,17 @@ export async function downloadMatchReportPdf(
       layout: metricStripLayout,
     },
     {
-      text: "All maps are direction-normalized: our team attacks left → right in both halves.",
+      text: pdfText(
+        "All maps are direction-normalized: our team attacks left → right in both halves.",
+      ),
       fontSize: 8,
       color: MUTED,
       margin: [0, 6, 0, 0],
     },
     ...(vm.filtersNote
-      ? ([{ text: vm.filtersNote, fontSize: 8, color: MUTED, margin: [0, 3, 0, 0] }] as Content[])
+      ? ([
+          { text: pdfText(vm.filtersNote), fontSize: 8, color: MUTED, margin: [0, 3, 0, 0] },
+        ] as Content[])
       : []),
     { text: "Included Maps", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
     {
@@ -325,7 +353,7 @@ export async function downloadMatchReportPdf(
     pageOrientation: "landscape",
     pageMargins: [36, 92, 36, 42],
     info: {
-      title: `${vm.matchTitle} — Match Visualization Report`,
+      title: pdfText(`${vm.matchTitle} — Match Visualization Report`),
       author: branding.clubName,
     },
     header: (currentPage) => {
@@ -333,8 +361,8 @@ export async function downloadMatchReportPdf(
         return {
           margin: [36, 20, 36, 0],
           columns: [
-            { text: branding.clubName, fontSize: 8, bold: true, color: MUTED },
-            { text: vm.matchTitle, fontSize: 8, color: MUTED, alignment: "right" },
+            { text: pdfText(branding.clubName), fontSize: 8, bold: true, color: MUTED },
+            { text: pdfText(vm.matchTitle), fontSize: 8, color: MUTED, alignment: "right" },
           ],
         };
       }
@@ -356,7 +384,7 @@ export async function downloadMatchReportPdf(
               {
                 width: "auto",
                 stack: [
-                  { text: branding.clubName, fontSize: 16, bold: true, color: INK },
+                  { text: pdfText(branding.clubName), fontSize: 16, bold: true, color: INK },
                   {
                     text: "Match Visualization Report",
                     fontSize: 9,
@@ -370,7 +398,7 @@ export async function downloadMatchReportPdf(
           {
             width: "*",
             stack: [
-              { text: vm.matchTitle, fontSize: 14, bold: true, alignment: "right", color: INK },
+              { text: pdfText(vm.matchTitle), fontSize: 14, bold: true, alignment: "right", color: INK },
               ...(metaLine
                 ? ([
                     {
@@ -385,7 +413,7 @@ export async function downloadMatchReportPdf(
               ...(vm.scoreLabel
                 ? ([
                     {
-                      text: `Score  ${vm.scoreLabel}`,
+                      text: pdfText(`Score  ${vm.scoreLabel}`),
                       fontSize: 12,
                       bold: true,
                       color: accent,
@@ -403,7 +431,9 @@ export async function downloadMatchReportPdf(
       margin: [36, 0, 36, 18],
       columns: [
         {
-          text: `${branding.clubName} · Match Visualization Report · ${vm.timeScopeLabel}`,
+          text: pdfText(
+            `${branding.clubName} · Match Visualization Report · ${vm.timeScopeLabel}`,
+          ),
           fontSize: 7.5,
           color: MUTED,
         },
