@@ -85,6 +85,8 @@ export function AnalysisWorkspaceView({
         toolbar={toolbar}
       />
 
+      {hero}
+
       {showSummary ? <WorkspaceSummary workspace={workspace} /> : null}
 
       {showDashboard ? (
