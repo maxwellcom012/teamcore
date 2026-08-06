@@ -8,7 +8,14 @@ registerMap({
   description: "Turnovers lost — where possession broke down.",
   category: "defensive",
   eventTypes: ["turnover_lost"],
-  legend: [{ label: "Turnover lost", color: EVENT_COLOR_OVERRIDE.turnover_lost, shape: "dot" }],
+  legend: [
+    {
+      label: "Turnover lost",
+      color: EVENT_COLOR_OVERRIDE.turnover_lost,
+      shape: "dot",
+      match: (e) => e.event_type === "turnover_lost",
+    },
+  ],
   render: () => (
     <>
       <StartPointsLayer />

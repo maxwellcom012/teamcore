@@ -9,9 +9,30 @@ registerMap({
   category: "defensive",
   eventTypes: ["tackle", "interception", "clearance", "block"],
   legend: [
-    { label: "Tackle", color: CATEGORY_COLOR.defensive, shape: "dot" },
-    { label: "Interception", color: EVENT_COLOR_OVERRIDE.interception, shape: "dot" },
-    { label: "Clearance", color: EVENT_COLOR_OVERRIDE.clearance, shape: "dot" },
+    {
+      label: "Tackle",
+      color: CATEGORY_COLOR.defensive,
+      shape: "dot",
+      match: (e) => e.event_type === "tackle",
+    },
+    {
+      label: "Interception",
+      color: EVENT_COLOR_OVERRIDE.interception,
+      shape: "dot",
+      match: (e) => e.event_type === "interception",
+    },
+    {
+      label: "Clearance",
+      color: EVENT_COLOR_OVERRIDE.clearance,
+      shape: "dot",
+      match: (e) => e.event_type === "clearance",
+    },
+    {
+      label: "Block",
+      color: CATEGORY_COLOR.defensive,
+      shape: "dot",
+      match: (e) => e.event_type === "block",
+    },
   ],
   render: () => (
     <>

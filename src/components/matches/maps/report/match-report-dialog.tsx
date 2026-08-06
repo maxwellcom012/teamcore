@@ -196,7 +196,10 @@ export function MatchReportDialog({
           ? (c.def.legend ?? []).map((it) => ({
               label: it.label,
               color: it.color,
-              count: it.match ? c.events.filter(it.match).length : c.events.length,
+              // Only category chips carry a count — informational glyphs
+              // (density scale, arrow/dot key) would otherwise print the
+              // map's total next to every chip.
+              count: it.match ? c.events.filter(it.match).length : null,
             }))
           : [],
       }));

@@ -9,8 +9,18 @@ registerMap({
   category: "defensive",
   eventTypes: ["turnover_won", "interception"],
   legend: [
-    { label: "Turnover won", color: EVENT_COLOR_OVERRIDE.turnover_won, shape: "dot" },
-    { label: "Interception", color: EVENT_COLOR_OVERRIDE.interception, shape: "dot" },
+    {
+      label: "Turnover won",
+      color: EVENT_COLOR_OVERRIDE.turnover_won,
+      shape: "dot",
+      match: (e) => e.event_type === "turnover_won",
+    },
+    {
+      label: "Interception",
+      color: EVENT_COLOR_OVERRIDE.interception,
+      shape: "dot",
+      match: (e) => e.event_type === "interception",
+    },
   ],
   render: () => (
     <>
