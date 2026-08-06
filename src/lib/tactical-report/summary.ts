@@ -236,14 +236,12 @@ export function buildMatchAnalysisSummary(
   contribute(POSITIVE_PLAYER_METRICS, 1);
   contribute(NEGATIVE_PLAYER_METRICS, -1);
 
-  const ranked = [...scores.values()].sort((a, b) => b.score - a.score);
   const toPlayer = (name: string, e: { score: number; highlights: string[] }): SummaryPlayer => ({
     name,
     score: Math.round(e.score),
     highlights: e.highlights,
   });
   const named = [...scores.entries()].map(([pid, e]) => ({
-    pid,
     name: playerNames.get(pid)!,
     e,
   }));
@@ -253,7 +251,6 @@ export function buildMatchAnalysisSummary(
     .slice(-3)
     .reverse()
     .map((p) => toPlayer(p.name, p.e));
-  void ranked;
 
   // Findings → patterns / strengths / weaknesses / warnings.
   const toFinding = (f: (typeof findings)[number]): SummaryFinding => ({
