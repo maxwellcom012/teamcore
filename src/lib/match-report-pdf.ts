@@ -165,6 +165,8 @@ function metricCell(value: string, label: string, fontSize = 14): Content {
 }
 
 function statBlockContent(block: ReportStatBlock, accent: string): Content[] {
+  // Skip empty blocks — pdfmake rejects a table with an empty body.
+  if (block.rows.length === 0) return [];
   return [
     { text: pdfText(block.title), fontSize: 9.5, bold: true, color: INK, margin: [0, 7, 0, 2] },
     {
@@ -205,7 +207,11 @@ function legendContent(items: ReportLegendItem[]): Content[] {
     { text: "Legend", fontSize: 9.5, bold: true, color: INK, margin: [0, 9, 0, 3] },
     {
       table: {
-        widths: rows[0]?.map(() => "*") ?? ["*"],
+        // Always COLS entries — body rows are padded to COLS cells, so a
+        // short first row (a map with a single legend item) must not shrink
+        // the widths array, or pdfmake crashes in measureTable
+        // ("Cannot set properties of undefined (setting '_minWidth')").
+        widths: Array.from({ length: COLS }, () => "*"),
         body,
       },
       layout: noLinesLayout,
@@ -448,5 +454,9 @@ export async function downloadMatchReportPdf(
     content,
   };
 
-  pdfMake.createPdf(doc).download(vm.fileName);
+  // pdfmake's printer methods return a Promise when no callback is passed.
+  // Await it so a layout failure rejects here — and the caller shows the
+  // error toast — instead of surfacing as an unhandled rejection AFTER the
+  // success toast has already been shown.
+  await (pdfMake.createPdf(doc).download(vm.fileName) as unknown as Promise<void>);
 }
