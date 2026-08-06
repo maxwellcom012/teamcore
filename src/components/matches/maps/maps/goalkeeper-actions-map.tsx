@@ -14,9 +14,24 @@ registerMap({
   category: "goalkeeping",
   eventTypes: ["save", "goal_kick", "clearance"],
   legend: [
-    { label: "Save", color: EVENT_COLOR_OVERRIDE.save, shape: "dot" },
-    { label: "Goal kick", color: "#84cc16", shape: "arrow" },
-    { label: "Clearance", color: EVENT_COLOR_OVERRIDE.clearance, shape: "dot" },
+    {
+      label: "Save",
+      color: EVENT_COLOR_OVERRIDE.save,
+      shape: "dot",
+      match: (e) => e.event_type === "save",
+    },
+    {
+      label: "Goal kick",
+      color: "#84cc16",
+      shape: "arrow",
+      match: (e) => e.event_type === "goal_kick",
+    },
+    {
+      label: "Clearance",
+      color: EVENT_COLOR_OVERRIDE.clearance,
+      shape: "dot",
+      match: (e) => e.event_type === "clearance",
+    },
   ],
   render: () => (
     <>

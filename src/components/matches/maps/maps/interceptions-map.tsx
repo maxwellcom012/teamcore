@@ -8,7 +8,14 @@ registerMap({
   description: "Where interceptions were made.",
   category: "defensive",
   eventTypes: ["interception"],
-  legend: [{ label: "Interception", color: EVENT_COLOR_OVERRIDE.interception, shape: "dot" }],
+  legend: [
+    {
+      label: "Interception",
+      color: EVENT_COLOR_OVERRIDE.interception,
+      shape: "dot",
+      match: (e) => e.event_type === "interception",
+    },
+  ],
   render: () => (
     <>
       <StartPointsLayer />

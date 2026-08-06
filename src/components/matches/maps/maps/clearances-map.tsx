@@ -8,7 +8,14 @@ registerMap({
   description: "Defensive clearances.",
   category: "defensive",
   eventTypes: ["clearance"],
-  legend: [{ label: "Clearance", color: EVENT_COLOR_OVERRIDE.clearance, shape: "dot" }],
+  legend: [
+    {
+      label: "Clearance",
+      color: EVENT_COLOR_OVERRIDE.clearance,
+      shape: "dot",
+      match: (e) => e.event_type === "clearance",
+    },
+  ],
   render: () => (
     <>
       <StartPointsLayer />

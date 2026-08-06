@@ -9,9 +9,24 @@ registerMap({
   category: "defensive",
   eventTypes: ["tackle"],
   legend: [
-    { label: "Won", color: OUTCOME_COLOR.successful, shape: "dot" },
-    { label: "Lost", color: OUTCOME_COLOR.unsuccessful, shape: "dot" },
-    { label: "Neutral", color: CATEGORY_COLOR.defensive, shape: "dot" },
+    {
+      label: "Won",
+      color: OUTCOME_COLOR.successful,
+      shape: "dot",
+      match: (e) => e.outcome === "successful",
+    },
+    {
+      label: "Lost",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "dot",
+      match: (e) => e.outcome === "unsuccessful",
+    },
+    {
+      label: "Neutral",
+      color: CATEGORY_COLOR.defensive,
+      shape: "dot",
+      match: (e) => e.outcome !== "successful" && e.outcome !== "unsuccessful",
+    },
   ],
   render: () => (
     <>
