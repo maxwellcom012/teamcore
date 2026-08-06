@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { getMatch, setMatchStatus } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
@@ -36,7 +37,15 @@ function MatchLayout() {
     queryKey: qk.matches.detail(id),
     queryFn: () => getMatch({ data: { id } }),
   });
-  const match = matchQ.data as { opponent_name: string; status: string } | undefined;
+  const match = matchQ.data as
+    | {
+        opponent_name: string;
+        status: string;
+        score_own: number | null;
+        score_opponent: number | null;
+      }
+    | undefined;
+  const hasScore = match != null && match.score_own != null && match.score_opponent != null;
 
   const statusM = useMutation({
     mutationFn: (s: "scheduled" | "live" | "completed") =>
@@ -58,6 +67,15 @@ function MatchLayout() {
         description={match ? undefined : "Loading…"}
         actions={
           <div className="flex items-center gap-2">
+            {hasScore && (
+              <Badge
+                variant="secondary"
+                className="px-2.5 py-1 text-sm font-semibold tabular-nums"
+                title="Final score (us – opponent)"
+              >
+                {match.score_own} – {match.score_opponent}
+              </Badge>
+            )}
             {match && <MatchStatusBadge status={match.status} />}
             {canManage && (
               <Button asChild size="sm" variant="outline">
