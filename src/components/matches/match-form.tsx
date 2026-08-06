@@ -22,6 +22,8 @@ export interface MatchFormValues {
   venue_name: string | null;
   formation_own: string | null;
   duration_minutes: number;
+  score_own: number | null;
+  score_opponent: number | null;
   abandoned: boolean;
   notes: string | null;
 }
@@ -36,6 +38,8 @@ const DEFAULTS: MatchFormValues = {
   venue_name: "",
   formation_own: "4-3-3",
   duration_minutes: 90,
+  score_own: null,
+  score_opponent: null,
   abandoned: false,
   notes: "",
 };
@@ -154,6 +158,48 @@ export function MatchForm({
           }
         />
       </div>
+      <div className="space-y-1.5">
+        <Label>Our score</Label>
+        <Input
+          type="number"
+          min={0}
+          max={99}
+          placeholder="—"
+          value={v.score_own ?? ""}
+          onChange={(e) =>
+            setV({
+              ...v,
+              score_own:
+                e.target.value === ""
+                  ? null
+                  : Math.max(0, Math.min(99, Number(e.target.value))),
+            })
+          }
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label>Opponent score</Label>
+        <Input
+          type="number"
+          min={0}
+          max={99}
+          placeholder="—"
+          value={v.score_opponent ?? ""}
+          onChange={(e) =>
+            setV({
+              ...v,
+              score_opponent:
+                e.target.value === ""
+                  ? null
+                  : Math.max(0, Math.min(99, Number(e.target.value))),
+            })
+          }
+        />
+      </div>
+      <p className="text-xs text-muted-foreground md:col-span-2">
+        Final score is optional — once entered it feeds team statistics (record, goals, clean
+        sheets) across Team Profile and the Statistics Center.
+      </p>
       <div className="space-y-1.5">
         <Label>Match state</Label>
         <Select
