@@ -16,6 +16,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { getMatch, listEvents } from "@/lib/matches.functions";
+import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 
 import { createWorkspace, disposeWorkspace } from "@/lib/workspace";
@@ -32,6 +33,8 @@ import {
 } from "@/lib/export-manager";
 
 import { AnalysisWorkspaceView } from "@/components/integration";
+import { TacticalReportView } from "@/components/integration/tactical-report/tactical-report-view";
+import type { SummaryMatchInfo } from "@/lib/tactical-report/summary";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/analysis")({
   head: () => ({
