@@ -38,6 +38,8 @@ function EditMatch() {
           formation_own: v.formation_own,
           notes: v.notes,
           duration_minutes: v.duration_minutes,
+          score_own: v.score_own,
+          score_opponent: v.score_opponent,
           abandoned: v.abandoned,
         },
       });
@@ -61,6 +63,8 @@ function EditMatch() {
         venue_name: string | null;
         formation_own: string | null;
         duration_minutes: number;
+        score_own: number | null;
+        score_opponent: number | null;
         abandoned: boolean;
         notes: string | null;
       }
@@ -80,6 +84,8 @@ function EditMatch() {
           venue_name: row.venue_name ?? "",
           formation_own: row.formation_own ?? "4-3-3",
           duration_minutes: row.duration_minutes,
+          score_own: row.score_own,
+          score_opponent: row.score_opponent,
           abandoned: row.abandoned,
           notes: row.notes ?? "",
         };

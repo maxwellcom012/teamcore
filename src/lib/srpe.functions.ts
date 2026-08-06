@@ -995,3 +995,157 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
       match: buildTeamVariant(players, matchSubs),
     };
   });
+
+/* -------------------- Daily responses board (staff) -------------------- */
+
+export type DailySrpeBoardSession = {
+  id: string;
+  title: string;
+  session_type: SrpeSessionType;
+  duration_minutes: number | null;
+  ended_at: string | null;
+};
+
+export type DailySrpeBoardRow = {
+  player_id: string;
+  player_name: string;
+  jersey_number: number | null;
+  session_id: string;
+  attendance_status: string;
+  submitted: boolean;
+  rpe: number | null;
+  duration_minutes: number | null;
+  session_load: number | null;
+  notes: string | null;
+  submitted_at: string | null;
+};
+
+export type DailySrpeBoard = {
+  date: string;
+  sessions: DailySrpeBoardSession[];
+  rows: DailySrpeBoardRow[];
+  answered: number;
+  expected: number;
+};
+
+/**
+ * Day-level answer sheet: every player marked present/late in a session on the
+ * selected date, with their sRPE answer (or "pending" when they haven't
+ * answered). Lets staff review exactly who answered and what they reported.
+ */
+export const getDailySrpeBoard = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { date?: string } | undefined) => ({
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(input?.date ?? ""))
+      ? String(input?.date)
+      : todayIso(),
+  }))
+  .handler(async ({ data, context }): Promise<DailySrpeBoard> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "srpe.view",
+      "srpe.manage",
+      "load.view",
+      "load.manage",
+    ]);
+
+    // 1) Sessions on the selected day.
+    const { data: sRows, error: sErr } = await supabase
+      .from("attendance_sessions")
+      .select("id,title,session_type,duration_minutes,ended_at")
+      .eq("session_date", data.date)
+      .is("deleted_at", null)
+      .order("created_at", { ascending: true });
+    if (sErr) throw new Error(sErr.message);
+    const sessions = (sRows ?? []) as unknown as DailySrpeBoardSession[];
+    if (sessions.length === 0) {
+      return { date: data.date, sessions: [], rows: [], answered: 0, expected: 0 };
+    }
+    const sessionIds = sessions.map((s) => s.id);
+
+    // 2) Attendees (present/late = expected respondents) + their submissions.
+    const [attRes, subRes] = await Promise.all([
+      supabase
+        .from("attendance_records")
+        .select("player_id,session_id,status")
+        .in("session_id", sessionIds)
+        .in("status", ["present", "late"]),
+      supabase
+        .from("srpe_submissions")
+        .select(
+          "player_id,attendance_session_id,rpe,duration_minutes,session_load,notes,submitted_at",
+        )
+        .in("attendance_session_id", sessionIds),
+    ]);
+    if (attRes.error) throw new Error(attRes.error.message);
+    if (subRes.error) throw new Error(subRes.error.message);
+
+    const attendees = (attRes.data ?? []) as Array<{
+      player_id: string;
+      session_id: string;
+      status: string;
+    }>;
+    type SubRow = {
+      player_id: string;
+      attendance_session_id: string | null;
+      rpe: number;
+      duration_minutes: number;
+      session_load: number | null;
+      notes: string | null;
+      submitted_at: string;
+    };
+    const subByKey = new Map<string, SubRow>();
+    for (const s of (subRes.data ?? []) as SubRow[]) {
+      if (s.attendance_session_id) subByKey.set(`${s.attendance_session_id}:${s.player_id}`, s);
+    }
+
+    // 3) Player directory for names / shirt numbers.
+    const playerIds = Array.from(new Set(attendees.map((a) => a.player_id)));
+    const { data: pRows, error: pErr } = await supabase
+      .from("players")
+      .select("id,full_name,jersey_number")
+      .in(
+        "id",
+        playerIds.length > 0 ? playerIds : ["00000000-0000-0000-0000-000000000000"],
+      );
+    if (pErr) throw new Error(pErr.message);
+    const directory = new Map(
+      ((pRows ?? []) as Array<{ id: string; full_name: string; jersey_number: number | null }>).map(
+        (p) => [p.id, p],
+      ),
+    );
+
+    const rows: DailySrpeBoardRow[] = attendees.map((a) => {
+      const sub = subByKey.get(`${a.session_id}:${a.player_id}`);
+      const p = directory.get(a.player_id);
+      return {
+        player_id: a.player_id,
+        player_name: p?.full_name ?? "Unknown",
+        jersey_number: p?.jersey_number ?? null,
+        session_id: a.session_id,
+        attendance_status: a.status,
+        submitted: !!sub,
+        rpe: sub?.rpe ?? null,
+        duration_minutes: sub?.duration_minutes ?? null,
+        session_load: sub ? Number(sub.session_load ?? 0) : null,
+        notes: sub?.notes ?? null,
+        submitted_at: sub?.submitted_at ?? null,
+      };
+    });
+    // Answered first, then alphabetical — pending players stand out at a glance.
+    rows.sort((a, b) =>
+      a.submitted === b.submitted
+        ? a.player_name.localeCompare(b.player_name)
+        : a.submitted
+          ? -1
+          : 1,
+    );
+
+    return {
+      date: data.date,
+      sessions,
+      rows,
+      answered: rows.filter((r) => r.submitted).length,
+      expected: rows.length,
+    };
+  });

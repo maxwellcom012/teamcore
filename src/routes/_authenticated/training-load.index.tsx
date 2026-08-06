@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
@@ -20,7 +21,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { qk } from "@/lib/query-keys";
-import { getTeamLoadDashboard, getMySrpeQueue, type LoadVariant } from "@/lib/srpe.functions";
+import {
+  getTeamLoadDashboard,
+  getMySrpeQueue,
+  getDailySrpeBoard,
+  type LoadVariant,
+} from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
@@ -221,9 +227,160 @@ function TeamTrainingLoadView({
               )}
             </CardContent>
           </Card>
+
+          <DailyResponsesCard />
         </>
       )}
     </div>
+  );
+}
+
+/**
+ * Staff answer sheet for a single day: every player expected to submit sRPE
+ * (present/late in that day's sessions) with their answer or a pending flag.
+ */
+function DailyResponsesCard() {
+  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const q = useQuery({
+    queryKey: ["srpe-daily-board", date],
+    queryFn: () => getDailySrpeBoard({ data: { date } }),
+  });
+  const board = q.data;
+
+  return (
+    <Card>
+      <CardHeader className="flex flex-col gap-3 space-y-0 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <CardTitle className="text-sm">Daily responses</CardTitle>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Who answered the sRPE survey on a given day — and exactly what they reported.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Input
+            type="date"
+            value={date}
+            max={new Date().toISOString().slice(0, 10)}
+            onChange={(e) => e.target.value && setDate(e.target.value)}
+            className="w-40"
+            aria-label="Response date"
+          />
+          {board && board.expected > 0 && (
+            <Badge
+              variant={board.answered === board.expected ? "default" : "secondary"}
+              className="tabular-nums whitespace-nowrap"
+            >
+              {board.answered}/{board.expected} answered
+            </Badge>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        {q.isLoading ? (
+          <LoadingRows rows={3} />
+        ) : q.error ? (
+          <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />
+        ) : !board || board.sessions.length === 0 ? (
+          <EmptyState
+            icon={Activity}
+            title="No sessions on this date"
+            description="Pick another day to review its sRPE responses."
+          />
+        ) : (
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap gap-1.5">
+              {board.sessions.map((s) => (
+                <Badge key={s.id} variant="outline" className="capitalize">
+                  {s.title} · {s.session_type}
+                  {s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}
+                </Badge>
+              ))}
+            </div>
+            {board.rows.length === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                No players were marked present or late in these sessions.
+              </p>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Player</TableHead>
+                      <TableHead>Session</TableHead>
+                      <TableHead className="text-right">RPE</TableHead>
+                      <TableHead className="text-right">Min</TableHead>
+                      <TableHead className="text-right">Load (AU)</TableHead>
+                      <TableHead>Submitted</TableHead>
+                      <TableHead>Status</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {board.rows.map((r) => {
+                      const session = board.sessions.find((s) => s.id === r.session_id);
+                      return (
+                        <TableRow key={`${r.session_id}:${r.player_id}`}>
+                          <TableCell>
+                            <Link
+                              to="/players/$id"
+                              params={{ id: r.player_id }}
+                              className="hover:underline"
+                            >
+                              {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                              {r.player_name}
+                            </Link>
+                            {r.notes && (
+                              <div
+                                className="max-w-48 truncate text-xs text-muted-foreground"
+                                title={r.notes}
+                              >
+                                {r.notes}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {session?.title ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">{r.rpe ?? "—"}</TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.duration_minutes ?? "—"}
+                          </TableCell>
+                          <TableCell className="text-right font-mono">
+                            {r.session_load != null ? Math.round(r.session_load) : "—"}
+                          </TableCell>
+                          <TableCell className="text-xs text-muted-foreground">
+                            {r.submitted_at
+                              ? new Date(r.submitted_at).toLocaleTimeString([], {
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })
+                              : "—"}
+                          </TableCell>
+                          <TableCell>
+                            {r.submitted ? (
+                              <Badge className="border border-emerald-500/30 bg-emerald-500/15 text-emerald-600">
+                                <CheckCircle2 className="mr-1 h-3 w-3" />
+                                Answered
+                              </Badge>
+                            ) : (
+                              <Badge
+                                variant="outline"
+                                className="border-amber-500/40 text-amber-600"
+                              >
+                                Pending
+                              </Badge>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 

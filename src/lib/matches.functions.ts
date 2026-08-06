@@ -88,6 +88,8 @@ export const createMatch = createServerFn({ method: "POST" })
       notes?: string | null;
       season_id: string;
       duration_minutes?: number;
+      score_own?: number | null;
+      score_opponent?: number | null;
       abandoned?: boolean;
     }) => input,
   )
@@ -107,6 +109,8 @@ export const createMatch = createServerFn({ method: "POST" })
         notes: data.notes ?? null,
         season_id: data.season_id,
         duration_minutes: data.duration_minutes ?? 90,
+        score_own: data.score_own ?? null,
+        score_opponent: data.score_opponent ?? null,
         abandoned: data.abandoned ?? false,
         status: "scheduled",
         created_by: userId,

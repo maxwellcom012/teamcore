@@ -34,6 +34,8 @@ function NewMatch() {
           notes: v.notes,
           season_id: activeSeason!.id,
           duration_minutes: v.duration_minutes,
+          score_own: v.score_own,
+          score_opponent: v.score_opponent,
           abandoned: v.abandoned,
         },
       });
