@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { listMaps } from "../map-engine/map-registry";
@@ -251,7 +250,7 @@ export function MatchReportDialog({
     <>
       <Dialog open={open} onOpenChange={(v) => !busy && onOpenChange(v)}>
         <DialogContent className="flex max-h-[88vh] max-w-2xl flex-col gap-0 p-0">
-          <DialogHeader className="border-b border-border/60 px-5 pb-3 pt-5">
+          <DialogHeader className="shrink-0 border-b border-border/60 px-5 pb-3 pt-5">
             <DialogTitle className="flex items-center gap-2">
               <FileDown className="h-4 w-4" /> Match Report (PDF)
             </DialogTitle>
@@ -261,7 +260,9 @@ export function MatchReportDialog({
             </DialogDescription>
           </DialogHeader>
 
-          <ScrollArea className="min-h-0 flex-1">
+          {/* Native overflow scroll — a custom ScrollArea here never showed
+              a scrollbar, so categories below the fold were unreachable. */}
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <div className="space-y-5 px-5 py-4">
               {/* Time scope */}
               <section className="space-y-2">
@@ -399,9 +400,9 @@ export function MatchReportDialog({
                 )}
               </section>
             </div>
-          </ScrollArea>
+          </div>
 
-          <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
+          <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
             <span className="text-xs tabular-nums text-muted-foreground">
               {selectedCount} map(s) · {scopedEvents.length} events in scope
             </span>

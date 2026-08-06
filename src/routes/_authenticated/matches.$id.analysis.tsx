@@ -16,6 +16,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 
 import { getMatch, listEvents } from "@/lib/matches.functions";
+import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 
 import { createWorkspace, disposeWorkspace } from "@/lib/workspace";
@@ -32,6 +33,8 @@ import {
 } from "@/lib/export-manager";
 
 import { AnalysisWorkspaceView } from "@/components/integration";
+import { TacticalReportView } from "@/components/integration/tactical-report/tactical-report-view";
+import type { SummaryMatchInfo } from "@/lib/tactical-report/summary";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/analysis")({
   head: () => ({
@@ -100,6 +103,11 @@ function AnalysisPage() {
   const eventsQ = useQuery({
     queryKey: qk.matches.events(id),
     queryFn: () => listEvents({ data: { matchId: id } }),
+  });
+  // Player names for the AI report's best/weakest player ranking.
+  const playersQ = useQuery({
+    queryKey: qk.players.list({ status: "active" }),
+    queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
   });
 
   // Phase 10C — Session lifecycle. The workspace is created exactly once
@@ -189,11 +197,37 @@ function AnalysisPage() {
   const documents = workspace.artifacts?.documents ?? [];
   const primaryDocument = documents[0];
 
+  // AI Tactical Report inputs — names + match metadata, no recalculation.
+  const playerNames = new Map<string, string>(
+    ((playersQ.data?.rows ?? []) as Array<Record<string, unknown>>).map((p) => [
+      String(p.id),
+      ((p.display_name as string) ||
+        [p.first_name, p.last_name].filter(Boolean).join(" ") ||
+        "Player") as string,
+    ]),
+  );
+  const m = (matchQ.data ?? {}) as Record<string, unknown>;
+  const matchInfo: SummaryMatchInfo = {
+    opponent: (m.opponent_name ?? m.opponent ?? null) as string | null,
+    competition: (m.competition ?? m.competition_name ?? null) as string | null,
+    matchDate: (m.match_date ?? m.kickoff_at ?? null) as string | null,
+    venue: (m.venue ?? null) as string | null,
+    homeAway: (m.home_away ?? m.venue_type ?? null) as string | null,
+    goalsFor: (m.goals_for ?? m.score_for ?? m.score_own ?? null) as number | null,
+    goalsAgainst: (m.goals_against ?? m.score_against ?? m.score_opponent ?? null) as
+      | number
+      | null,
+    status: (m.status ?? null) as string | null,
+  };
+
   return (
     <AnalysisWorkspaceView
       workspace={workspace}
       title="Match Analysis"
       eyebrow="Match"
+      hero={
+        <TacticalReportView workspace={workspace} match={matchInfo} playerNames={playerNames} />
+      }
       exportView={{
         exporters,
         selectedExporterId,

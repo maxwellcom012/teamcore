@@ -10,6 +10,7 @@
 // projection path it already supports (no duplicated logic in this
 // layer).
 
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { AnalysisHeader } from "./AnalysisHeader";
 import { AnalysisFooter } from "./AnalysisFooter";
@@ -42,6 +43,10 @@ export interface AnalysisWorkspaceViewProps {
   toolbar?: AnalysisToolbarProps;
   exportView?: ExportManagerViewProps;
 
+  // Optional hero block rendered directly under the header (e.g. the AI
+  // Tactical Match Report). Pure presentation slot — no engine work.
+  hero?: ReactNode;
+
   showSummary?: boolean;
   showDashboard?: boolean;
   showReport?: boolean;
@@ -61,6 +66,7 @@ export function AnalysisWorkspaceView({
   reportDocument,
   toolbar,
   exportView,
+  hero,
   showSummary = true,
   showDashboard = true,
   showReport = true,
@@ -78,6 +84,8 @@ export function AnalysisWorkspaceView({
         eyebrow={eyebrow}
         toolbar={toolbar}
       />
+
+      {hero}
 
       {showSummary ? <WorkspaceSummary workspace={workspace} /> : null}
 
