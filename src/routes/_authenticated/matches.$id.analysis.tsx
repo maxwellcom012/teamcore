@@ -197,11 +197,37 @@ function AnalysisPage() {
   const documents = workspace.artifacts?.documents ?? [];
   const primaryDocument = documents[0];
 
+  // AI Tactical Report inputs — names + match metadata, no recalculation.
+  const playerNames = new Map<string, string>(
+    ((playersQ.data?.rows ?? []) as Array<Record<string, unknown>>).map((p) => [
+      String(p.id),
+      ((p.display_name as string) ||
+        [p.first_name, p.last_name].filter(Boolean).join(" ") ||
+        "Player") as string,
+    ]),
+  );
+  const m = (matchQ.data ?? {}) as Record<string, unknown>;
+  const matchInfo: SummaryMatchInfo = {
+    opponent: (m.opponent_name ?? m.opponent ?? null) as string | null,
+    competition: (m.competition ?? m.competition_name ?? null) as string | null,
+    matchDate: (m.match_date ?? m.kickoff_at ?? null) as string | null,
+    venue: (m.venue ?? null) as string | null,
+    homeAway: (m.home_away ?? m.venue_type ?? null) as string | null,
+    goalsFor: (m.goals_for ?? m.score_for ?? m.score_own ?? null) as number | null,
+    goalsAgainst: (m.goals_against ?? m.score_against ?? m.score_opponent ?? null) as
+      | number
+      | null,
+    status: (m.status ?? null) as string | null,
+  };
+
   return (
     <AnalysisWorkspaceView
       workspace={workspace}
       title="Match Analysis"
       eyebrow="Match"
+      hero={
+        <TacticalReportView workspace={workspace} match={matchInfo} playerNames={playerNames} />
+      }
       exportView={{
         exporters,
         selectedExporterId,
