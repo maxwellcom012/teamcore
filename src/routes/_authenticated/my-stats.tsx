@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PlayerProfileStatisticsView } from "@/components/player-profile";
+import { MyMatchMaps } from "@/components/player-profile/my-match-maps";
 import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
@@ -38,6 +39,7 @@ function MyStatsPage() {
         description="Your appearances, output, and per-90 metrics across all competitions."
       />
       <PlayerProfileStatisticsView playerId={player.id} />
+      <MyMatchMaps />
     </div>
   );
 }
