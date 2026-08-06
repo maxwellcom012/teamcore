@@ -400,9 +400,9 @@ export function MatchReportDialog({
                 )}
               </section>
             </div>
-          </ScrollArea>
+          </div>
 
-          <DialogFooter className="flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
+          <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
             <span className="text-xs tabular-nums text-muted-foreground">
               {selectedCount} map(s) · {scopedEvents.length} events in scope
             </span>
