@@ -66,6 +66,7 @@ export function AnalysisWorkspaceView({
   reportDocument,
   toolbar,
   exportView,
+  hero,
   showSummary = true,
   showDashboard = true,
   showReport = true,
