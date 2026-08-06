@@ -104,6 +104,11 @@ function AnalysisPage() {
     queryKey: qk.matches.events(id),
     queryFn: () => listEvents({ data: { matchId: id } }),
   });
+  // Player names for the AI report's best/weakest player ranking.
+  const playersQ = useQuery({
+    queryKey: qk.players.list({ status: "active" }),
+    queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
+  });
 
   // Phase 10C — Session lifecycle. The workspace is created exactly once
   // per (match id + fetched data) session in an effect and disposed on
