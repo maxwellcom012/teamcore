@@ -95,12 +95,12 @@ function MatchesIndex() {
           <TableBody>
             {isLoading && (
               <TableRow>
-                <TableCell colSpan={6}>Loading…</TableCell>
+                <TableCell colSpan={7}>Loading…</TableCell>
               </TableRow>
             )}
             {!isLoading && data.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
                   No matches yet.
                 </TableCell>
               </TableRow>
