@@ -2752,6 +2752,7 @@ export type Database = {
       is_player: { Args: { _user_id: string }; Returns: boolean }
       player_has_open_injury: { Args: { _player_id: string }; Returns: boolean }
       presence_signals_cleanup: { Args: never; Returns: undefined }
+      recompute_match_score: { Args: { _match_id: string }; Returns: undefined }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       reset_club_data: { Args: never; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
