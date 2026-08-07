@@ -1,7 +1,10 @@
 // Scoring calculators: goals for/against, goal difference, clean sheets.
 //
-// These read directly from `matches.score_own` / `matches.score_opponent`,
-// which the tagging workflow keeps in sync with `match_events`. Abandoned
+// These read directly from `matches.score_own` / `matches.score_opponent`.
+// Scores are kept in sync with tagged events by the
+// `trg_match_events_sync_score` database trigger (goal / own_goal /
+// successful penalty events recompute the score automatically); matches
+// without tagged goals keep their manually entered score. Abandoned
 // matches are excluded from scoring aggregates.
 
 import { registerTeamStatistic } from "../registry/statistic-registry";

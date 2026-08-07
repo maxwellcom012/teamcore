@@ -197,8 +197,10 @@ export function MatchForm({
         />
       </div>
       <p className="text-xs text-muted-foreground md:col-span-2">
-        Final score is optional — once entered it feeds team statistics (record, goals, clean
-        sheets) across Team Profile and the Statistics Center.
+        Final score is optional and feeds team statistics (record, goals, clean sheets). Once
+        goals are tagged in the Tagging Workspace, the score syncs automatically from tagged
+        events — goals for either side, successful penalties, and own goals — and overrides the
+        manual entry.
       </p>
       <div className="space-y-1.5">
         <Label>Match state</Label>
