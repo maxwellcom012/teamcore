@@ -20,6 +20,8 @@ export interface OverlayEvent {
   x_end?: number | null;
   y_end?: number | null;
   tags?: string[] | null;
+  /** Structured extras (e.g. conceded-goal analysis). See lib/matches/conceded-goal.ts. */
+  metadata?: unknown;
 }
 
 export interface SelectionCtx {
