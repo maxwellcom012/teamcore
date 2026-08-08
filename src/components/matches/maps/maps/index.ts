@@ -16,3 +16,4 @@ import "./interceptions-map";
 import "./clearances-map";
 import "./goalkeeper-actions-map";
 import "./set-pieces-map";
+import "./conceded-maps";
