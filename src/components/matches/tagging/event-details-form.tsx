@@ -3,6 +3,13 @@ import { useMemo, useState } from "react";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
+import {
+  CONCESSION_CAUSES,
+  EMPTY_CONCEDED_META,
+  type ConcededGoalMeta,
+  type ConcessionCause,
+} from "@/lib/matches/conceded-goal";
+import { CHANNELS, channelOfY } from "@/components/matches/maps/map-engine/channels";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { PendingEvent } from "./tagging-store";
 import type { SquadRow } from "@/lib/matches.functions";
