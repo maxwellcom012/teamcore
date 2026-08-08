@@ -8,6 +8,7 @@ import {
   type MatchPeriod,
 } from "@/lib/matches/clock";
 import type { MatchEventType, MatchOutcome, PossessionPhase } from "@/lib/matches/event-schema";
+import type { ConcededGoalMeta } from "@/lib/matches/conceded-goal";
 
 // Local, per-match tagging workspace state. Not persisted server-side; only
 // the CURRENT wizard progress + undo stack + clock are mirrored to
