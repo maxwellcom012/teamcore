@@ -14,6 +14,7 @@ export type MatchEventType =
   | "goal"
   | "assist"
   | "own_goal"
+  | "conceded_goal"
   | "penalty"
   | "tackle"
   | "interception"
