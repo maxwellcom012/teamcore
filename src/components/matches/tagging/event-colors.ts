@@ -27,6 +27,7 @@ export const OUTCOME_COLOR: Record<MatchOutcome, string> = {
 export const EVENT_COLOR_OVERRIDE: Record<string, string> = {
   goal: "#22c55e",
   own_goal: "#ef4444",
+  conceded_goal: "#dc2626",
   shot: "#f97316",
   save: "#8b5cf6",
   turnover_won: "#22c55e",

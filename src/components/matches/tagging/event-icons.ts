@@ -39,6 +39,8 @@ export const EVENT_ICONS: Record<string, IconDef> = {
   // Shots / goals
   goal: { d: RING, stroke: true },
   own_goal: { d: CROSS_X, stroke: true },
+  // Conceded goal — ring with a slash: a goal, but against us.
+  conceded_goal: { d: `${RING} M6 18 L18 6`, stroke: true },
 
   // Fouls / offside — plain tick / bar
   foul_committed: { d: CROSS_X, stroke: true },

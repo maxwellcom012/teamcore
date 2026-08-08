@@ -14,6 +14,7 @@ export type MatchEventType =
   | "goal"
   | "assist"
   | "own_goal"
+  | "conceded_goal"
   | "penalty"
   | "tackle"
   | "interception"
@@ -210,6 +211,21 @@ export const EVENT_DEFS: EventDef[] = [
   },
 
   // Defensive
+  {
+    // Goal conceded — described from OUR side (see lib/matches/conceded-goal.ts).
+    // Start point = where the danger originated for us, end point = the finish.
+    // No actor step: our players are optional context on the guided form.
+    type: "conceded_goal",
+    label: "Conceded Goal",
+    category: "defensive",
+    hotkey: "j",
+    needsStart: true,
+    needsEnd: true,
+    needsReceiver: false,
+    needsPlayer: false,
+    outcomes: NEUTRAL_ONLY,
+    colorClass: "bg-red-600/20 text-red-800 dark:text-red-200 border-red-600/40",
+  },
   {
     type: "tackle",
     label: "Tackle",

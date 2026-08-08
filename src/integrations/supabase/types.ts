@@ -2832,6 +2832,7 @@ export type Database = {
         | "possession_start"
         | "possession_end"
         | "note"
+        | "conceded_goal"
       match_lineup_role:
         | "starter"
         | "substitute"
@@ -3126,6 +3127,7 @@ export const Constants = {
         "possession_start",
         "possession_end",
         "note",
+        "conceded_goal",
       ],
       match_lineup_role: [
         "starter",
