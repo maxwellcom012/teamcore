@@ -22,6 +22,12 @@ import {
   type PossessionPhase,
 } from "@/lib/matches/event-schema";
 import { suggestPossessionChange } from "@/lib/matches/possession-engine";
+import {
+  EMPTY_CONCEDED_META,
+  readConcededMeta,
+  writeConcededMeta,
+} from "@/lib/matches/conceded-goal";
+import { channelOfY } from "@/components/matches/maps/map-engine/channels";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import {
   createEvent,
@@ -230,6 +236,13 @@ export function TaggingWorkspace({
     return res.id;
   }
 
+  // Fills the derived lane when the tagger left it on auto.
+  function resolveConceded(p: { conceded?: typeof EMPTY_CONCEDED_META; yStart?: number | null }) {
+    const meta = p.conceded ?? EMPTY_CONCEDED_META;
+    if (meta.channel) return meta;
+    return { ...meta, channel: p.yStart != null ? channelOfY(p.yStart).key : null };
+  }
+
   async function commitPending() {
     const p = state.pending;
     if (!p) return;
@@ -265,6 +278,9 @@ export function TaggingWorkspace({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
+          ...(p.eventType === "conceded_goal"
+            ? { metadata: writeConcededMeta(resolveConceded(p)) }
+            : {}),
         },
       });
       setEditingEventId(null);
@@ -272,8 +288,11 @@ export function TaggingWorkspace({
       return;
     }
 
+    // A conceded goal is stored on the opponent side by definition — it is a
+    // situation against us, not one of our actions.
     const actorInSquad = squad.find((s) => s.player_id === p.playerId);
-    const side: "own" | "opponent" = actorInSquad ? "own" : "opponent";
+    const side: "own" | "opponent" =
+      p.eventType === "conceded_goal" ? "opponent" : actorInSquad ? "own" : "opponent";
     const possId = def.needsPlayer ? await ensurePossession(side) : state.currentPossessionId;
 
     const suggestion = suggestPossessionChange({
@@ -299,7 +318,7 @@ export function TaggingWorkspace({
       y_end: p.yEnd ?? null,
       possession_id: possId ?? null,
       tags: [],
-      metadata: {},
+      metadata: p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {},
     });
 
     // Suggested possession change → auto-end current + start new.
@@ -330,6 +349,10 @@ export function TaggingWorkspace({
         yStart: ev.y_start ?? null,
         xEnd: ev.x_end ?? null,
         yEnd: ev.y_end ?? null,
+        conceded:
+          ev.event_type === "conceded_goal"
+            ? readConcededMeta((ev as { metadata?: unknown }).metadata)
+            : undefined,
       },
     }));
   }
