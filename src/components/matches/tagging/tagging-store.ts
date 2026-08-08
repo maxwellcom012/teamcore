@@ -24,6 +24,8 @@ export interface PendingEvent {
   yStart?: number | null;
   xEnd?: number | null;
   yEnd?: number | null;
+  /** Structured context for verbs with a guided form (conceded goal). */
+  conceded?: ConcededGoalMeta;
 }
 
 export interface UndoEntry {
