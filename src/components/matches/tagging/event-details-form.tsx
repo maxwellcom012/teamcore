@@ -242,17 +242,91 @@ export function EventDetailsForm({
           </div>
         )}
 
+        {isConceded && (
+          <div className="mt-3 space-y-3">
+            <div className="rounded-md border border-red-500/30 bg-red-500/5 px-2 py-1.5 text-[11px] text-muted-foreground">
+              Tagged from our side: mark where the danger started, where the finish came from, and
+              why it happened. Players below are context only — they do not affect their own stats.
+            </div>
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium">How it started *</label>
+              <div className="grid grid-cols-2 gap-1">
+                {CONCESSION_CAUSES.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    title={c.description}
+                    onClick={() => patchMeta({ cause: c.key as ConcessionCause })}
+                    className={cn(
+                      "rounded-md border px-2 py-1 text-left text-[11px] transition",
+                      meta.cause === c.key ? "border-transparent" : "bg-muted hover:bg-muted/70",
+                    )}
+                    style={
+                      meta.cause === c.key
+                        ? { backgroundColor: `${c.color}33`, borderColor: `${c.color}88` }
+                        : undefined
+                    }
+                  >
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-xs font-medium">Where it broke down</span>
+              <select
+                value={channelValue}
+                onChange={(e) => patchMeta({ channel: e.target.value || null })}
+                className="h-8 rounded-md border bg-background px-2 text-xs"
+              >
+                <option value="">— (pick origin on pitch)</option>
+                {CHANNELS.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                    {derivedChannel === c.key ? " (from origin)" : ""}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="grid grid-cols-1 gap-2">
+              {playerSelect("Lost the ball", meta.lostById, (id) => patchMeta({ lostById: id }))}
+              {playerSelect("Last defender", meta.lastDefenderId, (id) =>
+                patchMeta({ lastDefenderId: id }),
+              )}
+              {playerSelect("Goalkeeper", meta.goalkeeperId, (id) =>
+                patchMeta({ goalkeeperId: id }),
+              )}
+            </div>
+
+            <label className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase text-muted-foreground">Notes</span>
+              <textarea
+                rows={2}
+                value={meta.note ?? ""}
+                onChange={(e) => patchMeta({ note: e.target.value || null })}
+                placeholder="What we should fix next time…"
+                className="rounded-md border bg-background px-2 py-1 text-xs"
+              />
+            </label>
+          </div>
+        )}
+
         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
           {def.needsStart && (
             <div className="rounded border px-2 py-1">
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-red-500 align-middle" />
-              Start: {pending.xStart != null ? `${pending.xStart}, ${pending.yStart}` : "—"}
+              {isConceded ? "Origin" : "Start"}:{" "}
+              {pending.xStart != null ? `${pending.xStart}, ${pending.yStart}` : "—"}
             </div>
           )}
           {def.needsEnd && (
             <div className="rounded border px-2 py-1">
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-yellow-400 align-middle" />
-              End: {pending.xEnd != null ? `${pending.xEnd}, ${pending.yEnd}` : "—"}
+              {isConceded ? "Shot" : "End"}:{" "}
+              {pending.xEnd != null ? `${pending.xEnd}, ${pending.yEnd}` : "—"}
             </div>
           )}
         </div>
