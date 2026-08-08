@@ -48,6 +48,13 @@ export function EventDetailsForm({
 
   if (!def) return null;
 
+  const isConceded = pending.eventType === "conceded_goal";
+  const meta: ConcededGoalMeta = pending.conceded ?? EMPTY_CONCEDED_META;
+  const derivedChannel = pending.yStart != null ? channelOfY(pending.yStart).key : null;
+  const channelValue = meta.channel ?? derivedChannel ?? "";
+  const patchMeta = (patch: Partial<ConcededGoalMeta>) =>
+    onChange({ conceded: { ...meta, ...patch } });
+
   const canSave =
     (!def.needsPlayer || pending.playerId) &&
     (!def.needsStart || pending.xStart != null) &&
@@ -58,9 +65,19 @@ export function EventDetailsForm({
   if (def.needsPlayer)
     steps.push({ key: "player", label: "Player", done: !!pending.playerId, required: true });
   if (def.needsStart)
-    steps.push({ key: "start", label: "Start", done: pending.xStart != null, required: true });
+    steps.push({
+      key: "start",
+      label: isConceded ? "Origin" : "Start",
+      done: pending.xStart != null,
+      required: true,
+    });
   if (def.needsEnd)
-    steps.push({ key: "end", label: "End", done: pending.xEnd != null, required: true });
+    steps.push({
+      key: "end",
+      label: isConceded ? "Shot" : "End",
+      done: pending.xEnd != null,
+      required: true,
+    });
   if (def.needsReceiver)
     steps.push({
       key: "receiver",
@@ -68,15 +85,41 @@ export function EventDetailsForm({
       done: !!pending.relatedPlayerId,
       required: true,
     });
+  if (isConceded) steps.push({ key: "cause", label: "Cause", done: true, required: true });
   steps.push({ key: "save", label: "Save", done: false, required: true });
 
   const playerPending = pending.playerId ? rosterMap.get(pending.playerId) : null;
   const receiverPlayer = pending.relatedPlayerId ? rosterMap.get(pending.relatedPlayerId) : null;
 
+  const playerSelect = (
+    label: string,
+    value: string | null,
+    onPick: (id: string | null) => void,
+  ) => (
+    <label className="flex flex-col gap-1">
+      <span className="text-[10px] uppercase text-muted-foreground">{label}</span>
+      <select
+        value={value ?? ""}
+        onChange={(e) => onPick(e.target.value || null)}
+        className="h-8 rounded-md border bg-background px-2 text-xs"
+      >
+        <option value="">—</option>
+        {roster.map((r) => (
+          <option key={r.id} value={r.id}>
+            {r.jersey_number != null ? `${r.jersey_number} · ` : ""}
+            {r.full_name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col border-t">
       {/* The workspace gives editing its full rail height; never trap it in an inner scroller. */}
-      <div className="min-h-0 flex-1 overflow-hidden p-3">
+      <div
+        className={cn("min-h-0 flex-1 p-3", isConceded ? "overflow-y-auto" : "overflow-hidden")}
+      >
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
           <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>
