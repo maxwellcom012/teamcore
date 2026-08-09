@@ -128,6 +128,34 @@ export function TaggingWorkspace({
     () => (periodLock ? events.filter((e) => e.period === state.clock.period) : events),
     [events, periodLock, state.clock.period],
   );
+  const PERIOD_LABELS: Record<string, string> = {
+    first_half: "1st",
+    second_half: "2nd",
+    extra_time_first: "ET1",
+    extra_time_second: "ET2",
+    penalties: "PENS",
+    pre_match: "PRE",
+    half_time: "HT",
+    full_time: "FT",
+  };
+  const periodCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of events) counts.set(e.period, (counts.get(e.period) ?? 0) + 1);
+    counts.set(state.clock.period, counts.get(state.clock.period) ?? 0);
+    const order = [
+      "first_half",
+      "second_half",
+      "extra_time_first",
+      "extra_time_second",
+      "penalties",
+    ];
+    return [...counts.entries()]
+      .sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+      .map(([period, count]) => ({ period, count, label: PERIOD_LABELS[period] ?? period }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, state.clock.period]);
+  const hiddenByPeriod = periodLock ? events.length - periodEvents.length : 0;
+
   const filteredEvents = useMemo(
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
