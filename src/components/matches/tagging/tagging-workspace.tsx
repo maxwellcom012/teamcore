@@ -128,6 +128,38 @@ export function TaggingWorkspace({
     () => (periodLock ? events.filter((e) => e.period === state.clock.period) : events),
     [events, periodLock, state.clock.period],
   );
+  const PERIOD_LABELS: Record<string, string> = {
+    first_half: "1st",
+    second_half: "2nd",
+    extra_time_first: "ET1",
+    extra_time_second: "ET2",
+    penalties: "PENS",
+    pre_match: "PRE",
+    half_time: "HT",
+    full_time: "FT",
+  };
+  const periodCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const e of events) {
+      const p = (e.period ?? "unknown") as string;
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+    }
+
+    counts.set(state.clock.period, counts.get(state.clock.period) ?? 0);
+    const order = [
+      "first_half",
+      "second_half",
+      "extra_time_first",
+      "extra_time_second",
+      "penalties",
+    ];
+    return [...counts.entries()]
+      .sort((a, b) => order.indexOf(a[0] ?? "") - order.indexOf(b[0] ?? ""))
+      .map(([period, count]) => ({ period, count, label: PERIOD_LABELS[period] ?? period }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, state.clock.period]);
+  const hiddenByPeriod = periodLock ? events.length - periodEvents.length : 0;
+
   const filteredEvents = useMemo(
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
@@ -208,6 +240,9 @@ export function TaggingWorkspace({
 
   const createM = useMutation({
     mutationFn: (input: Parameters<typeof createEvent>[0]["data"]) => createEvent({ data: input }),
+    // Tagging is live work: retry transient network failures before giving up.
+    retry: 3,
+    retryDelay: (attempt) => Math.min(2000, 400 * 2 ** attempt),
     onSuccess: (row, vars) => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
       store.pushUndo((row as { id: string }).id);
@@ -218,10 +253,14 @@ export function TaggingWorkspace({
         store.selectPlayer(vars.related_player_id);
       }
     },
-    onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
+    onError: (e: Error) =>
+      toast.error(e.message ?? "Failed to save event", {
+        description: "The tag was not stored — re-tag it once you are back online.",
+      }),
   });
   const updateEventM = useMutation({
     mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
+    retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
       toast.success("Event updated", { duration: 1200 });
@@ -230,8 +269,11 @@ export function TaggingWorkspace({
   });
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
+    retry: 2,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+    onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
   });
+
 
   // Aggregate per-player stats for hover cards / list badges.
   const playerStats = useMemo(() => {
@@ -503,6 +545,25 @@ export function TaggingWorkspace({
           <MatchStatusBadge status={status} />
         </div>
         <div className="flex items-center gap-2">
+          {/* Period coverage — every tagged period with its event count, so a
+              locked view never hides work silently. Clicking switches the clock. */}
+          <div className="flex items-center gap-1 rounded border bg-muted/40 px-1 py-0.5">
+            {periodCounts.map((p) => (
+              <button
+                key={p.period}
+                type="button"
+                onClick={() => store.setPeriod(p.period as never)}
+                className={`rounded px-2 py-0.5 text-[11px] ${
+                  p.period === state.clock.period
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-accent"
+                }`}
+                title={`${p.count} tagged events in ${p.label}`}
+              >
+                {p.label} · {p.count}
+              </button>
+            ))}
+          </div>
           <Button
             type="button"
             size="sm"
@@ -512,7 +573,13 @@ export function TaggingWorkspace({
             title="Show only the events of the period currently on the clock"
           >
             {periodLock ? "This period only" : "All periods"}
+            {periodLock && hiddenByPeriod > 0 && (
+              <Badge variant="outline" className="ml-1 h-4 px-1 text-[10px]">
+                {hiddenByPeriod} hidden
+              </Badge>
+            )}
           </Button>
+
 
           <TooltipProvider delayDuration={200}>
             <AttackDirectionToggle
