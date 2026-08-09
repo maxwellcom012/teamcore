@@ -150,7 +150,7 @@ export function TaggingWorkspace({
       "penalties",
     ];
     return [...counts.entries()]
-      .sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0]))
+      .sort((a, b) => order.indexOf(a[0] ?? "") - order.indexOf(b[0] ?? ""))
       .map(([period, count]) => ({ period, count, label: PERIOD_LABELS[period] ?? period }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, state.clock.period]);
