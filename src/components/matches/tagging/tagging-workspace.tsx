@@ -514,6 +514,18 @@ export function TaggingWorkspace({
             {periodLock ? "This period only" : "All periods"}
           </Button>
 
+          <TooltipProvider delayDuration={200}>
+            <AttackDirectionToggle
+              matchId={matchId}
+              periods={[state.clock.period]}
+              value={direction}
+              resolved={resolvedDirection}
+              onChange={setDirectionOverride}
+            />
+          </TooltipProvider>
+
+
+
           <Button
             type="button"
             size="sm"
