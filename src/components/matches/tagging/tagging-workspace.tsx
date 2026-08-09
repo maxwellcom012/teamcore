@@ -503,6 +503,25 @@ export function TaggingWorkspace({
           <MatchStatusBadge status={status} />
         </div>
         <div className="flex items-center gap-2">
+          {/* Period coverage — every tagged period with its event count, so a
+              locked view never hides work silently. Clicking switches the clock. */}
+          <div className="flex items-center gap-1 rounded border bg-muted/40 px-1 py-0.5">
+            {periodCounts.map((p) => (
+              <button
+                key={p.period}
+                type="button"
+                onClick={() => store.setPeriod(p.period as never)}
+                className={`rounded px-2 py-0.5 text-[11px] ${
+                  p.period === state.clock.period
+                    ? "bg-primary text-primary-foreground"
+                    : "hover:bg-accent"
+                }`}
+                title={`${p.count} tagged events in ${p.label}`}
+              >
+                {p.label} · {p.count}
+              </button>
+            ))}
+          </div>
           <Button
             type="button"
             size="sm"
@@ -512,7 +531,13 @@ export function TaggingWorkspace({
             title="Show only the events of the period currently on the clock"
           >
             {periodLock ? "This period only" : "All periods"}
+            {periodLock && hiddenByPeriod > 0 && (
+              <Badge variant="outline" className="ml-1 h-4 px-1 text-[10px]">
+                {hiddenByPeriod} hidden
+              </Badge>
+            )}
           </Button>
+
 
           <TooltipProvider delayDuration={200}>
             <AttackDirectionToggle
