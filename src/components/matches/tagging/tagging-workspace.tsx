@@ -240,6 +240,9 @@ export function TaggingWorkspace({
 
   const createM = useMutation({
     mutationFn: (input: Parameters<typeof createEvent>[0]["data"]) => createEvent({ data: input }),
+    // Tagging is live work: retry transient network failures before giving up.
+    retry: 3,
+    retryDelay: (attempt) => Math.min(2000, 400 * 2 ** attempt),
     onSuccess: (row, vars) => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
       store.pushUndo((row as { id: string }).id);
@@ -250,10 +253,14 @@ export function TaggingWorkspace({
         store.selectPlayer(vars.related_player_id);
       }
     },
-    onError: (e: Error) => toast.error(e.message ?? "Failed to save event"),
+    onError: (e: Error) =>
+      toast.error(e.message ?? "Failed to save event", {
+        description: "The tag was not stored — re-tag it once you are back online.",
+      }),
   });
   const updateEventM = useMutation({
     mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
+    retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
       toast.success("Event updated", { duration: 1200 });
@@ -262,8 +269,11 @@ export function TaggingWorkspace({
   });
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
+    retry: 2,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+    onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
   });
+
 
   // Aggregate per-player stats for hover cards / list badges.
   const playerStats = useMemo(() => {
