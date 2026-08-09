@@ -161,6 +161,14 @@ function VisualizationWorkspaceInner({
 
       <VizFilterBar store={store} roster={roster} />
 
+      <AttackDirectionToggle
+        matchId={matchId}
+        periods={periods}
+        value={direction}
+        resolved={resolvedDirection}
+        onChange={setDirection}
+      />
+
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
         <Badge variant="secondary" className="tabular-nums">
           {filteredEvents.length} / {events.length} events in view
