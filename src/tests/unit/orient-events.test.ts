@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import {
+  orientEvents,
+  resolveOrientation,
+} from "@/components/matches/maps/map-engine/orient-events";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
+function shot(period: string, x: number, y = 50): OverlayEvent {
+  return {
+    id: `${period}-${x}-${y}-${Math.random()}`,
+    event_type: "shot",
+    period,
+    side: "own",
+    minute: 1,
+    second: 0,
+    x_start: x,
+    y_start: y,
+    x_end: x,
+    y_end: y,
+  } as unknown as OverlayEvent;
+}
+
+describe("resolveOrientation", () => {
+  it("detects the legacy right-then-left tagging", () => {
+    const events = [shot("first_half", 92), shot("first_half", 96), shot("second_half", 4), shot("second_half", 8)];
+    const m = resolveOrientation(events);
+    expect(m.get("first_half")).toBe(false);
+    expect(m.get("second_half")).toBe(true);
+  });
+
+  it("detects MIGORI-style left-then-right tagging", () => {
+    const events = [shot("first_half", 2), shot("first_half", 6), shot("second_half", 94), shot("second_half", 97)];
+    const m = resolveOrientation(events);
+    expect(m.get("first_half")).toBe(true);
+    expect(m.get("second_half")).toBe(false);
+  });
+
+  it("prefers the stored setting over detection", () => {
+    const events = [shot("first_half", 95), shot("first_half", 92)];
+    const m = resolveOrientation(events, { first_half: "left" });
+    expect(m.get("first_half")).toBe(true);
+  });
+
+  it("resolves a period with no shots from its sibling half", () => {
+    const events = [shot("second_half", 96), shot("second_half", 93)];
+    const m = resolveOrientation(events);
+    expect(m.get("second_half")).toBe(false);
+    expect(m.get("first_half")).toBe(true);
+  });
+});
+
+describe("orientEvents", () => {
+  it("mirrors only the periods we attacked left in", () => {
+    const events = [shot("first_half", 20, 30), shot("second_half", 80, 30)];
+    const out = orientEvents(events, { first_half: "left", second_half: "right" });
+    expect(out[0]!.x_start).toBe(80);
+    expect(out[0]!.y_start).toBe(70);
+    expect(out[1]!.x_start).toBe(80);
+    expect(out[1]!.y_start).toBe(30);
+  });
+});
