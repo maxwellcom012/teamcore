@@ -166,6 +166,38 @@ export const setMatchStatus = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Per-period attacking direction of our team on the tagging canvas.
+ * Presentation-only setting: it re-orients maps/analysis, never the events.
+ */
+export const setMatchAttackDirection = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { id: string; attack_direction: Record<string, "left" | "right"> | null }) => {
+      const clean: Record<string, "left" | "right"> = {};
+      for (const [k, v] of Object.entries(input.attack_direction ?? {})) {
+        if (v === "left" || v === "right") clean[k] = v;
+      }
+      return { id: String(input.id), attack_direction: Object.keys(clean).length ? clean : null };
+    },
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
+    ]);
+    const { error } = await supabase
+      .from("matches")
+      .update({ attack_direction: data.attack_direction } as never)
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
+
 export const deleteMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)

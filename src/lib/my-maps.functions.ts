@@ -41,7 +41,10 @@ export interface MyMatchMapInfo {
   score_own: number | null;
   score_opponent: number | null;
   status: string;
+  /** Per-period attacking direction, presentation-only. */
+  attack_direction: Record<string, "left" | "right"> | null;
 }
+
 
 export interface MyMatchMapEvent {
   id: string;
@@ -162,8 +165,9 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
       supabase
         .from("matches")
         .select(
-          "id,opponent_name,kickoff_at,competition_name,venue_type,score_own,score_opponent,status",
+          "id,opponent_name,kickoff_at,competition_name,venue_type,score_own,score_opponent,status,attack_direction",
         )
+
         .eq("id", data.matchId)
         .is("deleted_at", null)
         .maybeSingle(),

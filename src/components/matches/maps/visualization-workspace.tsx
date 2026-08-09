@@ -12,7 +12,14 @@ import { MapProvider } from "./map-engine/map-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { useFilteredEvents } from "./map-engine/use-filtered-events";
-import { orientEvents } from "./map-engine/orient-events";
+import {
+  orientEvents,
+  resolveOrientation,
+  ORIENTED_PERIODS,
+  type AttackDirection,
+  type AttackDirectionMap,
+} from "./map-engine/orient-events";
+import { AttackDirectionToggle } from "./center/attack-direction-toggle";
 import { sortMaps } from "./center/viz-catalogue";
 import { VizToolbar } from "./center/viz-toolbar";
 import { VizFilterBar } from "./center/viz-filter-bar";
@@ -33,6 +40,8 @@ export interface VisualizationWorkspaceProps {
   roster: RosterPlayer[];
   possessions: Array<{ id: string; index: number; team: string }>;
   match?: VizMatchInfo;
+  /** Stored per-period attacking direction; undefined = auto-detect. */
+  attackDirection?: AttackDirectionMap | null;
 }
 
 export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
@@ -53,13 +62,27 @@ function VisualizationWorkspaceInner({
   roster,
   possessions,
   match,
+  attackDirection,
 }: VisualizationWorkspaceProps) {
   // Sides swap at half time, so every map works on direction-normalized
-  // coordinates: our team always attacks to the right.
-  const events = useMemo(() => orientEvents(rawEvents), [rawEvents]);
+  // coordinates: our team always attacks to the right. The direction comes from
+  // the analyst's stored setting, else it is detected from the events.
+  const [direction, setDirection] = useState<AttackDirectionMap>(() => attackDirection ?? {});
+  const events = useMemo(() => orientEvents(rawEvents, direction), [rawEvents, direction]);
+  const resolvedDirection = useMemo(() => {
+    const mirrored = resolveOrientation(rawEvents, direction);
+    const out = new Map<string, AttackDirection>();
+    for (const [p, m] of mirrored) out.set(p, m ? "left" : "right");
+    return out;
+  }, [rawEvents, direction]);
+  const periods = useMemo(() => {
+    const present = new Set(rawEvents.map((e) => e.period).filter(Boolean) as string[]);
+    return ORIENTED_PERIODS.filter((p) => present.has(p));
+  }, [rawEvents]);
   const store = useWorkspaceStore(matchId);
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
+
 
   const [showHeatmaps, setShowHeatmaps] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -137,6 +160,14 @@ function VisualizationWorkspaceInner({
       <VizToolbar activeId={map.id} onChange={onChangeMap} />
 
       <VizFilterBar store={store} roster={roster} />
+
+      <AttackDirectionToggle
+        matchId={matchId}
+        periods={periods}
+        value={direction}
+        resolved={resolvedDirection}
+        onChange={setDirection}
+      />
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
         <Badge variant="secondary" className="tabular-nums">

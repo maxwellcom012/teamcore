@@ -48,6 +48,14 @@ import { useWorkspaceStore } from "./workspace-store";
 import { applyWorkspace } from "./event-filters";
 import { WorkspacePanel } from "./workspace-panel";
 import { FocusModeBar } from "./focus-mode-bar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AttackDirectionToggle } from "@/components/matches/maps/center/attack-direction-toggle";
+import {
+  resolveOrientation,
+  type AttackDirection,
+  type AttackDirectionMap,
+} from "@/components/matches/maps/map-engine/orient-events";
+import { getMatch } from "@/lib/matches.functions";
 
 export function TaggingWorkspace({
   matchId,
@@ -124,6 +132,27 @@ export function TaggingWorkspace({
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
   );
+
+  // Attacking direction of the period on the clock. Tagging stays on raw video
+  // coordinates; this only records which way we attacked so maps orient right.
+  const matchQ = useQuery({
+    queryKey: qk.matches.detail(matchId),
+    queryFn: () => getMatch({ data: { id: matchId } }),
+  });
+  const storedDirection = ((matchQ.data as unknown as Record<string, unknown> | undefined)?.[
+    "attack_direction"
+  ] ?? null) as AttackDirectionMap | null;
+  const [directionOverride, setDirectionOverride] = useState<AttackDirectionMap | null>(null);
+  const direction = directionOverride ?? storedDirection ?? {};
+  const resolvedDirection = useMemo(() => {
+    const mirrored = resolveOrientation(events, direction);
+    const out = new Map<string, AttackDirection>();
+    for (const [p, m] of mirrored) out.set(p, m ? "left" : "right");
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, JSON.stringify(direction)]);
+
+
 
   // Pitch clutter controls (display only): hide all markers, cap to the most
   // recent N tags, or dim them so the pitch stays readable while tagging.
@@ -484,6 +513,18 @@ export function TaggingWorkspace({
           >
             {periodLock ? "This period only" : "All periods"}
           </Button>
+
+          <TooltipProvider delayDuration={200}>
+            <AttackDirectionToggle
+              matchId={matchId}
+              periods={[state.clock.period]}
+              value={direction}
+              resolved={resolvedDirection}
+              onChange={setDirectionOverride}
+            />
+          </TooltipProvider>
+
+
 
           <Button
             type="button"

@@ -69,6 +69,9 @@ function VisualizationPage() {
       events={events}
       roster={roster}
       possessions={possessions}
+      attackDirection={
+        (m?.["attack_direction"] ?? null) as Record<string, "left" | "right"> | null
+      }
       match={{
         opponent: (m?.["opponent_name"] ?? m?.["opponent"]) as string | null,
         competition: (m?.["competition"] ?? m?.["competition_name"]) as string | null,
