@@ -1348,6 +1348,7 @@ export type Database = {
       matches: {
         Row: {
           abandoned: boolean
+          attack_direction: Json | null
           competition_name: string | null
           competition_type: Database["public"]["Enums"]["match_competition_type"]
           created_at: string
@@ -1375,6 +1376,7 @@ export type Database = {
         }
         Insert: {
           abandoned?: boolean
+          attack_direction?: Json | null
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
@@ -1402,6 +1404,7 @@ export type Database = {
         }
         Update: {
           abandoned?: boolean
+          attack_direction?: Json | null
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
