@@ -49,7 +49,9 @@ export function AttackDirectionToggle({
 
   const m = useMutation({
     mutationFn: (next: AttackDirectionMap) =>
-      save({ data: { id: matchId, attack_direction: next } }),
+      save({
+        data: { id: matchId, attack_direction: next as Record<string, AttackDirection> },
+      }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
       toast.success("Attacking direction saved");
