@@ -104,9 +104,14 @@ function MyMatchMapPanel({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set<string>());
 
-  // Sides swap at half time — normalize so the player always attacks right.
+  // Sides swap at half time — normalize so the player always attacks right,
+  // using the analyst's stored direction for this match when it is set.
   const events = useMemo(
-    () => orientEvents((q.data?.events ?? []) as unknown as OverlayEvent[]),
+    () =>
+      orientEvents(
+        (q.data?.events ?? []) as unknown as OverlayEvent[],
+        q.data?.match?.attack_direction ?? null,
+      ),
     [q.data],
   );
   const roster = useMemo(
