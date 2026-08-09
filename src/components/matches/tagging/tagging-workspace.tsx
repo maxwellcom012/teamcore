@@ -48,6 +48,14 @@ import { useWorkspaceStore } from "./workspace-store";
 import { applyWorkspace } from "./event-filters";
 import { WorkspacePanel } from "./workspace-panel";
 import { FocusModeBar } from "./focus-mode-bar";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { AttackDirectionToggle } from "@/components/matches/maps/center/attack-direction-toggle";
+import {
+  resolveOrientation,
+  type AttackDirection,
+  type AttackDirectionMap,
+} from "@/components/matches/maps/map-engine/orient-events";
+import { getMatch } from "@/lib/matches.functions";
 
 export function TaggingWorkspace({
   matchId,
