@@ -140,7 +140,11 @@ export function TaggingWorkspace({
   };
   const periodCounts = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const e of events) counts.set(e.period, (counts.get(e.period) ?? 0) + 1);
+    for (const e of events) {
+      const p = (e.period ?? "unknown") as string;
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+    }
+
     counts.set(state.clock.period, counts.get(state.clock.period) ?? 0);
     const order = [
       "first_half",
