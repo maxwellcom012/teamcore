@@ -1,34 +1,38 @@
-# Fix: players cannot edit their own RPE answer
+# RPE: fix the edit error + make the open/close window unambiguous
 
-## What is happening
+## Part 1 — Why players get the security error
 
-Confirmed by inspecting the database rules and the actual data:
+Checked the database rules and the data:
 
-- Players are allowed to **create** their own RPE answer (rule: own row or staff).
-- Players are **not** allowed to **change** an existing RPE answer — the only edit rule requires staff-level RPE management permission.
+- Players may **create** their own RPE answer, but the only **edit** rule requires staff-level RPE management permission.
+- The Submit RPE screen saves with a "create or update" action, so a second attempt on the same session becomes an edit and is rejected with the row-level security message.
+- Why only Pavelh Ndzila: he already had an answer for today's session (10/08/2026, RPE 8, saved 11:33 local) and tried to change it to 1. Most players answered once, so they never hit the rule. Anyone correcting an answer would get the same error.
 
-The Submit RPE screen saves with a "create or update" operation. The first answer creates the row fine; a second attempt on the same session becomes an update and the database rejects it with the row-level security message the player sees.
+Fix: allow a player to update **only their own** RPE row. The app already enforces *when* editing is allowed (24 h edit window, editing disabled, must be present/late, availability), so those rules stay the authority. Players still cannot touch other players' answers or delete anything.
 
-### Why only Pavelh Ndzila
+## Part 2 — Why the survey looked open at 8 a.m.
 
-The data shows Pavelh already has an answer for today's session (10/08/2026, RPE 8, saved 08:33 UTC), so his second attempt (changing it to 1, as in the screenshot) was an edit — which is blocked. Most other players answered once and never edited, so they never hit the rule. Any player who tries to correct an answer will get the same error.
+Verified timings for the real sessions (local time = UTC+3):
 
+```text
+Sun 09/08  training  17:07 -> 17:29  (82 min)   RPE open 17:29 -> next day 17:29  (24h cutoff)
+Mon 10/08  training  07:39 -> 09:27  (108 min)  RPE open 09:27 -> 21:27
+Reminders for today's session started 09:30, i.e. right after it ended.
+```
 
-So the app's own 24-hour edit window is real, but the database never allowed the player to use it.
+So today's session was **not** open at 8 a.m. What was open at 8 a.m. was **yesterday's session card**, because the closing time is currently "24 hours after the session ends". The Submit RPE page lists the last 2 days, and both cards look alike, so it reads as "today's training is already open".
 
-## Fix
+Fixes (presentation + settings, no change to the load formula):
 
-Add an edit rule on the RPE table so a player can update **only their own** answer, while staff keep their existing full-manage rule. Everything else stays as-is:
-
-- The existing app-side checks stay the authority for *when* an edit is allowed (edit window hours, editing disabled, must be present/late, availability blocks). Those already run before the save.
-- Players still cannot touch anyone else's answer, and cannot delete answers.
-- No change to the score/load formula, submission windows, or any UI text.
+- Each session card gets an explicit line: session date, start–end time, and "Open until HH:MM" (or "Opens at HH:MM"), all in the club's local time, so a card for yesterday can't be mistaken for today's.
+- Group the queue under headings "Today" and "Earlier", with earlier cards visually de-emphasised.
+- Recommended setting change: close the survey at the end of the session day instead of 24 h after the end, so a session never stays open into the next morning. Configurable on the Training Load settings page; the opening delay stays configurable as today (currently 0 minutes = opens the moment the coach ends the session).
 
 ## Technical notes
 
-- New policy on `public.srpe_submissions` for `UPDATE` to `authenticated`, with USING and WITH CHECK both matching `EXISTS (select 1 from players p where p.id = srpe_submissions.player_id and p.profile_id = auth.uid())`, alongside the current `Update sRPE - managers only` policy (policies are OR-ed).
-- No code changes needed; `submitSrpe` in `src/lib/srpe.functions.ts` already resolves the caller's own player id and enforces the edit window before the upsert.
+- New RLS policy on `public.srpe_submissions` for `UPDATE` to `authenticated`, USING and WITH CHECK = `EXISTS (select 1 from players p where p.id = srpe_submissions.player_id and p.profile_id = auth.uid())`, alongside the existing manager policy. No code change needed for Part 1; `submitSrpe` in `src/lib/srpe.functions.ts` already resolves the caller's own player and enforces the edit window before the upsert.
+- Part 2: extend `SrpeSessionQueueItem` with `opens_at` / `closes_at` (already computed by `srpeWindowFor`) and render them in `training-load.submit.tsx`; add an `end_of_day` closing option to `srpe_window` used by both `srpeWindowFor` and the reminders hook.
 
-## Note (separate, not part of this fix)
+## Note
 
-The French wording in the screenshot is the phone browser's auto-translate of the English UI, not app text. Tell me if you want to suppress browser translation.
+The French wording in your screenshot is the phone browser's auto-translation of the English UI, not app text.
