@@ -465,6 +465,93 @@ export function MatchReportDialog({
 
               <Separator />
 
+              {/* Player pages */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Player pages
+                  </Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {selectedPlayers.size}/{players.length} selected
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Each ticked player gets his own page: numbers, match radar and personal
+                  action map.
+                </p>
+                {players.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No player actions in the current time scope.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() =>
+                          setSelectedPlayers(new Set(players.map((p) => p.playerId)))
+                        }
+                      >
+                        Select all
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() => setSelectedPlayers(new Set())}
+                      >
+                        Clear
+                      </Button>
+                      <span className="ml-2 text-xs text-muted-foreground">Action map:</span>
+                      {PLAYER_MINI_MAP_IDS.map((id) => {
+                        const def = playerMiniMapDef(id);
+                        if (!def) return null;
+                        return (
+                          <Button
+                            key={id}
+                            size="sm"
+                            variant={playerMapId === id ? "default" : "outline"}
+                            className="h-7 text-xs"
+                            onClick={() => setPlayerMapId(id)}
+                          >
+                            {def.title}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1 rounded-lg border border-border/60 p-2 sm:grid-cols-2">
+                      {players.map((p) => {
+                        const id = `report-player-${p.playerId}`;
+                        return (
+                          <label
+                            key={p.playerId}
+                            htmlFor={id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60"
+                          >
+                            <Checkbox
+                              id={id}
+                              checked={selectedPlayers.has(p.playerId)}
+                              onCheckedChange={(v) => togglePlayer(p.playerId, v === true)}
+                            />
+                            <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
+                              {p.jerseyNumber ?? "—"}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                              {p.eventCount}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <Separator />
+
               {/* Options */}
               <section className="space-y-3">
                 <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -500,7 +587,8 @@ export function MatchReportDialog({
 
           <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
             <span className="text-xs tabular-nums text-muted-foreground">
-              {selectedCount} map(s) · {scopedEvents.length} events in scope
+              {selectedCount} map(s) · {selectedPlayers.size} player page(s) ·{" "}
+              {scopedEvents.length} events in scope
             </span>
             <div className="flex items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
@@ -524,7 +612,15 @@ export function MatchReportDialog({
       </Dialog>
 
       {captureItems && (
-        <ReportCapture items={captureItems} roster={rosterMap} onDone={(out) => void onCaptured(out)} />
+        <ReportCapture items={captureItems} roster={rosterMap} onDone={onCaptured} />
+      )}
+      {playerItems && playerItems.length > 0 && playerMapDef && (
+        <PlayerCapture
+          items={playerItems}
+          mapDef={playerMapDef}
+          roster={rosterMap}
+          onDone={onPlayersCaptured}
+        />
       )}
     </>
   );

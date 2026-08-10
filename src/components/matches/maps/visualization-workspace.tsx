@@ -278,6 +278,7 @@ function VisualizationWorkspaceInner({
         events={events}
         roster={roster}
         store={store}
+        minutes={minutes}
       />
     </div>
   );

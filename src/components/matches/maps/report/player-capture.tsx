@@ -109,7 +109,7 @@ export function PlayerCapture({
             }}
             style={{ width: 520 }}
           >
-            <RadarChart input={item.radar} axisIds={item.axisIds} mode="raw" size={420} />
+            <RadarChart input={item.radar} axisIds={item.axisIds} mode="per" size={420} />
           </div>
           <MapViewportProvider>
             <div style={{ width: 1100 }}>
