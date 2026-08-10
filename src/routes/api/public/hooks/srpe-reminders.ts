@@ -36,22 +36,12 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             .select("value")
             .eq("key", "srpe_window")
             .maybeSingle();
-          const win = (winRow?.value ?? {}) as {
-            delay_minutes?: number;
-            cutoff_hours?: number;
-            reminder_enabled?: boolean;
-            reminder_interval_minutes?: number;
-          };
-          if (win.reminder_enabled === false) {
+          const { normalizeSrpeWindow, srpeWindowFor } = await import("@/lib/srpe-window.shared");
+          const win = normalizeSrpeWindow(winRow?.value);
+          if (!win.reminder_enabled) {
             return Response.json({ ok: true, skipped: "reminders-disabled" });
           }
-          const intervalRaw = Number(win.reminder_interval_minutes ?? 10);
-          const intervalMs =
-            (Number.isFinite(intervalRaw) && intervalRaw >= 10 ? Math.round(intervalRaw) : 10) *
-            60_000;
-          const delayMs = Math.max(0, Number(win.delay_minutes ?? 60)) * 60_000;
-          const cutoffMs = Math.max(1, Number(win.cutoff_hours ?? 6)) * 3_600_000;
-
+          const intervalMs = win.reminder_interval_minutes * 60_000;
 
           const { data: sessions, error: sErr } = await supabaseAdmin
             .from("attendance_sessions")
@@ -67,17 +57,21 @@ export const Route = createFileRoute("/api/public/hooks/srpe-reminders")({
             .filter((s) => {
               const dur = s.duration_minutes as number | null;
               if (!dur || dur <= 0) return false;
-              // Must match the player-facing survey window exactly: it opens
-              // `delay_minutes` after the session ENDED and closes
-              // `cutoff_hours` later. Sessions still running have nothing to rate.
-              const endedAt = s.ended_at as string | null;
-              if (!endedAt) return false;
-              const opensAt = new Date(endedAt).getTime() + delayMs;
-              const closesAt = opensAt + cutoffMs;
+              // Must match the player-facing survey window exactly. Sessions
+              // still running have nothing to rate.
+              if (!s.ended_at) return false;
+              const { opensAt, closesAt } = srpeWindowFor(
+                {
+                  session_date: s.session_date as string,
+                  ended_at: s.ended_at as string,
+                },
+                win,
+              );
               const t = now.getTime();
               return t >= opensAt && t <= closesAt;
             })
             .map((s) => s.id as string);
+
 
           if (validSessionIds.length === 0) {
             return Response.json({ ok: true, sessions: todaysSessions.length, reminders: 0 });

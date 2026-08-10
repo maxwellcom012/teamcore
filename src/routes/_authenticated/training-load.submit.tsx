@@ -22,10 +22,39 @@ import {
 } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { RpeScalePicker, RpeSelectionSummary } from "@/components/srpe/rpe-scale";
+import { CLUB_TIMEZONE } from "@/lib/srpe-window.shared";
+
 
 export const Route = createFileRoute("/_authenticated/training-load/submit")({
   component: SubmitRpePage,
 });
+
+/** Club-local time label, e.g. "09:27". */
+function clubTime(iso: string) {
+  return new Date(iso).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: CLUB_TIMEZONE,
+  });
+}
+
+function clubToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIMEZONE }).format(new Date());
+}
+
+/** "Today", "Yesterday" or the plain date. */
+function clubDateLabel(dateIso: string) {
+  const today = clubToday();
+  if (dateIso === today) return "Today";
+  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIMEZONE }).format(
+    new Date(Date.now() - 86_400_000),
+  );
+  if (dateIso === yesterday) return "Yesterday";
+  return dateIso;
+}
+
+
 
 
 function SubmitRpePage() {
@@ -96,21 +125,36 @@ function SubmitRpePage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          {items.map((item) => (
-            <SessionRpeCard
-              key={item.session_id}
-              item={item}
-              canManage={canManage}
-              onSubmit={(rpe, notes) =>
-                mutation.mutateAsync({
-                  attendance_session_id: item.session_id,
-                  rpe,
-                  notes,
-                })
-              }
-              submitting={mutation.isPending}
-            />
-          ))}
+          {(
+            [
+              ["Today", items.filter((i) => i.session_date === clubToday())],
+              ["Earlier", items.filter((i) => i.session_date !== clubToday())],
+            ] as const
+          ).map(([groupLabel, groupItems]) =>
+            groupItems.length === 0 ? null : (
+              <div key={groupLabel} className="flex flex-col gap-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {groupLabel}
+                </h2>
+                {groupItems.map((item) => (
+                  <SessionRpeCard
+                    key={item.session_id}
+                    item={item}
+                    canManage={canManage}
+                    onSubmit={(rpe, notes) =>
+                      mutation.mutateAsync({
+                        attendance_session_id: item.session_id,
+                        rpe,
+                        notes,
+                      })
+                    }
+                    submitting={mutation.isPending}
+                  />
+                ))}
+              </div>
+            ),
+          )}
+
 
           {excluded.length > 0 && (
             <Card>
@@ -132,7 +176,7 @@ function SubmitRpePage() {
                       <div className="flex flex-col leading-tight">
                         <span className="font-medium">{e.title}</span>
                         <span className="text-xs text-muted-foreground">
-                          {e.session_date} · {e.session_type} · {e.detail}
+                          {clubDateLabel(e.session_date)} · {e.session_type} · {e.detail}
                         </span>
                       </div>
                       <Badge variant="outline" className="capitalize">
@@ -170,14 +214,21 @@ function SessionRpeCard({
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2">
+      <CardHeader className="flex-row items-start justify-between gap-2">
         <div>
           <CardTitle className="text-sm">{item.title}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            {item.session_date} · {item.session_type} ·{" "}
+            {clubDateLabel(item.session_date)} · {item.session_type} ·{" "}
             {item.duration_minutes ? `${item.duration_minutes} min` : "no duration set"}
           </p>
+          <p className="text-xs text-muted-foreground">
+            {item.started_at && item.ended_at
+              ? `Session ${clubTime(item.started_at)}–${clubTime(item.ended_at)}`
+              : "Session times not recorded"}
+            {item.closes_at ? ` · Open until ${clubTime(item.closes_at)}` : ""}
+          </p>
         </div>
+
         {item.submitted && (
           <Badge className="bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
             <CheckCircle2 className="mr-1 h-3 w-3" />

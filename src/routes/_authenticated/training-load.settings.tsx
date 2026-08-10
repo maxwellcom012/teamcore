@@ -134,6 +134,7 @@ function SrpeWindowCard() {
   });
   const [delay, setDelay] = useState<number>(0);
   const [cutoff, setCutoff] = useState<number>(12);
+  const [closeMode, setCloseMode] = useState<"fixed_hours" | "end_of_day">("end_of_day");
   const [remEnabled, setRemEnabled] = useState<boolean>(true);
   const [remInterval, setRemInterval] = useState<number>(10);
 
@@ -141,6 +142,7 @@ function SrpeWindowCard() {
     if (!data) return;
     setDelay(data.delay_minutes);
     setCutoff(data.cutoff_hours);
+    setCloseMode(data.close_mode);
     setRemEnabled(data.reminder_enabled);
     setRemInterval(data.reminder_interval_minutes);
   }, [data]);
@@ -151,10 +153,12 @@ function SrpeWindowCard() {
         data: {
           delay_minutes: delay,
           cutoff_hours: cutoff,
+          close_mode: closeMode,
           reminder_enabled: remEnabled,
           reminder_interval_minutes: remInterval,
         },
       }),
+
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings", "srpe-window"] });
       qc.invalidateQueries({ queryKey: qk.srpe.all });
@@ -192,22 +196,45 @@ function SrpeWindowCard() {
           </p>
         </div>
         <div className="rounded-lg border border-border p-3">
-          <Label className="text-sm font-medium">Stays open for</Label>
-          <div className="mt-2 flex items-center gap-2">
-            <Input
-              type="number"
-              min={1}
-              max={336}
-              value={cutoff}
-              onChange={(e) => setCutoff(Number(e.target.value))}
-              className="w-32"
-            />
-            <span className="text-sm text-muted-foreground">hours</span>
+          <Label className="text-sm font-medium">Closes</Label>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={closeMode === "end_of_day" ? "default" : "outline"}
+              onClick={() => setCloseMode("end_of_day")}
+            >
+              End of session day
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={closeMode === "fixed_hours" ? "default" : "outline"}
+              onClick={() => setCloseMode("fixed_hours")}
+            >
+              Fixed hours
+            </Button>
           </div>
+          {closeMode === "fixed_hours" && (
+            <div className="mt-3 flex items-center gap-2">
+              <Input
+                type="number"
+                min={1}
+                max={336}
+                value={cutoff}
+                onChange={(e) => setCutoff(Number(e.target.value))}
+                className="w-32"
+              />
+              <span className="text-sm text-muted-foreground">hours after the session ends</span>
+            </div>
+          )}
           <p className="mt-2 text-xs text-muted-foreground">
-            After this, players can no longer submit RPE for that session.
+            {closeMode === "end_of_day"
+              ? "The survey closes at midnight of the session day, so a session never stays open into the next morning."
+              : "After this many hours, players can no longer submit RPE for that session — it can stay open into the next day."}
           </p>
         </div>
+
 
         <div className="rounded-lg border border-border p-3">
           <div className="flex items-center justify-between gap-2">
