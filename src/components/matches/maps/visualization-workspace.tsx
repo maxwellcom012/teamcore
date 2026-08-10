@@ -4,7 +4,7 @@
 // map registry; no engine, tagging or data logic lives here.
 
 import { useCallback, useMemo, useState } from "react";
-import { FileDown, Filter, Flame } from "lucide-react";
+import { FileDown, Filter, Flame, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -27,6 +27,7 @@ import { VizStageCard } from "./center/viz-stage-card";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
 import { VizMatchHeader, type VizMatchInfo } from "./center/viz-match-header";
+import { PlayerAnalysisBoard } from "./players/player-analysis-board";
 import { MatchReportDialog } from "./report/match-report-dialog";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
 import { WorkspacePanel } from "@/components/matches/tagging/workspace-panel";
@@ -42,6 +43,8 @@ export interface VisualizationWorkspaceProps {
   match?: VizMatchInfo;
   /** Stored per-period attacking direction; undefined = auto-detect. */
   attackDirection?: AttackDirectionMap | null;
+  /** player_id -> minutes played, for the per-player analysis board. */
+  minutes?: ReadonlyMap<string, number | null>;
 }
 
 export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
@@ -63,6 +66,7 @@ function VisualizationWorkspaceInner({
   possessions,
   match,
   attackDirection,
+  minutes,
 }: VisualizationWorkspaceProps) {
   // Sides swap at half time, so every map works on direction-normalized
   // coordinates: our team always attacks to the right. The direction comes from
@@ -84,6 +88,7 @@ function VisualizationWorkspaceInner({
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
 
+  const [view, setView] = useState<"maps" | "players">("maps");
   const [showHeatmaps, setShowHeatmaps] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
@@ -121,6 +126,9 @@ function VisualizationWorkspaceInner({
     extraFilter,
   );
 
+  // Player board reads every filtered event, not just one map's allow-list.
+  const playerScopedEvents = useFilteredEvents(events, store, roster, [], undefined);
+
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const selectedIds = useMemo(() => new Set(store.state.selection), [store.state.selection]);
@@ -157,7 +165,24 @@ function VisualizationWorkspaceInner({
     <div className="flex min-w-0 flex-col gap-4">
       <VizMatchHeader match={match} eventCount={events.length} />
 
-      <VizToolbar activeId={map.id} onChange={onChangeMap} />
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          size="sm"
+          variant={view === "maps" ? "default" : "outline"}
+          onClick={() => setView("maps")}
+        >
+          Maps
+        </Button>
+        <Button
+          size="sm"
+          variant={view === "players" ? "default" : "outline"}
+          onClick={() => setView("players")}
+        >
+          <Users className="mr-1 h-4 w-4" /> Players
+        </Button>
+      </div>
+
+      {view === "maps" && <VizToolbar activeId={map.id} onChange={onChangeMap} />}
 
       <VizFilterBar store={store} roster={roster} />
 
@@ -171,16 +196,20 @@ function VisualizationWorkspaceInner({
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
         <Badge variant="secondary" className="tabular-nums">
-          {filteredEvents.length} / {events.length} events in view
+          {view === "maps"
+            ? `${filteredEvents.length} / ${events.length} events in view`
+            : `${playerScopedEvents.length} / ${events.length} events in view`}
         </Badge>
-        <Button
-          variant={showHeatmaps ? "default" : "outline"}
-          size="sm"
-          onClick={() => setShowHeatmaps((v) => !v)}
-          aria-pressed={showHeatmaps}
-        >
-          <Flame className="mr-1 h-4 w-4" /> Heatmaps
-        </Button>
+        {view === "maps" && (
+          <Button
+            variant={showHeatmaps ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowHeatmaps((v) => !v)}
+            aria-pressed={showHeatmaps}
+          >
+            <Flame className="mr-1 h-4 w-4" /> Heatmaps
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
           <Filter className="mr-1 h-4 w-4" /> Advanced filters
           {store.activeFilterCount > 0 && (
@@ -196,6 +225,16 @@ function VisualizationWorkspaceInner({
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
 
+      {view === "players" && (
+        <PlayerAnalysisBoard
+          events={playerScopedEvents}
+          roster={roster}
+          minutes={minutes}
+        />
+      )}
+
+
+      {view === "maps" && (
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
         <VizStageCard
           map={map}
@@ -218,8 +257,9 @@ function VisualizationWorkspaceInner({
           totalEvents={events.length}
         />
       </div>
+      )}
 
-      {(showHeatmaps || map.id.includes("heat-map")) && (
+      {view === "maps" && (showHeatmaps || map.id.includes("heat-map")) && (
         <HeatmapBoard events={filteredEvents} roster={rosterMap} />
       )}
 

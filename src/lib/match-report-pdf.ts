@@ -44,6 +44,32 @@ export interface MatchReportSection {
   legend: ReportLegendItem[];
 }
 
+/** One row of a player's numbers table. */
+export interface ReportPlayerStatRow {
+  label: string;
+  attempted: number;
+  successful: number | null;
+  pct: string | null;
+}
+
+export interface ReportPlayerStatGroup {
+  title: string;
+  rows: ReportPlayerStatRow[];
+}
+
+/** A dedicated page for one player: numbers, match radar and action map. */
+export interface MatchReportPlayerPage {
+  name: string;
+  jerseyNumber: number | null;
+  position: string | null;
+  minutes: number | null;
+  eventCount: number;
+  groups: ReportPlayerStatGroup[];
+  radarImage: { dataUrl: string; width: number; height: number } | null;
+  mapImage: { dataUrl: string; width: number; height: number } | null;
+  mapTitle: string;
+}
+
 export interface MatchReportViewModel {
   matchTitle: string;
   dateLabel: string;
@@ -56,7 +82,10 @@ export interface MatchReportViewModel {
   filtersNote: string | null;
   fileName: string;
   sections: MatchReportSection[];
+  /** Optional per-player pages appended after the map pages. */
+  playerPages?: MatchReportPlayerPage[];
 }
+
 
 export interface MatchReportBranding {
   clubName: string;
@@ -289,7 +318,121 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
   return [titleBar, body];
 }
 
+// -- Player pages ----------------------------------------------------------
+
+function playerStatTable(group: ReportPlayerStatGroup, accent: string): Content[] {
+  if (group.rows.length === 0) return [];
+  const body: TableCell[][] = [
+    [
+      { text: pdfText(group.title), fontSize: 8.5, bold: true, color: INK },
+      { text: "Att", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
+      { text: "Ok", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
+      { text: "%", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
+    ],
+    ...group.rows.map((r): TableCell[] => [
+      { text: pdfText(r.label), fontSize: 8, color: MUTED },
+      { text: String(r.attempted), fontSize: 8, bold: true, color: INK, alignment: "right" },
+      {
+        text: r.successful != null ? String(r.successful) : "—",
+        fontSize: 8,
+        color: INK,
+        alignment: "right",
+      },
+      { text: r.pct ?? "—", fontSize: 8, color: accent, alignment: "right" },
+    ]),
+  ];
+  return [
+    {
+      table: { widths: ["*", "auto", "auto", "auto"], body },
+      layout: statTableLayout,
+      margin: [0, 0, 0, 8],
+    },
+  ];
+}
+
+function playerPageContent(page: MatchReportPlayerPage, accent: string): Content[] {
+  const meta = [
+    page.jerseyNumber != null ? `#${page.jerseyNumber}` : null,
+    page.position ?? null,
+    page.minutes != null ? `${page.minutes}'` : null,
+    `${page.eventCount} actions`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const titleBar: Content = {
+    pageBreak: "before",
+    table: {
+      widths: ["*", "auto"],
+      body: [
+        [
+          { text: pdfText(page.name), color: WHITE, bold: true, fontSize: 11 },
+          { text: pdfText(meta), color: WHITE, fontSize: 8, alignment: "right", margin: [0, 2, 0, 0] },
+        ],
+      ],
+    },
+    layout: {
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      fillColor: () => accent,
+      paddingTop: () => 6,
+      paddingBottom: () => 6,
+      paddingLeft: () => 8,
+      paddingRight: () => 8,
+    },
+  };
+
+  const half = Math.ceil(page.groups.length / 2);
+  const numbers: Content = {
+    columns: [
+      {
+        width: "*",
+        stack: page.groups.slice(0, half).flatMap((g) => playerStatTable(g, accent)),
+      },
+      {
+        width: "*",
+        stack: page.groups.slice(half).flatMap((g) => playerStatTable(g, accent)),
+      },
+    ],
+    columnGap: 12,
+  };
+
+  const radar: Content[] = page.radarImage
+    ? [
+        { text: "Match Radar", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 4] },
+        { image: page.radarImage.dataUrl, width: 250, alignment: "center" },
+      ]
+    : [];
+
+  const visuals: Content[] = page.mapImage
+    ? [
+        {
+          text: pdfText(`${page.mapTitle} — ${page.name}`),
+          fontSize: 9.5,
+          bold: true,
+          color: INK,
+          margin: [0, 8, 0, 4],
+        },
+        { image: page.mapImage.dataUrl, width: 430, alignment: "center" },
+      ]
+    : [];
+
+  return [
+    titleBar,
+    {
+      columns: [
+        { width: 300, stack: [...radar] },
+        { width: "*", stack: [{ text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 4] }, numbers] },
+      ],
+      columnGap: 14,
+      margin: [0, 10, 0, 0],
+    },
+    ...visuals,
+  ];
+}
+
 // -- Entry point -----------------------------------------------------------
+
 
 function mapsTableBody(vm: MatchReportViewModel): TableCell[][] {
   const header: TableCell[] = [
@@ -358,6 +501,8 @@ export async function downloadMatchReportPdf(
       layout: mapsTableLayout(accent),
     },
     ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
+    ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),
+
   ];
 
   const doc: TDocumentDefinitions = {
