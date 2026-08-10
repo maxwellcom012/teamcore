@@ -170,14 +170,21 @@ function SessionRpeCard({
 
   return (
     <Card>
-      <CardHeader className="flex-row items-center justify-between gap-2">
+      <CardHeader className="flex-row items-start justify-between gap-2">
         <div>
           <CardTitle className="text-sm">{item.title}</CardTitle>
           <p className="text-xs text-muted-foreground">
-            {item.session_date} · {item.session_type} ·{" "}
+            {clubDateLabel(item.session_date)} · {item.session_type} ·{" "}
             {item.duration_minutes ? `${item.duration_minutes} min` : "no duration set"}
           </p>
+          <p className="text-xs text-muted-foreground">
+            {item.started_at && item.ended_at
+              ? `Session ${clubTime(item.started_at)}–${clubTime(item.ended_at)}`
+              : "Session times not recorded"}
+            {item.closes_at ? ` · Open until ${clubTime(item.closes_at)}` : ""}
+          </p>
         </div>
+
         {item.submitted && (
           <Badge className="bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
             <CheckCircle2 className="mr-1 h-3 w-3" />
