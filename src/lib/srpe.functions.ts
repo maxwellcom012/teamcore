@@ -26,7 +26,14 @@ export type SrpeSessionQueueItem = {
   submitted_at: string | null;
   can_edit: boolean;
   edit_locked_reason: string | null;
+  /** Real session start/end from the live timer (ISO), for display. */
+  started_at: string | null;
+  ended_at: string | null;
+  /** Survey open/close instants (ISO), for display. */
+  opens_at: string | null;
+  closes_at: string | null;
 };
+
 
 export type SrpeExcludedQueueItem = {
   session_id: string;
