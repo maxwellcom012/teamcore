@@ -484,7 +484,12 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         submitted_at: sub?.submitted_at ?? null,
         can_edit: canEdit,
         edit_locked_reason: editLockedReason,
+        started_at: r.session.started_at ?? null,
+        ended_at: r.session.ended_at ?? null,
+        opens_at: opensAt > 0 ? new Date(opensAt).toISOString() : null,
+        closes_at: new Date(closesAt).toISOString(),
       });
+
     }
 
     items.sort((a, b) => (a.session_date < b.session_date ? 1 : -1));
