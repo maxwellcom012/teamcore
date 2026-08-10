@@ -125,21 +125,36 @@ function SubmitRpePage() {
         </Card>
       ) : (
         <div className="flex flex-col gap-4">
-          {items.map((item) => (
-            <SessionRpeCard
-              key={item.session_id}
-              item={item}
-              canManage={canManage}
-              onSubmit={(rpe, notes) =>
-                mutation.mutateAsync({
-                  attendance_session_id: item.session_id,
-                  rpe,
-                  notes,
-                })
-              }
-              submitting={mutation.isPending}
-            />
-          ))}
+          {(
+            [
+              ["Today", items.filter((i) => i.session_date === clubToday())],
+              ["Earlier", items.filter((i) => i.session_date !== clubToday())],
+            ] as const
+          ).map(([groupLabel, groupItems]) =>
+            groupItems.length === 0 ? null : (
+              <div key={groupLabel} className="flex flex-col gap-4">
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  {groupLabel}
+                </h2>
+                {groupItems.map((item) => (
+                  <SessionRpeCard
+                    key={item.session_id}
+                    item={item}
+                    canManage={canManage}
+                    onSubmit={(rpe, notes) =>
+                      mutation.mutateAsync({
+                        attendance_session_id: item.session_id,
+                        rpe,
+                        notes,
+                      })
+                    }
+                    submitting={mutation.isPending}
+                  />
+                ))}
+              </div>
+            ),
+          )}
+
 
           {excluded.length > 0 && (
             <Card>
