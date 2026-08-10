@@ -47,22 +47,32 @@ export function PlayerStatTables({
             </Badge>
           </div>
           <table className="w-full text-sm">
+            <thead>
+              <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                <th className="pb-1 text-left font-medium">Action</th>
+                <th className="w-12 pb-1 text-right font-medium">Att.</th>
+                <th className="w-12 pb-1 text-right font-medium">Succ.</th>
+                <th className="w-14 pb-1 text-right font-medium">Succ. %</th>
+              </tr>
+            </thead>
             <tbody>
               {g.rows.map((r) => {
                 const pct = successPct(r);
+                const tracked = r.successful != null;
                 return (
-                  <tr key={r.id} className="border-t border-border/50 first:border-t-0">
+                  <tr key={r.id} className="border-t border-border/50">
                     <td className="py-1.5 pr-2 text-muted-foreground">{r.label}</td>
-                    <td className="py-1.5 text-right font-semibold tabular-nums">
+                    <td className="py-1.5 pl-2 text-right font-semibold tabular-nums">
                       {r.attempted}
                     </td>
-                    <td className="w-24 py-1.5 pl-2 text-right text-xs tabular-nums text-muted-foreground">
-                      {r.successful != null ? (
-                        <>
-                          {r.successful} ok{pct ? ` · ${pct}` : ""}
-                        </>
+                    <td className="py-1.5 pl-2 text-right tabular-nums">
+                      {tracked ? r.successful : <span className="text-muted-foreground/50">—</span>}
+                    </td>
+                    <td className="py-1.5 pl-2 text-right text-xs font-medium tabular-nums">
+                      {tracked && pct ? (
+                        pct
                       ) : (
-                        "—"
+                        <span className="text-muted-foreground/50">—</span>
                       )}
                     </td>
                   </tr>
@@ -70,6 +80,7 @@ export function PlayerStatTables({
               })}
             </tbody>
           </table>
+
         </div>
       ))}
     </div>
