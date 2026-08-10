@@ -320,35 +320,51 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
 
 // -- Player pages ----------------------------------------------------------
 
+const playerStatTableLayout: CustomTableLayout = {
+  hLineWidth: (i) => (i === 1 ? 0.6 : i === 0 ? 0 : 0.4),
+  hLineColor: () => LINE,
+  vLineWidth: () => 0,
+  paddingTop: () => 3.5,
+  paddingBottom: () => 3.5,
+  paddingLeft: (i) => (i === 0 ? 0 : 6),
+  paddingRight: () => 0,
+};
+
 function playerStatTable(group: ReportPlayerStatGroup, accent: string): Content[] {
   if (group.rows.length === 0) return [];
   const body: TableCell[][] = [
     [
       { text: pdfText(group.title), fontSize: 8.5, bold: true, color: INK },
-      { text: "Att", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
-      { text: "Ok", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
-      { text: "%", fontSize: 7.5, bold: true, color: MUTED, alignment: "right" },
+      { text: "Att.", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Succ.", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Succ. %", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
     ],
     ...group.rows.map((r): TableCell[] => [
       { text: pdfText(r.label), fontSize: 8, color: MUTED },
-      { text: String(r.attempted), fontSize: 8, bold: true, color: INK, alignment: "right" },
+      { text: String(r.attempted), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
       {
         text: r.successful != null ? String(r.successful) : "—",
         fontSize: 8,
-        color: INK,
+        color: r.successful != null ? INK : LINE,
         alignment: "right",
       },
-      { text: r.pct ?? "—", fontSize: 8, color: accent, alignment: "right" },
+      {
+        text: r.successful != null ? (r.pct ?? "—") : "—",
+        fontSize: 8,
+        color: r.successful != null ? accent : LINE,
+        alignment: "right",
+      },
     ]),
   ];
   return [
     {
-      table: { widths: ["*", "auto", "auto", "auto"], body },
-      layout: statTableLayout,
-      margin: [0, 0, 0, 8],
+      table: { widths: ["*", 22, 26, 34], body },
+      layout: playerStatTableLayout,
+      margin: [0, 0, 0, 10],
     },
   ];
 }
+
 
 function playerPageContent(page: MatchReportPlayerPage, accent: string): Content[] {
   const meta = [
