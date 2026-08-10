@@ -360,8 +360,9 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
       supabase
         .from("attendance_records")
         .select(
-          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,ended_at,deleted_at)",
+          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,started_at,ended_at,deleted_at)",
         )
+
         .eq("player_id", player.id)
         .in("status", ["present", "late"])
         .is("session.deleted_at", null)
