@@ -157,7 +157,24 @@ function VisualizationWorkspaceInner({
     <div className="flex min-w-0 flex-col gap-4">
       <VizMatchHeader match={match} eventCount={events.length} />
 
-      <VizToolbar activeId={map.id} onChange={onChangeMap} />
+      <div className="flex flex-wrap gap-1.5">
+        <Button
+          size="sm"
+          variant={view === "maps" ? "default" : "outline"}
+          onClick={() => setView("maps")}
+        >
+          Maps
+        </Button>
+        <Button
+          size="sm"
+          variant={view === "players" ? "default" : "outline"}
+          onClick={() => setView("players")}
+        >
+          <Users className="mr-1 h-4 w-4" /> Players
+        </Button>
+      </div>
+
+      {view === "maps" && <VizToolbar activeId={map.id} onChange={onChangeMap} />}
 
       <VizFilterBar store={store} roster={roster} />
 
@@ -171,16 +188,20 @@ function VisualizationWorkspaceInner({
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
         <Badge variant="secondary" className="tabular-nums">
-          {filteredEvents.length} / {events.length} events in view
+          {view === "maps"
+            ? `${filteredEvents.length} / ${events.length} events in view`
+            : `${playerScopedEvents.length} / ${events.length} events in view`}
         </Badge>
-        <Button
-          variant={showHeatmaps ? "default" : "outline"}
-          size="sm"
-          onClick={() => setShowHeatmaps((v) => !v)}
-          aria-pressed={showHeatmaps}
-        >
-          <Flame className="mr-1 h-4 w-4" /> Heatmaps
-        </Button>
+        {view === "maps" && (
+          <Button
+            variant={showHeatmaps ? "default" : "outline"}
+            size="sm"
+            onClick={() => setShowHeatmaps((v) => !v)}
+            aria-pressed={showHeatmaps}
+          >
+            <Flame className="mr-1 h-4 w-4" /> Heatmaps
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
           <Filter className="mr-1 h-4 w-4" /> Advanced filters
           {store.activeFilterCount > 0 && (
@@ -195,6 +216,15 @@ function VisualizationWorkspaceInner({
       </div>
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
+
+      {view === "players" && (
+        <PlayerAnalysisBoard
+          events={playerScopedEvents}
+          roster={roster}
+          minutes={minutes}
+        />
+      )}
+
 
       <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
         <VizStageCard
