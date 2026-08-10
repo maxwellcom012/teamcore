@@ -4,7 +4,7 @@
 // off-screen through the real <MapStage> pipeline (see ReportCapture) so
 // the PDF looks exactly like the app.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,23 @@ import type { WorkspaceStoreApi } from "@/components/matches/tagging/workspace-s
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { useClubBranding } from "@/hooks/use-club-branding";
 import { fetchLogoDataUrl } from "@/lib/wellness-report-pdf";
-import { downloadMatchReportPdf, type MatchReportSection } from "@/lib/match-report-pdf";
+import {
+  downloadMatchReportPdf,
+  type MatchReportPlayerPage,
+  type MatchReportSection,
+} from "@/lib/match-report-pdf";
 import { ReportCapture, type CapturedMap } from "./report-capture";
+import { PlayerCapture, type CapturedPlayer, type PlayerCaptureItem } from "./player-capture";
+import {
+  eventsOfPlayer,
+  playerMatchRadarInput,
+  playerStatGroups,
+  successPct,
+  summarizeMatchPlayers,
+} from "@/lib/match-player-stats";
+import { applyRadarTemplate, pickTemplateForPositions } from "@/lib/radar";
+import { positionGroup } from "@/lib/player-comparison";
+import { PLAYER_MINI_MAP_IDS, playerMiniMapDef } from "../players/player-mini-map";
 
 type TimeKey = "all" | "1h" | "2h" | "custom";
 
@@ -59,6 +74,8 @@ export interface MatchReportDialogProps {
   events: OverlayEvent[];
   roster: RosterPlayer[];
   store: WorkspaceStoreApi;
+  /** player_id → minutes played, from match participation. */
+  minutes?: ReadonlyMap<string, number | null>;
 }
 
 export function MatchReportDialog({
@@ -68,6 +85,7 @@ export function MatchReportDialog({
   events,
   roster,
   store,
+  minutes,
 }: MatchReportDialogProps) {
   const branding = useClubBranding();
   const maps = useMemo(() => sortMaps(listMaps()), []);
@@ -79,7 +97,13 @@ export function MatchReportDialog({
   const [customTo, setCustomTo] = useState("90");
   const [includeStats, setIncludeStats] = useState(true);
   const [includeLegend, setIncludeLegend] = useState(true);
-  const [phase, setPhase] = useState<"idle" | "capturing" | "building">("idle");
+  const [phase, setPhase] = useState<
+    "idle" | "capturing" | "capturing-players" | "building"
+  >("idle");
+  const [selectedPlayers, setSelectedPlayers] = useState<ReadonlySet<string>>(new Set());
+  const [playerMapId, setPlayerMapId] = useState<string>(PLAYER_MINI_MAP_IDS[0]);
+  const [playerItems, setPlayerItems] = useState<PlayerCaptureItem[] | null>(null);
+  const capturedMapsRef = useRef<CapturedMap[] | null>(null);
   const [captureItems, setCaptureItems] = useState<Array<{ def: MapDefinition; events: OverlayEvent[] }> | null>(null);
 
   const timeCfg = useMemo<TimeCfg>(() => {
@@ -116,6 +140,11 @@ export function MatchReportDialog({
     return applyWorkspace(events, state, rosterMap);
   }, [events, store.state, rosterMap, timeCfg]);
 
+  const players = useMemo(
+    () => summarizeMatchPlayers(scopedEvents, roster, minutes),
+    [scopedEvents, roster, minutes],
+  );
+
   const eventsForMap = useMemo(() => {
     const cache = new Map<string, OverlayEvent[]>();
     for (const def of maps) {
@@ -134,6 +163,9 @@ export function MatchReportDialog({
     setSelected(new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)));
     setPhase("idle");
     setCaptureItems(null);
+    setPlayerItems(null);
+    capturedMapsRef.current = null;
+    setSelectedPlayers(new Set());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only
   }, [open]);
 
@@ -173,16 +205,56 @@ export function MatchReportDialog({
       toast.info(`${items.length - nonEmpty.length} map(s) skipped — no events in scope.`);
     }
     setPhase("capturing");
+    capturedMapsRef.current = null;
     setCaptureItems(nonEmpty);
   };
 
-  const onCaptured = async (captured: CapturedMap[]) => {
+  const togglePlayer = (id: string, on: boolean) => {
+    setSelectedPlayers((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const playerMapDef = playerMiniMapDef(playerMapId) ?? playerMiniMapDef(PLAYER_MINI_MAP_IDS[0]);
+
+  const onCaptured = (captured: CapturedMap[]) => {
     setCaptureItems(null);
     if (!captured.length) {
       setPhase("idle");
       toast.error("Could not render the selected maps.");
       return;
     }
+    capturedMapsRef.current = captured;
+
+    const chosen = players.filter((p) => selectedPlayers.has(p.playerId));
+    if (chosen.length > 0 && playerMapDef) {
+      const items: PlayerCaptureItem[] = chosen.map((p) => {
+        const radar = playerMatchRadarInput(p, players);
+        const template = pickTemplateForPositions([positionGroup(p.position)]);
+        const axisIds = applyRadarTemplate(radar, template).stats.map((s) => s.id);
+        const allowed = new Set<string>(playerMapDef.eventTypes);
+        let evs = eventsOfPlayer(scopedEvents, p.playerId).filter((e) =>
+          allowed.has(e.event_type),
+        );
+        if (playerMapDef.filter) evs = evs.filter(playerMapDef.filter);
+        return { player: p, radar, axisIds, events: evs };
+      });
+      setPhase("capturing-players");
+      setPlayerItems(items);
+      return;
+    }
+    void buildPdf(captured, []);
+  };
+
+  const onPlayersCaptured = (captured: CapturedPlayer[]) => {
+    setPlayerItems(null);
+    void buildPdf(capturedMapsRef.current ?? [], captured);
+  };
+
+  const buildPdf = async (captured: CapturedMap[], capturedPlayers: CapturedPlayer[]) => {
     setPhase("building");
     try {
       const sections: MatchReportSection[] = captured.map((c) => ({
@@ -214,6 +286,26 @@ export function MatchReportDialog({
       const slug = opponent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const stamp = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
 
+      const playerPages: MatchReportPlayerPage[] = capturedPlayers.map((c) => ({
+        name: c.player.name,
+        jerseyNumber: c.player.jerseyNumber,
+        position: c.player.position,
+        minutes: c.player.minutes,
+        eventCount: c.player.eventCount,
+        groups: playerStatGroups(c.player.counts).map((g) => ({
+          title: g.title,
+          rows: g.rows.map((r) => ({
+            label: r.label,
+            attempted: r.attempted,
+            successful: r.successful,
+            pct: successPct(r),
+          })),
+        })),
+        radarImage: c.radarImage,
+        mapImage: c.mapImage,
+        mapTitle: playerMapDef?.title ?? "Action map",
+      }));
+
       const logoDataUrl = branding.logoUrl ? await fetchLogoDataUrl(branding.logoUrl) : null;
       await downloadMatchReportPdf(
         {
@@ -236,6 +328,7 @@ export function MatchReportDialog({
               : null,
           fileName: `match-report-${slug}-${stamp}.pdf`,
           sections,
+          playerPages,
         },
         { clubName: branding.name, theme: branding.theme, logoDataUrl },
       );
