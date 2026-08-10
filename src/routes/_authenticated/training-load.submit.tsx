@@ -22,6 +22,8 @@ import {
 } from "@/lib/srpe.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { RpeScalePicker, RpeSelectionSummary } from "@/components/srpe/rpe-scale";
+import { CLUB_TIMEZONE } from "@/lib/srpe-window.shared";
+
 
 export const Route = createFileRoute("/_authenticated/training-load/submit")({
   component: SubmitRpePage,
