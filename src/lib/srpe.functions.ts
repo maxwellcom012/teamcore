@@ -213,19 +213,7 @@ export const getTrainingLoadSettings = createServerFn({ method: "GET" })
 
 /* -------------------- sRPE survey open/close window -------------------- */
 
-export type SrpeWindow = {
-  delay_minutes: number;
-  cutoff_hours: number;
-  reminder_enabled: boolean;
-  reminder_interval_minutes: number;
-};
-
-const DEFAULT_SRPE_WINDOW: SrpeWindow = {
-  delay_minutes: 0,
-  cutoff_hours: 12,
-  reminder_enabled: true,
-  reminder_interval_minutes: 10,
-};
+export type SrpeWindow = SrpeWindowConfig;
 
 async function loadSrpeWindow(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -237,25 +225,7 @@ async function loadSrpeWindow(
     .eq("key", "srpe_window")
     .maybeSingle();
   if (error) throw new Error(error.message);
-  const v = (data?.value ?? {}) as Partial<SrpeWindow>;
-  const delay = Number(v.delay_minutes);
-  const cutoff = Number(v.cutoff_hours);
-  const interval = Number(v.reminder_interval_minutes);
-  return {
-    delay_minutes:
-      Number.isFinite(delay) && delay >= 0
-        ? Math.min(24 * 60, Math.round(delay))
-        : DEFAULT_SRPE_WINDOW.delay_minutes,
-    cutoff_hours:
-      Number.isFinite(cutoff) && cutoff > 0
-        ? Math.min(24 * 14, Math.round(cutoff))
-        : DEFAULT_SRPE_WINDOW.cutoff_hours,
-    reminder_enabled: v.reminder_enabled === undefined ? true : !!v.reminder_enabled,
-    reminder_interval_minutes:
-      Number.isFinite(interval) && interval >= 10
-        ? Math.min(24 * 60, Math.round(interval))
-        : DEFAULT_SRPE_WINDOW.reminder_interval_minutes,
-  };
+  return normalizeSrpeWindow(data?.value);
 }
 
 export const getSrpeWindow = createServerFn({ method: "GET" })
@@ -271,12 +241,7 @@ export const setSrpeWindow = createServerFn({ method: "POST" })
       throw new Error("Closing time must be more than 0 hours");
     if (!Number.isFinite(input.reminder_interval_minutes) || input.reminder_interval_minutes < 10)
       throw new Error("Reminder interval must be at least 10 minutes");
-    return {
-      delay_minutes: Math.min(24 * 60, Math.round(input.delay_minutes)),
-      cutoff_hours: Math.min(24 * 14, Math.round(input.cutoff_hours)),
-      reminder_enabled: !!input.reminder_enabled,
-      reminder_interval_minutes: Math.min(24 * 60, Math.round(input.reminder_interval_minutes)),
-    };
+    return normalizeSrpeWindow(input);
   })
 
   .handler(async ({ data, context }) => {
@@ -308,22 +273,6 @@ export const setSrpeWindow = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-/** Open/close instants for a session's sRPE survey. */
-function srpeWindowFor(
-  session: { session_date: string; ended_at?: string | null },
-  win: SrpeWindow,
-): { opensAt: number; closesAt: number } {
-  if (session.ended_at) {
-    const opensAt = new Date(session.ended_at).getTime() + win.delay_minutes * 60_000;
-    return { opensAt, closesAt: opensAt + win.cutoff_hours * 3_600_000 };
-  }
-  // Legacy sessions with a manual duration and no recorded end time: open now,
-  // close at the end of the session day.
-  return {
-    opensAt: 0,
-    closesAt: new Date(session.session_date + "T23:59:59.999Z").getTime(),
-  };
-}
 
 
 /* -------------------- Availability helper -------------------- */
