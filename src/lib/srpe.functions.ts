@@ -385,9 +385,11 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         session_type: SrpeSessionType;
         title: string;
         duration_minutes: number | null;
+        started_at: string | null;
         ended_at: string | null;
       };
     };
+
 
     const rows = (recordsRes.data ?? []) as unknown as Rec[];
     const availabilities = (availRes.data ?? []) as AvailRow[];
