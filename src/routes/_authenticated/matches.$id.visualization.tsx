@@ -1,7 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { VisualizationWorkspace } from "@/components/matches/maps/visualization-workspace";
-import { getMatch, listEvents, listPossessions, getMatchSquad } from "@/lib/matches.functions";
+import {
+  getMatch,
+  listEvents,
+  listPossessions,
+  getMatchSquad,
+  listMatchParticipation,
+} from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -51,6 +57,15 @@ function VisualizationPage() {
     queryFn: () => getMatchSquad({ data: { matchId: id } }),
   });
 
+  const partQ = useQuery({
+    queryKey: [...qk.matches.detail(id), "participation"],
+    queryFn: () => listMatchParticipation({ data: { matchId: id } }),
+  });
+
+  const minutes = new Map<string, number | null>(
+    (partQ.data ?? []).map((r) => [r.player_id, r.minutes_played]),
+  );
+
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !possQ.data || !squadQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading visualization…</div>;
   }
@@ -67,6 +82,7 @@ function VisualizationPage() {
     <VisualizationWorkspace
       matchId={id}
       events={events}
+      minutes={minutes}
       roster={roster}
       possessions={possessions}
       attackDirection={
