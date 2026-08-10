@@ -97,18 +97,23 @@ export function MatchReportDialog({
   const [customTo, setCustomTo] = useState("90");
   const [includeStats, setIncludeStats] = useState(true);
   const [includeLegend, setIncludeLegend] = useState(true);
-  const [phase, setPhase] = useState<
-    "idle" | "capturing" | "capturing-players" | "building"
-  >("idle");
+  const [phase, setPhase] = useState<"idle" | "capturing" | "capturing-players" | "building">(
+    "idle",
+  );
   const [selectedPlayers, setSelectedPlayers] = useState<ReadonlySet<string>>(new Set());
   const [playerMapId, setPlayerMapId] = useState<string>(PLAYER_MINI_MAP_IDS[0]);
   const [playerItems, setPlayerItems] = useState<PlayerCaptureItem[] | null>(null);
   const capturedMapsRef = useRef<CapturedMap[] | null>(null);
-  const [captureItems, setCaptureItems] = useState<Array<{ def: MapDefinition; events: OverlayEvent[] }> | null>(null);
+  const [captureItems, setCaptureItems] = useState<Array<{
+    def: MapDefinition;
+    events: OverlayEvent[];
+  }> | null>(null);
 
   const timeCfg = useMemo<TimeCfg>(() => {
-    if (timeKey === "1h") return { periods: ["first_half"], from: null, to: null, label: "First Half" };
-    if (timeKey === "2h") return { periods: ["second_half"], from: null, to: null, label: "Second Half" };
+    if (timeKey === "1h")
+      return { periods: ["first_half"], from: null, to: null, label: "First Half" };
+    if (timeKey === "2h")
+      return { periods: ["second_half"], from: null, to: null, label: "Second Half" };
     if (timeKey === "custom") {
       const from = Number.parseInt(customFrom, 10);
       const to = Number.parseInt(customTo, 10);
@@ -160,7 +165,9 @@ export function MatchReportDialog({
   // the dialog opens.
   useEffect(() => {
     if (!open) return;
-    setSelected(new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)));
+    setSelected(
+      new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)),
+    );
     setPhase("idle");
     setCaptureItems(null);
     setPlayerItems(null);
@@ -236,9 +243,7 @@ export function MatchReportDialog({
         const template = pickTemplateForPositions([positionGroup(p.position)]);
         const axisIds = applyRadarTemplate(radar, template).stats.map((s) => s.id);
         const allowed = new Set<string>(playerMapDef.eventTypes);
-        let evs = eventsOfPlayer(scopedEvents, p.playerId).filter((e) =>
-          allowed.has(e.event_type),
-        );
+        let evs = eventsOfPlayer(scopedEvents, p.playerId).filter((e) => allowed.has(e.event_type));
         if (playerMapDef.filter) evs = evs.filter(playerMapDef.filter);
         return { player: p, radar, axisIds, events: evs };
       });
@@ -283,8 +288,12 @@ export function MatchReportDialog({
           ? date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
           : "—";
       const hasScore = match?.goalsFor != null && match?.goalsAgainst != null;
-      const slug = opponent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const stamp = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
+      const slug = opponent
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const stamp =
+        date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
 
       const playerPages: MatchReportPlayerPage[] = capturedPlayers.map((c) => ({
         name: c.player.name,
@@ -351,8 +360,8 @@ export function MatchReportDialog({
               <FileDown className="h-4 w-4" /> Match Report (PDF)
             </DialogTitle>
             <DialogDescription>
-              Choose the maps and the time scope — the PDF prints the maps exactly as they
-              appear in the app, with the club header on the first page.
+              Choose the maps and the time scope — the PDF prints the maps exactly as they appear in
+              the app, with the club header on the first page.
             </DialogDescription>
           </DialogHeader>
 
@@ -402,7 +411,9 @@ export function MatchReportDialog({
                   </div>
                 )}
                 {customInvalid && (
-                  <p className="text-xs text-destructive">Enter a valid minute range (from ≤ to).</p>
+                  <p className="text-xs text-destructive">
+                    Enter a valid minute range (from ≤ to).
+                  </p>
                 )}
               </section>
 
@@ -476,8 +487,8 @@ export function MatchReportDialog({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Each ticked player gets his own page: numbers, match radar and personal
-                  action map.
+                  Each ticked player gets his own page: numbers, match radar and personal action
+                  map.
                 </p>
                 {players.length === 0 ? (
                   <p className="text-xs text-muted-foreground">
@@ -490,9 +501,7 @@ export function MatchReportDialog({
                         size="sm"
                         variant="outline"
                         className="h-7 text-xs"
-                        onClick={() =>
-                          setSelectedPlayers(new Set(players.map((p) => p.playerId)))
-                        }
+                        onClick={() => setSelectedPlayers(new Set(players.map((p) => p.playerId)))}
                       >
                         Select all
                       </Button>
@@ -587,11 +596,16 @@ export function MatchReportDialog({
 
           <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
             <span className="text-xs tabular-nums text-muted-foreground">
-              {selectedCount} map(s) · {selectedPlayers.size} player page(s) ·{" "}
-              {scopedEvents.length} events in scope
+              {selectedCount} map(s) · {selectedPlayers.size} player page(s) · {scopedEvents.length}{" "}
+              events in scope
             </span>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
               <Button

@@ -52,9 +52,7 @@ export function PlayerCapture({
       } catch {
         /* best effort */
       }
-      await new Promise<void>((r) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => r())),
-      );
+      await new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r())));
       await new Promise((r) => setTimeout(r, 90));
 
       const out: CapturedPlayer[] = [];
