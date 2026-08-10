@@ -176,7 +176,7 @@ function SubmitRpePage() {
                       <div className="flex flex-col leading-tight">
                         <span className="font-medium">{e.title}</span>
                         <span className="text-xs text-muted-foreground">
-                          {e.session_date} · {e.session_type} · {e.detail}
+                          {clubDateLabel(e.session_date)} · {e.session_type} · {e.detail}
                         </span>
                       </div>
                       <Badge variant="outline" className="capitalize">

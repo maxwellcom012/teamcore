@@ -16,7 +16,7 @@ export type SrpeWindowConfig = {
 };
 
 /** Club-local timezone used for day boundaries and displayed times. */
-export const CLUB_TIMEZONE = "Africa/Cairo";
+export const CLUB_TIMEZONE = "Africa/Nairobi";
 
 export const DEFAULT_SRPE_WINDOW: SrpeWindowConfig = {
   delay_minutes: 0,
