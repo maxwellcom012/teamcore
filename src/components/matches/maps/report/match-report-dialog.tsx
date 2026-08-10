@@ -602,9 +602,11 @@ export function MatchReportDialog({
                 {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                 {phase === "capturing"
                   ? "Rendering maps…"
-                  : phase === "building"
-                    ? "Building PDF…"
-                    : "Generate PDF"}
+                  : phase === "capturing-players"
+                    ? "Rendering players…"
+                    : phase === "building"
+                      ? "Building PDF…"
+                      : "Generate PDF"}
               </Button>
             </div>
           </DialogFooter>
