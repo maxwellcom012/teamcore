@@ -27,6 +27,33 @@ export const Route = createFileRoute("/_authenticated/training-load/submit")({
   component: SubmitRpePage,
 });
 
+/** Club-local time label, e.g. "09:27". */
+function clubTime(iso: string) {
+  return new Date(iso).toLocaleTimeString([], {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+    timeZone: CLUB_TIMEZONE,
+  });
+}
+
+function clubToday() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIMEZONE }).format(new Date());
+}
+
+/** "Today", "Yesterday" or the plain date. */
+function clubDateLabel(dateIso: string) {
+  const today = clubToday();
+  if (dateIso === today) return "Today";
+  const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: CLUB_TIMEZONE }).format(
+    new Date(Date.now() - 86_400_000),
+  );
+  if (dateIso === yesterday) return "Yesterday";
+  return dateIso;
+}
+
+
+
 
 function SubmitRpePage() {
   const { player, hasPermission } = usePermissions();
