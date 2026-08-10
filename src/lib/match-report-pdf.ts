@@ -44,6 +44,32 @@ export interface MatchReportSection {
   legend: ReportLegendItem[];
 }
 
+/** One row of a player's numbers table. */
+export interface ReportPlayerStatRow {
+  label: string;
+  attempted: number;
+  successful: number | null;
+  pct: string | null;
+}
+
+export interface ReportPlayerStatGroup {
+  title: string;
+  rows: ReportPlayerStatRow[];
+}
+
+/** A dedicated page for one player: numbers, match radar and action map. */
+export interface MatchReportPlayerPage {
+  name: string;
+  jerseyNumber: number | null;
+  position: string | null;
+  minutes: number | null;
+  eventCount: number;
+  groups: ReportPlayerStatGroup[];
+  radarImage: { dataUrl: string; width: number; height: number } | null;
+  mapImage: { dataUrl: string; width: number; height: number } | null;
+  mapTitle: string;
+}
+
 export interface MatchReportViewModel {
   matchTitle: string;
   dateLabel: string;
@@ -56,7 +82,10 @@ export interface MatchReportViewModel {
   filtersNote: string | null;
   fileName: string;
   sections: MatchReportSection[];
+  /** Optional per-player pages appended after the map pages. */
+  playerPages?: MatchReportPlayerPage[];
 }
+
 
 export interface MatchReportBranding {
   clubName: string;
