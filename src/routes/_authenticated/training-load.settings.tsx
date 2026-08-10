@@ -134,6 +134,7 @@ function SrpeWindowCard() {
   });
   const [delay, setDelay] = useState<number>(0);
   const [cutoff, setCutoff] = useState<number>(12);
+  const [closeMode, setCloseMode] = useState<"fixed_hours" | "end_of_day">("end_of_day");
   const [remEnabled, setRemEnabled] = useState<boolean>(true);
   const [remInterval, setRemInterval] = useState<number>(10);
 
@@ -141,6 +142,7 @@ function SrpeWindowCard() {
     if (!data) return;
     setDelay(data.delay_minutes);
     setCutoff(data.cutoff_hours);
+    setCloseMode(data.close_mode);
     setRemEnabled(data.reminder_enabled);
     setRemInterval(data.reminder_interval_minutes);
   }, [data]);
@@ -151,10 +153,12 @@ function SrpeWindowCard() {
         data: {
           delay_minutes: delay,
           cutoff_hours: cutoff,
+          close_mode: closeMode,
           reminder_enabled: remEnabled,
           reminder_interval_minutes: remInterval,
         },
       }),
+
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings", "srpe-window"] });
       qc.invalidateQueries({ queryKey: qk.srpe.all });
