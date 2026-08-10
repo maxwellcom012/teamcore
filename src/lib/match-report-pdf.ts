@@ -438,7 +438,20 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
     {
       columns: [
         { width: 300, stack: [...radar] },
-        { width: "*", stack: [{ text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 4] }, numbers] },
+        {
+          width: "*",
+          stack: [
+            { text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 2] },
+            {
+              text: "Att. = attempted · Succ. = successful · “—” = outcome not tracked for this action",
+              fontSize: 6.5,
+              color: MUTED,
+              margin: [0, 0, 0, 5],
+            },
+            numbers,
+          ],
+        },
+
       ],
       columnGap: 14,
       margin: [0, 10, 0, 0],
