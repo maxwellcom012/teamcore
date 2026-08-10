@@ -4,7 +4,7 @@
 // off-screen through the real <MapStage> pipeline (see ReportCapture) so
 // the PDF looks exactly like the app.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,8 +32,23 @@ import type { WorkspaceStoreApi } from "@/components/matches/tagging/workspace-s
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { useClubBranding } from "@/hooks/use-club-branding";
 import { fetchLogoDataUrl } from "@/lib/wellness-report-pdf";
-import { downloadMatchReportPdf, type MatchReportSection } from "@/lib/match-report-pdf";
+import {
+  downloadMatchReportPdf,
+  type MatchReportPlayerPage,
+  type MatchReportSection,
+} from "@/lib/match-report-pdf";
 import { ReportCapture, type CapturedMap } from "./report-capture";
+import { PlayerCapture, type CapturedPlayer, type PlayerCaptureItem } from "./player-capture";
+import {
+  eventsOfPlayer,
+  playerMatchRadarInput,
+  playerStatGroups,
+  successPct,
+  summarizeMatchPlayers,
+} from "@/lib/match-player-stats";
+import { applyRadarTemplate, pickTemplateForPositions } from "@/lib/radar";
+import { positionGroup } from "@/lib/player-comparison";
+import { PLAYER_MINI_MAP_IDS, playerMiniMapDef } from "../players/player-mini-map";
 
 type TimeKey = "all" | "1h" | "2h" | "custom";
 
@@ -59,6 +74,8 @@ export interface MatchReportDialogProps {
   events: OverlayEvent[];
   roster: RosterPlayer[];
   store: WorkspaceStoreApi;
+  /** player_id → minutes played, from match participation. */
+  minutes?: ReadonlyMap<string, number | null>;
 }
 
 export function MatchReportDialog({
@@ -68,6 +85,7 @@ export function MatchReportDialog({
   events,
   roster,
   store,
+  minutes,
 }: MatchReportDialogProps) {
   const branding = useClubBranding();
   const maps = useMemo(() => sortMaps(listMaps()), []);
@@ -79,12 +97,23 @@ export function MatchReportDialog({
   const [customTo, setCustomTo] = useState("90");
   const [includeStats, setIncludeStats] = useState(true);
   const [includeLegend, setIncludeLegend] = useState(true);
-  const [phase, setPhase] = useState<"idle" | "capturing" | "building">("idle");
-  const [captureItems, setCaptureItems] = useState<Array<{ def: MapDefinition; events: OverlayEvent[] }> | null>(null);
+  const [phase, setPhase] = useState<"idle" | "capturing" | "capturing-players" | "building">(
+    "idle",
+  );
+  const [selectedPlayers, setSelectedPlayers] = useState<ReadonlySet<string>>(new Set());
+  const [playerMapId, setPlayerMapId] = useState<string>(PLAYER_MINI_MAP_IDS[0]);
+  const [playerItems, setPlayerItems] = useState<PlayerCaptureItem[] | null>(null);
+  const capturedMapsRef = useRef<CapturedMap[] | null>(null);
+  const [captureItems, setCaptureItems] = useState<Array<{
+    def: MapDefinition;
+    events: OverlayEvent[];
+  }> | null>(null);
 
   const timeCfg = useMemo<TimeCfg>(() => {
-    if (timeKey === "1h") return { periods: ["first_half"], from: null, to: null, label: "First Half" };
-    if (timeKey === "2h") return { periods: ["second_half"], from: null, to: null, label: "Second Half" };
+    if (timeKey === "1h")
+      return { periods: ["first_half"], from: null, to: null, label: "First Half" };
+    if (timeKey === "2h")
+      return { periods: ["second_half"], from: null, to: null, label: "Second Half" };
     if (timeKey === "custom") {
       const from = Number.parseInt(customFrom, 10);
       const to = Number.parseInt(customTo, 10);
@@ -116,6 +145,11 @@ export function MatchReportDialog({
     return applyWorkspace(events, state, rosterMap);
   }, [events, store.state, rosterMap, timeCfg]);
 
+  const players = useMemo(
+    () => summarizeMatchPlayers(scopedEvents, roster, minutes),
+    [scopedEvents, roster, minutes],
+  );
+
   const eventsForMap = useMemo(() => {
     const cache = new Map<string, OverlayEvent[]>();
     for (const def of maps) {
@@ -131,9 +165,14 @@ export function MatchReportDialog({
   // the dialog opens.
   useEffect(() => {
     if (!open) return;
-    setSelected(new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)));
+    setSelected(
+      new Set(maps.filter((d) => (eventsForMap.get(d.id)?.length ?? 0) > 0).map((d) => d.id)),
+    );
     setPhase("idle");
     setCaptureItems(null);
+    setPlayerItems(null);
+    capturedMapsRef.current = null;
+    setSelectedPlayers(new Set());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reset on open only
   }, [open]);
 
@@ -173,16 +212,54 @@ export function MatchReportDialog({
       toast.info(`${items.length - nonEmpty.length} map(s) skipped — no events in scope.`);
     }
     setPhase("capturing");
+    capturedMapsRef.current = null;
     setCaptureItems(nonEmpty);
   };
 
-  const onCaptured = async (captured: CapturedMap[]) => {
+  const togglePlayer = (id: string, on: boolean) => {
+    setSelectedPlayers((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  };
+
+  const playerMapDef = playerMiniMapDef(playerMapId) ?? playerMiniMapDef(PLAYER_MINI_MAP_IDS[0]);
+
+  const onCaptured = (captured: CapturedMap[]) => {
     setCaptureItems(null);
     if (!captured.length) {
       setPhase("idle");
       toast.error("Could not render the selected maps.");
       return;
     }
+    capturedMapsRef.current = captured;
+
+    const chosen = players.filter((p) => selectedPlayers.has(p.playerId));
+    if (chosen.length > 0 && playerMapDef) {
+      const items: PlayerCaptureItem[] = chosen.map((p) => {
+        const radar = playerMatchRadarInput(p, players);
+        const template = pickTemplateForPositions([positionGroup(p.position)]);
+        const axisIds = applyRadarTemplate(radar, template).stats.map((s) => s.id);
+        const allowed = new Set<string>(playerMapDef.eventTypes);
+        let evs = eventsOfPlayer(scopedEvents, p.playerId).filter((e) => allowed.has(e.event_type));
+        if (playerMapDef.filter) evs = evs.filter(playerMapDef.filter);
+        return { player: p, radar, axisIds, events: evs };
+      });
+      setPhase("capturing-players");
+      setPlayerItems(items);
+      return;
+    }
+    void buildPdf(captured, []);
+  };
+
+  const onPlayersCaptured = (captured: CapturedPlayer[]) => {
+    setPlayerItems(null);
+    void buildPdf(capturedMapsRef.current ?? [], captured);
+  };
+
+  const buildPdf = async (captured: CapturedMap[], capturedPlayers: CapturedPlayer[]) => {
     setPhase("building");
     try {
       const sections: MatchReportSection[] = captured.map((c) => ({
@@ -211,8 +288,32 @@ export function MatchReportDialog({
           ? date.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
           : "—";
       const hasScore = match?.goalsFor != null && match?.goalsAgainst != null;
-      const slug = opponent.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const stamp = date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
+      const slug = opponent
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      const stamp =
+        date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : "report";
+
+      const playerPages: MatchReportPlayerPage[] = capturedPlayers.map((c) => ({
+        name: c.player.name,
+        jerseyNumber: c.player.jerseyNumber,
+        position: c.player.position,
+        minutes: c.player.minutes,
+        eventCount: c.player.eventCount,
+        groups: playerStatGroups(c.player.counts).map((g) => ({
+          title: g.title,
+          rows: g.rows.map((r) => ({
+            label: r.label,
+            attempted: r.attempted,
+            successful: r.successful,
+            pct: successPct(r),
+          })),
+        })),
+        radarImage: c.radarImage,
+        mapImage: c.mapImage,
+        mapTitle: playerMapDef?.title ?? "Action map",
+      }));
 
       const logoDataUrl = branding.logoUrl ? await fetchLogoDataUrl(branding.logoUrl) : null;
       await downloadMatchReportPdf(
@@ -236,6 +337,7 @@ export function MatchReportDialog({
               : null,
           fileName: `match-report-${slug}-${stamp}.pdf`,
           sections,
+          playerPages,
         },
         { clubName: branding.name, theme: branding.theme, logoDataUrl },
       );
@@ -258,8 +360,8 @@ export function MatchReportDialog({
               <FileDown className="h-4 w-4" /> Match Report (PDF)
             </DialogTitle>
             <DialogDescription>
-              Choose the maps and the time scope — the PDF prints the maps exactly as they
-              appear in the app, with the club header on the first page.
+              Choose the maps and the time scope — the PDF prints the maps exactly as they appear in
+              the app, with the club header on the first page.
             </DialogDescription>
           </DialogHeader>
 
@@ -309,7 +411,9 @@ export function MatchReportDialog({
                   </div>
                 )}
                 {customInvalid && (
-                  <p className="text-xs text-destructive">Enter a valid minute range (from ≤ to).</p>
+                  <p className="text-xs text-destructive">
+                    Enter a valid minute range (from ≤ to).
+                  </p>
                 )}
               </section>
 
@@ -372,6 +476,91 @@ export function MatchReportDialog({
 
               <Separator />
 
+              {/* Player pages */}
+              <section className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    Player pages
+                  </Label>
+                  <span className="text-xs tabular-nums text-muted-foreground">
+                    {selectedPlayers.size}/{players.length} selected
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Each ticked player gets his own page: numbers, match radar and personal action
+                  map.
+                </p>
+                {players.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">
+                    No player actions in the current time scope.
+                  </p>
+                ) : (
+                  <>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() => setSelectedPlayers(new Set(players.map((p) => p.playerId)))}
+                      >
+                        Select all
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 text-xs"
+                        onClick={() => setSelectedPlayers(new Set())}
+                      >
+                        Clear
+                      </Button>
+                      <span className="ml-2 text-xs text-muted-foreground">Action map:</span>
+                      {PLAYER_MINI_MAP_IDS.map((id) => {
+                        const def = playerMiniMapDef(id);
+                        if (!def) return null;
+                        return (
+                          <Button
+                            key={id}
+                            size="sm"
+                            variant={playerMapId === id ? "default" : "outline"}
+                            className="h-7 text-xs"
+                            onClick={() => setPlayerMapId(id)}
+                          >
+                            {def.title}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                    <div className="grid grid-cols-1 gap-1 rounded-lg border border-border/60 p-2 sm:grid-cols-2">
+                      {players.map((p) => {
+                        const id = `report-player-${p.playerId}`;
+                        return (
+                          <label
+                            key={p.playerId}
+                            htmlFor={id}
+                            className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted/60"
+                          >
+                            <Checkbox
+                              id={id}
+                              checked={selectedPlayers.has(p.playerId)}
+                              onCheckedChange={(v) => togglePlayer(p.playerId, v === true)}
+                            />
+                            <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">
+                              {p.jerseyNumber ?? "—"}
+                            </span>
+                            <span className="min-w-0 flex-1 truncate">{p.name}</span>
+                            <span className="text-xs tabular-nums text-muted-foreground">
+                              {p.eventCount}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </section>
+
+              <Separator />
+
               {/* Options */}
               <section className="space-y-3">
                 <Label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -407,10 +596,16 @@ export function MatchReportDialog({
 
           <DialogFooter className="shrink-0 flex-row items-center justify-between gap-2 border-t border-border/60 px-5 py-3 sm:justify-between">
             <span className="text-xs tabular-nums text-muted-foreground">
-              {selectedCount} map(s) · {scopedEvents.length} events in scope
+              {selectedCount} map(s) · {selectedPlayers.size} player page(s) · {scopedEvents.length}{" "}
+              events in scope
             </span>
             <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={busy}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => onOpenChange(false)}
+                disabled={busy}
+              >
                 Cancel
               </Button>
               <Button
@@ -421,9 +616,11 @@ export function MatchReportDialog({
                 {busy && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
                 {phase === "capturing"
                   ? "Rendering maps…"
-                  : phase === "building"
-                    ? "Building PDF…"
-                    : "Generate PDF"}
+                  : phase === "capturing-players"
+                    ? "Rendering players…"
+                    : phase === "building"
+                      ? "Building PDF…"
+                      : "Generate PDF"}
               </Button>
             </div>
           </DialogFooter>
@@ -431,7 +628,15 @@ export function MatchReportDialog({
       </Dialog>
 
       {captureItems && (
-        <ReportCapture items={captureItems} roster={rosterMap} onDone={(out) => void onCaptured(out)} />
+        <ReportCapture items={captureItems} roster={rosterMap} onDone={onCaptured} />
+      )}
+      {playerItems && playerItems.length > 0 && playerMapDef && (
+        <PlayerCapture
+          items={playerItems}
+          mapDef={playerMapDef}
+          roster={rosterMap}
+          onDone={onPlayersCaptured}
+        />
       )}
     </>
   );

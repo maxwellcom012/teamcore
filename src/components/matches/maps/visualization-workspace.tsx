@@ -87,7 +87,6 @@ function VisualizationWorkspaceInner({
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
-
   const [view, setView] = useState<"maps" | "players">("maps");
   const [showHeatmaps, setShowHeatmaps] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -226,43 +225,37 @@ function VisualizationWorkspaceInner({
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
 
       {view === "players" && (
-        <PlayerAnalysisBoard
-          events={playerScopedEvents}
-          roster={roster}
-          minutes={minutes}
-        />
+        <PlayerAnalysisBoard events={playerScopedEvents} roster={roster} minutes={minutes} />
       )}
 
-
       {view === "maps" && (
-      <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
-        <VizStageCard
-          map={map}
-          events={filteredEvents}
-          roster={rosterMap}
-          hoveredId={hoveredId}
-          selectedIds={selectedIds}
-          bookmarkedIds={bookmarkedIds}
-          onHover={setHoveredId}
-          onSelect={onSelect}
-          hiddenLegend={hidden}
-          onToggleLegend={onToggleLegend}
-          legendCounts={legendCounts}
-          filename={`${map.id}-${matchId}`}
-        />
-        <VizAnalysisPanel
-          map={map}
-          events={filteredEvents}
-          roster={rosterMap}
-          totalEvents={events.length}
-        />
-      </div>
+        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
+          <VizStageCard
+            map={map}
+            events={filteredEvents}
+            roster={rosterMap}
+            hoveredId={hoveredId}
+            selectedIds={selectedIds}
+            bookmarkedIds={bookmarkedIds}
+            onHover={setHoveredId}
+            onSelect={onSelect}
+            hiddenLegend={hidden}
+            onToggleLegend={onToggleLegend}
+            legendCounts={legendCounts}
+            filename={`${map.id}-${matchId}`}
+          />
+          <VizAnalysisPanel
+            map={map}
+            events={filteredEvents}
+            roster={rosterMap}
+            totalEvents={events.length}
+          />
+        </div>
       )}
 
       {view === "maps" && (showHeatmaps || map.id.includes("heat-map")) && (
         <HeatmapBoard events={filteredEvents} roster={rosterMap} />
       )}
-
 
       <WorkspacePanel
         store={store}
@@ -278,6 +271,7 @@ function VisualizationWorkspaceInner({
         events={events}
         roster={roster}
         store={store}
+        minutes={minutes}
       />
     </div>
   );
