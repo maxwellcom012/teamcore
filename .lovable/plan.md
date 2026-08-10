@@ -2,12 +2,17 @@
 
 ## What is happening
 
-Confirmed by inspecting the database rules for the RPE table:
+Confirmed by inspecting the database rules and the actual data:
 
 - Players are allowed to **create** their own RPE answer (rule: own row or staff).
 - Players are **not** allowed to **change** an existing RPE answer — the only edit rule requires staff-level RPE management permission.
 
-The Submit RPE screen saves with a "create or update" operation. On the first answer it creates the row fine, but the screenshot shows the session already has "Submitted · RPE 8", so the save turns into an update and the database rejects it with the row-level security message the player sees.
+The Submit RPE screen saves with a "create or update" operation. The first answer creates the row fine; a second attempt on the same session becomes an update and the database rejects it with the row-level security message the player sees.
+
+### Why only Pavelh Ndzila
+
+The data shows Pavelh already has an answer for today's session (10/08/2026, RPE 8, saved 08:33 UTC), so his second attempt (changing it to 1, as in the screenshot) was an edit — which is blocked. Most other players answered once and never edited, so they never hit the rule. Any player who tries to correct an answer will get the same error.
+
 
 So the app's own 24-hour edit window is real, but the database never allowed the player to use it.
 
