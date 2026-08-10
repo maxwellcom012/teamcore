@@ -1,6 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
+import {
+  normalizeSrpeWindow,
+  srpeWindowFor,
+  type SrpeWindowConfig,
+} from "@/lib/srpe-window.shared";
+
 
 export type SrpeSessionType = "training" | "match";
 export type LoadVariant = "combined" | "training" | "match";
