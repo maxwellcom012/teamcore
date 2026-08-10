@@ -13,7 +13,7 @@ import {
 } from "./report-types";
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-2.5-flash";
+const MODEL = "google/gemini-3.6-flash";
 
 const SYSTEM_PROMPT = `You are a professional football tactical analyst writing a concise post-match tactical report for the coaching staff of SHABANA FC.
 
@@ -69,8 +69,9 @@ export async function generateTacticalReportWithAI(
   const res = await fetch(GATEWAY_URL, {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      "Lovable-API-Key": apiKey,
       "Content-Type": "application/json",
+      "X-Lovable-AIG-SDK": "fetch",
     },
     body: JSON.stringify({
       model: MODEL,
