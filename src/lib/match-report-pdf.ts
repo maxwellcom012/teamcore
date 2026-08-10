@@ -501,6 +501,8 @@ export async function downloadMatchReportPdf(
       layout: mapsTableLayout(accent),
     },
     ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
+    ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),
+
   ];
 
   const doc: TDocumentDefinitions = {
