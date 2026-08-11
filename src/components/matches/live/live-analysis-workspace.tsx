@@ -88,10 +88,7 @@ export function LiveAnalysisWorkspace({
   const refreshQueued = useCallback(() => setQueued(bufferSize(matchId)), [matchId]);
   useEffect(refreshQueued, [refreshQueued, events.length]);
 
-  const sendEvent = useCallback(
-    (input: LiveEventInput) => createLiveEvent({ data: input }),
-    [],
-  );
+  const sendEvent = useCallback((input: LiveEventInput) => createLiveEvent({ data: input }), []);
 
   // Replay buffered events when the browser comes back online.
   useEffect(() => {

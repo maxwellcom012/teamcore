@@ -80,14 +80,12 @@ export const getLiveAnalysis = createServerFn({ method: "GET" })
     for (const r of [sessionR, setupR, timingR, eventR]) {
       if (r.error) throw new Error(r.error.message);
     }
-    const setupRow = setupR.data as
-      | {
-          formation: string | null;
-          tactical_approach: string | null;
-          positions: unknown;
-          changes: unknown;
-        }
-      | null;
+    const setupRow = setupR.data as {
+      formation: string | null;
+      tactical_approach: string | null;
+      positions: unknown;
+      changes: unknown;
+    } | null;
     return {
       session: (sessionR.data ?? null) as LiveSession | null,
       setup: setupRow

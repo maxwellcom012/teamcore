@@ -55,7 +55,5 @@ function LiveAnalysisPage() {
   const match = matchQ.data as { opponent_name: string };
   const roster = (rosterQ.data?.rows ?? []) as RosterPlayer[];
 
-  return (
-    <LiveAnalysisWorkspace matchId={id} opponent={match.opponent_name} roster={roster} />
-  );
+  return <LiveAnalysisWorkspace matchId={id} opponent={match.opponent_name} roster={roster} />;
 }

@@ -20,7 +20,9 @@ function load(matchId: string): LiveClockState {
   if (typeof localStorage === "undefined") return fallback;
   try {
     const raw = localStorage.getItem(STORAGE_PREFIX + matchId);
-    return raw ? ({ ...fallback, ...(JSON.parse(raw) as LiveClockState) } as LiveClockState) : fallback;
+    return raw
+      ? ({ ...fallback, ...(JSON.parse(raw) as LiveClockState) } as LiveClockState)
+      : fallback;
   } catch {
     return fallback;
   }

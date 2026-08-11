@@ -84,23 +84,61 @@ export function LivePitch({
         />
         <line x1="50" y1="0.5" x2="50" y2="99.5" stroke="currentColor" strokeWidth="0.35" />
         <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" strokeWidth="0.35" />
-        <rect x="0.5" y="21" width="16" height="58" fill="none" stroke="currentColor" strokeWidth="0.35" />
-        <rect x="83.5" y="21" width="16" height="58" fill="none" stroke="currentColor" strokeWidth="0.35" />
-        <rect x="0.5" y="36" width="6" height="28" fill="none" stroke="currentColor" strokeWidth="0.35" />
-        <rect x="93.5" y="36" width="6" height="28" fill="none" stroke="currentColor" strokeWidth="0.35" />
+        <rect
+          x="0.5"
+          y="21"
+          width="16"
+          height="58"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.35"
+        />
+        <rect
+          x="83.5"
+          y="21"
+          width="16"
+          height="58"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.35"
+        />
+        <rect
+          x="0.5"
+          y="36"
+          width="6"
+          height="28"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.35"
+        />
+        <rect
+          x="93.5"
+          y="36"
+          width="6"
+          height="28"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="0.35"
+        />
       </svg>
 
-      {(["left_wide", "left_half_space", "central", "right_half_space", "right_wide"] as LiveChannel[]).map(
-        (ch, i) => (
-          <span
-            key={ch}
-            className="pointer-events-none absolute left-1 text-[9px] font-semibold uppercase tracking-wide text-white/45"
-            style={{ top: `${i * 20 + 1}%` }}
-          >
-            {CHANNEL_LABELS[ch]}
-          </span>
-        ),
-      )}
+      {(
+        [
+          "left_wide",
+          "left_half_space",
+          "central",
+          "right_half_space",
+          "right_wide",
+        ] as LiveChannel[]
+      ).map((ch, i) => (
+        <span
+          key={ch}
+          className="pointer-events-none absolute left-1 text-[9px] font-semibold uppercase tracking-wide text-white/45"
+          style={{ top: `${i * 20 + 1}%` }}
+        >
+          {CHANNEL_LABELS[ch]}
+        </span>
+      ))}
 
       {events.map((ev) => (
         <div

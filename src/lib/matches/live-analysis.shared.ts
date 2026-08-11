@@ -41,12 +41,7 @@ export type LiveChannel =
   | "right_half_space"
   | "right_wide";
 
-export type LivePeriod =
-  | "pre_match"
-  | "first_half"
-  | "half_time"
-  | "second_half"
-  | "full_time";
+export type LivePeriod = "pre_match" | "first_half" | "half_time" | "second_half" | "full_time";
 
 export type LiveTimingAction = "start" | "end" | "pause" | "resume";
 
@@ -107,14 +102,7 @@ export const CHANNEL_LABELS: Record<LiveChannel, string> = {
 /** Outcomes offered per event type — defensive ones are tactical consequences. */
 export const OUTCOMES_BY_TYPE: Record<LiveEventType, LiveOutcome[]> = {
   build_up: ["progression", "final_third_entry", "chance", "shot", "goal", "lost_possession"],
-  high_build_up: [
-    "progression",
-    "final_third_entry",
-    "chance",
-    "shot",
-    "goal",
-    "lost_possession",
-  ],
+  high_build_up: ["progression", "final_third_entry", "chance", "shot", "goal", "lost_possession"],
   attacking_transition: [
     "progression",
     "final_third_entry",

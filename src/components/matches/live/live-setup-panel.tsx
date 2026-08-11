@@ -33,7 +33,11 @@ export function LiveSetupPanel({
   onSave,
 }: {
   roster: RosterPlayer[];
-  initial: { formation: string | null; tactical_approach: string | null; positions: LiveSetupPosition[] } | null;
+  initial: {
+    formation: string | null;
+    tactical_approach: string | null;
+    positions: LiveSetupPosition[];
+  } | null;
   initialStyle: string | null;
   saving: boolean;
   onSave: (v: {
