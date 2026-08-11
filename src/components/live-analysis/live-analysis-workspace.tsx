@@ -55,8 +55,7 @@ import {
 } from "@/lib/live-analysis/taxonomy";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { cn } from "@/lib/utils";
-
-export const qkLiveSession = (id: string) => ["live-analysis", "session", id] as const;
+import { qkLiveSession } from "@/lib/live-analysis/query-keys";
 
 type PendingStep = {
   playerId: string | null;
@@ -102,7 +101,7 @@ export function LiveAnalysisWorkspace({
   const setup = q.data?.setup ?? null;
   const serverEvents = useMemo(() => q.data?.events ?? [], [q.data]);
   const sequences = useMemo<LiveSequenceRow[]>(() => q.data?.sequences ?? [], [q.data]);
-  const positions = (setup?.positions ?? []) as LiveSetupPosition[];
+  const positions = useMemo(() => (setup?.positions ?? []) as LiveSetupPosition[], [setup]);
   const hasSetup = positions.some((p) => p.player_id);
 
   const savedClientIds = useMemo(
