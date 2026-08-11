@@ -314,13 +314,14 @@ export const updateLiveEvent = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, TAG_KEYS);
-    const patch: Record<string, unknown> = {};
-    if (data.outcome !== undefined) patch["outcome"] = data.outcome;
-    if (data.channel !== undefined) patch["channel"] = data.channel;
-    if (data.playerId !== undefined) patch["player_id"] = data.playerId;
-    if (data.note !== undefined) patch["note"] = data.note;
-    if (data.x !== undefined) patch["x"] = data.x;
-    if (data.y !== undefined) patch["y"] = data.y;
+    const patch = {
+      ...(data.outcome !== undefined ? { outcome: data.outcome } : {}),
+      ...(data.channel !== undefined ? { channel: data.channel } : {}),
+      ...(data.playerId !== undefined ? { player_id: data.playerId } : {}),
+      ...(data.note !== undefined ? { note: data.note } : {}),
+      ...(data.x !== undefined ? { x: data.x } : {}),
+      ...(data.y !== undefined ? { y: data.y } : {}),
+    };
     const { error } = await supabase.from("match_live_events").update(patch).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
