@@ -321,13 +321,14 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
 // -- Player pages ----------------------------------------------------------
 
 const playerStatTableLayout: CustomTableLayout = {
-  hLineWidth: (i) => (i === 1 ? 0.6 : i === 0 ? 0 : 0.4),
+  hLineWidth: (i) => (i === 0 ? 0 : i === 1 ? 0.8 : 0.4),
   hLineColor: () => LINE,
-  vLineWidth: () => 0,
-  paddingTop: () => 3.5,
-  paddingBottom: () => 3.5,
-  paddingLeft: (i) => (i === 0 ? 0 : 6),
-  paddingRight: () => 0,
+  vLineWidth: (i) => (i > 1 ? 0.4 : 0),
+  vLineColor: () => LINE,
+  paddingTop: (i) => (i === 0 ? 5 : 4.5),
+  paddingBottom: (i) => (i === 0 ? 5 : 4.5),
+  paddingLeft: (i) => (i === 0 ? 0 : 10),
+  paddingRight: () => 10,
 };
 
 const LOW_VOLUME = 3;
@@ -337,34 +338,34 @@ function playerStatTable(group: ReportPlayerStatGroup, accent: string): Content[
   const body: TableCell[][] = [
     [
       { text: pdfText(group.title), fontSize: 8.5, bold: true, color: INK },
-      { text: "Attempted", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
-      { text: "Successful", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
-      { text: "Success %", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Total actions", fontSize: 7.5, bold: true, color: MUTED, alignment: "center" },
+      { text: "Successful", fontSize: 7.5, bold: true, color: MUTED, alignment: "center" },
+      { text: "Success rate", fontSize: 7.5, bold: true, color: MUTED, alignment: "center" },
     ],
     ...group.rows.map((r): TableCell[] => {
       const tracked = r.successful != null;
       const low = tracked && r.attempted < LOW_VOLUME;
       return [
         { text: pdfText(r.label), fontSize: 8, color: MUTED },
-        { text: String(r.attempted), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+        { text: String(r.attempted), fontSize: 9, bold: true, color: INK, alignment: "center" },
         {
           text: tracked ? String(r.successful) : "—",
           fontSize: 8,
           color: tracked ? INK : LINE,
-          alignment: "right",
+          alignment: "center",
         },
         {
           text: tracked ? `${r.pct ?? "—"}${low ? "*" : ""}` : "—",
           fontSize: 8,
           color: tracked ? (low ? MUTED : accent) : LINE,
-          alignment: "right",
+          alignment: "center",
         },
       ];
     }),
   ];
   return [
     {
-      table: { widths: ["*", 46, 48, 50], body },
+      table: { widths: ["*", 70, 70, 74], body },
       layout: playerStatTableLayout,
       margin: [0, 0, 0, 10],
     },
@@ -405,19 +406,8 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
     },
   };
 
-  const half = Math.ceil(page.groups.length / 2);
   const numbers: Content = {
-    columns: [
-      {
-        width: "*",
-        stack: page.groups.slice(0, half).flatMap((g) => playerStatTable(g, accent)),
-      },
-      {
-        width: "*",
-        stack: page.groups.slice(half).flatMap((g) => playerStatTable(g, accent)),
-      },
-    ],
-    columnGap: 18,
+    stack: page.groups.flatMap((g) => playerStatTable(g, accent)),
   };
 
   const radar: Content[] = page.radarImage
@@ -443,12 +433,12 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
   return [
     titleBar,
     ...radar,
-    { text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 12, 0, 2] },
+    { text: "Player match statistics", fontSize: 10, bold: true, color: INK, margin: [0, 12, 0, 2] },
     {
-      text: "Attempted = how many times the player did this action · Successful = how many ended positively · Success % = successful ÷ attempted · “—” = outcome not tracked for this action",
-      fontSize: 6.5,
+      text: "Read each row separately. Example: Passes — 38 total actions, 30 successful, 79% success rate. A dash means this action has no success/failure outcome.",
+      fontSize: 7.5,
       color: MUTED,
-      margin: [0, 0, 0, 2],
+      margin: [0, 0, 0, 3],
     },
     {
       text: "* fewer than 3 attempts — percentage is indicative only.",
