@@ -49,6 +49,7 @@ import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_a
 import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
 import { Route as AuthenticatedMobileAppIndexRouteImport } from './routes/_authenticated/mobile-app.index'
 import { Route as AuthenticatedMatchesIndexRouteImport } from './routes/_authenticated/matches.index'
+import { Route as AuthenticatedLiveAnalysisIndexRouteImport } from './routes/_authenticated/live-analysis.index'
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
 import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
 import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
@@ -341,6 +342,12 @@ const AuthenticatedMatchesIndexRoute =
     id: '/',
     path: '/',
     getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
+const AuthenticatedLiveAnalysisIndexRoute =
+  AuthenticatedLiveAnalysisIndexRouteImport.update({
+    id: '/live-analysis/',
+    path: '/live-analysis/',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedInjuriesIndexRoute =
   AuthenticatedInjuriesIndexRouteImport.update({
@@ -849,6 +856,7 @@ export interface FileRoutesByFullPath {
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
+  '/live-analysis/': typeof AuthenticatedLiveAnalysisIndexRoute
   '/matches/': typeof AuthenticatedMatchesIndexRoute
   '/mobile-app/': typeof AuthenticatedMobileAppIndexRoute
   '/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
@@ -946,6 +954,7 @@ export interface FileRoutesByTo {
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
+  '/live-analysis': typeof AuthenticatedLiveAnalysisIndexRoute
   '/matches': typeof AuthenticatedMatchesIndexRoute
   '/mobile-app': typeof AuthenticatedMobileAppIndexRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesIndexRoute
@@ -1063,6 +1072,7 @@ export interface FileRoutesById {
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
+  '/_authenticated/live-analysis/': typeof AuthenticatedLiveAnalysisIndexRoute
   '/_authenticated/matches/': typeof AuthenticatedMatchesIndexRoute
   '/_authenticated/mobile-app/': typeof AuthenticatedMobileAppIndexRoute
   '/_authenticated/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
@@ -1180,6 +1190,7 @@ export interface FileRouteTypes {
     | '/attendance/'
     | '/corrective-programs/'
     | '/injuries/'
+    | '/live-analysis/'
     | '/matches/'
     | '/mobile-app/'
     | '/my-correctives/'
@@ -1277,6 +1288,7 @@ export interface FileRouteTypes {
     | '/attendance'
     | '/corrective-programs'
     | '/injuries'
+    | '/live-analysis'
     | '/matches'
     | '/mobile-app'
     | '/my-correctives'
@@ -1393,6 +1405,7 @@ export interface FileRouteTypes {
     | '/_authenticated/attendance/'
     | '/_authenticated/corrective-programs/'
     | '/_authenticated/injuries/'
+    | '/_authenticated/live-analysis/'
     | '/_authenticated/matches/'
     | '/_authenticated/mobile-app/'
     | '/_authenticated/my-correctives/'
@@ -1740,6 +1753,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/matches/'
       preLoaderRoute: typeof AuthenticatedMatchesIndexRouteImport
       parentRoute: typeof AuthenticatedMatchesRoute
+    }
+    '/_authenticated/live-analysis/': {
+      id: '/_authenticated/live-analysis/'
+      path: '/live-analysis'
+      fullPath: '/live-analysis/'
+      preLoaderRoute: typeof AuthenticatedLiveAnalysisIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/injuries/': {
       id: '/_authenticated/injuries/'
@@ -2697,6 +2717,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRouteWithChildren
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
+  AuthenticatedLiveAnalysisIndexRoute: typeof AuthenticatedLiveAnalysisIndexRoute
   AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
   AuthenticatedSyncConflictsIdRoute: typeof AuthenticatedSyncConflictsIdRoute
   AuthenticatedSyncConflictsIndexRoute: typeof AuthenticatedSyncConflictsIndexRoute
@@ -2730,6 +2751,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRouteWithChildren,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
+  AuthenticatedLiveAnalysisIndexRoute: AuthenticatedLiveAnalysisIndexRoute,
   AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
   AuthenticatedSyncConflictsIdRoute: AuthenticatedSyncConflictsIdRoute,
   AuthenticatedSyncConflictsIndexRoute: AuthenticatedSyncConflictsIndexRoute,
