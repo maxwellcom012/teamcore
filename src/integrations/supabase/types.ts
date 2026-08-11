@@ -944,6 +944,363 @@ export type Database = {
           },
         ]
       }
+      match_live_analysis: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          current_period: Database["public"]["Enums"]["match_period"]
+          id: string
+          match_id: string
+          notes: string | null
+          playing_style: string | null
+          status: Database["public"]["Enums"]["match_live_status"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          current_period?: Database["public"]["Enums"]["match_period"]
+          id?: string
+          match_id: string
+          notes?: string | null
+          playing_style?: string | null
+          status?: Database["public"]["Enums"]["match_live_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          current_period?: Database["public"]["Enums"]["match_period"]
+          id?: string
+          match_id?: string
+          notes?: string | null
+          playing_style?: string | null
+          status?: Database["public"]["Enums"]["match_live_status"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_analysis_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_live_events: {
+        Row: {
+          channel: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id: string | null
+          clock_ms: number
+          created_at: string
+          deleted_at: string | null
+          event_type: Database["public"]["Enums"]["match_live_event_type"]
+          id: string
+          match_id: string
+          metadata: Json
+          minute: number
+          note: string | null
+          opponent_player_name: string | null
+          outcome: Database["public"]["Enums"]["match_live_outcome"] | null
+          period: Database["public"]["Enums"]["match_period"]
+          phase: Database["public"]["Enums"]["match_live_phase"]
+          player_id: string | null
+          second: number
+          tagged_at: string
+          tagged_by: string | null
+          updated_at: string
+          x: number
+          y: number
+        }
+        Insert: {
+          channel?: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id?: string | null
+          clock_ms?: number
+          created_at?: string
+          deleted_at?: string | null
+          event_type: Database["public"]["Enums"]["match_live_event_type"]
+          id?: string
+          match_id: string
+          metadata?: Json
+          minute?: number
+          note?: string | null
+          opponent_player_name?: string | null
+          outcome?: Database["public"]["Enums"]["match_live_outcome"] | null
+          period?: Database["public"]["Enums"]["match_period"]
+          phase: Database["public"]["Enums"]["match_live_phase"]
+          player_id?: string | null
+          second?: number
+          tagged_at?: string
+          tagged_by?: string | null
+          updated_at?: string
+          x: number
+          y: number
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id?: string | null
+          clock_ms?: number
+          created_at?: string
+          deleted_at?: string | null
+          event_type?: Database["public"]["Enums"]["match_live_event_type"]
+          id?: string
+          match_id?: string
+          metadata?: Json
+          minute?: number
+          note?: string | null
+          opponent_player_name?: string | null
+          outcome?: Database["public"]["Enums"]["match_live_outcome"] | null
+          period?: Database["public"]["Enums"]["match_period"]
+          phase?: Database["public"]["Enums"]["match_live_phase"]
+          player_id?: string | null
+          second?: number
+          tagged_at?: string
+          tagged_by?: string | null
+          updated_at?: string
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_events_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_live_events_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_live_half_timings: {
+        Row: {
+          action: Database["public"]["Enums"]["match_live_timing_action"]
+          clock_ms: number
+          created_at: string
+          created_by: string | null
+          id: string
+          match_id: string
+          occurred_at: string
+          period: Database["public"]["Enums"]["match_period"]
+          updated_at: string
+        }
+        Insert: {
+          action: Database["public"]["Enums"]["match_live_timing_action"]
+          clock_ms?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          match_id: string
+          occurred_at?: string
+          period: Database["public"]["Enums"]["match_period"]
+          updated_at?: string
+        }
+        Update: {
+          action?: Database["public"]["Enums"]["match_live_timing_action"]
+          clock_ms?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          match_id?: string
+          occurred_at?: string
+          period?: Database["public"]["Enums"]["match_period"]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_half_timings_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_live_sequence_steps: {
+        Row: {
+          clock_ms: number
+          created_at: string
+          id: string
+          match_id: string
+          note: string | null
+          player_id: string | null
+          sequence_id: string
+          sequence_index: number
+          updated_at: string
+          x: number
+          y: number
+        }
+        Insert: {
+          clock_ms?: number
+          created_at?: string
+          id?: string
+          match_id: string
+          note?: string | null
+          player_id?: string | null
+          sequence_id: string
+          sequence_index?: number
+          updated_at?: string
+          x: number
+          y: number
+        }
+        Update: {
+          clock_ms?: number
+          created_at?: string
+          id?: string
+          match_id?: string
+          note?: string | null
+          player_id?: string | null
+          sequence_id?: string
+          sequence_index?: number
+          updated_at?: string
+          x?: number
+          y?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_sequence_steps_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_live_sequence_steps_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_live_sequence_steps_sequence_id_fkey"
+            columns: ["sequence_id"]
+            isOneToOne: false
+            referencedRelation: "match_live_sequences"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_live_sequences: {
+        Row: {
+          channel: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id: string | null
+          created_at: string
+          deleted_at: string | null
+          ended_clock_ms: number | null
+          event_type: Database["public"]["Enums"]["match_live_event_type"]
+          id: string
+          match_id: string
+          metadata: Json
+          note: string | null
+          outcome: Database["public"]["Enums"]["match_live_outcome"] | null
+          period: Database["public"]["Enums"]["match_period"]
+          phase: Database["public"]["Enums"]["match_live_phase"]
+          started_clock_ms: number
+          tagged_by: string | null
+          updated_at: string
+        }
+        Insert: {
+          channel?: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          ended_clock_ms?: number | null
+          event_type?: Database["public"]["Enums"]["match_live_event_type"]
+          id?: string
+          match_id: string
+          metadata?: Json
+          note?: string | null
+          outcome?: Database["public"]["Enums"]["match_live_outcome"] | null
+          period?: Database["public"]["Enums"]["match_period"]
+          phase?: Database["public"]["Enums"]["match_live_phase"]
+          started_clock_ms?: number
+          tagged_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          channel?: Database["public"]["Enums"]["match_live_channel"] | null
+          client_event_id?: string | null
+          created_at?: string
+          deleted_at?: string | null
+          ended_clock_ms?: number | null
+          event_type?: Database["public"]["Enums"]["match_live_event_type"]
+          id?: string
+          match_id?: string
+          metadata?: Json
+          note?: string | null
+          outcome?: Database["public"]["Enums"]["match_live_outcome"] | null
+          period?: Database["public"]["Enums"]["match_period"]
+          phase?: Database["public"]["Enums"]["match_live_phase"]
+          started_clock_ms?: number
+          tagged_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_sequences_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_live_setup: {
+        Row: {
+          changes: Json
+          created_at: string
+          created_by: string | null
+          formation: string | null
+          id: string
+          match_id: string
+          positions: Json
+          tactical_approach: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          changes?: Json
+          created_at?: string
+          created_by?: string | null
+          formation?: string | null
+          id?: string
+          match_id: string
+          positions?: Json
+          tactical_approach?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          changes?: Json
+          created_at?: string
+          created_by?: string | null
+          formation?: string | null
+          id?: string
+          match_id?: string
+          positions?: Json
+          tactical_approach?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_live_setup_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_participations: {
         Row: {
           created_at: string
@@ -2841,6 +3198,42 @@ export type Database = {
         | "substitute"
         | "unused_sub"
         | "not_in_squad"
+      match_live_channel:
+        | "left_wide"
+        | "left_half_space"
+        | "central"
+        | "right_half_space"
+        | "right_wide"
+      match_live_event_type:
+        | "build_up"
+        | "high_build_up"
+        | "attacking_transition"
+        | "box_entry"
+        | "high_press"
+        | "mid_block"
+        | "low_block"
+        | "direct_ball"
+        | "second_ball"
+      match_live_outcome:
+        | "regain"
+        | "forced_turnover"
+        | "forced_long_ball"
+        | "forced_backward_pass"
+        | "blocked_progression"
+        | "opponent_escaped"
+        | "opponent_progression"
+        | "opponent_final_third_entry"
+        | "opponent_box_entry"
+        | "chance"
+        | "shot"
+        | "goal"
+        | "progression"
+        | "final_third_entry"
+        | "lost_possession"
+        | "neutral"
+      match_live_phase: "offensive" | "defensive"
+      match_live_status: "setup" | "live" | "half_time" | "completed"
+      match_live_timing_action: "start" | "end" | "pause" | "resume"
       match_period:
         | "pre_match"
         | "first_half"
@@ -3138,6 +3531,45 @@ export const Constants = {
         "unused_sub",
         "not_in_squad",
       ],
+      match_live_channel: [
+        "left_wide",
+        "left_half_space",
+        "central",
+        "right_half_space",
+        "right_wide",
+      ],
+      match_live_event_type: [
+        "build_up",
+        "high_build_up",
+        "attacking_transition",
+        "box_entry",
+        "high_press",
+        "mid_block",
+        "low_block",
+        "direct_ball",
+        "second_ball",
+      ],
+      match_live_outcome: [
+        "regain",
+        "forced_turnover",
+        "forced_long_ball",
+        "forced_backward_pass",
+        "blocked_progression",
+        "opponent_escaped",
+        "opponent_progression",
+        "opponent_final_third_entry",
+        "opponent_box_entry",
+        "chance",
+        "shot",
+        "goal",
+        "progression",
+        "final_third_entry",
+        "lost_possession",
+        "neutral",
+      ],
+      match_live_phase: ["offensive", "defensive"],
+      match_live_status: ["setup", "live", "half_time", "completed"],
+      match_live_timing_action: ["start", "end", "pause", "resume"],
       match_period: [
         "pre_match",
         "first_half",

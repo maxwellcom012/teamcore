@@ -22,14 +22,11 @@ function MatchLayout() {
   const matches = useMatches();
   const inTagView = matches.some((m) => m.routeId.endsWith("matches/$id/tag"));
   const inSquadView = matches.some((m) => m.routeId.endsWith("matches/$id/squad"));
-  const inParticipationView = matches.some((m) =>
-    m.routeId.endsWith("matches/$id/participation"),
-  );
+  const inParticipationView = matches.some((m) => m.routeId.endsWith("matches/$id/participation"));
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
   const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
-  const inTimeBreakdownView = matches.some((m) =>
-    m.routeId.endsWith("matches/$id/time-breakdown"),
-  );
+  const inTimeBreakdownView = matches.some((m) => m.routeId.endsWith("matches/$id/time-breakdown"));
+  const inLiveAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/live-analysis"));
   const { activeModules } = usePermissions();
   const timeBreakdownOn = activeModules.includes("time_breakdown");
 
@@ -117,6 +114,13 @@ function MatchLayout() {
           <Button asChild variant="outline" size="sm">
             <Link to="/matches/$id/tag" params={{ id }}>
               Open tagging workspace
+            </Link>
+          </Button>
+        )}
+        {canTag && (
+          <Button asChild variant={inLiveAnalysisView ? "default" : "outline"} size="sm">
+            <Link to="/matches/$id/live-analysis" params={{ id }}>
+              Live Game Analysis
             </Link>
           </Button>
         )}
