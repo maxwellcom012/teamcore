@@ -330,40 +330,47 @@ const playerStatTableLayout: CustomTableLayout = {
   paddingRight: () => 0,
 };
 
+const LOW_VOLUME = 3;
+
 function playerStatTable(group: ReportPlayerStatGroup, accent: string): Content[] {
   if (group.rows.length === 0) return [];
   const body: TableCell[][] = [
     [
       { text: pdfText(group.title), fontSize: 8.5, bold: true, color: INK },
-      { text: "Att.", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
-      { text: "Succ.", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
-      { text: "Succ. %", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Attempted", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Successful", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
+      { text: "Success %", fontSize: 7, bold: true, color: MUTED, alignment: "right" },
     ],
-    ...group.rows.map((r): TableCell[] => [
-      { text: pdfText(r.label), fontSize: 8, color: MUTED },
-      { text: String(r.attempted), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
-      {
-        text: r.successful != null ? String(r.successful) : "—",
-        fontSize: 8,
-        color: r.successful != null ? INK : LINE,
-        alignment: "right",
-      },
-      {
-        text: r.successful != null ? (r.pct ?? "—") : "—",
-        fontSize: 8,
-        color: r.successful != null ? accent : LINE,
-        alignment: "right",
-      },
-    ]),
+    ...group.rows.map((r): TableCell[] => {
+      const tracked = r.successful != null;
+      const low = tracked && r.attempted < LOW_VOLUME;
+      return [
+        { text: pdfText(r.label), fontSize: 8, color: MUTED },
+        { text: String(r.attempted), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+        {
+          text: tracked ? String(r.successful) : "—",
+          fontSize: 8,
+          color: tracked ? INK : LINE,
+          alignment: "right",
+        },
+        {
+          text: tracked ? `${r.pct ?? "—"}${low ? "*" : ""}` : "—",
+          fontSize: 8,
+          color: tracked ? (low ? MUTED : accent) : LINE,
+          alignment: "right",
+        },
+      ];
+    }),
   ];
   return [
     {
-      table: { widths: ["*", 22, 26, 34], body },
+      table: { widths: ["*", 46, 48, 50], body },
       layout: playerStatTableLayout,
       margin: [0, 0, 0, 10],
     },
   ];
 }
+
 
 
 function playerPageContent(page: MatchReportPlayerPage, accent: string): Content[] {
