@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { LivePeriod } from "@/lib/matches/live-analysis.shared";
+import type { LivePeriod } from "@/lib/live-analysis/taxonomy";
 
 export type LiveClockState = {
   period: LivePeriod;
@@ -8,9 +8,9 @@ export type LiveClockState = {
   lastResumeAt: number | null;
 };
 
-const STORAGE_PREFIX = "shabana_live_clock_v1:";
+const STORAGE_PREFIX = "shabana_live_clock_v2:";
 
-function load(matchId: string): LiveClockState {
+function load(sessionId: string): LiveClockState {
   const fallback: LiveClockState = {
     period: "pre_match",
     running: false,
@@ -19,7 +19,7 @@ function load(matchId: string): LiveClockState {
   };
   if (typeof localStorage === "undefined") return fallback;
   try {
-    const raw = localStorage.getItem(STORAGE_PREFIX + matchId);
+    const raw = localStorage.getItem(STORAGE_PREFIX + sessionId);
     return raw
       ? ({ ...fallback, ...(JSON.parse(raw) as LiveClockState) } as LiveClockState)
       : fallback;
@@ -32,8 +32,8 @@ function load(matchId: string): LiveClockState {
  * Authoritative live clock. Survives reload (persisted) and keeps counting
  * from the wall clock while running, so every tagged event gets a real time.
  */
-export function useLiveClock(matchId: string) {
-  const [state, setState] = useState<LiveClockState>(() => load(matchId));
+export function useLiveClock(sessionId: string) {
+  const [state, setState] = useState<LiveClockState>(() => load(sessionId));
   const [, setTick] = useState(0);
   const stateRef = useRef(state);
   stateRef.current = state;
@@ -41,11 +41,11 @@ export function useLiveClock(matchId: string) {
   useEffect(() => {
     if (typeof localStorage === "undefined") return;
     try {
-      localStorage.setItem(STORAGE_PREFIX + matchId, JSON.stringify(state));
+      localStorage.setItem(STORAGE_PREFIX + sessionId, JSON.stringify(state));
     } catch {
       /* ignore */
     }
-  }, [matchId, state]);
+  }, [sessionId, state]);
 
   useEffect(() => {
     if (!state.running) return;

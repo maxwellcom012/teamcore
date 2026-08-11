@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  Radio,
   LayoutDashboard,
   Users,
   CalendarCheck,
@@ -75,6 +76,12 @@ const squad: NavItem[] = [
     url: "/squad-intelligence",
     icon: Sparkles,
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
+  },
+  {
+    title: "Live Game Analysis",
+    url: "/live-analysis",
+    icon: Radio,
+    permission: ["match_analysis.tag", "match_analysis.manage", "match_analysis.view"],
   },
   {
     title: "Matches",

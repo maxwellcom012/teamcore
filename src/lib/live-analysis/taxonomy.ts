@@ -1,5 +1,5 @@
-// Live Game Analysis taxonomy — a completely separate domain from `match_events`.
-// Pure data + helpers, safe to import from client and server.
+// Live Game Analysis taxonomy — a standalone tactical observation module.
+// It shares nothing with `match_events` / the Matches workspace.
 
 export type LivePhase = "offensive" | "defensive";
 
@@ -15,23 +15,30 @@ export type LiveEventType =
   | "second_ball";
 
 export type LiveOutcome =
-  // defensive tactical consequences
+  | "progressed_zone_2"
+  | "progression"
+  | "final_third_entry"
+  | "box_entry"
+  | "chance"
+  | "shot"
+  | "goal"
+  | "lost_possession"
+  | "opponent_interception"
+  | "press_broke_build_up"
   | "regain"
   | "forced_turnover"
   | "forced_long_ball"
   | "forced_backward_pass"
   | "blocked_progression"
+  | "prevented_progression"
   | "opponent_escaped"
   | "opponent_progression"
+  | "opponent_broke_line"
+  | "opponent_entry"
   | "opponent_final_third_entry"
   | "opponent_box_entry"
-  | "chance"
-  | "shot"
-  | "goal"
-  // offensive consequences
-  | "progression"
-  | "final_third_entry"
-  | "lost_possession"
+  | "second_ball_won"
+  | "second_ball_lost"
   | "neutral";
 
 export type LiveChannel =
@@ -44,6 +51,8 @@ export type LiveChannel =
 export type LivePeriod = "pre_match" | "first_half" | "half_time" | "second_half" | "full_time";
 
 export type LiveTimingAction = "start" | "end" | "pause" | "resume";
+
+export type LiveSessionStatus = "setup" | "live" | "half_time" | "completed";
 
 export const OFFENSIVE_TYPES: LiveEventType[] = [
   "build_up",
@@ -60,6 +69,9 @@ export const DEFENSIVE_TYPES: LiveEventType[] = [
   "second_ball",
 ];
 
+/** Types tagged as a multi-step sequence rather than a single event. */
+export const SEQUENCE_TYPES: LiveEventType[] = ["build_up", "high_build_up"];
+
 export const EVENT_TYPE_LABELS: Record<LiveEventType, string> = {
   build_up: "Build-Up",
   high_build_up: "High Build-Up",
@@ -73,39 +85,70 @@ export const EVENT_TYPE_LABELS: Record<LiveEventType, string> = {
 };
 
 export const OUTCOME_LABELS: Record<LiveOutcome, string> = {
-  regain: "Regain",
-  forced_turnover: "Forced turnover",
-  forced_long_ball: "Forced long ball",
-  forced_backward_pass: "Forced backward pass",
-  blocked_progression: "Blocked progression",
-  opponent_escaped: "Opponent escaped",
-  opponent_progression: "Opponent progression",
-  opponent_final_third_entry: "Opponent final-third entry",
-  opponent_box_entry: "Opponent box entry",
-  chance: "Chance",
-  shot: "Shot",
-  goal: "Goal",
+  progressed_zone_2: "Progressed to Zone 2",
   progression: "Progression",
-  final_third_entry: "Final-third entry",
-  lost_possession: "Lost possession",
+  final_third_entry: "Reached Final Third",
+  box_entry: "Entered Box",
+  chance: "Created Chance",
+  shot: "Created Shot",
+  goal: "Goal",
+  lost_possession: "Lost Possession",
+  opponent_interception: "Opponent Interception",
+  press_broke_build_up: "Opponent Broke Build-Up",
+  regain: "Regain",
+  forced_turnover: "Forced Turnover",
+  forced_long_ball: "Forced Long Ball",
+  forced_backward_pass: "Forced Backward Pass",
+  blocked_progression: "Blocked Progression",
+  prevented_progression: "Prevented Progression",
+  opponent_escaped: "Opponent Escaped",
+  opponent_progression: "Opponent Progressed",
+  opponent_broke_line: "Opponent Broke Line",
+  opponent_entry: "Opponent Entry",
+  opponent_final_third_entry: "Opponent Final-Third Entry",
+  opponent_box_entry: "Opponent Box Entry",
+  second_ball_won: "Second Ball Won",
+  second_ball_lost: "Second Ball Lost",
   neutral: "Neutral",
 };
 
 export const CHANNEL_LABELS: Record<LiveChannel, string> = {
-  left_wide: "Left wide",
-  left_half_space: "Left half-space",
+  left_wide: "Left Wide",
+  left_half_space: "Left Half-Space",
   central: "Central",
-  right_half_space: "Right half-space",
-  right_wide: "Right wide",
+  right_half_space: "Right Half-Space",
+  right_wide: "Right Wide",
 };
 
-/** Outcomes offered per event type — defensive ones are tactical consequences. */
+export const CHANNELS: LiveChannel[] = [
+  "left_wide",
+  "left_half_space",
+  "central",
+  "right_half_space",
+  "right_wide",
+];
+
+/** Outcome that finishes a build-up sequence. */
+export const SEQUENCE_OUTCOMES: LiveOutcome[] = [
+  "progressed_zone_2",
+  "final_third_entry",
+  "box_entry",
+  "chance",
+  "shot",
+  "goal",
+  "lost_possession",
+  "opponent_interception",
+  "press_broke_build_up",
+];
+
+/** Compact, fast outcome lists per event type. */
 export const OUTCOMES_BY_TYPE: Record<LiveEventType, LiveOutcome[]> = {
-  build_up: ["progression", "final_third_entry", "chance", "shot", "goal", "lost_possession"],
-  high_build_up: ["progression", "final_third_entry", "chance", "shot", "goal", "lost_possession"],
+  build_up: SEQUENCE_OUTCOMES,
+  high_build_up: SEQUENCE_OUTCOMES,
   attacking_transition: [
     "progression",
     "final_third_entry",
+    "box_entry",
     "chance",
     "shot",
     "goal",
@@ -116,12 +159,8 @@ export const OUTCOMES_BY_TYPE: Record<LiveEventType, LiveOutcome[]> = {
     "regain",
     "forced_turnover",
     "forced_long_ball",
-    "forced_backward_pass",
-    "blocked_progression",
     "opponent_escaped",
     "opponent_progression",
-    "opponent_final_third_entry",
-    "opponent_box_entry",
     "chance",
     "shot",
     "goal",
@@ -129,46 +168,40 @@ export const OUTCOMES_BY_TYPE: Record<LiveEventType, LiveOutcome[]> = {
   mid_block: [
     "regain",
     "forced_turnover",
-    "forced_long_ball",
     "forced_backward_pass",
     "blocked_progression",
-    "opponent_escaped",
     "opponent_progression",
-    "opponent_final_third_entry",
-    "opponent_box_entry",
+    "opponent_entry",
     "chance",
     "shot",
     "goal",
   ],
   low_block: [
     "regain",
-    "forced_turnover",
-    "blocked_progression",
-    "opponent_escaped",
-    "opponent_progression",
+    "prevented_progression",
+    "forced_backward_pass",
+    "opponent_broke_line",
+    "opponent_entry",
     "opponent_box_entry",
     "chance",
     "shot",
     "goal",
   ],
   direct_ball: [
+    "second_ball_won",
+    "second_ball_lost",
+    "final_third_entry",
+    "box_entry",
     "regain",
-    "forced_turnover",
-    "blocked_progression",
-    "opponent_escaped",
-    "opponent_progression",
-    "opponent_final_third_entry",
-    "opponent_box_entry",
-    "chance",
-    "shot",
-    "goal",
+    "lost_possession",
+    "neutral",
   ],
   second_ball: [
+    "second_ball_won",
+    "second_ball_lost",
     "regain",
-    "forced_turnover",
-    "blocked_progression",
-    "opponent_escaped",
-    "opponent_progression",
+    "progression",
+    "lost_possession",
     "chance",
     "shot",
     "goal",
@@ -208,13 +241,12 @@ export function formatClock(clockMs: number, period: LivePeriod): string {
   return `${minute}'${String(second).padStart(2, "0")}`;
 }
 
-/** Legal period transitions for the live clock. */
-export const NEXT_PERIOD: Record<LivePeriod, LivePeriod | null> = {
-  pre_match: "first_half",
-  first_half: "half_time",
-  half_time: "second_half",
-  second_half: "full_time",
-  full_time: null,
+export const PERIOD_LABELS: Record<LivePeriod, string> = {
+  pre_match: "Pre-match",
+  first_half: "1st Half",
+  half_time: "Half-time",
+  second_half: "2nd Half",
+  full_time: "Full-time",
 };
 
 export function canStartPeriod(current: LivePeriod, target: LivePeriod): boolean {
@@ -223,9 +255,14 @@ export function canStartPeriod(current: LivePeriod, target: LivePeriod): boolean
   return false;
 }
 
+/** Tagging is only allowed while a half is actually running. */
+export function canTag(period: LivePeriod): boolean {
+  return period === "first_half" || period === "second_half";
+}
+
 export type LiveEventRow = {
   id: string;
-  match_id: string;
+  session_id: string;
   phase: LivePhase;
   event_type: LiveEventType;
   outcome: LiveOutcome | null;
@@ -238,9 +275,38 @@ export type LiveEventRow = {
   y: number;
   player_id: string | null;
   opponent_player_name: string | null;
+  linked_event_id: string | null;
   note: string | null;
   client_event_id: string | null;
   created_at: string;
+};
+
+export type LiveSequenceStepRow = {
+  id?: string;
+  sequence_index: number;
+  player_id: string | null;
+  position_code: string | null;
+  clock_ms: number;
+  x: number;
+  y: number;
+  channel: LiveChannel | null;
+};
+
+export type LiveSequenceRow = {
+  id: string;
+  session_id: string;
+  phase: LivePhase;
+  event_type: LiveEventType;
+  outcome: LiveOutcome | null;
+  channel: LiveChannel | null;
+  period: LivePeriod;
+  clock_ms: number;
+  minute: number;
+  second: number;
+  note: string | null;
+  client_event_id: string | null;
+  created_at: string;
+  steps: LiveSequenceStepRow[];
 };
 
 export type LiveSetupPosition = {
