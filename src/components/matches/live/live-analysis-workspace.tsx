@@ -109,7 +109,7 @@ export function LiveAnalysisWorkspace({
   }, [matchId, qc, sendEvent, refreshQueued]);
 
   const setupM = useMutation({
-    mutationFn: (v: Parameters<typeof saveLiveSetup>[0] extends never ? never : {
+    mutationFn: (v: {
       formation: string;
       tacticalApproach: string;
       playingStyle: string;
