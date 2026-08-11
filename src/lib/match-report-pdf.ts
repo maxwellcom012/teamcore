@@ -417,12 +417,12 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
         stack: page.groups.slice(half).flatMap((g) => playerStatTable(g, accent)),
       },
     ],
-    columnGap: 12,
+    columnGap: 18,
   };
 
   const radar: Content[] = page.radarImage
     ? [
-        { text: "Match Radar", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 4] },
+        { text: "Match Radar", fontSize: 9.5, bold: true, color: INK, margin: [0, 10, 0, 4] },
         { image: page.radarImage.dataUrl, width: 250, alignment: "center" },
       ]
     : [];
@@ -442,30 +442,25 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
 
   return [
     titleBar,
+    ...radar,
+    { text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 12, 0, 2] },
     {
-      columns: [
-        { width: 300, stack: [...radar] },
-        {
-          width: "*",
-          stack: [
-            { text: "Numbers", fontSize: 9.5, bold: true, color: INK, margin: [0, 0, 0, 2] },
-            {
-              text: "Att. = attempted · Succ. = successful · “—” = outcome not tracked for this action",
-              fontSize: 6.5,
-              color: MUTED,
-              margin: [0, 0, 0, 5],
-            },
-            numbers,
-          ],
-        },
-
-      ],
-      columnGap: 14,
-      margin: [0, 10, 0, 0],
+      text: "Attempted = how many times the player did this action · Successful = how many ended positively · Success % = successful ÷ attempted · “—” = outcome not tracked for this action",
+      fontSize: 6.5,
+      color: MUTED,
+      margin: [0, 0, 0, 2],
     },
+    {
+      text: "* fewer than 3 attempts — percentage is indicative only.",
+      fontSize: 6.5,
+      color: MUTED,
+      margin: [0, 0, 0, 6],
+    },
+    numbers,
     ...visuals,
   ];
 }
+
 
 // -- Entry point -----------------------------------------------------------
 
