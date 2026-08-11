@@ -2,7 +2,11 @@ import { useMemo, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CHANNEL_LABELS, type LiveEventRow, type LiveSequenceRow } from "@/lib/live-analysis/taxonomy";
+import {
+  CHANNEL_LABELS,
+  type LiveEventRow,
+  type LiveSequenceRow,
+} from "@/lib/live-analysis/taxonomy";
 import { computeLiveResults, type ChannelRow, type ResultScope } from "@/lib/live-analysis/results";
 
 function Stat({ label, value }: { label: string; value: string | number | null }) {
@@ -205,7 +209,10 @@ export function LiveResultsDashboard({
           <div>
             <Stat label="Most successful route" value={r.attack.bestRoute} />
             <Stat label="Most frequent route" value={r.attack.mostFrequentRoute} />
-            <Stat label="Most frequent breakdown point" value={r.attack.mostFrequentBreakdownPoint} />
+            <Stat
+              label="Most frequent breakdown point"
+              value={r.attack.mostFrequentBreakdownPoint}
+            />
             <Stat label="Most common player combination" value={r.attack.mostCommonCombination} />
           </div>
         </CardContent>

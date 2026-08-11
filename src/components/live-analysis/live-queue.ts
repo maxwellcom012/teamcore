@@ -2,7 +2,10 @@
 // localStorage with a stable client_event_id, so replay after reconnect can
 // never duplicate or lose anything.
 
-import type { LiveEventInput, LiveSequenceInput } from "@/lib/live-analysis/live-analysis.functions";
+import type {
+  LiveEventInput,
+  LiveSequenceInput,
+} from "@/lib/live-analysis/live-analysis.functions";
 
 const KEY = "shabana_live_analysis_queue_v2";
 

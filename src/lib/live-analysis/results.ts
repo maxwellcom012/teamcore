@@ -214,7 +214,9 @@ export function computeLiveResults(
   ).length;
 
   const channelsFor = channelTable(attackEntries);
-  const channelsAgainst = channelTable(against.map((e) => ({ channel: e.channel, outcome: e.outcome })));
+  const channelsAgainst = channelTable(
+    against.map((e) => ({ channel: e.channel, outcome: e.outcome })),
+  );
   const dominantFor = channelsFor.reduce<ChannelRow | null>(
     (best, r) => (best === null || r.entries > best.entries ? r : best),
     null,
@@ -243,14 +245,17 @@ export function computeLiveResults(
   }
   if (losses > 0) {
     const bp = top(breakdownCounts);
-    problems.push(`${losses} build-up loss${losses === 1 ? "" : "es"}${bp ? ` — most often at ${bp}` : ""}`);
+    problems.push(
+      `${losses} build-up loss${losses === 1 ? "" : "es"}${bp ? ` — most often at ${bp}` : ""}`,
+    );
   }
   if (problemAgainst && problemAgainst.entries > 0) {
     problems.push(
       `Opponent progressed mostly through the ${problemAgainst.channel.replace(/_/g, " ")} channel (${problemAgainst.entries})`,
     );
   }
-  if (opponentShots > 0) problems.push(`${opponentShots} opponent shot${opponentShots === 1 ? "" : "s"} conceded`);
+  if (opponentShots > 0)
+    problems.push(`${opponentShots} opponent shot${opponentShots === 1 ? "" : "s"} conceded`);
 
   return {
     attack: {
@@ -288,7 +293,8 @@ export function computeLiveResults(
     channelsFor,
     channelsAgainst,
     dominantChannelFor: dominantFor && dominantFor.entries > 0 ? dominantFor.channel : null,
-    problemChannelAgainst: problemAgainst && problemAgainst.entries > 0 ? problemAgainst.channel : null,
+    problemChannelAgainst:
+      problemAgainst && problemAgainst.entries > 0 ? problemAgainst.channel : null,
     positives,
     problems,
     totalEvents: ev.length,

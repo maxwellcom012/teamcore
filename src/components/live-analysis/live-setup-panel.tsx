@@ -61,9 +61,7 @@ function groupRoster(roster: RosterPlayer[]) {
     })
     .map(([position, players]) => ({
       position,
-      players: players
-        .slice()
-        .sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999)),
+      players: players.slice().sort((a, b) => (a.jersey_number ?? 999) - (b.jersey_number ?? 999)),
     }));
 }
 
@@ -147,9 +145,7 @@ export function LiveSetupPanel({
     <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_320px]">
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">
-            Tactical setup — {filled}/11 players assigned
-          </CardTitle>
+          <CardTitle className="text-sm">Tactical setup — {filled}/11 players assigned</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2">
           <PitchSurface showChannels={false}>

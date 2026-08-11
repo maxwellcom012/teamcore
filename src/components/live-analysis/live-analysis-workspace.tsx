@@ -58,7 +58,13 @@ import { cn } from "@/lib/utils";
 
 export const qkLiveSession = (id: string) => ["live-analysis", "session", id] as const;
 
-type PendingStep = { playerId: string | null; label: string; x: number; y: number; clockMs: number };
+type PendingStep = {
+  playerId: string | null;
+  label: string;
+  x: number;
+  y: number;
+  clockMs: number;
+};
 
 export function LiveAnalysisWorkspace({
   sessionId,
@@ -107,10 +113,7 @@ export function LiveAnalysisWorkspace({
     () => optimistic.filter((e) => !savedClientIds.has(e.client_event_id)),
     [optimistic, savedClientIds],
   );
-  const events = useMemo(
-    () => [...serverEvents, ...pendingEvents],
-    [serverEvents, pendingEvents],
-  );
+  const events = useMemo(() => [...serverEvents, ...pendingEvents], [serverEvents, pendingEvents]);
 
   useEffect(() => {
     if (q.data && !hasSetup) setMode("setup");
@@ -728,7 +731,12 @@ export function LiveAnalysisWorkspace({
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
                       />
-                      <Button size="sm" variant="ghost" className="h-8 text-xs" onClick={resetSingle}>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="h-8 text-xs"
+                        onClick={resetSingle}
+                      >
                         Cancel
                       </Button>
                     </>
