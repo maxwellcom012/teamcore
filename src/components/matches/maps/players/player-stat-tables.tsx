@@ -29,60 +29,80 @@ export function PlayerStatTables({
   }
 
   return (
-    <div
-      className={cn(
-        "grid gap-4",
-        columns === 2 ? "sm:grid-cols-2" : "grid-cols-1",
-        className,
-      )}
-    >
-      {groups.map((g) => (
-        <div key={g.id} className="min-w-0 rounded-xl border bg-card/60 p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {g.title}
-            </h4>
-            <Badge variant="outline" className="tabular-nums text-[10px]">
-              {g.rows.reduce((n, r) => n + r.attempted, 0)}
-            </Badge>
+    <div className={cn("min-w-0", className)}>
+      <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">
+        <strong className="font-medium text-foreground">Attempted</strong> = how many
+        times the player did this action ·{" "}
+        <strong className="font-medium text-foreground">Successful</strong> = how many
+        ended positively ·{" "}
+        <strong className="font-medium text-foreground">Success %</strong> = successful ÷
+        attempted · “—” = outcome not tracked for this action ·{" "}
+        <span className="whitespace-nowrap">* fewer than 3 attempts, indicative only</span>
+      </p>
+      <div
+        className={cn("grid gap-4", columns === 2 ? "sm:grid-cols-2" : "grid-cols-1")}
+      >
+        {groups.map((g) => (
+          <div key={g.id} className="min-w-0 rounded-xl border bg-card/60 p-3">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {g.title}
+              </h4>
+              <Badge variant="outline" className="tabular-nums text-[10px]">
+                {g.rows.reduce((n, r) => n + r.attempted, 0)}
+              </Badge>
+            </div>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                  <th className="pb-1 text-left font-medium">Action</th>
+                  <th className="w-[68px] pb-1 text-right font-medium">Attempted</th>
+                  <th className="w-[68px] pb-1 text-right font-medium">Successful</th>
+                  <th className="w-[68px] pb-1 text-right font-medium">Success %</th>
+                </tr>
+              </thead>
+              <tbody>
+                {g.rows.map((r) => {
+                  const pct = successPct(r);
+                  const tracked = r.successful != null;
+                  const low = tracked && r.attempted < 3;
+                  return (
+                    <tr key={r.id} className="border-t border-border/50">
+                      <td className="py-1.5 pr-2 text-muted-foreground">{r.label}</td>
+                      <td className="py-1.5 pl-2 text-right font-semibold tabular-nums">
+                        {r.attempted}
+                      </td>
+                      <td className="py-1.5 pl-2 text-right tabular-nums">
+                        {tracked ? (
+                          r.successful
+                        ) : (
+                          <span className="text-muted-foreground/50">—</span>
+                        )}
+                      </td>
+                      <td
+                        className={cn(
+                          "py-1.5 pl-2 text-right text-xs font-medium tabular-nums",
+                          low && "font-normal text-muted-foreground",
+                        )}
+                      >
+                        {tracked && pct ? (
+                          <>
+                            {pct}
+                            {low ? "*" : ""}
+                          </>
+                        ) : (
+                          <span className="text-muted-foreground/50">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                <th className="pb-1 text-left font-medium">Action</th>
-                <th className="w-12 pb-1 text-right font-medium">Att.</th>
-                <th className="w-12 pb-1 text-right font-medium">Succ.</th>
-                <th className="w-14 pb-1 text-right font-medium">Succ. %</th>
-              </tr>
-            </thead>
-            <tbody>
-              {g.rows.map((r) => {
-                const pct = successPct(r);
-                const tracked = r.successful != null;
-                return (
-                  <tr key={r.id} className="border-t border-border/50">
-                    <td className="py-1.5 pr-2 text-muted-foreground">{r.label}</td>
-                    <td className="py-1.5 pl-2 text-right font-semibold tabular-nums">
-                      {r.attempted}
-                    </td>
-                    <td className="py-1.5 pl-2 text-right tabular-nums">
-                      {tracked ? r.successful : <span className="text-muted-foreground/50">—</span>}
-                    </td>
-                    <td className="py-1.5 pl-2 text-right text-xs font-medium tabular-nums">
-                      {tracked && pct ? (
-                        pct
-                      ) : (
-                        <span className="text-muted-foreground/50">—</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   );
 }
+
