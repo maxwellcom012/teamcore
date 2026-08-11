@@ -116,6 +116,7 @@ import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './route
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
 import { Route as AuthenticatedMatchesIdParticipationRouteImport } from './routes/_authenticated/matches.$id.participation'
+import { Route as AuthenticatedMatchesIdLiveAnalysisRouteImport } from './routes/_authenticated/matches.$id.live-analysis'
 import { Route as AuthenticatedMatchesIdEditRouteImport } from './routes/_authenticated/matches.$id.edit'
 import { Route as AuthenticatedMatchesIdAnalysisRouteImport } from './routes/_authenticated/matches.$id.analysis'
 import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
@@ -738,6 +739,12 @@ const AuthenticatedMatchesIdParticipationRoute =
     path: '/participation',
     getParentRoute: () => AuthenticatedMatchesIdRoute,
   } as any)
+const AuthenticatedMatchesIdLiveAnalysisRoute =
+  AuthenticatedMatchesIdLiveAnalysisRouteImport.update({
+    id: '/live-analysis',
+    path: '/live-analysis',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
 const AuthenticatedMatchesIdEditRoute =
   AuthenticatedMatchesIdEditRouteImport.update({
     id: '/edit',
@@ -865,6 +872,7 @@ export interface FileRoutesByFullPath {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
+  '/matches/$id/live-analysis': typeof AuthenticatedMatchesIdLiveAnalysisRoute
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
@@ -962,6 +970,7 @@ export interface FileRoutesByTo {
   '/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
+  '/matches/$id/live-analysis': typeof AuthenticatedMatchesIdLiveAnalysisRoute
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
@@ -1079,6 +1088,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/$id/edit': typeof AuthenticatedInjuriesIdEditRoute
   '/_authenticated/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/_authenticated/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
+  '/_authenticated/matches/$id/live-analysis': typeof AuthenticatedMatchesIdLiveAnalysisRoute
   '/_authenticated/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
@@ -1196,6 +1206,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/matches/$id/analysis'
     | '/matches/$id/edit'
+    | '/matches/$id/live-analysis'
     | '/matches/$id/participation'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
@@ -1293,6 +1304,7 @@ export interface FileRouteTypes {
     | '/injuries/$id/edit'
     | '/matches/$id/analysis'
     | '/matches/$id/edit'
+    | '/matches/$id/live-analysis'
     | '/matches/$id/participation'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
@@ -1409,6 +1421,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/$id/edit'
     | '/_authenticated/matches/$id/analysis'
     | '/_authenticated/matches/$id/edit'
+    | '/_authenticated/matches/$id/live-analysis'
     | '/_authenticated/matches/$id/participation'
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
@@ -2210,6 +2223,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMatchesIdParticipationRouteImport
       parentRoute: typeof AuthenticatedMatchesIdRoute
     }
+    '/_authenticated/matches/$id/live-analysis': {
+      id: '/_authenticated/matches/$id/live-analysis'
+      path: '/live-analysis'
+      fullPath: '/matches/$id/live-analysis'
+      preLoaderRoute: typeof AuthenticatedMatchesIdLiveAnalysisRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
     '/_authenticated/matches/$id/edit': {
       id: '/_authenticated/matches/$id/edit'
       path: '/edit'
@@ -2417,6 +2437,7 @@ const AuthenticatedInjuriesRouteWithChildren =
 interface AuthenticatedMatchesIdRouteChildren {
   AuthenticatedMatchesIdAnalysisRoute: typeof AuthenticatedMatchesIdAnalysisRoute
   AuthenticatedMatchesIdEditRoute: typeof AuthenticatedMatchesIdEditRoute
+  AuthenticatedMatchesIdLiveAnalysisRoute: typeof AuthenticatedMatchesIdLiveAnalysisRoute
   AuthenticatedMatchesIdParticipationRoute: typeof AuthenticatedMatchesIdParticipationRoute
   AuthenticatedMatchesIdSquadRoute: typeof AuthenticatedMatchesIdSquadRoute
   AuthenticatedMatchesIdTagRoute: typeof AuthenticatedMatchesIdTagRoute
@@ -2428,6 +2449,8 @@ const AuthenticatedMatchesIdRouteChildren: AuthenticatedMatchesIdRouteChildren =
   {
     AuthenticatedMatchesIdAnalysisRoute: AuthenticatedMatchesIdAnalysisRoute,
     AuthenticatedMatchesIdEditRoute: AuthenticatedMatchesIdEditRoute,
+    AuthenticatedMatchesIdLiveAnalysisRoute:
+      AuthenticatedMatchesIdLiveAnalysisRoute,
     AuthenticatedMatchesIdParticipationRoute:
       AuthenticatedMatchesIdParticipationRoute,
     AuthenticatedMatchesIdSquadRoute: AuthenticatedMatchesIdSquadRoute,
@@ -2761,13 +2784,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
