@@ -72,7 +72,7 @@ export function LiveAnalysisWorkspace({
 
   const session = liveQ.data?.session ?? null;
   const setup = liveQ.data?.setup ?? null;
-  const events = (liveQ.data?.events ?? []) as LiveEventRow[];
+  const events = useMemo(() => (liveQ.data?.events ?? []) as LiveEventRow[], [liveQ.data]);
   const positions = (setup?.positions ?? []) as LiveSetupPosition[];
   const hasSetup = positions.length > 0;
 
