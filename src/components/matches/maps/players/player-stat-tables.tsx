@@ -31,11 +31,12 @@ export function PlayerStatTables({
   return (
     <div className={cn("min-w-0", className)}>
       <p className="mb-3 text-[11px] leading-relaxed text-muted-foreground">
-        <strong className="font-medium text-foreground">Attempted</strong> = how many
-        times the player did this action ·{" "}
+        Read each row separately. Example: <strong className="font-medium text-foreground">Passes — 38 total, 30 successful, 79% success rate.</strong>{" "}
+        <strong className="font-medium text-foreground">Total</strong> = how many
+        times the player did the action ·{" "}
         <strong className="font-medium text-foreground">Successful</strong> = how many
         ended positively ·{" "}
-        <strong className="font-medium text-foreground">Success %</strong> = successful ÷
+        <strong className="font-medium text-foreground">Success rate</strong> = successful ÷
         attempted · “—” = outcome not tracked for this action ·{" "}
         <span className="whitespace-nowrap">* fewer than 3 attempts, indicative only</span>
       </p>
@@ -56,9 +57,9 @@ export function PlayerStatTables({
               <thead>
                 <tr className="text-[10px] uppercase tracking-wide text-muted-foreground">
                   <th className="pb-1 text-left font-medium">Action</th>
-                  <th className="w-[68px] pb-1 text-right font-medium">Attempted</th>
-                  <th className="w-[68px] pb-1 text-right font-medium">Successful</th>
-                  <th className="w-[68px] pb-1 text-right font-medium">Success %</th>
+                  <th className="w-[72px] border-l border-border/50 px-2 pb-1 text-center font-medium">Total</th>
+                  <th className="w-[72px] border-l border-border/50 px-2 pb-1 text-center font-medium">Successful</th>
+                  <th className="w-[76px] border-l border-border/50 px-2 pb-1 text-center font-medium">Success rate</th>
                 </tr>
               </thead>
               <tbody>
@@ -69,10 +70,10 @@ export function PlayerStatTables({
                   return (
                     <tr key={r.id} className="border-t border-border/50">
                       <td className="py-1.5 pr-2 text-muted-foreground">{r.label}</td>
-                      <td className="py-1.5 pl-2 text-right font-semibold tabular-nums">
+                      <td className="border-l border-border/50 px-2 py-1.5 text-center font-semibold tabular-nums">
                         {r.attempted}
                       </td>
-                      <td className="py-1.5 pl-2 text-right tabular-nums">
+                      <td className="border-l border-border/50 px-2 py-1.5 text-center tabular-nums">
                         {tracked ? (
                           r.successful
                         ) : (
@@ -81,7 +82,7 @@ export function PlayerStatTables({
                       </td>
                       <td
                         className={cn(
-                          "py-1.5 pl-2 text-right text-xs font-medium tabular-nums",
+                          "border-l border-border/50 px-2 py-1.5 text-center text-xs font-medium tabular-nums",
                           low && "font-normal text-muted-foreground",
                         )}
                       >
