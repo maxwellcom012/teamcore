@@ -84,7 +84,7 @@ export type LiveResults = {
     opponentChances: number;
     opponentShots: number;
     opponentGoals: number;
-    mainProblem: string | null;
+    mainProblem: LiveChannel | null;
   };
   channelsFor: ChannelRow[];
   channelsAgainst: ChannelRow[];
