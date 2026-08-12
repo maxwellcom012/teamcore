@@ -27,6 +27,11 @@ import {
   getDailySrpeBoard,
   type LoadVariant,
 } from "@/lib/srpe.functions";
+import {
+  RELIABILITY_LABEL,
+  compliancePct,
+  reliabilityBadgeClass,
+} from "@/lib/load-reliability.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
