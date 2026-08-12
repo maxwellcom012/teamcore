@@ -6,6 +6,11 @@ import {
   srpeWindowFor,
   type SrpeWindowConfig,
 } from "@/lib/srpe-window.shared";
+import {
+  classifyLoadData,
+  type LoadDataQuality,
+  type LoadReliability,
+} from "@/lib/load-reliability.shared";
 
 
 export type SrpeSessionType = "training" | "match";
