@@ -79,6 +79,7 @@ function TeamTrainingLoadView({
   canPlayerState: boolean;
 }) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
+  const [onlyReliable, setOnlyReliable] = useState(false);
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
@@ -87,6 +88,12 @@ function TeamTrainingLoadView({
   });
 
   const view = q.data ? q.data[variant] : null;
+  const allRows = view?.rows ?? [];
+  const readyCount = allRows.filter((r) => r.reliability === "ready").length;
+  const rows = onlyReliable ? allRows.filter((r) => r.reliability === "ready") : allRows;
+  const avg = (pick: (r: (typeof allRows)[number]) => number) =>
+    rows.length === 0 ? 0 : Math.round(rows.reduce((s, r) => s + pick(r), 0) / rows.length);
+
 
   return (
     <div className="flex flex-col gap-6">
