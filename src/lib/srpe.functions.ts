@@ -972,6 +972,7 @@ function buildTeamVariant(
     const acwr = computeAcwr(a.acute, a.chronic);
     // Strain = trailing-7d (acute) × monotony
     const strain = monotony !== null ? Math.round(a.acute * monotony * 100) / 100 : null;
+    const quality = qualityByPlayer.get(p.id) ?? EMPTY_QUALITY;
     return {
       player_id: p.id,
       player_name: p.full_name,
@@ -984,6 +985,8 @@ function buildTeamVariant(
       strain,
       weekly_load: Math.round(a.weekly),
       risk: overallRisk(acwr, monotony),
+      data_quality: quality,
+      reliability: classifyLoadData(quality),
     };
   });
 
