@@ -188,6 +188,78 @@ function monotonyFlag(m: number | null) {
   if (m === null) return null;
   return m >= 2 ? ("high" as const) : ("ok" as const);
 }
+
+/* -------------------- Data quality (reliability of the graph) -------------------- */
+
+const QUALITY_WINDOW_DAYS = 28;
+
+/**
+ * Expected days = days the player was present/late in a non-deleted session.
+ * Answered days = days with at least one sRPE submission.
+ */
+function buildDataQuality(
+  submissionDates: string[],
+  expectedDates: Set<string>,
+): LoadDataQuality {
+  const cutoff = isoDaysAgo(QUALITY_WINDOW_DAYS - 1);
+  const inWindow = submissionDates.filter((d) => d >= cutoff).sort();
+  const answeredSet = new Set(inWindow);
+  const answeredDays = answeredSet.size;
+  const expectedDays = expectedDates.size;
+  let answeredExpected = 0;
+  for (const d of expectedDates) if (answeredSet.has(d)) answeredExpected += 1;
+  const compliance = expectedDays > 0 ? Math.min(1, answeredExpected / expectedDays) : 0;
+
+  const first = inWindow[0];
+  const last = inWindow[inWindow.length - 1];
+  const spanDays =
+    first && last
+      ? Math.round(
+          (Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86400000,
+        ) + 1
+      : 0;
+
+  const perWeek = new Map<string, number>();
+  for (const d of inWindow) {
+    const w = isoWeek(d);
+    perWeek.set(w, (perWeek.get(w) ?? 0) + 1);
+  }
+  let weeksCovered = 0;
+  for (const n of perWeek.values()) if (n >= 2) weeksCovered += 1;
+
+  return { expectedDays, answeredDays, compliance, spanDays, weeksCovered };
+}
+
+type AttendanceExpectedRow = {
+  player_id: string;
+  session: { session_date: string } | null;
+};
+
+/** Days each player was expected to submit sRPE, within the quality window. */
+async function loadExpectedDays(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  playerIds: string[],
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  if (playerIds.length === 0) return out;
+  const from = isoDaysAgo(QUALITY_WINDOW_DAYS - 1);
+  const { data, error } = await supabase
+    .from("attendance_records")
+    .select("player_id,session:attendance_sessions!inner(session_date,deleted_at)")
+    .in("player_id", playerIds)
+    .in("status", ["present", "late"])
+    .is("session.deleted_at", null)
+    .gte("session.session_date", from);
+  if (error) throw new Error(error.message);
+  for (const r of ((data ?? []) as unknown as AttendanceExpectedRow[])) {
+    if (!r.session) continue;
+    const set = out.get(r.player_id) ?? new Set<string>();
+    set.add(r.session.session_date);
+    out.set(r.player_id, set);
+  }
+  return out;
+}
 function overallRisk(acwr: number | null, m: number | null): "low" | "moderate" | "high" {
   const af = acwrFlag(acwr);
   const mf = monotonyFlag(m);
