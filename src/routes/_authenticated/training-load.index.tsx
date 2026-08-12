@@ -225,25 +225,34 @@ function TeamTrainingLoadView({
               <CardTitle className="text-sm">Player load ({variant})</CardTitle>
             </CardHeader>
             <CardContent>
-              {view.rows.length === 0 ||
-              view.rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
+              {rows.length === 0 || rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
                 <EmptyState
                   icon={Activity}
-                  title={`No ${variant === "combined" ? "" : variant + " "}sRPE data yet`}
-                  description="Players will appear here once attendance is marked and RPE is submitted."
+                  title={
+                    onlyReliable
+                      ? "No players with reliable data yet"
+                      : `No ${variant === "combined" ? "" : variant + " "}sRPE data yet`
+                  }
+                  description={
+                    onlyReliable
+                      ? "A player needs 3 weeks of history and 80%+ answered sessions to be reliable. Switch to All players to see everyone."
+                      : "Players will appear here once attendance is marked and RPE is submitted."
+                  }
                 />
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Player</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead className="text-right">Answered</TableHead>
                       <TableHead className="text-right">Weekly</TableHead>
                       <TableHead className="text-right">Acute (7d)</TableHead>
                       <TableHead className="text-right">Chronic (28d)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {view.rows.map((r) => (
+                    {rows.map((r) => (
                       <TableRow key={r.player_id}>
                         <TableCell>
                           <Link
@@ -254,6 +263,15 @@ function TeamTrainingLoadView({
                             {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                             {r.player_name}
                           </Link>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={reliabilityBadgeClass(r.reliability)}>
+                            {RELIABILITY_LABEL[r.reliability]}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs">
+                          {r.data_quality.answeredDays}/{r.data_quality.expectedDays} ·{" "}
+                          {compliancePct(r.data_quality)}
                         </TableCell>
                         <TableCell className="text-right font-mono">
                           {r.weekly_load.toLocaleString()}
@@ -267,6 +285,7 @@ function TeamTrainingLoadView({
                       </TableRow>
                     ))}
                   </TableBody>
+
                 </Table>
               )}
             </CardContent>
