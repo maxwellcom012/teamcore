@@ -245,3 +245,81 @@ export const endSessionTimer = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return toTimer(updated as TimerRow, Date.now());
   });
+
+/**
+ * Manual correction of a session's real times — for when a coach forgot to end
+ * the session and the automatic clock kept running (or never ran at all).
+ * The automatic timer stays the primary path; this is the after-the-fact fix.
+ * Duration used by sRPE / load is derived from the corrected start/end unless
+ * an explicit duration override is given.
+ */
+export const adjustSessionTiming = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: {
+      id: string;
+      started_at: string | null;
+      ended_at: string | null;
+      duration_minutes?: number | null;
+    }) => input,
+  )
+  .handler(async ({ data, context }): Promise<SessionTimer> => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "attendance.manage");
+    const row = await loadRow(supabase, data.id);
+
+    const startMs = data.started_at ? new Date(data.started_at).getTime() : null;
+    const endMs = data.ended_at ? new Date(data.ended_at).getTime() : null;
+    if (data.started_at && Number.isNaN(startMs!)) throw new Error("Invalid start time.");
+    if (data.ended_at && Number.isNaN(endMs!)) throw new Error("Invalid end time.");
+    if (startMs != null && endMs != null && endMs <= startMs) {
+      throw new Error("End time must be after the start time.");
+    }
+    if (startMs != null && endMs != null && endMs - startMs > 12 * 60 * 60 * 1000) {
+      throw new Error("A session cannot be longer than 12 hours.");
+    }
+    if (endMs != null && endMs > Date.now() + 60_000) {
+      throw new Error("End time cannot be in the future.");
+    }
+
+    const override =
+      data.duration_minutes == null || data.duration_minutes === 0 ? null : data.duration_minutes;
+    if (override != null && (override < 1 || override > 720)) {
+      throw new Error("Duration must be between 1 and 720 minutes.");
+    }
+
+    const patch: {
+      updated_by: string;
+      started_at?: string | null;
+      ended_at?: string | null;
+      live_state?: SessionLiveState;
+      last_resumed_at?: string | null;
+      accumulated_seconds?: number;
+      duration_minutes?: number | null;
+    } = { updated_by: userId };
+    if (data.started_at !== undefined) patch.started_at = data.started_at;
+
+    if (endMs != null) {
+      const seconds =
+        startMs != null
+          ? Math.floor((endMs - startMs) / 1000)
+          : (override ?? Math.round((row.accumulated_seconds ?? 0) / 60)) * 60;
+      patch.ended_at = new Date(endMs).toISOString();
+      patch.live_state = "ended";
+      patch.last_resumed_at = null;
+      patch.accumulated_seconds = Math.max(0, seconds);
+      patch.duration_minutes = override ?? Math.max(1, Math.round(seconds / 60));
+    } else if (override != null) {
+      // No end time yet (session still open) — record the intended duration only.
+      patch.duration_minutes = override;
+    }
+
+    const { data: updated, error } = await supabase
+      .from("attendance_sessions")
+      .update(patch)
+      .eq("id", data.id)
+      .select(TIMER_COLUMNS)
+      .single();
+    if (error) throw new Error(error.message);
+    return toTimer(updated as TimerRow, Date.now());
+  });

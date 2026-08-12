@@ -17,6 +17,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { usePermissions } from "@/hooks/use-permissions";
+import { SessionTimeAdjustDialog } from "@/components/attendance/session-time-adjust-dialog";
 import { qk } from "@/lib/query-keys";
 import {
   endSessionTimer,
@@ -181,6 +182,18 @@ export function SessionTimerDock() {
                 <Square className="mr-1.5 h-4 w-4" /> End session now
               </Button>
             </div>
+            <SessionTimeAdjustDialog
+              sessionId={active.id}
+              startedAt={active.started_at}
+              endedAt={active.ended_at}
+              durationMinutes={active.duration_minutes}
+              sessionDate={active.session_date}
+              trigger={
+                <Button variant="ghost" size="sm" className="h-8 w-full text-xs">
+                  Forgot to end it? Set the real end time
+                </Button>
+              }
+            />
           </div>
         ) : (
           <Popover open={open} onOpenChange={setOpen}>
