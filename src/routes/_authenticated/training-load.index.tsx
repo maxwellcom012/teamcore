@@ -150,20 +150,52 @@ function TeamTrainingLoadView({
             </span>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2.5">
+            <div className="text-xs text-muted-foreground">
+              Data reliability · {readyCount} of {allRows.length} players have at least 3 weeks of
+              history with 80%+ answered sessions.
+            </div>
+            <div className="flex rounded-md border border-border p-0.5">
+              <button
+                type="button"
+                onClick={() => setOnlyReliable(false)}
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
+                  !onlyReliable
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                All players
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyReliable(true)}
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
+                  onlyReliable
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Reliable only ({readyCount})
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <KPI
               label={`Team avg acute (7d) · ${variant}`}
-              value={view.team_avg_acute.toLocaleString()}
+              value={avg((r) => r.acute_7d).toLocaleString()}
             />
             <KPI
               label={`Team avg chronic (28d) · ${variant}`}
-              value={view.team_avg_chronic.toLocaleString()}
+              value={avg((r) => r.chronic_28d).toLocaleString()}
             />
             <KPI
               label="Weekly team load"
-              value={view.rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()}
+              value={rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()}
             />
           </div>
+
 
           {canPlayerState ? (
             <Link
