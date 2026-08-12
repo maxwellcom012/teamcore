@@ -37,6 +37,7 @@ import {
 import type { SessionLiveState } from "@/lib/attendance-timer.functions";
 import { formatElapsed } from "@/components/attendance/session-timer-dock";
 import { Badge } from "@/components/ui/badge";
+import { SessionTimeAdjustDialog } from "@/components/attendance/session-time-adjust-dialog";
 
 function formatClock(iso: string | null): string {
   if (!iso) return "—";
@@ -163,6 +164,8 @@ function AttendanceDetailPage() {
     elapsed_seconds: raw.accumulated_seconds ?? 0,
   };
 
+  const timing = live;
+
   const marked = board.filter((b) => b.record);
   const counts: Record<AttendanceStatus, number> = {
     present: 0,
@@ -202,6 +205,15 @@ function AttendanceDetailPage() {
                     <Pencil className="mr-1.5 h-4 w-4" /> Edit
                   </Link>
                 </Button>
+                {!isLocal && (
+                  <SessionTimeAdjustDialog
+                    sessionId={id}
+                    startedAt={timing.started_at}
+                    endedAt={timing.ended_at}
+                    durationMinutes={timing.duration_minutes}
+                    sessionDate={s.session_date}
+                  />
+                )}
               </>
             )}
           </div>
