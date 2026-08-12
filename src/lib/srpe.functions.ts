@@ -91,6 +91,8 @@ export type PlayerLoadAnalytics = {
   training: LoadMetrics;
   match: LoadMetrics;
   recent: SrpeSubmissionRow[];
+  data_quality: LoadDataQuality;
+  reliability: LoadReliability;
 };
 
 export type TeamLoadDashboardRow = {
@@ -105,6 +107,8 @@ export type TeamLoadDashboardRow = {
   strain: number | null;
   weekly_load: number;
   risk: "low" | "moderate" | "high";
+  data_quality: LoadDataQuality;
+  reliability: LoadReliability;
 };
 
 export type TeamLoadVariantDashboard = {
