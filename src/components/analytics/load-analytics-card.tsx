@@ -126,41 +126,54 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-              <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
-              <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
-              <Metric
-                label="ACWR"
-                value={
-                  <div className="flex items-center gap-2">
-                    <span>{metrics.acwr !== null ? metrics.acwr.toFixed(2) : "—"}</span>
-                    {metrics.risk.acwr_flag && (
-                      <Badge className={acwrColor(metrics.risk.acwr_flag)}>
-                        {metrics.risk.acwr_flag}
-                      </Badge>
-                    )}
-                  </div>
-                }
-              />
-              <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
-              <Metric
-                label="Monotony"
-                value={metrics.monotony !== null ? metrics.monotony.toFixed(2) : "—"}
-              />
-              <Metric
-                label="Strain"
-                value={metrics.strain !== null ? metrics.strain.toLocaleString() : "—"}
-              />
-            </div>
+            <ReliabilityBanner reliability={q.data.reliability} quality={q.data.data_quality} />
 
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground">Overall risk:</span>
-              <Badge className={riskColor(metrics.risk.overall)}>{metrics.risk.overall}</Badge>
-              <span className="text-muted-foreground">
-                · {metrics.totals.sessions} sessions, total load{" "}
-                {metrics.totals.total_load.toLocaleString()}
-              </span>
-            </div>
+            {q.data.reliability === "insufficient" ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
+                <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
+                <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
+                  <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
+                  <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
+                  <Metric
+                    label="ACWR"
+                    value={
+                      <div className="flex items-center gap-2">
+                        <span>{metrics.acwr !== null ? metrics.acwr.toFixed(2) : "—"}</span>
+                        {metrics.risk.acwr_flag && (
+                          <Badge className={acwrColor(metrics.risk.acwr_flag)}>
+                            {metrics.risk.acwr_flag}
+                          </Badge>
+                        )}
+                      </div>
+                    }
+                  />
+                  <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
+                  <Metric
+                    label="Monotony"
+                    value={metrics.monotony !== null ? metrics.monotony.toFixed(2) : "—"}
+                  />
+                  <Metric
+                    label="Strain"
+                    value={metrics.strain !== null ? metrics.strain.toLocaleString() : "—"}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-muted-foreground">Overall risk:</span>
+                  <Badge className={riskColor(metrics.risk.overall)}>{metrics.risk.overall}</Badge>
+                  <span className="text-muted-foreground">
+                    · {metrics.totals.sessions} sessions, total load{" "}
+                    {metrics.totals.total_load.toLocaleString()}
+                  </span>
+                </div>
+              </>
+            )}
+
 
             <div>
               <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">
