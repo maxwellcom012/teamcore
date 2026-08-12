@@ -1060,10 +1060,30 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
     const trainingSubs = allSubs.filter((s) => s.session_type === "training");
     const matchSubs = allSubs.filter((s) => s.session_type === "match");
 
+    // Reliability is a property of the player's answering behaviour, so it is
+    // computed once from all submissions and reused for every variant.
+    const expected = await loadExpectedDays(
+      supabase,
+      players.map((p) => p.id),
+    );
+    const datesByPlayer = new Map<string, string[]>();
+    for (const s of allSubs) {
+      const list = datesByPlayer.get(s.player_id) ?? [];
+      list.push(s.session_date);
+      datesByPlayer.set(s.player_id, list);
+    }
+    const qualityByPlayer = new Map<string, LoadDataQuality>();
+    for (const p of players) {
+      qualityByPlayer.set(
+        p.id,
+        buildDataQuality(datesByPlayer.get(p.id) ?? [], expected.get(p.id) ?? new Set<string>()),
+      );
+    }
+
     return {
-      combined: buildTeamVariant(players, allSubs),
-      training: buildTeamVariant(players, trainingSubs),
-      match: buildTeamVariant(players, matchSubs),
+      combined: buildTeamVariant(players, allSubs, qualityByPlayer),
+      training: buildTeamVariant(players, trainingSubs, qualityByPlayer),
+      match: buildTeamVariant(players, matchSubs, qualityByPlayer),
     };
   });
 
