@@ -914,11 +914,19 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
         submitted_at: s.submitted_at,
       }));
 
+    const expected = await loadExpectedDays(supabase, [data.playerId]);
+    const quality = buildDataQuality(
+      combinedSubs.map((s) => s.session_date),
+      expected.get(data.playerId) ?? new Set<string>(),
+    );
+
     return {
       combined: buildMetricsFor(combinedSubs),
       training: buildMetricsFor(trainingSubs),
       match: buildMetricsFor(matchSubs),
       recent,
+      data_quality: quality,
+      reliability: classifyLoadData(quality),
     };
   });
 
