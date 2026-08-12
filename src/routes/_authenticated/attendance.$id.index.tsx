@@ -164,8 +164,6 @@ function AttendanceDetailPage() {
     elapsed_seconds: raw.accumulated_seconds ?? 0,
   };
 
-  const timing = live;
-
   const marked = board.filter((b) => b.record);
   const counts: Record<AttendanceStatus, number> = {
     present: 0,
@@ -208,9 +206,9 @@ function AttendanceDetailPage() {
                 {!isLocal && (
                   <SessionTimeAdjustDialog
                     sessionId={id}
-                    startedAt={timing.started_at}
-                    endedAt={timing.ended_at}
-                    durationMinutes={timing.duration_minutes}
+                    startedAt={live.started_at}
+                    endedAt={live.ended_at}
+                    durationMinutes={live.duration_minutes}
                     sessionDate={s.session_date}
                   />
                 )}
