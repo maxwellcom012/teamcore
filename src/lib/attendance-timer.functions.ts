@@ -288,22 +288,30 @@ export const adjustSessionTiming = createServerFn({ method: "POST" })
       throw new Error("Duration must be between 1 and 720 minutes.");
     }
 
-    const patch: Record<string, unknown> = { updated_by: userId };
-    if (data.started_at !== undefined) patch['started_at'] = data.started_at;
+    const patch: {
+      updated_by: string;
+      started_at?: string | null;
+      ended_at?: string | null;
+      live_state?: SessionLiveState;
+      last_resumed_at?: string | null;
+      accumulated_seconds?: number;
+      duration_minutes?: number | null;
+    } = { updated_by: userId };
+    if (data.started_at !== undefined) patch.started_at = data.started_at;
 
     if (endMs != null) {
       const seconds =
         startMs != null
           ? Math.floor((endMs - startMs) / 1000)
           : (override ?? Math.round((row.accumulated_seconds ?? 0) / 60)) * 60;
-      patch['ended_at'] = new Date(endMs).toISOString();
-      patch['live_state'] = "ended";
-      patch['last_resumed_at'] = null;
-      patch['accumulated_seconds'] = Math.max(0, seconds);
-      patch['duration_minutes'] = override ?? Math.max(1, Math.round(seconds / 60));
+      patch.ended_at = new Date(endMs).toISOString();
+      patch.live_state = "ended";
+      patch.last_resumed_at = null;
+      patch.accumulated_seconds = Math.max(0, seconds);
+      patch.duration_minutes = override ?? Math.max(1, Math.round(seconds / 60));
     } else if (override != null) {
       // No end time yet (session still open) — record the intended duration only.
-      patch['duration_minutes'] = override;
+      patch.duration_minutes = override;
     }
 
     const { data: updated, error } = await supabase
