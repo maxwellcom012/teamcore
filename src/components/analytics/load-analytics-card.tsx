@@ -21,6 +21,15 @@ import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { qk } from "@/lib/query-keys";
 import { getPlayerLoadAnalytics, type LoadVariant, type LoadMetrics } from "@/lib/srpe.functions";
+import {
+  RELIABILITY_HINT,
+  RELIABILITY_LABEL,
+  compliancePct,
+  reliabilityBadgeClass,
+  reliabilityGap,
+  type LoadDataQuality,
+  type LoadReliability,
+} from "@/lib/load-reliability.shared";
 
 function riskColor(risk: "low" | "moderate" | "high") {
   if (risk === "high") return "bg-destructive text-destructive-foreground";
@@ -34,6 +43,32 @@ function acwrColor(flag: "low" | "ok" | "high" | "very_high" | null) {
     return "bg-amber-500/15 text-amber-600 border border-amber-500/30";
   if (flag === "ok") return "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
   return "";
+}
+
+function ReliabilityBanner({
+  reliability,
+  quality,
+}: {
+  reliability: LoadReliability;
+  quality: LoadDataQuality;
+}) {
+  const gap = reliabilityGap(quality);
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={reliabilityBadgeClass(reliability)}>
+          {RELIABILITY_LABEL[reliability]} data
+        </Badge>
+        <span className="text-xs text-muted-foreground">{RELIABILITY_HINT[reliability]}</span>
+      </div>
+      <div className="mt-1.5 text-xs text-muted-foreground">
+        Last 28 days: {quality.answeredDays} answered of {quality.expectedDays} expected session
+        days ({compliancePct(quality)}) · {quality.spanDays} days of history ·{" "}
+        {quality.weeksCovered} full week(s)
+        {gap ? ` · Needs: ${gap}` : ""}
+      </div>
+    </div>
+  );
 }
 
 const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
@@ -91,41 +126,54 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
-              <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
-              <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
-              <Metric
-                label="ACWR"
-                value={
-                  <div className="flex items-center gap-2">
-                    <span>{metrics.acwr !== null ? metrics.acwr.toFixed(2) : "—"}</span>
-                    {metrics.risk.acwr_flag && (
-                      <Badge className={acwrColor(metrics.risk.acwr_flag)}>
-                        {metrics.risk.acwr_flag}
-                      </Badge>
-                    )}
-                  </div>
-                }
-              />
-              <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
-              <Metric
-                label="Monotony"
-                value={metrics.monotony !== null ? metrics.monotony.toFixed(2) : "—"}
-              />
-              <Metric
-                label="Strain"
-                value={metrics.strain !== null ? metrics.strain.toLocaleString() : "—"}
-              />
-            </div>
+            <ReliabilityBanner reliability={q.data.reliability} quality={q.data.data_quality} />
 
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-muted-foreground">Overall risk:</span>
-              <Badge className={riskColor(metrics.risk.overall)}>{metrics.risk.overall}</Badge>
-              <span className="text-muted-foreground">
-                · {metrics.totals.sessions} sessions, total load{" "}
-                {metrics.totals.total_load.toLocaleString()}
-              </span>
-            </div>
+            {q.data.reliability === "insufficient" ? (
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+                <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
+                <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
+                <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4 lg:grid-cols-6">
+                  <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
+                  <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
+                  <Metric
+                    label="ACWR"
+                    value={
+                      <div className="flex items-center gap-2">
+                        <span>{metrics.acwr !== null ? metrics.acwr.toFixed(2) : "—"}</span>
+                        {metrics.risk.acwr_flag && (
+                          <Badge className={acwrColor(metrics.risk.acwr_flag)}>
+                            {metrics.risk.acwr_flag}
+                          </Badge>
+                        )}
+                      </div>
+                    }
+                  />
+                  <Metric label="Weekly load" value={metrics.weekly_load.toLocaleString()} />
+                  <Metric
+                    label="Monotony"
+                    value={metrics.monotony !== null ? metrics.monotony.toFixed(2) : "—"}
+                  />
+                  <Metric
+                    label="Strain"
+                    value={metrics.strain !== null ? metrics.strain.toLocaleString() : "—"}
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-muted-foreground">Overall risk:</span>
+                  <Badge className={riskColor(metrics.risk.overall)}>{metrics.risk.overall}</Badge>
+                  <span className="text-muted-foreground">
+                    · {metrics.totals.sessions} sessions, total load{" "}
+                    {metrics.totals.total_load.toLocaleString()}
+                  </span>
+                </div>
+              </>
+            )}
+
 
             <div>
               <div className="mb-1 text-xs uppercase tracking-wider text-muted-foreground">

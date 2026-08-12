@@ -6,6 +6,11 @@ import {
   srpeWindowFor,
   type SrpeWindowConfig,
 } from "@/lib/srpe-window.shared";
+import {
+  classifyLoadData,
+  type LoadDataQuality,
+  type LoadReliability,
+} from "@/lib/load-reliability.shared";
 
 
 export type SrpeSessionType = "training" | "match";
@@ -91,6 +96,8 @@ export type PlayerLoadAnalytics = {
   training: LoadMetrics;
   match: LoadMetrics;
   recent: SrpeSubmissionRow[];
+  data_quality: LoadDataQuality;
+  reliability: LoadReliability;
 };
 
 export type TeamLoadDashboardRow = {
@@ -105,6 +112,8 @@ export type TeamLoadDashboardRow = {
   strain: number | null;
   weekly_load: number;
   risk: "low" | "moderate" | "high";
+  data_quality: LoadDataQuality;
+  reliability: LoadReliability;
 };
 
 export type TeamLoadVariantDashboard = {
@@ -178,6 +187,78 @@ function acwrFlag(acwr: number | null) {
 function monotonyFlag(m: number | null) {
   if (m === null) return null;
   return m >= 2 ? ("high" as const) : ("ok" as const);
+}
+
+/* -------------------- Data quality (reliability of the graph) -------------------- */
+
+const QUALITY_WINDOW_DAYS = 28;
+
+/**
+ * Expected days = days the player was present/late in a non-deleted session.
+ * Answered days = days with at least one sRPE submission.
+ */
+function buildDataQuality(
+  submissionDates: string[],
+  expectedDates: Set<string>,
+): LoadDataQuality {
+  const cutoff = isoDaysAgo(QUALITY_WINDOW_DAYS - 1);
+  const inWindow = submissionDates.filter((d) => d >= cutoff).sort();
+  const answeredSet = new Set(inWindow);
+  const answeredDays = answeredSet.size;
+  const expectedDays = expectedDates.size;
+  let answeredExpected = 0;
+  for (const d of expectedDates) if (answeredSet.has(d)) answeredExpected += 1;
+  const compliance = expectedDays > 0 ? Math.min(1, answeredExpected / expectedDays) : 0;
+
+  const first = inWindow[0];
+  const last = inWindow[inWindow.length - 1];
+  const spanDays =
+    first && last
+      ? Math.round(
+          (Date.parse(`${last}T00:00:00Z`) - Date.parse(`${first}T00:00:00Z`)) / 86400000,
+        ) + 1
+      : 0;
+
+  const perWeek = new Map<string, number>();
+  for (const d of inWindow) {
+    const w = isoWeek(d);
+    perWeek.set(w, (perWeek.get(w) ?? 0) + 1);
+  }
+  let weeksCovered = 0;
+  for (const n of perWeek.values()) if (n >= 2) weeksCovered += 1;
+
+  return { expectedDays, answeredDays, compliance, spanDays, weeksCovered };
+}
+
+type AttendanceExpectedRow = {
+  player_id: string;
+  session: { session_date: string } | null;
+};
+
+/** Days each player was expected to submit sRPE, within the quality window. */
+async function loadExpectedDays(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  playerIds: string[],
+): Promise<Map<string, Set<string>>> {
+  const out = new Map<string, Set<string>>();
+  if (playerIds.length === 0) return out;
+  const from = isoDaysAgo(QUALITY_WINDOW_DAYS - 1);
+  const { data, error } = await supabase
+    .from("attendance_records")
+    .select("player_id,session:attendance_sessions!inner(session_date,deleted_at)")
+    .in("player_id", playerIds)
+    .in("status", ["present", "late"])
+    .is("session.deleted_at", null)
+    .gte("session.session_date", from);
+  if (error) throw new Error(error.message);
+  for (const r of ((data ?? []) as unknown as AttendanceExpectedRow[])) {
+    if (!r.session) continue;
+    const set = out.get(r.player_id) ?? new Set<string>();
+    set.add(r.session.session_date);
+    out.set(r.player_id, set);
+  }
+  return out;
 }
 function overallRisk(acwr: number | null, m: number | null): "low" | "moderate" | "high" {
   const af = acwrFlag(acwr);
@@ -833,19 +914,36 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
         submitted_at: s.submitted_at,
       }));
 
+    const expected = await loadExpectedDays(supabase, [data.playerId]);
+    const quality = buildDataQuality(
+      combinedSubs.map((s) => s.session_date),
+      expected.get(data.playerId) ?? new Set<string>(),
+    );
+
     return {
       combined: buildMetricsFor(combinedSubs),
       training: buildMetricsFor(trainingSubs),
       match: buildMetricsFor(matchSubs),
       recent,
+      data_quality: quality,
+      reliability: classifyLoadData(quality),
     };
   });
 
 /* -------------------- Team Dashboard (single-pass) -------------------- */
 
+const EMPTY_QUALITY: LoadDataQuality = {
+  expectedDays: 0,
+  answeredDays: 0,
+  compliance: 0,
+  spanDays: 0,
+  weeksCovered: 0,
+};
+
 function buildTeamVariant(
   players: Array<{ id: string; full_name: string; jersey_number: number | null }>,
   subs: Array<{ player_id: string; session_date: string; session_load: number }>,
+  qualityByPlayer: Map<string, LoadDataQuality>,
 ): TeamLoadVariantDashboard {
   const cutoff7 = isoDaysAgo(6);
   const currentWeek = currentIsoWeek();
@@ -874,6 +972,7 @@ function buildTeamVariant(
     const acwr = computeAcwr(a.acute, a.chronic);
     // Strain = trailing-7d (acute) × monotony
     const strain = monotony !== null ? Math.round(a.acute * monotony * 100) / 100 : null;
+    const quality = qualityByPlayer.get(p.id) ?? EMPTY_QUALITY;
     return {
       player_id: p.id,
       player_name: p.full_name,
@@ -886,6 +985,8 @@ function buildTeamVariant(
       strain,
       weekly_load: Math.round(a.weekly),
       risk: overallRisk(acwr, monotony),
+      data_quality: quality,
+      reliability: classifyLoadData(quality),
     };
   });
 
@@ -959,10 +1060,30 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
     const trainingSubs = allSubs.filter((s) => s.session_type === "training");
     const matchSubs = allSubs.filter((s) => s.session_type === "match");
 
+    // Reliability is a property of the player's answering behaviour, so it is
+    // computed once from all submissions and reused for every variant.
+    const expected = await loadExpectedDays(
+      supabase,
+      players.map((p) => p.id),
+    );
+    const datesByPlayer = new Map<string, string[]>();
+    for (const s of allSubs) {
+      const list = datesByPlayer.get(s.player_id) ?? [];
+      list.push(s.session_date);
+      datesByPlayer.set(s.player_id, list);
+    }
+    const qualityByPlayer = new Map<string, LoadDataQuality>();
+    for (const p of players) {
+      qualityByPlayer.set(
+        p.id,
+        buildDataQuality(datesByPlayer.get(p.id) ?? [], expected.get(p.id) ?? new Set<string>()),
+      );
+    }
+
     return {
-      combined: buildTeamVariant(players, allSubs),
-      training: buildTeamVariant(players, trainingSubs),
-      match: buildTeamVariant(players, matchSubs),
+      combined: buildTeamVariant(players, allSubs, qualityByPlayer),
+      training: buildTeamVariant(players, trainingSubs, qualityByPlayer),
+      match: buildTeamVariant(players, matchSubs, qualityByPlayer),
     };
   });
 

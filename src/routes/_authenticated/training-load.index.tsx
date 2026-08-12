@@ -27,6 +27,11 @@ import {
   getDailySrpeBoard,
   type LoadVariant,
 } from "@/lib/srpe.functions";
+import {
+  RELIABILITY_LABEL,
+  compliancePct,
+  reliabilityBadgeClass,
+} from "@/lib/load-reliability.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
@@ -74,6 +79,7 @@ function TeamTrainingLoadView({
   canPlayerState: boolean;
 }) {
   const [variant, setVariant] = useState<LoadVariant>("combined");
+  const [onlyReliable, setOnlyReliable] = useState(false);
 
   const q = useQuery({
     queryKey: qk.srpe.teamDashboard(),
@@ -82,6 +88,12 @@ function TeamTrainingLoadView({
   });
 
   const view = q.data ? q.data[variant] : null;
+  const allRows = view?.rows ?? [];
+  const readyCount = allRows.filter((r) => r.reliability === "ready").length;
+  const rows = onlyReliable ? allRows.filter((r) => r.reliability === "ready") : allRows;
+  const avg = (pick: (r: (typeof allRows)[number]) => number) =>
+    rows.length === 0 ? 0 : Math.round(rows.reduce((s, r) => s + pick(r), 0) / rows.length);
+
 
   return (
     <div className="flex flex-col gap-6">
@@ -138,20 +150,52 @@ function TeamTrainingLoadView({
             </span>
           </div>
 
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border/60 bg-muted/40 px-3 py-2.5">
+            <div className="text-xs text-muted-foreground">
+              Data reliability · {readyCount} of {allRows.length} players have at least 3 weeks of
+              history with 80%+ answered sessions.
+            </div>
+            <div className="flex rounded-md border border-border p-0.5">
+              <button
+                type="button"
+                onClick={() => setOnlyReliable(false)}
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
+                  !onlyReliable
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                All players
+              </button>
+              <button
+                type="button"
+                onClick={() => setOnlyReliable(true)}
+                className={`rounded-sm px-3 py-1.5 text-xs font-medium transition ${
+                  onlyReliable
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+              >
+                Reliable only ({readyCount})
+              </button>
+            </div>
+          </div>
+
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <KPI
               label={`Team avg acute (7d) · ${variant}`}
-              value={view.team_avg_acute.toLocaleString()}
+              value={avg((r) => r.acute_7d).toLocaleString()}
             />
             <KPI
               label={`Team avg chronic (28d) · ${variant}`}
-              value={view.team_avg_chronic.toLocaleString()}
+              value={avg((r) => r.chronic_28d).toLocaleString()}
             />
             <KPI
               label="Weekly team load"
-              value={view.rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()}
+              value={rows.reduce((s, r) => s + (r.weekly_load || 0), 0).toLocaleString()}
             />
           </div>
+
 
           {canPlayerState ? (
             <Link
@@ -181,25 +225,34 @@ function TeamTrainingLoadView({
               <CardTitle className="text-sm">Player load ({variant})</CardTitle>
             </CardHeader>
             <CardContent>
-              {view.rows.length === 0 ||
-              view.rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
+              {rows.length === 0 || rows.every((r) => r.acute_7d === 0 && r.chronic_28d === 0) ? (
                 <EmptyState
                   icon={Activity}
-                  title={`No ${variant === "combined" ? "" : variant + " "}sRPE data yet`}
-                  description="Players will appear here once attendance is marked and RPE is submitted."
+                  title={
+                    onlyReliable
+                      ? "No players with reliable data yet"
+                      : `No ${variant === "combined" ? "" : variant + " "}sRPE data yet`
+                  }
+                  description={
+                    onlyReliable
+                      ? "A player needs 3 weeks of history and 80%+ answered sessions to be reliable. Switch to All players to see everyone."
+                      : "Players will appear here once attendance is marked and RPE is submitted."
+                  }
                 />
               ) : (
                 <Table>
                   <TableHeader>
                     <TableRow>
                       <TableHead>Player</TableHead>
+                      <TableHead>Data</TableHead>
+                      <TableHead className="text-right">Answered</TableHead>
                       <TableHead className="text-right">Weekly</TableHead>
                       <TableHead className="text-right">Acute (7d)</TableHead>
                       <TableHead className="text-right">Chronic (28d)</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {view.rows.map((r) => (
+                    {rows.map((r) => (
                       <TableRow key={r.player_id}>
                         <TableCell>
                           <Link
@@ -210,6 +263,15 @@ function TeamTrainingLoadView({
                             {r.jersey_number != null ? `#${r.jersey_number} ` : ""}
                             {r.player_name}
                           </Link>
+                        </TableCell>
+                        <TableCell>
+                          <Badge className={reliabilityBadgeClass(r.reliability)}>
+                            {RELIABILITY_LABEL[r.reliability]}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-right font-mono text-xs">
+                          {r.data_quality.answeredDays}/{r.data_quality.expectedDays} ·{" "}
+                          {compliancePct(r.data_quality)}
                         </TableCell>
                         <TableCell className="text-right font-mono">
                           {r.weekly_load.toLocaleString()}
@@ -223,6 +285,7 @@ function TeamTrainingLoadView({
                       </TableRow>
                     ))}
                   </TableBody>
+
                 </Table>
               )}
             </CardContent>
