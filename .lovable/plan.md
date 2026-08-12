@@ -1,45 +1,47 @@
-# Live Game Analysis (separate live-match domain)
+# Training Load: Data Reliability Filter + Separate Wellness
 
-A real-time tactical observation module for the analyst during matches, at `/matches/$id/live-analysis`. It is a **completely separate data domain**: it references a match, its squad and players for context only, and never writes to or mutates `match_events`, tagging data, player statistics, team statistics, profiles, analytics or visualization data.
+Two goals: (1) only trust load graphs when a player actually has enough days answered, (2) keep the training-load graph fully separate from the wellness survey graph.
 
-Delivered in three build steps. Each ends with typecheck plus the existing test suite green.
+## 1. Data-quality score per player
 
-## Data domain (own tables, linked only by match_id)
+For every player we compute, over the last 28 days:
 
-- `match_live_analysis` — one row per match: status, playing style, current period, created/updated by.
-- `match_live_setup` — formation, tactical approach, per-player pitch positions, substitution changes.
-- `match_live_half_timings` — start/end/pause/resume records per half, source of truth for the live clock.
-- `match_live_events` — every live event: phase (offensive/defensive), event type, tactical outcome, own independent `x`/`y` location (never inferred from the player's setup position), period, `clock_ms`, minute/second, player_id (optional), opponent info, channel, note, `client_event_id` for idempotency.
-- `match_live_sequences` + `match_live_sequence_steps` — one build-up sequence with ordered steps; each step keeps `player_id`, `clock_ms`, `x`/`y`, `sequence_index`. Steps can be added, removed and edited; the sequence carries the final classified outcome.
+- **Days with an expected session** (they were marked present/late in attendance).
+- **Days answered** (an sRPE submission exists for that day).
+- **Compliance %** = answered / expected.
+- **History span** = days between first and most recent submission.
+- **Weeks covered** = ISO weeks with at least 2 answered sessions.
 
-All tables: GRANTs, RLS mirroring the existing match tables, `match_id` foreign keys and indexes on `(match_id, period)`.
+From that, each player gets one badge:
 
-## Step 1 — Foundation: setup, clock, fast tagging (next to build)
+| Badge | Meaning | Rule |
+| --- | --- | --- |
+| Ready | Graph can be trusted for ACWR / Monotony / Strain | span >= 21 days, weeks covered >= 3, compliance >= 80% |
+| Partial | Trend visible, numbers still moving | span >= 14 days and compliance >= 50% |
+| Insufficient | Do not read the graph | anything below that |
 
-1. Migration creating the five/six Live Analysis tables above with grants, RLS, indexes, and a unique index on `(match_id, client_event_id)` for duplicate-proof syncing.
-2. Route `/matches/$id/live-analysis` plus a "Live Game Analysis" entry point on the match page, gated on `match_analysis.tag` / `.manage`.
-3. Pre-match setup: formation (reusing existing formation definitions), playing style, interactive pitch with our XI positioned by the analyst, in-match lineup/substitution changes — saved to `match_live_setup`, with no change to squad or participation records.
-4. Live clock: Start/End 1st Half, Start/End 2nd Half, pause/resume, invalid-sequence prevention (no 2nd half before 1st half ends), persisted to `match_live_half_timings`. Every event takes its period, minute/second and `clock_ms` from this clock automatically.
-5. Ultra-fast tagging: click pitch location and/or player → Offensive / Defensive → phase → outcome, in 1–3 clicks, compact popovers only, no forms and no typing. The clicked pitch point is the event location; the player is a separate optional attribute.
-6. Taxonomy in place: Offensive (Build-Up, High Build-Up, Attacking Transition, Box Entry by channel) and Defensive (High Press, Mid Block, Low Block, Direct Ball, Second Ball — Direct Ball and Second Ball kept distinct).
-7. Defensive outcomes are tactical consequences, not success/failure: Regain, Forced turnover, Forced long ball, Forced backward pass, Blocked progression, Opponent escaped, Opponent progression, Opponent final-third entry, Opponent box entry, Chance, Shot, Goal.
-8. Server functions in `src/lib/matches/live-analysis.functions.ts`: create / update / delete / list live events, save tactical setup, save half timing — all authenticated with permission checks and validation.
-9. Offline-safe buffering: events queue locally with a `client_event_id`, retry with backoff on reconnect, and the unique index guarantees no loss and no duplicates.
-10. Undo last, edit last, delete, quick note.
+Rules are read from one shared file so the thresholds can be tuned in one place later.
 
-## Step 2 — Build-up sequences, live dashboard, halftime summary
+## 2. Filter on the Training Load page
 
-- Sequence builder: one click per player extends the chain (GK → CB → #6 → RW → outcome), each step storing its own location and clock; add/remove/edit steps; 8 classified outcomes.
-- Deterministic derivations (no AI): build-up count, success and progression rate, final-third entry %, box entry %, chance creation %, loss rate, breakdown zones, most common successful and unsuccessful routes, best-progressing player combinations.
-- Live summary panel with the full attacking and defending counters, updating as events are tagged.
-- Halftime Summary: short structured output (Our Attack / Our Defence / Key Player Notes), every line traceable to tagged live data.
+- New toggle above the player table: **Ready data** (default) / **All players**.
+- Each row shows a compliance column (`answered / expected · %`) and the badge.
+- KPI cards (team avg acute / chronic / weekly) are computed from the currently filtered set, with a caption saying how many players are included and why.
+- "Insufficient" rows, when shown, are dimmed and their ACWR / Monotony cells render `—` instead of a misleading number.
 
-## Step 3 — Channels, visualization, tests
+## 3. Player page: separate the two graphs
 
-- Channel model, 5 lanes per side: our attacks and box entries (entries, chances, shots, goals per channel) and opponent entries against us (entries, chances, shots, goals per channel), with dominant channel highlighted.
-- Maps rendered with the existing map engine components (no second visualization engine), reading only Live Analysis data: Build-Up Route, Attacking Channel, Defensive Channel, Box Entry Channel, Pressing, Second Ball, Direct Ball — each with half/full-match filters, outcome filters, player filter, click-event → details and a synchronized event list. Compact tactical cards, not full-page.
-- Tests: half timing and invalid sequences, timestamps, offensive and defensive tagging, sequences and step editing, tactical outcomes, channel classification, direct-ball vs second-ball separation, undo/edit/delete, halftime and channel calculations, persistence, RLS, reload recovery, offline replay with no duplicates.
+On the player profile (and My Stats) the load card and the wellness card become clearly independent:
 
-## Out of scope
+- The **Training load** card keeps only load data: daily load, weekly load, ACWR, Monotony, Strain, recent submissions — nothing wellness-derived.
+- A reliability banner at the top of the load card states the badge, days answered vs expected, and when the graph becomes trustworthy (e.g. "9 more days of answers needed").
+- If the player is **Insufficient**, the derived risk numbers (ACWR / Monotony / Strain / risk badge) are hidden and replaced by that banner; the raw daily/weekly bars still render so you can see what exists.
+- The **Wellness** card stays its own card with its own graph and its own answer-rate line. Combined load × readiness analysis stays where it already lives (Player State), so no mixing on this page.
 
-No writes to existing match events or statistics tables, no new analytics/statistics/visualization engines, no changes to unrelated modules, no demo or hardcoded data.
+## Technical notes
+
+- `src/lib/srpe.functions.ts`: extend `getTeamLoadDashboard` and `getPlayerLoadAnalytics` to also read `attendance_records` + `attendance_sessions` (present/late, not deleted) for the same 28-day window and return a `data_quality` object per player/row. Team dashboard already fetches in one pass; add one more parallel query, no extra round trips per player.
+- New `src/lib/load-reliability.shared.ts`: thresholds plus `classifyLoadData()` used by both server and UI, so table badge and card banner never disagree.
+- `src/routes/_authenticated/training-load.index.tsx`: reliability toggle, compliance column, KPI recompute from filtered rows.
+- `src/components/analytics/load-analytics-card.tsx`: reliability banner, suppress derived metrics when insufficient, remove any wellness wording.
+- No schema changes; all of this is derived from existing `srpe_submissions` and attendance tables.
