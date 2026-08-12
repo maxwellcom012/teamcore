@@ -932,9 +932,18 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
 
 /* -------------------- Team Dashboard (single-pass) -------------------- */
 
+const EMPTY_QUALITY: LoadDataQuality = {
+  expectedDays: 0,
+  answeredDays: 0,
+  compliance: 0,
+  spanDays: 0,
+  weeksCovered: 0,
+};
+
 function buildTeamVariant(
   players: Array<{ id: string; full_name: string; jersey_number: number | null }>,
   subs: Array<{ player_id: string; session_date: string; session_load: number }>,
+  qualityByPlayer: Map<string, LoadDataQuality>,
 ): TeamLoadVariantDashboard {
   const cutoff7 = isoDaysAgo(6);
   const currentWeek = currentIsoWeek();
