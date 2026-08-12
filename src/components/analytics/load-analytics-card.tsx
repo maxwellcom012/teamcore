@@ -21,6 +21,15 @@ import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { qk } from "@/lib/query-keys";
 import { getPlayerLoadAnalytics, type LoadVariant, type LoadMetrics } from "@/lib/srpe.functions";
+import {
+  RELIABILITY_HINT,
+  RELIABILITY_LABEL,
+  compliancePct,
+  reliabilityBadgeClass,
+  reliabilityGap,
+  type LoadDataQuality,
+  type LoadReliability,
+} from "@/lib/load-reliability.shared";
 
 function riskColor(risk: "low" | "moderate" | "high") {
   if (risk === "high") return "bg-destructive text-destructive-foreground";
@@ -34,6 +43,32 @@ function acwrColor(flag: "low" | "ok" | "high" | "very_high" | null) {
     return "bg-amber-500/15 text-amber-600 border border-amber-500/30";
   if (flag === "ok") return "bg-emerald-500/15 text-emerald-600 border border-emerald-500/30";
   return "";
+}
+
+function ReliabilityBanner({
+  reliability,
+  quality,
+}: {
+  reliability: LoadReliability;
+  quality: LoadDataQuality;
+}) {
+  const gap = reliabilityGap(quality);
+  return (
+    <div className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2.5">
+      <div className="flex flex-wrap items-center gap-2">
+        <Badge className={reliabilityBadgeClass(reliability)}>
+          {RELIABILITY_LABEL[reliability]} data
+        </Badge>
+        <span className="text-xs text-muted-foreground">{RELIABILITY_HINT[reliability]}</span>
+      </div>
+      <div className="mt-1.5 text-xs text-muted-foreground">
+        Last 28 days: {quality.answeredDays} answered of {quality.expectedDays} expected session
+        days ({compliancePct(quality)}) · {quality.spanDays} days of history ·{" "}
+        {quality.weeksCovered} full week(s)
+        {gap ? ` · Needs: ${gap}` : ""}
+      </div>
+    </div>
+  );
 }
 
 const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
