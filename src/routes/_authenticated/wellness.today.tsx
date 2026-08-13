@@ -247,48 +247,65 @@ function WellnessTodayPage() {
         disabled={locked}
         className={`flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 ${locked ? "opacity-70" : ""}`}
       >
-        {questions.map((q) => (
-          <div
-            key={q.id}
-            className="flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0"
-          >
-            <Label className="text-sm font-medium">
-              {q.label}
-              {q.description && (
-                <span className="ml-2 font-normal text-muted-foreground">{q.description}</span>
-              )}
-            </Label>
-            <QuestionInput
-              q={q}
-              value={answers[q.id]?.value ?? initialState(q).value}
-              onChange={(v) =>
-                setAnswers((prev) => ({
-                  ...prev,
-                  [q.id]: { ...(prev[q.id] ?? initialState(q)), value: v },
-                }))
-              }
-            />
-            {q.question_type !== "text" && (
-              <Input
-                placeholder="Optional note"
-                className="max-w-md"
-                value={answers[q.id]?.note ?? ""}
-                onChange={(e) =>
+        {questions.map((q) => {
+          const answered = isAnswered(q, answers[q.id]);
+          const invalid = showErrors && !answered;
+          return (
+            <div
+              key={q.id}
+              className={`flex flex-col gap-2 border-b border-border pb-4 last:border-0 last:pb-0 ${
+                invalid ? "rounded-lg border border-red-500/40 bg-red-500/5 p-3" : ""
+              }`}
+            >
+              <Label className="text-sm font-medium">
+                {q.label}
+                <span className="ml-1 text-red-500">*</span>
+                {q.description && (
+                  <span className="ml-2 font-normal text-muted-foreground">{q.description}</span>
+                )}
+              </Label>
+              <QuestionInput
+                q={q}
+                value={answers[q.id]?.value ?? null}
+                onChange={(v) =>
                   setAnswers((prev) => ({
                     ...prev,
-                    [q.id]: { ...(prev[q.id] ?? initialState(q)), note: e.target.value },
+                    [q.id]: { ...(prev[q.id] ?? initialState(q)), value: v },
                   }))
                 }
               />
-            )}
-          </div>
-        ))}
+              {invalid && <p className="text-xs text-red-600">This answer is required.</p>}
+              {q.question_type !== "text" && (
+                <Input
+                  placeholder="Optional note"
+                  className="max-w-md"
+                  value={answers[q.id]?.note ?? ""}
+                  onChange={(e) =>
+                    setAnswers((prev) => ({
+                      ...prev,
+                      [q.id]: { ...(prev[q.id] ?? initialState(q)), note: e.target.value },
+                    }))
+                  }
+                />
+              )}
+            </div>
+          );
+        })}
         <div className="flex flex-col gap-1.5 pt-2">
           <Label htmlFor="notes">Overall notes</Label>
           <Textarea id="notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
         </div>
-        <div className="flex justify-end">
-          <Button onClick={onSubmit} disabled={submit.isPending || locked}>
+        <div className="flex flex-col items-end gap-2">
+          {unanswered.length > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {unanswered.length} of {questions.length} questions still unanswered — all answers are
+              required.
+            </p>
+          )}
+          <Button
+            onClick={onSubmit}
+            disabled={submit.isPending || locked || unanswered.length > 0}
+          >
             {submit.isPending ? "Submitting…" : "Submit"}
           </Button>
         </div>
@@ -303,14 +320,25 @@ function QuestionInput({
   onChange,
 }: {
   q: WellnessQuestion;
-  value: number | string | boolean;
+  value: AnswerValue;
   onChange: (v: number | string | boolean) => void;
 }) {
   if (q.question_type === "boolean") {
     return (
       <div className="flex items-center gap-2">
-        <Switch checked={!!value} onCheckedChange={onChange} />
-        <span className="text-sm text-muted-foreground">{value ? "Yes" : "No"}</span>
+        <Switch
+          checked={value === true}
+          onCheckedChange={onChange}
+          aria-label={q.label}
+        />
+        <span className="text-sm text-muted-foreground">
+          {value === null ? "Choose Yes or No" : value ? "Yes" : "No"}
+        </span>
+        {value === null && (
+          <Button type="button" size="sm" variant="outline" onClick={() => onChange(false)}>
+            No
+          </Button>
+        )}
       </div>
     );
   }
@@ -328,9 +356,10 @@ function QuestionInput({
     return (
       <Input
         type="number"
+        placeholder="Enter a value"
         className="max-w-[10rem]"
         value={typeof value === "number" ? value : ""}
-        onChange={(e) => onChange(e.target.value === "" ? 0 : Number(e.target.value))}
+        onChange={(e) => onChange(e.target.value === "" ? "" : Number(e.target.value))}
       />
     );
   }
@@ -340,7 +369,7 @@ function QuestionInput({
       questionKey={q.key}
       scaleMin={q.scale_min}
       scaleMax={q.scale_max}
-      value={typeof value === "number" ? value : q.scale_min}
+      value={typeof value === "number" ? value : -1}
       onChange={onChange}
     />
   );
