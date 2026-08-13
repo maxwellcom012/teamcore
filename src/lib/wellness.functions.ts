@@ -882,11 +882,13 @@ export const adminUpdateWellnessSubmission = createServerFn({ method: "POST" })
       if (error) throw new Error(error.message);
     }
 
-    const patch: Record<string, unknown> = { score, updated_by: userId };
-    if (data.notes !== undefined) patch["notes"] = data.notes;
     const { error: uErr } = await supabase
       .from("wellness_submissions")
-      .update(patch)
+      .update(
+        data.notes === undefined
+          ? { score, updated_by: userId }
+          : { score, notes: data.notes, updated_by: userId },
+      )
       .eq("id", data.submission_id);
     if (uErr) throw new Error(uErr.message);
 
