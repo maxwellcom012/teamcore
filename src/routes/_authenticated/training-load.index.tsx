@@ -46,6 +46,22 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
   { key: "match", label: "Match" },
 ];
 
+const EMPTY_QUALITY = {
+  expectedDays: 0,
+  answeredDays: 0,
+  compliance: 0,
+  spanDays: 0,
+  weeksCovered: 0,
+};
+
+/** Defensive readers — cached/older payloads may not carry quality metadata. */
+function rowQuality(r: { data_quality?: typeof EMPTY_QUALITY }) {
+  return r.data_quality ?? EMPTY_QUALITY;
+}
+function rowReliability(r: { reliability?: LoadReliability }): LoadReliability {
+  return r.reliability ?? "insufficient";
+}
+
 function TrainingLoadIndex() {
   const { hasAnyPermission, hasPermission, isModuleActive, player } = usePermissions();
   // Only managers/coaches see the team dashboard. Players — even if their role
