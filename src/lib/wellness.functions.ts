@@ -164,6 +164,14 @@ export const submitWellness = createServerFn({ method: "POST" })
     const playerId = await resolveMyPlayerId(supabase, userId);
     const today = new Date().toISOString().slice(0, 10);
 
+    // Per-player staff override (reopened / closed by staff for this date).
+    const override = (await loadOverrides(supabase)).find(
+      (e) => e.player_id === playerId && e.date === today,
+    );
+    if (override?.mode === "closed") {
+      throw new Error("Staff closed today's wellness survey for you.");
+    }
+
     // Daily submission window (configurable in Wellness settings).
     const { data: winRow } = await supabase
       .from("site_settings")
@@ -175,7 +183,7 @@ export const submitWellness = createServerFn({ method: "POST" })
       end_time?: string;
       timezone?: string;
     };
-    if (win.start_time && win.end_time) {
+    if (win.start_time && win.end_time && override?.mode !== "open") {
       const { data: canManage } = await supabase.rpc("has_permission", {
         _user_id: userId,
         _permission_key: "wellness.manage",
