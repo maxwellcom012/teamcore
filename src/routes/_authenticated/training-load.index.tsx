@@ -31,6 +31,7 @@ import {
   RELIABILITY_LABEL,
   compliancePct,
   reliabilityBadgeClass,
+  type LoadReliability,
 } from "@/lib/load-reliability.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
