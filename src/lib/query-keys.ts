@@ -172,4 +172,8 @@ export const qk = {
     status: () => ["push", "status"] as const,
     test: () => ["push", "test"] as const,
   },
+  presence: {
+    all: ["presence"] as const,
+    board: (date: string) => ["presence", "board", date] as const,
+  },
 };
