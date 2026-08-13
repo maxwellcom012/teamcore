@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Activity, HeartPulse, Sparkles, Users } from "lucide-react";
+import { Activity, HeartPulse, Sparkles, Users, Wifi } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +46,13 @@ export function IntelligenceTabs() {
       label: "Availability",
       icon: Users,
       match: (p: string) => p === "/availability-dashboard",
+      visible: canSquad,
+    },
+    {
+      to: "/player-presence",
+      label: "Presence",
+      icon: Wifi,
+      match: (p: string) => p === "/player-presence",
       visible: canSquad,
     },
     {
