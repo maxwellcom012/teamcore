@@ -1,6 +1,7 @@
 import { Fragment, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { AlertCircle, ChevronDown, ChevronRight, FileDown, HeartPulse, Users } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -28,9 +29,13 @@ import {
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
+  clearWellnessOverrides,
+  closeWellnessForPlayers,
   getPlayerWellnessHistory,
   getTeamWellnessDashboard,
+  getWellnessOverrides,
   getWellnessWindow,
+  reopenWellnessForPlayers,
 } from "@/lib/wellness.functions";
 import {
   BandBadge,
@@ -40,6 +45,9 @@ import {
   scoreBand,
 } from "@/components/wellness/score-badge";
 import { AnswerBreakdown } from "@/components/wellness/answer-breakdown";
+import { EditWellnessSubmissionDialog } from "@/components/wellness/edit-submission-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { WellnessReportDialog } from "@/components/wellness/wellness-report-dialog";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -61,6 +69,13 @@ function WellnessDashboardPage() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [drawerPlayer, setDrawerPlayer] = useState<{ id: string; name: string } | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [editing, setEditing] = useState<{
+    submissionId: string;
+    name: string;
+    answers: Array<{ question_id: string; question_key: string; value: number }>;
+  } | null>(null);
+  const qc = useQueryClient();
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: qk.wellness.dashboard(date),
@@ -73,6 +88,54 @@ function WellnessDashboardPage() {
     queryFn: () => getWellnessWindow(),
     enabled: !!me && canView,
   });
+
+  const overridesQ = useQuery({
+    queryKey: qk.wellness.overrides(date),
+    queryFn: () => getWellnessOverrides({ data: { date } }),
+    enabled: !!me && canManage,
+  });
+  const overrideOf = (playerId: string) =>
+    (overridesQ.data ?? []).find((o) => o.player_id === playerId)?.mode ?? null;
+
+  const afterAction = () => {
+    setSelected(new Set());
+    qc.invalidateQueries({ queryKey: qk.wellness.all });
+  };
+  const reopen = useMutation({
+    mutationFn: (ids: string[]) => reopenWellnessForPlayers({ data: { player_ids: ids, date } }),
+    onSuccess: (r) => {
+      toast.success(
+        `Survey reopened for ${r.reopened} player(s)${r.cleared_submissions ? ` · ${r.cleared_submissions} previous answer set(s) cleared` : ""}`,
+      );
+      afterAction();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const close = useMutation({
+    mutationFn: (ids: string[]) => closeWellnessForPlayers({ data: { player_ids: ids, date } }),
+    onSuccess: (r) => {
+      toast.success(`Survey closed for ${r.closed} player(s)`);
+      afterAction();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const clearOv = useMutation({
+    mutationFn: (ids: string[]) => clearWellnessOverrides({ data: { player_ids: ids, date } }),
+    onSuccess: () => {
+      toast.success("Overrides cleared — normal window applies");
+      afterAction();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const busy = reopen.isPending || close.isPending || clearOv.isPending;
+
+  const toggleSelected = (id: string) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
 
   const toggle = (id: string) =>
     setExpanded((prev) => {
@@ -132,7 +195,44 @@ function WellnessDashboardPage() {
             onChange={(e) => setDate(e.target.value)}
           />
         </div>
+        {canManage && (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">
+              {selected.size} selected
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.size === 0 || busy}
+              onClick={() => reopen.mutate([...selected])}
+            >
+              Reopen survey
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.size === 0 || busy}
+              onClick={() => close.mutate([...selected])}
+            >
+              Close survey
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={selected.size === 0 || busy}
+              onClick={() => clearOv.mutate([...selected])}
+            >
+              Clear override
+            </Button>
+          </div>
+        )}
       </div>
+      {canManage && (
+        <p className="text-xs text-muted-foreground">
+          Reopening deletes that player's answers for the selected date and lets them answer again
+          even after the daily window closes. Closing blocks them from submitting that day.
+        </p>
+      )}
 
       {isLoading ? (
         <LoadingRows rows={6} />
@@ -168,6 +268,7 @@ function WellnessDashboardPage() {
               <Table>
                 <TableHeader>
                   <TableRow>
+                    {canManage && <TableHead className="w-8"></TableHead>}
                     <TableHead className="w-8"></TableHead>
                     <TableHead>#</TableHead>
                     <TableHead>Player</TableHead>
@@ -185,6 +286,15 @@ function WellnessDashboardPage() {
                     return (
                       <Fragment key={r.player_id}>
                         <TableRow className="cursor-pointer" onClick={() => toggle(r.player_id)}>
+                          {canManage && (
+                            <TableCell onClick={(e) => e.stopPropagation()}>
+                              <Checkbox
+                                checked={selected.has(r.player_id)}
+                                onCheckedChange={() => toggleSelected(r.player_id)}
+                                aria-label={`Select ${r.full_name}`}
+                              />
+                            </TableCell>
+                          )}
                           <TableCell>
                             {isOpen ? (
                               <ChevronDown className="h-4 w-4 text-muted-foreground" />
@@ -200,11 +310,23 @@ function WellnessDashboardPage() {
                             {r.primary_position ?? "—"}
                           </TableCell>
                           <TableCell>
-                            {r.submitted ? (
-                              <span className="text-emerald-600 text-sm">Submitted</span>
-                            ) : (
-                              <span className="text-amber-600 text-sm">Missing</span>
-                            )}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {r.submitted ? (
+                                <span className="text-emerald-600 text-sm">Submitted</span>
+                              ) : (
+                                <span className="text-amber-600 text-sm">Missing</span>
+                              )}
+                              {overrideOf(r.player_id) === "open" && (
+                                <Badge variant="outline" className="text-xs">
+                                  Reopened
+                                </Badge>
+                              )}
+                              {overrideOf(r.player_id) === "closed" && (
+                                <Badge variant="outline" className="text-xs">
+                                  Closed
+                                </Badge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell>
                             <ScoreBadge score={r.score} thresholds={data.thresholds} />
@@ -217,6 +339,26 @@ function WellnessDashboardPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="flex items-center justify-end gap-2">
+                              {canManage && r.submitted && r.submission_id && (
+                                <Button
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setEditing({
+                                      submissionId: r.submission_id!,
+                                      name: r.full_name,
+                                      answers: r.answers.map((a) => ({
+                                        question_id: a.question_id,
+                                        question_key: a.question_key,
+                                        value: a.value,
+                                      })),
+                                    });
+                                  }}
+                                >
+                                  Edit answers
+                                </Button>
+                              )}
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -240,7 +382,7 @@ function WellnessDashboardPage() {
                         </TableRow>
                         {isOpen && (
                           <TableRow>
-                            <TableCell colSpan={9} className="bg-muted/30">
+                            <TableCell colSpan={canManage ? 10 : 9} className="bg-muted/30">
                               <div className="flex flex-col gap-3 py-2">
                                 <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                                   <InsightMetric label="7-day avg" value={r.avg7 ?? "—"} />
@@ -279,6 +421,15 @@ function WellnessDashboardPage() {
           {drawerPlayer && <PlayerHistoryDrawer id={drawerPlayer.id} name={drawerPlayer.name} />}
         </SheetContent>
       </Sheet>
+
+      <EditWellnessSubmissionDialog
+        open={!!editing}
+        onOpenChange={(o) => !o && setEditing(null)}
+        submissionId={editing?.submissionId ?? null}
+        playerName={editing?.name ?? ""}
+        date={date}
+        answers={editing?.answers ?? []}
+      />
 
       <WellnessReportDialog open={reportOpen} onOpenChange={setReportOpen} />
     </div>

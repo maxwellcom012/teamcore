@@ -164,6 +164,14 @@ export const submitWellness = createServerFn({ method: "POST" })
     const playerId = await resolveMyPlayerId(supabase, userId);
     const today = new Date().toISOString().slice(0, 10);
 
+    // Per-player staff override (reopened / closed by staff for this date).
+    const override = (await loadOverrides(supabase)).find(
+      (e) => e.player_id === playerId && e.date === today,
+    );
+    if (override?.mode === "closed") {
+      throw new Error("Staff closed today's wellness survey for you.");
+    }
+
     // Daily submission window (configurable in Wellness settings).
     const { data: winRow } = await supabase
       .from("site_settings")
@@ -175,7 +183,7 @@ export const submitWellness = createServerFn({ method: "POST" })
       end_time?: string;
       timezone?: string;
     };
-    if (win.start_time && win.end_time) {
+    if (win.start_time && win.end_time && override?.mode !== "open") {
       const { data: canManage } = await supabase.rpc("has_permission", {
         _user_id: userId,
         _permission_key: "wellness.manage",
@@ -691,4 +699,198 @@ export const deleteQuestion = createServerFn({ method: "POST" })
     const { error } = await supabase.from("wellness_questions").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/* -------------------- Admin: reopen / close / edit answers -------------------- */
+
+export type WellnessAccessOverride = {
+  player_id: string;
+  date: string;
+  mode: "open" | "closed";
+};
+
+const OVERRIDE_KEY = "wellness_access_overrides";
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function loadOverrides(supabase: any): Promise<WellnessAccessOverride[]> {
+  const { data } = await supabase
+    .from("site_settings")
+    .select("value")
+    .eq("category", "system")
+    .eq("key", OVERRIDE_KEY)
+    .maybeSingle();
+  const raw = (data?.value ?? {}) as { entries?: WellnessAccessOverride[] };
+  const today = new Date().toISOString().slice(0, 10);
+  // Drop stale entries (past dates) to keep the setting small.
+  return (raw.entries ?? []).filter((e) => e && e.date >= today);
+}
+
+async function saveOverrides(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: any,
+  userId: string,
+  entries: WellnessAccessOverride[],
+) {
+  const { data: existing } = await supabase
+    .from("site_settings")
+    .select("id")
+    .eq("category", "system")
+    .eq("key", OVERRIDE_KEY)
+    .maybeSingle();
+  const value = { entries };
+  if (existing) {
+    const { error } = await supabase
+      .from("site_settings")
+      .update({ value, updated_by: userId })
+      .eq("id", existing.id);
+    if (error) throw new Error(error.message);
+  } else {
+    const { error } = await supabase.from("site_settings").insert({
+      category: "system",
+      key: OVERRIDE_KEY,
+      value,
+      description: "Per-player wellness submission overrides (reopen / close)",
+      is_secret: false,
+      created_by: userId,
+      updated_by: userId,
+    });
+    if (error) throw new Error(error.message);
+  }
+}
+
+/** Per-player overrides for a date (staff view). */
+export const getWellnessOverrides = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { date?: string } | undefined) => input ?? {})
+  .handler(async ({ data, context }): Promise<WellnessAccessOverride[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["wellness.view", "wellness.manage"]);
+    const date = data.date ?? new Date().toISOString().slice(0, 10);
+    return (await loadOverrides(supabase)).filter((e) => e.date === date);
+  });
+
+/**
+ * Reopen the survey for one or more players on a date: deletes their existing
+ * submission (if any) and grants an override so they can answer again even
+ * after the daily window has closed.
+ */
+export const reopenWellnessForPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { player_ids: string[]; date?: string }) => {
+    if (!input.player_ids?.length) throw new Error("Select at least one player");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+    const date = data.date ?? new Date().toISOString().slice(0, 10);
+
+    const { data: subs, error: sErr } = await supabase
+      .from("wellness_submissions")
+      .select("id")
+      .eq("submission_date", date)
+      .in("player_id", data.player_ids);
+    if (sErr) throw new Error(sErr.message);
+    const ids = (subs ?? []).map((s: { id: string }) => s.id);
+    if (ids.length > 0) {
+      const { error: aErr } = await supabase
+        .from("wellness_answers")
+        .delete()
+        .in("submission_id", ids);
+      if (aErr) throw new Error(aErr.message);
+      const { error: dErr } = await supabase.from("wellness_submissions").delete().in("id", ids);
+      if (dErr) throw new Error(dErr.message);
+    }
+
+    const kept = (await loadOverrides(supabase)).filter(
+      (e) => !(e.date === date && data.player_ids.includes(e.player_id)),
+    );
+    const next: WellnessAccessOverride[] = [
+      ...kept,
+      ...data.player_ids.map((player_id) => ({ player_id, date, mode: "open" as const })),
+    ];
+    await saveOverrides(supabase, userId, next);
+
+    return { ok: true, reopened: data.player_ids.length, cleared_submissions: ids.length };
+  });
+
+/** Close the survey for specific players on a date (blocks submitting). */
+export const closeWellnessForPlayers = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { player_ids: string[]; date?: string }) => {
+    if (!input.player_ids?.length) throw new Error("Select at least one player");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+    const date = data.date ?? new Date().toISOString().slice(0, 10);
+    const kept = (await loadOverrides(supabase)).filter(
+      (e) => !(e.date === date && data.player_ids.includes(e.player_id)),
+    );
+    await saveOverrides(supabase, userId, [
+      ...kept,
+      ...data.player_ids.map((player_id) => ({ player_id, date, mode: "closed" as const })),
+    ]);
+    return { ok: true, closed: data.player_ids.length };
+  });
+
+/** Remove any per-player override, returning the players to the normal window. */
+export const clearWellnessOverrides = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { player_ids: string[]; date?: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+    const date = data.date ?? new Date().toISOString().slice(0, 10);
+    const kept = (await loadOverrides(supabase)).filter(
+      (e) => !(e.date === date && data.player_ids.includes(e.player_id)),
+    );
+    await saveOverrides(supabase, userId, kept);
+    return { ok: true };
+  });
+
+/** Staff edit of an existing submission's answers; recomputes the score. */
+export const adminUpdateWellnessSubmission = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(
+    (input: { submission_id: string; answers: WellnessAnswerInput[]; notes?: string | null }) => {
+      if (!input.submission_id) throw new Error("Missing submission");
+      return input;
+    },
+  )
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "wellness.manage");
+
+    const { data: sub, error: sErr } = await supabase
+      .from("wellness_submissions")
+      .select("id")
+      .eq("id", data.submission_id)
+      .maybeSingle();
+    if (sErr) throw new Error(sErr.message);
+    if (!sub) throw new Error("Submission not found");
+
+    const { score } = await computeScore(supabase, data.answers);
+
+    for (const a of data.answers) {
+      const { error } = await supabase
+        .from("wellness_answers")
+        .update({ value: a.value, note: a.note ?? null })
+        .eq("submission_id", data.submission_id)
+        .eq("question_id", a.question_id);
+      if (error) throw new Error(error.message);
+    }
+
+    const { error: uErr } = await supabase
+      .from("wellness_submissions")
+      .update(
+        data.notes === undefined
+          ? { score, updated_by: userId }
+          : { score, notes: data.notes, updated_by: userId },
+      )
+      .eq("id", data.submission_id);
+    if (uErr) throw new Error(uErr.message);
+
+    return { ok: true, score };
   });
