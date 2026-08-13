@@ -265,13 +265,13 @@ function TeamTrainingLoadView({
                           </Link>
                         </TableCell>
                         <TableCell>
-                          <Badge className={reliabilityBadgeClass(r.reliability)}>
-                            {RELIABILITY_LABEL[r.reliability]}
+                          <Badge className={reliabilityBadgeClass(rowReliability(r))}>
+                            {RELIABILITY_LABEL[rowReliability(r)]}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs">
-                          {r.data_quality.answeredDays}/{r.data_quality.expectedDays} ·{" "}
-                          {compliancePct(r.data_quality)}
+                          {rowQuality(r).answeredDays}/{rowQuality(r).expectedDays} ·{" "}
+                          {compliancePct(rowQuality(r))}
                         </TableCell>
                         <TableCell className="text-right font-mono">
                           {r.weekly_load.toLocaleString()}
