@@ -161,7 +161,7 @@ function PlayerPresencePage() {
           ) : query.error ? (
             <ErrorState message={(query.error as Error).message} />
           ) : rows.length === 0 ? (
-            <EmptyState title="No players match this filter" />
+            <EmptyState icon={WifiOff} title="No players match this filter" />
           ) : (
             <div className="flex flex-col divide-y divide-border/60">
               {rows.map((r) => (
