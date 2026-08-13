@@ -97,6 +97,7 @@ function WellnessTodayPage() {
 
   const [answers, setAnswers] = useState<Record<string, AnswerState>>({});
   const [notes, setNotes] = useState("");
+  const [showErrors, setShowErrors] = useState(false);
 
   // Initialize answers state when questions load
   useMemo(() => {
