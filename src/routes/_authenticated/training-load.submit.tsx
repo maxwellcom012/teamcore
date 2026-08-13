@@ -252,10 +252,12 @@ function SessionRpeCard({
 
         <div className="flex flex-col gap-3">
           <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-            How hard was it? (0–10)
+            How hard was it? (0–10) <span className="text-red-500">*</span>
           </Label>
           <RpeScalePicker value={rpe} onChange={setRpe} disabled={disabled || submitting} />
-          {rpe !== null && (
+          {rpe === null ? (
+            <p className="text-xs text-red-600">An RPE rating is required to submit.</p>
+          ) : (
             <RpeSelectionSummary value={rpe} durationMinutes={item.duration_minutes} />
           )}
         </div>
