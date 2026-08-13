@@ -206,6 +206,25 @@ export const submitWellness = createServerFn({ method: "POST" })
       .maybeSingle();
     if (existing) throw new Error("You already submitted wellness for today");
 
+    // Every active question is mandatory.
+    const { data: activeRows } = await supabase
+      .from("wellness_questions")
+      .select("*")
+      .eq("is_active", true);
+    const activeQuestions = (activeRows ?? []).map(normalizeQuestion);
+    const answersById = new Map(data.answers.map((a) => [a.question_id, a]));
+    const missing = activeQuestions
+      .filter((q) => {
+        const a = answersById.get(q.id);
+        if (!a) return true;
+        if (q.question_type === "text") return !a.note || !String(a.note).trim();
+        return a.value === null || a.value === undefined;
+      })
+      .map((q) => q.label);
+    if (missing.length > 0) {
+      throw new Error(`Please answer all questions: ${missing.join(", ")}`);
+    }
+
     const { score, thresholds } = await computeScore(supabase, data.answers);
 
     // Season (optional)

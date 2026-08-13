@@ -31,6 +31,7 @@ import {
   RELIABILITY_LABEL,
   compliancePct,
   reliabilityBadgeClass,
+  type LoadReliability,
 } from "@/lib/load-reliability.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
@@ -45,6 +46,22 @@ const VARIANTS: Array<{ key: LoadVariant; label: string }> = [
   { key: "training", label: "Training" },
   { key: "match", label: "Match" },
 ];
+
+const EMPTY_QUALITY = {
+  expectedDays: 0,
+  answeredDays: 0,
+  compliance: 0,
+  spanDays: 0,
+  weeksCovered: 0,
+};
+
+/** Defensive readers — cached/older payloads may not carry quality metadata. */
+function rowQuality(r: { data_quality?: typeof EMPTY_QUALITY }) {
+  return r.data_quality ?? EMPTY_QUALITY;
+}
+function rowReliability(r: { reliability?: LoadReliability }): LoadReliability {
+  return r.reliability ?? "insufficient";
+}
 
 function TrainingLoadIndex() {
   const { hasAnyPermission, hasPermission, isModuleActive, player } = usePermissions();
@@ -265,13 +282,13 @@ function TeamTrainingLoadView({
                           </Link>
                         </TableCell>
                         <TableCell>
-                          <Badge className={reliabilityBadgeClass(r.reliability)}>
-                            {RELIABILITY_LABEL[r.reliability]}
+                          <Badge className={reliabilityBadgeClass(rowReliability(r))}>
+                            {RELIABILITY_LABEL[rowReliability(r)]}
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right font-mono text-xs">
-                          {r.data_quality.answeredDays}/{r.data_quality.expectedDays} ·{" "}
-                          {compliancePct(r.data_quality)}
+                          {rowQuality(r).answeredDays}/{rowQuality(r).expectedDays} ·{" "}
+                          {compliancePct(rowQuality(r))}
                         </TableCell>
                         <TableCell className="text-right font-mono">
                           {r.weekly_load.toLocaleString()}
