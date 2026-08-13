@@ -207,12 +207,13 @@ export const submitWellness = createServerFn({ method: "POST" })
     if (existing) throw new Error("You already submitted wellness for today");
 
     // Every active question is mandatory.
-    const { data: activeQuestions } = await supabase
+    const { data: activeRows } = await supabase
       .from("wellness_questions")
-      .select("id, label, question_type")
+      .select("*")
       .eq("is_active", true);
+    const activeQuestions = (activeRows ?? []).map(normalizeQuestion);
     const answersById = new Map(data.answers.map((a) => [a.question_id, a]));
-    const missing = (activeQuestions ?? [])
+    const missing = activeQuestions
       .filter((q) => {
         const a = answersById.get(q.id);
         if (!a) return true;
