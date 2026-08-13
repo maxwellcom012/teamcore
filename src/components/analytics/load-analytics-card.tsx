@@ -126,9 +126,11 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
           />
         ) : (
           <div className="flex flex-col gap-6">
-            <ReliabilityBanner reliability={q.data.reliability} quality={q.data.data_quality} />
+            {q.data.data_quality && q.data.reliability ? (
+              <ReliabilityBanner reliability={q.data.reliability} quality={q.data.data_quality} />
+            ) : null}
 
-            {q.data.reliability === "insufficient" ? (
+            {(q.data.reliability ?? "insufficient") === "insufficient" ? (
               <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
                 <Metric label="Acute (7d)" value={metrics.acute_7d.toLocaleString()} />
                 <Metric label="Chronic (28d)" value={metrics.chronic_28d.toLocaleString()} />
