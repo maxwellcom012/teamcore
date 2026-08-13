@@ -29,13 +29,19 @@ export const Route = createFileRoute("/_authenticated/wellness/today")({
   component: WellnessTodayPage,
 });
 
-type AnswerState = { value: number | string | boolean; note: string };
+type AnswerValue = number | string | boolean | null;
+type AnswerState = { value: AnswerValue; note: string };
 
-function initialState(q: WellnessQuestion): AnswerState {
-  if (q.question_type === "boolean") return { value: false, note: "" };
-  if (q.question_type === "text") return { value: "", note: "" };
-  if (q.question_type === "numeric") return { value: 0, note: "" };
-  return { value: q.scale_min, note: "" };
+function initialState(_q: WellnessQuestion): AnswerState {
+  // Every question starts unanswered — all answers are mandatory.
+  return { value: null, note: "" };
+}
+
+function isAnswered(q: WellnessQuestion, a: AnswerState | undefined): boolean {
+  if (!a) return false;
+  if (q.question_type === "text") return !!String(a.value ?? "").trim();
+  if (q.question_type === "boolean") return typeof a.value === "boolean";
+  return a.value !== null && a.value !== undefined && a.value !== "";
 }
 
 function WellnessTodayPage() {
