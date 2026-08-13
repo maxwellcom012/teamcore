@@ -190,7 +190,18 @@ function WellnessTodayPage() {
     );
   }
 
+  const unanswered = questions.filter((q) => !isAnswered(q, answers[q.id]));
+
   const onSubmit = () => {
+    if (unanswered.length > 0) {
+      setShowErrors(true);
+      toast.error(
+        `Please answer all questions (${unanswered.length} left): ${unanswered
+          .map((q) => q.label)
+          .join(", ")}`,
+      );
+      return;
+    }
     const payload: WellnessAnswerInput[] = questions.map((q) => {
       const a = answers[q.id];
       let value = 0;
