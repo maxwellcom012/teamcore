@@ -456,9 +456,7 @@ function ExerciseCard({
     .join(" · ");
 
   return (
-    <Card
-      className={`overflow-hidden flex flex-col ${selected ? "ring-2 ring-primary" : ""}`}
-    >
+    <Card className={`overflow-hidden flex flex-col ${selected ? "ring-2 ring-primary" : ""}`}>
       <div className="relative aspect-video bg-muted">
         {canManage && onSelectedChange && (
           <div className="absolute left-2 top-2 z-10 rounded bg-background/90 p-1">
