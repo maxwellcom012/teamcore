@@ -61,6 +61,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import {
   createAssignments,
   createCustomAssignment,
+  deleteAssignment,
   getRecommendedExercises,
   getRecommendedPrograms,
   listAssignments,
