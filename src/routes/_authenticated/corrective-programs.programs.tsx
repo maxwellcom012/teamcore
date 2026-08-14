@@ -2,7 +2,7 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, ListChecks, Archive, ArchiveRestore } from "lucide-react";
+import { Plus, ListChecks, Archive, ArchiveRestore, Trash2 } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -36,11 +36,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
+import {
+  BulkActionBar,
+  BulkDeleteDialog,
+  RowCheckbox,
+  SelectAllCheckbox,
+  runBulkDelete,
+  useBulkSelection,
+} from "@/components/common/bulk-select";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
   archiveProgram,
   createProgram,
+  deleteProgram,
   listPrograms,
   restoreProgram,
 } from "@/lib/corrective.functions";
@@ -112,6 +121,28 @@ function ProgramsListPage() {
   });
 
   const rows = q.data ?? [];
+  const sel = useBulkSelection(rows.map((r) => r.id));
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const bulkDelete = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => deleteProgram({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      invalidate();
+      sel.clear();
+      setBulkDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} program${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} skipped: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const bulkArchive = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => archiveProgram({ data: { id } })),
+    onSuccess: ({ ok }) => {
+      invalidate();
+      sel.clear();
+      if (ok > 0) toast.success(`${ok} program${ok > 1 ? "s" : ""} archived`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -140,9 +171,29 @@ function ProgramsListPage() {
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
+          {canManage && (
+            <BulkActionBar
+              count={sel.count}
+              onClear={sel.clear}
+              onDelete={() => setBulkDeleteOpen(true)}
+            >
+              <Button size="sm" variant="outline" onClick={() => bulkArchive.mutate()}>
+                <Archive className="mr-1.5 h-4 w-4" /> Archive selected
+              </Button>
+            </BulkActionBar>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                {canManage && (
+                  <TableHead className="w-8">
+                    <SelectAllCheckbox
+                      checked={sel.allSelected}
+                      onCheckedChange={sel.toggleAll}
+                      label="Select all programs"
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Name</TableHead>
                 <TableHead>Level</TableHead>
                 <TableHead>Weeks</TableHead>
@@ -153,6 +204,15 @@ function ProgramsListPage() {
             <TableBody>
               {rows.map((p) => (
                 <TableRow key={p.id}>
+                  {canManage && (
+                    <TableCell className="w-8">
+                      <RowCheckbox
+                        checked={sel.isSelected(p.id)}
+                        onCheckedChange={(on) => sel.toggle(p.id, on)}
+                        label={`Select ${p.name}`}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className="font-medium">
                     <Link
                       to="/corrective-programs/programs/$id"
@@ -263,6 +323,16 @@ function ProgramsListPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <BulkDeleteDialog
+        open={bulkDeleteOpen}
+        onOpenChange={setBulkDeleteOpen}
+        count={sel.count}
+        noun="program"
+        description="Programs are removed completely with their exercise list. Programs that still have assignments are skipped — delete those assignments first or archive the program."
+        pending={bulkDelete.isPending}
+        onConfirm={() => bulkDelete.mutate()}
+      />
     </div>
   );
 }
