@@ -112,6 +112,39 @@ function AssignmentsPage() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
 
+  const selectedSet = new Set(selected);
+  const allSelected = rows.length > 0 && selected.length === rows.length;
+  const toggleRow = (id: string, on: boolean) =>
+    setSelected((prev) => (on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
+  const toggleAll = (on: boolean) => setSelected(on ? rows.map((r) => r.id) : []);
+
+  const bulkDelete = useMutation({
+    mutationFn: async () => {
+      const reason = bulkReason.trim() || null;
+      let ok = 0;
+      const failed: string[] = [];
+      for (const id of selected) {
+        try {
+          await deleteAssignment({ data: { id, reason } });
+          ok += 1;
+        } catch (e) {
+          failed.push((e as Error).message);
+        }
+      }
+      return { ok, failed };
+    },
+    onSuccess: ({ ok, failed }) => {
+      invalidate();
+      setSelected([]);
+      setBulkReason("");
+      setBulkDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} assignment${ok > 1 ? "s" : ""} deleted — players notified`);
+      if (failed.length > 0) toast.error(`${failed.length} could not be deleted: ${failed[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+
   const handleExport = () => {
     const groupBy = (status: string) => rows.filter((r) => r.status === status);
     const map = (r: CorrectiveAssignmentListItem) => ({
