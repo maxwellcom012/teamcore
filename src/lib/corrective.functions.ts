@@ -438,11 +438,7 @@ export const deleteExercise = createServerFn({ method: "POST" })
       .from("corrective_program_exercises")
       .select("id", { count: "exact", head: true })
       .eq("exercise_id", data.id);
-    const { count: inProgress } = await supabase
-      .from("corrective_assignment_progress")
-      .select("id", { count: "exact", head: true })
-      .eq("exercise_id", data.id);
-    if ((inPrograms ?? 0) > 0 || (inProgress ?? 0) > 0) {
+    if ((inPrograms ?? 0) > 0) {
       throw new Error(
         "This exercise is still used by a program or an assignment. Archive it instead.",
       );
