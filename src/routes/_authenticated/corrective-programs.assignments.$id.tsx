@@ -165,7 +165,6 @@ function AssignmentDetailPage() {
               {remove.isPending ? "Deleting…" : "Delete permanently"}
             </AlertDialogAction>
           </AlertDialogFooter>
-        </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
 
