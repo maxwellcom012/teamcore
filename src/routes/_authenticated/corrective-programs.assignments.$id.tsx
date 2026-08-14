@@ -76,6 +76,17 @@ function AssignmentDetailPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
+  const remove = useMutation({
+    mutationFn: () => deleteAssignment({ data: { id, reason: deleteReason.trim() || null } }),
+    onSuccess: () => {
+      invalidate();
+      setDeleteOpen(false);
+      toast.success("Assignment deleted — the player was notified");
+      navigate({ to: "/corrective-programs/assignments" });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   if (q.isLoading) return <LoadingRows rows={6} />;
   if (q.error) return <ErrorState message={(q.error as Error).message} reset={() => q.refetch()} />;
