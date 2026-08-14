@@ -2,7 +2,25 @@ import { useEffect, useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Plus, ClipboardList, AlertTriangle, Download, Play, ChevronRight } from "lucide-react";
+import {
+  Plus,
+  ClipboardList,
+  AlertTriangle,
+  Download,
+  Play,
+  ChevronRight,
+  Trash2,
+} from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -43,6 +61,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import {
   createAssignments,
   createCustomAssignment,
+  deleteAssignment,
   getRecommendedExercises,
   getRecommendedPrograms,
   listAssignments,
@@ -77,6 +96,10 @@ function AssignmentsPage() {
   const canExport = hasAnyPermission(["corrective.export", "corrective.manage"]);
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkReason, setBulkReason] = useState("");
+
 
   const q = useQuery({
     queryKey: qk.corrective.assignments({ status }),
@@ -88,6 +111,39 @@ function AssignmentsPage() {
   const active = rows.filter((r) => r.status === "pending" || r.status === "in_progress");
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
+
+  const selectedSet = new Set(selected);
+  const allSelected = rows.length > 0 && selected.length === rows.length;
+  const toggleRow = (id: string, on: boolean) =>
+    setSelected((prev) => (on ? [...new Set([...prev, id])] : prev.filter((x) => x !== id)));
+  const toggleAll = (on: boolean) => setSelected(on ? rows.map((r) => r.id) : []);
+
+  const bulkDelete = useMutation({
+    mutationFn: async () => {
+      const reason = bulkReason.trim() || null;
+      let ok = 0;
+      const failed: string[] = [];
+      for (const id of selected) {
+        try {
+          await deleteAssignment({ data: { id, reason } });
+          ok += 1;
+        } catch (e) {
+          failed.push((e as Error).message);
+        }
+      }
+      return { ok, failed };
+    },
+    onSuccess: ({ ok, failed }) => {
+      invalidate();
+      setSelected([]);
+      setBulkReason("");
+      setBulkDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} assignment${ok > 1 ? "s" : ""} deleted — players notified`);
+      if (failed.length > 0) toast.error(`${failed.length} could not be deleted: ${failed[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const handleExport = () => {
     const groupBy = (status: string) => rows.filter((r) => r.status === status);
@@ -170,9 +226,35 @@ function AssignmentsPage() {
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
+          {canManage && selected.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent/40 px-3 py-2">
+              <span className="text-xs font-medium">
+                {selected.length} selected
+                <button
+                  type="button"
+                  className="ml-2 text-muted-foreground underline"
+                  onClick={() => setSelected([])}
+                >
+                  Clear
+                </button>
+              </span>
+              <Button size="sm" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
+                <Trash2 className="mr-1.5 h-4 w-4" /> Delete selected
+              </Button>
+            </div>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                {canManage && (
+                  <TableHead className="w-8">
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={(v) => toggleAll(v === true)}
+                      aria-label="Select all assignments"
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Player</TableHead>
                 <TableHead>Program</TableHead>
                 <TableHead>Start</TableHead>
@@ -184,7 +266,13 @@ function AssignmentsPage() {
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <AssignmentRow key={r.id} row={r} />
+                <AssignmentRow
+                  key={r.id}
+                  row={r}
+                  selectable={canManage}
+                  selected={selectedSet.has(r.id)}
+                  onSelectedChange={(on) => toggleRow(r.id, on)}
+                />
               ))}
             </TableBody>
           </Table>
@@ -201,11 +289,57 @@ function AssignmentsPage() {
           }}
         />
       )}
+
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {selected.length} assignment{selected.length > 1 ? "s" : ""} permanently?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              They are removed completely (not archived), with all their progress. Each affected
+              player gets an in-app and push notification.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="bulk-delete-reason">Reason (optional, shown to the players)</Label>
+            <Textarea
+              id="bulk-delete-reason"
+              rows={2}
+              value={bulkReason}
+              onChange={(e) => setBulkReason(e.target.value)}
+              placeholder="e.g. Created by mistake"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDelete.isPending}>Keep them</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={bulkDelete.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                bulkDelete.mutate();
+              }}
+            >
+              {bulkDelete.isPending ? "Deleting…" : "Delete permanently"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
+function AssignmentRow({
+  row,
+  selectable,
+  selected,
+  onSelectedChange,
+}: {
+  row: CorrectiveAssignmentListItem;
+  selectable?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (on: boolean) => void;
+}) {
   const navigate = useNavigate();
   const openDetail = () =>
     navigate({ to: "/corrective-programs/assignments/$id", params: { id: row.id } });
@@ -215,6 +349,7 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
       className="cursor-pointer hover:bg-accent/50"
       role="button"
       tabIndex={0}
+      data-state={selected ? "selected" : undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -222,6 +357,15 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
         }
       }}
     >
+      {selectable && (
+        <TableCell onClick={(e) => e.stopPropagation()}>
+          <Checkbox
+            checked={!!selected}
+            onCheckedChange={(v) => onSelectedChange?.(v === true)}
+            aria-label={`Select assignment for ${row.player_name}`}
+          />
+        </TableCell>
+      )}
       <TableCell onClick={(e) => e.stopPropagation()}>
         <Link to="/players/$id" params={{ id: row.player_id }} className="hover:underline">
           {row.jersey_number != null ? `#${row.jersey_number} ` : ""}
