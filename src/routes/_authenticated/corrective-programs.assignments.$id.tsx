@@ -124,9 +124,51 @@ function AssignmentDetailPage() {
                 <XCircle className="mr-1.5 h-4 w-4" /> Cancel
               </Button>
             )}
+            {canManage && (
+              <Button variant="destructive" size="sm" onClick={() => setDeleteOpen(true)}>
+                <Trash2 className="mr-1.5 h-4 w-4" /> Delete
+              </Button>
+            )}
           </div>
         }
       />
+
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete this assessment permanently?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {a.program_name} for {a.player_name} will be removed completely (not archived), with
+              all its progress. {a.player_name} gets an in-app and push notification about the
+              removal.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="delete-reason">Reason (optional, shown to the player)</Label>
+            <Textarea
+              id="delete-reason"
+              rows={2}
+              value={deleteReason}
+              onChange={(e) => setDeleteReason(e.target.value)}
+              placeholder="e.g. Created by mistake"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={remove.isPending}>Keep it</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={remove.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                remove.mutate();
+              }}
+            >
+              {remove.isPending ? "Deleting…" : "Delete permanently"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card>
