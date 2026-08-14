@@ -226,9 +226,35 @@ function AssignmentsPage() {
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
+          {canManage && selected.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-accent/40 px-3 py-2">
+              <span className="text-xs font-medium">
+                {selected.length} selected
+                <button
+                  type="button"
+                  className="ml-2 text-muted-foreground underline"
+                  onClick={() => setSelected([])}
+                >
+                  Clear
+                </button>
+              </span>
+              <Button size="sm" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
+                <Trash2 className="mr-1.5 h-4 w-4" /> Delete selected
+              </Button>
+            </div>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                {canManage && (
+                  <TableHead className="w-8">
+                    <Checkbox
+                      checked={allSelected}
+                      onCheckedChange={(v) => toggleAll(v === true)}
+                      aria-label="Select all assignments"
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Player</TableHead>
                 <TableHead>Program</TableHead>
                 <TableHead>Start</TableHead>
@@ -240,7 +266,13 @@ function AssignmentsPage() {
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <AssignmentRow key={r.id} row={r} />
+                <AssignmentRow
+                  key={r.id}
+                  row={r}
+                  selectable={canManage}
+                  selected={selectedSet.has(r.id)}
+                  onSelectedChange={(on) => toggleRow(r.id, on)}
+                />
               ))}
             </TableBody>
           </Table>
