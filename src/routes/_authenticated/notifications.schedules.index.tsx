@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { CalendarClock, Plus, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -25,8 +26,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  BulkActionBar,
+  BulkDeleteDialog,
+  RowCheckbox,
+  SelectAllCheckbox,
+  runBulkDelete,
+  useBulkSelection,
+} from "@/components/common/bulk-select";
 import { qk } from "@/lib/query-keys";
-import { listNotificationSchedules } from "@/lib/notifications.functions";
+import {
+  deleteNotificationSchedule,
+  listNotificationSchedules,
+} from "@/lib/notifications.functions";
 import {
   NOTIFICATION_MODULE_KEYS,
   NOTIFICATION_TYPES,
@@ -61,6 +73,21 @@ function SchedulesPage() {
   });
 
   const rows = data ?? [];
+  const qc = useQueryClient();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const sel = useBulkSelection(rows.map((r) => r.id));
+  const bulkDelete = useMutation({
+    mutationFn: () =>
+      runBulkDelete(sel.selected, (id) => deleteNotificationSchedule({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      qc.invalidateQueries({ queryKey: qk.notifications.all });
+      sel.clear();
+      setDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} schedule${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} could not be deleted: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -139,9 +166,25 @@ function SchedulesPage() {
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
+          {canManage && (
+            <BulkActionBar
+              count={sel.count}
+              onClear={sel.clear}
+              onDelete={() => setDeleteOpen(true)}
+            />
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                {canManage && (
+                  <TableHead className="w-8">
+                    <SelectAllCheckbox
+                      checked={sel.allSelected}
+                      onCheckedChange={sel.toggleAll}
+                      label="Select all schedules"
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Name</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Template</TableHead>
@@ -157,6 +200,15 @@ function SchedulesPage() {
                   : null;
                 return (
                   <TableRow key={s.id}>
+                    {canManage && (
+                      <TableCell className="w-8">
+                        <RowCheckbox
+                          checked={sel.isSelected(s.id)}
+                          onCheckedChange={(on) => sel.toggle(s.id, on)}
+                          label={`Select ${s.name}`}
+                        />
+                      </TableCell>
+                    )}
                     <TableCell className="font-medium">
                       <Link
                         to="/notifications/schedules/$id"
@@ -184,6 +236,16 @@ function SchedulesPage() {
           </Table>
         </div>
       )}
+
+      <BulkDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        count={sel.count}
+        noun="schedule"
+        description="Schedules are removed completely and stop sending immediately."
+        pending={bulkDelete.isPending}
+        onConfirm={() => bulkDelete.mutate()}
+      />
     </div>
   );
 }
