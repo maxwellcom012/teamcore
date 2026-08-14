@@ -874,7 +874,6 @@ function AssignmentWizard({
                                 >
                                   <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
                                     {thumb ? (
-                                      // eslint-disable-next-line @next/next/no-img-element
                                       <img
                                         src={thumb}
                                         alt=""
