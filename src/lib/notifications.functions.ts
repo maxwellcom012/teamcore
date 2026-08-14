@@ -921,3 +921,34 @@ export const getDispatcherStatus = createServerFn({ method: "GET" })
       recent_executions: executions,
     };
   });
+
+/** Permanent delete of a notification template. Refuses when schedules still use it. */
+export const deleteNotificationTemplate = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { count } = await supabase
+      .from("notification_schedules")
+      .select("id", { count: "exact", head: true })
+      .eq("template_id", data.id);
+    if ((count ?? 0) > 0) {
+      throw new Error("This template is still used by a schedule. Remove the schedule first.");
+    }
+    const { error } = await supabase.from("notification_templates").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Permanent delete of a notification schedule. */
+export const deleteNotificationSchedule = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "notifications.manage");
+    const { error } = await supabase.from("notification_schedules").delete().eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
