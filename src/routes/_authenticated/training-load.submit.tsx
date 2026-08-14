@@ -106,7 +106,7 @@ function SubmitRpePage() {
       <PageHeader
         eyebrow="Performance"
         title="Submit RPE"
-        description={`Rate how hard each session felt (0–10). Submission window: last ${windowDays} days · Edit window: ${editHours}h.`}
+        description={`Rate how hard each session felt (1–10). Submission window: last ${windowDays} days · Edit window: ${editHours}h.`}
       />
 
       {q.isLoading ? (
@@ -205,7 +205,7 @@ function SessionRpeCard({
   onSubmit: (rpe: number, notes: string | null) => Promise<unknown>;
   submitting: boolean;
 }) {
-  const [rpe, setRpe] = useState<number | null>(item.rpe);
+  const [rpe, setRpe] = useState<number | null>(item.rpe && item.rpe >= 1 ? item.rpe : null);
   const [notes, setNotes] = useState<string>("");
 
   const editLocked = item.submitted && !item.can_edit && !canManage;
@@ -252,11 +252,11 @@ function SessionRpeCard({
 
         <div className="flex flex-col gap-3">
           <Label className="text-xs uppercase tracking-wider text-muted-foreground">
-            How hard was it? (0–10) <span className="text-red-500">*</span>
+            How hard was it? (1–10) <span className="text-red-500">*</span>
           </Label>
           <RpeScalePicker value={rpe} onChange={setRpe} disabled={disabled || submitting} />
           {rpe === null ? (
-            <p className="text-xs text-red-600">An RPE rating is required to submit.</p>
+            <p className="text-xs text-red-600">Pick a rating from 1 to 10 to submit. 0 is not accepted.</p>
           ) : (
             <RpeSelectionSummary value={rpe} durationMinutes={item.duration_minutes} />
           )}
@@ -276,9 +276,9 @@ function SessionRpeCard({
 
         <div className="flex justify-end">
           <Button
-            disabled={disabled || submitting || rpe === null}
+            disabled={disabled || submitting || rpe === null || rpe < 1}
             onClick={async () => {
-              if (rpe === null) return;
+              if (rpe === null || rpe < 1) return;
               await onSubmit(rpe, notes.trim() || null);
             }}
           >
