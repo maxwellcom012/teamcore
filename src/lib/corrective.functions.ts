@@ -1119,6 +1119,97 @@ export const reopenAssignment = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Permanently removes an assignment (not an archive) and notifies the player
+ * that the assessment was removed. Progress rows cascade with the row.
+ */
+export const deleteAssignment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; reason?: string | null }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "corrective.manage");
+
+    const { data: row, error: readErr } = await supabase
+      .from("corrective_assignments")
+      .select("id,player_id,program_id,start_date")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (readErr) throw new Error(readErr.message);
+    if (!row) throw new Error("Assignment not found");
+    const a = row as { id: string; player_id: string; program_id: string | null };
+
+    let programName = "corrective program";
+    if (a.program_id) {
+      const { data: prog } = await supabase
+        .from("corrective_programs")
+        .select("name")
+        .eq("id", a.program_id)
+        .maybeSingle();
+      if ((prog as { name?: string } | null)?.name) programName = (prog as { name: string }).name;
+    }
+
+    const { data: player } = await supabase
+      .from("players")
+      .select("id,profile_id,first_name,full_name")
+      .eq("id", a.player_id)
+      .maybeSingle();
+    const p = player as {
+      profile_id: string | null;
+      first_name: string | null;
+      full_name: string | null;
+    } | null;
+
+    const { error: delErr } = await supabase
+      .from("corrective_assignments")
+      .delete()
+      .eq("id", data.id);
+    if (delErr) throw new Error(delErr.message);
+
+    const reason = (data.reason ?? "").trim();
+    const message = `Your corrective program "${programName}" was removed by the staff and is no longer assigned to you.${
+      reason ? ` Reason: ${reason}` : ""
+    }`;
+
+    if (p?.profile_id) {
+      await supabase.from("notifications").insert({
+        recipient_user_id: p.profile_id,
+        type: "custom",
+        title: "Corrective program removed",
+        message,
+        channel: "inapp",
+        status: "sent",
+        related_type: "corrective_assignment",
+        related_id: data.id,
+        module_key: "corrective",
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } as any);
+    }
+
+    try {
+      const { notifyPlayer, notifyPermission } = await import("@/lib/push-triggers.server");
+      await notifyPlayer(a.player_id, {
+        title: "Corrective program removed",
+        body: message,
+        url: "/my-correctives",
+        tag: `corrective-removed-${data.id}`,
+        icon: "/icons/icon-192.png",
+        badge: "/icons/icon-192.png",
+      });
+      const who = (p?.full_name || p?.first_name || "A player") as string;
+      await notifyPermission("corrective.manage", {
+        title: "Corrective assignment deleted",
+        body: `${programName} was removed for ${who}.`,
+        url: "/corrective-programs/assignments",
+        tag: `corrective-deleted-${data.id}`,
+      });
+    } catch (err) {
+      console.warn("[corrective] delete notify failed", (err as Error).message);
+    }
+
+    return { ok: true };
+  });
+
 /* -------------------- Player workflow -------------------- */
 
 async function getPlayerForUser(
