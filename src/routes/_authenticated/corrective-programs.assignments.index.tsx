@@ -289,11 +289,57 @@ function AssignmentsPage() {
           }}
         />
       )}
+
+      <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              Delete {selected.length} assignment{selected.length > 1 ? "s" : ""} permanently?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              They are removed completely (not archived), with all their progress. Each affected
+              player gets an in-app and push notification.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="bulk-delete-reason">Reason (optional, shown to the players)</Label>
+            <Textarea
+              id="bulk-delete-reason"
+              rows={2}
+              value={bulkReason}
+              onChange={(e) => setBulkReason(e.target.value)}
+              placeholder="e.g. Created by mistake"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={bulkDelete.isPending}>Keep them</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={bulkDelete.isPending}
+              onClick={(e) => {
+                e.preventDefault();
+                bulkDelete.mutate();
+              }}
+            >
+              {bulkDelete.isPending ? "Deleting…" : "Delete permanently"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
 
-function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
+function AssignmentRow({
+  row,
+  selectable,
+  selected,
+  onSelectedChange,
+}: {
+  row: CorrectiveAssignmentListItem;
+  selectable?: boolean;
+  selected?: boolean;
+  onSelectedChange?: (on: boolean) => void;
+}) {
   const navigate = useNavigate();
   const openDetail = () =>
     navigate({ to: "/corrective-programs/assignments/$id", params: { id: row.id } });
@@ -303,6 +349,7 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
       className="cursor-pointer hover:bg-accent/50"
       role="button"
       tabIndex={0}
+      data-state={selected ? "selected" : undefined}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -310,6 +357,15 @@ function AssignmentRow({ row }: { row: CorrectiveAssignmentListItem }) {
         }
       }}
     >
+      {selectable && (
+        <TableCell onClick={(e) => e.stopPropagation()}>
+          <Checkbox
+            checked={!!selected}
+            onCheckedChange={(v) => onSelectedChange?.(v === true)}
+            aria-label={`Select assignment for ${row.player_name}`}
+          />
+        </TableCell>
+      )}
       <TableCell onClick={(e) => e.stopPropagation()}>
         <Link to="/players/$id" params={{ id: row.player_id }} className="hover:underline">
           {row.jersey_number != null ? `#${row.jersey_number} ` : ""}
