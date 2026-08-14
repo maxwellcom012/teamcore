@@ -593,8 +593,8 @@ export const submitSrpe = createServerFn({ method: "POST" })
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    if (data.rpe < 0 || data.rpe > 10 || !Number.isFinite(data.rpe)) {
-      throw new Error("RPE must be between 0 and 10");
+    if (data.rpe < 1 || data.rpe > 10 || !Number.isFinite(data.rpe)) {
+      throw new Error("RPE must be between 1 and 10");
     }
 
     const [settings, srpeWin] = await Promise.all([
