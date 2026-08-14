@@ -96,6 +96,10 @@ function AssignmentsPage() {
   const canExport = hasAnyPermission(["corrective.export", "corrective.manage"]);
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [wizardOpen, setWizardOpen] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+  const [bulkReason, setBulkReason] = useState("");
+
 
   const q = useQuery({
     queryKey: qk.corrective.assignments({ status }),
