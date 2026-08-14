@@ -42,12 +42,21 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  BulkActionBar,
+  BulkDeleteDialog,
+  RowCheckbox,
+  SelectAllCheckbox,
+  runBulkDelete,
+  useBulkSelection,
+} from "@/components/common/bulk-select";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { supabase } from "@/integrations/supabase/client";
 import {
   archiveExercise,
   createExercise,
+  deleteExercise,
   listExercises,
   restoreExercise,
   updateExercise,
@@ -150,6 +159,8 @@ function ExerciseLibraryPage() {
 
   const invalidate = () => qc.invalidateQueries({ queryKey: qk.corrective.all });
 
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+
   const toPayload = (v: Draft) => {
     const media: MediaItem[] = [];
     if (v.image) media.push({ url: v.image.url, type: "image", label: v.image.label });
@@ -219,6 +230,29 @@ function ExerciseLibraryPage() {
     () => (tagFilter === ALL ? rows : rows.filter((r) => r.tags.includes(tagFilter))),
     [rows, tagFilter],
   );
+
+  const sel = useBulkSelection(filteredRows.map((r) => r.id));
+  const bulkDelete = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => deleteExercise({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      invalidate();
+      sel.clear();
+      setBulkDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} exercise${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} skipped: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const bulkArchive = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => archiveExercise({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      invalidate();
+      sel.clear();
+      if (ok > 0) toast.success(`${ok} exercise${ok > 1 ? "s" : ""} archived`);
+      if (errors.length > 0) toast.error(errors[0]!);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const clearFilters = () => {
     setQuery("");
@@ -322,19 +356,57 @@ function ExerciseLibraryPage() {
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredRows.map((ex) => (
-            <ExerciseCard
-              key={ex.id}
-              exercise={ex}
-              canManage={canManage}
-              onEdit={() => setEditing(ex)}
-              onArchive={() => archive.mutate(ex.id)}
-              onRestore={() => restore.mutate(ex.id)}
-            />
-          ))}
+        <div className="flex flex-col gap-3">
+          {canManage && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-3 py-2">
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <SelectAllCheckbox
+                  checked={sel.allSelected}
+                  onCheckedChange={sel.toggleAll}
+                  label="Select all exercises"
+                />
+                Select all
+              </label>
+              <div className="flex-1" />
+              {sel.count > 0 && (
+                <>
+                  <span className="text-xs font-medium">{sel.count} selected</span>
+                  <Button size="sm" variant="outline" onClick={() => bulkArchive.mutate()}>
+                    <Archive className="mr-1.5 h-4 w-4" /> Archive selected
+                  </Button>
+                  <Button size="sm" variant="destructive" onClick={() => setBulkDeleteOpen(true)}>
+                    <Trash2 className="mr-1.5 h-4 w-4" /> Delete selected
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredRows.map((ex) => (
+              <ExerciseCard
+                key={ex.id}
+                exercise={ex}
+                canManage={canManage}
+                selected={sel.isSelected(ex.id)}
+                onSelectedChange={(on) => sel.toggle(ex.id, on)}
+                onEdit={() => setEditing(ex)}
+                onArchive={() => archive.mutate(ex.id)}
+                onRestore={() => restore.mutate(ex.id)}
+              />
+            ))}
+          </div>
         </div>
       )}
+
+      <BulkDeleteDialog
+        open={bulkDeleteOpen}
+        onOpenChange={setBulkDeleteOpen}
+        count={sel.count}
+        noun="exercise"
+        description="Exercises are removed completely. Any exercise still used by a program is skipped — archive those instead."
+        pending={bulkDelete.isPending}
+        onConfirm={() => bulkDelete.mutate()}
+      />
 
       <ExerciseDialog
         open={creating}
@@ -359,12 +431,16 @@ function ExerciseLibraryPage() {
 function ExerciseCard({
   exercise: ex,
   canManage,
+  selected,
+  onSelectedChange,
   onEdit,
   onArchive,
   onRestore,
 }: {
   exercise: CorrectiveExercise;
   canManage: boolean;
+  selected?: boolean;
+  onSelectedChange?: (on: boolean) => void;
   onEdit: () => void;
   onArchive: () => void;
   onRestore: () => void;
@@ -380,8 +456,17 @@ function ExerciseCard({
     .join(" · ");
 
   return (
-    <Card className="overflow-hidden flex flex-col">
+    <Card className={`overflow-hidden flex flex-col ${selected ? "ring-2 ring-primary" : ""}`}>
       <div className="relative aspect-video bg-muted">
+        {canManage && onSelectedChange && (
+          <div className="absolute left-2 top-2 z-10 rounded bg-background/90 p-1">
+            <RowCheckbox
+              checked={!!selected}
+              onCheckedChange={onSelectedChange}
+              label={`Select ${ex.name}`}
+            />
+          </div>
+        )}
         {image?.signed_url ? (
           <img
             src={image.signed_url}

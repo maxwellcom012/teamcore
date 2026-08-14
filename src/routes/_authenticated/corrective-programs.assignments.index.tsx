@@ -100,7 +100,6 @@ function AssignmentsPage() {
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [bulkReason, setBulkReason] = useState("");
 
-
   const q = useQuery({
     queryKey: qk.corrective.assignments({ status }),
     queryFn: () => listAssignments({ data: { status: status === "all" ? undefined : status } }),
@@ -143,7 +142,6 @@ function AssignmentsPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   });
-
 
   const handleExport = () => {
     const groupBy = (status: string) => rows.filter((r) => r.status === status);
@@ -876,7 +874,6 @@ function AssignmentWizard({
                                 >
                                   <div className="relative h-14 w-20 shrink-0 overflow-hidden rounded bg-muted">
                                     {thumb ? (
-                                      // eslint-disable-next-line @next/next/no-img-element
                                       <img
                                         src={thumb}
                                         alt=""

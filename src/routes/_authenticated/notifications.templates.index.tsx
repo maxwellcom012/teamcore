@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { FileText, Plus, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -25,8 +26,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  BulkActionBar,
+  BulkDeleteDialog,
+  RowCheckbox,
+  SelectAllCheckbox,
+  runBulkDelete,
+  useBulkSelection,
+} from "@/components/common/bulk-select";
 import { qk } from "@/lib/query-keys";
-import { listNotificationTemplates } from "@/lib/notifications.functions";
+import {
+  deleteNotificationTemplate,
+  listNotificationTemplates,
+} from "@/lib/notifications.functions";
 import { NOTIFICATION_MODULE_KEYS, NOTIFICATION_TYPES } from "@/lib/notifications.shared";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -56,6 +68,21 @@ function TemplatesPage() {
   });
 
   const rows = data ?? [];
+  const qc = useQueryClient();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const sel = useBulkSelection(rows.map((r) => r.id));
+  const bulkDelete = useMutation({
+    mutationFn: () =>
+      runBulkDelete(sel.selected, (id) => deleteNotificationTemplate({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      qc.invalidateQueries({ queryKey: qk.notifications.all });
+      sel.clear();
+      setDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} template${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} could not be deleted: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   return (
     <div className="flex flex-col gap-6">
@@ -134,9 +161,25 @@ function TemplatesPage() {
         />
       ) : (
         <div className="rounded-lg border border-border bg-card">
+          {canManage && (
+            <BulkActionBar
+              count={sel.count}
+              onClear={sel.clear}
+              onDelete={() => setDeleteOpen(true)}
+            />
+          )}
           <Table>
             <TableHeader>
               <TableRow>
+                {canManage && (
+                  <TableHead className="w-8">
+                    <SelectAllCheckbox
+                      checked={sel.allSelected}
+                      onCheckedChange={sel.toggleAll}
+                      label="Select all templates"
+                    />
+                  </TableHead>
+                )}
                 <TableHead>Name</TableHead>
                 <TableHead>Key</TableHead>
                 <TableHead>Type</TableHead>
@@ -148,6 +191,15 @@ function TemplatesPage() {
             <TableBody>
               {rows.map((t) => (
                 <TableRow key={t.id} className="cursor-pointer">
+                  {canManage && (
+                    <TableCell className="w-8">
+                      <RowCheckbox
+                        checked={sel.isSelected(t.id)}
+                        onCheckedChange={(on) => sel.toggle(t.id, on)}
+                        label={`Select ${t.name}`}
+                      />
+                    </TableCell>
+                  )}
                   <TableCell className="font-medium">
                     <Link
                       to="/notifications/templates/$id"
@@ -172,6 +224,16 @@ function TemplatesPage() {
           </Table>
         </div>
       )}
+
+      <BulkDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        count={sel.count}
+        noun="template"
+        description="Templates are removed completely. Templates still used by a schedule are skipped."
+        pending={bulkDelete.isPending}
+        onConfirm={() => bulkDelete.mutate()}
+      />
     </div>
   );
 }

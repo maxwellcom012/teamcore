@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Megaphone, Plus, Search } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
@@ -20,6 +21,15 @@ import {
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
+  BulkActionBar,
+  BulkDeleteDialog,
+  RowCheckbox,
+  SelectAllCheckbox,
+  runBulkDelete,
+  useBulkSelection,
+} from "@/components/common/bulk-select";
+import {
+  deleteAnnouncement,
   listAnnouncements,
   type AnnouncementAudience,
   type AnnouncementStatus,
@@ -47,6 +57,8 @@ function AnnouncementsListPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AnnouncementStatus | "all">("all");
   const [audience, setAudience] = useState<AnnouncementAudience | "all">("all");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const qc = useQueryClient();
 
   const filters = useMemo(
     () => ({
@@ -61,6 +73,20 @@ function AnnouncementsListPage() {
     queryKey: qk.announcements.list(filters),
     queryFn: () => listAnnouncements({ data: filters }),
     enabled: canView,
+  });
+
+  const rows = data ?? [];
+  const sel = useBulkSelection(rows.map((r) => r.id));
+  const bulkDelete = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => deleteAnnouncement({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      qc.invalidateQueries({ queryKey: qk.announcements.all });
+      sel.clear();
+      setDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} announcement${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} could not be deleted: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   return (
@@ -126,7 +152,7 @@ function AnnouncementsListPage() {
         <LoadingRows rows={5} />
       ) : error ? (
         <ErrorState message={(error as Error).message} reset={() => refetch()} />
-      ) : !data || data.length === 0 ? (
+      ) : rows.length === 0 ? (
         <EmptyState
           icon={Megaphone}
           title="No announcements"
@@ -134,9 +160,25 @@ function AnnouncementsListPage() {
         />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          {canManage && (
+            <BulkActionBar
+              count={sel.count}
+              onClear={sel.clear}
+              onDelete={() => setDeleteOpen(true)}
+            />
+          )}
           <table className="w-full text-sm">
             <thead className="bg-muted/30 text-xs uppercase text-muted-foreground">
               <tr>
+                {canManage && (
+                  <th className="px-3 py-2 text-left">
+                    <SelectAllCheckbox
+                      checked={sel.allSelected}
+                      onCheckedChange={sel.toggleAll}
+                      label="Select all announcements"
+                    />
+                  </th>
+                )}
                 <th className="px-3 py-2 text-left">Title</th>
                 <th className="px-3 py-2 text-left">Audience</th>
                 <th className="px-3 py-2 text-left">Status</th>
@@ -146,12 +188,21 @@ function AnnouncementsListPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {data.map((row) => (
+              {rows.map((row) => (
                 <tr
                   key={row.id}
                   className="cursor-pointer hover:bg-muted/40"
                   onClick={() => navigate({ to: "/announcements/$id", params: { id: row.id } })}
                 >
+                  {canManage && (
+                    <td className="px-3 py-2">
+                      <RowCheckbox
+                        checked={sel.isSelected(row.id)}
+                        onCheckedChange={(on) => sel.toggle(row.id, on)}
+                        label={`Select ${row.title}`}
+                      />
+                    </td>
+                  )}
                   <td className="px-3 py-2 font-medium">
                     {row.is_pinned && (
                       <span className="mr-1 rounded bg-primary/10 px-1.5 py-0.5 text-[10px] uppercase text-primary">
@@ -177,6 +228,16 @@ function AnnouncementsListPage() {
           </table>
         </div>
       )}
+
+      <BulkDeleteDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        count={sel.count}
+        noun="announcement"
+        description="They are removed completely (not archived). Notifications already sent stay in players' inboxes."
+        pending={bulkDelete.isPending}
+        onConfirm={() => bulkDelete.mutate()}
+      />
     </div>
   );
 }
