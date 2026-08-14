@@ -25,6 +25,9 @@ export const RPE_SCALE: RpeDescriptor[] = [
   { value: 10, label: "Maximal", example: "Absolute maximum, cannot continue", band: "max" },
 ];
 
+/** Selectable values: 0 (rest) is not a valid session rating. */
+export const RPE_SELECTABLE: RpeDescriptor[] = RPE_SCALE.filter((d) => d.value >= 1);
+
 export function rpeDescriptor(value: number): RpeDescriptor {
   return RPE_SCALE[Math.max(0, Math.min(10, Math.round(value)))]!;
 }
@@ -34,7 +37,7 @@ export function rpeLabel(value: number): string {
 }
 
 const BAND_CAPTION: Array<{ band: RpeDescriptor["band"]; range: string; text: string }> = [
-  { band: "easy", range: "0–2", text: "Easy" },
+  { band: "easy", range: "1–2", text: "Easy" },
   { band: "moderate", range: "3–5", text: "Moderate" },
   { band: "hard", range: "6–8", text: "Hard" },
   { band: "max", range: "9–10", text: "Maximal" },
@@ -63,12 +66,12 @@ export function RpeIntensityBar({ value, className }: { value: number | null; cl
           <span
             aria-hidden
             className="absolute top-[-3px] h-3.5 w-3.5 -translate-x-1/2 rounded-full border-2 border-background bg-foreground shadow"
-            style={{ left: `${(value / 10) * 100}%` }}
+            style={{ left: `${((Math.max(1, value) - 1) / 9) * 100}%` }}
           />
         )}
       </div>
       <div className="flex justify-between text-[10px] font-medium uppercase tracking-wider text-muted-foreground">
-        <span>0 · Rest</span>
+        <span>1 · Very easy</span>
         <span>5 · Hard</span>
         <span>10 · Maximal</span>
       </div>
@@ -106,8 +109,8 @@ export function RpeScalePicker({
 }) {
   return (
     <div className={cn("flex flex-col gap-3", className)}>
-      <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-11">
-        {RPE_SCALE.map((d) => {
+      <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-10">
+        {RPE_SELECTABLE.map((d) => {
           const active = value === d.value;
           return (
             <button
