@@ -231,6 +231,29 @@ function ExerciseLibraryPage() {
     [rows, tagFilter],
   );
 
+  const sel = useBulkSelection(filteredRows.map((r) => r.id));
+  const bulkDelete = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => deleteExercise({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      invalidate();
+      sel.clear();
+      setBulkDeleteOpen(false);
+      if (ok > 0) toast.success(`${ok} exercise${ok > 1 ? "s" : ""} deleted`);
+      if (errors.length > 0) toast.error(`${errors.length} skipped: ${errors[0]}`);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+  const bulkArchive = useMutation({
+    mutationFn: () => runBulkDelete(sel.selected, (id) => archiveExercise({ data: { id } })),
+    onSuccess: ({ ok, errors }) => {
+      invalidate();
+      sel.clear();
+      if (ok > 0) toast.success(`${ok} exercise${ok > 1 ? "s" : ""} archived`);
+      if (errors.length > 0) toast.error(errors[0]!);
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
   const clearFilters = () => {
     setQuery("");
     setBodyArea(ALL);
