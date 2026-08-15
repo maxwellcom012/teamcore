@@ -121,6 +121,20 @@ export function TeamProfileView() {
     return deriveCompetitionBreakdown(rows);
   }, [statsDatasetQuery.data, filters]);
 
+  const compSort = useTableSort<
+    "competition" | "matches" | "wins" | "draws" | "losses" | "goalsFor" | "goalsAgainst" | "gd"
+  >("matches", "desc");
+  const sortedCompetitions = compSort.apply(competitionBreakdown ?? [], {
+    competition: (r) => competitionLabel(r.competition_type),
+    matches: (r) => r.matches,
+    wins: (r) => r.wins,
+    draws: (r) => r.draws,
+    losses: (r) => r.losses,
+    goalsFor: (r) => r.goalsFor,
+    goalsAgainst: (r) => r.goalsAgainst,
+    gd: (r) => r.goalsFor - r.goalsAgainst,
+  });
+
   const seasonOptions: TeamFilterSeasonOption[] = useMemo(
     () => (seasonsQuery.data ?? []).map((s) => ({ id: s.id, name: s.name })),
     [seasonsQuery.data],
