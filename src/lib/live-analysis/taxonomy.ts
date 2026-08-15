@@ -281,16 +281,27 @@ export type LiveEventRow = {
   created_at: string;
 };
 
+/**
+ * One step of a build-up = one pass.
+ * `player_id` at (x, y) played it; `receiver_player_id` received it at
+ * (x_end, y_end). Legacy rows (tagged before pass-by-pass tagging) have no
+ * receiver/end point — readers then chain step i → step i+1.
+ */
 export type LiveSequenceStepRow = {
   id?: string;
   sequence_index: number;
   player_id: string | null;
   position_code: string | null;
+  receiver_player_id?: string | null;
+  receiver_position_code?: string | null;
   clock_ms: number;
   x: number;
   y: number;
+  x_end?: number | null;
+  y_end?: number | null;
   channel: LiveChannel | null;
 };
+
 
 export type LiveSequenceRow = {
   id: string;
