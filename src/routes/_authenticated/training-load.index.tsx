@@ -20,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SortableHead, useTableSort } from "@/components/common/sortable-table";
 import { qk } from "@/lib/query-keys";
 import {
   getTeamLoadDashboard,
@@ -107,7 +108,24 @@ function TeamTrainingLoadView({
   const view = q.data ? q.data[variant] : null;
   const allRows = view?.rows ?? [];
   const readyCount = allRows.filter((r) => r.reliability === "ready").length;
-  const rows = onlyReliable ? allRows.filter((r) => r.reliability === "ready") : allRows;
+  const filteredRows = onlyReliable
+    ? allRows.filter((r) => r.reliability === "ready")
+    : allRows;
+  const sort = useTableSort<
+    "player_name" | "reliability" | "answered" | "weekly_load" | "acute_7d" | "chronic_28d"
+  >("player_name", "asc");
+  const RELIABILITY_RANK: Record<string, number> = { ready: 0, limited: 1, insufficient: 2 };
+  const rows = sort.apply(filteredRows, {
+    player_name: (r) => r.player_name,
+    reliability: (r) => RELIABILITY_RANK[rowReliability(r)] ?? 99,
+    answered: (r) => {
+      const qd = rowQuality(r);
+      return qd.expectedDays > 0 ? qd.answeredDays / qd.expectedDays : -1;
+    },
+    weekly_load: (r) => r.weekly_load,
+    acute_7d: (r) => r.acute_7d,
+    chronic_28d: (r) => r.chronic_28d,
+  });
   const avg = (pick: (r: (typeof allRows)[number]) => number) =>
     rows.length === 0 ? 0 : Math.round(rows.reduce((s, r) => s + pick(r), 0) / rows.length);
 
@@ -260,12 +278,12 @@ function TeamTrainingLoadView({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Player</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead className="text-right">Answered</TableHead>
-                      <TableHead className="text-right">Weekly</TableHead>
-                      <TableHead className="text-right">Acute (7d)</TableHead>
-                      <TableHead className="text-right">Chronic (28d)</TableHead>
+                      <SortableHead sort={sort} field="player_name">Player</SortableHead>
+                      <SortableHead sort={sort} field="reliability">Data</SortableHead>
+                      <SortableHead sort={sort} field="answered" align="right">Answered</SortableHead>
+                      <SortableHead sort={sort} field="weekly_load" align="right">Weekly</SortableHead>
+                      <SortableHead sort={sort} field="acute_7d" align="right">Acute (7d)</SortableHead>
+                      <SortableHead sort={sort} field="chronic_28d" align="right">Chronic (28d)</SortableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -326,6 +344,18 @@ function DailyResponsesCard() {
     queryFn: () => getDailySrpeBoard({ data: { date } }),
   });
   const board = q.data;
+  const sort = useTableSort<
+    "player_name" | "session" | "rpe" | "duration_minutes" | "session_load" | "submitted_at" | "submitted"
+  >("player_name", "asc");
+  const boardRows = sort.apply(board?.rows ?? [], {
+    player_name: (r) => r.player_name,
+    session: (r) => board?.sessions.find((s) => s.id === r.session_id)?.title ?? null,
+    rpe: (r) => r.rpe,
+    duration_minutes: (r) => r.duration_minutes,
+    session_load: (r) => r.session_load,
+    submitted_at: (r) => r.submitted_at,
+    submitted: (r) => r.submitted,
+  });
 
   return (
     <Card>
@@ -385,17 +415,17 @@ function DailyResponsesCard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Player</TableHead>
-                      <TableHead>Session</TableHead>
-                      <TableHead className="text-right">RPE</TableHead>
-                      <TableHead className="text-right">Min</TableHead>
-                      <TableHead className="text-right">Load (AU)</TableHead>
-                      <TableHead>Submitted</TableHead>
-                      <TableHead>Status</TableHead>
+                      <SortableHead sort={sort} field="player_name">Player</SortableHead>
+                      <SortableHead sort={sort} field="session">Session</SortableHead>
+                      <SortableHead sort={sort} field="rpe" align="right">RPE</SortableHead>
+                      <SortableHead sort={sort} field="duration_minutes" align="right">Min</SortableHead>
+                      <SortableHead sort={sort} field="session_load" align="right">Load (AU)</SortableHead>
+                      <SortableHead sort={sort} field="submitted_at">Submitted</SortableHead>
+                      <SortableHead sort={sort} field="submitted">Status</SortableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {board.rows.map((r) => {
+                    {boardRows.map((r) => {
                       const session = board.sessions.find((s) => s.id === r.session_id);
                       return (
                         <TableRow key={`${r.session_id}:${r.player_id}`}>

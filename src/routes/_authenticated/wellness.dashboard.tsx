@@ -26,6 +26,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { SortableHead, useTableSort } from "@/components/common/sortable-table";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import {
@@ -96,6 +97,21 @@ function WellnessDashboardPage() {
   });
   const overrideOf = (playerId: string) =>
     (overridesQ.data ?? []).find((o) => o.player_id === playerId)?.mode ?? null;
+
+  const sort = useTableSort<
+    "jersey_number" | "full_name" | "primary_position" | "submitted" | "score" | "band" | "trend"
+  >("full_name", "asc");
+  const bandRank: Record<string, number> = { green: 0, amber: 1, red: 2 };
+  const trendRank: Record<string, number> = { up: 0, flat: 1, down: 2 };
+  const sortedRows = sort.apply(data?.rows ?? [], {
+    jersey_number: (r) => r.jersey_number,
+    full_name: (r) => r.full_name,
+    primary_position: (r) => r.primary_position,
+    submitted: (r) => r.submitted,
+    score: (r) => r.score,
+    band: (r) => (r.band == null ? null : (bandRank[String(r.band)] ?? 99)),
+    trend: (r) => (r.trend == null ? null : (trendRank[String(r.trend)] ?? 99)),
+  });
 
   const afterAction = () => {
     setSelected(new Set());
@@ -270,18 +286,18 @@ function WellnessDashboardPage() {
                   <TableRow>
                     {canManage && <TableHead className="w-8"></TableHead>}
                     <TableHead className="w-8"></TableHead>
-                    <TableHead>#</TableHead>
-                    <TableHead>Player</TableHead>
-                    <TableHead>Position</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Score</TableHead>
-                    <TableHead>Risk</TableHead>
-                    <TableHead>Trend</TableHead>
+                    <SortableHead sort={sort} field="jersey_number">#</SortableHead>
+                    <SortableHead sort={sort} field="full_name">Player</SortableHead>
+                    <SortableHead sort={sort} field="primary_position">Position</SortableHead>
+                    <SortableHead sort={sort} field="submitted">Status</SortableHead>
+                    <SortableHead sort={sort} field="score">Score</SortableHead>
+                    <SortableHead sort={sort} field="band">Risk</SortableHead>
+                    <SortableHead sort={sort} field="trend">Trend</SortableHead>
                     <TableHead className="text-right"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows.map((r) => {
+                  {sortedRows.map((r) => {
                     const isOpen = expanded.has(r.player_id);
                     return (
                       <Fragment key={r.player_id}>
