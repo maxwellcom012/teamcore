@@ -27,8 +27,8 @@ import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
 import { SortableHead, useTableSort } from "@/components/common/sortable-table";
+import {
   TeamStatisticsFilterBar,
   type TeamFilterSeasonOption,
 } from "@/components/team-statistics/team-statistics-filter-bar";
