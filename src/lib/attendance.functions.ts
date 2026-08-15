@@ -179,6 +179,46 @@ export const archiveAttendanceSession = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+export type ArchivedAttendanceSession = {
+  id: string;
+  title: string;
+  session_date: string;
+  session_type: AttendanceSessionType;
+  deleted_at: string;
+};
+
+export const listArchivedAttendanceSessions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input?: Record<string, never>) => input ?? {})
+  .handler(async ({ context }): Promise<ArchivedAttendanceSession[]> => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "attendance.manage");
+    const { data: rows, error } = await supabase
+      .from("attendance_sessions")
+      .select("id,title,session_date,session_type,deleted_at")
+      .not("deleted_at", "is", null)
+      .order("deleted_at", { ascending: false })
+      .limit(500);
+    if (error) throw new Error(error.message);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return (rows ?? []) as any as ArchivedAttendanceSession[];
+  });
+
+export const restoreAttendanceSession = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requirePermission(supabase, userId, "attendance.manage");
+    const { error } = await supabase
+      .from("attendance_sessions")
+      .update({ deleted_at: null, deleted_by: null, updated_by: userId })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+
 export type AttendanceRecordRow = {
   id: string;
   session_id: string;
