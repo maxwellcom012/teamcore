@@ -41,9 +41,12 @@ function MatchesTrash() {
   });
 
   const restoreMutation = useMutation({
-    mutationFn: (id: string) => restoreMatch({ data: { id } }),
-    onSuccess: () => {
-      toast.success("Match restored");
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) await restoreMatch({ data: { id } });
+      return ids.length;
+    },
+    onSuccess: (count) => {
+      toast.success(count === 1 ? "Match restored" : `${count} matches restored`);
       qc.invalidateQueries({ queryKey: trashKey });
       qc.invalidateQueries({ queryKey: qk.matches.list({}) });
     },
@@ -56,6 +59,18 @@ function MatchesTrash() {
         eyebrow="Match Analysis"
         title="Archive"
         description="Every deleted or archived match lives here — restore any of them back into the matches list."
+        actions={
+          canManage && data.length > 0 ? (
+            <Button
+              size="sm"
+              disabled={restoreMutation.isPending}
+              onClick={() => restoreMutation.mutate(data.map((m) => m.id))}
+            >
+              <RotateCcw className="mr-1.5 h-4 w-4" />
+              Restore all
+            </Button>
+          ) : null
+        }
       />
       <MatchesTabs />
       {!canManage ? (
@@ -98,7 +113,7 @@ function MatchesTrash() {
                       size="sm"
                       variant="outline"
                       disabled={restoreMutation.isPending}
-                      onClick={() => restoreMutation.mutate(m.id)}
+                      onClick={() => restoreMutation.mutate([m.id])}
                     >
                       <RotateCcw className="mr-1 h-4 w-4" />
                       Restore
