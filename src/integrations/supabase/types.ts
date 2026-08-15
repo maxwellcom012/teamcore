@@ -959,11 +959,15 @@ export type Database = {
           id: string
           player_id: string | null
           position_code: string | null
+          receiver_player_id: string | null
+          receiver_position_code: string | null
           sequence_id: string
           sequence_index: number
           updated_at: string
           x: number
+          x_end: number | null
           y: number
+          y_end: number | null
         }
         Insert: {
           channel?: Database["public"]["Enums"]["live_channel"] | null
@@ -972,11 +976,15 @@ export type Database = {
           id?: string
           player_id?: string | null
           position_code?: string | null
+          receiver_player_id?: string | null
+          receiver_position_code?: string | null
           sequence_id: string
           sequence_index: number
           updated_at?: string
           x: number
+          x_end?: number | null
           y: number
+          y_end?: number | null
         }
         Update: {
           channel?: Database["public"]["Enums"]["live_channel"] | null
@@ -985,16 +993,27 @@ export type Database = {
           id?: string
           player_id?: string | null
           position_code?: string | null
+          receiver_player_id?: string | null
+          receiver_position_code?: string | null
           sequence_id?: string
           sequence_index?: number
           updated_at?: string
           x?: number
+          x_end?: number | null
           y?: number
+          y_end?: number | null
         }
         Relationships: [
           {
             foreignKeyName: "live_analysis_sequence_steps_player_id_fkey"
             columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "live_analysis_sequence_steps_receiver_player_id_fkey"
+            columns: ["receiver_player_id"]
             isOneToOne: false
             referencedRelation: "players"
             referencedColumns: ["id"]

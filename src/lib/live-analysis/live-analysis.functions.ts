@@ -25,7 +25,8 @@ const EVENT_COLUMNS =
   "id,session_id,phase,event_type,outcome,channel,period,clock_ms,minute,second,x,y,player_id,opponent_player_name,linked_event_id,note,client_event_id,created_at";
 const SEQUENCE_COLUMNS =
   "id,session_id,phase,event_type,outcome,channel,period,clock_ms,minute,second,note,client_event_id,created_at";
-const STEP_COLUMNS = "id,sequence_id,sequence_index,player_id,position_code,clock_ms,x,y,channel";
+const STEP_COLUMNS =
+  "id,sequence_id,sequence_index,player_id,position_code,receiver_player_id,receiver_position_code,clock_ms,x,y,x_end,y_end,channel";
 
 export type LiveSession = {
   id: string;
@@ -462,9 +463,13 @@ export type LiveSequenceInput = {
   steps: {
     playerId: string | null;
     positionCode: string | null;
+    receiverPlayerId?: string | null;
+    receiverPositionCode?: string | null;
     clockMs: number;
     x: number;
     y: number;
+    xEnd?: number | null;
+    yEnd?: number | null;
     channel: LiveChannel | null;
   }[];
 };
@@ -478,13 +483,19 @@ export const saveLiveSequence = createServerFn({ method: "POST" })
   .inputValidator((input: LiveSequenceInput) => {
     if (!input.sessionId) throw new Error("sessionId is required");
     if (!input.clientEventId) throw new Error("clientEventId is required");
-    if (input.steps.length < 2) throw new Error("A sequence needs at least two steps");
+    if (input.steps.length < 1) throw new Error("A build-up needs at least one pass");
     if (input.period !== "first_half" && input.period !== "second_half") {
       throw new Error("Sequences can only be tagged while a half is running");
     }
     for (const s of input.steps) {
-      if (s.x < 0 || s.x > 100 || s.y < 0 || s.y > 100) {
-        throw new Error("Step location must be inside the pitch");
+      const pts = [
+        [s.x, s.y],
+        ...(s.xEnd != null && s.yEnd != null ? [[s.xEnd, s.yEnd]] : []),
+      ];
+      for (const [x, y] of pts) {
+        if (x! < 0 || x! > 100 || y! < 0 || y! > 100) {
+          throw new Error("Step location must be inside the pitch");
+        }
       }
     }
     return input;
@@ -531,9 +542,13 @@ export const saveLiveSequence = createServerFn({ method: "POST" })
         sequence_index: i,
         player_id: s.playerId,
         position_code: s.positionCode,
+        receiver_player_id: s.receiverPlayerId ?? null,
+        receiver_position_code: s.receiverPositionCode ?? null,
         clock_ms: Math.round(s.clockMs),
         x: s.x,
         y: s.y,
+        x_end: s.xEnd ?? null,
+        y_end: s.yEnd ?? null,
         channel: s.channel,
       })) as never,
     );
