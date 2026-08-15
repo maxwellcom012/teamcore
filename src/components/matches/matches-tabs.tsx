@@ -11,7 +11,7 @@ const TABS: Array<{
 }> = [
   { to: "/matches", label: "Matches", exact: true },
   { to: "/matches/statistics", label: "Statistics", exact: true },
-  { to: "/matches/trash", label: "Trash", exact: true },
+  { to: "/matches/trash", label: "Archive", exact: true },
 ];
 
 export function MatchesTabs() {

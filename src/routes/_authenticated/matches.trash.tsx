@@ -21,8 +21,8 @@ export const Route = createFileRoute("/_authenticated/matches/trash")({
   component: MatchesTrash,
   head: () => ({
     meta: [
-      { title: "Deleted matches — SHABANA FC" },
-      { name: "description", content: "Restore matches previously moved to trash." },
+      { title: "Archived matches — SHABANA FC" },
+      { name: "description", content: "Restore archived or deleted matches back into the matches list." },
     ],
   }),
 });
@@ -54,13 +54,13 @@ function MatchesTrash() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Match Analysis"
-        title="Deleted matches"
-        description="Restore matches that were previously deleted."
+        title="Archive"
+        description="Every deleted or archived match lives here — restore any of them back into the matches list."
       />
       <MatchesTabs />
       {!canManage ? (
         <div className="rounded-md border p-6 text-sm text-muted-foreground">
-          You don't have permission to view deleted matches.
+          You don't have permission to view archived matches.
         </div>
       ) : (
         <div className="rounded-md border">
@@ -70,7 +70,7 @@ function MatchesTrash() {
                 <TableHead>Opponent</TableHead>
                 <TableHead>Competition</TableHead>
                 <TableHead>Kickoff</TableHead>
-                <TableHead>Deleted</TableHead>
+                <TableHead>Archived</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -83,7 +83,7 @@ function MatchesTrash() {
               {!isLoading && data.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-muted-foreground">
-                    Trash is empty.
+                    No archived matches — nothing to restore.
                   </TableCell>
                 </TableRow>
               )}
