@@ -294,18 +294,18 @@ export function TeamProfileView() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                    <th className="py-2">Competition</th>
-                    <th className="py-2 text-right">Matches</th>
-                    <th className="py-2 text-right">W</th>
-                    <th className="py-2 text-right">D</th>
-                    <th className="py-2 text-right">L</th>
-                    <th className="py-2 text-right">GF</th>
-                    <th className="py-2 text-right">GA</th>
-                    <th className="py-2 text-right">GD</th>
+                    <SortableHead sort={compSort} field="competition" className="h-auto py-2">Competition</SortableHead>
+                    <SortableHead sort={compSort} field="matches" align="right" className="h-auto py-2">Matches</SortableHead>
+                    <SortableHead sort={compSort} field="wins" align="right" className="h-auto py-2">W</SortableHead>
+                    <SortableHead sort={compSort} field="draws" align="right" className="h-auto py-2">D</SortableHead>
+                    <SortableHead sort={compSort} field="losses" align="right" className="h-auto py-2">L</SortableHead>
+                    <SortableHead sort={compSort} field="goalsFor" align="right" className="h-auto py-2">GF</SortableHead>
+                    <SortableHead sort={compSort} field="goalsAgainst" align="right" className="h-auto py-2">GA</SortableHead>
+                    <SortableHead sort={compSort} field="gd" align="right" className="h-auto py-2">GD</SortableHead>
                   </tr>
                 </thead>
                 <tbody>
-                  {competitionBreakdown.map((r) => (
+                  {sortedCompetitions.map((r) => (
                     <tr key={r.competition_type} className="border-b border-border/40">
                       <td className="py-2">{competitionLabel(r.competition_type)}</td>
                       <td className="py-2 text-right">{r.matches}</td>
