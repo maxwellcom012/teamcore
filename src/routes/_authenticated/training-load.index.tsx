@@ -107,7 +107,24 @@ function TeamTrainingLoadView({
   const view = q.data ? q.data[variant] : null;
   const allRows = view?.rows ?? [];
   const readyCount = allRows.filter((r) => r.reliability === "ready").length;
-  const rows = onlyReliable ? allRows.filter((r) => r.reliability === "ready") : allRows;
+  const filteredRows = onlyReliable
+    ? allRows.filter((r) => r.reliability === "ready")
+    : allRows;
+  const sort = useTableSort<
+    "player_name" | "reliability" | "answered" | "weekly_load" | "acute_7d" | "chronic_28d"
+  >("player_name", "asc");
+  const RELIABILITY_RANK: Record<string, number> = { ready: 0, limited: 1, insufficient: 2 };
+  const rows = sort.apply(filteredRows, {
+    player_name: (r) => r.player_name,
+    reliability: (r) => RELIABILITY_RANK[rowReliability(r)] ?? 99,
+    answered: (r) => {
+      const qd = rowQuality(r);
+      return qd.expectedDays > 0 ? qd.answeredDays / qd.expectedDays : -1;
+    },
+    weekly_load: (r) => r.weekly_load,
+    acute_7d: (r) => r.acute_7d,
+    chronic_28d: (r) => r.chronic_28d,
+  });
   const avg = (pick: (r: (typeof allRows)[number]) => number) =>
     rows.length === 0 ? 0 : Math.round(rows.reduce((s, r) => s + pick(r), 0) / rows.length);
 
