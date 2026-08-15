@@ -97,6 +97,21 @@ function WellnessDashboardPage() {
   const overrideOf = (playerId: string) =>
     (overridesQ.data ?? []).find((o) => o.player_id === playerId)?.mode ?? null;
 
+  const sort = useTableSort<
+    "jersey_number" | "full_name" | "primary_position" | "submitted" | "score" | "band" | "trend"
+  >("full_name", "asc");
+  const bandRank: Record<string, number> = { green: 0, amber: 1, red: 2 };
+  const trendRank: Record<string, number> = { up: 0, flat: 1, down: 2 };
+  const sortedRows = sort.apply(data?.rows ?? [], {
+    jersey_number: (r) => r.jersey_number,
+    full_name: (r) => r.full_name,
+    primary_position: (r) => r.primary_position,
+    submitted: (r) => r.submitted,
+    score: (r) => r.score,
+    band: (r) => (r.band == null ? null : (bandRank[String(r.band)] ?? 99)),
+    trend: (r) => (r.trend == null ? null : (trendRank[String(r.trend)] ?? 99)),
+  });
+
   const afterAction = () => {
     setSelected(new Set());
     qc.invalidateQueries({ queryKey: qk.wellness.all });
