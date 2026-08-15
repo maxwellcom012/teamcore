@@ -278,12 +278,12 @@ function TeamTrainingLoadView({
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Player</TableHead>
-                      <TableHead>Data</TableHead>
-                      <TableHead className="text-right">Answered</TableHead>
-                      <TableHead className="text-right">Weekly</TableHead>
-                      <TableHead className="text-right">Acute (7d)</TableHead>
-                      <TableHead className="text-right">Chronic (28d)</TableHead>
+                      <SortableHead sort={sort} field="player_name">Player</SortableHead>
+                      <SortableHead sort={sort} field="reliability">Data</SortableHead>
+                      <SortableHead sort={sort} field="answered" align="right">Answered</SortableHead>
+                      <SortableHead sort={sort} field="weekly_load" align="right">Weekly</SortableHead>
+                      <SortableHead sort={sort} field="acute_7d" align="right">Acute (7d)</SortableHead>
+                      <SortableHead sort={sort} field="chronic_28d" align="right">Chronic (28d)</SortableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
