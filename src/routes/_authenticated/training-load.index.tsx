@@ -344,6 +344,18 @@ function DailyResponsesCard() {
     queryFn: () => getDailySrpeBoard({ data: { date } }),
   });
   const board = q.data;
+  const sort = useTableSort<
+    "player_name" | "session" | "rpe" | "duration_minutes" | "session_load" | "submitted_at" | "submitted"
+  >("player_name", "asc");
+  const boardRows = sort.apply(board?.rows ?? [], {
+    player_name: (r) => r.player_name,
+    session: (r) => board?.sessions.find((s) => s.id === r.session_id)?.title ?? null,
+    rpe: (r) => r.rpe,
+    duration_minutes: (r) => r.duration_minutes,
+    session_load: (r) => r.session_load,
+    submitted_at: (r) => r.submitted_at,
+    submitted: (r) => r.submitted,
+  });
 
   return (
     <Card>
