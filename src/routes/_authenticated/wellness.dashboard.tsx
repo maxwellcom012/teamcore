@@ -270,18 +270,18 @@ function WellnessDashboardPage() {
                   <TableRow>
                     {canManage && <TableHead className="w-8"></TableHead>}
                     <TableHead className="w-8"></TableHead>
-                    <TableHead>#</TableHead>
-                    <TableHead>Player</TableHead>
-                    <TableHead>Position</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead>Score</TableHead>
-                    <TableHead>Risk</TableHead>
-                    <TableHead>Trend</TableHead>
+                    <SortableHead sort={sort} field="jersey_number">#</SortableHead>
+                    <SortableHead sort={sort} field="full_name">Player</SortableHead>
+                    <SortableHead sort={sort} field="primary_position">Position</SortableHead>
+                    <SortableHead sort={sort} field="submitted">Status</SortableHead>
+                    <SortableHead sort={sort} field="score">Score</SortableHead>
+                    <SortableHead sort={sort} field="band">Risk</SortableHead>
+                    <SortableHead sort={sort} field="trend">Trend</SortableHead>
                     <TableHead className="text-right"></TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {data.rows.map((r) => {
+                  {sortedRows.map((r) => {
                     const isOpen = expanded.has(r.player_id);
                     return (
                       <Fragment key={r.player_id}>
