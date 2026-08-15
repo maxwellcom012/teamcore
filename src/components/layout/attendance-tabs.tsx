@@ -1,5 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { CalendarCheck, BarChart3 } from "lucide-react";
+import { CalendarCheck, BarChart3, Archive } from "lucide-react";
 import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
 
@@ -8,6 +8,7 @@ export function AttendanceTabs() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   const canDashboard = hasPermission("attendance.view") || hasPermission("attendance.manage");
+  const canManage = hasPermission("attendance.manage");
 
   const tabs = [
     {
@@ -24,7 +25,15 @@ export function AttendanceTabs() {
       active: pathname === "/attendance/dashboard",
       visible: canDashboard,
     },
+    {
+      to: "/attendance/archive",
+      label: "Archive",
+      icon: Archive,
+      active: pathname === "/attendance/archive",
+      visible: canManage,
+    },
   ].filter((t) => t.visible);
+
 
   if (tabs.length < 2) return null;
 
