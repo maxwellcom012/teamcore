@@ -86,6 +86,7 @@ import { Route as AuthenticatedCorrectiveProgramsDashboardRouteImport } from './
 import { Route as AuthenticatedCorrectiveProgramsAssignmentsRouteImport } from './routes/_authenticated/corrective-programs.assignments'
 import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
 import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
+import { Route as AuthenticatedAttendanceArchiveRouteImport } from './routes/_authenticated/attendance.archive'
 import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
 import { Route as AuthenticatedAnnouncementsNewRouteImport } from './routes/_authenticated/announcements.new'
 import { Route as AuthenticatedAnnouncementsIdRouteImport } from './routes/_authenticated/announcements.$id'
@@ -562,6 +563,12 @@ const AuthenticatedAttendanceDashboardRoute =
     path: '/dashboard',
     getParentRoute: () => AuthenticatedAttendanceRoute,
   } as any)
+const AuthenticatedAttendanceArchiveRoute =
+  AuthenticatedAttendanceArchiveRouteImport.update({
+    id: '/archive',
+    path: '/archive',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
 const AuthenticatedAttendanceIdRoute =
   AuthenticatedAttendanceIdRouteImport.update({
     id: '/$id',
@@ -837,6 +844,7 @@ export interface FileRoutesByFullPath {
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
+  '/attendance/archive': typeof AuthenticatedAttendanceArchiveRoute
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
@@ -942,6 +950,7 @@ export interface FileRoutesByTo {
   '/users': typeof AuthenticatedUsersRoute
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
+  '/attendance/archive': typeof AuthenticatedAttendanceArchiveRoute
   '/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/corrective-programs/dashboard': typeof AuthenticatedCorrectiveProgramsDashboardRoute
@@ -1057,6 +1066,7 @@ export interface FileRoutesById {
   '/_authenticated/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/_authenticated/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/_authenticated/attendance/$id': typeof AuthenticatedAttendanceIdRouteWithChildren
+  '/_authenticated/attendance/archive': typeof AuthenticatedAttendanceArchiveRoute
   '/_authenticated/attendance/dashboard': typeof AuthenticatedAttendanceDashboardRoute
   '/_authenticated/attendance/new': typeof AuthenticatedAttendanceNewRoute
   '/_authenticated/corrective-programs/assignments': typeof AuthenticatedCorrectiveProgramsAssignmentsRouteWithChildren
@@ -1177,6 +1187,7 @@ export interface FileRouteTypes {
     | '/announcements/$id'
     | '/announcements/new'
     | '/attendance/$id'
+    | '/attendance/archive'
     | '/attendance/dashboard'
     | '/attendance/new'
     | '/corrective-programs/assignments'
@@ -1282,6 +1293,7 @@ export interface FileRouteTypes {
     | '/users'
     | '/announcements/$id'
     | '/announcements/new'
+    | '/attendance/archive'
     | '/attendance/dashboard'
     | '/attendance/new'
     | '/corrective-programs/dashboard'
@@ -1396,6 +1408,7 @@ export interface FileRouteTypes {
     | '/_authenticated/announcements/$id'
     | '/_authenticated/announcements/new'
     | '/_authenticated/attendance/$id'
+    | '/_authenticated/attendance/archive'
     | '/_authenticated/attendance/dashboard'
     | '/_authenticated/attendance/new'
     | '/_authenticated/corrective-programs/assignments'
@@ -2039,6 +2052,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceDashboardRouteImport
       parentRoute: typeof AuthenticatedAttendanceRoute
     }
+    '/_authenticated/attendance/archive': {
+      id: '/_authenticated/attendance/archive'
+      path: '/archive'
+      fullPath: '/attendance/archive'
+      preLoaderRoute: typeof AuthenticatedAttendanceArchiveRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
     '/_authenticated/attendance/$id': {
       id: '/_authenticated/attendance/$id'
       path: '/$id'
@@ -2360,6 +2380,7 @@ const AuthenticatedAttendanceIdRouteWithChildren =
 
 interface AuthenticatedAttendanceRouteChildren {
   AuthenticatedAttendanceIdRoute: typeof AuthenticatedAttendanceIdRouteWithChildren
+  AuthenticatedAttendanceArchiveRoute: typeof AuthenticatedAttendanceArchiveRoute
   AuthenticatedAttendanceDashboardRoute: typeof AuthenticatedAttendanceDashboardRoute
   AuthenticatedAttendanceNewRoute: typeof AuthenticatedAttendanceNewRoute
   AuthenticatedAttendanceIndexRoute: typeof AuthenticatedAttendanceIndexRoute
@@ -2368,6 +2389,7 @@ interface AuthenticatedAttendanceRouteChildren {
 const AuthenticatedAttendanceRouteChildren: AuthenticatedAttendanceRouteChildren =
   {
     AuthenticatedAttendanceIdRoute: AuthenticatedAttendanceIdRouteWithChildren,
+    AuthenticatedAttendanceArchiveRoute: AuthenticatedAttendanceArchiveRoute,
     AuthenticatedAttendanceDashboardRoute:
       AuthenticatedAttendanceDashboardRoute,
     AuthenticatedAttendanceNewRoute: AuthenticatedAttendanceNewRoute,
