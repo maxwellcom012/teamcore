@@ -31,6 +31,7 @@ import { PlayerPhoto } from "@/components/players/player-photo";
 import { AvailabilityBadge } from "@/components/players/availability-badge";
 import { listDeletedPlayers, listPlayers, restorePlayer } from "@/lib/players.functions";
 import { listSeasons } from "@/lib/seasons.functions";
+import { SortableHead, useTableSort } from "@/components/common/sortable-table";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 
@@ -102,6 +103,23 @@ function PlayersIndex() {
       queryClient.invalidateQueries({ queryKey: qk.players.all });
     },
     onError: (e: Error) => toast.error(e.message),
+  });
+
+  const sort = useTableSort<
+    | "full_name"
+    | "jersey_number"
+    | "primary_position"
+    | "season_name"
+    | "current_availability"
+    | "status"
+  >("full_name", "asc");
+  const sortedRows = sort.apply(data?.rows ?? [], {
+    full_name: (p) => p.full_name,
+    jersey_number: (p) => p.jersey_number,
+    primary_position: (p) => p.primary_position,
+    season_name: (p) => p.season_name,
+    current_availability: (p) => p.current_availability,
+    status: (p) => p.status,
   });
 
   const total = data?.total ?? 0;
@@ -289,16 +307,16 @@ function PlayersIndex() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Player</TableHead>
-                  <TableHead>#</TableHead>
-                  <TableHead>Position</TableHead>
-                  <TableHead>Season</TableHead>
-                  <TableHead>Availability</TableHead>
-                  <TableHead>Status</TableHead>
+                  <SortableHead sort={sort} field="full_name">Player</SortableHead>
+                  <SortableHead sort={sort} field="jersey_number">#</SortableHead>
+                  <SortableHead sort={sort} field="primary_position">Position</SortableHead>
+                  <SortableHead sort={sort} field="season_name">Season</SortableHead>
+                  <SortableHead sort={sort} field="current_availability">Availability</SortableHead>
+                  <SortableHead sort={sort} field="status">Status</SortableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {(data?.rows ?? []).map((p) => (
+                {sortedRows.map((p) => (
                   <TableRow key={p.id} className="cursor-pointer">
                     <TableCell>
                       <Link
