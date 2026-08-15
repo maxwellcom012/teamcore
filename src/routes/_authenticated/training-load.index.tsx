@@ -415,17 +415,17 @@ function DailyResponsesCard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Player</TableHead>
-                      <TableHead>Session</TableHead>
-                      <TableHead className="text-right">RPE</TableHead>
-                      <TableHead className="text-right">Min</TableHead>
-                      <TableHead className="text-right">Load (AU)</TableHead>
-                      <TableHead>Submitted</TableHead>
-                      <TableHead>Status</TableHead>
+                      <SortableHead sort={sort} field="player_name">Player</SortableHead>
+                      <SortableHead sort={sort} field="session">Session</SortableHead>
+                      <SortableHead sort={sort} field="rpe" align="right">RPE</SortableHead>
+                      <SortableHead sort={sort} field="duration_minutes" align="right">Min</SortableHead>
+                      <SortableHead sort={sort} field="session_load" align="right">Load (AU)</SortableHead>
+                      <SortableHead sort={sort} field="submitted_at">Submitted</SortableHead>
+                      <SortableHead sort={sort} field="submitted">Status</SortableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {board.rows.map((r) => {
+                    {boardRows.map((r) => {
                       const session = board.sessions.find((s) => s.id === r.session_id);
                       return (
                         <TableRow key={`${r.session_id}:${r.player_id}`}>
