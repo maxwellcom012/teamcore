@@ -28,6 +28,7 @@ import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
+import { SortableHead, useTableSort } from "@/components/common/sortable-table";
   TeamStatisticsFilterBar,
   type TeamFilterSeasonOption,
 } from "@/components/team-statistics/team-statistics-filter-bar";
@@ -360,6 +361,16 @@ function PlayerMinutesTable({
     minutes: number;
   }[];
 }) {
+  const sort = useTableSort<
+    "jerseyNumber" | "displayName" | "primaryPosition" | "matches" | "minutes"
+  >("minutes", "desc");
+  const sortedRows = sort.apply(rows, {
+    jerseyNumber: (r) => r.jerseyNumber,
+    displayName: (r) => r.displayName,
+    primaryPosition: (r) => r.primaryPosition,
+    matches: (r) => r.matches,
+    minutes: (r) => r.minutes,
+  });
   return (
     <div>
       <div className="mb-2 text-sm font-semibold">{title}</div>
@@ -370,15 +381,15 @@ function PlayerMinutesTable({
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
-                <th className="py-2">#</th>
-                <th className="py-2">Player</th>
-                <th className="py-2">Pos</th>
-                <th className="py-2 text-right">Apps</th>
-                <th className="py-2 text-right">Minutes</th>
+                <SortableHead sort={sort} field="jerseyNumber" className="h-auto py-2">#</SortableHead>
+                <SortableHead sort={sort} field="displayName" className="h-auto py-2">Player</SortableHead>
+                <SortableHead sort={sort} field="primaryPosition" className="h-auto py-2">Pos</SortableHead>
+                <SortableHead sort={sort} field="matches" align="right" className="h-auto py-2">Apps</SortableHead>
+                <SortableHead sort={sort} field="minutes" align="right" className="h-auto py-2">Minutes</SortableHead>
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {sortedRows.map((r) => (
                 <tr key={r.playerId} className="border-b border-border/40">
                   <td className="py-2 text-muted-foreground">
                     {r.jerseyNumber ?? "—"}
