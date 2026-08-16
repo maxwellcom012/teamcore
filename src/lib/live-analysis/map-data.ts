@@ -108,7 +108,16 @@ export function defensiveChannelCells(events: LiveEventRow[]): ChannelCell[] {
     .map((e) => ({
       channel: e.channel ?? channelFromY(e.y),
       outcome: e.outcome,
-      successful: !!e.outcome && ["regain", "forced_turnover", "forced_long_ball", "forced_backward_pass", "blocked_progression", "prevented_progression"].includes(e.outcome),
+      successful:
+        !!e.outcome &&
+        [
+          "regain",
+          "forced_turnover",
+          "forced_long_ball",
+          "forced_backward_pass",
+          "blocked_progression",
+          "prevented_progression",
+        ].includes(e.outcome),
       boxEntry: e.outcome === "opponent_box_entry",
     }))
     .filter(

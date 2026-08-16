@@ -1,5 +1,7 @@
+// Live Analysis results — maps first. Every card answers a coach question
+// visually; numeric tables are secondary support underneath.
+
 import { useMemo, useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -8,6 +10,18 @@ import {
   type LiveSequenceRow,
 } from "@/lib/live-analysis/taxonomy";
 import { computeLiveResults, type ChannelRow, type ResultScope } from "@/lib/live-analysis/results";
+import {
+  attackingChannelCells,
+  defensiveChannelCells,
+  eventsOfType,
+  playerImpacts,
+  scopeEvents,
+  scopeSequences,
+} from "@/lib/live-analysis/map-data";
+import { BuildUpRouteMap } from "./maps/build-up-route-map";
+import { AttackingChannelMap, DefensiveChannelMap } from "./maps/channel-maps";
+import { EventPointMap } from "./maps/event-point-map";
+import { CoachOutput } from "./maps/coach-output";
 
 function Stat({ label, value }: { label: string; value: string | number | null }) {
   return (
@@ -52,21 +66,54 @@ function ChannelTable({ rows, title }: { rows: ChannelRow[]; title: string }) {
   );
 }
 
+const SCOPE_LABELS: Record<ResultScope, string> = {
+  first_half: "1st Half",
+  second_half: "2nd Half",
+  full_match: "Full Match",
+};
+
 export function LiveResultsDashboard({
   events,
   sequences,
   playerLabel,
+  playerName,
   defaultScope = "full_match",
 }: {
   events: LiveEventRow[];
   sequences: LiveSequenceRow[];
   playerLabel: (id: string | null) => string;
+  playerName?: (id: string | null) => string;
   defaultScope?: ResultScope;
 }) {
   const [scope, setScope] = useState<ResultScope>(defaultScope);
+  const nameOf = playerName ?? playerLabel;
+
   const r = useMemo(
     () => computeLiveResults(events, sequences, scope, playerLabel),
     [events, sequences, scope, playerLabel],
+  );
+
+  const scopedEvents = useMemo(() => scopeEvents(events, scope), [events, scope]);
+  const scopedSequences = useMemo(() => scopeSequences(sequences, scope), [sequences, scope]);
+  const attackCells = useMemo(
+    () => attackingChannelCells(scopedEvents, scopedSequences),
+    [scopedEvents, scopedSequences],
+  );
+  const defenceCells = useMemo(() => defensiveChannelCells(scopedEvents), [scopedEvents]);
+  const impacts = useMemo(
+    () => playerImpacts(scopedEvents, scopedSequences),
+    [scopedEvents, scopedSequences],
+  );
+
+  const pressEvents = useMemo(() => eventsOfType(scopedEvents, "high_press"), [scopedEvents]);
+  const midBlock = useMemo(() => eventsOfType(scopedEvents, "mid_block"), [scopedEvents]);
+  const lowBlock = useMemo(() => eventsOfType(scopedEvents, "low_block"), [scopedEvents]);
+  const directBalls = useMemo(() => eventsOfType(scopedEvents, "direct_ball"), [scopedEvents]);
+  const secondBalls = useMemo(() => eventsOfType(scopedEvents, "second_ball"), [scopedEvents]);
+  const boxEntries = useMemo(() => eventsOfType(scopedEvents, "box_entry"), [scopedEvents]);
+  const transitions = useMemo(
+    () => eventsOfType(scopedEvents, "attacking_transition"),
+    [scopedEvents],
   );
 
   return (
@@ -81,9 +128,85 @@ export function LiveResultsDashboard({
 
       {r.totalEvents + r.totalSequences === 0 && (
         <p className="text-sm text-muted-foreground">
-          No live events tagged in this period yet — results appear as soon as you tag.
+          No live events tagged in this period yet — maps appear as soon as you tag.
         </p>
       )}
+
+      <CoachOutput
+        scopeLabel={SCOPE_LABELS[scope]}
+        attackCells={attackCells}
+        defenceCells={defenceCells}
+        sequences={scopedSequences}
+        impacts={impacts}
+        playerLabel={playerLabel}
+        playerName={nameOf}
+      />
+
+      <BuildUpRouteMap sequences={scopedSequences} playerLabel={playerLabel} playerName={nameOf} />
+
+      <div className="grid gap-3 xl:grid-cols-2">
+        <AttackingChannelMap cells={attackCells} />
+        <DefensiveChannelMap cells={defenceCells} />
+      </div>
+
+      <div className="grid gap-3 xl:grid-cols-2">
+        <EventPointMap
+          title="Pressing Map"
+          explanation="Where we pressed and what it produced — regains and forced turnovers versus presses that were played through."
+          events={pressEvents}
+          playerLabel={playerLabel}
+          positiveLabel="Regain / forced error"
+          negativeLabel="Press broken"
+        />
+        <EventPointMap
+          title="Attacking Transitions"
+          explanation="Where we won the ball and attacked immediately, and what the transition led to."
+          events={transitions}
+          playerLabel={playerLabel}
+          positiveLabel="Progressed"
+          negativeLabel="Lost"
+        />
+        <EventPointMap
+          title="Mid Block"
+          explanation="Our mid-block actions and whether they stopped the opponent's progression."
+          events={midBlock}
+          playerLabel={playerLabel}
+          positiveLabel="Blocked / regained"
+          negativeLabel="Played through"
+        />
+        <EventPointMap
+          title="Low Block"
+          explanation="Low-block defending near our box and the outcome of each action."
+          events={lowBlock}
+          playerLabel={playerLabel}
+          positiveLabel="Cleared / stopped"
+          negativeLabel="Conceded entry"
+        />
+        <EventPointMap
+          title="Direct Balls"
+          explanation="Long/direct balls in this period and whether we kept the ball after them."
+          events={directBalls}
+          playerLabel={playerLabel}
+          positiveLabel="Retained"
+          negativeLabel="Lost"
+        />
+        <EventPointMap
+          title="Second Balls"
+          explanation="The duels after direct balls and knock-downs — where they happened and who won them."
+          events={secondBalls}
+          playerLabel={playerLabel}
+          positiveLabel="Second ball won"
+          negativeLabel="Second ball lost"
+        />
+        <EventPointMap
+          title="Box Entries"
+          explanation="Every entry into the opposition box and what it produced."
+          events={boxEntries}
+          playerLabel={playerLabel}
+          positiveLabel="Chance / shot"
+          negativeLabel="No outcome"
+        />
+      </div>
 
       <div className="grid gap-3 md:grid-cols-2">
         <Card>
@@ -139,82 +262,13 @@ export function LiveResultsDashboard({
         </Card>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Key Positives</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 pb-3 text-sm">
-            {r.positives.length === 0 ? (
-              <p className="text-muted-foreground">—</p>
-            ) : (
-              r.positives.map((p) => <p key={p}>• {p}</p>)
-            )}
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">Key Problems</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1 pb-3 text-sm">
-            {r.problems.length === 0 ? (
-              <p className="text-muted-foreground">—</p>
-            ) : (
-              r.problems.map((p) => <p key={p}>• {p}</p>)
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
       <Card>
-        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm">Channels</CardTitle>
-          <div className="flex gap-2">
-            {r.dominantChannelFor && (
-              <Badge variant="secondary">
-                Our dominant: {CHANNEL_LABELS[r.dominantChannelFor]}
-              </Badge>
-            )}
-            {r.problemChannelAgainst && (
-              <Badge variant="destructive">
-                Problem: {CHANNEL_LABELS[r.problemChannelAgainst]}
-              </Badge>
-            )}
-          </div>
+        <CardHeader className="pb-2">
+          <CardTitle className="text-sm">Channels (numeric)</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3 pb-3 md:grid-cols-2">
           <ChannelTable rows={r.channelsFor} title="Our attack" />
           <ChannelTable rows={r.channelsAgainst} title="Opponent attacks against us" />
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Build-Up Analysis</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-x-6 pb-3 md:grid-cols-2">
-          <div>
-            <Stat label="Total Build-Ups" value={r.attack.buildUps} />
-            <Stat label="Progressed / Successful" value={r.attack.successfulBuildUps} />
-            <Stat label="Reached Final Third" value={r.attack.finalThirdEntries} />
-            <Stat label="Entered Box" value={r.attack.boxEntries} />
-            <Stat label="Created Shot" value={r.attack.shots} />
-            <Stat label="Created Chance" value={r.attack.chances} />
-            <Stat label="Lost" value={r.attack.losses} />
-            <Stat
-              label="Success %"
-              value={r.attack.progressionPct === null ? null : `${r.attack.progressionPct}%`}
-            />
-          </div>
-          <div>
-            <Stat label="Most successful route" value={r.attack.bestRoute} />
-            <Stat label="Most frequent route" value={r.attack.mostFrequentRoute} />
-            <Stat
-              label="Most frequent breakdown point"
-              value={r.attack.mostFrequentBreakdownPoint}
-            />
-            <Stat label="Most common player combination" value={r.attack.mostCommonCombination} />
-          </div>
         </CardContent>
       </Card>
     </div>

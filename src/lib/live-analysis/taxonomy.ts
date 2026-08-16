@@ -302,7 +302,6 @@ export type LiveSequenceStepRow = {
   channel: LiveChannel | null;
 };
 
-
 export type LiveSequenceRow = {
   id: string;
   session_id: string;
