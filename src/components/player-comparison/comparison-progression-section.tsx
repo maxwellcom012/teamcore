@@ -110,16 +110,23 @@ export function ComparisonProgressionSection({
 
       <ul className="flex flex-col gap-4">
         {rows.map((row) => {
+          // Some statistics are rates/aggregates that have no meaningful
+          // per-90 form (minutes, appearances, percentages). For those we
+          // fall back to the total so the per-90 view never shows a wall
+          // of dashes.
+          const supportsPer90 = row.cells.some((c) => c.per90 != null);
+          const effectiveMode: "raw" | "per90" =
+            mode === "per90" && !supportsPer90 ? "raw" : mode;
           // Row max across compared players for the chosen mode.
           const values = row.cells.map((c) =>
-            mode === "raw" ? c.raw : c.per90,
+            effectiveMode === "raw" ? c.raw : c.per90,
           );
           let rowMax = 0;
           for (const v of values) {
             if (v != null && Number.isFinite(v) && v > rowMax) rowMax = v;
           }
           const leaderIdx =
-            mode === "raw" ? row.leaderIndexRaw : row.leaderIndexPer90;
+            effectiveMode === "raw" ? row.leaderIndexRaw : row.leaderIndexPer90;
           return (
             <li key={row.id} className="flex flex-col gap-2">
               <div className="flex items-baseline justify-between gap-2">
@@ -135,17 +142,19 @@ export function ComparisonProgressionSection({
                   ) : null}
                 </span>
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                  {mode === "raw" ? "Total" : "per 90"}
+                  {effectiveMode === "raw" ? "Total" : "per 90"}
+                  {mode === "per90" && !supportsPer90 ? " · n/a per 90" : ""}
                   {row.unit ? ` · ${row.unit}` : ""}
                 </span>
               </div>
               <div className="flex flex-col gap-1.5">
                 {row.cells.map((cell, i) => {
-                  const value = mode === "raw" ? cell.raw : cell.per90;
+                  const value = effectiveMode === "raw" ? cell.raw : cell.per90;
                   const diff =
-                    mode === "raw"
+                    effectiveMode === "raw"
                       ? cell.diffFromLeaderRaw
                       : cell.diffFromLeaderPer90;
+
                   return (
                     <ProgressionBar
                       key={i}
