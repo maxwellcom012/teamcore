@@ -31,8 +31,10 @@ export function CoachOutput({
 }) {
   const buildUps = sequences.length;
   const ok = sequences.filter((s) => isSuccessfulSequence(s.outcome)).length;
-  const bestAttackLane = topChannel(attackCells, dangerScore) ?? topChannel(attackCells, (c) => c.entries);
-  const problemLane = topChannel(defenceCells, dangerScore) ?? topChannel(defenceCells, (c) => c.entries);
+  const bestAttackLane =
+    topChannel(attackCells, dangerScore) ?? topChannel(attackCells, (c) => c.entries);
+  const problemLane =
+    topChannel(defenceCells, dangerScore) ?? topChannel(defenceCells, (c) => c.entries);
 
   const keyPlayers = impacts
     .slice()

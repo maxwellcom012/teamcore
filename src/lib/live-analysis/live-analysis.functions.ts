@@ -488,10 +488,7 @@ export const saveLiveSequence = createServerFn({ method: "POST" })
       throw new Error("Sequences can only be tagged while a half is running");
     }
     for (const s of input.steps) {
-      const pts = [
-        [s.x, s.y],
-        ...(s.xEnd != null && s.yEnd != null ? [[s.xEnd, s.yEnd]] : []),
-      ];
+      const pts = [[s.x, s.y], ...(s.xEnd != null && s.yEnd != null ? [[s.xEnd, s.yEnd]] : [])];
       for (const [x, y] of pts) {
         if (x! < 0 || x! > 100 || y! < 0 || y! > 100) {
           throw new Error("Step location must be inside the pitch");

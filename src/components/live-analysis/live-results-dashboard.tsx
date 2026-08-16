@@ -142,11 +142,7 @@ export function LiveResultsDashboard({
         playerName={nameOf}
       />
 
-      <BuildUpRouteMap
-        sequences={scopedSequences}
-        playerLabel={playerLabel}
-        playerName={nameOf}
-      />
+      <BuildUpRouteMap sequences={scopedSequences} playerLabel={playerLabel} playerName={nameOf} />
 
       <div className="grid gap-3 xl:grid-cols-2">
         <AttackingChannelMap cells={attackCells} />

@@ -374,7 +374,6 @@ export function LiveAnalysisWorkspace({
     await persistSequence(input);
   }
 
-
   if (q.isLoading) {
     return <div className="p-6 text-sm text-muted-foreground">Loading live session…</div>;
   }
@@ -781,11 +780,9 @@ export function LiveAnalysisWorkspace({
                         <span className="font-mono">{s.minute}&apos;</span>{" "}
                         {[
                           ...s.steps.map((st) => playerLabel(st.player_id)),
-                          playerLabel(
-                            s.steps[s.steps.length - 1]?.receiver_player_id ?? null,
-                          ),
-                        ].join(" → ")} ·{" "}
-                        {s.outcome ? OUTCOME_LABELS[s.outcome] : "—"}
+                          playerLabel(s.steps[s.steps.length - 1]?.receiver_player_id ?? null),
+                        ].join(" → ")}{" "}
+                        · {s.outcome ? OUTCOME_LABELS[s.outcome] : "—"}
                       </span>
                       <Button
                         size="sm"
