@@ -483,6 +483,7 @@ export function LiveAnalysisWorkspace({
           events={serverEvents}
           sequences={sequences}
           playerLabel={playerLabel}
+          playerName={playerName}
           defaultScope={period === "half_time" ? "first_half" : "full_match"}
         />
       )}
@@ -523,19 +524,27 @@ export function LiveAnalysisWorkspace({
               <Card>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm">
-                    {EVENT_TYPE_LABELS[seqType]} sequence — step {steps.length + 1}
+                    {EVENT_TYPE_LABELS[seqType]} — pass {Math.max(1, steps.length)}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2">
                   <p className="text-xs font-semibold">
-                    {steps.length > 0 ? steps.map((s) => s.label).join(" → ") : "No steps yet"}
+                    {steps.length > 0 ? steps.map((s) => s.label).join(" → ") : "No passes yet"}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {stepPoint
                       ? editIndex !== null
-                        ? `Pick the player for step ${editIndex + 1}`
-                        : "Pick the player at this location"
-                      : "Click the pitch to set this step's location"}
+                        ? `Pick the player for node ${editIndex + 1}`
+                        : steps.length === 0
+                          ? "Who played the first pass from here?"
+                          : "Who received the ball here? (this closes the pass and starts the next one)"
+                      : steps.length === 0
+                        ? "Click where the build-up started"
+                        : "Click where that pass was received"}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    Pass-by-pass: location → player → next location → receiver. Each receiver
+                    automatically becomes the next passer, so keep clicking to extend the route.
                   </p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {xi.map((p) => (
@@ -770,7 +779,12 @@ export function LiveAnalysisWorkspace({
                     <div key={s.id} className="flex items-center justify-between gap-2 text-xs">
                       <span className="truncate">
                         <span className="font-mono">{s.minute}&apos;</span>{" "}
-                        {s.steps.map((st) => playerLabel(st.player_id)).join(" → ")} ·{" "}
+                        {[
+                          ...s.steps.map((st) => playerLabel(st.player_id)),
+                          playerLabel(
+                            s.steps[s.steps.length - 1]?.receiver_player_id ?? null,
+                          ),
+                        ].join(" → ")} ·{" "}
                         {s.outcome ? OUTCOME_LABELS[s.outcome] : "—"}
                       </span>
                       <Button
