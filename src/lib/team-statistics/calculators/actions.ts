@@ -1,18 +1,21 @@
 // Possession-independent action counts: passes and shots.
 //
-// * Total passes  = own-side pass events
-// * Successful    = own-side pass events with outcome === "success"
-// * Shots         = own-side shot events (any outcome). We also treat
-//                   goal-scoring events as shots for teams that only record
-//                   goals without a preceding shot row.
-// * Shots on tgt  = shots resulting in goal OR outcome === "on_target"
-//                   OR outcome === "saved" (goalkeeper had to intervene).
+// Outcome values follow the DB enum `match_event_outcome`:
+// "successful" | "unsuccessful" | "neutral".
+//
+// * Total passes  = own-side pass-family events (pass, pass_key, cross,
+//                   through_ball, long_ball)
+// * Successful    = pass-family events with outcome === "successful"
+// * Pass accuracy = successful / decided (successful + unsuccessful)
+// * Shots         = own-side shot events (any outcome). Goals are also
+//                   treated as shots for teams that only record the goal.
+// * Shots on tgt  = shots with outcome "successful", plus goals.
 
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import type { TeamStatisticEventRow } from "../core/statistic-types";
 
+const PASS_TYPES = new Set(["pass", "pass_key", "cross", "through_ball", "long_ball"]);
 const SHOT_TYPES = new Set(["shot", "goal"]);
-const ON_TARGET_OUTCOMES = new Set(["on_target", "saved", "goal"]);
 
 function ownEvents(
   events: TeamStatisticEventRow[],
@@ -26,22 +29,34 @@ function ownEvents(
   return n;
 }
 
+const isPass = (e: TeamStatisticEventRow) => PASS_TYPES.has(e.event_type);
+
 registerTeamStatistic({
   id: "total_passes",
   label: "Total Passes",
   category: "possession",
-  compute: (ctx) => ownEvents(ctx.events, (e) => e.event_type === "pass"),
+  compute: (ctx) => ownEvents(ctx.events, isPass),
 });
 
 registerTeamStatistic({
   id: "successful_passes",
   label: "Successful Passes",
   category: "possession",
-  compute: (ctx) =>
-    ownEvents(
-      ctx.events,
-      (e) => e.event_type === "pass" && e.outcome === "success",
-    ),
+  compute: (ctx) => ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "successful"),
+});
+
+registerTeamStatistic({
+  id: "pass_accuracy",
+  label: "Pass Accuracy",
+  category: "possession",
+  unit: "%",
+  perMatch: false,
+  compute: (ctx) => {
+    const ok = ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "successful");
+    const bad = ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "unsuccessful");
+    const decided = ok + bad;
+    return decided > 0 ? (ok / decided) * 100 : 0;
+  },
 });
 
 registerTeamStatistic({
@@ -59,7 +74,6 @@ registerTeamStatistic({
     ownEvents(
       ctx.events,
       (e) =>
-        (e.event_type === "shot" && ON_TARGET_OUTCOMES.has(e.outcome)) ||
-        e.event_type === "goal",
+        (e.event_type === "shot" && e.outcome === "successful") || e.event_type === "goal",
     ),
 });
