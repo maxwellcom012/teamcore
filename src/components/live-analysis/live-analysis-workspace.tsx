@@ -336,6 +336,24 @@ export function LiveAnalysisWorkspace({
     if (!seqType || steps.length < 2) return;
     const { minute, second } = clockToMinuteSecond(clockMs, period);
     const last = steps[steps.length - 1]!;
+    const codeOf = (id: string | null) => positions.find((p) => p.player_id === id)?.code ?? null;
+    // Each consecutive node pair is one pass: passer at (x, y) → receiver at
+    // (x_end, y_end). N nodes therefore produce N-1 stored passes.
+    const passes = steps.slice(0, -1).map((s, i) => {
+      const next = steps[i + 1]!;
+      return {
+        playerId: s.playerId,
+        positionCode: codeOf(s.playerId),
+        receiverPlayerId: next.playerId,
+        receiverPositionCode: codeOf(next.playerId),
+        clockMs: s.clockMs,
+        x: s.x,
+        y: s.y,
+        xEnd: next.x,
+        yEnd: next.y,
+        channel: channelFromY(s.y),
+      };
+    });
     const input: LiveSequenceInput = {
       sessionId,
       clientEventId: newClientEventId(),
@@ -347,14 +365,7 @@ export function LiveAnalysisWorkspace({
       second,
       channel: channelFromY(last.y),
       note: note.trim() || null,
-      steps: steps.map((s) => ({
-        playerId: s.playerId,
-        positionCode: positions.find((p) => p.player_id === s.playerId)?.code ?? null,
-        clockMs: s.clockMs,
-        x: s.x,
-        y: s.y,
-        channel: channelFromY(s.y),
-      })),
+      steps: passes,
     };
     setSeqType(null);
     setSteps([]);
@@ -362,6 +373,7 @@ export function LiveAnalysisWorkspace({
     setNote("");
     await persistSequence(input);
   }
+
 
   if (q.isLoading) {
     return <div className="p-6 text-sm text-muted-foreground">Loading live session…</div>;
