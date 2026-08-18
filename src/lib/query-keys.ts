@@ -176,4 +176,9 @@ export const qk = {
     all: ["presence"] as const,
     board: (date: string) => ["presence", "board", date] as const,
   },
+  notificationCoverage: {
+    all: ["notification-coverage"] as const,
+    board: () => ["notification-coverage", "board"] as const,
+  },
+
 };
