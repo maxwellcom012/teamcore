@@ -436,18 +436,20 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
     // Sessions can end just before midnight, so look back a day and let the
     // configured open/close window decide what is actually ratable.
     const from = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
+    // Sessions an admin reopened may be older than the normal look-back.
+    const recentIso = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
 
     const [recordsRes, availRes] = await Promise.all([
       supabase
         .from("attendance_records")
         .select(
-          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,started_at,ended_at,deleted_at)",
+          "status,session:attendance_sessions!inner(id,session_date,session_type,title,duration_minutes,started_at,ended_at,srpe_reopened_until,deleted_at)",
         )
 
         .eq("player_id", player.id)
         .in("status", ["present", "late"])
         .is("session.deleted_at", null)
-        .gte("session.session_date", from)
+        .gte("session.session_date", recentIso)
         .lte("session.session_date", today),
       supabase
         .from("player_availability")
@@ -468,6 +470,7 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
         duration_minutes: number | null;
         started_at: string | null;
         ended_at: string | null;
+        srpe_reopened_until: string | null;
       };
     };
 
@@ -536,6 +539,9 @@ export const getMySrpeQueue = createServerFn({ method: "GET" })
 
       // Configurable open/close window relative to the real session end.
       const { opensAt, closesAt } = srpeWindowFor(r.session, srpeWin);
+      // Older sessions only stay visible while their window (or an admin
+      // reopen) is still active — otherwise they'd clutter the queue forever.
+      if (r.session.session_date < from && now > closesAt && !sub) continue;
       if (!canOverrideEdit && !sub && (now < opensAt || now > closesAt)) {
         const when = new Date(now < opensAt ? opensAt : closesAt).toLocaleTimeString([], {
           hour: "2-digit",
@@ -606,7 +612,7 @@ export const submitSrpe = createServerFn({ method: "POST" })
     // Load session (title, date, type, duration)
     const { data: session, error: sErr } = await supabase
       .from("attendance_sessions")
-      .select("id,session_date,session_type,duration_minutes,ended_at,season_id,deleted_at")
+      .select("id,session_date,session_type,duration_minutes,ended_at,srpe_reopened_until,season_id,deleted_at")
       .eq("id", data.attendance_session_id)
       .maybeSingle();
     if (sErr) throw new Error(sErr.message);

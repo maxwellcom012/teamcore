@@ -85,9 +85,21 @@ export function normalizeSrpeWindow(raw: unknown): SrpeWindowConfig {
 
 /** Open/close instants for a session's RPE survey. */
 export function srpeWindowFor(
-  session: { session_date: string; ended_at?: string | null },
+  session: {
+    session_date: string;
+    ended_at?: string | null;
+    /** Admin override: keeps the survey open until this instant. */
+    srpe_reopened_until?: string | null;
+  },
   win: SrpeWindowConfig,
 ): { opensAt: number; closesAt: number } {
+  const reopened = session.srpe_reopened_until
+    ? new Date(session.srpe_reopened_until).getTime()
+    : null;
+  const withReopen = (w: { opensAt: number; closesAt: number }) =>
+    reopened && Number.isFinite(reopened) && reopened > w.closesAt
+      ? { opensAt: w.opensAt, closesAt: reopened }
+      : w;
   if (session.ended_at) {
     const opensAt = new Date(session.ended_at).getTime() + win.delay_minutes * 60_000;
     const closesAt =
@@ -95,9 +107,9 @@ export function srpeWindowFor(
         ? endOfClubDay(session.session_date)
         : opensAt + win.cutoff_hours * 3_600_000;
     // Never close before it opens (e.g. a session ending just before midnight).
-    return { opensAt, closesAt: Math.max(closesAt, opensAt + 60_000) };
+    return withReopen({ opensAt, closesAt: Math.max(closesAt, opensAt + 60_000) });
   }
   // Legacy sessions with a manual duration and no recorded end time: open now,
   // close at the end of the session day.
-  return { opensAt: 0, closesAt: endOfClubDay(session.session_date) };
+  return withReopen({ opensAt: 0, closesAt: endOfClubDay(session.session_date) });
 }
