@@ -1246,3 +1246,146 @@ export const getDailySrpeBoard = createServerFn({ method: "GET" })
       expected: rows.length,
     };
   });
+
+/* -------------------- Admin: reopen a session's RPE survey -------------------- */
+
+export type ReopenSrpeResult = {
+  session_id: string;
+  reopened_until: string;
+  pending: number;
+  notified: number;
+  without_push: number;
+};
+
+/**
+ * Reopens a closed session's RPE survey for `hours` more hours and pushes a
+ * reminder to every attendee who still hasn't answered. Used when a coach ends
+ * a session late and the normal window has already elapsed.
+ */
+export const reopenSessionSrpe = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { session_id: string; hours?: number }) => ({
+    session_id: String(input.session_id),
+    hours:
+      Number.isFinite(Number(input.hours)) && Number(input.hours) > 0
+        ? Math.min(24 * 14, Math.round(Number(input.hours)))
+        : 24,
+  }))
+  .handler(async ({ data, context }): Promise<ReopenSrpeResult> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["srpe.manage", "load.manage"]);
+
+    const { data: session, error: sErr } = await supabase
+      .from("attendance_sessions")
+      .select("id,title,session_type,session_date,duration_minutes,deleted_at")
+      .eq("id", data.session_id)
+      .maybeSingle();
+    if (sErr) throw new Error(sErr.message);
+    if (!session || session.deleted_at) throw new Error("Session not found");
+    if (!session.duration_minutes || session.duration_minutes <= 0) {
+      throw new Error("End the session first so its real duration is recorded.");
+    }
+
+    const reopenedUntil = new Date(Date.now() + data.hours * 3_600_000).toISOString();
+    const { error: uErr } = await supabase
+      .from("attendance_sessions")
+      .update({ srpe_reopened_until: reopenedUntil })
+      .eq("id", session.id);
+    if (uErr) throw new Error(uErr.message);
+
+    // Attendees who still owe an answer.
+    const [attRes, subRes] = await Promise.all([
+      supabase
+        .from("attendance_records")
+        .select("player_id")
+        .eq("session_id", session.id)
+        .in("status", ["present", "late"]),
+      supabase
+        .from("srpe_submissions")
+        .select("player_id")
+        .eq("attendance_session_id", session.id),
+    ]);
+    if (attRes.error) throw new Error(attRes.error.message);
+    if (subRes.error) throw new Error(subRes.error.message);
+    const answered = new Set(
+      ((subRes.data ?? []) as Array<{ player_id: string }>).map((s) => s.player_id),
+    );
+    const pendingPlayers = Array.from(
+      new Set(
+        ((attRes.data ?? []) as Array<{ player_id: string }>)
+          .map((a) => a.player_id)
+          .filter((id) => !answered.has(id)),
+      ),
+    );
+    if (pendingPlayers.length === 0) {
+      return {
+        session_id: session.id,
+        reopened_until: reopenedUntil,
+        pending: 0,
+        notified: 0,
+        without_push: 0,
+      };
+    }
+
+    const { data: playerRows } = await supabase
+      .from("players")
+      .select("profile_id")
+      .in("id", pendingPlayers)
+      .is("deleted_at", null);
+    const userIds = Array.from(
+      new Set(
+        ((playerRows ?? []) as Array<{ profile_id: string | null }>)
+          .map((p) => p.profile_id)
+          .filter((v): v is string => !!v),
+      ),
+    );
+
+    const label = (session.title as string | null)?.trim() || session.session_type || "session";
+    const title = "RPE survey reopened";
+    const message = `Please submit your RPE for ${label} (${session.session_date}). Open until ${new Date(reopenedUntil).toLocaleString()}.`;
+
+    let notified = 0;
+    if (userIds.length > 0) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { notifyUserIdsPersonalized } = await import("@/lib/push-triggers.server");
+
+      const { data: subs } = await supabaseAdmin
+        .from("push_subscriptions")
+        .select("user_id")
+        .in("user_id", userIds)
+        .is("deleted_at", null);
+      notified = new Set(
+        ((subs ?? []) as Array<{ user_id: string }>).map((s) => s.user_id),
+      ).size;
+
+      await notifyUserIdsPersonalized(userIds, (first) => ({
+        title: `${first}, rate ${label}`,
+        body: message,
+        url: `/training-load/submit?session=${session.id}`,
+        tag: `srpe-${session.id}`,
+      }));
+
+      await supabaseAdmin.from("notifications").insert(
+        userIds.map((uid) => ({
+          recipient_user_id: uid,
+          type: "srpe_reminder" as const,
+          channel: "push" as const,
+          module_key: "srpe" as const,
+          title,
+          message,
+          related_type: "attendance_session",
+          related_id: session.id,
+          status: "sent" as const,
+          sent_at: new Date().toISOString(),
+        })),
+      );
+    }
+
+    return {
+      session_id: session.id,
+      reopened_until: reopenedUntil,
+      pending: pendingPlayers.length,
+      notified,
+      without_push: Math.max(0, userIds.length - notified),
+    };
+  });
