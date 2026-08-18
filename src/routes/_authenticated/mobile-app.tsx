@@ -18,6 +18,7 @@ function MobileAppLayout() {
   const tabs: { to: string; label: string; exact?: boolean }[] = [
     { to: "/mobile-app", label: "Status", exact: true },
     { to: "/mobile-app/devices", label: "Devices" },
+    { to: "/mobile-app/coverage", label: "Player coverage" },
   ];
 
   return (
