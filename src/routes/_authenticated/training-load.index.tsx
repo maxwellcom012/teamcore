@@ -398,13 +398,32 @@ function DailyResponsesCard() {
           />
         ) : (
           <div className="flex flex-col gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {board.sessions.map((s) => (
-                <Badge key={s.id} variant="outline" className="capitalize">
-                  {s.title} · {s.session_type}
-                  {s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}
-                </Badge>
-              ))}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {board.sessions.map((s) => {
+                const pending = board.rows.filter(
+                  (r) => r.session_id === s.id && !r.submitted,
+                ).length;
+                return (
+                  <div key={s.id} className="flex items-center gap-1.5">
+                    <Badge variant="outline" className="capitalize">
+                      {s.title} · {s.session_type}
+                      {s.duration_minutes ? ` · ${s.duration_minutes} min` : ""}
+                    </Badge>
+                    {canManage && pending > 0 && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-7 gap-1 text-xs"
+                        disabled={reopen.isPending}
+                        onClick={() => reopen.mutate({ sessionId: s.id, hours: 24 })}
+                      >
+                        <BellRing className="h-3.5 w-3.5" />
+                        Reopen &amp; notify ({pending})
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
             {board.rows.length === 0 ? (
               <p className="text-sm text-muted-foreground">
