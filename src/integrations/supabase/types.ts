@@ -267,6 +267,7 @@ export type Database = {
           season_id: string
           session_date: string
           session_type: Database["public"]["Enums"]["attendance_session_type"]
+          srpe_reopened_until: string | null
           started_at: string | null
           title: string
           updated_at: string
@@ -287,6 +288,7 @@ export type Database = {
           season_id: string
           session_date: string
           session_type: Database["public"]["Enums"]["attendance_session_type"]
+          srpe_reopened_until?: string | null
           started_at?: string | null
           title: string
           updated_at?: string
@@ -307,6 +309,7 @@ export type Database = {
           season_id?: string
           session_date?: string
           session_type?: Database["public"]["Enums"]["attendance_session_type"]
+          srpe_reopened_until?: string | null
           started_at?: string | null
           title?: string
           updated_at?: string

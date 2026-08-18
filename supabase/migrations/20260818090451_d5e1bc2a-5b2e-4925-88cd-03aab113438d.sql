@@ -1,0 +1,1 @@
+ALTER TABLE public.attendance_sessions ADD COLUMN IF NOT EXISTS srpe_reopened_until timestamptz;
