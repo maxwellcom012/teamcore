@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { Activity, Send, CheckCircle2, HeartPulse, ArrowRight } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Activity, Send, CheckCircle2, HeartPulse, ArrowRight, BellRing } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,6 +26,7 @@ import {
   getTeamLoadDashboard,
   getMySrpeQueue,
   getDailySrpeBoard,
+  reopenSessionSrpe,
   type LoadVariant,
 } from "@/lib/srpe.functions";
 import {
@@ -34,6 +35,7 @@ import {
   reliabilityBadgeClass,
   type LoadReliability,
 } from "@/lib/load-reliability.shared";
+import { toast } from "sonner";
 import { usePermissions } from "@/hooks/use-permissions";
 import { LoadAnalyticsCard } from "@/components/analytics/load-analytics-card";
 import { PlayerLoadGuideButton } from "@/components/analytics/player-load-guide";
@@ -339,6 +341,21 @@ function TeamTrainingLoadView({
  */
 function DailyResponsesCard() {
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const { hasAnyPermission } = usePermissions();
+  const canManage = hasAnyPermission(["srpe.manage", "load.manage"]);
+  const queryClient = useQueryClient();
+  const reopen = useMutation({
+    mutationFn: (vars: { sessionId: string; hours: number }) =>
+      reopenSessionSrpe({ data: { session_id: vars.sessionId, hours: vars.hours } }),
+    onSuccess: (res) => {
+      toast.success(
+        `Survey reopened — notified ${res.notified} of ${res.pending} pending player(s)` +
+          (res.without_push > 0 ? ` · ${res.without_push} have no push enabled` : ""),
+      );
+      void queryClient.invalidateQueries({ queryKey: ["srpe-daily-board"] });
+    },
+    onError: (err: Error) => toast.error(err.message),
+  });
   const q = useQuery({
     queryKey: ["srpe-daily-board", date],
     queryFn: () => getDailySrpeBoard({ data: { date } }),
