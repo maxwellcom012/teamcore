@@ -69,20 +69,19 @@ function VisualizationWorkspaceInner({
   minutes,
 }: VisualizationWorkspaceProps) {
   // Sides swap at half time, so every map works on direction-normalized
-  // coordinates: our team always attacks to the right. The direction comes from
-  // the analyst's stored setting, else it is detected from the events.
-  const [direction, setDirection] = useState<AttackDirectionMap>(() => attackDirection ?? {});
+  // coordinates: our team always attacks to the right. The direction is decided
+  // by the analyst in the Tagging Workspace; here it is read-only.
+  const direction = useMemo<AttackDirectionMap>(() => attackDirection ?? {}, [attackDirection]);
   const events = useMemo(() => orientEvents(rawEvents, direction), [rawEvents, direction]);
-  const resolvedDirection = useMemo(() => {
-    const mirrored = resolveOrientation(rawEvents, direction);
-    const out = new Map<string, AttackDirection>();
-    for (const [p, m] of mirrored) out.set(p, m ? "left" : "right");
-    return out;
-  }, [rawEvents, direction]);
+  const directionDetail = useMemo(
+    () => resolveOrientationDetail(rawEvents, direction),
+    [rawEvents, direction],
+  );
   const periods = useMemo(() => {
     const present = new Set(rawEvents.map((e) => e.period).filter(Boolean) as string[]);
     return ORIENTED_PERIODS.filter((p) => present.has(p));
   }, [rawEvents]);
+
   const store = useWorkspaceStore(matchId);
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
