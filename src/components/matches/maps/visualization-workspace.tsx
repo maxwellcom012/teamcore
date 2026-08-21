@@ -14,12 +14,12 @@ import { getMap, listMaps } from "./map-engine/map-registry";
 import { useFilteredEvents } from "./map-engine/use-filtered-events";
 import {
   orientEvents,
-  resolveOrientation,
+  resolveOrientationDetail,
   ORIENTED_PERIODS,
-  type AttackDirection,
   type AttackDirectionMap,
 } from "./map-engine/orient-events";
-import { AttackDirectionToggle } from "./center/attack-direction-toggle";
+import { AttackDirectionStatus } from "./center/attack-direction-toggle";
+
 import { sortMaps } from "./center/viz-catalogue";
 import { VizToolbar } from "./center/viz-toolbar";
 import { VizFilterBar } from "./center/viz-filter-bar";
