@@ -178,9 +178,22 @@ export const setMatchAttackDirection = createServerFn({ method: "POST" })
       for (const [k, v] of Object.entries(input.attack_direction ?? {})) {
         if (v === "left" || v === "right") clean[k] = v;
       }
+      // Halves always swap sides — two sibling periods can never share a direction.
+      const siblings: Array<[string, string]> = [
+        ["first_half", "second_half"],
+        ["extra_time_first", "extra_time_second"],
+      ];
+      for (const [a, b] of siblings) {
+        if (clean[a] && clean[b] && clean[a] === clean[b]) {
+          throw new Error(
+            "Attacking direction must swap between halves — both halves cannot attack the same way.",
+          );
+        }
+      }
       return { id: String(input.id), attack_direction: Object.keys(clean).length ? clean : null };
     },
   )
+
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, [
