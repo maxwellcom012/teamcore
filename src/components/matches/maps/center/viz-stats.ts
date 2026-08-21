@@ -13,6 +13,7 @@ import {
   isProgressive,
   passDirection,
   touchInBox,
+  touchPoint,
 } from "../map-engine/pitch-geometry";
 
 export interface StatRow {
