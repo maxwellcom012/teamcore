@@ -29,14 +29,20 @@ export interface StatBlock {
 const pct = (n: number, d: number) => (d === 0 ? "—" : `${Math.round((n / d) * 100)}%`);
 const one = (n: number) => (Number.isFinite(n) ? n.toFixed(1) : "—");
 
-function thirds(events: OverlayEvent[]): StatBlock {
-  const total = events.filter((e) => e.x_start != null).length;
+/** Zone breakdown. `xOf` decides which point is measured so a panel never
+ *  mixes start-point and end-point definitions in one list of blocks. */
+function thirds(
+  events: OverlayEvent[],
+  xOf: (e: OverlayEvent) => number | null = (e) => e.x_start ?? null,
+): StatBlock {
+  let total = 0;
   let def = 0;
   let mid = 0;
   let fin = 0;
   for (const e of events) {
-    const x = e.x_start;
+    const x = xOf(e);
     if (x == null) continue;
+    total++;
     if (x < 100 / 3) def++;
     else if (x < 200 / 3) mid++;
     else fin++;
@@ -50,6 +56,10 @@ function thirds(events: OverlayEvent[]): StatBlock {
     ],
   };
 }
+
+/** X of the point the map actually draws (end point when the event has one). */
+const drawnX = (e: OverlayEvent) => touchPoint(e)?.x ?? null;
+
 
 function passingBlocks(events: OverlayEvent[]): StatBlock[] {
   const completed = events.filter((e) => e.outcome === "successful").length;
