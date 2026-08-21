@@ -116,11 +116,16 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
   ];
 }
 
-function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
-  const shots = events.filter((e) =>
-    ["shot", "goal", "penalty", "own_goal"].includes(e.event_type),
-  );
-  const goals = events.filter((e) => e.event_type === "goal").length;
+const SHOT_EVENTS = ["shot", "goal", "penalty", "own_goal"];
+/** Maps whose subject is the shot itself — no touch-volume rows there. */
+const SHOT_MAP_IDS = new Set(["shot-map"]);
+/** Maps whose subject is touch volume — no shooting rows there. */
+const TOUCH_MAP_IDS = new Set(["touches-in-box-map", "attacking-heat-map", "dribbles-map"]);
+
+/** Shooting is always measured from where the shot was taken (the origin),
+ *  never from the ball's end point, which sits in the goal mouth. */
+function shootingBlock(shots: OverlayEvent[]): StatBlock {
+  const goals = shots.filter((e) => e.event_type === "goal").length;
   const onTarget = shots.filter(
     (e) => e.outcome === "successful" || e.event_type === "goal",
   ).length;
@@ -128,11 +133,6 @@ function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
     (e) => e.outcome === "unsuccessful" && e.event_type === "shot",
   ).length;
   const insideBox = shots.filter((e) => inBoxForSide(e, e.x_start, e.y_start)).length;
-  const dribbles = events.filter((e) => e.event_type === "dribble");
-  const dribbleWon = dribbles.filter((e) => e.outcome === "successful").length;
-  // Same predicate the Touches in Box map draws, so panel and pitch agree.
-  const boxTouches = events.filter(touchInBox).length;
-  const finalThird = events.filter((e) => inFinalThird(e.x_end ?? e.x_start)).length;
 
   let distSum = 0;
   let distN = 0;
@@ -144,22 +144,28 @@ function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
     distN++;
   }
 
-  const blocks: StatBlock[] = [];
-  if (shots.length) {
-    blocks.push({
-      title: "Shooting",
-      rows: [
-        { label: "Shots", value: String(shots.length), emphasis: true },
-        { label: "Goals", value: String(goals), emphasis: true },
-        { label: "On target", value: String(onTarget) },
-        { label: "Off target", value: String(offTarget) },
-        { label: "Inside box", value: String(insideBox) },
-        { label: "Outside box", value: String(shots.length - insideBox) },
-        { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
-      ],
-    });
-  }
-  blocks.push({
+  return {
+    title: "Shooting",
+    rows: [
+      { label: "Shots", value: String(shots.length), emphasis: true },
+      { label: "Goals", value: String(goals), emphasis: true },
+      { label: "On target", value: String(onTarget) },
+      { label: "Off target", value: String(offTarget) },
+      { label: "Shots inside box", value: String(insideBox) },
+      { label: "Shots outside box", value: String(shots.length - insideBox) },
+      { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
+    ],
+  };
+}
+
+/** Volume rows use the exact point the pitch draws, so they can never
+ *  disagree with the Pitch Zones block below them. */
+function volumeBlock(events: OverlayEvent[]): StatBlock {
+  const dribbles = events.filter((e) => e.event_type === "dribble");
+  const dribbleWon = dribbles.filter((e) => e.outcome === "successful").length;
+  const boxTouches = events.filter(touchInBox).length;
+  const finalThird = events.filter((e) => inFinalThird(drawnX(e))).length;
+  return {
     title: "Attacking Volume",
     rows: [
       { label: "Actions shown", value: String(events.length), emphasis: true },
@@ -172,10 +178,29 @@ function attackingBlocks(events: OverlayEvent[]): StatBlock[] {
           ]
         : []),
     ],
-  });
-  blocks.push(thirds(events));
+  };
+}
+
+function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
+  const shots = events.filter((e) => SHOT_EVENTS.includes(e.event_type));
+
+  // Shot-based view: shooting only, all rows measured from the shot origin.
+  if (mapId && SHOT_MAP_IDS.has(mapId)) {
+    return [shootingBlock(shots), thirds(shots)];
+  }
+
+  // Touch-volume view: the drawn points are touches, not shots.
+  if (mapId && TOUCH_MAP_IDS.has(mapId)) {
+    return [volumeBlock(events), thirds(events, drawnX)];
+  }
+
+  const blocks: StatBlock[] = [];
+  if (shots.length) blocks.push(shootingBlock(shots));
+  blocks.push(volumeBlock(events));
+  blocks.push(thirds(events, drawnX));
   return blocks;
 }
+
 
 function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
