@@ -184,13 +184,13 @@ function VisualizationWorkspaceInner({
 
       <VizFilterBar store={store} roster={roster} />
 
-      <AttackDirectionToggle
+      <AttackDirectionStatus
         matchId={matchId}
         periods={periods}
-        value={direction}
-        resolved={resolvedDirection}
-        onChange={setDirection}
+        detail={directionDetail}
+        canEdit={canManageTagging}
       />
+
 
       <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
         <Badge variant="secondary" className="tabular-nums">
