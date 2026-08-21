@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   orientEvents,
   resolveOrientation,
+  resolveOrientationDetail,
+  siblingPeriod,
 } from "@/components/matches/maps/map-engine/orient-events";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
 
 function shot(period: string, x: number, y = 50): OverlayEvent {
   return {
