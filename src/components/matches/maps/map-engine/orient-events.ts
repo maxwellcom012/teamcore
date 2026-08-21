@@ -73,14 +73,27 @@ function detectDirection(events: readonly OverlayEvent[]): AttackDirection | nul
   return null;
 }
 
+export type DirectionOrigin = "stored" | "auto";
+
+export interface PeriodOrientation {
+  direction: AttackDirection;
+  origin: DirectionOrigin;
+  mirror: boolean;
+}
+
+/** Sibling period of a half (halves always swap sides). */
+export function siblingPeriod(period: string): string | undefined {
+  return SIBLING[period];
+}
+
 /**
- * Which periods must be mirrored so that our team always attacks right.
- * Returns a map of period -> mirror flag.
+ * Per-period direction with its origin: the analyst's stored value, or a value
+ * derived from the events themselves.
  */
-export function resolveOrientation(
+export function resolveOrientationDetail(
   events: readonly OverlayEvent[],
   stored?: AttackDirectionMap | null,
-): Map<string, boolean> {
+): Map<string, PeriodOrientation> {
   const byPeriod = new Map<string, OverlayEvent[]>();
   for (const e of events) {
     if (!e.period) continue;
@@ -91,27 +104,48 @@ export function resolveOrientation(
 
   const periods = new Set<string>([...ORIENTED_PERIODS, ...byPeriod.keys()]);
   const direction = new Map<string, AttackDirection | null>();
+  const origin = new Map<string, DirectionOrigin>();
 
   for (const p of periods) {
     const fromStore = stored?.[p];
     if (fromStore === "left" || fromStore === "right") {
       direction.set(p, fromStore);
+      origin.set(p, "stored");
       continue;
     }
+    origin.set(p, "auto");
     direction.set(p, detectDirection(byPeriod.get(p) ?? []));
   }
 
   // Fall back to the sibling half — halves always swap sides.
   for (const p of periods) {
     if (direction.get(p)) continue;
-    const sib = SIBLING[p] ? direction.get(SIBLING[p]) : null;
+    const sib = SIBLING[p] ? direction.get(SIBLING[p]!) : null;
     if (sib) direction.set(p, sib === "left" ? "right" : "left");
   }
 
-  const out = new Map<string, boolean>();
-  for (const p of periods) out.set(p, direction.get(p) === "left");
+  const out = new Map<string, PeriodOrientation>();
+  for (const p of periods) {
+    const dir = direction.get(p) ?? "right";
+    out.set(p, { direction: dir, origin: origin.get(p) ?? "auto", mirror: dir === "left" });
+  }
   return out;
 }
+
+/**
+ * Which periods must be mirrored so that our team always attacks right.
+ * Returns a map of period -> mirror flag.
+ */
+export function resolveOrientation(
+  events: readonly OverlayEvent[],
+  stored?: AttackDirectionMap | null,
+): Map<string, boolean> {
+  const detail = resolveOrientationDetail(events, stored);
+  const out = new Map<string, boolean>();
+  for (const [p, d] of detail) out.set(p, d.mirror);
+  return out;
+}
+
 
 function mirror(v: number | null | undefined): number | null | undefined {
   return v == null ? v : 100 - v;

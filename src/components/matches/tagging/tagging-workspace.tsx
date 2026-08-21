@@ -52,8 +52,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AttackDirectionToggle } from "@/components/matches/maps/center/attack-direction-toggle";
 import {
   resolveOrientation,
+  ORIENTED_PERIODS,
   type AttackDirection,
   type AttackDirectionMap,
+
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 
@@ -183,6 +185,14 @@ export function TaggingWorkspace({
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, JSON.stringify(direction)]);
+  // Every period that has tags, plus the one on the clock, so both halves can be
+  // confirmed from one place — this is the only screen where direction is set.
+  const directionPeriods = useMemo(() => {
+    const present = new Set<string>(events.map((e) => e.period).filter(Boolean) as string[]);
+    present.add(state.clock.period);
+    return ORIENTED_PERIODS.filter((p) => present.has(p));
+  }, [events, state.clock.period]);
+
 
 
 
@@ -584,7 +594,7 @@ export function TaggingWorkspace({
           <TooltipProvider delayDuration={200}>
             <AttackDirectionToggle
               matchId={matchId}
-              periods={[state.clock.period]}
+              periods={directionPeriods}
               value={direction}
               resolved={resolvedDirection}
               onChange={setDirectionOverride}
