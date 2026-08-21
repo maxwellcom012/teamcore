@@ -71,7 +71,14 @@ function VisualizationWorkspaceInner({
   // Sides swap at half time, so every map works on direction-normalized
   // coordinates: our team always attacks to the right. The direction is decided
   // by the analyst in the Tagging Workspace; here it is read-only.
+  const { hasAnyPermission } = usePermissions();
+  const canManageTagging = hasAnyPermission([
+    "match_analysis.manage",
+    "match_analysis.tag",
+    "match_analysis.review",
+  ]);
   const direction = useMemo<AttackDirectionMap>(() => attackDirection ?? {}, [attackDirection]);
+
   const events = useMemo(() => orientEvents(rawEvents, direction), [rawEvents, direction]);
   const directionDetail = useMemo(
     () => resolveOrientationDetail(rawEvents, direction),
