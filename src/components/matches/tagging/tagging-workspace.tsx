@@ -183,6 +183,14 @@ export function TaggingWorkspace({
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, JSON.stringify(direction)]);
+  // Every period that has tags, plus the one on the clock, so both halves can be
+  // confirmed from one place — this is the only screen where direction is set.
+  const directionPeriods = useMemo(() => {
+    const present = new Set<string>(events.map((e) => e.period).filter(Boolean) as string[]);
+    present.add(state.clock.period);
+    return ORIENTED_PERIODS.filter((p) => present.has(p));
+  }, [events, state.clock.period]);
+
 
 
 
