@@ -62,3 +62,21 @@ describe("orientEvents", () => {
     expect(out[1]!.y_start).toBe(30);
   });
 });
+
+describe("resolveOrientationDetail", () => {
+  it("reports the analyst's setting as stored and detection as auto", () => {
+    const events = [shot("first_half", 3), shot("second_half", 95), shot("second_half", 92)];
+    const d = resolveOrientationDetail(events, { first_half: "left", second_half: "right" });
+    expect(d.get("first_half")).toMatchObject({ direction: "left", origin: "stored", mirror: true });
+    const auto = resolveOrientationDetail(events);
+    expect(auto.get("second_half")).toMatchObject({ direction: "right", origin: "auto" });
+  });
+});
+
+describe("siblingPeriod", () => {
+  it("pairs the halves that must swap", () => {
+    expect(siblingPeriod("first_half")).toBe("second_half");
+    expect(siblingPeriod("extra_time_second")).toBe("extra_time_first");
+    expect(siblingPeriod("penalties")).toBeUndefined();
+  });
+});
