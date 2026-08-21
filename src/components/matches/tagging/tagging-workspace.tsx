@@ -52,8 +52,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AttackDirectionToggle } from "@/components/matches/maps/center/attack-direction-toggle";
 import {
   resolveOrientation,
+  ORIENTED_PERIODS,
   type AttackDirection,
   type AttackDirectionMap,
+
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 
