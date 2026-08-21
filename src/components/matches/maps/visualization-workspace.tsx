@@ -11,7 +11,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MapProvider } from "./map-engine/map-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
+import { usePermissions } from "@/hooks/use-permissions";
 import { useFilteredEvents } from "./map-engine/use-filtered-events";
+
 import {
   orientEvents,
   resolveOrientationDetail,
