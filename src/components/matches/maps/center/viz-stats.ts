@@ -330,7 +330,7 @@ export function buildStatBlocks(
     case "passing":
       return passingBlocks(events);
     case "attacking":
-      return attackingBlocks(events);
+      return attackingBlocks(events, mapId);
     case "defensive":
       return defensiveBlocks(events);
     case "goalkeeping":
