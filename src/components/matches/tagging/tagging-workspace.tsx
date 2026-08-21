@@ -594,7 +594,7 @@ export function TaggingWorkspace({
           <TooltipProvider delayDuration={200}>
             <AttackDirectionToggle
               matchId={matchId}
-              periods={[state.clock.period]}
+              periods={directionPeriods}
               value={direction}
               resolved={resolvedDirection}
               onChange={setDirectionOverride}
