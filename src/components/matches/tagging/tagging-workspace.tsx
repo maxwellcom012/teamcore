@@ -121,6 +121,9 @@ export function TaggingWorkspace({
 
   // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
   const ws = useWorkspaceStore(matchId);
+  // Widget grid layout (drag / resize / hide), persisted per analyst per match.
+  const layout = useLayoutStore(matchId);
+
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
   // Period isolation: while tagging the second half the analyst must not see
