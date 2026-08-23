@@ -35,8 +35,11 @@ export const getWorkspaceLayout = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) return null;
-    return { layout: row.layout as unknown, updated_at: row.updated_at as string };
-  });
+    return {
+      layout: row.layout as z.infer<typeof layoutSchema>,
+      updated_at: row.updated_at as string,
+    };
+
 
 export const saveWorkspaceLayout = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
