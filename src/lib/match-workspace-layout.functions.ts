@@ -39,6 +39,9 @@ export const getWorkspaceLayout = createServerFn({ method: "POST" })
       layout: row.layout as z.infer<typeof layoutSchema>,
       updated_at: row.updated_at as string,
     };
+  });
+
+
 
 
 export const saveWorkspaceLayout = createServerFn({ method: "POST" })
