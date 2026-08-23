@@ -1199,6 +1199,154 @@ export type Database = {
           },
         ]
       }
+      match_event_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_system: boolean
+          key: string
+          label: string
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key: string
+          label: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_system?: boolean
+          key?: string
+          label?: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      match_event_outcome_options: {
+        Row: {
+          created_at: string
+          event_type_key: string
+          id: string
+          is_enabled: boolean
+          label: string
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+          value: string
+        }
+        Insert: {
+          created_at?: string
+          event_type_key: string
+          id?: string
+          is_enabled?: boolean
+          label: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          value: string
+        }
+        Update: {
+          created_at?: string
+          event_type_key?: string
+          id?: string
+          is_enabled?: boolean
+          label?: string
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_event_outcome_options_event_type_key_fkey"
+            columns: ["event_type_key"]
+            isOneToOne: false
+            referencedRelation: "match_event_types"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      match_event_types: {
+        Row: {
+          category_key: string
+          color_class: string
+          created_at: string
+          hotkey: string | null
+          id: string
+          is_enabled: boolean
+          is_system: boolean
+          is_visible: boolean
+          key: string
+          label: string
+          metadata_fields: Json
+          needs_end: boolean
+          needs_player: boolean
+          needs_receiver: boolean
+          needs_start: boolean
+          sort_order: number
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          category_key: string
+          color_class?: string
+          created_at?: string
+          hotkey?: string | null
+          id?: string
+          is_enabled?: boolean
+          is_system?: boolean
+          is_visible?: boolean
+          key: string
+          label: string
+          metadata_fields?: Json
+          needs_end?: boolean
+          needs_player?: boolean
+          needs_receiver?: boolean
+          needs_start?: boolean
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category_key?: string
+          color_class?: string
+          created_at?: string
+          hotkey?: string | null
+          id?: string
+          is_enabled?: boolean
+          is_system?: boolean
+          is_visible?: boolean
+          key?: string
+          label?: string
+          metadata_fields?: Json
+          needs_end?: boolean
+          needs_player?: boolean
+          needs_receiver?: boolean
+          needs_start?: boolean
+          sort_order?: number
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_event_types_category_key_fkey"
+            columns: ["category_key"]
+            isOneToOne: false
+            referencedRelation: "match_event_categories"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       match_events: {
         Row: {
           body_part: string | null
@@ -1206,13 +1354,13 @@ export type Database = {
           clock_ms: number | null
           created_at: string
           deleted_at: string | null
-          event_type: Database["public"]["Enums"]["match_event_type"]
+          event_type: string
           id: string
           match_id: string
           metadata: Json
           minute: number
           opponent_player_name: string | null
-          outcome: Database["public"]["Enums"]["match_event_outcome"]
+          outcome: string
           period: Database["public"]["Enums"]["match_period"]
           player_id: string | null
           possession_id: string | null
@@ -1240,13 +1388,13 @@ export type Database = {
           clock_ms?: number | null
           created_at?: string
           deleted_at?: string | null
-          event_type: Database["public"]["Enums"]["match_event_type"]
+          event_type: string
           id?: string
           match_id: string
           metadata?: Json
           minute: number
           opponent_player_name?: string | null
-          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          outcome?: string
           period?: Database["public"]["Enums"]["match_period"]
           player_id?: string | null
           possession_id?: string | null
@@ -1274,13 +1422,13 @@ export type Database = {
           clock_ms?: number | null
           created_at?: string
           deleted_at?: string | null
-          event_type?: Database["public"]["Enums"]["match_event_type"]
+          event_type?: string
           id?: string
           match_id?: string
           metadata?: Json
           minute?: number
           opponent_player_name?: string | null
-          outcome?: Database["public"]["Enums"]["match_event_outcome"]
+          outcome?: string
           period?: Database["public"]["Enums"]["match_period"]
           player_id?: string | null
           possession_id?: string | null
@@ -1303,6 +1451,13 @@ export type Database = {
           y_start?: number | null
         }
         Relationships: [
+          {
+            foreignKeyName: "match_events_event_type_fkey"
+            columns: ["event_type"]
+            isOneToOne: false
+            referencedRelation: "match_event_types"
+            referencedColumns: ["key"]
+          },
           {
             foreignKeyName: "match_events_match_id_fkey"
             columns: ["match_id"]
@@ -1543,7 +1698,7 @@ export type Database = {
           end_minute: number | null
           end_second: number | null
           end_zone: string | null
-          ended_with: Database["public"]["Enums"]["match_event_type"] | null
+          ended_with: string | null
           id: string
           match_id: string
           metadata: Json
@@ -1563,7 +1718,7 @@ export type Database = {
           end_minute?: number | null
           end_second?: number | null
           end_zone?: string | null
-          ended_with?: Database["public"]["Enums"]["match_event_type"] | null
+          ended_with?: string | null
           id?: string
           match_id: string
           metadata?: Json
@@ -1583,7 +1738,7 @@ export type Database = {
           end_minute?: number | null
           end_second?: number | null
           end_zone?: string | null
-          ended_with?: Database["public"]["Enums"]["match_event_type"] | null
+          ended_with?: string | null
           id?: string
           match_id?: string
           metadata?: Json
@@ -1597,6 +1752,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "match_possessions_ended_with_fkey"
+            columns: ["ended_with"]
+            isOneToOne: false
+            referencedRelation: "match_event_types"
+            referencedColumns: ["key"]
+          },
           {
             foreignKeyName: "match_possessions_match_id_fkey"
             columns: ["match_id"]
