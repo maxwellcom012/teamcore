@@ -58,6 +58,10 @@ import {
 
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
+import { useLayoutStore } from "./layout/use-layout-store";
+import { GridCanvas } from "./layout/grid-canvas";
+import { LayoutToolbar } from "./layout/layout-toolbar";
+
 
 export function TaggingWorkspace({
   matchId,
@@ -121,6 +125,9 @@ export function TaggingWorkspace({
 
   // Workspace store — layers, filters, focus, selection, bookmarks, notes, presets.
   const ws = useWorkspaceStore(matchId);
+  // Widget grid layout (drag / resize / hide), persisted per analyst per match.
+  const layout = useLayoutStore(matchId);
+
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
   // Period isolation: while tagging the second half the analyst must not see
@@ -538,7 +545,7 @@ export function TaggingWorkspace({
   }));
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col">
+    <div className="flex min-h-[calc(100vh-4rem)] flex-col gap-2 p-2">
       <DraftRecoveryDialog
         open={showRecovery}
         onResume={() => setShowRecovery(false)}
@@ -548,241 +555,249 @@ export function TaggingWorkspace({
         }}
       />
 
-      {/* Top bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b bg-card px-4 py-2">
-        <div className="flex items-center gap-3">
-          <PageHeader title={`vs ${opponent}`} />
-          <MatchStatusBadge status={status} />
-        </div>
-        <div className="flex items-center gap-2">
-          {/* Period coverage — every tagged period with its event count, so a
-              locked view never hides work silently. Clicking switches the clock. */}
-          <div className="flex items-center gap-1 rounded border bg-muted/40 px-1 py-0.5">
-            {periodCounts.map((p) => (
-              <button
-                key={p.period}
-                type="button"
-                onClick={() => store.setPeriod(p.period as never)}
-                className={`rounded px-2 py-0.5 text-[11px] ${
-                  p.period === state.clock.period
-                    ? "bg-primary text-primary-foreground"
-                    : "hover:bg-accent"
-                }`}
-                title={`${p.count} tagged events in ${p.label}`}
-              >
-                {p.label} · {p.count}
-              </button>
-            ))}
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            variant={periodLock ? "secondary" : "ghost"}
-            className="gap-1"
-            onClick={() => setPeriodLock((v) => !v)}
-            title="Show only the events of the period currently on the clock"
-          >
-            {periodLock ? "This period only" : "All periods"}
-            {periodLock && hiddenByPeriod > 0 && (
-              <Badge variant="outline" className="ml-1 h-4 px-1 text-[10px]">
-                {hiddenByPeriod} hidden
-              </Badge>
-            )}
-          </Button>
+      <LayoutToolbar store={layout} />
 
-
-          <TooltipProvider delayDuration={200}>
-            <AttackDirectionToggle
-              matchId={matchId}
-              periods={directionPeriods}
-              value={direction}
-              resolved={resolvedDirection}
-              onChange={setDirectionOverride}
-            />
-          </TooltipProvider>
-
-
-
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="gap-1"
-            onClick={() => ws.actions.setPanelOpen(true)}
-            title="Layers, filters, focus & bookmarks (F)"
-          >
-            <Filter className="h-3.5 w-3.5" />
-            Filters
-            {ws.activeFilterCount > 0 && (
-              <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
-                {ws.activeFilterCount}
-              </Badge>
-            )}
-            {ws.anyLayerOff && (
-              <span
-                className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500"
-                title="Some layers hidden"
-              />
-            )}
-          </Button>
-          <button
-            type="button"
-            className="rounded border px-2 py-1 text-xs hover:bg-accent"
-            onClick={() => {
-              const payload = {
-                exported_at: new Date().toISOString(),
-                match: { id: matchId, opponent, status, formation: formationKey },
-                squad,
-                possessions,
-                events,
-                workspace: ws.state,
-                filtered_count: filteredEvents.length,
-                counts: { events: events.length, possessions: possessions.length },
-              };
-              const blob = new Blob([JSON.stringify(payload, null, 2)], {
-                type: "application/json",
-              });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement("a");
-              a.href = url;
-              a.download = `match-${matchId}-${new Date().toISOString().slice(0, 10)}.json`;
-              a.click();
-              URL.revokeObjectURL(url);
-              toast.success("Exported match JSON");
-            }}
-          >
-            Export JSON
-          </button>
-          <MatchClock store={store} />
-        </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1">
-        {/* Left — palette */}
-        <div className="w-64 shrink-0 border-r bg-card">
-          <EventPalette
-            activeType={state.pending?.eventType ?? null}
-            onPick={(t) => {
-              if (readOnly) {
-                toast.error("Match is submitted — read-only");
-                return;
-              }
-              store.startEvent(t as never);
-              store.updatePending({ outcome: defaultOutcome(t), playerId: state.selectedPlayerId });
-            }}
-          />
-        </div>
-
-        {/* Center — pitch */}
-        <div className="flex min-w-0 flex-1 flex-col p-3">
-          <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
-
-          {/* Pitch clutter controls — display only, no filter/data changes. */}
-          <div className="mb-2 flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={tagsVisible ? "outline" : "secondary"}
-              className="gap-1"
-              onClick={() => setTagsVisible((v) => !v)}
-              title="Hide or show every tagged event on the pitch"
-            >
-              {tagsVisible ? (
-                <Eye className="h-3.5 w-3.5" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" />
-              )}
-              {tagsVisible ? "Tags visible" : "Tags hidden"}
-            </Button>
-            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-              <span>Show</span>
-              {RECENT_OPTIONS.map((n) => (
+      <GridCanvas
+        store={layout}
+        slots={{
+          "match-header": (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-3 py-2">
+              <div className="flex items-center gap-3">
+                <PageHeader title={`vs ${opponent}`} />
+                <MatchStatusBadge status={status} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {/* Period coverage — every tagged period with its event count, so a
+                    locked view never hides work silently. Clicking switches the clock. */}
+                <div className="flex items-center gap-1 rounded border bg-muted/40 px-1 py-0.5">
+                  {periodCounts.map((p) => (
+                    <button
+                      key={p.period}
+                      type="button"
+                      onClick={() => store.setPeriod(p.period as never)}
+                      className={`rounded px-2 py-0.5 text-[11px] ${
+                        p.period === state.clock.period
+                          ? "bg-primary text-primary-foreground"
+                          : "hover:bg-accent"
+                      }`}
+                      title={`${p.count} tagged events in ${p.label}`}
+                    >
+                      {p.label} · {p.count}
+                    </button>
+                  ))}
+                </div>
                 <Button
-                  key={n}
                   type="button"
                   size="sm"
-                  variant={recentLimit === n ? "secondary" : "ghost"}
+                  variant={periodLock ? "secondary" : "ghost"}
+                  className="gap-1"
+                  onClick={() => setPeriodLock((v) => !v)}
+                  title="Show only the events of the period currently on the clock"
+                >
+                  {periodLock ? "This period only" : "All periods"}
+                  {periodLock && hiddenByPeriod > 0 && (
+                    <Badge variant="outline" className="ml-1 h-4 px-1 text-[10px]">
+                      {hiddenByPeriod} hidden
+                    </Badge>
+                  )}
+                </Button>
+
+                <TooltipProvider delayDuration={200}>
+                  <AttackDirectionToggle
+                    matchId={matchId}
+                    periods={directionPeriods}
+                    value={direction}
+                    resolved={resolvedDirection}
+                    onChange={setDirectionOverride}
+                  />
+                </TooltipProvider>
+
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="gap-1"
+                  onClick={() => ws.actions.setPanelOpen(true)}
+                  title="Layers, filters, focus & bookmarks (F)"
+                >
+                  <Filter className="h-3.5 w-3.5" />
+                  Filters
+                  {ws.activeFilterCount > 0 && (
+                    <Badge variant="secondary" className="ml-1 h-4 px-1 text-[10px]">
+                      {ws.activeFilterCount}
+                    </Badge>
+                  )}
+                  {ws.anyLayerOff && (
+                    <span
+                      className="ml-1 h-1.5 w-1.5 rounded-full bg-amber-500"
+                      title="Some layers hidden"
+                    />
+                  )}
+                </Button>
+                <button
+                  type="button"
+                  className="rounded border px-2 py-1 text-xs hover:bg-accent"
+                  onClick={() => {
+                    const payload = {
+                      exported_at: new Date().toISOString(),
+                      match: { id: matchId, opponent, status, formation: formationKey },
+                      squad,
+                      possessions,
+                      events,
+                      workspace: ws.state,
+                      filtered_count: filteredEvents.length,
+                      counts: { events: events.length, possessions: possessions.length },
+                    };
+                    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+                      type: "application/json",
+                    });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `match-${matchId}-${new Date().toISOString().slice(0, 10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    toast.success("Exported match JSON");
+                  }}
+                >
+                  Export JSON
+                </button>
+                <MatchClock store={store} />
+              </div>
+            </div>
+          ),
+
+          "focus-bar": (
+            <div className="px-3 py-2">
+              <FocusModeBar store={ws} roster={roster} possessions={possessionsIndexed} />
+            </div>
+          ),
+
+          "event-palette": (
+            <EventPalette
+              activeType={state.pending?.eventType ?? null}
+              onPick={(t) => {
+                if (readOnly) {
+                  toast.error("Match is submitted — read-only");
+                  return;
+                }
+                store.startEvent(t as never);
+                store.updatePending({
+                  outcome: defaultOutcome(t),
+                  playerId: state.selectedPlayerId,
+                });
+              }}
+            />
+          ),
+
+          pitch: (
+            <div className="flex min-w-0 flex-1 flex-col p-3">
+              {/* Pitch clutter controls — display only, no filter/data changes. */}
+              <div className="mb-2 flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={tagsVisible ? "outline" : "secondary"}
+                  className="gap-1"
+                  onClick={() => setTagsVisible((v) => !v)}
+                  title="Hide or show every tagged event on the pitch"
+                >
+                  {tagsVisible ? (
+                    <Eye className="h-3.5 w-3.5" />
+                  ) : (
+                    <EyeOff className="h-3.5 w-3.5" />
+                  )}
+                  {tagsVisible ? "Tags visible" : "Tags hidden"}
+                </Button>
+                <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <span>Show</span>
+                  {RECENT_OPTIONS.map((n) => (
+                    <Button
+                      key={n}
+                      type="button"
+                      size="sm"
+                      variant={recentLimit === n ? "secondary" : "ghost"}
+                      className="h-7 px-2 text-xs"
+                      disabled={!tagsVisible}
+                      onClick={() => setRecentLimit(n)}
+                    >
+                      {n === 0 ? "All" : `Last ${n}`}
+                    </Button>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={dimOld ? "secondary" : "ghost"}
                   className="h-7 px-2 text-xs"
                   disabled={!tagsVisible}
-                  onClick={() => setRecentLimit(n)}
+                  onClick={() => setDimOld((v) => !v)}
+                  title="Fade the pitch markers so the pitch stays readable"
                 >
-                  {n === 0 ? "All" : `Last ${n}`}
+                  Dim markers
                 </Button>
-              ))}
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {overlayEvents.length} on pitch
+                </span>
+              </div>
+
+              <PitchCanvas
+                start={
+                  state.pending?.xStart != null
+                    ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 }
+                    : null
+                }
+                end={
+                  state.pending?.xEnd != null
+                    ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 }
+                    : null
+                }
+                needsStart={
+                  state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false
+                }
+                needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
+                onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
+                onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
+              >
+                <g opacity={dimOld ? 0.45 : 1}>
+                  <PitchEventsOverlay
+                    events={overlayEvents}
+                    roster={roster}
+                    hoveredId={hoveredEventId}
+                    selectedId={selectedEventId}
+                    bookmarkedIds={bookmarksSet}
+                    multiSelectedIds={multiSet}
+                    onHover={setHoveredEventId}
+                    onSelect={(id, opts) => {
+                      if (id && opts?.additive) {
+                        ws.actions.toggleSelected(id);
+                        return;
+                      }
+                      if (id && !readOnly) editEvent(id);
+                      else setSelectedEventId(id);
+                    }}
+                  />
+                </g>
+              </PitchCanvas>
+              <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
+                <span>
+                  Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause ·{" "}
+                  <kbd className="rounded border px-1">Enter</kbd> save ·{" "}
+                  <kbd className="rounded border px-1">Ctrl+Z</kbd> undo ·{" "}
+                  <kbd className="rounded border px-1">F</kbd> filters ·{" "}
+                  <kbd className="rounded border px-1">B</kbd> bookmark
+                </span>
+                {filteredEvents.length !== events.length && (
+                  <span className="tabular-nums">
+                    Showing {filteredEvents.length} of {events.length}
+                    {periodLock ? " (period-locked)" : ""}
+                  </span>
+                )}
+              </div>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant={dimOld ? "secondary" : "ghost"}
-              className="h-7 px-2 text-xs"
-              disabled={!tagsVisible}
-              onClick={() => setDimOld((v) => !v)}
-              title="Fade the pitch markers so the pitch stays readable"
-            >
-              Dim markers
-            </Button>
-            <span className="text-xs tabular-nums text-muted-foreground">
-              {overlayEvents.length} on pitch
-            </span>
-          </div>
+          ),
 
-          <PitchCanvas
-            start={
-              state.pending?.xStart != null
-                ? { x: state.pending.xStart, y: state.pending.yStart ?? 50 }
-                : null
-            }
-            end={
-              state.pending?.xEnd != null
-                ? { x: state.pending.xEnd, y: state.pending.yEnd ?? 50 }
-                : null
-            }
-            needsStart={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false}
-            needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
-            onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
-            onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
-          >
-            <g opacity={dimOld ? 0.45 : 1}>
-              <PitchEventsOverlay
-                events={overlayEvents}
-                roster={roster}
-                hoveredId={hoveredEventId}
-                selectedId={selectedEventId}
-                bookmarkedIds={bookmarksSet}
-                multiSelectedIds={multiSet}
-                onHover={setHoveredEventId}
-                onSelect={(id, opts) => {
-                  if (id && opts?.additive) {
-                    ws.actions.toggleSelected(id);
-                    return;
-                  }
-                  if (id && !readOnly) editEvent(id);
-                  else setSelectedEventId(id);
-                }}
-              />
-            </g>
-          </PitchCanvas>
-          <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause ·{" "}
-              <kbd className="rounded border px-1">Enter</kbd> save ·{" "}
-              <kbd className="rounded border px-1">Ctrl+Z</kbd> undo ·{" "}
-              <kbd className="rounded border px-1">F</kbd> filters ·{" "}
-              <kbd className="rounded border px-1">B</kbd> bookmark
-            </span>
-            {filteredEvents.length !== events.length && (
-              <span className="tabular-nums">
-                Showing {filteredEvents.length} of {events.length}
-                {periodLock ? " (period-locked)" : ""}
-
-              </span>
-            )}
-          </div>
-        </div>
-
-        {/* Right — focused event editing, otherwise player + possession */}
-        <div className="flex w-96 shrink-0 flex-col overflow-hidden border-l bg-card">
-          {state.pending ? (
+          "side-panel": state.pending ? (
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <EventDetailsForm
                 pending={state.pending}
@@ -832,43 +847,37 @@ export function TaggingWorkspace({
                 />
               </div>
             </>
-          )}
-        </div>
-      </div>
+          ),
 
-      {/* Keep the timeline compact while editing so the full form stays above the fold. */}
-      <div
-        className={
-          state.pending
-            ? "h-28 shrink-0 border-t bg-background"
-            : "h-48 shrink-0 border-t bg-background"
-        }
-      >
-        <EventTimeline
-          events={filteredEvents}
-          possessions={timelinePoss}
-          roster={roster}
-          onDelete={(id) => {
-            if (!readOnly) deleteM.mutate(id);
-          }}
-          onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
-          hoveredId={hoveredEventId}
-          selectedId={selectedEventId}
-          onHover={setHoveredEventId}
-          onSelect={(id, opts) => {
-            if (id && opts?.additive) {
-              ws.actions.toggleSelected(id);
-              return;
-            }
-            if (id && !readOnly) editEvent(id);
-            else setSelectedEventId(id);
-          }}
-          bookmarkedIds={bookmarksSet}
-          multiSelectedIds={multiSet}
-          notedIds={notedSet}
-          onToggleBookmark={(id) => ws.actions.toggleBookmark(id)}
-        />
-      </div>
+          timeline: (
+            <EventTimeline
+              events={filteredEvents}
+              possessions={timelinePoss}
+              roster={roster}
+              onDelete={(id) => {
+                if (!readOnly) deleteM.mutate(id);
+              }}
+              onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
+              hoveredId={hoveredEventId}
+              selectedId={selectedEventId}
+              onHover={setHoveredEventId}
+              onSelect={(id, opts) => {
+                if (id && opts?.additive) {
+                  ws.actions.toggleSelected(id);
+                  return;
+                }
+                if (id && !readOnly) editEvent(id);
+                else setSelectedEventId(id);
+              }}
+              bookmarkedIds={bookmarksSet}
+              multiSelectedIds={multiSet}
+              notedIds={notedSet}
+              onToggleBookmark={(id) => ws.actions.toggleBookmark(id)}
+            />
+          ),
+        }}
+      />
+
 
       <WorkspacePanel
         store={ws}
