@@ -38,18 +38,23 @@ export type MatchEventType =
   | "possession_end"
   | "note";
 
-export type MatchOutcome = "successful" | "unsuccessful" | "neutral";
+// Outcome values are configurable per event (see match_event_outcome_options),
+// so the union documents the built-ins without closing the set.
+export type MatchOutcome = "successful" | "unsuccessful" | "neutral" | (string & {});
 
-export type EventCategory =
-  | "passing"
-  | "attacking"
-  | "defensive"
-  | "duels"
-  | "set_pieces"
-  | "other";
+// Categories are configurable rows (match_event_categories).
+export type EventCategory = string;
+
+export interface EventMetadataField {
+  key: string;
+  label: string;
+  type: "text" | "number" | "select" | "boolean";
+  options?: string[];
+  required?: boolean;
+}
 
 export interface EventDef {
-  type: MatchEventType;
+  type: MatchEventType | (string & {});
   label: string;
   category: EventCategory;
   hotkey?: string; // single character
@@ -59,6 +64,8 @@ export interface EventDef {
   needsPlayer: boolean; // most events do; some (note, poss_*) don't
   outcomes: MatchOutcome[]; // allowed outcomes; first is default
   colorClass: string; // tailwind color hint for palette/timeline
+  outcomeLabels?: Record<string, string>; // configured display label per outcome
+  metadataFields?: EventMetadataField[]; // optional extra metadata for this event
 }
 
 const PASS: MatchOutcome[] = ["successful", "unsuccessful"];
