@@ -58,6 +58,10 @@ import {
 
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
+import { useLayoutStore } from "./layout/use-layout-store";
+import { GridCanvas } from "./layout/grid-canvas";
+import { LayoutToolbar } from "./layout/layout-toolbar";
+
 
 export function TaggingWorkspace({
   matchId,
