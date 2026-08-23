@@ -30,7 +30,7 @@ export function WidgetFrame({
     <section
       aria-label={def.title}
       className={cn(
-        "flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-card",
+        "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-md border bg-card",
         editing && "ring-1 ring-primary/40",
         className,
       )}
