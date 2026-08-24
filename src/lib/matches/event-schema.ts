@@ -507,7 +507,11 @@ export const POSSESSION_PHASE_MAP: Record<string, { label: string; color: string
 
 export interface EventConfigPayload {
   categories: { key: string; label: string }[];
+  /** Enabled + visible events — drive the palette, filters and layer manager. */
   events: EventDef[];
+  /** Every configured event, including disabled/hidden ones, so historic match
+   *  data keeps its label, colour and glyph when rendered. */
+  allEvents: EventDef[];
 }
 
 let configApplied = false;
@@ -522,7 +526,7 @@ export function applyEventConfig(config: EventConfigPayload) {
   }
   EVENT_DEFS.splice(0, EVENT_DEFS.length, ...config.events);
   for (const key of Object.keys(EVENT_DEF_MAP)) delete EVENT_DEF_MAP[key];
-  for (const def of config.events) EVENT_DEF_MAP[def.type] = def;
+  for (const def of config.allEvents) EVENT_DEF_MAP[def.type] = def;
   configApplied = true;
 }
 
