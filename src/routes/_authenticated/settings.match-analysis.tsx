@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ClipboardList, Loader2, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+import { Loader2, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
 
 import { PageHeader } from "@/components/common/page-header";
 import { ErrorState } from "@/components/common/error-state";
@@ -220,7 +220,6 @@ function MatchAnalysisSettingsPage() {
       <PageHeader
         title="Match Analysis Settings"
         description="Control which events analysts can tag, their shortcuts, requirements and result options. The tagging engine itself is unchanged."
-        icon={ClipboardList}
       />
 
       <Card>
