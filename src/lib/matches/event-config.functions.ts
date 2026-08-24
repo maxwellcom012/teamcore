@@ -12,7 +12,7 @@ import {
   type EventOutcomeRow,
   type EventTypeRow,
   type MatchEventConfig,
-} from "./event-config.types";
+} from "./event-config.shared";
 
 const MANAGE = ["match_analysis.settings", "settings.manage"];
 
@@ -241,9 +241,11 @@ export const setEventTypeFlags = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, MANAGE);
-    const patch: Record<string, unknown> = { updated_by: userId };
-    if (data.is_enabled != null) patch['is_enabled'] = data.is_enabled;
-    if (data.is_visible != null) patch['is_visible'] = data.is_visible;
+    const patch = {
+      updated_by: userId,
+      ...(data.is_enabled != null ? { is_enabled: data.is_enabled } : {}),
+      ...(data.is_visible != null ? { is_visible: data.is_visible } : {}),
+    };
     const { error } = await supabase.from("match_event_types").update(patch).eq("key", data.key);
     if (error) throw new Error(error.message);
     return { ok: true };

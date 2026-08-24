@@ -4,6 +4,8 @@
 
 import type { EventConfigPayload, EventDef, EventMetadataField } from "./event-schema";
 
+export type EventMetadataFieldInput = EventMetadataField;
+
 export interface EventCategoryRow {
   id: string;
   key: string;
