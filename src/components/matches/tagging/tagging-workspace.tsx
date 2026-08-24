@@ -41,6 +41,7 @@ import {
   type SquadRow,
 } from "@/lib/matches.functions";
 import { qk } from "@/lib/query-keys";
+import { useMatchEventConfig } from "@/hooks/use-match-event-config";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { PitchEventsOverlay } from "./pitch-events-overlay";
 import type { OverlayEvent } from "./event-selection";
@@ -79,6 +80,9 @@ export function TaggingWorkspace({
   roster: RosterPlayer[];
 }) {
   const qc = useQueryClient();
+  // Hydrate the event registry from the Match Analysis settings before the
+  // palette / hotkeys / filters read it.
+  useMatchEventConfig();
   const cached = readLocal(matchId);
   const [showRecovery, setShowRecovery] = useState(!!cached);
   const store = useTaggingStore(matchId, cached ?? undefined);
