@@ -99,6 +99,19 @@ export interface VideoStoreApi {
   toVideoMs: (clockMs: number) => number;
 }
 
+interface UpsertSourceInput {
+  match_id: string;
+  period: "first_half" | "second_half" | "extra_time_first" | "extra_time_second";
+  kind: "local_file" | "url" | "server";
+  source_url: string | null;
+  file_name: string | null;
+  file_size: number | null;
+  mime_type: string | null;
+  duration_ms: number | null;
+  clock_offset_ms: number;
+  label: string | null;
+}
+
 export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreApi {
   const qc = useQueryClient();
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -135,8 +148,7 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
   const clockOffsetMs = source?.clock_offset_ms ?? defaultClockOffsetMs(period);
 
   const upsertM = useMutation({
-    mutationFn: (input: Parameters<typeof upsertVideoSource>[0]["data"]) =>
-      upsertVideoSource({ data: input }),
+    mutationFn: (input: UpsertSourceInput) => upsertVideoSource({ data: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey }),
     onError: (e: Error) => toast.error(e.message ?? "Could not save the video source"),
   });
