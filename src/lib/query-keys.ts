@@ -165,6 +165,7 @@ export const qk = {
     possessions: (id: string) => ["matches", "possessions", id] as const,
     participation: (id: string) => ["matches", "participation", id] as const,
     timeBreakdown: (id: string) => ["matches", "time-breakdown", id] as const,
+    eventConfig: ["matches", "event-config"] as const,
   },
   push: {
     all: ["push"] as const,

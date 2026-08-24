@@ -1,0 +1,103 @@
+// Phase 2 — Match Analysis event configuration (shared, isomorphic).
+// Maps persisted configuration rows onto the single EventDef model used by the
+// tagging engine. No React, no server imports: safe on both sides.
+
+import type { EventConfigPayload, EventDef, EventMetadataField } from "./event-schema";
+
+export type EventMetadataFieldInput = EventMetadataField;
+
+export interface EventCategoryRow {
+  id: string;
+  key: string;
+  label: string;
+  sort_order: number;
+  is_system: boolean;
+}
+
+export interface EventTypeRow {
+  id: string;
+  key: string;
+  label: string;
+  category_key: string;
+  is_enabled: boolean;
+  is_visible: boolean;
+  sort_order: number;
+  hotkey: string | null;
+  needs_start: boolean;
+  needs_end: boolean;
+  needs_receiver: boolean;
+  needs_player: boolean;
+  color_class: string;
+  metadata_fields: EventMetadataField[];
+  is_system: boolean;
+}
+
+export interface EventOutcomeRow {
+  id: string;
+  event_type_key: string;
+  value: string;
+  label: string;
+  is_enabled: boolean;
+  sort_order: number;
+}
+
+export interface MatchEventConfig {
+  categories: EventCategoryRow[];
+  types: EventTypeRow[];
+  outcomes: EventOutcomeRow[];
+}
+
+const bySort = <T extends { sort_order: number; label?: string }>(a: T, b: T) =>
+  a.sort_order - b.sort_order || (a.label ?? "").localeCompare(b.label ?? "");
+
+/** Outcome values a tagger may choose for an event (enabled options only). */
+export function enabledOutcomes(config: MatchEventConfig, eventTypeKey: string): EventOutcomeRow[] {
+  return config.outcomes
+    .filter((o) => o.event_type_key === eventTypeKey && o.is_enabled)
+    .sort(bySort);
+}
+
+function toDef(row: EventTypeRow, outcomes: EventOutcomeRow[]): EventDef {
+  const opts = outcomes.filter((o) => o.event_type_key === row.key && o.is_enabled).sort(bySort);
+  // Events without configured results record a single neutral result — the
+  // system never forces Successful/Unsuccessful onto an event.
+  const values = opts.length ? opts.map((o) => o.value) : ["neutral"];
+  return {
+    type: row.key,
+    label: row.label,
+    category: row.category_key,
+    ...(row.hotkey ? { hotkey: row.hotkey } : {}),
+    needsStart: row.needs_start,
+    needsEnd: row.needs_end,
+    needsReceiver: row.needs_receiver,
+    needsPlayer: row.needs_player,
+    outcomes: values,
+    colorClass: row.color_class,
+    outcomeLabels: Object.fromEntries(opts.map((o) => [o.value, o.label])),
+    metadataFields: Array.isArray(row.metadata_fields) ? row.metadata_fields : [],
+  };
+}
+
+/** Build the registry payload consumed by `applyEventConfig`. */
+export function buildEventConfigPayload(config: MatchEventConfig): EventConfigPayload {
+  const types = [...config.types].sort(bySort);
+  const allEvents = types.map((t) => toDef(t, config.outcomes));
+  const usableKeys = new Set(
+    types.filter((t) => t.is_enabled && t.is_visible).map((t) => t.key),
+  );
+  const activeCategories = [...config.categories].sort(bySort);
+  return {
+    categories: activeCategories.map((c) => ({ key: c.key, label: c.label })),
+    events: allEvents.filter((e) => usableKeys.has(e.type)),
+    allEvents,
+  };
+}
+
+/** Validation shared by the settings UI and the server functions. */
+export const KEY_PATTERN = /^[a-z][a-z0-9_]{1,40}$/;
+
+export function validateKey(key: string): string | null {
+  if (!KEY_PATTERN.test(key))
+    return "Key must be lowercase letters, numbers or underscores (2–41 chars) and start with a letter.";
+  return null;
+}

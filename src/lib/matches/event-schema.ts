@@ -36,7 +36,10 @@ export type MatchEventType =
   | "substitution_out"
   | "possession_start"
   | "possession_end"
-  | "note";
+  | "note"
+  // Extra verbs can be configured at runtime (match_event_types), so the union
+  // documents the built-ins without closing the set.
+  | (string & {});
 
 // Outcome values are configurable per event (see match_event_outcome_options),
 // so the union documents the built-ins without closing the set.
@@ -54,7 +57,7 @@ export interface EventMetadataField {
 }
 
 export interface EventDef {
-  type: MatchEventType | (string & {});
+  type: MatchEventType;
   label: string;
   category: EventCategory;
   hotkey?: string; // single character
@@ -470,7 +473,10 @@ export const EVENT_CATEGORIES: { key: EventCategory; label: string }[] = [
 export function eventsByCategory() {
   const map = new Map<EventCategory, EventDef[]>();
   for (const c of EVENT_CATEGORIES) map.set(c.key, []);
-  for (const d of EVENT_DEFS) map.get(d.category)!.push(d);
+  for (const d of EVENT_DEFS) {
+    if (!map.has(d.category)) map.set(d.category, []);
+    map.get(d.category)!.push(d);
+  }
   return map;
 }
 
@@ -488,3 +494,43 @@ export const POSSESSION_PHASES = [
 export type PossessionPhase = (typeof POSSESSION_PHASES)[number]["key"];
 export const POSSESSION_PHASE_MAP: Record<string, { label: string; color: string }> =
   Object.fromEntries(POSSESSION_PHASES.map((p) => [p.key, { label: p.label, color: p.color }]));
+
+// ---------------------------------------------------------------------------
+// Runtime configuration (Phase 2)
+//
+// The arrays above are the built-in defaults / SSR fallback. `applyEventConfig`
+// swaps their contents in place with the persisted configuration
+// (match_event_categories / match_event_types / match_event_outcome_options)
+// so every existing consumer of EVENT_DEFS / EVENT_DEF_MAP / EVENT_CATEGORIES
+// stays on a single event model with no duplicated registry.
+// ---------------------------------------------------------------------------
+
+export interface EventConfigPayload {
+  categories: { key: string; label: string }[];
+  /** Enabled + visible events — drive the palette, filters and layer manager. */
+  events: EventDef[];
+  /** Every configured event, including disabled/hidden ones, so historic match
+   *  data keeps its label, colour and glyph when rendered. */
+  allEvents: EventDef[];
+}
+
+let configApplied = false;
+
+export function isEventConfigApplied() {
+  return configApplied;
+}
+
+export function applyEventConfig(config: EventConfigPayload) {
+  if (config.categories.length) {
+    EVENT_CATEGORIES.splice(0, EVENT_CATEGORIES.length, ...config.categories);
+  }
+  EVENT_DEFS.splice(0, EVENT_DEFS.length, ...config.events);
+  for (const key of Object.keys(EVENT_DEF_MAP)) delete EVENT_DEF_MAP[key];
+  for (const def of config.allEvents) EVENT_DEF_MAP[def.type] = def;
+  configApplied = true;
+}
+
+/** Display label for a configured outcome value, falling back to generic wording. */
+export function configuredOutcomeLabel(eventType: string, outcome: string): string | undefined {
+  return EVENT_DEF_MAP[eventType]?.outcomeLabels?.[outcome];
+}
