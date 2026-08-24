@@ -63,6 +63,7 @@ import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_au
 import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
 import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
 import { Route as AuthenticatedTeamProfileRouteImport } from './routes/_authenticated/team.profile'
+import { Route as AuthenticatedSettingsMatchAnalysisRouteImport } from './routes/_authenticated/settings.match-analysis'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
 import { Route as AuthenticatedPlayersCompareRouteImport } from './routes/_authenticated/players.compare'
 import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
@@ -430,6 +431,12 @@ const AuthenticatedTeamProfileRoute =
     id: '/profile',
     path: '/profile',
     getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedSettingsMatchAnalysisRoute =
+  AuthenticatedSettingsMatchAnalysisRouteImport.update({
+    id: '/settings/match-analysis',
+    path: '/settings/match-analysis',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
   id: '/new',
@@ -876,6 +883,7 @@ export interface FileRoutesByFullPath {
   '/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -978,6 +986,7 @@ export interface FileRoutesByTo {
   '/notifications/admin': typeof AuthenticatedNotificationsAdminRoute
   '/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/players/new': typeof AuthenticatedPlayersNewRoute
+  '/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -1100,6 +1109,7 @@ export interface FileRoutesById {
   '/_authenticated/players/$id': typeof AuthenticatedPlayersIdRouteWithChildren
   '/_authenticated/players/compare': typeof AuthenticatedPlayersCompareRoute
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
+  '/_authenticated/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/_authenticated/team/profile': typeof AuthenticatedTeamProfileRoute
   '/_authenticated/training-load/settings': typeof AuthenticatedTrainingLoadSettingsRoute
   '/_authenticated/training-load/submit': typeof AuthenticatedTrainingLoadSubmitRoute
@@ -1222,6 +1232,7 @@ export interface FileRouteTypes {
     | '/players/$id'
     | '/players/compare'
     | '/players/new'
+    | '/settings/match-analysis'
     | '/team/profile'
     | '/training-load/settings'
     | '/training-load/submit'
@@ -1324,6 +1335,7 @@ export interface FileRouteTypes {
     | '/notifications/admin'
     | '/players/compare'
     | '/players/new'
+    | '/settings/match-analysis'
     | '/team/profile'
     | '/training-load/settings'
     | '/training-load/submit'
@@ -1445,6 +1457,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/$id'
     | '/_authenticated/players/compare'
     | '/_authenticated/players/new'
+    | '/_authenticated/settings/match-analysis'
     | '/_authenticated/team/profile'
     | '/_authenticated/training-load/settings'
     | '/_authenticated/training-load/submit'
@@ -1903,6 +1916,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/team/profile'
       preLoaderRoute: typeof AuthenticatedTeamProfileRouteImport
       parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/settings/match-analysis': {
+      id: '/_authenticated/settings/match-analysis'
+      path: '/settings/match-analysis'
+      fullPath: '/settings/match-analysis'
+      preLoaderRoute: typeof AuthenticatedSettingsMatchAnalysisRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/players/new': {
       id: '/_authenticated/players/new'
@@ -2803,6 +2823,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
   AuthenticatedLiveAnalysisSessionIdRoute: typeof AuthenticatedLiveAnalysisSessionIdRoute
+  AuthenticatedSettingsMatchAnalysisRoute: typeof AuthenticatedSettingsMatchAnalysisRoute
   AuthenticatedLiveAnalysisIndexRoute: typeof AuthenticatedLiveAnalysisIndexRoute
   AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
   AuthenticatedSyncConflictsIdRoute: typeof AuthenticatedSyncConflictsIdRoute
@@ -2840,6 +2861,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
   AuthenticatedLiveAnalysisSessionIdRoute:
     AuthenticatedLiveAnalysisSessionIdRoute,
+  AuthenticatedSettingsMatchAnalysisRoute:
+    AuthenticatedSettingsMatchAnalysisRoute,
   AuthenticatedLiveAnalysisIndexRoute: AuthenticatedLiveAnalysisIndexRoute,
   AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
   AuthenticatedSyncConflictsIdRoute: AuthenticatedSyncConflictsIdRoute,
