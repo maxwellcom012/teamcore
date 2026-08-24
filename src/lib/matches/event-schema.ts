@@ -36,7 +36,10 @@ export type MatchEventType =
   | "substitution_out"
   | "possession_start"
   | "possession_end"
-  | "note";
+  | "note"
+  // Extra verbs can be configured at runtime (match_event_types), so the union
+  // documents the built-ins without closing the set.
+  | (string & {});
 
 // Outcome values are configurable per event (see match_event_outcome_options),
 // so the union documents the built-ins without closing the set.
@@ -54,7 +57,7 @@ export interface EventMetadataField {
 }
 
 export interface EventDef {
-  type: MatchEventType | (string & {});
+  type: MatchEventType;
   label: string;
   category: EventCategory;
   hotkey?: string; // single character
