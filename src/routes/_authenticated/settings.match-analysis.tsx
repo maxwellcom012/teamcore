@@ -1,0 +1,535 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { ClipboardList, Loader2, Plus, Trash2, ArrowUp, ArrowDown } from "lucide-react";
+
+import { PageHeader } from "@/components/common/page-header";
+import { ErrorState } from "@/components/common/error-state";
+import { LoadingGrid } from "@/components/common/loading-state";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { guardRoute } from "@/lib/module-guard";
+import { qk } from "@/lib/query-keys";
+import { useMatchEventConfigQuery } from "@/hooks/use-match-event-config";
+import {
+  deleteEventType,
+  reorderEventTypes,
+  setEventTypeFlags,
+  upsertEventCategory,
+  upsertEventType,
+  type EventTypeInput,
+} from "@/lib/matches/event-config.functions";
+import {
+  validateKey,
+  type EventTypeRow,
+  type MatchEventConfig,
+} from "@/lib/matches/event-config.shared";
+
+export const Route = createFileRoute("/_authenticated/settings/match-analysis")({
+  beforeLoad: ({ context }) =>
+    guardRoute({
+      queryClient: context.queryClient,
+      module: "match_analysis",
+      permission: ["match_analysis.settings", "settings.manage"],
+    }),
+  head: () => ({
+    meta: [
+      { title: "Match Analysis Settings | Shabana FC" },
+      {
+        name: "description",
+        content:
+          "Configure the events, categories and result options available in the Shabana FC match tagging workspace.",
+      },
+      { property: "og:title", content: "Match Analysis Settings | Shabana FC" },
+      {
+        property: "og:description",
+        content: "Control the tagging event palette, shortcuts and result options.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+  component: MatchAnalysisSettingsPage,
+  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  notFoundComponent: () => <ErrorState message="Page not found" />,
+});
+
+type OutcomeDraft = { value: string; label: string; is_enabled: boolean };
+
+type Draft = {
+  key: string;
+  label: string;
+  category_key: string;
+  hotkey: string;
+  is_enabled: boolean;
+  is_visible: boolean;
+  needs_start: boolean;
+  needs_end: boolean;
+  needs_receiver: boolean;
+  needs_player: boolean;
+  outcomes: OutcomeDraft[];
+  isNew: boolean;
+  is_system: boolean;
+};
+
+function toDraft(row: EventTypeRow, config: MatchEventConfig): Draft {
+  return {
+    key: row.key,
+    label: row.label,
+    category_key: row.category_key,
+    hotkey: row.hotkey ?? "",
+    is_enabled: row.is_enabled,
+    is_visible: row.is_visible,
+    needs_start: row.needs_start,
+    needs_end: row.needs_end,
+    needs_receiver: row.needs_receiver,
+    needs_player: row.needs_player,
+    outcomes: config.outcomes
+      .filter((o) => o.event_type_key === row.key)
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((o) => ({ value: o.value, label: o.label, is_enabled: o.is_enabled })),
+    isNew: false,
+    is_system: row.is_system,
+  };
+}
+
+function emptyDraft(categoryKey: string): Draft {
+  return {
+    key: "",
+    label: "",
+    category_key: categoryKey,
+    hotkey: "",
+    is_enabled: true,
+    is_visible: true,
+    needs_start: true,
+    needs_end: false,
+    needs_receiver: false,
+    needs_player: true,
+    outcomes: [],
+    isNew: true,
+    is_system: false,
+  };
+}
+
+function MatchAnalysisSettingsPage() {
+  const qc = useQueryClient();
+  const { data: config, isLoading, error } = useMatchEventConfigQuery();
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [newCategory, setNewCategory] = useState("");
+
+  const invalidate = () => qc.invalidateQueries({ queryKey: qk.matches.eventConfig });
+
+  const save = useMutation({
+    mutationFn: (input: EventTypeInput) => upsertEventType({ data: input }),
+    onSuccess: () => {
+      invalidate();
+      setDraft(null);
+      toast.success("Event saved");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const flags = useMutation({
+    mutationFn: (v: { key: string; is_enabled?: boolean; is_visible?: boolean }) =>
+      setEventTypeFlags({ data: v }),
+    onSuccess: invalidate,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const remove = useMutation({
+    mutationFn: (key: string) => deleteEventType({ data: { key } }),
+    onSuccess: () => {
+      invalidate();
+      toast.success("Event deleted");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const reorder = useMutation({
+    mutationFn: (keys: string[]) => reorderEventTypes({ data: { keys } }),
+    onSuccess: invalidate,
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const addCategory = useMutation({
+    mutationFn: (label: string) =>
+      upsertEventCategory({
+        data: { key: label.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_"), label: label.trim() },
+      }),
+    onSuccess: () => {
+      invalidate();
+      setNewCategory("");
+      toast.success("Category added");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const grouped = useMemo(() => {
+    if (!config) return [];
+    return config.categories
+      .slice()
+      .sort((a, b) => a.sort_order - b.sort_order)
+      .map((c) => ({
+        category: c,
+        types: config.types
+          .filter((t) => t.category_key === c.key)
+          .sort((a, b) => a.sort_order - b.sort_order),
+      }));
+  }, [config]);
+
+  if (isLoading) return <LoadingGrid />;
+  if (error) return <ErrorState message={(error as Error).message} />;
+  if (!config) return null;
+
+  const orderedKeys = grouped.flatMap((g) => g.types.map((t) => t.key));
+
+  const move = (key: string, dir: -1 | 1) => {
+    const i = orderedKeys.indexOf(key);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= orderedKeys.length) return;
+    const next = [...orderedKeys];
+    const a = next[i]!;
+    next[i] = next[j]!;
+    next[j] = a;
+    reorder.mutate(next);
+  };
+
+  return (
+    <div className="space-y-6 pb-16">
+      <PageHeader
+        title="Match Analysis Settings"
+        description="Control which events analysts can tag, their shortcuts, requirements and result options. The tagging engine itself is unchanged."
+        icon={ClipboardList}
+      />
+
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle className="text-base">Categories</CardTitle>
+          <div className="flex items-center gap-2">
+            <Input
+              value={newCategory}
+              onChange={(e) => setNewCategory(e.target.value)}
+              placeholder="New category name"
+              className="h-9 w-44"
+            />
+            <Button
+              size="sm"
+              disabled={!newCategory.trim() || addCategory.isPending}
+              onClick={() => addCategory.mutate(newCategory)}
+            >
+              Add
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {config.categories.map((c) => (
+            <Badge key={c.key} variant="secondary">
+              {c.label}
+              {c.is_system ? " · built-in" : ""}
+            </Badge>
+          ))}
+        </CardContent>
+      </Card>
+
+      {grouped.map(({ category, types }) => (
+        <Card key={category.key}>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle className="text-base">{category.label}</CardTitle>
+            <Button size="sm" variant="outline" onClick={() => setDraft(emptyDraft(category.key))}>
+              <Plus className="mr-1 h-4 w-4" /> Add event
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {types.length === 0 && (
+              <p className="text-muted-foreground text-sm">No events in this category yet.</p>
+            )}
+            {types.map((t) => (
+              <div
+                key={t.key}
+                className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm"
+              >
+                <div className="min-w-40 flex-1">
+                  <div className="flex items-center gap-2 font-medium">
+                    {t.label}
+                    {t.hotkey && (
+                      <Badge variant="outline" className="uppercase">
+                        {t.hotkey}
+                      </Badge>
+                    )}
+                    {t.is_system && <Badge variant="secondary">built-in</Badge>}
+                  </div>
+                  <div className="text-muted-foreground text-xs">
+                    {t.key} · {t.needs_start ? "start point" : "no start"}
+                    {t.needs_end ? " + end point" : ""}
+                    {t.needs_receiver ? " + receiver" : ""}
+                    {t.needs_player ? " · player required" : " · no player"}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <Label className="text-xs">In palette</Label>
+                  <Switch
+                    checked={t.is_enabled && t.is_visible}
+                    onCheckedChange={(v) =>
+                      flags.mutate({ key: t.key, is_enabled: v, is_visible: v })
+                    }
+                  />
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <Button size="icon" variant="ghost" onClick={() => move(t.key, -1)}>
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                  <Button size="icon" variant="ghost" onClick={() => move(t.key, 1)}>
+                    <ArrowDown className="h-4 w-4" />
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => setDraft(toDraft(t, config))}>
+                    Edit
+                  </Button>
+                  {!t.is_system && (
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => remove.mutate(t.key)}
+                      disabled={remove.isPending}
+                    >
+                      <Trash2 className="text-destructive h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      ))}
+
+      <EventDialog
+        draft={draft}
+        categories={config.categories.map((c) => ({ key: c.key, label: c.label }))}
+        onClose={() => setDraft(null)}
+        onSave={(d) => {
+          const keyError = validateKey(d.key);
+          if (keyError) return toast.error(keyError);
+          if (!d.label.trim()) return toast.error("Event name is required");
+          save.mutate({
+            key: d.key,
+            label: d.label,
+            category_key: d.category_key,
+            is_enabled: d.is_enabled,
+            is_visible: d.is_visible,
+            hotkey: d.hotkey || null,
+            needs_start: d.needs_start,
+            needs_end: d.needs_end,
+            needs_receiver: d.needs_receiver,
+            needs_player: d.needs_player,
+            outcomes: d.outcomes.map((o) => ({
+              value: o.value,
+              label: o.label,
+              is_enabled: o.is_enabled,
+            })),
+          });
+        }}
+        saving={save.isPending}
+      />
+    </div>
+  );
+}
+
+function EventDialog({
+  draft,
+  categories,
+  onClose,
+  onSave,
+  saving,
+}: {
+  draft: Draft | null;
+  categories: { key: string; label: string }[];
+  onClose: () => void;
+  onSave: (d: Draft) => void;
+  saving: boolean;
+}) {
+  const [local, setLocal] = useState<Draft | null>(draft);
+  const [seed, setSeed] = useState<Draft | null>(draft);
+  if (draft !== seed) {
+    setSeed(draft);
+    setLocal(draft);
+  }
+  if (!local) return null;
+
+  const patch = (p: Partial<Draft>) => setLocal({ ...local, ...p });
+
+  return (
+    <Dialog open={!!draft} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="flex max-h-[90dvh] flex-col sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{local.isNew ? "New event" : `Edit ${local.label}`}</DialogTitle>
+          <DialogDescription>
+            Requirements decide what the tagger asks for. Results are optional — leave them empty to
+            record the event with no result.
+          </DialogDescription>
+        </DialogHeader>
+
+        <ScrollArea className="-mx-2 flex-1 px-2">
+          <div className="space-y-4 py-1">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Name</Label>
+                <Input value={local.label} onChange={(e) => patch({ label: e.target.value })} />
+              </div>
+              <div className="space-y-1">
+                <Label>Key</Label>
+                <Input
+                  value={local.key}
+                  disabled={!local.isNew}
+                  onChange={(e) => patch({ key: e.target.value.toLowerCase() })}
+                  placeholder="second_ball_won"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Category</Label>
+                <Select
+                  value={local.category_key}
+                  onValueChange={(v) => patch({ category_key: v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((c) => (
+                      <SelectItem key={c.key} value={c.key}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Keyboard shortcut</Label>
+                <Input
+                  value={local.hotkey}
+                  maxLength={1}
+                  onChange={(e) => patch({ hotkey: e.target.value.toLowerCase() })}
+                  placeholder="optional"
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(
+                [
+                  ["needs_start", "Start point on pitch"],
+                  ["needs_end", "End point on pitch"],
+                  ["needs_receiver", "Receiving player"],
+                  ["needs_player", "Player required"],
+                  ["is_enabled", "Enabled"],
+                  ["is_visible", "Visible in palette"],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field} className="flex items-center justify-between rounded border p-2">
+                  <span className="text-sm">{label}</span>
+                  <Switch
+                    checked={local[field]}
+                    onCheckedChange={(v) => patch({ [field]: v } as Partial<Draft>)}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>Result options</Label>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    patch({
+                      outcomes: [...local.outcomes, { value: "", label: "", is_enabled: true }],
+                    })
+                  }
+                >
+                  <Plus className="mr-1 h-4 w-4" /> Add result
+                </Button>
+              </div>
+              {local.outcomes.length === 0 && (
+                <p className="text-muted-foreground text-xs">
+                  No results — the event is recorded as-is.
+                </p>
+              )}
+              {local.outcomes.map((o, i) => (
+                <div key={i} className="flex items-center gap-2">
+                  <Input
+                    className="w-36"
+                    value={o.value}
+                    placeholder="value_key"
+                    onChange={(e) => {
+                      const next = [...local.outcomes];
+                      next[i] = { ...o, value: e.target.value.toLowerCase() };
+                      patch({ outcomes: next });
+                    }}
+                  />
+                  <Input
+                    value={o.label}
+                    placeholder="Display label"
+                    onChange={(e) => {
+                      const next = [...local.outcomes];
+                      next[i] = { ...o, label: e.target.value };
+                      patch({ outcomes: next });
+                    }}
+                  />
+                  <Switch
+                    checked={o.is_enabled}
+                    onCheckedChange={(v) => {
+                      const next = [...local.outcomes];
+                      next[i] = { ...o, is_enabled: v };
+                      patch({ outcomes: next });
+                    }}
+                  />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() =>
+                      patch({ outcomes: local.outcomes.filter((_, idx) => idx !== i) })
+                    }
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </ScrollArea>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button onClick={() => onSave(local)} disabled={saving}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save event
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
