@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v10";
+const CACHE_VERSION = "club-shell-v11";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
@@ -60,6 +60,16 @@ self.addEventListener("fetch", (event) => {
     url.pathname.startsWith("/rest/") ||
     url.pathname.startsWith("/auth/v1") ||
     url.pathname.startsWith("/functions/v1")
+  ) {
+    return;
+  }
+
+  // Match analysis video must never enter the PWA cache: files are huge, are
+  // served with Range requests, and are per-match working material.
+  if (
+    req.destination === "video" ||
+    req.headers.has("range") ||
+    /\.(mp4|m4v|mov|webm|mkv|avi|m3u8|ts)(\?|$)/i.test(url.pathname)
   ) {
     return;
   }

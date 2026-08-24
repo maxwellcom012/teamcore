@@ -61,7 +61,7 @@ import {
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
 import { VideoPlayerWidget } from "./video/video-player-widget";
-import { absoluteClockMs, periodStartClockMs, type VideoStamp } from "@/lib/matches/video-sync";
+import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";

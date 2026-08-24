@@ -359,6 +359,13 @@ export const createEvent = createServerFn({ method: "POST" })
       tags?: string[];
       metadata?: Record<string, unknown>;
       client_event_id?: string | null;
+      // Phase 3 — clock/video synchronization. All optional: tagging continues
+      // normally when no video is loaded.
+      clock_ms?: number | null;
+      video_source_id?: string | null;
+      video_start_ms?: number | null;
+      video_end_ms?: number | null;
+      video_duration_ms?: number | null;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -384,6 +391,11 @@ export const createEvent = createServerFn({ method: "POST" })
         tags: data.tags ?? [],
         metadata: (data.metadata ?? {}) as never,
         client_event_id: data.client_event_id ?? null,
+        clock_ms: data.clock_ms ?? null,
+        video_source_id: data.video_source_id ?? null,
+        video_start_ms: data.video_start_ms ?? null,
+        video_end_ms: data.video_end_ms ?? null,
+        video_duration_ms: data.video_duration_ms ?? null,
         tagged_by: userId,
       })
       .select("*")
