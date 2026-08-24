@@ -19,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
-import { formatClock, type MatchPeriod } from "@/lib/matches/clock";
+import { formatClock } from "@/lib/matches/clock";
 import { formatVideoTime } from "@/lib/matches/video-sync";
 import type { VideoStoreApi } from "./use-video-store";
 
@@ -70,7 +70,7 @@ export function VideoPlayerWidget({
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{label} video</Badge>
         <span className="text-[11px] text-muted-foreground">
-          Video 00:00 = match {formatClock(0, mapPeriod(period))}
+          Video 00:00 = match {formatClock(0, period)}
         </span>
         {source?.kind === "url" && (
           <Badge variant="outline" className="gap-1">
@@ -245,8 +245,4 @@ export function VideoPlayerWidget({
       )}
     </div>
   );
-}
-
-function mapPeriod(period: MatchPeriod): MatchPeriod {
-  return period;
 }
