@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Eye, EyeOff, Filter } from "lucide-react";
@@ -59,6 +59,9 @@ import {
 
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
+import { useVideoStore } from "./video/use-video-store";
+import { VideoPlayerWidget } from "./video/video-player-widget";
+import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
@@ -131,6 +134,42 @@ export function TaggingWorkspace({
   const ws = useWorkspaceStore(matchId);
   // Widget grid layout (drag / resize / hide), persisted per analyst per match.
   const layout = useLayoutStore(matchId);
+
+  // Video source + playback for the half currently on the clock. Each half has
+  // its own file/URL; the store keeps them separate and never reuses one half's
+  // video for another.
+  const video = useVideoStore(matchId, state.clock.period);
+
+  // Timestamp snapshot taken the instant a tag STARTS. Time spent completing
+  // the tag must never advance the stored video/match timestamps, so every
+  // commit reads this snapshot instead of the live clocks.
+  const tagStampRef = useRef<{
+    stamp: VideoStamp | null;
+    period: string;
+    elapsedMs: number;
+    minute: number;
+    second: number;
+  } | null>(null);
+
+  /** Single entry point for starting a tag: snapshot first, then open the form. */
+  const beginEvent = useCallback(
+    (type: string) => {
+      tagStampRef.current = {
+        stamp: video.captureStamp(),
+        period: state.clock.period,
+        elapsedMs: Math.round(store.elapsedMs),
+        minute: store.minute,
+        second: store.second,
+      };
+      store.startEvent(type as never);
+      store.updatePending({
+        outcome: defaultOutcome(type),
+        playerId: state.selectedPlayerId,
+      });
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [video, state.clock.period, state.selectedPlayerId, store.elapsedMs, store.minute, store.second],
+  );
 
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
@@ -394,14 +433,36 @@ export function TaggingWorkspace({
       currentTeam: state.currentTeam,
     });
 
+    // Snapshot taken when the tag started — never the live clocks. If a tag was
+    // somehow started without a snapshot (edit-to-create edge case) fall back to
+    // the current clock so tagging keeps working.
+    const snap = tagStampRef.current;
+    const tagPeriod = (snap?.period ?? state.clock.period) as typeof state.clock.period;
+    const tagMinute = snap?.minute ?? minute;
+    const tagSecond = snap?.second ?? second;
+    const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
+    const startStamp = snap?.stamp ?? null;
+    // Duration events also record where the video was when the tag completed.
+    const endStamp = def.needsEnd ? (video.captureStamp() ?? startStamp) : startStamp;
+    const videoStartMs = startStamp?.videoMs ?? null;
+    const videoEndMs =
+      startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
+        ? Math.max(startStamp.videoMs, endStamp.videoMs)
+        : videoStartMs;
+
     await createM.mutateAsync({
       match_id: matchId,
       event_type: p.eventType,
       outcome: p.outcome ?? def.outcomes[0],
       side,
-      period: state.clock.period,
-      minute,
-      second,
+      period: tagPeriod,
+      minute: tagMinute,
+      second: tagSecond,
+      clock_ms: absoluteClockMs(tagPeriod, tagElapsedMs),
+      video_source_id: startStamp?.sourceId ?? null,
+      video_start_ms: videoStartMs,
+      video_end_ms: videoEndMs,
+      video_duration_ms: startStamp?.durationMs ?? null,
       player_id: p.playerId ?? null,
       related_player_id: p.relatedPlayerId ?? null,
       x_start: p.xStart ?? null,
@@ -420,6 +481,7 @@ export function TaggingWorkspace({
       toast.message(`Possession changed: ${suggestion.reason}`);
     }
 
+    tagStampRef.current = null;
     store.clearPending();
   }
 
@@ -512,11 +574,7 @@ export function TaggingWorkspace({
       );
       if (found) {
         e.preventDefault();
-        store.startEvent(found.type);
-        store.updatePending({
-          outcome: defaultOutcome(found.type),
-          playerId: state.selectedPlayerId,
-        });
+        beginEvent(found.type);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -685,11 +743,7 @@ export function TaggingWorkspace({
                   toast.error("Match is submitted — read-only");
                   return;
                 }
-                store.startEvent(t as never);
-                store.updatePending({
-                  outcome: defaultOutcome(t),
-                  playerId: state.selectedPlayerId,
-                });
+                beginEvent(t);
               }}
             />
           ),
@@ -811,6 +865,7 @@ export function TaggingWorkspace({
                 onChange={(patch) => store.updatePending(patch)}
                 onSave={() => void commitPending()}
                 onCancel={() => {
+                  tagStampRef.current = null;
                   store.clearPending();
                   setEditingEventId(null);
                 }}
@@ -853,6 +908,17 @@ export function TaggingWorkspace({
             </>
           ),
 
+          video: (
+            <VideoPlayerWidget
+              video={video}
+              readOnly={readOnly}
+              onSyncClock={(clockMs) => {
+                const total = Math.max(0, Math.round(clockMs / 1000));
+                store.jumpTo(state.clock.period, Math.floor(total / 60), total % 60);
+              }}
+            />
+          ),
+
           timeline: (
             <EventTimeline
               events={filteredEvents}
@@ -861,7 +927,10 @@ export function TaggingWorkspace({
               onDelete={(id) => {
                 if (!readOnly) deleteM.mutate(id);
               }}
-              onJumpTo={(m, s) => store.jumpTo(state.clock.period, m, s)}
+              onJumpTo={(m, s) => {
+                store.jumpTo(state.clock.period, m, s);
+                video.seekToClockMs((m * 60 + s) * 1000);
+              }}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
               onHover={setHoveredEventId}
@@ -893,6 +962,9 @@ export function TaggingWorkspace({
           if (!ev) return;
           setSelectedEventId(id);
           store.jumpTo(state.clock.period, ev.minute, ev.second);
+          const target = (ev as { video_start_ms?: number | null }).video_start_ms;
+          if (target != null) video.seekToVideoMs(target);
+          else video.seekToClockMs((ev.minute * 60 + ev.second) * 1000);
         }}
       />
     </div>

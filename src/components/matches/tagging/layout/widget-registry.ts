@@ -10,7 +10,8 @@ export type WidgetId =
   | "event-palette"
   | "pitch"
   | "side-panel"
-  | "timeline";
+  | "timeline"
+  | "video";
 
 export interface WidgetDef {
   id: WidgetId;
@@ -72,13 +73,22 @@ export const WIDGET_DEFS: readonly WidgetDef[] = [
     defaultBox: { x: 9, y: 5, w: 3, h: 22 },
   },
   {
+    id: "video",
+    title: "Video player",
+    order: 5,
+    minW: 3,
+    minH: 8,
+    canHide: true,
+    defaultBox: { x: 0, y: 27, w: 6, h: 14 },
+  },
+  {
     id: "timeline",
     title: "Event timeline",
-    order: 5,
+    order: 6,
     minW: 4,
     minH: 5,
     canHide: true,
-    defaultBox: { x: 0, y: 27, w: 12, h: 8 },
+    defaultBox: { x: 6, y: 27, w: 6, h: 14 },
   },
 ] as const;
 
