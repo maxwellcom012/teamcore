@@ -182,6 +182,13 @@ const admin: NavItem[] = [
   },
   { title: "Mobile App", url: "/mobile-app", icon: Smartphone, permission: "settings.manage" },
   { title: "Modules", url: "/module-settings", icon: Blocks, permission: "settings.manage" },
+  {
+    title: "Match Analysis Settings",
+    url: "/settings/match-analysis",
+    icon: ClipboardList,
+    permission: ["match_analysis.settings", "settings.manage"],
+    module: "match_analysis",
+  },
   { title: "Seasons", url: "/seasons", icon: Trophy, permission: "seasons.view" },
   {
     title: "Sync",
