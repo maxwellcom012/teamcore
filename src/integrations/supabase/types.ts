@@ -1374,7 +1374,11 @@ export type Database = {
           tagged_by: string | null
           tags: string[]
           updated_at: string
+          video_duration_ms: number | null
+          video_end_ms: number | null
           video_offset_ms: number | null
+          video_source_id: string | null
+          video_start_ms: number | null
           x_end: number | null
           x_start: number | null
           xa: number | null
@@ -1408,7 +1412,11 @@ export type Database = {
           tagged_by?: string | null
           tags?: string[]
           updated_at?: string
+          video_duration_ms?: number | null
+          video_end_ms?: number | null
           video_offset_ms?: number | null
+          video_source_id?: string | null
+          video_start_ms?: number | null
           x_end?: number | null
           x_start?: number | null
           xa?: number | null
@@ -1442,7 +1450,11 @@ export type Database = {
           tagged_by?: string | null
           tags?: string[]
           updated_at?: string
+          video_duration_ms?: number | null
+          video_end_ms?: number | null
           video_offset_ms?: number | null
+          video_source_id?: string | null
+          video_start_ms?: number | null
           x_end?: number | null
           x_start?: number | null
           xa?: number | null
@@ -1484,6 +1496,13 @@ export type Database = {
             columns: ["related_player_id"]
             isOneToOne: false
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_events_video_source_id_fkey"
+            columns: ["video_source_id"]
+            isOneToOne: false
+            referencedRelation: "match_video_sources"
             referencedColumns: ["id"]
           },
         ]
@@ -1889,6 +1908,65 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "match_time_breakdown_actions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_video_sources: {
+        Row: {
+          clock_offset_ms: number
+          created_at: string
+          created_by: string | null
+          duration_ms: number | null
+          file_name: string | null
+          file_size: number | null
+          id: string
+          kind: string
+          label: string | null
+          match_id: string
+          mime_type: string | null
+          period: Database["public"]["Enums"]["match_period"]
+          source_url: string | null
+          updated_at: string
+        }
+        Insert: {
+          clock_offset_ms?: number
+          created_at?: string
+          created_by?: string | null
+          duration_ms?: number | null
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          kind: string
+          label?: string | null
+          match_id: string
+          mime_type?: string | null
+          period: Database["public"]["Enums"]["match_period"]
+          source_url?: string | null
+          updated_at?: string
+        }
+        Update: {
+          clock_offset_ms?: number
+          created_at?: string
+          created_by?: string | null
+          duration_ms?: number | null
+          file_name?: string | null
+          file_size?: number | null
+          id?: string
+          kind?: string
+          label?: string | null
+          match_id?: string
+          mime_type?: string | null
+          period?: Database["public"]["Enums"]["match_period"]
+          source_url?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_video_sources_match_id_fkey"
             columns: ["match_id"]
             isOneToOne: false
             referencedRelation: "matches"
