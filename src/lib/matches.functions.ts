@@ -209,8 +209,6 @@ export const setMatchAttackDirection = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-
-
 export const deleteMatch = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => input)
@@ -257,8 +255,6 @@ export const restoreMatch = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
-
-
 
 // ---------- Squad ----------
 
@@ -602,9 +598,7 @@ export const listMatchParticipation = createServerFn({ method: "GET" })
 
 export const saveMatchParticipation = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(
-    (input: { matchId: string; entries: MatchParticipationInput[] }) => input,
-  )
+  .inputValidator((input: { matchId: string; entries: MatchParticipationInput[] }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requireAnyPermission(supabase, userId, [
@@ -619,8 +613,7 @@ export const saveMatchParticipation = createServerFn({ method: "POST" })
       .eq("id", data.matchId)
       .maybeSingle();
     if (mErr) throw new Error(mErr.message);
-    const duration =
-      (match as { duration_minutes?: number } | null)?.duration_minutes ?? 90;
+    const duration = (match as { duration_minutes?: number } | null)?.duration_minutes ?? 90;
 
     // Replace strategy: delete existing rows for this match, then insert.
     const { error: delErr } = await supabase
@@ -639,8 +632,7 @@ export const saveMatchParticipation = createServerFn({ method: "POST" })
           position: e.position ?? null,
           is_starter: e.is_starter,
           minute_in: Math.max(0, Math.floor(e.minute_in)),
-          minute_out:
-            e.minute_out == null ? null : Math.max(0, Math.floor(e.minute_out)),
+          minute_out: e.minute_out == null ? null : Math.max(0, Math.floor(e.minute_out)),
           minutes_played: minutes,
           is_captain: e.is_captain ?? false,
           notes: e.notes ?? null,

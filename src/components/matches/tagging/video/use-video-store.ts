@@ -127,10 +127,7 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
   });
   const sources = (sourcesQ.data ?? []) as unknown as VideoSourceRow[];
   const supported = isVideoPeriod(period);
-  const source = useMemo(
-    () => sources.find((s) => s.period === period) ?? null,
-    [sources, period],
-  );
+  const source = useMemo(() => sources.find((s) => s.period === period) ?? null, [sources, period]);
 
   // Keep the in-memory object URL in sync with the period on the clock.
   useEffect(() => {
@@ -275,7 +272,10 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
   const seekToVideoMs = useCallback((ms: number) => {
     const el = videoRef.current;
     if (!el) return;
-    const clamped = Math.max(0, Number.isFinite(el.duration) ? Math.min(ms, el.duration * 1000) : ms);
+    const clamped = Math.max(
+      0,
+      Number.isFinite(el.duration) ? Math.min(ms, el.duration * 1000) : ms,
+    );
     el.currentTime = clamped / 1000;
     setPlayback((p) => ({ ...p, currentMs: clamped }));
   }, []);
