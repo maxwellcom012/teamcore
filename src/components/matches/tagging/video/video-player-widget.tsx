@@ -134,7 +134,6 @@ export function VideoPlayerWidget({
 
       {playbackUrl && (
         <div className="relative min-h-0 flex-1 overflow-hidden rounded bg-black">
-          {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
           <video
             ref={video.videoRef}
             src={playbackUrl}

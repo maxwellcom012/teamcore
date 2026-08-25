@@ -56,7 +56,6 @@ import {
   ORIENTED_PERIODS,
   type AttackDirection,
   type AttackDirectionMap,
-
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
@@ -65,7 +64,6 @@ import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
-
 
 export function TaggingWorkspace({
   matchId,
@@ -168,7 +166,14 @@ export function TaggingWorkspace({
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [video, state.clock.period, state.selectedPlayerId, store.elapsedMs, store.minute, store.second],
+    [
+      video,
+      state.clock.period,
+      state.selectedPlayerId,
+      store.elapsedMs,
+      store.minute,
+      store.second,
+    ],
   );
 
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -242,9 +247,6 @@ export function TaggingWorkspace({
     present.add(state.clock.period);
     return ORIENTED_PERIODS.filter((p) => present.has(p));
   }, [events, state.clock.period]);
-
-
-
 
   // Pitch clutter controls (display only): hide all markers, cap to the most
   // recent N tags, or dim them so the pitch stays readable while tagging.
@@ -333,7 +335,6 @@ export function TaggingWorkspace({
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
     onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
   });
-
 
   // Aggregate per-player stats for hover cards / list badges.
   const playerStats = useMemo(() => {
@@ -950,7 +951,6 @@ export function TaggingWorkspace({
           ),
         }}
       />
-
 
       <WorkspacePanel
         store={ws}
