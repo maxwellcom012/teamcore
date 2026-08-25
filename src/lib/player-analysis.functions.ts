@@ -1,0 +1,116 @@
+// Player Analysis — data source.
+//
+// Squad-wide dataset for the Player Analysis page: match metadata (including
+// the analyst's stored attacking direction), every participation row, every
+// own-team event with its coordinates and period, and the player directory.
+//
+// Pure DB glue: all filtering, orientation and math live in the pure engine
+// under src/lib/player-analysis/.
+
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAnyPermission } from "@/lib/require-permission";
+import type {
+  AnalysisEvent,
+  AnalysisMatch,
+  AnalysisParticipation,
+  AnalysisPlayer,
+  PlayerAnalysisDataset,
+} from "@/lib/player-analysis";
+
+function num(v: unknown): number | null {
+  if (v == null) return null;
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<PlayerAnalysisDataset> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "stats.view",
+      "stats.manage",
+      "players.view",
+      "players.manage",
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.review",
+    ]);
+
+    const { data: mRows, error: mErr } = await supabase
+      .from("matches")
+      .select(
+        "id,kickoff_at,opponent_name,season_id,competition_type,competition_name,venue_type,attack_direction",
+      )
+      .is("deleted_at", null)
+      .order("kickoff_at", { ascending: true });
+    if (mErr) throw new Error(mErr.message);
+    const matches = (mRows ?? []) as unknown as AnalysisMatch[];
+
+    const { data: plRows, error: plErr } = await supabase
+      .from("players")
+      .select("id,display_name,full_name,first_name,last_name,jersey_number,primary_position")
+      .is("deleted_at", null);
+    if (plErr) throw new Error(plErr.message);
+    const players: AnalysisPlayer[] = (plRows ?? []).map(
+      (r: {
+        id: string;
+        display_name: string | null;
+        full_name: string | null;
+        first_name: string | null;
+        last_name: string | null;
+        jersey_number: number | null;
+        primary_position: string | null;
+      }) => ({
+        id: r.id,
+        display_name:
+          r.display_name ||
+          r.full_name ||
+          [r.first_name, r.last_name].filter(Boolean).join(" ") ||
+          "Unknown player",
+        jersey_number: r.jersey_number,
+        primary_position: r.primary_position,
+      }),
+    );
+
+    if (matches.length === 0) {
+      return { matches: [], participations: [], events: [], players };
+    }
+    const matchIds = matches.map((m) => m.id);
+
+    const { data: pRows, error: pErr } = await supabase
+      .from("match_participations")
+      .select("match_id,player_id,is_starter,minutes_played,position")
+      .in("match_id", matchIds)
+      .is("deleted_at", null);
+    if (pErr) throw new Error(pErr.message);
+    const participations = (pRows ?? []) as unknown as AnalysisParticipation[];
+
+    const { data: eRows, error: eErr } = await supabase
+      .from("match_events")
+      .select(
+        "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,x_start,y_start,x_end,y_end",
+      )
+      .in("match_id", matchIds)
+      .is("deleted_at", null);
+    if (eErr) throw new Error(eErr.message);
+
+    const events: AnalysisEvent[] = (eRows ?? []).map((r: Record<string, unknown>) => ({
+      id: String(r["id"]),
+      match_id: String(r["match_id"]),
+      player_id: (r["player_id"] as string | null) ?? null,
+      related_player_id: (r["related_player_id"] as string | null) ?? null,
+      event_type: String(r["event_type"]),
+      outcome: String(r["outcome"]),
+      side: String(r["side"]),
+      period: String(r["period"]),
+      minute: num(r["minute"]) ?? 0,
+      x_start: num(r["x_start"]),
+      y_start: num(r["y_start"]),
+      x_end: num(r["x_end"]),
+      y_end: num(r["y_end"]),
+    }));
+
+    return { matches, participations, events, players };
+  });
