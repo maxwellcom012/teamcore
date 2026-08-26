@@ -33,7 +33,7 @@ const DEFAULT_METRIC = "pass_accuracy";
 export function MatchTrend({ dataset, playerId, matches }: MatchTrendProps) {
   const [metricId, setMetricId] = useState<string>(DEFAULT_METRIC);
 
-  const metric = getMetric(metricId);
+  const metric = getMetric(metricId) ?? getMetric(DEFAULT_METRIC)!;
 
   const points = useMemo<TrendPoint[]>(() => {
     const out: TrendPoint[] = [];
