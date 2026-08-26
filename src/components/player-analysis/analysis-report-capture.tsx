@@ -130,8 +130,6 @@ export function AnalysisReportCapture({
             <AnalysisRadar
               series={[{ id: p.playerId, label: p.label, scores: p.scores }]}
               size={320}
-              minScore={20}
-              legend={false}
             />
           </div>
           <svg
