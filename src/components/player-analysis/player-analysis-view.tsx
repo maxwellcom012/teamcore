@@ -178,6 +178,31 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
             ))}
           </div>
 
+          {/* Export */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.length === 0 || exporter.busy !== null}
+              onClick={() => exporter.startExport(view === "individual" ? "individual" : "comparison")}
+            >
+              <FileDown className="mr-1 h-3.5 w-3.5" />
+              {exporter.busy ? "Exporting…" : view === "individual" ? "PDF Report" : "Comparison PDF"}
+            </Button>
+            {view === "comparison" && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={selected.length === 0 || exporter.busy !== null}
+                onClick={() => exporter.startExport("cards")}
+                title="A4 landscape, 2×2 player cards per page"
+              >
+                <LayoutGrid className="mr-1 h-3.5 w-3.5" />
+                Squad Cards
+              </Button>
+            )}
+          </div>
+
           <div className="min-w-0 flex-1">
             <AnalysisPlayerPicker
               players={players.map((p) => ({
