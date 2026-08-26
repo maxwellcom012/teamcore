@@ -10,7 +10,7 @@ const TABS: Array<{
 }> = [
   { to: "/matches/statistics", label: "Overview", exact: true },
   { to: "/team", label: "Team", exact: true },
-  { to: "/players/compare", label: "Comparison", exact: true },
+  { to: "/players/compare", label: "Player Analysis", exact: true },
 ];
 
 export function StatisticsNav({
