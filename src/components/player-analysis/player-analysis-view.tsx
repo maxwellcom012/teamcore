@@ -43,7 +43,7 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
   const [selectedIds, setSelectedIds] = useState<string[]>(initialPlayerIds);
   const [display, setDisplay] = useState<DisplayMode>("per90");
   const [filters, setFilters] = useState<AnalysisFilters>({});
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
 
   const fetchDataset = useServerFn(getPlayerAnalysisDataset);
   const fetchSeasons = useServerFn(listSeasons);
