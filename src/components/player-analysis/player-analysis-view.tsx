@@ -38,8 +38,9 @@ import type { DisplayMode } from "./metric-format";
 
 type ViewMode = "individual" | "comparison";
 
-export function PlayerAnalysisView() {
-  const [view, setView] = useState<ViewMode>("individual");
+export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds?: string[] }) {
+  const [view, setView] = useState<ViewMode>(initialPlayerIds.length > 1 ? "comparison" : "individual");
+  const [selectedIds, setSelectedIds] = useState<string[]>(initialPlayerIds);
   const [display, setDisplay] = useState<DisplayMode>("per90");
   const [filters, setFilters] = useState<AnalysisFilters>({});
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
