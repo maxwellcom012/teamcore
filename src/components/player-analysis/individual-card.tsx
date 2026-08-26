@@ -70,6 +70,12 @@ export function IndividualCard({
           <PlayerSectionTable key={sec.key} label={sec.label} values={sec.values} mode={mode} />
         ))}
       </div>
+
+      {/* Heatmap + trend */}
+      <div className="grid gap-4 border-t px-4 py-4 lg:grid-cols-2">
+        <TouchHeatmap events={player.events} />
+        <MatchTrend dataset={dataset} playerId={player.playerId} matches={matches} />
+      </div>
     </section>
   );
 }
