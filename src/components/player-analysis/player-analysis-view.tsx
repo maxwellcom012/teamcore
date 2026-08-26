@@ -248,6 +248,21 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
               />
             ))}
           </div>
+
+          {/* Individual heatmaps */}
+          <section className="rounded-lg border bg-card">
+            <header className="border-b px-4 py-3">
+              <h3 className="text-base font-semibold">Individual Heatmaps</h3>
+            </header>
+            <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 xl:grid-cols-3">
+              {selected.map((p) => (
+                <div key={p.playerId}>
+                  <p className="mb-1 text-xs font-medium">{p.name}</p>
+                  <TouchHeatmap events={p.events} />
+                </div>
+              ))}
+            </div>
+          </section>
         </div>
       )}
     </div>
