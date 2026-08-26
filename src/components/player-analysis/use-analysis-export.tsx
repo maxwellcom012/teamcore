@@ -34,12 +34,11 @@ export function useAnalysisExport(opts: {
   const [busy, setBusy] = useState<ExportKind | null>(null);
 
   const getBranding = useCallback(async () => {
-    const b = branding.data;
     return {
-      clubName: b?.name ?? "SHABANA FC",
-      logoDataUrl: b?.logoUrl ? await fetchLogoDataUrl(b.logoUrl) : null,
+      clubName: branding.name || "SHABANA FC",
+      logoDataUrl: branding.logoUrl ? await fetchLogoDataUrl(branding.logoUrl) : null,
     };
-  }, [branding.data]);
+  }, [branding]);
 
   const startExport = useCallback(
     (kind: ExportKind) => {
