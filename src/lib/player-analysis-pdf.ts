@@ -8,16 +8,18 @@
 // Numbers come straight from the analysis engine; charts are rasterized
 // from the real components (see analysis-report-capture.tsx).
 
-import type { Content, TableCell, TDocumentDefinitions, TVirtualFileSystem } from "pdfmake/interfaces";
+import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 
-import type { PlayerAnalysis, PositionTemplate, RadarScore } from "@/lib/player-analysis";
-import { templateForPosition } from "@/lib/player-analysis";
+import type {
+  MetricValue,
+  PlayerAnalysis,
+  PositionTemplate,
+  RadarScore,
+} from "@/lib/player-analysis";
+import { METRICS, templateForPosition } from "@/lib/player-analysis";
 import type { DisplayMode } from "@/components/player-analysis/metric-format";
 import { fmt } from "@/components/player-analysis/metric-format";
-import {
-  comparisonRows,
-  playerSections,
-} from "@/components/player-analysis/analysis-sections";
+import { playerSections, SECTION_ORDER } from "@/components/player-analysis/analysis-sections";
 
 export interface AnalysisPdfBranding {
   clubName: string;
@@ -36,16 +38,30 @@ const LINE = "#e2e8f0";
 const HEAD_BG = "#f1f5f9";
 const GREEN = "#16a34a";
 
+/** Display-mode aware numeric value (per90 falls back to raw). */
+function modeValue(m: MetricValue | undefined, mode: DisplayMode): number | null {
+  if (!m) return null;
+  return mode === "per90" ? (m.per90 ?? m.raw) : m.raw;
+}
+
+function modeLabel(v: number | null, m: MetricValue): string {
+  if (v == null) return "—";
+  return `${fmt(v, m.kind === "percent" ? 0 : 1)}${m.kind === "percent" ? "%" : ""}`;
+}
+
 type PdfMake = typeof import("pdfmake/build/pdfmake");
 
 async function loadPdfMake(): Promise<PdfMake> {
   const pdfMakeModule = await import("pdfmake/build/pdfmake");
   const vfsFonts = await import("pdfmake/build/vfs_fonts");
   const pdfMake = (pdfMakeModule as unknown as { default: PdfMake }).default;
-  const vfs =
-    (vfsFonts as unknown as { pdfMake?: { vfs?: TVirtualFileSystem }; default?: { pdfMake?: { vfs?: TVirtualFileSystem } } });
-  const resolved = vfs.pdfMake?.vfs ?? vfs.default?.pdfMake?.vfs;
-  if (resolved) pdfMake.vfs = resolved;
+  const vfs = (
+    vfsFonts as unknown as {
+      pdfMake?: { vfs?: unknown };
+      default?: { pdfMake?: { vfs?: unknown } };
+    }
+  ).pdfMake?.vfs;
+  if (vfs) (pdfMake as unknown as { vfs: unknown }).vfs = vfs;
   return pdfMake;
 }
 
@@ -80,10 +96,10 @@ function footer(clubName: string) {
   });
 }
 
-function kvTable(rows: [string, string][], widths: [string, string] = ["*", "auto"]): Content {
+function kvTable(rows: [string, string][]): Content {
   return {
     table: {
-      widths,
+      widths: ["*", "auto"],
       body: rows.map(([k, v]) => [
         { text: k, fontSize: 8, color: MUTED, margin: [0, 2, 0, 2] },
         { text: v, fontSize: 9, bold: true, color: INK, alignment: "right", margin: [0, 2, 0, 2] },
@@ -93,16 +109,12 @@ function kvTable(rows: [string, string][], widths: [string, string] = ["*", "aut
   };
 }
 
-function statsTable(
-  label: string,
-  rows: { label: string; value: string }[],
-): Content {
+function statsTable(label: string, rows: { label: string; value: string }[]): Content {
   return {
     stack: [
       { text: label.toUpperCase(), fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
       {
         table: {
-          headerRows: 0,
           widths: ["*", "auto"],
           body: rows.map((r) => [
             { text: r.label, fontSize: 8.5, color: INK },
@@ -146,8 +158,10 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
   const pdfMake = await loadPdfMake();
   const { player, radar, mode, branding } = input;
   const template: PositionTemplate = templateForPosition(player.position);
+  const scored = radar.filter((r) => r.score != null);
   const avg =
-    radar.length > 0 ? radar.reduce((s, r) => s + r.score, 0) / radar.length : 0;
+    scored.length > 0 ? scored.reduce((s, r) => s + (r.score ?? 0), 0) / scored.length : 0;
+  const mv = (id: string) => player.metrics[id];
 
   const profile = kvTable([
     ["Position", player.position ?? "—"],
@@ -157,19 +171,25 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     ["Average Radar Score", fmt(avg, 0)],
   ]);
 
-  const keyStats = kvTable(
+  const keyStats = kvTable([
+    ["Goals", String(mv("goals")?.raw ?? 0)],
+    ["Assists", String(mv("assists")?.raw ?? 0)],
+    [`Shots${modeSuffix(mode)}`, modeLabel(modeValue(mv("shots"), mode), mv("shots")!)],
     [
-      ["Goals", String(player.metrics.goals?.raw ?? 0)],
-      ["Assists", String(player.metrics.assists?.raw ?? 0)],
-      [`Shots${modeSuffix(mode)}`, fmt(player.metrics.shots?.[mode] ?? 0, 1)],
-      [`Total Passes${modeSuffix(mode)}`, fmt(player.metrics.total_passes?.[mode] ?? 0, 1)],
-      ["Pass Accuracy", `${fmt(player.metrics.pass_accuracy?.raw ?? 0, 0)}%`],
-      [`Defensive Actions${modeSuffix(mode)}`, fmt(player.metrics.defensive_actions?.[mode] ?? 0, 1)],
-      ["Duels Won", `${fmt(player.metrics.duels_won_pct?.raw ?? 0, 0)}%`],
-      [`Ball Security${modeSuffix(mode)}`, fmt(player.metrics.ball_security?.[mode] ?? 0, 1)],
+      `Total Passes${modeSuffix(mode)}`,
+      modeLabel(modeValue(mv("total_passes"), mode), mv("total_passes")!),
     ],
-    ["*", "auto"],
-  );
+    ["Pass Accuracy", modeLabel(mv("pass_accuracy")?.raw ?? null, mv("pass_accuracy")!)],
+    [
+      `Defensive Actions${modeSuffix(mode)}`,
+      modeLabel(modeValue(mv("defensive_actions"), mode), mv("defensive_actions")!),
+    ],
+    ["Duels Won", modeLabel(mv("duels_won_pct")?.raw ?? null, mv("duels_won_pct")!)],
+    [
+      `Ball Security${modeSuffix(mode)}`,
+      modeLabel(modeValue(mv("ball_security"), mode), mv("ball_security")!),
+    ],
+  ]);
 
   const content: Content[] = [
     headerBlock(
@@ -179,14 +199,32 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     ),
     {
       columns: [
-        { width: "*", stack: [{ text: "PROFILE", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] }, profile] },
-        { width: "*", stack: [{ text: "KEY STATS", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] }, keyStats] },
+        {
+          width: "*",
+          stack: [
+            { text: "PROFILE", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
+            profile,
+          ],
+        },
+        {
+          width: "*",
+          stack: [
+            { text: "KEY STATS", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
+            keyStats,
+          ],
+        },
         {
           width: 170,
           stack: input.radarImage
             ? [
-                { text: `${template.label.toUpperCase()} RADAR`, fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
-                { image: input.radarImage.dataUrl, fit: [170, 150], alignment: "center" },
+                {
+                  text: `${template.label.toUpperCase()} RADAR`,
+                  fontSize: 8,
+                  bold: true,
+                  color: MUTED,
+                  margin: [0, 0, 0, 3],
+                },
+                { image: input.radarImage.dataUrl, fit: [170, 150], alignment: "center" as const },
               ]
             : [],
         },
@@ -196,15 +234,13 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     },
   ];
 
-  // Radar scores list
   content.push(
     statsTable(
       "Radar Scores (0–100)",
-      radar.map((r) => ({ label: r.label, value: fmt(r.score, 0) })),
+      radar.map((r) => ({ label: r.label, value: r.score == null ? "—" : fmt(r.score, 0) })),
     ),
   );
 
-  // Detailed sections, two per column pair
   const sections = playerSections(player);
   for (let i = 0; i < sections.length; i += 2) {
     const pair = sections.slice(i, i + 2);
@@ -216,7 +252,7 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
             sec.label,
             sec.values.map((v) => ({
               label: v.label,
-              value: `${fmt(v.value, v.unit === "%" ? 0 : 1)}${v.unit === "%" ? "%" : v.kind === "count" && mode === "per90" ? "" : ""}`,
+              value: modeLabel(modeValue(v as unknown as MetricValue, mode), v as unknown as MetricValue),
             })),
           ),
         ],
@@ -229,11 +265,7 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     content.push({
       stack: [
         { text: "TOUCH HEATMAP", fontSize: 8, bold: true, color: MUTED, margin: [0, 4, 0, 3] },
-        {
-          image: input.heatmapImage.dataUrl,
-          fit: [400, 260],
-          alignment: "center",
-        },
+        { image: input.heatmapImage.dataUrl, fit: [400, 260], alignment: "center" as const },
       ],
     });
   }
@@ -246,9 +278,7 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     info: { title: `${player.name} — Player Analysis`, author: branding.clubName },
   };
 
-  pdfMake
-    .createPdf(dd)
-    .download(`${player.name.replace(/\s+/g, "_")}_analysis.pdf`);
+  pdfMake.createPdf(dd).download(`${player.name.replace(/\s+/g, "_")}_analysis.pdf`);
 }
 
 // ---------------------------------------------------------------------------
@@ -274,16 +304,20 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
     ),
   ];
 
-  for (const sec of [
-    { key: "overview" as const, label: "Overview" },
-    { key: "passing" as const, label: "Passing" },
-    { key: "attacking" as const, label: "Attacking" },
-    { key: "defensive" as const, label: "Defensive" },
-    { key: "duels" as const, label: "Duels & Physical" },
-    { key: "security" as const, label: "Ball Security" },
-  ]) {
-    const rows = comparisonRows(sec.key, players, mode);
-    if (rows.length === 0) continue;
+  for (const sec of SECTION_ORDER) {
+    const defs = METRICS.filter(
+      (m) => m.section === sec.key && players.some((p) => p.metrics[m.id]?.raw != null),
+    );
+    if (defs.length === 0) continue;
+
+    const rows = defs.map((def) => {
+      const values = players.map((p) => modeValue(p.metrics[def.id], mode));
+      const nums = values.filter((v): v is number => v != null);
+      const leader = nums.length > 0 ? Math.max(...nums) : null;
+      const leaderIdx = leader != null ? values.findIndex((v) => v === leader) : -1;
+      return { def, values, leader, leaderName: leaderIdx >= 0 ? players[leaderIdx]!.name : "—" };
+    });
+
     const body: TableCell[][] = [
       [
         { text: "METRIC", fontSize: 7.5, bold: true, color: MUTED },
@@ -299,12 +333,12 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
         { text: "LEADER", fontSize: 7.5, bold: true, color: MUTED, alignment: "center" },
       ],
       ...rows.map((r): TableCell[] => [
-        { text: r.label, fontSize: 8.5, color: INK },
-        ...players.map((p, i): TableCell => {
-          const v = r.values[i];
+        { text: r.def.label, fontSize: 8.5, color: INK },
+        ...r.values.map((v, i): TableCell => {
+          const m = players[i]!.metrics[r.def.id];
           const isLeader = v != null && v === r.leader;
           return {
-            text: v == null ? "—" : `${fmt(v, r.unit === "%" ? 0 : 1)}${r.unit === "%" ? "%" : ""}`,
+            text: m ? modeLabel(v, m) : "—",
             fontSize: 8.5,
             bold: isLeader,
             color: isLeader ? GREEN : INK,
@@ -314,13 +348,14 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
         { text: r.leaderName, fontSize: 8, color: GREEN, alignment: "center" },
       ]),
     ];
+
     content.push({
       stack: [
         { text: sec.label.toUpperCase(), fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
         {
           table: {
             headerRows: 1,
-            widths: ["*", ...players.map(() => "auto"), "auto"],
+            widths: ["*", ...players.map(() => "auto" as const), "auto"],
             body,
           },
           layout: {
@@ -367,6 +402,7 @@ export async function downloadSquadCardsPdf(input: SquadCardsReportInput) {
 
   const card = (p: PlayerAnalysis): Content => {
     const img = input.radarImages.get(p.playerId);
+    const mv = (id: string) => p.metrics[id];
     return {
       stack: [
         { text: p.name, fontSize: 12, bold: true, color: INK },
@@ -378,19 +414,23 @@ export async function downloadSquadCardsPdf(input: SquadCardsReportInput) {
         },
         {
           columns: [
-            img
-              ? { image: img.dataUrl, fit: [150, 130], width: 150 }
-              : { text: "", width: 150 },
+            img ? { image: img.dataUrl, fit: [150, 130], width: 150 } : { text: "", width: 150 },
             {
               width: "*",
               stack: [
                 kvTable([
-                  [`Goals / Assists`, `${p.metrics.goals?.raw ?? 0} / ${p.metrics.assists?.raw ?? 0}`],
-                  [`Shots${modeSuffix(mode)}`, fmt(p.metrics.shots?.[mode] ?? 0, 1)],
-                  [`Passes${modeSuffix(mode)}`, fmt(p.metrics.total_passes?.[mode] ?? 0, 1)],
-                  ["Pass Acc.", `${fmt(p.metrics.pass_accuracy?.raw ?? 0, 0)}%`],
-                  [`Def. Actions${modeSuffix(mode)}`, fmt(p.metrics.defensive_actions?.[mode] ?? 0, 1)],
-                  ["Duels Won", `${fmt(p.metrics.duels_won_pct?.raw ?? 0, 0)}%`],
+                  ["Goals / Assists", `${mv("goals")?.raw ?? 0} / ${mv("assists")?.raw ?? 0}`],
+                  [`Shots${modeSuffix(mode)}`, modeLabel(modeValue(mv("shots"), mode), mv("shots")!)],
+                  [
+                    `Passes${modeSuffix(mode)}`,
+                    modeLabel(modeValue(mv("total_passes"), mode), mv("total_passes")!),
+                  ],
+                  ["Pass Acc.", modeLabel(mv("pass_accuracy")?.raw ?? null, mv("pass_accuracy")!)],
+                  [
+                    `Def. Actions${modeSuffix(mode)}`,
+                    modeLabel(modeValue(mv("defensive_actions"), mode), mv("defensive_actions")!),
+                  ],
+                  ["Duels Won", modeLabel(mv("duels_won_pct")?.raw ?? null, mv("duels_won_pct")!)],
                 ]),
               ],
               margin: [10, 0, 0, 0],
@@ -417,10 +457,10 @@ export async function downloadSquadCardsPdf(input: SquadCardsReportInput) {
     }
     pages.push({
       stack: [
-        headerBlock(branding, "Squad Analysis Cards", `${input.scopeLabel} · page of 2×2 cards`),
+        headerBlock(branding, "Squad Analysis Cards", `${input.scopeLabel} · 2×2 player cards`),
         ...rows,
       ],
-      pageBreak: i + 4 < players.length ? "after" : undefined,
+      pageBreak: i + 4 < players.length ? ("after" as const) : undefined,
     });
   }
 
