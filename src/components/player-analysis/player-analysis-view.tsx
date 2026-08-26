@@ -11,6 +11,7 @@
 // data — nothing is hardcoded.
 
 import { useMemo, useState } from "react";
+import { Users } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 
