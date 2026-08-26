@@ -31,6 +31,12 @@ export const Route = createFileRoute("/_authenticated/players/compare")({
 });
 
 function PlayerAnalysisPage() {
+  const search = Route.useSearch();
+  const initialPlayerIds = (search.players ?? "")
+    .split(",")
+    .map((s: string) => s.trim())
+    .filter(Boolean);
+
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -38,7 +44,10 @@ function PlayerAnalysisPage() {
         title="Player Analysis"
         description="Individual profiles and multi-player comparison — position-specific radars and detailed statistics from tagged match data."
       />
-      <PlayerAnalysisView />
+      <PlayerAnalysisView
+        key={initialPlayerIds.join("|") || "empty"}
+        initialPlayerIds={initialPlayerIds}
+      />
     </div>
   );
 }
