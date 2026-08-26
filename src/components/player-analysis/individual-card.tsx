@@ -1,9 +1,17 @@
 // Individual Analysis card: player header, position radar (left), key stats
-// (right), and the detailed section tables below.
+// (right), detailed section tables, touch heatmap and match trend below.
 
-import type { PlayerAnalysis, PositionTemplate, RadarScore } from "@/lib/player-analysis";
+import type {
+  AnalysisMatch,
+  PlayerAnalysis,
+  PlayerAnalysisDataset,
+  PositionTemplate,
+  RadarScore,
+} from "@/lib/player-analysis";
 import { KeyStats, PlayerSectionTable, playerSections } from "./analysis-sections";
 import { AnalysisRadar } from "./analysis-radar";
+import { TouchHeatmap } from "./touch-heatmap";
+import { MatchTrend } from "./match-trend";
 import type { DisplayMode } from "./metric-format";
 import { fmtInt } from "./metric-format";
 
@@ -12,11 +20,15 @@ export function IndividualCard({
   template,
   scores,
   mode,
+  dataset,
+  matches,
 }: {
   player: PlayerAnalysis;
   template: PositionTemplate;
   scores: RadarScore[];
   mode: DisplayMode;
+  dataset: PlayerAnalysisDataset;
+  matches: AnalysisMatch[];
 }) {
   return (
     <section className="rounded-lg border bg-card">
