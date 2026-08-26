@@ -36,6 +36,9 @@ import { AnalysisRadar } from "./analysis-radar";
 import { IndividualCard } from "./individual-card";
 import { ComparisonSectionTable, SECTION_ORDER } from "./analysis-sections";
 import { TouchHeatmap } from "./touch-heatmap";
+import { AnalysisReportCapture } from "./analysis-report-capture";
+import { useAnalysisExport } from "./use-analysis-export";
+import { FileDown, LayoutGrid } from "lucide-react";
 import type { DisplayMode } from "./metric-format";
 
 type ViewMode = "individual" | "comparison";
@@ -111,6 +114,9 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     scores: radarData?.series[i]?.scores ?? [],
   }));
 
+  const scopeLabel = "Filtered scope";
+  const exporter = useAnalysisExport({ selected, radarSeries, display, scopeLabel });
+
   // Metric ids per section limited to ids present in at least one player.
   const sectionMetricIds = (sectionKey: string): string[] =>
     METRICS.filter(
@@ -170,6 +176,31 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
                 {label}
               </button>
             ))}
+          </div>
+
+          {/* Export */}
+          <div className="flex items-center gap-1.5">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={selected.length === 0 || exporter.busy !== null}
+              onClick={() => exporter.startExport(view === "individual" ? "individual" : "comparison")}
+            >
+              <FileDown className="mr-1 h-3.5 w-3.5" />
+              {exporter.busy ? "Exporting…" : view === "individual" ? "PDF Report" : "Comparison PDF"}
+            </Button>
+            {view === "comparison" && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={selected.length === 0 || exporter.busy !== null}
+                onClick={() => exporter.startExport("cards")}
+                title="A4 landscape, 2×2 player cards per page"
+              >
+                <LayoutGrid className="mr-1 h-3.5 w-3.5" />
+                Squad Cards
+              </Button>
+            )}
           </div>
 
           <div className="min-w-0 flex-1">
@@ -265,6 +296,11 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
             </div>
           </section>
         </div>
+      )}
+
+      {/* Off-screen capture pass for PDF exports */}
+      {exporter.job && (
+        <AnalysisReportCapture players={exporter.job.players} onDone={exporter.finishCapture} />
       )}
     </div>
   );
