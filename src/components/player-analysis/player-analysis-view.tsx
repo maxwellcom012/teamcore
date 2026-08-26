@@ -22,7 +22,7 @@ import {
   type AnalysisFilters,
   type PlayerAnalysis,
 } from "@/lib/player-analysis";
-import { getSeasons } from "@/lib/seasons.functions";
+import { listSeasons } from "@/lib/seasons.functions";
 import { LoadingState } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
@@ -45,7 +45,7 @@ export function PlayerAnalysisView() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const fetchDataset = useServerFn(getPlayerAnalysisDataset);
-  const fetchSeasons = useServerFn(getSeasons);
+  const fetchSeasons = useServerFn(listSeasons);
 
   const datasetQuery = useQuery({
     queryKey: ["player-analysis", "dataset"],
