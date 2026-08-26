@@ -214,6 +214,8 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
                 template={tpl}
                 scores={scores}
                 mode={display}
+                dataset={datasetQuery.data!}
+                matches={engine?.scope.matches ?? []}
               />
             );
           })}
