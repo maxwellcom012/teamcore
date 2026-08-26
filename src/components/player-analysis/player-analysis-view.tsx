@@ -23,7 +23,7 @@ import {
   type PlayerAnalysis,
 } from "@/lib/player-analysis";
 import { listSeasons } from "@/lib/seasons.functions";
-import { LoadingState } from "@/components/common/loading-state";
+import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
@@ -70,7 +70,7 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     [players, selectedIds],
   );
 
-  if (datasetQuery.isPending) return <LoadingState message="Loading match data..." />;
+  if (datasetQuery.isPending) return <LoadingRows />;
   if (datasetQuery.isError)
     return (
       <ErrorState

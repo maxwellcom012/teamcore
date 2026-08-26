@@ -48,7 +48,7 @@ export function IndividualCard({
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
             Key Statistics {mode === "per90" ? "(per 90)" : "(total)"}
           </p>
-          <KeyStats player={player} metricIds={template.keyStats} mode={mode} />
+          <KeyStats player={player} metricIds={template.key} mode={mode} />
         </div>
       </div>
 
