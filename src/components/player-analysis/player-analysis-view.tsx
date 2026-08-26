@@ -86,6 +86,7 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
   if (players.length === 0) {
     return (
       <EmptyState
+        icon={Users}
         title="No player data"
         description="No matches or participations match the current filters."
       />
@@ -197,6 +198,7 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
 
       {selected.length === 0 ? (
         <EmptyState
+          icon={Users}
           title={view === "individual" ? "Select one or more players" : "Select two or more players"}
           description="Use the player picker above to build a profile or a comparison."
         />
