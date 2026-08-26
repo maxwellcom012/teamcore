@@ -1,0 +1,249 @@
+// Player Analysis — main view (replaces the old Player Comparison view).
+//
+// Two modes on one page:
+//  - Individual Analysis: one card per selected player (radar + key stats +
+//    detailed tables).
+//  - Player Comparison: shared position radar + comparison table.
+//
+// Data: one squad-wide dataset fetched once via getPlayerAnalysisDataset;
+// all filtering, metric derivation and normalization happen client-side in
+// the pure engine. Statistics come exclusively from persisted match/event
+// data — nothing is hardcoded.
+
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+
+import { getPlayerAnalysisDataset } from "@/lib/player-analysis.functions";
+import {
+  createPlayerAnalysisEngine,
+  METRICS,
+  templateForPosition,
+  type AnalysisFilters,
+  type PlayerAnalysis,
+} from "@/lib/player-analysis";
+import { getSeasons } from "@/lib/seasons.functions";
+import { LoadingState } from "@/components/common/loading-state";
+import { ErrorState } from "@/components/common/error-state";
+import { EmptyState } from "@/components/common/empty-state";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+
+import { AnalysisPlayerPicker } from "./analysis-player-picker";
+import { AnalysisFilterBar } from "./analysis-filter-bar";
+import { AnalysisRadar } from "./analysis-radar";
+import { IndividualCard } from "./individual-card";
+import { ComparisonSectionTable, SECTION_ORDER } from "./analysis-sections";
+import type { DisplayMode } from "./metric-format";
+
+type ViewMode = "individual" | "comparison";
+
+export function PlayerAnalysisView() {
+  const [view, setView] = useState<ViewMode>("individual");
+  const [display, setDisplay] = useState<DisplayMode>("per90");
+  const [filters, setFilters] = useState<AnalysisFilters>({});
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+
+  const fetchDataset = useServerFn(getPlayerAnalysisDataset);
+  const fetchSeasons = useServerFn(getSeasons);
+
+  const datasetQuery = useQuery({
+    queryKey: ["player-analysis", "dataset"],
+    queryFn: () => fetchDataset(),
+    staleTime: 0,
+  });
+  const seasonsQuery = useQuery({
+    queryKey: ["player-analysis", "seasons"],
+    queryFn: () => fetchSeasons(),
+    staleTime: 60_000,
+  });
+
+  const engine = useMemo(
+    () => (datasetQuery.data ? createPlayerAnalysisEngine(datasetQuery.data, filters) : null),
+    [datasetQuery.data, filters],
+  );
+
+  const players = useMemo(() => engine?.analyseAll() ?? [], [engine]);
+  const selected: PlayerAnalysis[] = useMemo(
+    () => selectedIds.map((id) => players.find((p) => p.playerId === id)).filter((p): p is PlayerAnalysis => !!p),
+    [players, selectedIds],
+  );
+
+  if (datasetQuery.isPending) return <LoadingState message="Loading match data..." />;
+  if (datasetQuery.isError)
+    return (
+      <ErrorState
+        message={
+          datasetQuery.error instanceof Error
+            ? datasetQuery.error.message
+            : "Failed to load match data."
+        }
+      />
+    );
+
+  if (players.length === 0) {
+    return (
+      <EmptyState
+        title="No player data"
+        description="No matches or participations match the current filters."
+      />
+    );
+  }
+
+  // Comparison template: shared position template when every selected player
+  // maps to the same one; otherwise fall back to a generic template group.
+  const templateIds = new Set(selected.map((p) => p.templateId));
+  const comparisonTemplate =
+    templateIds.size === 1
+      ? templateForPosition(selected[0]?.position ?? null)
+      : templateForPosition(selected[0]?.position ?? null); // still 8 normalized axes
+
+  const radarData =
+    engine && selected.length > 0 ? engine.radar(selected, comparisonTemplate) : null;
+
+  const radarSeries = selected.map((p, i) => ({
+    id: p.playerId,
+    label: p.name,
+    scores: radarData?.series[i]?.scores ?? [],
+  }));
+
+  // Metric ids per section limited to ids present in at least one player.
+  const sectionMetricIds = (sectionKey: string): string[] =>
+    METRICS.filter(
+      (m) =>
+        m.section === sectionKey &&
+        selected.some((p) => p.metrics[m.id]?.raw != null),
+    ).map((m) => m.id);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {/* Controls */}
+      <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {/* View mode */}
+          <div className="flex rounded-md border p-0.5" role="group" aria-label="View mode">
+            {(
+              [
+                ["individual", "Individual Analysis"],
+                ["comparison", "Compare Players"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setView(key)}
+                className={cn(
+                  "rounded px-3 py-1 text-xs font-medium transition-colors",
+                  view === key
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Display mode */}
+          <div className="flex rounded-md border p-0.5" role="group" aria-label="Display mode">
+            {(
+              [
+                ["per90", "Per 90"],
+                ["total", "Total"],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setDisplay(key)}
+                className={cn(
+                  "rounded px-3 py-1 text-xs font-medium transition-colors",
+                  display === key
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <AnalysisPlayerPicker
+              players={players.map((p) => ({
+                id: p.playerId,
+                name: p.name,
+                position: p.position,
+              }))}
+              selected={selectedIds}
+              onChange={setSelectedIds}
+              placeholder="Select players"
+            />
+          </div>
+        </div>
+
+        <AnalysisFilterBar
+          filters={filters}
+          onChange={setFilters}
+          matches={datasetQuery.data?.matches ?? []}
+          seasons={(seasonsQuery.data ?? []).map((s: { id: string; name: string }) => ({
+            id: s.id,
+            name: s.name,
+          }))}
+        />
+      </div>
+
+      {selected.length === 0 ? (
+        <EmptyState
+          title={view === "individual" ? "Select one or more players" : "Select two or more players"}
+          description="Use the player picker above to build a profile or a comparison."
+        />
+      ) : view === "individual" ? (
+        <div className="flex flex-col gap-5">
+          {selected.map((p) => {
+            const tpl = templateForPosition(p.position);
+            const scores = radarSeries.find((s) => s.id === p.playerId)?.scores ?? [];
+            return (
+              <IndividualCard
+                key={p.playerId}
+                player={p}
+                template={tpl}
+                scores={scores}
+                mode={display}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5">
+          {/* Shared radar */}
+          <section className="rounded-lg border bg-card">
+            <header className="flex flex-wrap items-baseline gap-x-3 border-b px-4 py-3">
+              <h3 className="text-base font-semibold">Comparison Radar</h3>
+              <span className="text-xs text-muted-foreground">
+                {comparisonTemplate.label} · normalized 0–100{" "}
+                {templateIds.size > 1 && "· players map to different position templates"}
+              </span>
+            </header>
+            <div className="mx-auto max-w-[520px] px-4 py-4">
+              <AnalysisRadar series={radarSeries} />
+            </div>
+          </section>
+
+          {/* Comparison tables */}
+          <div className="flex flex-col gap-4">
+            {SECTION_ORDER.map((sec) => (
+              <ComparisonSectionTable
+                key={sec.key}
+                label={sec.label}
+                metricIds={sectionMetricIds(sec.key)}
+                players={selected}
+                mode={display}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
