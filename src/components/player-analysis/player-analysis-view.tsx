@@ -297,6 +297,11 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
           </section>
         </div>
       )}
+
+      {/* Off-screen capture pass for PDF exports */}
+      {exporter.job && (
+        <AnalysisReportCapture players={exporter.job.players} onDone={exporter.finishCapture} />
+      )}
     </div>
   );
 }
