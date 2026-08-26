@@ -1,8 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { z } from "zod";
+import { zodValidator } from "@tanstack/zod-adapter";
 import { PageHeader } from "@/components/common/page-header";
 import { PlayerAnalysisView } from "@/components/player-analysis";
 
+const searchSchema = z.object({
+  // Comma-separated ids, e.g. ?players=abc,def — deep links from player pages.
+  players: z.string().optional(),
+});
+
 export const Route = createFileRoute("/_authenticated/players/compare")({
+  validateSearch: zodValidator(searchSchema),
   component: PlayerAnalysisPage,
   head: () => ({
     meta: [
