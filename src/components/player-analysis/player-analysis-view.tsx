@@ -114,6 +114,9 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     scores: radarData?.series[i]?.scores ?? [],
   }));
 
+  const scopeLabel = "Filtered scope";
+  const exporter = useAnalysisExport({ selected, radarSeries, display, scopeLabel });
+
   // Metric ids per section limited to ids present in at least one player.
   const sectionMetricIds = (sectionKey: string): string[] =>
     METRICS.filter(
