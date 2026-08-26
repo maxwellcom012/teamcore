@@ -36,6 +36,9 @@ import { AnalysisRadar } from "./analysis-radar";
 import { IndividualCard } from "./individual-card";
 import { ComparisonSectionTable, SECTION_ORDER } from "./analysis-sections";
 import { TouchHeatmap } from "./touch-heatmap";
+import { AnalysisReportCapture } from "./analysis-report-capture";
+import { useAnalysisExport } from "./use-analysis-export";
+import { FileDown, LayoutGrid } from "lucide-react";
 import type { DisplayMode } from "./metric-format";
 
 type ViewMode = "individual" | "comparison";
