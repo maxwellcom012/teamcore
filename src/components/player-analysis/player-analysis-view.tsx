@@ -75,6 +75,29 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     [players, selectedIds],
   );
 
+  // All hooks above this line must run unconditionally — the early returns
+  // for loading/error/empty come AFTER every hook call.
+
+  // Comparison template: shared position template when every selected player
+  // maps to the same one; otherwise fall back to a generic template group.
+  const templateIds = new Set(selected.map((p) => p.templateId));
+  const comparisonTemplate = templateForPosition(selected[0]?.position ?? null);
+  void templateIds;
+
+  const radarData = useMemo(
+    () => (engine && selected.length > 0 ? engine.radar(selected, comparisonTemplate) : null),
+    [engine, selected, comparisonTemplate],
+  );
+
+  const radarSeries = selected.map((p, i) => ({
+    id: p.playerId,
+    label: p.name,
+    scores: radarData?.series[i]?.scores ?? [],
+  }));
+
+  const scopeLabel = "Filtered scope";
+  const exporter = useAnalysisExport({ selected, radarSeries, display, scopeLabel });
+
   if (datasetQuery.isPending) return <LoadingRows />;
   if (datasetQuery.isError)
     return (
@@ -96,26 +119,6 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
       />
     );
   }
-
-  // Comparison template: shared position template when every selected player
-  // maps to the same one; otherwise fall back to a generic template group.
-  const templateIds = new Set(selected.map((p) => p.templateId));
-  const comparisonTemplate =
-    templateIds.size === 1
-      ? templateForPosition(selected[0]?.position ?? null)
-      : templateForPosition(selected[0]?.position ?? null); // still 8 normalized axes
-
-  const radarData =
-    engine && selected.length > 0 ? engine.radar(selected, comparisonTemplate) : null;
-
-  const radarSeries = selected.map((p, i) => ({
-    id: p.playerId,
-    label: p.name,
-    scores: radarData?.series[i]?.scores ?? [],
-  }));
-
-  const scopeLabel = "Filtered scope";
-  const exporter = useAnalysisExport({ selected, radarSeries, display, scopeLabel });
 
   // Metric ids per section limited to ids present in at least one player.
   const sectionMetricIds = (sectionKey: string): string[] =>
