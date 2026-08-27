@@ -76,7 +76,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
             cy={cy}
             r={(radius * r) / 100}
             fill="none"
-            stroke="hsl(var(--border))"
+            stroke="var(--border)"
             strokeOpacity={r === 100 ? 0.9 : 0.45}
             strokeDasharray={r === 100 ? undefined : "3 3"}
           />
@@ -97,7 +97,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                 y1={cy}
                 x2={end.x}
                 y2={end.y}
-                stroke="hsl(var(--border))"
+                stroke="var(--border)"
                 strokeOpacity={0.5}
               />
               <text
@@ -105,7 +105,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                 y={lp.y - (lines.length - 1) * (labelFont * 0.5)}
                 textAnchor={anchor}
                 fontSize={labelFont}
-                fill="hsl(var(--muted-foreground))"
+                fill="var(--muted-foreground)"
               >
                 {lines.map((l, li) => (
                   <tspan key={l + li} x={lp.x} dy={li === 0 ? 0 : labelFont + 1}>
