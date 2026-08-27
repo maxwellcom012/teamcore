@@ -119,10 +119,12 @@ export function createPlayerAnalysisEngine(
   function analyse(playerId: string): PlayerAnalysis | null {
     const parts = partsByPlayer.get(playerId) ?? [];
     const info = directory.get(playerId);
+    const evs = eventsByPlayer.get(playerId) ?? [];
     if (!info && parts.length === 0) return null;
+    if (parts.length === 0 && evs.length === 0) return null;
 
     const minutes = parts.reduce((s, p) => s + (p.minutes_played || 0), 0);
-    const events = eventsByPlayer.get(playerId) ?? [];
+    const events = evs;
     const position =
       info?.primary_position ?? parts.find((p) => p.position)?.position ?? null;
 
@@ -132,10 +134,10 @@ export function createPlayerAnalysisEngine(
       position,
       jerseyNumber: info?.jersey_number ?? null,
       templateId: templateForPosition(position).id,
-      matches: parts.length,
+      matches: parts.length > 0 ? parts.length : new Set(evs.map((e) => e.match_id)).size,
       starts: parts.filter((p) => p.is_starter).length,
       minutes,
-      minutesPerMatch: parts.length === 0 ? null : minutes / parts.length,
+      minutesPerMatch: parts.length === 0 || minutes === 0 ? null : minutes / parts.length,
       metrics: computeMetrics(playerId, events, parts, minutes),
       events,
     };
@@ -143,7 +145,11 @@ export function createPlayerAnalysisEngine(
 
   function analyseAll(): PlayerAnalysis[] {
     const out: PlayerAnalysis[] = [];
-    for (const pid of partsByPlayer.keys()) {
+    // Union of players with participation rows and players who only have
+    // tagged events — a match tagged without a participation/squad sheet must
+    // still surface its players instead of emptying the whole page.
+    const ids = new Set<string>([...partsByPlayer.keys(), ...eventsByPlayer.keys()]);
+    for (const pid of ids) {
       const a = analyse(pid);
       if (a) out.push(a);
     }

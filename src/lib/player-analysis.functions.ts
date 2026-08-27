@@ -41,7 +41,7 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
     const { data: mRows, error: mErr } = await supabase
       .from("matches")
       .select(
-        "id,kickoff_at,opponent_name,season_id,competition_type,competition_name,venue_type,attack_direction",
+        "id,kickoff_at,opponent_name,season_id,competition_type,competition_name,venue_type,attack_direction,duration_minutes",
       )
       .is("deleted_at", null)
       .order("kickoff_at", { ascending: true });
