@@ -47,6 +47,8 @@ export function MatchTrend({ dataset, playerId, matches }: MatchTrendProps) {
       const events = scope.events.filter(
         (e) => e.player_id === playerId && e.side !== "opponent",
       );
+      // eslint-disable-next-line no-console
+      console.log("TRENDDBG", m.id, {sm:scope.matches.length, se:scope.events.length, parts:parts.length, ev:events.length, sample:scope.events.slice(0,2)});
       const raw = metric.compute({ playerId, events, participations: parts, minutes });
       const value: MetricValue["raw"] = raw;
       out.push({
