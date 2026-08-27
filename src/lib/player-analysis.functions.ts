@@ -87,6 +87,50 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
     if (pErr) throw new Error(pErr.message);
     const participations = (pRows ?? []) as unknown as AnalysisParticipation[];
 
+    // Some matches were tagged without ever filling the participation sheet
+    // (events exist, participation rows do not). Fall back to the squad sheet
+    // for those matches so the analysis still sees the players and minutes.
+    const withParts = new Set(participations.map((p) => p.match_id));
+    const missing = matchIds.filter((id) => !withParts.has(id));
+    if (missing.length > 0) {
+      const { data: sRows, error: sErr } = await supabase
+        .from("match_squads")
+        .select("match_id,player_id,role,minutes_played,position_code")
+        .in("match_id", missing)
+        .is("deleted_at", null);
+      if (sErr) throw new Error(sErr.message);
+      const durations = new Map<string, number>(
+        (mRows ?? []).map((m: Record<string, unknown>) => [
+          String(m["id"]),
+          num(m["duration_minutes"]) ?? 90,
+        ]),
+      );
+      for (const r of (sRows ?? []) as unknown as Array<{
+        match_id: string;
+        player_id: string;
+        role: string;
+        minutes_played: number | null;
+        position_code: string | null;
+      }>) {
+        if (r.role === "not_in_squad" || r.role === "unused_sub") continue;
+        const starter = r.role === "starter";
+        const minutes =
+          r.minutes_played && r.minutes_played > 0
+            ? r.minutes_played
+            : starter
+              ? (durations.get(r.match_id) ?? 90)
+              : 0;
+        participations.push({
+          match_id: r.match_id,
+          player_id: r.player_id,
+          is_starter: starter,
+          minutes_played: minutes,
+          position: r.position_code,
+        });
+      }
+    }
+
+
     // The Data API caps a single response at 1000 rows, so page through the
     // event table explicitly — a truncated event set silently zeroes out
     // per-match metrics and heatmaps.
