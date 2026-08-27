@@ -87,14 +87,27 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
     if (pErr) throw new Error(pErr.message);
     const participations = (pRows ?? []) as unknown as AnalysisParticipation[];
 
-    const { data: eRows, error: eErr } = await supabase
-      .from("match_events")
-      .select(
-        "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,x_start,y_start,x_end,y_end",
-      )
-      .in("match_id", matchIds)
-      .is("deleted_at", null);
-    if (eErr) throw new Error(eErr.message);
+    // The Data API caps a single response at 1000 rows, so page through the
+    // event table explicitly — a truncated event set silently zeroes out
+    // per-match metrics and heatmaps.
+    const PAGE = 1000;
+    const eRows: Record<string, unknown>[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data, error } = await supabase
+        .from("match_events")
+        .select(
+          "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,x_start,y_start,x_end,y_end",
+        )
+        .in("match_id", matchIds)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, from + PAGE - 1);
+      if (error) throw new Error(error.message);
+      const page = (data ?? []) as unknown as Record<string, unknown>[];
+      eRows.push(...page);
+      if (page.length < PAGE) break;
+    }
+
 
     const events: AnalysisEvent[] = (eRows ?? []).map((r: Record<string, unknown>) => ({
       id: String(r["id"]),

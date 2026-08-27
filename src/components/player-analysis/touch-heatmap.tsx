@@ -90,10 +90,18 @@ export function TouchHeatmap({ events }: { events: AnalysisEvent[] }) {
         </Select>
       </div>
       <div className="rounded-md border bg-muted/20 p-2">
-        <FootballPitch className="h-auto w-full" fillColor="hsl(var(--muted) / 0.25)">
-          <HeatmapLayer cells={cells} opacity={0.75} />
+        {/* Design tokens in this project are oklch values, so colors are passed
+            as bare var() references — hsl(var(--token)) is invalid here and
+            renders black. */}
+        <FootballPitch
+          className="h-auto w-full"
+          fillColor="transparent"
+          lineColor="var(--border)"
+        >
+          <HeatmapLayer cells={cells} color="var(--primary)" opacity={0.8} />
         </FootballPitch>
       </div>
+
       {cells.length === 0 && (
         <p className="text-xs text-muted-foreground">
           No event locations recorded for this player in the selected period.
