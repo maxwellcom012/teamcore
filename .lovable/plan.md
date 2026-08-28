@@ -114,7 +114,7 @@ Radar principle enforced in code review: axes represent positive, meaningful qua
 
 ### 8. Validation checks
 
-A dev-only validation pass over each player's computed metrics asserts: Total Passes = Successful + Unsuccessful; successes never exceed attempts; percentages within 0–100; per 90 only present when minutes > 0. Violations log a single grouped console warning naming the player and metric, and the affected metric renders `—` rather than a wrong number. No tagged event data is modified.
+A dev-only validation pass over each player's computed metrics reports: de-duplicated Pass Attempts vs the sum of pass-type buckets; Successful + Unsuccessful vs Pass Attempts (reported as a data property, not asserted); successes never exceeding attempts; percentages within 0–100; per 90 present only when minutes > 0; one-sided outcome taxonomy per rate metric. Violations log a single grouped console warning naming the player and metric, and the affected metric renders `—` rather than a wrong number. No tagged event data is modified.
 
 ### 9. Consistency of scope
 
@@ -122,11 +122,12 @@ Radar, key stats, section tables, heatmap, trend and PDF export all continue to 
 
 ## Technical notes
 
-- `src/lib/player-analysis/core/metrics.ts` — attempts-aware percent metrics, shared success-rate helper, taxonomy documentation, turnover balance grouping.
-- `src/lib/player-analysis/core/types.ts` — `MetricValue` gains `attempts` and `lowSample`.
-- `src/lib/player-analysis/core/normalize.ts` — minimum-sample thresholds, `lowSample` flag on `RadarScore`.
-- `src/lib/player-analysis/core/templates.ts` — new positive radar sets.
-- `src/lib/player-analysis/core/validate.ts` (new) — invariant checks.
-- `src/components/player-analysis/analysis-radar.tsx` — responsive sizing, label layout, richer tooltip, low-sample markers.
-- `src/components/player-analysis/metric-format.ts`, `analysis-sections.tsx`, `individual-card.tsx` — mode labelling and `—` rules.
-- Existing unit tests stay green; new tests cover per-90 with zero minutes, pooled percentages, no-attempt `—`, and pass-total invariance.
+- `src/lib/player-analysis/core/metrics.ts` — attempts-aware percent metrics, shared success-rate helper (rates only), de-duplicated pass-attempt model, Shots On Target as a count plus a separate Shot Accuracy percentage, documented Possession Won / Turnovers Won relationship, turnover balance grouping.
+- `src/lib/player-analysis/core/types.ts` — `MetricValue` gains `attempts`, `decided`, `untagged` and `reliability` (`reliable | unreliable | unavailable`).
+- `src/lib/player-analysis/core/normalize.ts` — minimum-sample thresholds, exclusion of unreliable rates from cohort scales, `lowSample` / `unreliable` flags on `RadarScore`.
+- `src/lib/player-analysis/core/templates.ts` — new positive radar sets, no volume-only axes, no Possession Won together with Turnovers Won.
+- `src/lib/player-analysis/core/validate.ts` (new) — invariant and taxonomy checks.
+- `src/components/player-analysis/analysis-radar.tsx` — responsive sizing, label layout, richer tooltip, low-sample / unreliable markers.
+- `src/components/player-analysis/metric-format.ts`, `analysis-sections.tsx`, `individual-card.tsx` — mode labelling, `—` rules and reliability hints.
+- Existing unit tests stay green; new tests cover per-90 with zero minutes, pooled percentages, no-attempt `—`, one-sided outcome gating (duels), overlapping pass tagging counted once, and Shot Accuracy derivation.
+
