@@ -134,7 +134,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                 strokeOpacity={0.5}
               />
               <text
-                x={lp.x}
+                x={clampX(lp.x)}
                 y={lp.y - (lines.length - 1) * (labelFont * 0.5)}
                 textAnchor={anchor}
                 fontSize={labelFont}
