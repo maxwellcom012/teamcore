@@ -46,8 +46,30 @@ function wrap(text: string, maxChars: number): string[] {
   return lines;
 }
 
+/** Tooltip body: explicit Actual, Per 90 and Radar Score lines. */
+function tooltipLines(seriesLabel: string, sc: RadarScore): string[] {
+  const unit = sc.unit ?? "";
+  const lines = [`${seriesLabel} · ${sc.label}`];
+  if (sc.kind === "count") {
+    lines.push(`Actual (total): ${fmt(sc.raw, 0)}`);
+    lines.push(`Per 90: ${fmt(sc.per90, 2)}`);
+  } else {
+    lines.push(`Actual: ${sc.raw == null ? "—" : fmt(sc.raw, 1) + unit}`);
+  }
+  lines.push(`Radar score: ${sc.score == null ? "—" : `${fmt(sc.score, 0)} / 100`}`);
+  if (sc.reliability === "unreliable") {
+    lines.push("Not scored — outcome tagging incomplete for this event family");
+  } else if (sc.reliability === "unavailable") {
+    lines.push("No attempts recorded in this scope");
+  } else if (sc.lowSample) {
+    lines.push("Low sample — interpret with care");
+  }
+  return lines;
+}
+
 export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisRadarProps) {
-  const [hover, setHover] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [hover, setHover] = useState<{ x: number; y: number; lines: string[] } | null>(null);
+
 
   const axes = series[0]?.scores ?? [];
   if (axes.length < 3) {
@@ -60,10 +82,12 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
 
   const cx = size / 2;
   const cy = size / 2;
-  const radius = size / 2 - (compact ? 52 : 74);
+  // Wider gutter so wrapped axis labels never clip at small widths.
+  const radius = size / 2 - (compact ? 56 : 84);
   const step = (Math.PI * 2) / axes.length;
   const start = -Math.PI / 2;
   const labelFont = compact ? 8.5 : 10.5;
+
 
   return (
     <div className="relative">
@@ -89,7 +113,13 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
           const lp = polar(cx, cy, radius + (compact ? 14 : 20), angle);
           const anchor =
             Math.abs(Math.cos(angle)) < 0.25 ? "middle" : Math.cos(angle) > 0 ? "start" : "end";
-          const lines = wrap(a.label, compact ? 11 : 14);
+          const flagged =
+            series.some(
+              (s) =>
+                s.scores[i]?.reliability === "unreliable" || s.scores[i]?.lowSample,
+            ) && !compact;
+          const lines = wrap(`${a.label}${flagged ? " *" : ""}`, compact ? 11 : 14);
+
           return (
             <g key={a.metricId}>
               <line
@@ -142,13 +172,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                       compact
                         ? undefined
                         : () =>
-                            setHover({
-                              x: p.x,
-                              y: p.y,
-                              text: `${s.label} · ${sc.label}: ${fmt(sc.score, 0)} / 100 (${
-                                sc.value == null ? "no data" : fmt(sc.value, 2) + (sc.unit ?? "")
-                              })`,
-                            })
+                            setHover({ x: p.x, y: p.y, lines: tooltipLines(s.label, sc) })
                     }
                     onMouseLeave={compact ? undefined : () => setHover(null)}
                   />
@@ -161,12 +185,17 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
 
       {hover && (
         <div
-          className="pointer-events-none absolute z-10 max-w-[240px] rounded-md border bg-popover px-2 py-1 text-[11px] text-popover-foreground shadow-md"
+          className="pointer-events-none absolute z-10 max-w-[240px] space-y-0.5 rounded-md border bg-popover px-2 py-1 text-[11px] leading-snug text-popover-foreground shadow-md"
           style={{ left: `${(hover.x / size) * 100}%`, top: `${(hover.y / size) * 100}%` }}
         >
-          {hover.text}
+          {hover.lines.map((l, i) => (
+            <div key={l + i} className={i === 0 ? "font-medium" : "text-muted-foreground"}>
+              {l}
+            </div>
+          ))}
         </div>
       )}
+
 
       {series.length > 1 && (
         <div className="mt-2 flex flex-wrap justify-center gap-3">

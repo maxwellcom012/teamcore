@@ -7,16 +7,20 @@ import { METRICS, getMetric } from "./metrics";
 import { orientAnalysisEvents } from "./orient";
 import { buildScales, comparableValue, scorePlayer } from "./normalize";
 import type { MetricScale, RadarScore } from "./normalize";
+import { buildTaxonomyReports, type FamilyReport } from "./taxonomy";
 import { templateForPosition, type PositionTemplate } from "./templates";
 import type {
   AnalysisEvent,
   AnalysisFilters,
   AnalysisMatch,
   AnalysisParticipation,
+  MetricAttempts,
+  MetricReliability,
   MetricValue,
   PlayerAnalysis,
   PlayerAnalysisDataset,
 } from "./types";
+
 
 const NON_OFFICIAL = new Set(["friendly", "training_match"]);
 
@@ -60,6 +64,7 @@ function computeMetrics(
   events: AnalysisEvent[],
   participations: AnalysisParticipation[],
   minutes: number,
+  taxonomy: Record<string, FamilyReport>,
 ): Record<string, MetricValue> {
   const ctx = { playerId, events, participations, minutes };
   const out: Record<string, MetricValue> = {};
@@ -67,6 +72,41 @@ function computeMetrics(
     const raw = def.compute(ctx);
     const per90 =
       def.kind === "count" && raw != null && minutes > 0 ? (raw * 90) / minutes : null;
+
+    let attempts: MetricAttempts | undefined;
+    let reliability: MetricReliability | undefined;
+    let lowSample: boolean | undefined;
+
+    if (def.ratio) {
+      // Attempt bookkeeping is per player…
+      const list = dedupeByAction(events.filter(def.ratio.attempt));
+      let successful = 0;
+      let unsuccessful = 0;
+      let untagged = 0;
+      for (const e of list) {
+        if (def.ratio.mode === "share") {
+          if (def.ratio.numerator?.(e)) successful++;
+        } else if (e.outcome === "successful") successful++;
+        else if (e.outcome === "unsuccessful") unsuccessful++;
+        else untagged++;
+      }
+      const decided =
+        def.ratio.mode === "share" ? list.length : successful + unsuccessful;
+      attempts = { attempts: list.length, successful, unsuccessful, decided, untagged };
+
+      // …but reliability is decided by the DATASET taxonomy, never by this
+      // player's own results. A player with zero unsuccessful attempts stays
+      // reliable as long as the event family records failures at all.
+      const family = taxonomy[def.ratio.family];
+      reliability =
+        list.length === 0 ? "unavailable" : (family?.reliability ?? "reliable");
+      if (reliability === "unavailable") reliability = "unavailable";
+      else if (family?.reliability === "unreliable") reliability = "unreliable";
+      else reliability = "reliable";
+
+      lowSample = list.length > 0 && list.length < (def.minSample ?? 0);
+    }
+
     out[def.id] = {
       id: def.id,
       label: def.label,
@@ -75,14 +115,34 @@ function computeMetrics(
       unit: def.unit,
       raw,
       per90,
+      attempts,
+      reliability,
+      lowSample,
     };
   }
   return out;
 }
 
+/** De-duplicate rows that describe the same canonical action. */
+function dedupeByAction(list: AnalysisEvent[]): AnalysisEvent[] {
+  const byId = new Map<string, AnalysisEvent>();
+  for (const e of list) {
+    const key = e.parent_event_id ?? e.id;
+    const kept = byId.get(key);
+    const decided = (x: AnalysisEvent) =>
+      x.outcome === "successful" || x.outcome === "unsuccessful";
+    if (!kept || (!decided(kept) && decided(e))) byId.set(key, e);
+  }
+  return [...byId.values()];
+}
+
+
 export interface PlayerAnalysisEngine {
   scope: AnalysisScope;
+  /** Dataset-wide outcome-tagging completeness, keyed by event family. */
+  taxonomy: Record<string, FamilyReport>;
   /** Analysis for one player. */
+
   analyse(playerId: string): PlayerAnalysis | null;
   /** Analysis for every player with a participation row in scope. */
   analyseAll(): PlayerAnalysis[];
@@ -108,13 +168,20 @@ export function createPlayerAnalysisEngine(
   }
 
   const eventsByPlayer = new Map<string, AnalysisEvent[]>();
+  const ownPlayerEvents: AnalysisEvent[] = [];
   for (const e of scope.events) {
     if (!e.player_id) continue;
     if (e.side === "opponent") continue; // we only analyse our own team
+    ownPlayerEvents.push(e);
     const list = eventsByPlayer.get(e.player_id);
     if (list) list.push(e);
     else eventsByPlayer.set(e.player_id, [e]);
   }
+
+  // Outcome-tagging completeness, judged once over the whole filtered dataset.
+  const taxonomy = buildTaxonomyReports(ownPlayerEvents);
+
+
 
   function analyse(playerId: string): PlayerAnalysis | null {
     const parts = partsByPlayer.get(playerId) ?? [];
@@ -138,7 +205,7 @@ export function createPlayerAnalysisEngine(
       starts: parts.filter((p) => p.is_starter).length,
       minutes,
       minutesPerMatch: parts.length === 0 || minutes === 0 ? null : minutes / parts.length,
-      metrics: computeMetrics(playerId, events, parts, minutes),
+      metrics: computeMetrics(playerId, events, parts, minutes, taxonomy),
       events,
     };
   }
@@ -158,8 +225,10 @@ export function createPlayerAnalysisEngine(
 
   return {
     scope,
+    taxonomy,
     analyse,
     analyseAll,
+
     radar(players, template) {
       const all = analyseAll();
       // Cohort = squad players sharing the template, so scores are benchmarked

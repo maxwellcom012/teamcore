@@ -26,7 +26,15 @@ export interface AnalysisEvent {
   y_start: number | null;
   x_end: number | null;
   y_end: number | null;
+  /**
+   * Canonical parent event, when the tagging system ever stores an action as a
+   * parent row plus attribute/child rows (e.g. a pass with a "key pass" child).
+   * Absent in today's data; the pass engine already de-duplicates on
+   * `parent_event_id ?? id` so a future taxonomy change cannot double count.
+   */
+  parent_event_id?: string | null;
 }
+
 
 export interface AnalysisMatch {
   id: string;
@@ -112,6 +120,29 @@ export interface MetricContext {
   minutes: number;
 }
 
+/**
+ * Reliability of a ratio metric. Derived from the TAGGING TAXONOMY across the
+ * whole filtered dataset — never from one player's results. A player with
+ * 40 successful and 0 unsuccessful passes is `reliable` (a genuine 100%);
+ * a metric becomes `unreliable` only when the dataset shows the event family
+ * does not record its failure outcomes systematically.
+ */
+export type MetricReliability = "reliable" | "unreliable" | "unavailable";
+
+/** Attempt bookkeeping for ratio metrics (percent kinds). */
+export interface MetricAttempts {
+  /** All attempts of the family for this player. */
+  attempts: number;
+  /** Attempts with a successful outcome (numerator). */
+  successful: number;
+  /** Attempts with an unsuccessful outcome. */
+  unsuccessful: number;
+  /** successful + unsuccessful (the percentage denominator). */
+  decided: number;
+  /** Attempts with no successful/unsuccessful outcome tagged. */
+  untagged: number;
+}
+
 export interface MetricDefinition {
   id: string;
   label: string;
@@ -126,8 +157,33 @@ export interface MetricDefinition {
    */
   referenceMax?: number;
   description?: string;
+  /**
+   * Ratio metrics declare the family they measure so attempts, decided
+   * attempts and taxonomy reliability are computed from one shared code path
+   * instead of ad-hoc percentage arithmetic.
+   */
+  ratio?: RatioSpec;
+  /** Minimum attempts before a ratio is treated as a reliable sample. */
+  minSample?: number;
   /** Returns null when the metric is undefined for this player (e.g. 0/0). */
   compute: (ctx: MetricContext) => number | null;
+}
+
+/**
+ * How a ratio metric is derived.
+ *  - "outcome": successful / (successful + unsuccessful) of the family events.
+ *  - "share":   a counted subset over all family attempts (e.g. shot accuracy
+ *               = shots on target / shots) — never routed through the
+ *               success-rate helper.
+ */
+export interface RatioSpec {
+  /** Taxonomy family key, used for the dataset-wide reliability gate. */
+  family: string;
+  mode: "outcome" | "share";
+  /** Event types that count as an attempt of this family. */
+  attempt: (e: AnalysisEvent) => boolean;
+  /** Numerator predicate for `share` mode. */
+  numerator?: (e: AnalysisEvent) => boolean;
 }
 
 export interface MetricValue {
@@ -140,7 +196,14 @@ export interface MetricValue {
   raw: number | null;
   /** Per-90 value; null for percent/value metrics or when minutes = 0. */
   per90: number | null;
+  /** Ratio metrics only: attempt bookkeeping. */
+  attempts?: MetricAttempts;
+  /** Ratio metrics only: taxonomy reliability of the underlying family. */
+  reliability?: MetricReliability;
+  /** Ratio metrics only: attempts below the documented minimum sample. */
+  lowSample?: boolean;
 }
+
 
 /** Everything computed for one player under one filter set. */
 export interface PlayerAnalysis {
