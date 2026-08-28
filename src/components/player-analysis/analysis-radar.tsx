@@ -113,7 +113,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
         {axes.map((a, i) => {
           const angle = start + i * step;
           const end = polar(cx, cy, radius, angle);
-          const lp = polar(cx, cy, radius + (compact ? 14 : 20), angle);
+          const lp = polar(cx, cy, radius + (compact ? 10 : 14), angle);
           const anchor =
             Math.abs(Math.cos(angle)) < 0.25 ? "middle" : Math.cos(angle) > 0 ? "start" : "end";
           const flagged =
@@ -121,7 +121,10 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
               (s) =>
                 s.scores[i]?.reliability === "unreliable" || s.scores[i]?.lowSample,
             ) && !compact;
-          const lines = wrap(`${a.label}${flagged ? " *" : ""}`, compact ? 11 : 14);
+          // Side labels get a tighter wrap so they stay inside the viewBox.
+          const wrapAt = anchor === "middle" ? (compact ? 11 : 14) : compact ? 8 : 10;
+          const lines = wrap(`${a.label}${flagged ? " *" : ""}`, wrapAt);
+
 
           return (
             <g key={a.metricId}>
