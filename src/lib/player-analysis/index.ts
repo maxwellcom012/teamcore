@@ -8,3 +8,5 @@ export * from "./core/metrics";
 export * from "./core/templates";
 export * from "./core/normalize";
 export * from "./core/engine";
+export * from "./core/taxonomy";
+export * from "./core/validate";
