@@ -31,7 +31,14 @@ function polar(cx: number, cy: number, r: number, angle: number) {
 
 function wrap(text: string, maxChars: number): string[] {
   if (text.length <= maxChars) return [text];
-  const words = text.split(/\s+/);
+  // Long single words (e.g. "Interceptions") are hard-broken so side labels
+  // never overflow the chart viewBox.
+  const words = text.split(/\s+/).flatMap((w) => {
+    if (w.length <= maxChars) return [w];
+    const parts: string[] = [];
+    for (let i = 0; i < w.length; i += maxChars) parts.push(w.slice(i, i + maxChars));
+    return parts;
+  });
   const lines: string[] = [];
   let cur = "";
   for (const w of words) {
@@ -45,6 +52,7 @@ function wrap(text: string, maxChars: number): string[] {
   if (cur) lines.push(cur);
   return lines;
 }
+
 
 /** Tooltip body: explicit Actual, Per 90 and Radar Score lines. */
 function tooltipLines(seriesLabel: string, sc: RadarScore): string[] {
