@@ -156,7 +156,11 @@ export function ComparisonSectionTable({
 
             // Difference vs the leading value (higher is better except for
             // turnover-lost style metrics, which stay simple for now).
-            const values = cells.map((m) => (m ? numericForDiff(m, mode) : null));
+            // Percentages whose family is unreliably tagged never win a
+            // comparison — their value is hidden, so it cannot lead.
+            const values = cells.map((m) =>
+              m && m.reliability !== "unreliable" ? numericForDiff(m, mode) : null,
+            );
             const nums = values.filter((v): v is number => v != null);
             const best = nums.length > 0 ? Math.max(...nums) : null;
             const worst = nums.length > 0 ? Math.min(...nums) : null;
@@ -171,11 +175,13 @@ export function ComparisonSectionTable({
                     <TableCell
                       key={players[i]!.playerId}
                       className={`py-1.5 text-right text-xs tabular-nums ${isBest ? "font-semibold text-primary" : ""}`}
+                      title={reliabilityHint(m)}
                     >
                       {displayText(m, mode)}
                     </TableCell>
                   );
                 })}
+
                 {players.length === 2 && (
                   <TableCell className="py-1.5 text-right text-[10px] text-muted-foreground tabular-nums">
                     {best != null && worst != null && best !== worst
