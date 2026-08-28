@@ -83,10 +83,13 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
   const cx = size / 2;
   const cy = size / 2;
   // Wider gutter so wrapped axis labels never clip at small widths.
-  const radius = size / 2 - (compact ? 56 : 84);
+  const radius = size / 2 - (compact ? 60 : 94);
   const step = (Math.PI * 2) / axes.length;
   const start = -Math.PI / 2;
   const labelFont = compact ? 8.5 : 10.5;
+  /** Keep side labels inside the viewBox on narrow layouts. */
+  const clampX = (x: number) => Math.min(Math.max(x, 6), size - 6);
+
 
 
   return (
