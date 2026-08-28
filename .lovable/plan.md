@@ -19,33 +19,72 @@ Keep the current page structure, sections and data. Fix methodology, radar metri
   - 0 attempts → `—`
   - attempts but no decided outcome → `—` plus a "no outcome data" hint
   - decided attempts → the real percentage
-- Success-rate metrics (pass, cross, long ball, dribble, tackle, duel, aerial duel, shots on target) all use one shared helper: `successful / decided attempts × 100`.
+- Success-rate metrics (pass, cross, long ball, dribble, tackle, duel, aerial duel) share one helper: `successful / decided attempts × 100`. Count metrics such as Shots On Target never pass through it.
 
-### 2. Documented event taxonomy (no double counting)
+### 1b. Outcome-taxonomy reliability gate (no fake 100%)
 
-Add a documented classification block at the top of the metric engine and surface it as a short note under the Passing section:
+A percentage is only shown as a reliable value when the event family's outcome tagging looks complete. For every rate metric the engine records `successful`, `unsuccessful`, `neutral/untagged` and derives a reliability state:
 
-- Pass family = `pass`, `pass_key`, `cross`, `through_ball`, `long_ball`. These are *mutually exclusive stored types*, so Total Passes is their sum and Key Pass / Cross / Through Ball / Long Ball are subsets reported independently — they are never added on top of Total Passes.
-- Progressive / Forward / Final Third passes are *derived attributes* of the same pass rows (spatial filters), so they overlap with the type breakdown by design and are labelled as attributes, not additional passes.
+- `reliable` — enough decided attempts and both outcome values present in the scope.
+- `unreliable` — decided attempts exist but one side is entirely absent (e.g. Duel: 17 successful, 0 unsuccessful) or the untagged share is high.
+- `unavailable` — no attempts at all.
 
-### 3. Possession / turnover split
+`unreliable` and `unavailable` both render `—` with a hint ("outcome tagging incomplete" / "no attempts"), the event count is still shown, and the metric is excluded from radar scale building and flagged on the axis. This directly prevents Duel Success and Aerial Duel Success from reading 100% off one-sided tagging.
 
-- Detailed tables keep Turnovers Won, Turnovers Lost and Turnover Balance (won − lost), grouped as positive vs negative in the Ball Security section.
-- **Turnovers Lost is removed from every radar template** and replaced by Turnovers Won (or Possession Won where the template already carries Turnovers Won).
+### 2. Pass-family taxonomy — double-count proof
+
+Add a documented classification block in the metric engine and a short note under the Passing section:
+
+- Pass family = `pass`, `pass_key`, `cross`, `through_ball`, `long_ball`.
+- Pass Attempts are computed by **de-duplicating on the event row itself**, not by summing type buckets. Each event contributes at most one pass attempt, so if tagging ever produces a row that is both a pass and a cross/key pass/through ball/long ball (combined types, attribute flags, or linked child rows), the underlying pass is counted once.
+- Key Pass / Cross / Through Ball / Long Ball remain independently reported *subsets* and are never added on top of Pass Attempts.
+- Progressive / Forward / Final Third passes are *derived spatial attributes* of the same pass rows; they overlap the type breakdown by design and are labelled as attributes, not additional passes.
+- A dev-only check reports if the sum of type buckets exceeds de-duplicated Pass Attempts (the signal that tagging became overlapping).
+
+### 2b. Future-proof pass model
+
+The engine models passes conceptually, not as a fixed identity:
+
+- Pass Attempts (all pass-family rows, de-duplicated)
+- Successful Passes
+- Unsuccessful Passes
+- Decided Attempts = successful + unsuccessful
+- Pass Accuracy = Successful / Decided Attempts × 100
+
+`Total = Successful + Unsuccessful` is treated as a *current property of the data*, reported by the validation pass, not an assumption. Neutral or untagged passes in future data reduce Decided Attempts and, above a threshold, mark Pass Accuracy `unreliable` instead of skewing it.
+
+### 2c. Shots
+
+- Total Shots = count of shot attempts (all shot rows).
+- Shots On Target = count metric (goals + on-target/saved shots), never routed through the success-rate helper.
+- Shot Accuracy = Shots On Target / Total Shots × 100, as its own percentage metric, subject to the same reliability gate — with 38 of 180 shot rows currently carrying a neutral outcome, it is shown only while the untagged share stays under the threshold.
+
+### 3. Possession Won vs Turnovers Won — explicit definitions
+
+Verified in the current engine: `possession_won` = `turnover_won` + `interception` + successful `tackle`, so **Turnovers Won is a strict subset of Possession Won**. Consequences:
+
+- Possession Won is documented as the umbrella "ball regains" metric; Turnovers Won is documented as its turnover-only component.
+- They must **never both appear on the same radar template**. Each template uses exactly one: Possession Won for defenders and holding midfielders (umbrella regains), Turnovers Won only where a template deliberately isolates turnover recoveries and does not also carry Interceptions/Tackles.
+- Interceptions and Tackles are also components of Possession Won; a template pairing Possession Won with Interceptions/Tackles is documented as intentional (umbrella + component detail), and the description states the overlap so it is not read as independent evidence.
+- Detailed tables keep Turnovers Won, Turnovers Lost and Turnover Balance (won − lost), grouped positive vs negative in Ball Security.
+- **Turnovers Lost is removed from every radar template.**
 
 ### 4. Position-specific positive radar sets (8 axes each)
 
-- GK: Saves, Pass Accuracy, Long Ball Accuracy, Total Passes, Clearances, Goal Kicks, Defensive Actions, Possession Won.
+Volume-only axes (Total Passes) are removed from all templates in favour of quality, progression, creation and defensive-contribution metrics; Total Passes stays in the tables.
+
+- GK: Saves, Pass Accuracy, Long Ball Accuracy, Forward Passes, Clearances, Goal Kicks, Defensive Actions, Possession Won.
 - CB: Pass Accuracy, Progressive Passes, Final Third Passes, Interceptions, Clearances, Blocks, Aerial Duel Success, Possession Won.
-- FB: Pass Accuracy, Progressive Passes, Final Third Passes, Crosses, Tackles, Interceptions, Duel Success, Possession Won.
-- DM: Pass Accuracy, Total Passes, Progressive Passes, Forward Passes, Interceptions, Tackles, Aerial Duel Success, Possession Won.
-- CM: Pass Accuracy, Progressive Passes, Forward Passes, Key Passes, Chances Created, Successful Dribbles, Defensive Actions, Turnovers Won.
+- FB: Pass Accuracy, Progressive Passes, Final Third Passes, Crosses, Cross Accuracy, Tackles, Duel Success, Possession Won.
+- DM: Pass Accuracy, Progressive Passes, Forward Passes, Final Third Passes, Interceptions, Tackles, Aerial Duel Success, Possession Won.
+- CM: Pass Accuracy, Progressive Passes, Forward Passes, Key Passes, Chances Created, Successful Dribbles, Defensive Actions, Possession Won.
 - AM: Key Passes, Chances Created, Through Balls, Shots, Goals, Successful Dribbles, Pass Accuracy, Box Touches.
 - Winger: Goals, Shots, Chances Created, Crosses, Successful Dribbles, Dribble Success, Box Touches, Final Third Passes.
-- Striker: Goals, Shots, Shots On Target, Box Touches, Chances Created, Assists, Aerial Duel Success, Successful Dribbles.
-- Generic outfield: Pass Accuracy, Progressive Passes, Final Third Passes, Shots, Chances Created, Defensive Actions, Duel Success, Turnovers Won.
+- Striker: Goals, Shots, Shot Accuracy, Box Touches, Chances Created, Assists, Aerial Duel Success, Successful Dribbles.
+- Generic outfield: Pass Accuracy, Progressive Passes, Final Third Passes, Shots, Chances Created, Defensive Actions, Duel Success, Possession Won.
 
-No negative metric (Turnovers Lost, Unsuccessful Passes, Goals Conceded, Fouls, Own Goals) appears on any radar; goalkeeper metrics stay on the goalkeeper template only.
+Radar principle enforced in code review: axes represent positive, meaningful qualities — effectiveness, progression, creation, defensive contribution and position-specific strengths — never raw volume for its own sake and never negative outcomes (Turnovers Lost, Unsuccessful Passes, Fouls Committed, Own Goals, Goals Conceded), which stay in the tables. Goalkeeper metrics remain on the goalkeeper template only. Where a rate metric is gated as unreliable for a player, that axis renders flagged rather than as a confident score.
+
 
 ### 5. Normalization guardrails
 
