@@ -31,7 +31,14 @@ function polar(cx: number, cy: number, r: number, angle: number) {
 
 function wrap(text: string, maxChars: number): string[] {
   if (text.length <= maxChars) return [text];
-  const words = text.split(/\s+/);
+  // Long single words (e.g. "Interceptions") are hard-broken so side labels
+  // never overflow the chart viewBox.
+  const words = text.split(/\s+/).flatMap((w) => {
+    if (w.length <= maxChars) return [w];
+    const parts: string[] = [];
+    for (let i = 0; i < w.length; i += maxChars) parts.push(w.slice(i, i + maxChars));
+    return parts;
+  });
   const lines: string[] = [];
   let cur = "";
   for (const w of words) {
@@ -45,6 +52,7 @@ function wrap(text: string, maxChars: number): string[] {
   if (cur) lines.push(cur);
   return lines;
 }
+
 
 /** Tooltip body: explicit Actual, Per 90 and Radar Score lines. */
 function tooltipLines(seriesLabel: string, sc: RadarScore): string[] {
@@ -83,10 +91,13 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
   const cx = size / 2;
   const cy = size / 2;
   // Wider gutter so wrapped axis labels never clip at small widths.
-  const radius = size / 2 - (compact ? 56 : 84);
+  const radius = size / 2 - (compact ? 60 : 94);
   const step = (Math.PI * 2) / axes.length;
   const start = -Math.PI / 2;
   const labelFont = compact ? 8.5 : 10.5;
+  /** Keep side labels inside the viewBox on narrow layouts. */
+  const clampX = (x: number) => Math.min(Math.max(x, 6), size - 6);
+
 
 
   return (
@@ -110,7 +121,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
         {axes.map((a, i) => {
           const angle = start + i * step;
           const end = polar(cx, cy, radius, angle);
-          const lp = polar(cx, cy, radius + (compact ? 14 : 20), angle);
+          const lp = polar(cx, cy, radius + (compact ? 10 : 14), angle);
           const anchor =
             Math.abs(Math.cos(angle)) < 0.25 ? "middle" : Math.cos(angle) > 0 ? "start" : "end";
           const flagged =
@@ -118,7 +129,10 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
               (s) =>
                 s.scores[i]?.reliability === "unreliable" || s.scores[i]?.lowSample,
             ) && !compact;
-          const lines = wrap(`${a.label}${flagged ? " *" : ""}`, compact ? 11 : 14);
+          // Side labels get a tighter wrap so they stay inside the viewBox.
+          const wrapAt = anchor === "middle" ? (compact ? 11 : 14) : compact ? 8 : 10;
+          const lines = wrap(`${a.label}${flagged ? " *" : ""}`, wrapAt);
+
 
           return (
             <g key={a.metricId}>
@@ -131,7 +145,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                 strokeOpacity={0.5}
               />
               <text
-                x={lp.x}
+                x={clampX(lp.x)}
                 y={lp.y - (lines.length - 1) * (labelFont * 0.5)}
                 textAnchor={anchor}
                 fontSize={labelFont}
@@ -210,6 +224,17 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
           ))}
         </div>
       )}
+
+      {!compact &&
+        series.some((s) =>
+          s.scores.some((sc) => sc.reliability === "unreliable" || sc.lowSample),
+        ) && (
+          <p className="mt-2 text-center text-[10px] text-muted-foreground">
+            * low sample, or incomplete outcome tagging for that event family. Count axes
+            are always scored per 90 minutes.
+          </p>
+        )}
+
     </div>
   );
 }
