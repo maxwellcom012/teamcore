@@ -13,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { displayText, type DisplayMode, fmt } from "./metric-format";
+import { displayText, reliabilityHint, type DisplayMode, fmt } from "./metric-format";
 
 export const SECTION_ORDER: Array<{ key: MetricSection; label: string }> = [
   { key: "participation", label: "Participation" },
@@ -96,7 +96,10 @@ export function PlayerSectionTable({
           {values.map((m) => (
             <TableRow key={m.id}>
               <TableCell className="py-1.5 text-xs">{m.label}</TableCell>
-              <TableCell className="py-1.5 text-right text-xs font-medium tabular-nums">
+              <TableCell
+                className="py-1.5 text-right text-xs font-medium tabular-nums"
+                title={reliabilityHint(m)}
+              >
                 {displayText(m, mode)}
               </TableCell>
               {m.kind === "count" && (
