@@ -210,6 +210,17 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
           ))}
         </div>
       )}
+
+      {!compact &&
+        series.some((s) =>
+          s.scores.some((sc) => sc.reliability === "unreliable" || sc.lowSample),
+        ) && (
+          <p className="mt-2 text-center text-[10px] text-muted-foreground">
+            * low sample, or incomplete outcome tagging for that event family. Count axes
+            are always scored per 90 minutes.
+          </p>
+        )}
+
     </div>
   );
 }
