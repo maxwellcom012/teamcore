@@ -57,9 +57,13 @@ export function KeyStats({
             <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
               {m.label}
             </p>
-            <p className="text-lg font-semibold tabular-nums leading-tight">
+            <p
+              className="text-lg font-semibold tabular-nums leading-tight"
+              title={reliabilityHint(m)}
+            >
               {displayText(m, mode)}
             </p>
+
             {m.kind === "count" && mode === "per90" && (
               <p className="text-[10px] text-muted-foreground tabular-nums">
                 {fmt(m.raw, 0)} total
