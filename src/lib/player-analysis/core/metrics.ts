@@ -24,6 +24,29 @@ export const BOX_Y_MAX = 79;
 export const PROGRESSIVE_GAIN = 15;
 export const FORWARD_GAIN = 2;
 
+// ---------------------------------------------------------------------------
+// EVENT TAXONOMY (documented, enforced — no double counting)
+//
+// Pass family = pass | pass_key | cross | through_ball | long_ball. These are
+// mutually exclusive stored types today, so pass attempts are their union.
+// Attempts are counted over the CANONICAL event id (`parent_event_id ?? id`),
+// so if the tagging system ever stores an action as a parent pass plus
+// attribute/child rows (key pass, cross, through ball, long ball), the
+// underlying pass is still counted exactly once.
+//
+// Key Pass / Cross / Through Ball / Long Ball are reported independently as
+// SUBSETS of the pass family — never added on top of pass attempts.
+//
+// Progressive / Forward / Final-Third passes are derived spatial ATTRIBUTES of
+// the same pass rows; they overlap the type breakdown by design.
+//
+// Pass Accuracy = successful / decided attempts (decided = successful +
+// unsuccessful). "attempts = successful + unsuccessful" is a property of the
+// current data, not an assumption of the engine: neutral or untagged passes
+// simply reduce the denominator and, above a documented share, mark the metric
+// unreliable (see ./taxonomy.ts).
+// ---------------------------------------------------------------------------
+
 const PASS_TYPES = new Set(["pass", "pass_key", "cross", "through_ball", "long_ball"]);
 
 /** Events that never represent a touch of the ball by the player. */
@@ -49,21 +72,46 @@ const isType = (e: AnalysisEvent, t: string) => e.event_type === t;
 const ok = (e: AnalysisEvent) => e.outcome === "successful";
 const bad = (e: AnalysisEvent) => e.outcome === "unsuccessful";
 
+/** Canonical action id: a child/attribute row folds into its parent action. */
+export const canonicalId = (e: AnalysisEvent) => e.parent_event_id ?? e.id;
+
 function count(ctx: MetricContext, pred: (e: AnalysisEvent) => boolean): number {
   let n = 0;
   for (const e of ctx.events) if (pred(e)) n++;
   return n;
 }
 
+/**
+ * Matching events de-duplicated on the canonical action id. When several rows
+ * share a parent, the row carrying a decided outcome represents the action.
+ */
+function dedupe(ctx: MetricContext, pred: (e: AnalysisEvent) => boolean): AnalysisEvent[] {
+  const byId = new Map<string, AnalysisEvent>();
+  for (const e of ctx.events) {
+    if (!pred(e)) continue;
+    const key = canonicalId(e);
+    const kept = byId.get(key);
+    if (!kept) byId.set(key, e);
+    else if (!ok(kept) && !bad(kept) && (ok(e) || bad(e))) byId.set(key, e);
+  }
+  return [...byId.values()];
+}
+
+/** De-duplicated count of pass-family attempts matching an extra predicate. */
+function passCount(ctx: MetricContext, extra?: (e: AnalysisEvent) => boolean): number {
+  return dedupe(ctx, (e) => isPass(e) && (extra ? extra(e) : true)).length;
+}
+
 /** successful / (successful + unsuccessful) as a percentage, null when 0/0. */
 function successRate(
   ctx: MetricContext,
   pred: (e: AnalysisEvent) => boolean,
+  deduped = false,
 ): number | null {
+  const list = deduped ? dedupe(ctx, pred) : ctx.events.filter(pred);
   let good = 0;
   let poor = 0;
-  for (const e of ctx.events) {
-    if (!pred(e)) continue;
+  for (const e of list) {
     if (ok(e)) good++;
     else if (bad(e)) poor++;
   }
@@ -85,6 +133,11 @@ function inBox(p: { x: number; y: number } | null): boolean {
 
 const isShotAttempt = (e: AnalysisEvent) =>
   isType(e, "shot") || isType(e, "goal") || isType(e, "penalty");
+
+/** A shot that reached the target: a goal, or an on-target/saved attempt. */
+const isOnTarget = (e: AnalysisEvent) =>
+  isType(e, "goal") || (isShotAttempt(e) && ok(e));
+
 
 // ---------- definitions ----------
 
@@ -133,11 +186,13 @@ export const METRICS: MetricDefinition[] = [
   // ---------------- Passing & Creation ----------------
   {
     id: "total_passes",
-    label: "Total Passes",
+    label: "Pass Attempts",
     section: "passing",
     kind: "count",
     referenceMax: 60,
-    compute: (ctx) => count(ctx, isPass),
+    description:
+      "All pass-family attempts (pass, key pass, cross, through ball, long ball), de-duplicated per action.",
+    compute: (ctx) => passCount(ctx),
   },
   {
     id: "successful_passes",
@@ -145,7 +200,7 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 55,
-    compute: (ctx) => count(ctx, (e) => isPass(e) && ok(e)),
+    compute: (ctx) => passCount(ctx, ok),
   },
   {
     id: "unsuccessful_passes",
@@ -154,7 +209,7 @@ export const METRICS: MetricDefinition[] = [
     kind: "count",
     lowerIsBetter: true,
     referenceMax: 12,
-    compute: (ctx) => count(ctx, (e) => isPass(e) && bad(e)),
+    compute: (ctx) => passCount(ctx, bad),
   },
   {
     id: "pass_accuracy",
@@ -163,8 +218,12 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
-    compute: (ctx) => successRate(ctx, isPass),
+    minSample: 30,
+    ratio: { family: "pass", mode: "outcome", attempt: isPass },
+    description: "Successful passes / decided pass attempts.",
+    compute: (ctx) => successRate(ctx, isPass, true),
   },
+
   {
     id: "progressive_passes",
     label: "Progressive Passes",
@@ -173,10 +232,9 @@ export const METRICS: MetricDefinition[] = [
     referenceMax: 10,
     description: "Successful pass gaining at least 15 pitch units upfield.",
     compute: (ctx) =>
-      count(
+      passCount(
         ctx,
         (e) =>
-          isPass(e) &&
           ok(e) &&
           e.x_start != null &&
           e.x_end != null &&
@@ -190,13 +248,9 @@ export const METRICS: MetricDefinition[] = [
     kind: "count",
     referenceMax: 30,
     compute: (ctx) =>
-      count(
+      passCount(
         ctx,
-        (e) =>
-          isPass(e) &&
-          e.x_start != null &&
-          e.x_end != null &&
-          e.x_end > e.x_start + FORWARD_GAIN,
+        (e) => e.x_start != null && e.x_end != null && e.x_end > e.x_start + FORWARD_GAIN,
       ),
   },
   {
@@ -206,8 +260,7 @@ export const METRICS: MetricDefinition[] = [
     kind: "count",
     referenceMax: 15,
     description: "Pass ending in the final third (x >= 66.67).",
-    compute: (ctx) =>
-      count(ctx, (e) => isPass(e) && e.x_end != null && e.x_end >= FINAL_THIRD_X),
+    compute: (ctx) => passCount(ctx, (e) => e.x_end != null && e.x_end >= FINAL_THIRD_X),
   },
   {
     id: "key_passes",
@@ -215,7 +268,8 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 3,
-    compute: (ctx) => count(ctx, (e) => isType(e, "pass_key")),
+    description: "Subset of pass attempts — not added on top of them.",
+    compute: (ctx) => passCount(ctx, (e) => isType(e, "pass_key")),
   },
   {
     id: "through_balls",
@@ -223,7 +277,8 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 4,
-    compute: (ctx) => count(ctx, (e) => isType(e, "through_ball")),
+    description: "Subset of pass attempts.",
+    compute: (ctx) => passCount(ctx, (e) => isType(e, "through_ball")),
   },
   {
     id: "crosses",
@@ -231,7 +286,8 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 8,
-    compute: (ctx) => count(ctx, (e) => isType(e, "cross")),
+    description: "Subset of pass attempts.",
+    compute: (ctx) => passCount(ctx, (e) => isType(e, "cross")),
   },
   {
     id: "cross_accuracy",
@@ -240,7 +296,9 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
-    compute: (ctx) => successRate(ctx, (e) => isType(e, "cross")),
+    minSample: 8,
+    ratio: { family: "cross", mode: "outcome", attempt: (e) => isType(e, "cross") },
+    compute: (ctx) => successRate(ctx, (e) => isType(e, "cross"), true),
   },
   {
     id: "long_balls",
@@ -248,7 +306,8 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 10,
-    compute: (ctx) => count(ctx, (e) => isType(e, "long_ball")),
+    description: "Subset of pass attempts.",
+    compute: (ctx) => passCount(ctx, (e) => isType(e, "long_ball")),
   },
   {
     id: "long_ball_accuracy",
@@ -257,8 +316,11 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
-    compute: (ctx) => successRate(ctx, (e) => isType(e, "long_ball")),
+    minSample: 8,
+    ratio: { family: "long_ball", mode: "outcome", attempt: (e) => isType(e, "long_ball") },
+    compute: (ctx) => successRate(ctx, (e) => isType(e, "long_ball"), true),
   },
+
   {
     id: "chances_created",
     label: "Chances Created",
@@ -296,21 +358,33 @@ export const METRICS: MetricDefinition[] = [
     compute: (ctx) => count(ctx, isShotAttempt),
   },
   {
-    id: "shots_on_target_pct",
+    id: "shots_on_target",
     label: "Shots On Target",
+    section: "attacking",
+    kind: "count",
+    referenceMax: 3,
+    description: "Goals plus shots with a successful (on target) outcome. A count.",
+    compute: (ctx) => count(ctx, isOnTarget),
+  },
+  {
+    id: "shot_accuracy",
+    label: "Shot Accuracy",
     section: "attacking",
     kind: "percent",
     unit: "%",
     referenceMax: 100,
-    description: "Shots with a successful outcome plus goals, over all attempts.",
+    minSample: 5,
+    description: "Shots on target / shot attempts. A separate ratio.",
+    ratio: {
+      family: "shot",
+      mode: "share",
+      attempt: isShotAttempt,
+      numerator: isOnTarget,
+    },
     compute: (ctx) => {
       const attempts = count(ctx, isShotAttempt);
       if (attempts === 0) return null;
-      const onTarget = count(
-        ctx,
-        (e) => isType(e, "goal") || (isShotAttempt(e) && ok(e)),
-      );
-      return (onTarget / attempts) * 100;
+      return (count(ctx, isOnTarget) / attempts) * 100;
     },
   },
   {
@@ -336,8 +410,11 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
+    minSample: 8,
+    ratio: { family: "dribble", mode: "outcome", attempt: (e) => isType(e, "dribble") },
     compute: (ctx) => successRate(ctx, (e) => isType(e, "dribble")),
   },
+
   {
     id: "box_touches",
     label: "Box Touches",
@@ -390,7 +467,10 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
+    minSample: 8,
+    ratio: { family: "tackle", mode: "outcome", attempt: (e) => isType(e, "tackle") },
     compute: (ctx) => successRate(ctx, (e) => isType(e, "tackle")),
+
   },
   {
     id: "interceptions",
@@ -430,7 +510,8 @@ export const METRICS: MetricDefinition[] = [
     section: "defensive",
     kind: "count",
     referenceMax: 10,
-    description: "Turnovers won plus interceptions and successful tackles.",
+    description:
+      "Umbrella ball-regain metric: turnovers won + interceptions + successful tackles. Never placed on a radar together with its components (tackles / interceptions / turnovers won).",
     compute: (ctx) =>
       count(
         ctx,
@@ -457,9 +538,16 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
+    minSample: 10,
+    ratio: {
+      family: "duel",
+      mode: "outcome",
+      attempt: (e) => isType(e, "duel") || isType(e, "aerial_duel"),
+    },
     compute: (ctx) =>
       successRate(ctx, (e) => isType(e, "duel") || isType(e, "aerial_duel")),
   },
+
   {
     id: "aerial_duels",
     label: "Aerial Duels",
@@ -483,8 +571,15 @@ export const METRICS: MetricDefinition[] = [
     kind: "percent",
     unit: "%",
     referenceMax: 100,
+    minSample: 8,
+    ratio: {
+      family: "aerial_duel",
+      mode: "outcome",
+      attempt: (e) => isType(e, "aerial_duel"),
+    },
     compute: (ctx) => successRate(ctx, (e) => isType(e, "aerial_duel")),
   },
+
   {
     id: "ground_duels",
     label: "Ground Duels",

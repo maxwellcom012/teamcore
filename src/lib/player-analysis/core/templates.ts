@@ -4,9 +4,20 @@
 // The radar always plots NORMALIZED 0–100 scores (see ./normalize.ts); the raw
 // values stay in the statistics tables.
 //
+// Radar rules enforced here:
+//  1. POSITIVE ONLY — no `lowerIsBetter` metric (turnovers lost, fouls) is ever
+//     an axis. Those stay in the detailed tables where they belong.
+//  2. COUNT AXES ARE SCORED PER 90 — a count axis is fine, a raw season total
+//     is not. The normalizer always compares counts per 90.
+//  3. NO UMBRELLA + COMPONENT OVERLAP — `possession_won` (turnovers won +
+//     interceptions + successful tackles) never shares a template with
+//     `tackles`, `interceptions` or `turnovers_won`. Use either the umbrella or
+//     its components, never both, so one behaviour cannot occupy three axes.
+//
 // Key statistics (the 6–8 numbers shown next to the radar) are declared per
 // template too, so a centre back's card leads with clearances and a striker's
-// with shots.
+// with shots. Key statistics may include negative metrics.
+
 
 export type TemplateId =
   | "goalkeeper"
@@ -35,15 +46,17 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "goalkeeper",
     label: "Goalkeeper",
     positions: ["GK"],
+    // Components (no umbrella): saves / clearances / defensive actions are
+    // distinct GK actions; no possession_won axis here.
     radar: [
       "saves",
       "pass_accuracy",
       "long_ball_accuracy",
-      "total_passes",
+      "long_balls",
       "clearances",
       "goal_kicks",
       "defensive_actions",
-      "turnovers_lost",
+      "total_passes",
     ],
     key: [
       "saves",
@@ -59,15 +72,17 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "center_back",
     label: "Center Back",
     positions: ["CB", "SW", "DF"],
+    // Umbrella form: possession_won is used, so tackles/interceptions/
+    // turnovers_won are deliberately absent from the radar.
     radar: [
       "pass_accuracy",
       "progressive_passes",
-      "interceptions",
+      "forward_passes",
       "clearances",
       "blocks",
       "aerial_duel_success",
+      "duel_success",
       "possession_won",
-      "turnovers_lost",
     ],
     key: [
       "pass_accuracy",
@@ -84,15 +99,16 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "full_back",
     label: "Full Back",
     positions: ["RB", "LB", "RWB", "LWB"],
+    // Component form: tackles + interceptions, no possession_won.
     radar: [
       "pass_accuracy",
       "progressive_passes",
       "final_third_passes",
       "crosses",
+      "cross_accuracy",
       "tackles",
       "interceptions",
       "duel_success",
-      "turnovers_lost",
     ],
     key: [
       "pass_accuracy",
@@ -109,15 +125,16 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "defensive_midfielder",
     label: "Defensive Midfielder",
     positions: ["CDM", "DM"],
+    // Component form: tackles + interceptions, no possession_won.
     radar: [
       "pass_accuracy",
       "total_passes",
       "progressive_passes",
+      "final_third_passes",
       "interceptions",
       "tackles",
+      "duel_success",
       "aerial_duel_success",
-      "possession_won",
-      "turnovers_lost",
     ],
     key: [
       "pass_accuracy",
@@ -134,15 +151,16 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "central_midfielder",
     label: "Central Midfielder",
     positions: ["CM", "MF", "LM", "RM"],
+    // Umbrella form: possession_won only.
     radar: [
       "pass_accuracy",
       "progressive_passes",
       "final_third_passes",
       "key_passes",
+      "chances_created",
       "defensive_actions",
       "possession_won",
-      "turnovers_won",
-      "turnovers_lost",
+      "duel_success",
     ],
     key: [
       "pass_accuracy",
@@ -209,23 +227,25 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "striker",
     label: "Striker",
     positions: ["ST", "CF", "SS", "FW"],
+    // shots_on_target is a COUNT axis (scored per 90); shot_accuracy is the
+    // separate ratio axis.
     radar: [
       "goals",
       "shots",
-      "shots_on_target_pct",
+      "shots_on_target",
+      "shot_accuracy",
       "box_touches",
       "chances_created",
-      "assists",
       "aerial_duel_success",
       "successful_dribbles",
     ],
     key: [
       "goals",
       "shots",
-      "shots_on_target_pct",
+      "shots_on_target",
+      "shot_accuracy",
       "box_touches",
       "assists",
-      "chances_created",
       "aerial_duel_success",
       "turnovers_lost",
     ],
@@ -234,6 +254,7 @@ export const TEMPLATES: PositionTemplate[] = [
     id: "generic",
     label: "Outfield (generic)",
     positions: [],
+    // Umbrella form: possession_won only.
     radar: [
       "pass_accuracy",
       "progressive_passes",
@@ -242,7 +263,7 @@ export const TEMPLATES: PositionTemplate[] = [
       "chances_created",
       "defensive_actions",
       "duel_success",
-      "turnovers_lost",
+      "possession_won",
     ],
     key: [
       "pass_accuracy",
@@ -266,6 +287,7 @@ export function getTemplate(id: TemplateId): PositionTemplate {
 
 /** Resolve the template for a stored position code (e.g. "CB", "LW"). */
 export function templateForPosition(position: string | null | undefined): PositionTemplate {
+
   if (!position) return getTemplate("generic");
   return BY_POSITION.get(position.trim().toUpperCase()) ?? getTemplate("generic");
 }
