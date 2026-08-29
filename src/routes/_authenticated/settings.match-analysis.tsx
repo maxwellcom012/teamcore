@@ -40,6 +40,9 @@ import {
   upsertEventType,
   type EventTypeInput,
 } from "@/lib/matches/event-config.functions";
+import { EVENT_ICONS } from "@/components/matches/tagging/event-icons";
+import { EVENT_COLOR_CHOICES } from "@/lib/matches/event-color-choices";
+import { AnalysisDefaultsCard } from "@/components/matches/settings/analysis-defaults-card";
 import {
   validateKey,
   type EventTypeRow,
@@ -88,6 +91,11 @@ type Draft = {
   needs_end: boolean;
   needs_receiver: boolean;
   needs_player: boolean;
+  needs_notes: boolean;
+  outcome_required: boolean;
+  supports_sequence: boolean;
+  icon_key: string;
+  color_class: string;
   outcomes: OutcomeDraft[];
   isNew: boolean;
   is_system: boolean;
@@ -105,6 +113,11 @@ function toDraft(row: EventTypeRow, config: MatchEventConfig): Draft {
     needs_end: row.needs_end,
     needs_receiver: row.needs_receiver,
     needs_player: row.needs_player,
+    needs_notes: row.needs_notes,
+    outcome_required: row.outcome_required,
+    supports_sequence: row.supports_sequence,
+    icon_key: row.icon_key ?? "",
+    color_class: row.color_class ?? EVENT_COLOR_CHOICES[0]!.value,
     outcomes: config.outcomes
       .filter((o) => o.event_type_key === row.key)
       .sort((a, b) => a.sort_order - b.sort_order)
@@ -126,6 +139,11 @@ function emptyDraft(categoryKey: string): Draft {
     needs_end: false,
     needs_receiver: false,
     needs_player: true,
+    needs_notes: false,
+    outcome_required: false,
+    supports_sequence: false,
+    icon_key: "",
+    color_class: EVENT_COLOR_CHOICES[0]!.value,
     outcomes: [],
     isNew: true,
     is_system: false,
@@ -222,6 +240,8 @@ function MatchAnalysisSettingsPage() {
         description="Control which events analysts can tag, their shortcuts, requirements and result options. The tagging engine itself is unchanged."
       />
 
+      <AnalysisDefaultsCard />
+
       <Card>
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle className="text-base">Categories</CardTitle>
@@ -283,6 +303,9 @@ function MatchAnalysisSettingsPage() {
                     {t.needs_end ? " + end point" : ""}
                     {t.needs_receiver ? " + receiver" : ""}
                     {t.needs_player ? " · player required" : " · no player"}
+                    {t.needs_notes ? " · notes" : ""}
+                    {t.supports_sequence ? " · sequence" : ""}
+                    {t.outcome_required ? " · result required" : " · result optional"}
                   </div>
                 </div>
 
@@ -342,6 +365,11 @@ function MatchAnalysisSettingsPage() {
             needs_end: d.needs_end,
             needs_receiver: d.needs_receiver,
             needs_player: d.needs_player,
+            needs_notes: d.needs_notes,
+            outcome_required: d.outcome_required && d.outcomes.length > 0,
+            supports_sequence: d.supports_sequence,
+            icon_key: d.icon_key || null,
+            color_class: d.color_class,
             outcomes: d.outcomes.map((o) => ({
               value: o.value,
               label: o.label,
@@ -434,6 +462,45 @@ function EventDialog({
               </div>
             </div>
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Icon</Label>
+                <Select
+                  value={local.icon_key || "__default"}
+                  onValueChange={(v) => patch({ icon_key: v === "__default" ? "" : v })}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__default">Default for this event</SelectItem>
+                    {Object.keys(EVENT_ICONS)
+                      .sort()
+                      .map((k) => (
+                        <SelectItem key={k} value={k}>
+                          {k.replace(/_/g, " ")}
+                        </SelectItem>
+                      ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1">
+                <Label>Colour</Label>
+                <Select value={local.color_class} onValueChange={(v) => patch({ color_class: v })}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {EVENT_COLOR_CHOICES.map((c) => (
+                      <SelectItem key={c.value} value={c.value}>
+                        {c.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
             <div className="grid gap-2 sm:grid-cols-2">
               {(
                 [
@@ -441,6 +508,8 @@ function EventDialog({
                   ["needs_end", "End point on pitch"],
                   ["needs_receiver", "Receiving player"],
                   ["needs_player", "Player required"],
+                  ["needs_notes", "Notes required"],
+                  ["supports_sequence", "Supports sequence tagging"],
                   ["is_enabled", "Enabled"],
                   ["is_visible", "Visible in palette"],
                 ] as const
@@ -470,10 +539,18 @@ function EventDialog({
                   <Plus className="mr-1 h-4 w-4" /> Add result
                 </Button>
               </div>
-              {local.outcomes.length === 0 && (
+              {local.outcomes.length === 0 ? (
                 <p className="text-muted-foreground text-xs">
-                  No results — the event is recorded as-is.
+                  No results — the event is recorded as-is and the tagger never sees a result step.
                 </p>
+              ) : (
+                <label className="flex items-center justify-between rounded border p-2">
+                  <span className="text-sm">Tagger must choose a result</span>
+                  <Switch
+                    checked={local.outcome_required}
+                    onCheckedChange={(v) => patch({ outcome_required: v })}
+                  />
+                </label>
               )}
               {local.outcomes.map((o, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -504,6 +581,34 @@ function EventDialog({
                       patch({ outcomes: next });
                     }}
                   />
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    disabled={i === 0}
+                    onClick={() => {
+                      const next = [...local.outcomes];
+                      const prev = next[i - 1]!;
+                      next[i - 1] = next[i]!;
+                      next[i] = prev;
+                      patch({ outcomes: next });
+                    }}
+                  >
+                    <ArrowUp className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    disabled={i === local.outcomes.length - 1}
+                    onClick={() => {
+                      const next = [...local.outcomes];
+                      const after = next[i + 1]!;
+                      next[i + 1] = next[i]!;
+                      next[i] = after;
+                      patch({ outcomes: next });
+                    }}
+                  >
+                    <ArrowDown className="h-4 w-4" />
+                  </Button>
                   <Button
                     size="icon"
                     variant="ghost"
