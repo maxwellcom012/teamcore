@@ -1,0 +1,236 @@
+// Phase 4 — compact clip overlay. Opens above the Visualization Center; the map
+// stays mounted behind it. One media element, created only while open, reused
+// while consecutive clips come from the same source.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Pause, Play, RotateCcw, VideoOff } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
+import { formatVideoTime } from "@/lib/matches/video-sync";
+import {
+  clipStatusMessage,
+  computeClipWindow,
+  type ClipRoll,
+  type ResolvedClip,
+} from "@/lib/matches/video-clip";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+
+const PERIOD_LABEL: Record<string, string> = {
+  first_half: "1st half",
+  second_half: "2nd half",
+  extra_time_first: "ET 1",
+  extra_time_second: "ET 2",
+};
+
+export function ClipPlayerOverlay({
+  clip,
+  roster,
+  roll,
+  onRollChange,
+  onClose,
+}: {
+  clip: ResolvedClip | null;
+  roster: Map<string, RosterPlayer>;
+  roll: ClipRoll;
+  onRollChange: (roll: ClipRoll) => void;
+  onClose: () => void;
+}) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [currentMs, setCurrentMs] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+
+  // Padding is a playback setting; recompute the window live without ever
+  // touching the stored event timestamps.
+  const window_ = useMemo(() => {
+    if (!clip || clip.eventStartMs == null) return { playStartMs: 0, playEndMs: 0 };
+    return computeClipWindow(
+      clip.eventStartMs,
+      clip.eventEndMs,
+      roll,
+      clip.source?.duration_ms ?? null,
+    );
+  }, [clip, roll]);
+
+  const seekToStart = useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    el.currentTime = window_.playStartMs / 1000;
+    setCurrentMs(window_.playStartMs);
+    void el.play().catch(() => setError("Playback was blocked by the browser"));
+  }, [window_.playStartMs]);
+
+  // Load / seek whenever the clip (or its window) changes.
+  useEffect(() => {
+    setError(null);
+    if (!clip || clip.status !== "ready") return;
+    const el = videoRef.current;
+    if (!el) return;
+    if (el.readyState >= 1) seekToStart();
+  }, [clip, seekToStart]);
+
+  // Auto-stop at the end of the padded window.
+  const onTimeUpdate = useCallback(() => {
+    const el = videoRef.current;
+    if (!el) return;
+    const ms = Math.round(el.currentTime * 1000);
+    setCurrentMs(ms);
+    if (window_.playEndMs > 0 && ms >= window_.playEndMs) {
+      el.pause();
+      el.currentTime = window_.playEndMs / 1000;
+    }
+  }, [window_.playEndMs]);
+
+  const event = clip?.event;
+  const def = event ? EVENT_DEF_MAP[event.event_type] : undefined;
+  const playerName = event?.player_id ? roster.get(event.player_id)?.full_name : null;
+  const receiverName = event?.related_player_id
+    ? roster.get(event.related_player_id)?.full_name
+    : null;
+
+  const open = !!clip;
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        if (!v) {
+          videoRef.current?.pause();
+          onClose();
+        }
+      }}
+    >
+      <DialogContent className="max-w-3xl gap-3 p-4">
+        <DialogHeader className="space-y-1">
+          <DialogTitle className="flex flex-wrap items-center gap-2 text-sm">
+            <span>{def?.label ?? event?.event_type ?? "Event"}</span>
+            {event?.outcome && (
+              <Badge variant="secondary" className="capitalize">
+                {event.outcome.replace(/_/g, " ")}
+              </Badge>
+            )}
+            {event?.period && (
+              <Badge variant="outline">{PERIOD_LABEL[event.period] ?? event.period}</Badge>
+            )}
+            <span className="text-xs font-normal tabular-nums text-muted-foreground">
+              {String(event?.minute ?? 0).padStart(2, "0")}:
+              {String(event?.second ?? 0).padStart(2, "0")} match time
+            </span>
+          </DialogTitle>
+          <p className="text-xs text-muted-foreground">
+            {playerName ?? "Unassigned"}
+            {receiverName ? ` → ${receiverName}` : ""}
+            {clip?.eventStartMs != null && (
+              <>
+                {" · video "}
+                <span className="tabular-nums">
+                  {formatVideoTime(clip.eventStartMs)}
+                  {clip.eventEndMs != null && clip.eventEndMs > clip.eventStartMs
+                    ? ` → ${formatVideoTime(clip.eventEndMs)}`
+                    : ""}
+                </span>
+              </>
+            )}
+          </p>
+        </DialogHeader>
+
+        {clip && clip.status === "ready" && clip.url ? (
+          <>
+            <video
+              key={clip.url}
+              ref={videoRef}
+              src={clip.url}
+              className="w-full rounded-lg bg-black"
+              controls
+              playsInline
+              preload="metadata"
+              onLoadedMetadata={seekToStart}
+              onTimeUpdate={onTimeUpdate}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onError={() => setError("This video could not be loaded — check the file or the URL")}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  if (el.paused) void el.play().catch(() => {});
+                  else el.pause();
+                }}
+              >
+                {playing ? <Pause className="mr-1 h-4 w-4" /> : <Play className="mr-1 h-4 w-4" />}
+                {playing ? "Pause" : "Play"}
+              </Button>
+              <Button size="sm" variant="outline" onClick={seekToStart}>
+                <RotateCcw className="mr-1 h-4 w-4" /> Replay event
+              </Button>
+              <span className="text-xs tabular-nums text-muted-foreground">
+                {formatVideoTime(currentMs)} / clip {formatVideoTime(window_.playStartMs)} –{" "}
+                {formatVideoTime(window_.playEndMs)}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <RollSlider
+                label="Pre-roll"
+                valueMs={roll.preRollMs}
+                onChange={(ms) => onRollChange({ ...roll, preRollMs: ms })}
+              />
+              <RollSlider
+                label="Post-roll"
+                valueMs={roll.postRollMs}
+                onChange={(ms) => onRollChange({ ...roll, postRollMs: ms })}
+              />
+            </div>
+            {error && <p className="text-xs text-destructive">{error}</p>}
+          </>
+        ) : (
+          <div className="rounded-lg border border-dashed bg-muted/30 p-8 text-center">
+            <VideoOff className="mx-auto mb-2 h-6 w-6 text-muted-foreground" />
+            <p className="text-sm font-medium">Video unavailable</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {clip ? clipStatusMessage(clip.status) : ""}
+            </p>
+            {clip?.source?.kind === "local_file" && clip.source.file_name && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Expected file: {clip.source.file_name} — re-attach it in the Tagging Workspace video
+                widget.
+              </p>
+            )}
+          </div>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function RollSlider({
+  label,
+  valueMs,
+  onChange,
+}: {
+  label: string;
+  valueMs: number;
+  onChange: (ms: number) => void;
+}) {
+  return (
+    <div>
+      <div className="mb-1 flex items-center justify-between text-xs">
+        <span className="text-muted-foreground">{label}</span>
+        <span className="tabular-nums">{(valueMs / 1000).toFixed(1)}s</span>
+      </div>
+      <Slider
+        value={[valueMs]}
+        min={0}
+        max={10000}
+        step={500}
+        onValueChange={(v) => onChange(v[0] ?? 0)}
+      />
+    </div>
+  );
+}
