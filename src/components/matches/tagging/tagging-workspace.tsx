@@ -516,6 +516,10 @@ export function TaggingWorkspace({
         outcome: (ev.outcome ?? "neutral") as never,
         playerId: ev.player_id,
         relatedPlayerId: ev.related_player_id,
+        note:
+          (((ev as { metadata?: { note?: unknown } }).metadata?.note as string | undefined) ??
+            null) || null,
+
         xStart: ev.x_start ?? null,
         yStart: ev.y_start ?? null,
         xEnd: ev.x_end ?? null,
