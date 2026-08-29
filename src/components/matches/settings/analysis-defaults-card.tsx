@@ -18,7 +18,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { listMaps } from "@/components/matches/maps/map-engine/registry";
+import { listMaps } from "@/components/matches/maps/map-engine/map-registry";
 import { useMatchAnalysisSettingsQuery } from "@/hooks/use-match-analysis-settings";
 import { updateMatchAnalysisSettings } from "@/lib/matches/analysis-settings.functions";
 import {
@@ -47,7 +47,7 @@ export function AnalysisDefaultsCard() {
 
   const maps = (() => {
     try {
-      return listMaps().map((m) => ({ id: m.id, label: m.label ?? m.id }));
+      return listMaps().map((m) => ({ id: m.id, label: m.title }));
     } catch {
       return [{ id: "pass-map", label: "Pass map" }];
     }
