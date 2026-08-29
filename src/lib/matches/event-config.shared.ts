@@ -30,6 +30,10 @@ export interface EventTypeRow {
   color_class: string;
   metadata_fields: EventMetadataField[];
   is_system: boolean;
+  icon_key: string | null;
+  needs_notes: boolean;
+  outcome_required: boolean;
+  supports_sequence: boolean;
 }
 
 export interface EventOutcomeRow {
@@ -75,6 +79,11 @@ function toDef(row: EventTypeRow, outcomes: EventOutcomeRow[]): EventDef {
     colorClass: row.color_class,
     outcomeLabels: Object.fromEntries(opts.map((o) => [o.value, o.label])),
     metadataFields: Array.isArray(row.metadata_fields) ? row.metadata_fields : [],
+    ...(row.icon_key ? { iconKey: row.icon_key } : {}),
+    needsNotes: !!row.needs_notes,
+    // A result is only ever required when configured options exist.
+    outcomeRequired: !!row.outcome_required && opts.length > 0,
+    supportsSequence: !!row.supports_sequence,
   };
 }
 
