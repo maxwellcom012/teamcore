@@ -31,10 +31,10 @@ function polar(cx: number, cy: number, r: number, angle: number) {
 
 function wrap(text: string, maxChars: number): string[] {
   if (text.length <= maxChars) return [text];
-  // Long single words (e.g. "Interceptions") are hard-broken so side labels
-  // never overflow the chart viewBox.
+  // Only very long single words are hard-broken; normal labels like
+  // "Interceptions" stay intact and fit inside the chart gutter.
   const words = text.split(/\s+/).flatMap((w) => {
-    if (w.length <= maxChars) return [w];
+    if (w.length <= Math.max(maxChars, 15)) return [w];
     const parts: string[] = [];
     for (let i = 0; i < w.length; i += maxChars) parts.push(w.slice(i, i + maxChars));
     return parts;
@@ -130,7 +130,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
                 s.scores[i]?.reliability === "unreliable" || s.scores[i]?.lowSample,
             ) && !compact;
           // Side labels get a tighter wrap so they stay inside the viewBox.
-          const wrapAt = anchor === "middle" ? (compact ? 11 : 14) : compact ? 8 : 10;
+          const wrapAt = anchor === "middle" ? (compact ? 11 : 14) : compact ? 10 : 12;
           const lines = wrap(`${a.label}${flagged ? " *" : ""}`, wrapAt);
 
 
