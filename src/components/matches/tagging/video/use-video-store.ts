@@ -31,9 +31,12 @@ import {
   upsertVideoSource,
 } from "@/lib/match-video.functions";
 
-/** Session-scoped object URLs for local files, keyed match:period. */
-const objectUrls = new Map<string, { url: string; fileName: string }>();
-const urlKey = (matchId: string, period: string) => `${matchId}:${period}`;
+// Session-scoped object URLs for local files (shared with the clip player).
+import {
+  sessionVideoUrls as objectUrls,
+  sessionUrlKey as urlKey,
+} from "./video-session-urls";
+
 
 export interface VideoPlaybackState {
   loading: boolean;
