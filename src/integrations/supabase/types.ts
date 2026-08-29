@@ -1199,6 +1199,36 @@ export type Database = {
           },
         ]
       }
+      match_analysis_settings: {
+        Row: {
+          created_at: string
+          id: boolean
+          preferences: Json
+          updated_at: string
+          updated_by: string | null
+          visualization: Json
+          workspace: Json
+        }
+        Insert: {
+          created_at?: string
+          id?: boolean
+          preferences?: Json
+          updated_at?: string
+          updated_by?: string | null
+          visualization?: Json
+          workspace?: Json
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          preferences?: Json
+          updated_at?: string
+          updated_by?: string | null
+          visualization?: Json
+          workspace?: Json
+        }
+        Relationships: []
+      }
       match_event_categories: {
         Row: {
           created_at: string
@@ -1282,6 +1312,7 @@ export type Database = {
           color_class: string
           created_at: string
           hotkey: string | null
+          icon_key: string | null
           id: string
           is_enabled: boolean
           is_system: boolean
@@ -1290,10 +1321,13 @@ export type Database = {
           label: string
           metadata_fields: Json
           needs_end: boolean
+          needs_notes: boolean
           needs_player: boolean
           needs_receiver: boolean
           needs_start: boolean
+          outcome_required: boolean
           sort_order: number
+          supports_sequence: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -1302,6 +1336,7 @@ export type Database = {
           color_class?: string
           created_at?: string
           hotkey?: string | null
+          icon_key?: string | null
           id?: string
           is_enabled?: boolean
           is_system?: boolean
@@ -1310,10 +1345,13 @@ export type Database = {
           label: string
           metadata_fields?: Json
           needs_end?: boolean
+          needs_notes?: boolean
           needs_player?: boolean
           needs_receiver?: boolean
           needs_start?: boolean
+          outcome_required?: boolean
           sort_order?: number
+          supports_sequence?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -1322,6 +1360,7 @@ export type Database = {
           color_class?: string
           created_at?: string
           hotkey?: string | null
+          icon_key?: string | null
           id?: string
           is_enabled?: boolean
           is_system?: boolean
@@ -1330,10 +1369,13 @@ export type Database = {
           label?: string
           metadata_fields?: Json
           needs_end?: boolean
+          needs_notes?: boolean
           needs_player?: boolean
           needs_receiver?: boolean
           needs_start?: boolean
+          outcome_required?: boolean
           sort_order?: number
+          supports_sequence?: boolean
           updated_at?: string
           updated_by?: string | null
         }
