@@ -22,7 +22,14 @@ export interface OverlayEvent {
   tags?: string[] | null;
   /** Structured extras (e.g. conceded-goal analysis). See lib/matches/conceded-goal.ts. */
   metadata?: unknown;
+  /** Phase 3 video sync — the exact half/source used while tagging. */
+  video_source_id?: string | null;
+  /** Millisecond position inside that video where the action starts. */
+  video_start_ms?: number | null;
+  /** Millisecond position where it ends; equals start for instant events. */
+  video_end_ms?: number | null;
 }
+
 
 export interface SelectionCtx {
   hoveredId: string | null;
