@@ -3,7 +3,8 @@
 // All filtering flows through the shared workspace store and the existing
 // map registry; no engine, tagging or data logic lives here.
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMatchAnalysisSettings } from "@/hooks/use-match-analysis-settings";
 import { FileDown, Filter, Flame, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -97,6 +98,17 @@ function VisualizationWorkspaceInner({
 
   const [view, setView] = useState<"maps" | "players">("maps");
   const [showHeatmaps, setShowHeatmaps] = useState(false);
+  // Phase 2 — configured defaults (Match & Analysis settings) seed the first
+  // render only; the analyst stays in control afterwards.
+  const analysisSettings = useMatchAnalysisSettings();
+  const defaultsApplied = useRef(false);
+  useEffect(() => {
+    if (defaultsApplied.current) return;
+    defaultsApplied.current = true;
+    const { defaultMapId, heatmapsOn } = analysisSettings.visualization;
+    if (defaultMapId && getMap(defaultMapId)) setActiveId(defaultMapId);
+    if (heatmapsOn) setShowHeatmaps(true);
+  }, [analysisSettings]);
   const [reportOpen, setReportOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
   const onChangeMap = useCallback((id: string) => {
