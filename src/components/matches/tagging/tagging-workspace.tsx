@@ -396,6 +396,15 @@ export function TaggingWorkspace({
       toast.error("Pick receiver");
       return;
     }
+    // Configured requirements: results and notes are per-event, never global.
+    if (def.outcomeRequired && def.outcomes.length > 1 && !p.outcome) {
+      toast.error("Pick a result");
+      return;
+    }
+    if (def.needsNotes && !(p.note ?? "").trim()) {
+      toast.error("Notes are required for this event");
+      return;
+    }
 
     // Edit mode: patch the existing event; skip possession auto-flow.
     if (editingEventId) {
@@ -410,9 +419,10 @@ export function TaggingWorkspace({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
-          ...(p.eventType === "conceded_goal"
-            ? { metadata: writeConcededMeta(resolveConceded(p)) }
-            : {}),
+          metadata: {
+            ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
+            ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
+          },
         },
       });
       setEditingEventId(null);
@@ -425,7 +435,10 @@ export function TaggingWorkspace({
     const actorInSquad = squad.find((s) => s.player_id === p.playerId);
     const side: "own" | "opponent" =
       p.eventType === "conceded_goal" ? "opponent" : actorInSquad ? "own" : "opponent";
-    const possId = def.needsPlayer ? await ensurePossession(side) : state.currentPossessionId;
+    const possId =
+      def.needsPlayer || def.supportsSequence
+        ? await ensurePossession(side)
+        : state.currentPossessionId;
 
     const suggestion = suggestPossessionChange({
       eventType: p.eventType,
@@ -472,7 +485,10 @@ export function TaggingWorkspace({
       y_end: p.yEnd ?? null,
       possession_id: possId ?? null,
       tags: [],
-      metadata: p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {},
+      metadata: {
+        ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
+        ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
+      },
     });
 
     // Suggested possession change → auto-end current + start new.
