@@ -2,19 +2,14 @@
 // drives the tagging registry (no parallel model) and that disabled/hidden
 // events remain readable for historical matches.
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   buildEventConfigPayload,
   validateKey,
   type MatchEventConfig,
   type EventTypeRow,
 } from "@/lib/matches/event-config.shared";
-import {
-  applyEventConfig,
-  EVENT_DEF_MAP,
-  eventDefs,
-  resetEventConfig,
-} from "@/lib/matches/event-schema";
+import { applyEventConfig, EVENT_DEF_MAP, EVENT_DEFS } from "@/lib/matches/event-schema";
 
 function type(over: Partial<EventTypeRow> & { key: string }): EventTypeRow {
   return {
@@ -46,10 +41,6 @@ function config(partial: Partial<MatchEventConfig>): MatchEventConfig {
 }
 
 describe("configurable event system", () => {
-  beforeEach(() => {
-    resetEventConfig?.();
-  });
-
   it("an event with no configured results records a single neutral result", () => {
     applyEventConfig(buildEventConfigPayload(config({ types: [type({ key: "clearance_x" })] })));
     expect(EVENT_DEF_MAP["clearance_x"]?.outcomes).toEqual(["neutral"]);
@@ -134,7 +125,7 @@ describe("configurable event system", () => {
         }),
       ),
     );
-    const palette = eventDefs().map((d) => d.type);
+    const palette = EVENT_DEFS.map((d) => d.type);
     expect(palette).toContain("visible_x");
     expect(palette).not.toContain("hidden_x");
     expect(palette).not.toContain("disabled_x");
@@ -170,9 +161,9 @@ describe("configurable event system", () => {
 
   it("configuration changes replace the previous registry state", () => {
     applyEventConfig(buildEventConfigPayload(config({ types: [type({ key: "first_x" })] })));
-    expect(eventDefs().map((d) => d.type)).toContain("first_x");
+    expect(EVENT_DEFS.map((d) => d.type)).toContain("first_x");
     applyEventConfig(buildEventConfigPayload(config({ types: [type({ key: "second_x" })] })));
-    expect(eventDefs().map((d) => d.type)).toEqual(["second_x"]);
+    expect(EVENT_DEFS.map((d) => d.type)).toEqual(["second_x"]);
   });
 
   it("validates configuration keys", () => {
