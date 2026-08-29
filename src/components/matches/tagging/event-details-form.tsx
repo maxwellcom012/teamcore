@@ -55,11 +55,20 @@ export function EventDetailsForm({
   const patchMeta = (patch: Partial<ConcededGoalMeta>) =>
     onChange({ conceded: { ...meta, ...patch } });
 
+  // Configuration-driven requirements. Outcomes are only mandatory when the
+  // event is configured that way — nothing forces successful/unsuccessful.
+  const outcomeChoices = def.outcomes.length > 1 ? def.outcomes : [];
+  const needsOutcome = !!def.outcomeRequired && outcomeChoices.length > 0;
+  const needsNotes = !!def.needsNotes;
+  const noteValue = pending.note ?? "";
+
   const canSave =
     (!def.needsPlayer || pending.playerId) &&
     (!def.needsStart || pending.xStart != null) &&
     (!def.needsEnd || pending.xEnd != null) &&
-    (!def.needsReceiver || pending.relatedPlayerId);
+    (!def.needsReceiver || pending.relatedPlayerId) &&
+    (!needsOutcome || !!pending.outcome) &&
+    (!needsNotes || noteValue.trim().length > 0);
 
   const steps: Step[] = [];
   if (def.needsPlayer)
@@ -83,6 +92,15 @@ export function EventDetailsForm({
       key: "receiver",
       label: "Receiver",
       done: !!pending.relatedPlayerId,
+      required: true,
+    });
+  if (needsOutcome)
+    steps.push({ key: "outcome", label: "Result", done: !!pending.outcome, required: true });
+  if (needsNotes)
+    steps.push({
+      key: "notes",
+      label: "Notes",
+      done: noteValue.trim().length > 0,
       required: true,
     });
   if (isConceded) steps.push({ key: "cause", label: "Cause", done: true, required: true });
@@ -167,11 +185,13 @@ export function EventDetailsForm({
           </div>
         )}
 
-        {def.outcomes.length > 1 && (
+        {outcomeChoices.length > 0 && (
           <div className="mt-3 space-y-1">
-            <label className="text-xs font-medium">Outcome</label>
+            <label className="text-xs font-medium">
+              Result{needsOutcome ? " *" : " (optional)"}
+            </label>
             <div className="flex gap-1">
-              {def.outcomes.map((o) => (
+              {outcomeChoices.map((o) => (
                 <button
                   key={o}
                   type="button"
@@ -314,6 +334,25 @@ export function EventDetailsForm({
           </div>
         )}
 
+        {needsNotes && !isConceded && (
+          <label className="mt-3 flex flex-col gap-1">
+            <span className="text-[10px] uppercase text-muted-foreground">Notes *</span>
+            <textarea
+              rows={2}
+              value={noteValue}
+              onChange={(e) => onChange({ note: e.target.value })}
+              placeholder="Required context for this event…"
+              className="rounded-md border bg-background px-2 py-1 text-xs"
+            />
+          </label>
+        )}
+
+        {def.supportsSequence && (
+          <p className="mt-2 text-[10px] uppercase text-muted-foreground">
+            Sequence event — keeps the current possession sequence open.
+          </p>
+        )}
+
         <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-muted-foreground">
           {def.needsStart && (
             <div className="rounded border px-2 py-1">
@@ -345,7 +384,14 @@ export function EventDetailsForm({
   );
 }
 
-export function defaultOutcome(eventType: string): MatchOutcome {
+/**
+ * Pre-selected result when a tag starts. Events configured with
+ * "tagger must choose a result" start empty so the tagger makes the call;
+ * everything else keeps its first configured value (or `neutral`).
+ */
+export function defaultOutcome(eventType: string): MatchOutcome | undefined {
   const def = EVENT_DEF_MAP[eventType];
-  return def?.outcomes[0] ?? "neutral";
+  if (!def) return "neutral";
+  if (def.outcomeRequired && def.outcomes.length > 1) return undefined;
+  return def.outcomes[0] ?? "neutral";
 }

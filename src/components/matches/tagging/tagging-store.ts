@@ -27,6 +27,9 @@ export interface PendingEvent {
   yEnd?: number | null;
   /** Structured context for verbs with a guided form (conceded goal). */
   conceded?: ConcededGoalMeta;
+  /** Free-text note, stored in metadata.note. Used by events configured with
+   *  "notes required" and by any event where the tagger adds context. */
+  note?: string | null;
 }
 
 export interface UndoEntry {
