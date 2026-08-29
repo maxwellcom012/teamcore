@@ -17,7 +17,7 @@ import {
 const MANAGE = ["match_analysis.settings", "settings.manage"];
 
 const TYPE_COLUMNS =
-  "id,key,label,category_key,is_enabled,is_visible,sort_order,hotkey,needs_start,needs_end,needs_receiver,needs_player,color_class,metadata_fields,is_system";
+  "id,key,label,category_key,is_enabled,is_visible,sort_order,hotkey,needs_start,needs_end,needs_receiver,needs_player,color_class,metadata_fields,is_system,icon_key,needs_notes,outcome_required,supports_sequence";
 
 function assertKey(key: string) {
   if (!KEY_PATTERN.test(key)) throw new Error("Invalid key format");
@@ -121,6 +121,10 @@ export interface EventTypeInput {
   needs_receiver: boolean;
   needs_player: boolean;
   color_class?: string;
+  icon_key?: string | null;
+  needs_notes?: boolean;
+  outcome_required?: boolean;
+  supports_sequence?: boolean;
   metadata_fields?: EventMetadataFieldInput[];
   /** Result options for this event. An empty list means "no result required". */
   outcomes?: { value: string; label: string; is_enabled: boolean; sort_order?: number }[];
@@ -160,6 +164,10 @@ export const upsertEventType = createServerFn({ method: "POST" })
       needs_receiver: data.needs_receiver,
       needs_player: data.needs_player,
       metadata_fields: normalizeMetadata(data.metadata_fields),
+      icon_key: data.icon_key?.trim() || null,
+      needs_notes: !!data.needs_notes,
+      outcome_required: !!data.outcome_required,
+      supports_sequence: !!data.supports_sequence,
       updated_by: userId,
       ...(data.color_class ? { color_class: data.color_class } : {}),
       ...(data.sort_order != null ? { sort_order: data.sort_order } : {}),

@@ -69,6 +69,15 @@ export interface EventDef {
   colorClass: string; // tailwind color hint for palette/timeline
   outcomeLabels?: Record<string, string>; // configured display label per outcome
   metadataFields?: EventMetadataField[]; // optional extra metadata for this event
+  /** Glyph key (see event-icons.ts). Falls back to the built-in map. */
+  iconKey?: string;
+  /** Ask the tagger for a free-text note before saving. */
+  needsNotes?: boolean;
+  /** A result must be chosen before saving. When false the event saves with
+   *  its first (or neutral) value and no result step is shown. */
+  outcomeRequired?: boolean;
+  /** The event can open/extend a tagged sequence. */
+  supportsSequence?: boolean;
 }
 
 const PASS: MatchOutcome[] = ["successful", "unsuccessful"];
