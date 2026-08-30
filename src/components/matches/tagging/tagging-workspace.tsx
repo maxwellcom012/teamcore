@@ -70,6 +70,11 @@ import {
   ClipPlayerProvider,
   useClipPlayer,
 } from "@/components/matches/maps/video/clip-player-provider";
+import {
+  enqueueEvent,
+  flushOutbox,
+  readOutbox,
+} from "@/lib/matches/event-outbox";
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
@@ -129,6 +134,7 @@ function TaggingWorkspaceInner({
   // the analyst is never interrupted by a "resume session?" prompt.
   const cached = readLocal(matchId);
   const clips = useClipPlayer();
+  const [queuedCount, setQueuedCount] = useState(() => readOutbox(matchId).length);
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
@@ -392,10 +398,15 @@ function TaggingWorkspaceInner({
         store.selectPlayer(vars.related_player_id);
       }
     },
-    onError: (e: Error) =>
-      toast.error(e.message ?? "Failed to save event", {
-        description: "The tag was not stored — re-tag it once you are back online.",
-      }),
+    onError: (e: Error, vars) => {
+      // Autosave never drops a tag: queue it with its frozen timestamps and
+      // flush automatically once the connection is back.
+      enqueueEvent(matchId, vars as unknown as Record<string, unknown>);
+      setQueuedCount(readOutbox(matchId).length);
+      toast.warning("Saved offline", {
+        description: `${e.message ?? "Network error"} — the tag is queued and will sync automatically.`,
+      });
+    },
   });
   const updateEventM = useMutation({
     mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
@@ -628,6 +639,32 @@ function TaggingWorkspaceInner({
     await startPossM.mutateAsync({ team: nextTeam, phase: "build_up" });
   }
 
+  // Autosave recovery: flush queued tags on mount and whenever we come back
+  // online. Timestamps were frozen when each tag was made.
+  useEffect(() => {
+    let cancelled = false;
+    const flush = async () => {
+      if (readOutbox(matchId).length === 0) return;
+      const res = await flushOutbox(matchId, (payload) =>
+        createEvent({ data: payload as Parameters<typeof createEvent>[0]["data"] }),
+      );
+      if (cancelled) return;
+      setQueuedCount(readOutbox(matchId).length);
+      if (res.sent > 0) {
+        qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+        toast.success(`${res.sent} offline tag${res.sent === 1 ? "" : "s"} synced`);
+      }
+    };
+    void flush();
+    const onOnline = () => void flush();
+    window.addEventListener("online", onOnline);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("online", onOnline);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matchId]);
+
   // Keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -735,6 +772,11 @@ function TaggingWorkspaceInner({
               <div className="flex items-center gap-3">
                 <PageHeader title={`vs ${opponent}`} />
                 <MatchStatusBadge status={status} />
+                {queuedCount > 0 && (
+                  <Badge variant="outline" className="border-amber-500/50 text-amber-600">
+                    {queuedCount} tag{queuedCount === 1 ? "" : "s"} queued offline
+                  </Badge>
+                )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {/* Period coverage — every tagged period with its event count, so a
