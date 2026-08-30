@@ -1,6 +1,10 @@
-// Phase 3 — Video Player widget for the Tagging Workspace.
-// Lives in the Phase 1 widget grid (id "video"), so it can be moved, resized,
-// hidden and restored like every other widget.
+// Video Player widget for the Tagging Workspace.
+// Lives in the widget grid (id "video"), so it can be moved, resized, hidden
+// and restored like every other widget.
+//
+// The media element is the authoritative match clock while a video is attached:
+// there is no "sync clock to video" action, because the workspace clock is a
+// read-only mirror of this player.
 
 import { useRef, useState } from "react";
 import {
@@ -10,7 +14,8 @@ import {
   Maximize2,
   Pause,
   Play,
-  RotateCcw,
+  Rewind,
+  FastForward,
   Trash2,
   Volume2,
   VolumeX,
@@ -19,8 +24,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
-import { formatClock } from "@/lib/matches/clock";
 import { formatVideoTime } from "@/lib/matches/video-sync";
+import { SEEK_STEP_MS, formatTaggingTime, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
+import type { MatchPeriod } from "@/lib/matches/clock";
 import type { VideoStoreApi } from "./use-video-store";
 
 const PERIOD_LABEL: Record<string, string> = {
@@ -33,19 +39,21 @@ const PERIOD_LABEL: Record<string, string> = {
 export function VideoPlayerWidget({
   video,
   readOnly = false,
-  onSyncClock,
 }: {
   video: VideoStoreApi;
   readOnly?: boolean;
-  /** Move the match clock to the video position (analyst-driven alignment). */
-  onSyncClock?: (clockMs: number) => void;
 }) {
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
+  const [reattachUrl, setReattachUrl] = useState("");
   const { playback, source, playbackUrl, needsReattach, supported, period } = video;
 
   const label = PERIOD_LABEL[period] ?? period;
-  const matchClockOfVideo = video.toClockMs(playback.currentMs);
+  const workspaceMs = videoMsToElapsedMs(
+    playback.currentMs,
+    video.clockOffsetMs,
+    period as MatchPeriod,
+  );
 
   function pickFile() {
     fileInput.current?.click();
@@ -69,8 +77,10 @@ export function VideoPlayerWidget({
 
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="secondary">{label} video</Badge>
-        <span className="text-[11px] text-muted-foreground">
-          Video 00:00 = match {formatClock(0, period)}
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {playbackUrl
+            ? `Video ${formatVideoTime(playback.currentMs)} = Match ${formatTaggingTime(workspaceMs, period as MatchPeriod)}`
+            : `Video 00:00 = Match ${formatTaggingTime(0, period as MatchPeriod)}`}
         </span>
         {source?.kind === "url" && (
           <Badge variant="outline" className="gap-1">
@@ -93,7 +103,8 @@ export function VideoPlayerWidget({
       ) : !source ? (
         <div className="space-y-2 rounded border border-dashed p-3">
           <div className="text-xs text-muted-foreground">
-            Load the <strong>{label}</strong> video. Each file must contain this half only.
+            Load the <strong>{label}</strong> video. Each file must contain this half only. Local
+            MP4 files and direct MP4 URLs are supported.
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" onClick={pickFile} disabled={readOnly || video.busy}>
@@ -120,15 +131,37 @@ export function VideoPlayerWidget({
       ) : null}
 
       {source && needsReattach && (
-        <div className="flex flex-wrap items-center gap-2 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
-          <span>
-            Re-attach <strong>{source.file_name}</strong> — browsers cannot keep local files across
-            reloads. Tagging works without it, just with no video timestamps.
-          </span>
-          <Button size="sm" variant="outline" onClick={pickFile} disabled={readOnly}>
-            <RotateCcw className="mr-1 h-3.5 w-3.5" /> Re-attach
-          </Button>
+        <div className="space-y-2 rounded border border-amber-500/40 bg-amber-500/10 p-2 text-xs">
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+            <span>
+              <strong>Video source needs to be attached again.</strong> Browsers cannot keep local
+              files across reloads
+              {source.file_name ? ` (previous file: ${source.file_name})` : ""}. Existing event
+              timestamps are preserved — attach the same half again to restore clip playback.
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="outline" onClick={pickFile} disabled={readOnly}>
+              <FileVideo className="mr-1 h-3.5 w-3.5" /> Choose video from computer
+            </Button>
+            <Input
+              value={reattachUrl}
+              onChange={(e) => setReattachUrl(e.target.value)}
+              placeholder="https://server.com/matches/first-half.mp4"
+              className="h-8 w-[240px]"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={readOnly || video.busy || !reattachUrl.trim()}
+              onClick={() => {
+                void video.attachUrl(reattachUrl).then(() => setReattachUrl(""));
+              }}
+            >
+              <Link2 className="mr-1 h-3.5 w-3.5" /> Attach MP4 URL
+            </Button>
+          </div>
         </div>
       )}
 
@@ -143,6 +176,9 @@ export function VideoPlayerWidget({
             className="h-full w-full object-contain"
             onLoadedMetadata={video.bind.onLoadedMetadata}
             onTimeUpdate={video.bind.onTimeUpdate}
+            onSeeking={video.bind.onSeeking}
+            onSeeked={video.bind.onSeeked}
+            onEnded={video.bind.onEnded}
             onPlay={video.bind.onPlay}
             onPause={video.bind.onPause}
             onWaiting={video.bind.onWaiting}
@@ -176,19 +212,37 @@ export function VideoPlayerWidget({
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="icon"
+              variant="ghost"
+              onClick={() => video.seekBy(-SEEK_STEP_MS)}
+              disabled={!playbackUrl}
+              title="Back 5s (←)"
+            >
+              <Rewind className="h-4 w-4" />
+            </Button>
+            <Button
+              size="icon"
               variant={playback.playing ? "secondary" : "default"}
               onClick={video.togglePlay}
               disabled={!playbackUrl}
-              title="Play / pause video"
+              title="Play / pause video (Space)"
             >
               {playback.playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => video.seekBy(SEEK_STEP_MS)}
+              disabled={!playbackUrl}
+              title="Forward 5s (→)"
+            >
+              <FastForward className="h-4 w-4" />
             </Button>
             <span className="font-mono text-xs tabular-nums">
               {formatVideoTime(playback.currentMs)} /{" "}
               {formatVideoTime(playback.durationMs ?? source.duration_ms)}
             </span>
             <Badge variant="outline" className="font-mono text-[11px]">
-              match {formatVideoTime(matchClockOfVideo)}
+              match {formatTaggingTime(workspaceMs, period as MatchPeriod)}
             </Badge>
             <Button
               size="icon"
@@ -218,17 +272,6 @@ export function VideoPlayerWidget({
             >
               <Maximize2 className="h-4 w-4" />
             </Button>
-            {onSyncClock && (
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={!playbackUrl}
-                onClick={() => onSyncClock(matchClockOfVideo)}
-                title="Move the match clock to the current video position"
-              >
-                Sync clock to video
-              </Button>
-            )}
             <Button
               size="sm"
               variant="ghost"
