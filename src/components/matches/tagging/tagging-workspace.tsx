@@ -14,8 +14,7 @@ import { PlayerSelector } from "./player-selector";
 import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { PossessionPanel } from "./possession-panel";
 import { EventTimeline } from "./event-timeline";
-import { DraftRecoveryDialog } from "./draft-recovery-dialog";
-import { readLocal, useTaggingStore, clearLocal } from "./tagging-store";
+import { readLocal, useTaggingStore } from "./tagging-store";
 import {
   EVENT_DEF_MAP,
   POSSESSION_PHASE_MAP,
@@ -61,6 +60,16 @@ import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
 import { VideoPlayerWidget } from "./video/video-player-widget";
 import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
+import {
+  SEEK_STEP_MS,
+  resolveTaggingTime,
+  videoMsToElapsedMs,
+  type TaggingTime,
+} from "@/lib/matches/tagging-time";
+import {
+  ClipPlayerProvider,
+  useClipPlayer,
+} from "@/components/matches/maps/video/clip-player-provider";
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
@@ -84,8 +93,9 @@ export function TaggingWorkspace({
   // Hydrate the event registry from the Match Analysis settings before the
   // palette / hotkeys / filters read it.
   useMatchEventConfig();
+  // Draft state (clock, undo stack, current possession) is restored silently —
+  // the analyst is never interrupted by a "resume session?" prompt.
   const cached = readLocal(matchId);
-  const [showRecovery, setShowRecovery] = useState(!!cached);
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
@@ -138,6 +148,37 @@ export function TaggingWorkspace({
   // video for another.
   const video = useVideoStore(matchId, state.clock.period);
 
+  // ---------------------------------------------------------------------------
+  // SINGLE SOURCE OF TRUTH FOR MATCH TIME
+  // While a video is attached and ready for the half on the clock, the media
+  // element owns the time: the header clock is a read-only mirror and every
+  // event timestamp is derived from video.currentTime. Without a video the
+  // manual workspace clock is used exactly as before.
+  // ---------------------------------------------------------------------------
+  const videoDriven = !!video.playbackUrl && !!video.source;
+  const currentTaggingTime = useCallback(
+    (): TaggingTime =>
+      resolveTaggingTime({
+        period: state.clock.period,
+        videoMs: videoDriven ? video.readCurrentMs() : null,
+        clockOffsetMs: video.clockOffsetMs,
+        videoSourceId: video.source?.id ?? null,
+        videoDurationMs: video.playback.durationMs ?? video.source?.duration_ms ?? null,
+        manualElapsedMs: store.elapsedMs,
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [videoDriven, video, state.clock.period, store.elapsedMs],
+  );
+  /** Header display: mirrors the video position when a video is attached. */
+  const displayElapsedMs = videoDriven
+    ? videoMsToElapsedMs(video.playback.currentMs, video.clockOffsetMs, state.clock.period)
+    : store.elapsedMs;
+  // A running manual clock must never race the video.
+  useEffect(() => {
+    if (videoDriven && state.clock.running) store.pauseClock();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [videoDriven, state.clock.running]);
+
   // Timestamp snapshot taken the instant a tag STARTS. Time spent completing
   // the tag must never advance the stored video/match timestamps, so every
   // commit reads this snapshot instead of the live clocks.
@@ -152,12 +193,22 @@ export function TaggingWorkspace({
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
+      // Snapshot the AUTHORITATIVE time the instant the tag starts (live media
+      // clock when a video is attached), so filling the form never shifts it.
+      const t = currentTaggingTime();
       tagStampRef.current = {
-        stamp: video.captureStamp(),
-        period: state.clock.period,
-        elapsedMs: Math.round(store.elapsedMs),
-        minute: store.minute,
-        second: store.second,
+        stamp:
+          t.source === "video" && t.videoSourceId
+            ? {
+                sourceId: t.videoSourceId,
+                videoMs: t.videoMs as number,
+                durationMs: t.videoDurationMs,
+              }
+            : video.captureStamp(),
+        period: t.period,
+        elapsedMs: t.elapsedMs,
+        minute: t.minute,
+        second: t.second,
       };
       store.startEvent(type as never);
       store.updatePending({
@@ -166,14 +217,7 @@ export function TaggingWorkspace({
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [
-      video,
-      state.clock.period,
-      state.selectedPlayerId,
-      store.elapsedMs,
-      store.minute,
-      store.second,
-    ],
+    [video, state.clock.period, state.selectedPlayerId, currentTaggingTime],
   );
 
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -457,7 +501,12 @@ export function TaggingWorkspace({
     const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
     const startStamp = snap?.stamp ?? null;
     // Duration events also record where the video was when the tag completed.
-    const endStamp = def.needsEnd ? (video.captureStamp() ?? startStamp) : startStamp;
+    const liveEnd = video.readCurrentMs();
+    const endStamp = def.needsEnd
+      ? startStamp && liveEnd != null
+        ? { ...startStamp, videoMs: liveEnd }
+        : (video.captureStamp() ?? startStamp)
+      : startStamp;
     const videoStartMs = startStamp?.videoMs ?? null;
     const videoEndMs =
       startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
@@ -550,10 +599,23 @@ export function TaggingWorkspace({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const t = e.target as HTMLElement | null;
-      if (t && ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      if (
+        t &&
+        (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) ||
+          t.isContentEditable ||
+          t.closest("[contenteditable='true'],[role='textbox']"))
+      )
+        return;
       if (e.code === "Space") {
         e.preventDefault();
-        store.toggleClock();
+        // Space plays/pauses the VIDEO when one is attached — the clock follows.
+        if (videoDriven) video.togglePlay();
+        else store.toggleClock();
+        return;
+      }
+      if (videoDriven && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
+        e.preventDefault();
+        video.seekBy(e.key === "ArrowLeft" ? -SEEK_STEP_MS : SEEK_STEP_MS);
         return;
       }
       if (e.key === "Enter" && state.pending) {
@@ -609,6 +671,7 @@ export function TaggingWorkspace({
     ws.state.focus.kind,
     ws.state.selection.length,
     selectedEventId,
+    videoDriven,
   ]);
 
   // When the user picks an event, pre-fill player from selection.
@@ -629,15 +692,6 @@ export function TaggingWorkspace({
 
   return (
     <div className="flex min-h-[calc(100vh-4rem)] flex-col gap-2 p-2">
-      <DraftRecoveryDialog
-        open={showRecovery}
-        onResume={() => setShowRecovery(false)}
-        onDiscard={() => {
-          clearLocal(matchId);
-          window.location.reload();
-        }}
-      />
-
       <LayoutToolbar store={layout} />
 
       <GridCanvas
@@ -745,7 +799,7 @@ export function TaggingWorkspace({
                 >
                   Export JSON
                 </button>
-                <MatchClock store={store} />
+                <MatchClock store={store} videoDriven={videoDriven} displayMs={displayElapsedMs} />
               </div>
             </div>
           ),
@@ -929,16 +983,7 @@ export function TaggingWorkspace({
             </>
           ),
 
-          video: (
-            <VideoPlayerWidget
-              video={video}
-              readOnly={readOnly}
-              onSyncClock={(clockMs) => {
-                const total = Math.max(0, Math.round(clockMs / 1000));
-                store.jumpTo(state.clock.period, Math.floor(total / 60), total % 60);
-              }}
-            />
-          ),
+          video: <VideoPlayerWidget video={video} readOnly={readOnly} />,
 
           timeline: (
             <EventTimeline
@@ -949,8 +994,16 @@ export function TaggingWorkspace({
                 if (!readOnly) deleteM.mutate(id);
               }}
               onJumpTo={(m, s) => {
-                store.jumpTo(state.clock.period, m, s);
-                video.seekToClockMs((m * 60 + s) * 1000);
+                if (videoDriven) video.seekToClockMs((m * 60 + s) * 1000);
+                else store.jumpTo(state.clock.period, m, s);
+              }}
+              onPlayClip={(id) => {
+                const ev = events.find((e) => e.id === id);
+                if (ev) clips.openClip(ev);
+              }}
+              clipStatusOf={(id) => {
+                const ev = events.find((e) => e.id === id);
+                return ev ? clips.clipStatus(ev) : "no-timing";
               }}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
@@ -981,10 +1034,10 @@ export function TaggingWorkspace({
           const ev = events.find((e) => e.id === id);
           if (!ev) return;
           setSelectedEventId(id);
-          store.jumpTo(state.clock.period, ev.minute, ev.second);
           const target = (ev as { video_start_ms?: number | null }).video_start_ms;
-          if (target != null) video.seekToVideoMs(target);
-          else video.seekToClockMs((ev.minute * 60 + ev.second) * 1000);
+          if (videoDriven && target != null) video.seekToVideoMs(target);
+          else if (videoDriven) video.seekToClockMs((ev.minute * 60 + ev.second) * 1000);
+          else store.jumpTo(state.clock.period, ev.minute, ev.second);
         }}
       />
     </div>
