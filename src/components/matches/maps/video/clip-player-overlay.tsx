@@ -3,13 +3,16 @@
 // while consecutive clips come from the same source.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pause, Play, RotateCcw, VideoOff } from "lucide-react";
+import { Crosshair, Pause, Play, RotateCcw, VideoOff } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import { formatVideoTime } from "@/lib/matches/video-sync";
+import { floorToMinuteSecond, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
+import { absoluteClockMs } from "@/lib/matches/video-sync";
+import type { MatchPeriod } from "@/lib/matches/clock";
 import {
   clipStatusMessage,
   computeClipWindow,
@@ -31,12 +34,15 @@ export function ClipPlayerOverlay({
   roll,
   onRollChange,
   onClose,
+  onUpdateEventTime,
 }: {
   clip: ResolvedClip | null;
   roster: Map<string, RosterPlayer>;
   roll: ClipRoll;
   onRollChange: (roll: ClipRoll) => void;
   onClose: () => void;
+  /** Correct a mis-timed event using the current video position. */
+  onUpdateEventTime?: (eventId: string, patch: Record<string, unknown>) => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -187,6 +193,41 @@ export function ClipPlayerOverlay({
                 onChange={(ms) => onRollChange({ ...roll, postRollMs: ms })}
               />
             </div>
+            {onUpdateEventTime && clip.event && clip.source && (
+              <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+                <span className="text-xs text-muted-foreground">
+                  Wrong moment? Set this event to the video position you are watching.
+                </span>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const el = videoRef.current;
+                    const ev = clip.event;
+                    if (!el || !ev || !Number.isFinite(el.currentTime)) return;
+                    const videoMs = Math.max(0, Math.round(el.currentTime * 1000));
+                    const period = (ev.period ?? "first_half") as MatchPeriod;
+                    const offset = clip.source?.clock_offset_ms ?? 0;
+                    const elapsedMs = videoMsToElapsedMs(videoMs, offset, period);
+                    const { minute, second } = floorToMinuteSecond(elapsedMs, period);
+                    const durationMs =
+                      ev.video_start_ms != null && ev.video_end_ms != null
+                        ? Math.max(0, ev.video_end_ms - ev.video_start_ms)
+                        : 0;
+                    onUpdateEventTime(ev.id, {
+                      minute,
+                      second,
+                      clock_ms: absoluteClockMs(period, elapsedMs),
+                      video_source_id: clip.source?.id ?? null,
+                      video_start_ms: videoMs,
+                      video_end_ms: videoMs + durationMs,
+                    });
+                  }}
+                >
+                  <Crosshair className="mr-1 h-4 w-4" /> Set event time to current position
+                </Button>
+              </div>
+            )}
             {error && <p className="text-xs text-destructive">{error}</p>}
           </>
         ) : (

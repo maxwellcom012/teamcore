@@ -59,10 +59,13 @@ export function ClipPlayerProvider({
   matchId,
   roster,
   children,
+  onUpdateEventTime,
 }: {
   matchId: string;
   roster: Map<string, RosterPlayer>;
   children: ReactNode;
+  /** When supplied, the overlay can correct a mis-timed event (tagging only). */
+  onUpdateEventTime?: (eventId: string, patch: Record<string, unknown>) => void;
 }) {
   // Videos are never preloaded: only the source rows are fetched (tiny), and a
   // media element is created when the analyst actually asks for a clip.
@@ -113,6 +116,7 @@ export function ClipPlayerProvider({
         roster={roster}
         roll={roll}
         onRollChange={setRoll}
+        onUpdateEventTime={onUpdateEventTime}
         onClose={() => setClip(null)}
       />
     </Ctx.Provider>
