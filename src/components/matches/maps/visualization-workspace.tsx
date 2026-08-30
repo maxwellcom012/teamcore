@@ -51,11 +51,17 @@ export interface VisualizationWorkspaceProps {
 }
 
 export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
+  const clipRoster = useMemo(
+    () => new Map(props.roster.map((r) => [r.id, r])),
+    [props.roster],
+  );
   return (
     <TooltipProvider delayDuration={200}>
       <MapProvider>
         <MapViewportProvider>
-          <VisualizationWorkspaceInner {...props} />
+          <ClipPlayerProvider matchId={props.matchId} roster={clipRoster}>
+            <VisualizationWorkspaceInner {...props} />
+          </ClipPlayerProvider>
         </MapViewportProvider>
       </MapProvider>
     </TooltipProvider>
