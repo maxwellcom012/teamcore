@@ -22,24 +22,34 @@ function keyFor(matchId: string) {
   return `${KEY_PREFIX}${matchId}`;
 }
 
+/** Memory mirror so the queue also works where localStorage is unavailable. */
+const memory = new Map<string, OutboxEntry[]>();
+
 export function readOutbox(matchId: string): OutboxEntry[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = window.localStorage.getItem(keyFor(matchId));
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as OutboxEntry[]) : [];
-  } catch {
-    return [];
+  const key = keyFor(matchId);
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed as OutboxEntry[];
+      }
+    } catch {
+      /* fall through to the memory mirror */
+    }
   }
+  return memory.get(key) ?? [];
 }
 
 function writeOutbox(matchId: string, entries: OutboxEntry[]) {
+  const key = keyFor(matchId);
+  const trimmed = entries.slice(-MAX_ENTRIES);
+  memory.set(key, trimmed);
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(keyFor(matchId), JSON.stringify(entries.slice(-MAX_ENTRIES)));
+    window.localStorage.setItem(key, JSON.stringify(trimmed));
   } catch {
-    /* storage full / private mode */
+    /* storage full / private mode — memory mirror still holds the queue */
   }
 }
 
@@ -73,8 +83,13 @@ export function bumpAttempts(matchId: string, localId: string) {
 }
 
 export function clearOutbox(matchId: string) {
+  memory.delete(keyFor(matchId));
   if (typeof window === "undefined") return;
-  window.localStorage.removeItem(keyFor(matchId));
+  try {
+    window.localStorage.removeItem(keyFor(matchId));
+  } catch {
+    /* noop */
+  }
 }
 
 /**
