@@ -13,9 +13,19 @@ import {
 import { PERIOD_OPTIONS, formatClock } from "@/lib/matches/clock";
 import type { TaggingStore } from "./tagging-store";
 
-export function MatchClock({ store }: { store: TaggingStore }) {
+export function MatchClock({
+  store,
+  videoDriven = false,
+  displayMs,
+}: {
+  store: TaggingStore;
+  /** True while a video is attached to this half: the clock mirrors the video. */
+  videoDriven?: boolean;
+  /** Authoritative elapsed ms to display (video position mapped onto the half). */
+  displayMs?: number;
+}) {
   const { state, elapsedMs, startClock, pauseClock, setPeriod, jumpTo } = store;
-  const label = formatClock(elapsedMs, state.clock.period);
+  const label = formatClock(videoDriven ? (displayMs ?? elapsedMs) : elapsedMs, state.clock.period);
   const [jumpOpen, setJumpOpen] = useState(false);
   const [jumpValue, setJumpValue] = useState("");
 
@@ -36,14 +46,20 @@ export function MatchClock({ store }: { store: TaggingStore }) {
       <div className="rounded-md border bg-background px-3 py-1.5 font-mono text-xl font-bold tabular-nums">
         {label}
       </div>
-      <Button
-        size="icon"
-        variant={state.clock.running ? "secondary" : "default"}
-        onClick={() => (state.clock.running ? pauseClock() : startClock())}
-        title="Space: play/pause"
-      >
-        {state.clock.running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-      </Button>
+      {videoDriven ? (
+        <span className="rounded border border-dashed px-2 py-1 text-[11px] text-muted-foreground">
+          Synced to video
+        </span>
+      ) : (
+        <Button
+          size="icon"
+          variant={state.clock.running ? "secondary" : "default"}
+          onClick={() => (state.clock.running ? pauseClock() : startClock())}
+          title="Space: play/pause"
+        >
+          {state.clock.running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+        </Button>
+      )}
       <Select value={state.clock.period} onValueChange={(v) => setPeriod(v as never)}>
         <SelectTrigger className="w-32">
           <SelectValue />
@@ -56,6 +72,7 @@ export function MatchClock({ store }: { store: TaggingStore }) {
           ))}
         </SelectContent>
       </Select>
+      {!videoDriven && (
       <Popover open={jumpOpen} onOpenChange={setJumpOpen}>
         <PopoverTrigger asChild>
           <Button size="icon" variant="ghost" title="Jump to minute">
@@ -86,6 +103,7 @@ export function MatchClock({ store }: { store: TaggingStore }) {
           </div>
         </PopoverContent>
       </Popover>
+      )}
     </div>
   );
 }
