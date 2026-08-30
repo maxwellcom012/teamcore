@@ -74,21 +74,53 @@ import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
 
-export function TaggingWorkspace({
-  matchId,
-  opponent,
-  status,
-  formationKey,
-  squad,
-  roster,
-}: {
+interface TaggingWorkspaceProps {
   matchId: string;
   opponent: string;
   status: string;
   formationKey: string;
   squad: SquadRow[];
   roster: RosterPlayer[];
-}) {
+}
+
+/**
+ * The tagging workspace shares ONE clip player with the Visualization Center,
+ * so previewing a tagged event uses the same resolver, padding and overlay.
+ */
+export function TaggingWorkspace(props: TaggingWorkspaceProps) {
+  const qcRoster = useMemo(
+    () => new Map(props.roster.map((r) => [r.id, r])),
+    [props.roster],
+  );
+  const qc = useQueryClient();
+  const updateTimeM = useMutation({
+    mutationFn: (v: { id: string; patch: Record<string, unknown> }) => updateEvent({ data: v }),
+    retry: 2,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(props.matchId) });
+      toast.success("Event timestamp corrected", { duration: 1500 });
+    },
+    onError: (e: Error) => toast.error(e.message ?? "Could not update the event timestamp"),
+  });
+  return (
+    <ClipPlayerProvider
+      matchId={props.matchId}
+      roster={qcRoster}
+      onUpdateEventTime={(eventId, patch) => updateTimeM.mutate({ id: eventId, patch })}
+    >
+      <TaggingWorkspaceInner {...props} />
+    </ClipPlayerProvider>
+  );
+}
+
+function TaggingWorkspaceInner({
+  matchId,
+  opponent,
+  status,
+  formationKey,
+  squad,
+  roster,
+}: TaggingWorkspaceProps) {
   const qc = useQueryClient();
   // Hydrate the event registry from the Match Analysis settings before the
   // palette / hotkeys / filters read it.
@@ -96,6 +128,7 @@ export function TaggingWorkspace({
   // Draft state (clock, undo stack, current possession) is restored silently —
   // the analyst is never interrupted by a "resume session?" prompt.
   const cached = readLocal(matchId);
+  const clips = useClipPlayer();
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
