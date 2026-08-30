@@ -4,13 +4,15 @@
 // changes, stored under localStorage.SHABANA_FC_WS_<matchId>.notes).
 
 import { useMemo, useState } from "react";
-import { Star, StickyNote, Trash2 } from "lucide-react";
+import { Play, Star, StickyNote, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { OverlayEvent } from "./event-selection";
 import type { WorkspaceStoreApi } from "./workspace-store";
+import { useClipPlayerOptional } from "@/components/matches/maps/video/clip-player-provider";
+import { clipStatusMessage } from "@/lib/matches/video-clip";
 
 export function SelectionPanel({
   store,
@@ -34,6 +36,8 @@ export function SelectionPanel({
   ];
 
   const [openNoteFor, setOpenNoteFor] = useState<string | null>(null);
+  // Available only inside the Visualization Center; tagging keeps its own player.
+  const clips = useClipPlayerOptional();
 
   return (
     <div className="flex flex-col gap-3 text-xs">
@@ -85,6 +89,25 @@ export function SelectionPanel({
                         {def?.label ?? ev.event_type}
                       </span>
                       <span className="min-w-0 flex-1 truncate">{player?.full_name ?? "—"}</span>
+                      {clips && (
+                        <button
+                          type="button"
+                          onClick={() => clips.openClip(ev)}
+                          title={
+                            clips.clipStatus(ev) === "ready"
+                              ? "Play clip"
+                              : clipStatusMessage(clips.clipStatus(ev))
+                          }
+                          className={
+                            "rounded p-0.5 " +
+                            (clips.clipStatus(ev) === "ready"
+                              ? "text-emerald-500 hover:text-emerald-400"
+                              : "text-muted-foreground/60 hover:text-muted-foreground")
+                          }
+                        >
+                          <Play className="h-3 w-3" />
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => actions.toggleBookmark(id)}
