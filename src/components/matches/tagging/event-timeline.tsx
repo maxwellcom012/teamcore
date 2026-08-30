@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Trash2, Search, Star, StickyNote } from "lucide-react";
+import { Trash2, Search, Star, StickyNote, Play, VideoOff } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { EVENT_DEF_MAP, POSSESSION_PHASE_MAP } from "@/lib/matches/event-schema";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -37,6 +37,8 @@ export function EventTimeline({
   multiSelectedIds,
   notedIds,
   onToggleBookmark,
+  onPlayClip,
+  clipStatusOf,
 }: {
   events: TimelineEvent[];
   possessions: TimelinePossession[];
@@ -51,6 +53,10 @@ export function EventTimeline({
   multiSelectedIds?: Set<string>;
   notedIds?: Set<string>;
   onToggleBookmark?: (id: string) => void;
+  /** Play the synchronized video moment for this event. */
+  onPlayClip?: (id: string) => void;
+  /** "ready" enables playback; anything else shows an unavailable hint. */
+  clipStatusOf?: (id: string) => string;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -208,6 +214,33 @@ export function EventTimeline({
                             {ev.outcome}
                           </span>
                           {hasNote && <StickyNote className="h-3 w-3 text-blue-500" />}
+                          {onPlayClip &&
+                            (() => {
+                              const st = clipStatusOf?.(ev.id) ?? "ready";
+                              const ready = st === "ready";
+                              return (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onPlayClip(ev.id);
+                                  }}
+                                  title={ready ? "Play clip" : "Video unavailable for this event"}
+                                  className={cn(
+                                    "rounded p-0.5",
+                                    ready
+                                      ? "text-muted-foreground hover:text-primary"
+                                      : "text-muted-foreground/50",
+                                  )}
+                                >
+                                  {ready ? (
+                                    <Play className="h-3 w-3" />
+                                  ) : (
+                                    <VideoOff className="h-3 w-3" />
+                                  )}
+                                </button>
+                              );
+                            })()}
                           {onToggleBookmark && (
                             <button
                               type="button"
