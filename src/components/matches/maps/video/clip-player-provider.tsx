@@ -50,6 +50,11 @@ export function useClipPlayer(): ClipPlayerCtx {
   return ctx;
 }
 
+/** Same context, but safe outside the Visualization Center (returns null). */
+export function useClipPlayerOptional(): ClipPlayerCtx | null {
+  return useContext(Ctx);
+}
+
 export function ClipPlayerProvider({
   matchId,
   roster,
