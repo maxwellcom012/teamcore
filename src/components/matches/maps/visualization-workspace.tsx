@@ -5,11 +5,12 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMatchAnalysisSettings } from "@/hooks/use-match-analysis-settings";
-import { FileDown, Filter, Flame, Users } from "lucide-react";
+import { FileDown, Filter, Flame, Play, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { MapProvider } from "./map-engine/map-provider";
+import { ClipPlayerProvider, useClipPlayer } from "./video/clip-player-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -51,11 +52,17 @@ export interface VisualizationWorkspaceProps {
 }
 
 export function VisualizationWorkspace(props: VisualizationWorkspaceProps) {
+  const clipRoster = useMemo(
+    () => new Map(props.roster.map((r) => [r.id, r])),
+    [props.roster],
+  );
   return (
     <TooltipProvider delayDuration={200}>
       <MapProvider>
         <MapViewportProvider>
-          <VisualizationWorkspaceInner {...props} />
+          <ClipPlayerProvider matchId={props.matchId} roster={clipRoster}>
+            <VisualizationWorkspaceInner {...props} />
+          </ClipPlayerProvider>
         </MapViewportProvider>
       </MapProvider>
     </TooltipProvider>
@@ -170,12 +177,23 @@ function VisualizationWorkspaceInner({
     return out;
   }, [map, baseForCounts]);
 
+  // Phase 4 — one shared clip player: any map's onSelect can open the video
+  // moment for the event it just selected.
+  const clips = useClipPlayer();
+  const eventById = useMemo(() => new Map(events.map((e) => [e.id, e])), [events]);
   const onSelect = useCallback(
     (id: string, opts?: { additive?: boolean }) => {
-      if (opts?.additive) store.actions.toggleSelected(id);
-      else store.actions.setSelection([id]);
+      if (opts?.additive) {
+        store.actions.toggleSelected(id);
+        return;
+      }
+      store.actions.setSelection([id]);
+      if (clips.autoOpen) {
+        const ev = eventById.get(id);
+        if (ev) clips.openClip(ev);
+      }
     },
-    [store.actions],
+    [store.actions, clips, eventById],
   );
 
   if (!map) return <div className="text-sm text-muted-foreground">No maps registered.</div>;
@@ -237,6 +255,17 @@ function VisualizationWorkspaceInner({
             </Badge>
           )}
         </Button>
+        {clips.hasAnySource && (
+          <Button
+            variant={clips.autoOpen ? "default" : "outline"}
+            size="sm"
+            onClick={() => clips.setAutoOpen(!clips.autoOpen)}
+            aria-pressed={clips.autoOpen}
+            title="Open the video clip when an event is clicked on a map"
+          >
+            <Play className="mr-1 h-4 w-4" /> Auto-play clips
+          </Button>
+        )}
         <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
           <FileDown className="mr-1 h-4 w-4" /> Report
         </Button>
