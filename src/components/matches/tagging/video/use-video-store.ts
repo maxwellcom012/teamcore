@@ -24,7 +24,6 @@ import {
   type VideoStamp,
 } from "@/lib/matches/video-sync";
 import { probeVideoUrl } from "@/lib/matches/video-probe";
-import { SEEK_STEP_MS } from "@/lib/matches/tagging-time";
 import {
   deleteVideoSource,
   listVideoSources,
