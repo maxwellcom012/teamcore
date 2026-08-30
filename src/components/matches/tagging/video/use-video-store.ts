@@ -18,12 +18,12 @@ import type { MatchPeriod } from "@/lib/matches/clock";
 import {
   clockMsToVideoMs,
   defaultClockOffsetMs,
-  isSafeVideoUrl,
   isVideoPeriod,
   videoMsToClockMs,
   type VideoSourceRow,
   type VideoStamp,
 } from "@/lib/matches/video-sync";
+import { probeVideoUrl } from "@/lib/matches/video-probe";
 import {
   deleteVideoSource,
   listVideoSources,
@@ -82,6 +82,10 @@ export interface VideoStoreApi {
   togglePlay: () => void;
   seekToVideoMs: (ms: number) => void;
   seekToClockMs: (ms: number) => void;
+  /** Relative seek (used by the -5s/+5s buttons and the arrow keys). */
+  seekBy: (deltaMs: number) => void;
+  /** Live read straight off the media element — never stale React state. */
+  readCurrentMs: () => number | null;
   setVolume: (v: number) => void;
   toggleMuted: () => void;
   toggleFullscreen: () => void;
@@ -94,6 +98,9 @@ export interface VideoStoreApi {
     onWaiting: () => void;
     onError: () => void;
     onVolumeChange: () => void;
+    onSeeking: () => void;
+    onSeeked: () => void;
+    onEnded: () => void;
   };
   /** Snapshot of the real media clock; null when no video is loaded. */
   captureStamp: () => VideoStamp | null;
@@ -113,6 +120,28 @@ interface UpsertSourceInput {
   duration_ms: number | null;
   clock_offset_ms: number;
   label: string | null;
+}
+
+const POS_PREFIX = "SHABANA_FC_VIDEO_POS_";
+
+function posKey(matchId: string, period: string) {
+  return `${POS_PREFIX}${matchId}_${period}`;
+}
+
+function readSavedPosition(matchId: string, period: string): number | null {
+  if (typeof window === "undefined") return null;
+  const raw = window.localStorage.getItem(posKey(matchId, period));
+  const n = raw == null ? NaN : Number(raw);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+function writeSavedPosition(matchId: string, period: string, ms: number) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(posKey(matchId, period), String(Math.max(0, Math.round(ms))));
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreApi {
@@ -205,8 +234,9 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         toast.error("Videos are attached per half — switch the clock to a half first");
         return;
       }
-      if (!isSafeVideoUrl(url)) {
-        toast.error("Enter a valid http(s) video URL");
+      const probe = await probeVideoUrl(url);
+      if (!probe.ok) {
+        toast.error(probe.reason ?? "This video URL could not be loaded");
         return;
       }
       const key = urlKey(matchId, period);
@@ -223,7 +253,7 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         file_name: null,
         file_size: null,
         mime_type: null,
-        duration_ms: null,
+        duration_ms: probe.durationMs,
         clock_offset_ms: source?.clock_offset_ms ?? defaultClockOffsetMs(period),
         label: null,
       });
@@ -286,6 +316,19 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
     (clockMs: number) => seekToVideoMs(clockMsToVideoMs(clockMs, clockOffsetMs)),
     [seekToVideoMs, clockOffsetMs],
   );
+  const readCurrentMs = useCallback((): number | null => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.currentTime)) return null;
+    return Math.max(0, Math.round(el.currentTime * 1000));
+  }, []);
+  const seekBy = useCallback(
+    (deltaMs: number) => {
+      const cur = readCurrentMs();
+      if (cur == null) return;
+      seekToVideoMs(cur + deltaMs);
+    },
+    [readCurrentMs, seekToVideoMs],
+  );
   const setVolume = useCallback((v: number) => {
     const el = videoRef.current;
     const vol = Math.min(1, Math.max(0, v));
@@ -327,14 +370,46 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         if (source && durationMs != null && source.duration_ms !== durationMs) {
           metaM.mutate({ id: source.id, duration_ms: durationMs });
         }
+        // Autosaved position: resume exactly where the analyst stopped.
+        const saved = readSavedPosition(matchId, period);
+        if (saved != null && saved > 250 && (durationMs == null || saved < durationMs - 250)) {
+          el.currentTime = saved / 1000;
+          setPlayback((p) => ({ ...p, currentMs: saved }));
+        }
       },
       onTimeUpdate: () => {
         const el = videoRef.current;
         if (!el) return;
+        const ms = Math.round(el.currentTime * 1000);
+        setPlayback((p) => ({ ...p, currentMs: ms }));
+        writeSavedPosition(matchId, period, ms);
+      },
+      onSeeking: () => {
+        const el = videoRef.current;
+        if (!el) return;
         setPlayback((p) => ({ ...p, currentMs: Math.round(el.currentTime * 1000) }));
       },
+      onSeeked: () => {
+        const el = videoRef.current;
+        if (!el) return;
+        const ms = Math.round(el.currentTime * 1000);
+        setPlayback((p) => ({ ...p, currentMs: ms }));
+        writeSavedPosition(matchId, period, ms);
+      },
+      onEnded: () => {
+        const el = videoRef.current;
+        setPlayback((p) => ({
+          ...p,
+          playing: false,
+          currentMs: el ? Math.round(el.currentTime * 1000) : p.currentMs,
+        }));
+      },
       onPlay: () => setPlayback((p) => ({ ...p, playing: true, loading: false })),
-      onPause: () => setPlayback((p) => ({ ...p, playing: false })),
+      onPause: () => {
+        const el = videoRef.current;
+        if (el) writeSavedPosition(matchId, period, Math.round(el.currentTime * 1000));
+        setPlayback((p) => ({ ...p, playing: false }));
+      },
       onWaiting: () => setPlayback((p) => ({ ...p, loading: true })),
       onError: () =>
         setPlayback((p) => ({
@@ -349,8 +424,26 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         setPlayback((p) => ({ ...p, volume: el.volume, muted: el.muted }));
       },
     }),
-    [source, metaM],
+    [source, metaM, matchId, period],
   );
+
+  useEffect(() => {
+    const flush = () => {
+      const el = videoRef.current;
+      if (el && Number.isFinite(el.currentTime))
+        writeSavedPosition(matchId, period, Math.round(el.currentTime * 1000));
+    };
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("beforeunload", flush);
+    return () => {
+      flush();
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("beforeunload", flush);
+    };
+  }, [matchId, period]);
 
   const captureStamp = useCallback((): VideoStamp | null => {
     const el = videoRef.current;
@@ -393,6 +486,8 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
     togglePlay,
     seekToVideoMs,
     seekToClockMs,
+    seekBy,
+    readCurrentMs,
     setVolume,
     toggleMuted,
     toggleFullscreen,
