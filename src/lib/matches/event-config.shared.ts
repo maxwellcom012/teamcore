@@ -113,7 +113,11 @@ function toDef(row: EventTypeRow, outcomes: EventOutcomeRow[]): EventDef {
     needsPlayer: row.needs_player,
     outcomes: values,
     colorClass: row.color_class,
-    outcomeLabels: Object.fromEntries(opts.map((o) => [o.value, o.label])),
+    outcomeLabels: Object.fromEntries(all.map((o) => [o.value, o.label])),
+    outcomeDescriptions: Object.fromEntries(
+      all.filter((o) => o.description).map((o) => [o.value, o.description as string]),
+    ),
+    outcomeClassifications: Object.fromEntries(all.map((o) => [o.value, toClassification(o)])),
     metadataFields: Array.isArray(row.metadata_fields) ? row.metadata_fields : [],
     ...(row.icon_key ? { iconKey: row.icon_key } : {}),
     needsNotes: !!row.needs_notes,
