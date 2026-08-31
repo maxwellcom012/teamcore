@@ -3,19 +3,24 @@
 // hollow ring, blocked/own goal = cross. Presentation only.
 
 import { EVENT_COLOR_OVERRIDE, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
+import {
+  isGoalEvent,
+  isShotBlocked,
+  isShotOnTarget,
+} from "@/lib/matches/outcome-classification";
 import { useLayerContext } from "./layer-context";
 
 type Glyph = "goal" | "on" | "off" | "cross";
 
+// Result meaning comes from the configured outcome taxonomy, so renaming or
+// adding results (Goal / On Target / Off Target / Blocked) needs no code change.
 function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string } {
-  if (type === "goal") return { glyph: "goal", color: EVENT_COLOR_OVERRIDE.goal };
   if (type === "own_goal") return { glyph: "cross", color: EVENT_COLOR_OVERRIDE.own_goal };
-  if (type === "penalty")
-    return {
-      glyph: outcome === "successful" ? "goal" : "off",
-      color: outcome === "successful" ? EVENT_COLOR_OVERRIDE.goal : "#eab308",
-    };
-  if (outcome === "successful") return { glyph: "on", color: OUTCOME_COLOR.successful };
+  const e = { event_type: type, outcome };
+  if (isGoalEvent(e)) return { glyph: "goal", color: EVENT_COLOR_OVERRIDE.goal };
+  if (type === "penalty") return { glyph: "off", color: "#eab308" };
+  if (isShotBlocked(e)) return { glyph: "cross", color: OUTCOME_COLOR.unsuccessful };
+  if (isShotOnTarget(e)) return { glyph: "on", color: OUTCOME_COLOR.successful };
   return { glyph: "off", color: OUTCOME_COLOR.unsuccessful };
 }
 
