@@ -2,6 +2,8 @@
 // Drives the palette (grouped), coordinate requirements, receiver requirement,
 // outcome options, and keyboard hotkeys.
 
+import type { OutcomeClassification } from "./outcome-classification";
+
 export type MatchEventType =
   | "pass"
   | "pass_key"

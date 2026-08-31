@@ -39,10 +39,22 @@ export interface EventTypeRow {
 export interface EventOutcomeRow {
   id: string;
   event_type_key: string;
+  /** Stable key. Analytics depend on this, never on `label`. */
   value: string;
   label: string;
   is_enabled: boolean;
   sort_order: number;
+  description?: string | null;
+  is_positive?: boolean;
+  is_negative?: boolean;
+  counts_as_attempt?: boolean;
+  counts_as_success?: boolean;
+  counts_as_failure?: boolean;
+  counts_as_goal?: boolean;
+  counts_as_on_target?: boolean;
+  counts_as_blocked?: boolean;
+  /** Kept for historical readability only; never offered for new tagging. */
+  is_legacy?: boolean;
 }
 
 export interface MatchEventConfig {
