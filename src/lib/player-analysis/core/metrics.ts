@@ -15,6 +15,12 @@
 // Metrics that cannot be derived from the stored data are intentionally absent
 // (notably xG / xA: the columns exist but are empty for every tagged event).
 
+import {
+  isShotAttempt as classifyShotAttempt,
+  isShotOnTarget as classifyShotOnTarget,
+  isGoalEvent as classifyGoalEvent,
+  isShotOutcomeKnown,
+} from "@/lib/matches/outcome-classification";
 import type { AnalysisEvent, MetricContext, MetricDefinition } from "./types";
 
 export const FINAL_THIRD_X = 200 / 3;
@@ -131,12 +137,15 @@ function inBox(p: { x: number; y: number } | null): boolean {
   return !!p && p.x >= BOX_X && p.y >= BOX_Y_MIN && p.y <= BOX_Y_MAX;
 }
 
-const isShotAttempt = (e: AnalysisEvent) =>
-  isType(e, "shot") || isType(e, "goal") || isType(e, "penalty");
+// Shot semantics come from the configured outcome taxonomy — never from a
+// generic "successful" reading (see lib/matches/outcome-classification.ts).
+const isShotAttempt = (e: AnalysisEvent) => classifyShotAttempt(e);
 
-/** A shot that reached the target: a goal, or an on-target/saved attempt. */
-const isOnTarget = (e: AnalysisEvent) =>
-  isType(e, "goal") || (isShotAttempt(e) && ok(e));
+/** A shot that reached the target: a goal, or an explicitly on-target attempt. */
+const isOnTarget = (e: AnalysisEvent) => classifyShotOnTarget(e);
+
+/** Shots whose recorded result carries a verified football meaning. */
+const isKnownShot = (e: AnalysisEvent) => isShotOutcomeKnown(e);
 
 
 // ---------- definitions ----------
@@ -339,7 +348,7 @@ export const METRICS: MetricDefinition[] = [
     section: "attacking",
     kind: "count",
     referenceMax: 1,
-    compute: (ctx) => count(ctx, (e) => isType(e, "goal")),
+    compute: (ctx) => count(ctx, (e) => classifyGoalEvent(e)),
   },
   {
     id: "assists",
@@ -363,7 +372,7 @@ export const METRICS: MetricDefinition[] = [
     section: "attacking",
     kind: "count",
     referenceMax: 3,
-    description: "Goals plus shots with a successful (on target) outcome. A count.",
+    description: "Goals plus shots explicitly tagged on target. A count.",
     compute: (ctx) => count(ctx, isOnTarget),
   },
   {
@@ -374,17 +383,18 @@ export const METRICS: MetricDefinition[] = [
     unit: "%",
     referenceMax: 100,
     minSample: 5,
-    description: "Shots on target / shot attempts. A separate ratio.",
+    description:
+      "Shots on target / shots with a known result. Legacy or unclassified shot results are excluded from the denominator instead of being guessed.",
     ratio: {
       family: "shot",
       mode: "share",
-      attempt: isShotAttempt,
+      attempt: isKnownShot,
       numerator: isOnTarget,
     },
     compute: (ctx) => {
-      const attempts = count(ctx, isShotAttempt);
-      if (attempts === 0) return null;
-      return (count(ctx, isOnTarget) / attempts) * 100;
+      const known = count(ctx, isKnownShot);
+      if (known === 0) return null;
+      return (count(ctx, isOnTarget) / known) * 100;
     },
   },
   {
