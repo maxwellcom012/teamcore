@@ -78,7 +78,114 @@ export const Route = createFileRoute("/_authenticated/settings/match-analysis")(
   notFoundComponent: () => <ErrorState message="Page not found" />,
 });
 
-type OutcomeDraft = { value: string; label: string; is_enabled: boolean };
+type OutcomeDraft = {
+  value: string;
+  label: string;
+  is_enabled: boolean;
+  description: string;
+  meaning: MeaningKey;
+  is_legacy: boolean;
+};
+
+/** Analytical meanings an administrator can attach to a result. Statistics read
+ *  these, never the display label — labels can be renamed freely. */
+const MEANING_OPTIONS = [
+  { key: "goal", label: "Goal (scored)" },
+  { key: "on_target", label: "On target" },
+  { key: "off_target", label: "Off target / missed" },
+  { key: "blocked", label: "Blocked" },
+  { key: "successful", label: "Successful" },
+  { key: "unsuccessful", label: "Unsuccessful" },
+  { key: "recorded", label: "Recorded only (no success/failure)" },
+] as const;
+
+type MeaningKey = (typeof MEANING_OPTIONS)[number]["key"];
+
+type MeaningFlags = {
+  counts_as_success: boolean;
+  counts_as_failure: boolean;
+  counts_as_goal: boolean;
+  counts_as_on_target: boolean;
+  counts_as_blocked: boolean;
+  is_positive: boolean;
+  is_negative: boolean;
+};
+
+const MEANING_FLAGS: Record<MeaningKey, MeaningFlags> = {
+  goal: {
+    counts_as_success: true,
+    counts_as_failure: false,
+    counts_as_goal: true,
+    counts_as_on_target: true,
+    counts_as_blocked: false,
+    is_positive: true,
+    is_negative: false,
+  },
+  on_target: {
+    counts_as_success: true,
+    counts_as_failure: false,
+    counts_as_goal: false,
+    counts_as_on_target: true,
+    counts_as_blocked: false,
+    is_positive: true,
+    is_negative: false,
+  },
+  off_target: {
+    counts_as_success: false,
+    counts_as_failure: true,
+    counts_as_goal: false,
+    counts_as_on_target: false,
+    counts_as_blocked: false,
+    is_positive: false,
+    is_negative: true,
+  },
+  blocked: {
+    counts_as_success: false,
+    counts_as_failure: true,
+    counts_as_goal: false,
+    counts_as_on_target: false,
+    counts_as_blocked: true,
+    is_positive: false,
+    is_negative: true,
+  },
+  successful: {
+    counts_as_success: true,
+    counts_as_failure: false,
+    counts_as_goal: false,
+    counts_as_on_target: false,
+    counts_as_blocked: false,
+    is_positive: true,
+    is_negative: false,
+  },
+  unsuccessful: {
+    counts_as_success: false,
+    counts_as_failure: true,
+    counts_as_goal: false,
+    counts_as_on_target: false,
+    counts_as_blocked: false,
+    is_positive: false,
+    is_negative: true,
+  },
+  recorded: {
+    counts_as_success: false,
+    counts_as_failure: false,
+    counts_as_goal: false,
+    counts_as_on_target: false,
+    counts_as_blocked: false,
+    is_positive: false,
+    is_negative: false,
+  },
+};
+
+/** Read the persisted flags back into the single meaning the UI shows. */
+function meaningOf(o: EventOutcomeRow): MeaningKey {
+  if (o.counts_as_goal) return "goal";
+  if (o.counts_as_blocked) return "blocked";
+  if (o.counts_as_on_target) return "on_target";
+  if (o.counts_as_failure) return o.value === "off_target" ? "off_target" : "unsuccessful";
+  if (o.counts_as_success) return "successful";
+  return "recorded";
+}
 
 type Draft = {
   key: string;
@@ -121,7 +228,14 @@ function toDraft(row: EventTypeRow, config: MatchEventConfig): Draft {
     outcomes: config.outcomes
       .filter((o) => o.event_type_key === row.key)
       .sort((a, b) => a.sort_order - b.sort_order)
-      .map((o) => ({ value: o.value, label: o.label, is_enabled: o.is_enabled })),
+      .map((o) => ({
+        value: o.value,
+        label: o.label,
+        is_enabled: o.is_enabled,
+        description: o.description ?? "",
+        meaning: meaningOf(o),
+        is_legacy: !!o.is_legacy,
+      })),
     isNew: false,
     is_system: row.is_system,
   };
@@ -374,6 +488,10 @@ function MatchAnalysisSettingsPage() {
               value: o.value,
               label: o.label,
               is_enabled: o.is_enabled,
+              description: o.description || null,
+              is_legacy: o.is_legacy,
+              counts_as_attempt: true,
+              ...MEANING_FLAGS[o.meaning],
             })),
           });
         }}
@@ -532,7 +650,17 @@ function EventDialog({
                   variant="outline"
                   onClick={() =>
                     patch({
-                      outcomes: [...local.outcomes, { value: "", label: "", is_enabled: true }],
+                      outcomes: [
+                        ...local.outcomes,
+                        {
+                          value: "",
+                          label: "",
+                          is_enabled: true,
+                          description: "",
+                          meaning: "successful" as MeaningKey,
+                          is_legacy: false,
+                        },
+                      ],
                     })
                   }
                 >
@@ -553,7 +681,8 @@ function EventDialog({
                 </label>
               )}
               {local.outcomes.map((o, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="space-y-2 rounded border p-2">
+                  <div className="flex items-center gap-2">
                   <Input
                     className="w-36"
                     value={o.value}
@@ -618,6 +747,55 @@ function EventDialog({
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Select
+                      value={o.meaning}
+                      onValueChange={(v) => {
+                        const next = [...local.outcomes];
+                        next[i] = { ...o, meaning: v as MeaningKey };
+                        patch({ outcomes: next });
+                      }}
+                    >
+                      <SelectTrigger className="w-56">
+                        <SelectValue placeholder="What this result means" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {MEANING_OPTIONS.map((m) => (
+                          <SelectItem key={m.key} value={m.key}>
+                            {m.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Input
+                      className="min-w-40 flex-1"
+                      value={o.description}
+                      placeholder="Description (optional, shown as help text)"
+                      onChange={(e) => {
+                        const next = [...local.outcomes];
+                        next[i] = { ...o, description: e.target.value };
+                        patch({ outcomes: next });
+                      }}
+                    />
+                    <label className="text-muted-foreground flex items-center gap-2 text-xs">
+                      Historical
+                      <Switch
+                        checked={o.is_legacy}
+                        onCheckedChange={(v) => {
+                          const next = [...local.outcomes];
+                          next[i] = { ...o, is_legacy: v };
+                          patch({ outcomes: next });
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {o.is_legacy ? (
+                    <p className="text-muted-foreground text-xs">
+                      Kept so already-tagged events stay readable. Turn its switch off above to
+                      hide it from taggers — statistics keep counting it with the meaning set here.
+                    </p>
+                  ) : null}
                 </div>
               ))}
             </div>
