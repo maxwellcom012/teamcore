@@ -73,8 +73,32 @@ export function enabledOutcomes(config: MatchEventConfig, eventTypeKey: string):
     .sort(bySort);
 }
 
+function toClassification(o: EventOutcomeRow): OutcomeClassification {
+  return {
+    countsAsAttempt: o.counts_as_attempt !== false,
+    countsAsSuccess: !!o.counts_as_success,
+    countsAsFailure: !!o.counts_as_failure,
+    countsAsGoal: !!o.counts_as_goal,
+    countsAsOnTarget: !!o.counts_as_on_target,
+    countsAsBlocked: !!o.counts_as_blocked,
+    // A configured value with no analytical meaning at all stays "unknown" so
+    // percentages never silently absorb it.
+    known:
+      !!o.counts_as_success ||
+      !!o.counts_as_failure ||
+      !!o.counts_as_goal ||
+      !!o.counts_as_on_target ||
+      !!o.counts_as_blocked ||
+      (!o.is_legacy && o.value === "neutral"),
+    legacy: !!o.is_legacy,
+  };
+}
+
 function toDef(row: EventTypeRow, outcomes: EventOutcomeRow[]): EventDef {
-  const opts = outcomes.filter((o) => o.event_type_key === row.key && o.is_enabled).sort(bySort);
+  // Every configured value for this event, enabled or not — historical events
+  // must keep their label and analytical meaning after an option is disabled.
+  const all = outcomes.filter((o) => o.event_type_key === row.key).sort(bySort);
+  const opts = all.filter((o) => o.is_enabled);
   // Events without configured results record a single neutral result — the
   // system never forces Successful/Unsuccessful onto an event.
   const values = opts.length ? opts.map((o) => o.value) : ["neutral"];
