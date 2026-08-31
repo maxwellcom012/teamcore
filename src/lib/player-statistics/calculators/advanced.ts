@@ -28,10 +28,29 @@ registerStatistic({
   id: "shots",
   label: "Shots",
   category: "attacking",
-  compute: (ctx) =>
-    ownEvents(ctx.events, ctx.playerId).filter(
-      (e) => e.event_type === "shot" || e.event_type === "goal",
-    ).length,
+  compute: (ctx) => ownEvents(ctx.events, ctx.playerId).filter(isShotAttempt).length,
+});
+
+registerStatistic({
+  id: "shots_on_target",
+  label: "Shots On Target",
+  category: "attacking",
+  compute: (ctx) => ownEvents(ctx.events, ctx.playerId).filter(isShotOnTarget).length,
+});
+
+registerStatistic({
+  id: "shot_accuracy",
+  label: "Shot Accuracy",
+  category: "attacking",
+  unit: "%",
+  per90: false,
+  compute: (ctx) => {
+    const own = ownEvents(ctx.events, ctx.playerId);
+    // Only shots with a verified football result feed the percentage.
+    const known = own.filter(isShotOutcomeKnown).length;
+    const onTarget = own.filter(isShotOnTarget).length;
+    return known > 0 ? (onTarget / known) * 100 : 0;
+  },
 });
 
 registerStatistic({
