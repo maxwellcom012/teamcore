@@ -346,3 +346,80 @@ export const setOutcomeOptionEnabled = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// ---------------------------------------------------------------------------
+// Event Outcome Integrity — read-only diagnostic.
+//
+// Reports, per event type, how many stored events use each outcome value and
+// whether that value still exists in the configuration. Nothing is written:
+// orphaned historical values are surfaced, never repaired silently.
+// ---------------------------------------------------------------------------
+
+export interface OutcomeIntegrityRow {
+  event_type: string;
+  outcome: string;
+  count: number;
+  /** The value still exists as a configured option. */
+  configured: boolean;
+  /** Configured but no longer offered for new tagging. */
+  legacy: boolean;
+  label: string;
+  /** Carries no verified football meaning for analytics. */
+  unknown: boolean;
+}
+
+export const getEventOutcomeIntegrity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<OutcomeIntegrityRow[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, MANAGE);
+
+    const [{ data: options, error: optErr }, { data: events, error: evErr }] = await Promise.all([
+      supabase.from("match_event_outcome_options").select(OUTCOME_COLUMNS),
+      supabase
+        .from("match_events")
+        .select("event_type,outcome")
+        .is("deleted_at", null)
+        .limit(100000),
+    ]);
+    if (optErr) throw new Error(optErr.message);
+    if (evErr) throw new Error(evErr.message);
+
+    const optionMap = new Map<string, EventOutcomeRow>();
+    for (const o of (options ?? []) as unknown as EventOutcomeRow[]) {
+      optionMap.set(`${o.event_type_key}|${o.value}`, o);
+    }
+
+    const counts = new Map<string, number>();
+    for (const e of events ?? []) {
+      const key = `${e.event_type}|${e.outcome ?? ""}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    const rows: OutcomeIntegrityRow[] = [];
+    for (const [key, count] of counts) {
+      const [event_type = "", outcome = ""] = key.split("|");
+      const opt = optionMap.get(key);
+      const meaningful =
+        !!opt &&
+        (opt.counts_as_success ||
+          opt.counts_as_failure ||
+          opt.counts_as_goal ||
+          opt.counts_as_on_target ||
+          opt.counts_as_blocked ||
+          (!opt.is_legacy && outcome === "neutral"));
+      rows.push({
+        event_type,
+        outcome,
+        count,
+        configured: !!opt,
+        legacy: !!opt?.is_legacy,
+        label: opt?.label ?? outcome,
+        unknown: !meaningful,
+      });
+    }
+    rows.sort(
+      (a, b) => a.event_type.localeCompare(b.event_type) || b.count - a.count,
+    );
+    return rows;
+  });
