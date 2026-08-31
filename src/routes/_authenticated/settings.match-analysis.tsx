@@ -45,6 +45,7 @@ import { EVENT_COLOR_CHOICES } from "@/lib/matches/event-color-choices";
 import { AnalysisDefaultsCard } from "@/components/matches/settings/analysis-defaults-card";
 import {
   validateKey,
+  type EventOutcomeRow,
   type EventTypeRow,
   type MatchEventConfig,
 } from "@/lib/matches/event-config.shared";
