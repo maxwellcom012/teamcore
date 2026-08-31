@@ -1264,10 +1264,20 @@ export type Database = {
       }
       match_event_outcome_options: {
         Row: {
+          counts_as_attempt: boolean
+          counts_as_blocked: boolean
+          counts_as_failure: boolean
+          counts_as_goal: boolean
+          counts_as_on_target: boolean
+          counts_as_success: boolean
           created_at: string
+          description: string | null
           event_type_key: string
           id: string
           is_enabled: boolean
+          is_legacy: boolean
+          is_negative: boolean
+          is_positive: boolean
           label: string
           sort_order: number
           updated_at: string
@@ -1275,10 +1285,20 @@ export type Database = {
           value: string
         }
         Insert: {
+          counts_as_attempt?: boolean
+          counts_as_blocked?: boolean
+          counts_as_failure?: boolean
+          counts_as_goal?: boolean
+          counts_as_on_target?: boolean
+          counts_as_success?: boolean
           created_at?: string
+          description?: string | null
           event_type_key: string
           id?: string
           is_enabled?: boolean
+          is_legacy?: boolean
+          is_negative?: boolean
+          is_positive?: boolean
           label: string
           sort_order?: number
           updated_at?: string
@@ -1286,10 +1306,20 @@ export type Database = {
           value: string
         }
         Update: {
+          counts_as_attempt?: boolean
+          counts_as_blocked?: boolean
+          counts_as_failure?: boolean
+          counts_as_goal?: boolean
+          counts_as_on_target?: boolean
+          counts_as_success?: boolean
           created_at?: string
+          description?: string | null
           event_type_key?: string
           id?: string
           is_enabled?: boolean
+          is_legacy?: boolean
+          is_negative?: boolean
+          is_positive?: boolean
           label?: string
           sort_order?: number
           updated_at?: string
