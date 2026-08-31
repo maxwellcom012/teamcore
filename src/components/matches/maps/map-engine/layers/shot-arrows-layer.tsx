@@ -4,6 +4,7 @@
 // deliberately thin with a small arrowhead so a crowded box stays readable.
 
 import { OUTCOME_COLOR, EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
+import { isGoalEvent, isShotOnTarget } from "@/lib/matches/outcome-classification";
 import { useLayerContext } from "./layer-context";
 
 const GOAL_X = 100;
