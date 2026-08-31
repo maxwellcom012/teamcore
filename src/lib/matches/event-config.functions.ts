@@ -19,6 +19,9 @@ const MANAGE = ["match_analysis.settings", "settings.manage"];
 const TYPE_COLUMNS =
   "id,key,label,category_key,is_enabled,is_visible,sort_order,hotkey,needs_start,needs_end,needs_receiver,needs_player,color_class,metadata_fields,is_system,icon_key,needs_notes,outcome_required,supports_sequence";
 
+const OUTCOME_COLUMNS =
+  "id,event_type_key,value,label,is_enabled,sort_order,description,is_positive,is_negative,counts_as_attempt,counts_as_success,counts_as_failure,counts_as_goal,counts_as_on_target,counts_as_blocked,is_legacy";
+
 function assertKey(key: string) {
   if (!KEY_PATTERN.test(key)) throw new Error("Invalid key format");
 }
@@ -48,7 +51,7 @@ export const getMatchEventConfig = createServerFn({ method: "GET" })
       supabase.from("match_event_types").select(TYPE_COLUMNS).order("sort_order"),
       supabase
         .from("match_event_outcome_options")
-        .select("id,event_type_key,value,label,is_enabled,sort_order")
+        .select(OUTCOME_COLUMNS)
         .order("sort_order"),
     ]);
     if (cats.error) throw new Error(cats.error.message);
@@ -108,6 +111,25 @@ export const deleteEventCategory = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Result option as edited in Match Analysis Settings. `value` is the stable
+ *  key analytics depend on; `label` is free to rename at any time. */
+export interface OutcomeOptionInput {
+  value: string;
+  label: string;
+  is_enabled: boolean;
+  sort_order?: number;
+  description?: string | null;
+  is_positive?: boolean;
+  is_negative?: boolean;
+  counts_as_attempt?: boolean;
+  counts_as_success?: boolean;
+  counts_as_failure?: boolean;
+  counts_as_goal?: boolean;
+  counts_as_on_target?: boolean;
+  counts_as_blocked?: boolean;
+  is_legacy?: boolean;
+}
+
 export interface EventTypeInput {
   key: string;
   label: string;
@@ -127,7 +149,7 @@ export interface EventTypeInput {
   supports_sequence?: boolean;
   metadata_fields?: EventMetadataFieldInput[];
   /** Result options for this event. An empty list means "no result required". */
-  outcomes?: { value: string; label: string; is_enabled: boolean; sort_order?: number }[];
+  outcomes?: OutcomeOptionInput[];
 }
 
 export const upsertEventType = createServerFn({ method: "POST" })
@@ -233,6 +255,16 @@ export const upsertEventType = createServerFn({ method: "POST" })
             label: o.label.trim() || o.value,
             is_enabled: o.is_enabled,
             sort_order: o.sort_order ?? i,
+            description: o.description?.trim() || null,
+            is_positive: !!o.is_positive,
+            is_negative: !!o.is_negative,
+            counts_as_attempt: o.counts_as_attempt !== false,
+            counts_as_success: !!o.counts_as_success,
+            counts_as_failure: !!o.counts_as_failure,
+            counts_as_goal: !!o.counts_as_goal,
+            counts_as_on_target: !!o.counts_as_on_target,
+            counts_as_blocked: !!o.counts_as_blocked,
+            is_legacy: !!o.is_legacy,
             updated_by: userId,
           },
           { onConflict: "event_type_key,value" },
