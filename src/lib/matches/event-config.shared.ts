@@ -3,6 +3,7 @@
 // tagging engine. No React, no server imports: safe on both sides.
 
 import type { EventConfigPayload, EventDef, EventMetadataField } from "./event-schema";
+import type { OutcomeClassification } from "./outcome-classification";
 
 export type EventMetadataFieldInput = EventMetadataField;
 
