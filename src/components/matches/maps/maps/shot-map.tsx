@@ -1,3 +1,4 @@
+import { isGoalEvent, isShotOnTarget } from "@/lib/matches/outcome-classification";
 import { registerMap } from "../map-engine/map-registry";
 import {
   ShotArrowsLayer,
