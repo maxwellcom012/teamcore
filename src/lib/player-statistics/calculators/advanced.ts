@@ -4,6 +4,11 @@
 // actor. Coordinates use the project's 150×100 pitch (opponent goal at
 // x = 150). The opponent penalty box is x ≥ 132 and y ∈ [21.1, 78.9].
 
+import {
+  isShotAttempt,
+  isShotOnTarget,
+  isShotOutcomeKnown,
+} from "@/lib/matches/outcome-classification";
 import { registerStatistic } from "../registry/statistic-registry";
 import type { StatisticEventRow } from "../core/statistic-types";
 

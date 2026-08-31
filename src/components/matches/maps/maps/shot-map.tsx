@@ -1,3 +1,4 @@
+import { isGoalEvent, isShotOnTarget } from "@/lib/matches/outcome-classification";
 import { registerMap } from "../map-engine/map-registry";
 import {
   ShotArrowsLayer,
@@ -22,19 +23,19 @@ registerMap({
       label: "Goal",
       color: EVENT_COLOR_OVERRIDE.goal,
       shape: "dot",
-      match: (e) => e.event_type === "goal",
+      match: (e) => isGoalEvent(e),
     },
     {
       label: "On target",
       color: OUTCOME_COLOR.successful,
       shape: "arrow",
-      match: (e) => e.event_type === "shot" && e.outcome === "successful",
+      match: (e) => e.event_type === "shot" && !isGoalEvent(e) && isShotOnTarget(e),
     },
     {
       label: "Off target",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "arrow",
-      match: (e) => e.event_type === "shot" && e.outcome !== "successful",
+      match: (e) => e.event_type === "shot" && !isGoalEvent(e) && !isShotOnTarget(e),
     },
     {
       label: "Penalty",

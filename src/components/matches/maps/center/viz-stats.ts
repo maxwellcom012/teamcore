@@ -4,6 +4,7 @@
 // beyond the geometry helpers the maps themselves use.
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import { shotTotals } from "@/lib/matches/outcome-classification";
 import type { MapCategory } from "../map-engine/map-types";
 import { CHANNELS, channelOfY } from "../map-engine/channels";
 import {
@@ -125,13 +126,9 @@ const TOUCH_MAP_IDS = new Set(["touches-in-box-map", "attacking-heat-map", "drib
 /** Shooting is always measured from where the shot was taken (the origin),
  *  never from the ball's end point, which sits in the goal mouth. */
 function shootingBlock(shots: OverlayEvent[]): StatBlock {
-  const goals = shots.filter((e) => e.event_type === "goal").length;
-  const onTarget = shots.filter(
-    (e) => e.outcome === "successful" || e.event_type === "goal",
-  ).length;
-  const offTarget = shots.filter(
-    (e) => e.outcome === "unsuccessful" && e.event_type === "shot",
-  ).length;
+  // Shot semantics come from the configured taxonomy (Goal / On Target /
+  // Off Target / Blocked, plus verified legacy values).
+  const totals = shotTotals(shots);
   const insideBox = shots.filter((e) => inBoxForSide(e, e.x_start, e.y_start)).length;
 
   let distSum = 0;
@@ -147,10 +144,18 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
   return {
     title: "Shooting",
     rows: [
-      { label: "Shots", value: String(shots.length), emphasis: true },
-      { label: "Goals", value: String(goals), emphasis: true },
-      { label: "On target", value: String(onTarget) },
-      { label: "Off target", value: String(offTarget) },
+      { label: "Shots", value: String(totals.attempts), emphasis: true },
+      { label: "Goals", value: String(totals.goals), emphasis: true },
+      { label: "On target", value: String(totals.onTarget) },
+      { label: "Off target", value: String(totals.offTarget) },
+      ...(totals.blocked ? [{ label: "Blocked", value: String(totals.blocked) }] : []),
+      {
+        label: "Shot accuracy",
+        value: totals.accuracy == null ? "—" : `${one(totals.accuracy)}%`,
+      },
+      ...(totals.unknown
+        ? [{ label: "Unclassified results", value: String(totals.unknown) }]
+        : []),
       { label: "Shots inside box", value: String(insideBox) },
       { label: "Shots outside box", value: String(shots.length - insideBox) },
       { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
