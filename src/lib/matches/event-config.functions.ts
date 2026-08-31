@@ -19,6 +19,9 @@ const MANAGE = ["match_analysis.settings", "settings.manage"];
 const TYPE_COLUMNS =
   "id,key,label,category_key,is_enabled,is_visible,sort_order,hotkey,needs_start,needs_end,needs_receiver,needs_player,color_class,metadata_fields,is_system,icon_key,needs_notes,outcome_required,supports_sequence";
 
+const OUTCOME_COLUMNS =
+  "id,event_type_key,value,label,is_enabled,sort_order,description,is_positive,is_negative,counts_as_attempt,counts_as_success,counts_as_failure,counts_as_goal,counts_as_on_target,counts_as_blocked,is_legacy";
+
 function assertKey(key: string) {
   if (!KEY_PATTERN.test(key)) throw new Error("Invalid key format");
 }
@@ -48,7 +51,7 @@ export const getMatchEventConfig = createServerFn({ method: "GET" })
       supabase.from("match_event_types").select(TYPE_COLUMNS).order("sort_order"),
       supabase
         .from("match_event_outcome_options")
-        .select("id,event_type_key,value,label,is_enabled,sort_order")
+        .select(OUTCOME_COLUMNS)
         .order("sort_order"),
     ]);
     if (cats.error) throw new Error(cats.error.message);
@@ -108,6 +111,25 @@ export const deleteEventCategory = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Result option as edited in Match Analysis Settings. `value` is the stable
+ *  key analytics depend on; `label` is free to rename at any time. */
+export interface OutcomeOptionInput {
+  value: string;
+  label: string;
+  is_enabled: boolean;
+  sort_order?: number;
+  description?: string | null;
+  is_positive?: boolean;
+  is_negative?: boolean;
+  counts_as_attempt?: boolean;
+  counts_as_success?: boolean;
+  counts_as_failure?: boolean;
+  counts_as_goal?: boolean;
+  counts_as_on_target?: boolean;
+  counts_as_blocked?: boolean;
+  is_legacy?: boolean;
+}
+
 export interface EventTypeInput {
   key: string;
   label: string;
@@ -127,7 +149,7 @@ export interface EventTypeInput {
   supports_sequence?: boolean;
   metadata_fields?: EventMetadataFieldInput[];
   /** Result options for this event. An empty list means "no result required". */
-  outcomes?: { value: string; label: string; is_enabled: boolean; sort_order?: number }[];
+  outcomes?: OutcomeOptionInput[];
 }
 
 export const upsertEventType = createServerFn({ method: "POST" })
@@ -233,6 +255,16 @@ export const upsertEventType = createServerFn({ method: "POST" })
             label: o.label.trim() || o.value,
             is_enabled: o.is_enabled,
             sort_order: o.sort_order ?? i,
+            description: o.description?.trim() || null,
+            is_positive: !!o.is_positive,
+            is_negative: !!o.is_negative,
+            counts_as_attempt: o.counts_as_attempt !== false,
+            counts_as_success: !!o.counts_as_success,
+            counts_as_failure: !!o.counts_as_failure,
+            counts_as_goal: !!o.counts_as_goal,
+            counts_as_on_target: !!o.counts_as_on_target,
+            counts_as_blocked: !!o.counts_as_blocked,
+            is_legacy: !!o.is_legacy,
             updated_by: userId,
           },
           { onConflict: "event_type_key,value" },
@@ -313,4 +345,81 @@ export const setOutcomeOptionEnabled = createServerFn({ method: "POST" })
       .eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+// ---------------------------------------------------------------------------
+// Event Outcome Integrity — read-only diagnostic.
+//
+// Reports, per event type, how many stored events use each outcome value and
+// whether that value still exists in the configuration. Nothing is written:
+// orphaned historical values are surfaced, never repaired silently.
+// ---------------------------------------------------------------------------
+
+export interface OutcomeIntegrityRow {
+  event_type: string;
+  outcome: string;
+  count: number;
+  /** The value still exists as a configured option. */
+  configured: boolean;
+  /** Configured but no longer offered for new tagging. */
+  legacy: boolean;
+  label: string;
+  /** Carries no verified football meaning for analytics. */
+  unknown: boolean;
+}
+
+export const getEventOutcomeIntegrity = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<OutcomeIntegrityRow[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, MANAGE);
+
+    const [{ data: options, error: optErr }, { data: events, error: evErr }] = await Promise.all([
+      supabase.from("match_event_outcome_options").select(OUTCOME_COLUMNS),
+      supabase
+        .from("match_events")
+        .select("event_type,outcome")
+        .is("deleted_at", null)
+        .limit(100000),
+    ]);
+    if (optErr) throw new Error(optErr.message);
+    if (evErr) throw new Error(evErr.message);
+
+    const optionMap = new Map<string, EventOutcomeRow>();
+    for (const o of (options ?? []) as unknown as EventOutcomeRow[]) {
+      optionMap.set(`${o.event_type_key}|${o.value}`, o);
+    }
+
+    const counts = new Map<string, number>();
+    for (const e of events ?? []) {
+      const key = `${e.event_type}|${e.outcome ?? ""}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    const rows: OutcomeIntegrityRow[] = [];
+    for (const [key, count] of counts) {
+      const [event_type = "", outcome = ""] = key.split("|");
+      const opt = optionMap.get(key);
+      const meaningful =
+        !!opt &&
+        (opt.counts_as_success ||
+          opt.counts_as_failure ||
+          opt.counts_as_goal ||
+          opt.counts_as_on_target ||
+          opt.counts_as_blocked ||
+          (!opt.is_legacy && outcome === "neutral"));
+      rows.push({
+        event_type,
+        outcome,
+        count,
+        configured: !!opt,
+        legacy: !!opt?.is_legacy,
+        label: opt?.label ?? outcome,
+        unknown: !meaningful,
+      });
+    }
+    rows.sort(
+      (a, b) => a.event_type.localeCompare(b.event_type) || b.count - a.count,
+    );
+    return rows;
   });
