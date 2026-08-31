@@ -68,6 +68,13 @@ export interface EventDef {
   outcomes: MatchOutcome[]; // allowed outcomes; first is default
   colorClass: string; // tailwind color hint for palette/timeline
   outcomeLabels?: Record<string, string>; // configured display label per outcome
+  /** Optional admin description per outcome key (tooltips / settings help). */
+  outcomeDescriptions?: Record<string, string>;
+  /** Analytical meaning per outcome key — read by the analytics classification
+   *  layer (see outcome-classification.ts). Keyed by the STABLE outcome key,
+   *  never by the display label. Includes disabled/legacy values so historical
+   *  events keep a meaning. */
+  outcomeClassifications?: Record<string, OutcomeClassification>;
   metadataFields?: EventMetadataField[]; // optional extra metadata for this event
   /** Glyph key (see event-icons.ts). Falls back to the built-in map. */
   iconKey?: string;
