@@ -33,6 +33,15 @@ export interface AnalysisEvent {
    * `parent_event_id ?? id` so a future taxonomy change cannot double count.
    */
   parent_event_id?: string | null;
+  /** Second within the minute (canonical match clock, never derived here). */
+  second?: number;
+  /**
+   * Video linkage written by the Tagging Workspace. Read-only for analysis:
+   * orientation mirrors coordinates only and never touches these timestamps.
+   */
+  video_source_id?: string | null;
+  video_start_ms?: number | null;
+  video_end_ms?: number | null;
 }
 
 
