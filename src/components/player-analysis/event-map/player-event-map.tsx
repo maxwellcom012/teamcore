@@ -22,7 +22,6 @@ import {
   type AnalysisMatch,
   type EventMapDefinition,
 } from "@/lib/player-analysis";
-import { hasVideoTiming } from "@/lib/matches/video-clip";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { useMultiMatchClip } from "@/components/matches/maps/video/multi-match-clip-provider";
 import {
@@ -32,6 +31,10 @@ import {
   outcomeLabel,
   periodLabel,
 } from "./event-map-marker";
+
+/** Video availability is the stored timestamp, never a derived clock. */
+const hasVideoTiming = (e: AnalysisEvent) =>
+  typeof e.video_start_ms === "number" && Number.isFinite(e.video_start_ms);
 
 const W = 105;
 const H = 68;
