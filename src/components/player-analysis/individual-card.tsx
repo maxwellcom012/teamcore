@@ -76,6 +76,11 @@ export function IndividualCard({
         <TouchHeatmap events={player.events} />
         <MatchTrend dataset={dataset} playerId={player.playerId} matches={matches} />
       </div>
+
+      {/* Interactive event maps → video clips */}
+      <div className="border-t px-4 py-4">
+        <PlayerEventMap events={player.events} matches={matches} />
+      </div>
     </section>
   );
 }
