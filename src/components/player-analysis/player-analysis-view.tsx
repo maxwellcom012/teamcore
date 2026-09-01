@@ -37,6 +37,7 @@ import { IndividualCard } from "./individual-card";
 import { ComparisonSectionTable, SECTION_ORDER } from "./analysis-sections";
 import { TouchHeatmap } from "./touch-heatmap";
 import { AnalysisReportCapture } from "./analysis-report-capture";
+import { MultiMatchClipProvider } from "@/components/matches/maps/video/multi-match-clip-provider";
 import { useAnalysisExport } from "./use-analysis-export";
 import { FileDown, LayoutGrid } from "lucide-react";
 import type { DisplayMode } from "./metric-format";
@@ -128,7 +129,24 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
         selected.some((p) => p.metrics[m.id]?.raw != null),
     ).map((m) => m.id);
 
+  // Clip playback is provided once for the whole page: event maps inside the
+  // individual cards open the shared clip player, and video source rows are
+  // fetched lazily per match only when a clip is actually requested.
+  const clipRoster = new Map(
+    (datasetQuery.data?.players ?? []).map((p) => [
+      p.id,
+      {
+        id: p.id,
+        full_name: p.display_name,
+        jersey_number: p.jersey_number,
+        primary_position: p.primary_position,
+        photo_path: null,
+      },
+    ]),
+  );
+
   return (
+    <MultiMatchClipProvider roster={clipRoster}>
     <div className="flex flex-col gap-5">
       {/* Controls */}
       <div className="flex flex-col gap-3">
@@ -306,5 +324,6 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
         <AnalysisReportCapture players={exporter.job.players} onDone={exporter.finishCapture} />
       )}
     </div>
+    </MultiMatchClipProvider>
   );
 }

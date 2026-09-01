@@ -12,6 +12,7 @@ import { KeyStats, PlayerSectionTable, playerSections } from "./analysis-section
 import { AnalysisRadar } from "./analysis-radar";
 import { TouchHeatmap } from "./touch-heatmap";
 import { MatchTrend } from "./match-trend";
+import { PlayerEventMap } from "./event-map/player-event-map";
 import type { DisplayMode } from "./metric-format";
 import { fmtInt } from "./metric-format";
 
@@ -75,6 +76,11 @@ export function IndividualCard({
       <div className="grid gap-4 border-t px-4 py-4 lg:grid-cols-2">
         <TouchHeatmap events={player.events} />
         <MatchTrend dataset={dataset} playerId={player.playerId} matches={matches} />
+      </div>
+
+      {/* Interactive event maps → video clips */}
+      <div className="border-t px-4 py-4">
+        <PlayerEventMap events={player.events} matches={matches} />
       </div>
     </section>
   );
