@@ -37,6 +37,7 @@ import { IndividualCard } from "./individual-card";
 import { ComparisonSectionTable, SECTION_ORDER } from "./analysis-sections";
 import { TouchHeatmap } from "./touch-heatmap";
 import { AnalysisReportCapture } from "./analysis-report-capture";
+import { MultiMatchClipProvider } from "@/components/matches/maps/video/multi-match-clip-provider";
 import { useAnalysisExport } from "./use-analysis-export";
 import { FileDown, LayoutGrid } from "lucide-react";
 import type { DisplayMode } from "./metric-format";
@@ -323,5 +324,6 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
         <AnalysisReportCapture players={exporter.job.players} onDone={exporter.finishCapture} />
       )}
     </div>
+    </MultiMatchClipProvider>
   );
 }
