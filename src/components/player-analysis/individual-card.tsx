@@ -12,6 +12,7 @@ import { KeyStats, PlayerSectionTable, playerSections } from "./analysis-section
 import { AnalysisRadar } from "./analysis-radar";
 import { TouchHeatmap } from "./touch-heatmap";
 import { MatchTrend } from "./match-trend";
+import { PlayerEventMap } from "./event-map/player-event-map";
 import type { DisplayMode } from "./metric-format";
 import { fmtInt } from "./metric-format";
 
