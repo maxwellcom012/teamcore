@@ -11,3 +11,4 @@ export * from "./core/engine";
 export * from "./core/taxonomy";
 export * from "./core/validate";
 export * from "./core/event-maps";
+export * from "./core/heatmap";
