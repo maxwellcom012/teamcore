@@ -140,7 +140,7 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
       const { data, error } = await supabase
         .from("match_events")
         .select(
-          "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,x_start,y_start,x_end,y_end",
+          "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,second,x_start,y_start,x_end,y_end,video_source_id,video_start_ms,video_end_ms",
         )
         .in("match_id", matchIds)
         .is("deleted_at", null)
@@ -163,10 +163,14 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
       side: String(r["side"]),
       period: String(r["period"]),
       minute: num(r["minute"]) ?? 0,
+      second: num(r["second"]) ?? 0,
       x_start: num(r["x_start"]),
       y_start: num(r["y_start"]),
       x_end: num(r["x_end"]),
       y_end: num(r["y_end"]),
+      video_source_id: (r["video_source_id"] as string | null) ?? null,
+      video_start_ms: num(r["video_start_ms"]),
+      video_end_ms: num(r["video_end_ms"]),
     }));
 
     return { matches, participations, events, players };
