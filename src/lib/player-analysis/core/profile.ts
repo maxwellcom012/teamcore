@@ -17,7 +17,7 @@
 
 import type { PositionTemplate } from "./templates";
 import type { RadarScore } from "./normalize";
-import { MIN_COHORT_MINUTES } from "./normalize";
+import { MIN_COHORT_MINUTES, MIN_COHORT_SIZE } from "./normalize";
 import type { PlayerAnalysis } from "./types";
 
 /** Minutes below which no comparative claim is made at all. */
