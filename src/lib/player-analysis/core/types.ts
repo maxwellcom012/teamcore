@@ -36,6 +36,14 @@ export interface AnalysisEvent {
   /** Second within the minute (canonical match clock, never derived here). */
   second?: number;
   /**
+   * Optional tagged shot attributes. Present only when the analyst recorded
+   * them; the xG model uses them exactly when they exist and never invents
+   * them (see lib/analytics/xg).
+   */
+  body_part?: string | null;
+  set_piece?: string | null;
+  tags?: string[] | null;
+  /**
    * Video linkage written by the Tagging Workspace. Read-only for analysis:
    * orientation mirrors coordinates only and never touches these timestamps.
    */
