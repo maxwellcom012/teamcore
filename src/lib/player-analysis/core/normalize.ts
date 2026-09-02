@@ -36,6 +36,8 @@ export interface MetricScale {
   basis: NormalizationBasis;
   lo: number;
   hi: number;
+  /** Number of cohort values behind the scale (0 for reference ceilings). */
+  cohortSize: number;
 }
 
 export interface RadarScore {
@@ -52,6 +54,8 @@ export interface RadarScore {
   kind?: MetricValue["kind"];
   unit?: string;
   basis: NormalizationBasis;
+  /** Cohort values behind the scale — how much the score can be trusted. */
+  cohortSize: number;
   /** Ratio axes only: dataset-level tagging reliability. */
   reliability?: MetricReliability;
   /** Ratio axes only: fewer attempts than the documented minimum sample. */
@@ -113,9 +117,10 @@ export function buildScales(
         basis: "cohort",
         lo: Math.min(...values),
         hi: Math.max(...values),
+        cohortSize: values.length,
       };
     } else {
-      out[id] = { metricId: id, basis: "reference", lo: 0, hi: referenceMax };
+      out[id] = { metricId: id, basis: "reference", lo: 0, hi: referenceMax, cohortSize: 0 };
     }
   }
   return out;
@@ -160,6 +165,7 @@ export function scorePlayer(
       kind: mv?.kind,
       unit: mv?.unit,
       basis: scales[id]?.basis ?? "reference",
+      cohortSize: scales[id]?.cohortSize ?? 0,
       reliability: mv?.reliability,
       lowSample: mv?.lowSample,
     };

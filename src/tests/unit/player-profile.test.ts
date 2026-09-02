@@ -24,6 +24,7 @@ const score = (metricId: string, s: number, extra: Partial<RadarScore> = {}): Ra
   per90: s,
   kind: "count",
   basis: "cohort",
+  cohortSize: 8,
   ...extra,
 });
 
@@ -75,6 +76,7 @@ describe("buildPlayerProfile", () => {
       score("pass_accuracy", 99, { kind: "percent", reliability: "unreliable" }),
       score("aerial_duel_success", 98, { kind: "percent", lowSample: true }),
       score("clearances", 97, { basis: "reference" }),
+      score("blocks", 96, { cohortSize: 2 }),
     ]);
     expect(p.strengths).toHaveLength(0);
     expect(p.confidence).toBe("no_benchmark");

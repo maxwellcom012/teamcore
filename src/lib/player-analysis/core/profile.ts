@@ -23,6 +23,13 @@ import type { PlayerAnalysis } from "./types";
 /** Minutes below which no comparative claim is made at all. */
 export const PROFILE_MIN_MINUTES = MIN_COHORT_MINUTES;
 
+/**
+ * Minimum cohort values behind an axis before a comparative claim is made.
+ * One more than MIN_COHORT_SIZE so a min–max scale built from the smallest
+ * possible cohort cannot alone produce a strength or a development area.
+ */
+export const PROFILE_MIN_COHORT = MIN_COHORT_SIZE + 1;
+
 /** Cohort score at or above which an axis counts as a strength. */
 export const STRENGTH_SCORE = 68;
 /** Cohort score at or below which an axis counts as a development area. */
@@ -156,6 +163,7 @@ const pct = (n: number) => `${Math.round(n)}`;
 function usable(s: RadarScore): boolean {
   if (s.score == null || !Number.isFinite(s.score)) return false;
   if (s.basis !== "cohort") return false; // reference ceilings are not a cohort claim
+  if (s.cohortSize < PROFILE_MIN_COHORT) return false; // too few peers to compare
   if (s.reliability === "unreliable" || s.reliability === "unavailable") return false;
   if (s.lowSample) return false;
   return true;
@@ -290,7 +298,7 @@ export function buildPlayerProfile(
   } else if (pool.length === 0) {
     confidence = "no_benchmark";
     confidenceNote =
-      "No cohort benchmark available: too few players in this position template meet the minutes threshold under the active filters, so no axis is compared.";
+      `No cohort benchmark available: fewer than ${PROFILE_MIN_COHORT} players in this position template meet the ${PROFILE_MIN_MINUTES}-minute threshold under the active filters, so no axis is compared.`;
   }
 
   return {
