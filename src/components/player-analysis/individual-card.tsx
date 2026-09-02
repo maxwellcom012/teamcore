@@ -13,6 +13,7 @@ import { AnalysisRadar } from "./analysis-radar";
 import { TouchHeatmap } from "./touch-heatmap";
 import { MatchTrend } from "./match-trend";
 import { PlayerEventMap } from "./event-map/player-event-map";
+import { XgBlock } from "./xg-block";
 import type { DisplayMode } from "./metric-format";
 import { fmtInt } from "./metric-format";
 
@@ -63,6 +64,11 @@ export function IndividualCard({
           </p>
           <KeyStats player={player} metricIds={template.key} mode={mode} />
         </div>
+      </div>
+
+      {/* Expected Goals — additional metric alongside goals and shots */}
+      <div className="border-t px-4 py-4">
+        <XgBlock events={player.events} minutes={player.minutes} />
       </div>
 
       {/* Detailed sections */}

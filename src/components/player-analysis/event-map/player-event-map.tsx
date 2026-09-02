@@ -23,6 +23,8 @@ import {
   type EventMapDefinition,
 } from "@/lib/player-analysis";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import { calculateShotXG, type XgEvent } from "@/lib/analytics/xg";
+import { isShotAttempt } from "@/lib/matches/outcome-classification";
 import { useMultiMatchClip } from "@/components/matches/maps/video/multi-match-clip-provider";
 import {
   eventColor,
@@ -35,6 +37,13 @@ import {
 /** Video availability is the stored timestamp, never a derived clock. */
 const hasVideoTiming = (e: AnalysisEvent) =>
   typeof e.video_start_ms === "number" && Number.isFinite(e.video_start_ms);
+
+/** xG for shot-family events only; null for anything else (Phase 3 model). */
+function shotXgLabel(e: AnalysisEvent): string | null {
+  if (!isShotAttempt(e)) return null;
+  const r = calculateShotXG(e as unknown as XgEvent);
+  return r.xg == null ? "xG unavailable (no location)" : `xG ${r.xg.toFixed(2)}`;
+}
 
 const W = 105;
 const H = 68;
@@ -262,6 +271,9 @@ export function PlayerEventMap({
             {eventAttributes(hovered).length > 0 && (
               <p className="text-muted-foreground">{eventAttributes(hovered).join(" · ")}</p>
             )}
+            {shotXgLabel(hovered) && (
+              <p className="font-medium tabular-nums">{shotXgLabel(hovered)}</p>
+            )}
             {eventDistanceM(hovered) != null && (
               <p className="tabular-nums text-muted-foreground">
                 {eventDistanceM(hovered)} m
@@ -291,6 +303,11 @@ export function PlayerEventMap({
             <span className="text-xs text-muted-foreground">
               {matchLabel.get(selected.match_id) ?? "Match"}
             </span>
+            {shotXgLabel(selected) && (
+              <Badge variant="outline" className="text-[10px] tabular-nums">
+                {shotXgLabel(selected)}
+              </Badge>
+            )}
             <span className="ml-auto flex items-center gap-1">
               <Button
                 size="sm"
