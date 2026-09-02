@@ -4,7 +4,16 @@
 // Participation, Passing & Creation, Attacking, Defensive, Duels,
 // Ball Security, Other. Raw values in the table; the radar is elsewhere.
 
-import type { MetricSection, MetricValue, PlayerAnalysis } from "@/lib/player-analysis";
+import { ArrowUpRight } from "lucide-react";
+
+import type {
+  MetricDrilldown,
+  MetricSection,
+  MetricValue,
+  PlayerAnalysis,
+} from "@/lib/player-analysis";
+import { METRIC_DRILLDOWN } from "@/lib/player-analysis";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -37,25 +46,33 @@ export function playerSections(
   return out;
 }
 
-/** Key stats strip: template key-stats rendered as a compact list. */
+/**
+ * Key stats strip: template key-stats rendered as a compact list. A metric that
+ * has an event map behind it becomes a drill-down button (statistic → spatial
+ * pattern → event → video clip).
+ */
 export function KeyStats({
   player,
   metricIds,
   mode,
+  onOpenMap,
 }: {
   player: PlayerAnalysis;
   metricIds: string[];
   mode: DisplayMode;
+  onOpenMap?: (d: MetricDrilldown) => void;
 }) {
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
       {metricIds.map((id) => {
         const m = player.metrics[id];
         if (!m) return null;
-        return (
-          <div key={id} className="rounded-md border bg-muted/30 px-3 py-2">
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
+        const drilldown = onOpenMap ? METRIC_DRILLDOWN[id] : undefined;
+        const body = (
+          <>
+            <p className="flex items-center gap-1 text-[10px] uppercase tracking-wide text-muted-foreground">
               {m.label}
+              {drilldown && <ArrowUpRight className="h-2.5 w-2.5 opacity-60" />}
             </p>
             <p
               className="text-lg font-semibold tabular-nums leading-tight"
@@ -63,12 +80,30 @@ export function KeyStats({
             >
               {displayText(m, mode)}
             </p>
-
             {m.kind === "count" && mode === "per90" && (
               <p className="text-[10px] text-muted-foreground tabular-nums">
                 {fmt(m.raw, 0)} total
               </p>
             )}
+          </>
+        );
+
+        return drilldown ? (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onOpenMap!(drilldown)}
+            title={`${m.label} — view events on the pitch`}
+            className={cn(
+              "rounded-md border bg-muted/30 px-3 py-2 text-left transition-colors",
+              "hover:border-primary/60 hover:bg-muted/60",
+            )}
+          >
+            {body}
+          </button>
+        ) : (
+          <div key={id} className="rounded-md border bg-muted/30 px-3 py-2">
+            {body}
           </div>
         );
       })}

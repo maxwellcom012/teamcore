@@ -22,6 +22,7 @@ import {
   templateForPosition,
   type AnalysisFilters,
   type PlayerAnalysis,
+  type RadarScore,
 } from "@/lib/player-analysis";
 import { listSeasons } from "@/lib/seasons.functions";
 import { LoadingRows } from "@/components/common/loading-state";
@@ -89,6 +90,18 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     () => (engine && selected.length > 0 ? engine.radar(selected, comparisonTemplate) : null),
     [engine, selected, comparisonTemplate],
   );
+
+  // Individual cards must be read against EACH player's own position template
+  // (never a shared one), so strengths/development areas stay position-aware.
+  const individualScores = useMemo(() => {
+    const out = new Map<string, RadarScore[]>();
+    if (!engine) return out;
+    for (const p of selected) {
+      const tpl = templateForPosition(p.position);
+      out.set(p.playerId, engine.radar([p], tpl).series[0]?.scores ?? []);
+    }
+    return out;
+  }, [engine, selected]);
 
   const radarSeries = selected.map((p, i) => ({
     id: p.playerId,
@@ -259,7 +272,7 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
         <div className="flex flex-col gap-5">
           {selected.map((p) => {
             const tpl = templateForPosition(p.position);
-            const scores = radarSeries.find((s) => s.id === p.playerId)?.scores ?? [];
+            const scores = individualScores.get(p.playerId) ?? [];
             return (
               <IndividualCard
                 key={p.playerId}
