@@ -5,7 +5,12 @@
 import { ArrowUpRight, Info, Minus, TrendingDown, TrendingUp } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 import type { MetricDrilldown, PlayerProfile, ProfileInsight } from "@/lib/player-analysis";
 
@@ -18,6 +23,7 @@ export function ConfidenceIndicator({ profile }: { profile: PlayerProfile }) {
         ? "Limited sample"
         : "No cohort benchmark";
   return (
+    <TooltipProvider delayDuration={150}>
     <Tooltip>
       <TooltipTrigger asChild>
         <span
@@ -34,6 +40,7 @@ export function ConfidenceIndicator({ profile }: { profile: PlayerProfile }) {
       </TooltipTrigger>
       <TooltipContent className="max-w-[280px] text-xs">{profile.confidenceNote}</TooltipContent>
     </Tooltip>
+    </TooltipProvider>
   );
 }
 

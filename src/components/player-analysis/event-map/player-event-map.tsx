@@ -73,13 +73,23 @@ function toOverlayEvent(e: AnalysisEvent): OverlayEvent {
   };
 }
 
+export interface EventMapFocus {
+  mapId: string;
+  filterId: string;
+  /** Bumped by the caller so repeated requests for the same map re-focus. */
+  nonce: number;
+}
+
 export function PlayerEventMap({
   events,
   matches,
+  focus,
 }: {
   /** The player's filtered, oriented events — same scope as tables/radar. */
   events: AnalysisEvent[];
   matches: AnalysisMatch[];
+  /** Metric drill-down request: select this map + filter. */
+  focus?: EventMapFocus;
 }) {
   const clip = useMultiMatchClip();
   const [mapId, setMapId] = useState<string>(EVENT_MAPS[0]!.id);
@@ -94,6 +104,20 @@ export function PlayerEventMap({
   );
 
   const shown = useMemo(() => selectMapEvents(events, def, filterId), [events, def, filterId]);
+
+  // Drill-down from a metric: adopt the requested map + filter.
+  useEffect(() => {
+    if (!focus) return;
+    const target = EVENT_MAPS.find((m) => m.id === focus.mapId);
+    if (!target) return;
+    setMapId(target.id);
+    setFilterId(
+      target.filters.some((f) => f.id === focus.filterId)
+        ? focus.filterId
+        : target.filters[0]!.id,
+    );
+    setSelectedId(null);
+  }, [focus]);
 
   const matchLabel = useMemo(() => {
     const m = new Map<string, string>();
