@@ -61,7 +61,7 @@ export interface EventMapFilter {
 export interface EventMapDefinition {
   id: string;
   label: string;
-  group: "passing" | "shooting" | "defensive" | "attacking";
+  group: "passing" | "shooting" | "defensive" | "attacking" | "duels" | "security";
   kind: MapMarkerKind;
   /** Every event the map can ever draw (before the active filter). */
   base: (e: AnalysisEvent) => boolean;
@@ -70,6 +70,7 @@ export interface EventMapDefinition {
   dedupe?: boolean;
   description?: string;
 }
+
 
 const ALL: EventMapFilter = { id: "all", label: "All", match: () => true };
 
@@ -127,6 +128,11 @@ export const EVENT_MAPS: EventMapDefinition[] = [
     filters: [
       ALL,
       { id: "tackles", label: "Tackles", match: (e) => e.event_type === "tackle" },
+      {
+        id: "tackles_ok",
+        label: "Successful Tackles",
+        match: (e) => e.event_type === "tackle" && ok(e),
+      },
       { id: "interceptions", label: "Interceptions", match: (e) => e.event_type === "interception" },
       { id: "clearances", label: "Clearances", match: (e) => e.event_type === "clearance" },
       { id: "blocks", label: "Blocks", match: (e) => e.event_type === "block" },
@@ -146,7 +152,11 @@ export const EVENT_MAPS: EventMapDefinition[] = [
     label: "Dribbles & Attacking",
     group: "attacking",
     kind: "arrow",
-    base: (e) => e.event_type === "dribble" || isPassEvent(e) || isShotAttempt(e),
+    base: (e) =>
+      e.event_type === "dribble" ||
+      e.event_type === "assist" ||
+      isPassEvent(e) ||
+      isShotAttempt(e),
     description: "Carries, final-third entries and box touches.",
     filters: [
       { id: "dribbles", label: "Dribbles", match: (e) => e.event_type === "dribble" },
@@ -160,6 +170,7 @@ export const EVENT_MAPS: EventMapDefinition[] = [
         label: "Unsuccessful Dribbles",
         match: (e) => e.event_type === "dribble" && bad(e),
       },
+      { id: "assists", label: "Assists", match: (e) => e.event_type === "assist" },
       {
         id: "final_third_entries",
         label: "Final Third Entries",
@@ -178,7 +189,36 @@ export const EVENT_MAPS: EventMapDefinition[] = [
       },
     ],
   },
+  {
+    id: "duels",
+    label: "Duels",
+    group: "duels",
+    kind: "point",
+    base: (e) => e.event_type === "duel" || e.event_type === "aerial_duel",
+    description: "Contested actions, split by aerial and ground duels.",
+    filters: [
+      { id: "all", label: "All Duels", match: () => true },
+      { id: "aerial", label: "Aerial Duels", match: (e) => e.event_type === "aerial_duel" },
+      { id: "ground", label: "Ground Duels", match: (e) => e.event_type === "duel" },
+      { id: "won", label: "Duels Won", match: ok },
+      { id: "lost", label: "Duels Lost", match: bad },
+    ],
+  },
+  {
+    id: "security",
+    label: "Ball Security",
+    group: "security",
+    kind: "point",
+    base: (e) => e.event_type === "turnover_won" || e.event_type === "turnover_lost",
+    description: "Where possession was won back and where it was given away.",
+    filters: [
+      { id: "all", label: "All Turnovers", match: () => true },
+      { id: "won", label: "Turnovers Won", match: (e) => e.event_type === "turnover_won" },
+      { id: "lost", label: "Turnovers Lost", match: (e) => e.event_type === "turnover_lost" },
+    ],
+  },
 ];
+
 
 export function eventMapById(id: string): EventMapDefinition | undefined {
   return EVENT_MAPS.find((m) => m.id === id);
