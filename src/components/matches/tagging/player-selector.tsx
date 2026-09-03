@@ -39,7 +39,7 @@ export function PlayerSelector({
   const formation = getFormation(formationKey);
 
   const starters = squad.filter((s) => s.role === "starter");
-  const bench = squad.filter((s) => s.role === "substitute");
+
 
   const listPlayers = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -177,33 +177,6 @@ export function PlayerSelector({
               </HoverCard>
             );
           })}
-          {bench.length > 0 && (
-            <div className="absolute inset-x-0 bottom-0 flex flex-wrap gap-1 border-t border-white/20 bg-black/40 p-1.5">
-              {bench.map((s) => {
-                const p = rosterMap.get(s.player_id);
-                if (!p) return null;
-                return (
-                  <HoverCard key={s.id} openDelay={200} closeDelay={80}>
-                    <HoverCardTrigger asChild>
-                      <button
-                        type="button"
-                        onClick={() => onSelect(p.id)}
-                        className={cn(
-                          "rounded px-1.5 py-0.5 text-[10px]",
-                          selectedId === p.id
-                            ? "bg-yellow-400 text-black"
-                            : "bg-white/90 text-black hover:bg-white",
-                        )}
-                      >
-                        #{p.jersey_number ?? "-"} {shortName(p.full_name)}
-                      </button>
-                    </HoverCardTrigger>
-                    {renderHoverCard(p, p.primary_position)}
-                  </HoverCard>
-                );
-              })}
-            </div>
-          )}
         </div>
       ) : (
         <>
