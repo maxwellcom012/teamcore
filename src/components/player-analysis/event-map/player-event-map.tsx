@@ -50,6 +50,7 @@ import {
   periodLabel,
 } from "./event-map-marker";
 import { DEFAULT_MENU_ITEM, EVENT_MENU, menuGroupFor } from "./event-map-menu";
+import { ClipPlaylist } from "./clip-playlist";
 
 /** Video availability is the stored timestamp, never a derived clock. */
 const hasVideoTiming = (e: AnalysisEvent) =>
@@ -432,7 +433,7 @@ export function PlayerEventMap({
               className="h-7 px-2 text-xs"
               onClick={() => setMode("clips")}
             >
-              <ListVideo className="mr-1 h-3.5 w-3.5" /> Clips
+              <ListVideo className="mr-1 h-3.5 w-3.5" /> Video
             </Button>
           </div>
         </div>
@@ -569,8 +570,8 @@ export function PlayerEventMap({
         )}
 
 
-        {/* Contextual event card */}
-        {selected ? (
+        {/* Contextual event card (Map mode; Video mode shows its own header) */}
+        {mode === "map" && selected ? (
           <div className="flex flex-col gap-2 rounded-md border bg-muted/30 p-2.5">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-semibold">{eventTypeLabel(selected)}</span>
@@ -638,13 +639,13 @@ export function PlayerEventMap({
               </p>
             )}
           </div>
-        ) : (
+        ) : mode === "map" ? (
           <p className="text-xs text-muted-foreground">
             {shown.length === 0
               ? "No events of this type in the current filter scope."
               : "Click an action on the pitch or in the list to open its video clip. Arrow keys step between events."}
           </p>
-        )}
+        ) : null}
       </div>
     </div>
   );
