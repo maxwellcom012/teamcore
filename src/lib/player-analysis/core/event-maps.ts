@@ -61,7 +61,7 @@ export interface EventMapFilter {
 export interface EventMapDefinition {
   id: string;
   label: string;
-  group: "passing" | "shooting" | "defensive" | "attacking";
+  group: "passing" | "shooting" | "defensive" | "attacking" | "duels" | "security";
   kind: MapMarkerKind;
   /** Every event the map can ever draw (before the active filter). */
   base: (e: AnalysisEvent) => boolean;
@@ -70,6 +70,7 @@ export interface EventMapDefinition {
   dedupe?: boolean;
   description?: string;
 }
+
 
 const ALL: EventMapFilter = { id: "all", label: "All", match: () => true };
 
