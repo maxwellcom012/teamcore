@@ -559,16 +559,15 @@ export function PlayerEventMap({
             </div>
           </div>
         ) : (
-          <ScrollArea className="max-h-[30rem] pr-1">
-            <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-              {shown.length === 0 ? (
-                <p className="text-xs text-muted-foreground">No events in this scope.</p>
-              ) : (
-                shown.map(eventRow)
-              )}
-            </div>
-          </ScrollArea>
+          <ClipPlaylist
+            events={shown}
+            matchLabel={matchLabel}
+            toOverlayEvent={toOverlayEvent}
+            activeId={selectedId}
+            onActivate={setSelectedId}
+          />
         )}
+
 
         {/* Contextual event card */}
         {selected ? (
