@@ -225,7 +225,7 @@ export function PlayerEventMap({
   };
 
   const hovered = shown.find((e) => e.id === hoveredId) ?? null;
-  const activeId = clip?.openEventId ?? selectedId;
+  const activeId = selectedId ?? clip?.openEventId ?? null;
   const activeItemId = `${mapId}:${filterId}`;
   const activeLabel =
     EVENT_MENU.flatMap((g) => g.items).find((i) => i.id === activeItemId)?.label ??
