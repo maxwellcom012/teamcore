@@ -532,7 +532,7 @@ export function PlayerEventMap({
                         cy={y1}
                         r={def.kind === "point" ? 1.4 : 1}
                         fill={color}
-                        fillOpacity={isActive ? 1 : 0.85}
+                        fillOpacity={isActive ? 1 : 0.85 * dim}
                         stroke="var(--background)"
                         strokeWidth={0.25}
                       />
