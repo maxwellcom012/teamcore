@@ -267,6 +267,17 @@ export function eventAttributes(e: AnalysisEvent): string[] {
   return out;
 }
 
+/**
+ * Compact tactical zone label for a pitch point (attacking left→right).
+ * Presentation helper only — no metric uses it.
+ */
+export function pitchZoneLabel(x: number | null, y: number | null): string | null {
+  if (x == null || y == null) return null;
+  const third = x < 100 / 3 ? "Def third" : x < 200 / 3 ? "Mid third" : "Final third";
+  const lane = y < 100 / 3 ? "left" : y < 200 / 3 ? "centre" : "right";
+  return `${third} · ${lane}`;
+}
+
 /** Pitch distance in metres (105 × 68), when both ends are known. */
 export function eventDistanceM(e: AnalysisEvent): number | null {
   if (e.x_start == null || e.y_start == null || e.x_end == null || e.y_end == null) return null;
