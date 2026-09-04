@@ -33,6 +33,7 @@ import {
   EVENT_MAPS,
   eventAttributes,
   eventDistanceM,
+  pitchZoneLabel,
   selectMapEvents,
   type AnalysisEvent,
   type AnalysisMatch,
@@ -414,7 +415,7 @@ export function PlayerEventMap({
           <div className="min-w-0">
             <h4 className="truncate text-sm font-semibold">{activeLabel}</h4>
             <p className="truncate text-[11px] text-muted-foreground">
-              {shown.length} event{shown.length === 1 ? "" : "s"} in scope
+              {shown.length} event{shown.length === 1 ? "" : "s"}
               {def.description ? ` · ${def.description}` : ""}
             </p>
           </div>
