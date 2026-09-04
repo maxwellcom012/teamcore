@@ -418,7 +418,30 @@ export function PlayerEventMap({
               {def.description ? ` · ${def.description}` : ""}
             </p>
           </div>
-          <div className="flex shrink-0 gap-1">
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2"
+              disabled={shown.length === 0}
+              onClick={() => step(-1)}
+              aria-label="Previous event"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </Button>
+            <span className="text-[11px] tabular-nums text-muted-foreground">
+              {shown.length === 0 ? "0/0" : `${selectedIndex + 1}/${shown.length}`}
+            </span>
+            <Button
+              size="sm"
+              variant="outline"
+              className="h-7 px-2"
+              disabled={shown.length === 0}
+              onClick={() => step(1)}
+              aria-label="Next event"
+            >
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Button>
             <Button
               size="sm"
               variant={mode === "map" ? "default" : "outline"}
