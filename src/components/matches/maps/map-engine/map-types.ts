@@ -58,6 +58,10 @@ export interface MapDefinition {
    *  it changes how much of the pitch the stage shows, never the data.
    *  Shot / box maps default to "box", GK maps to "half". */
   frame?: PitchFrameKey;
+  /** Optional metric specification (see ./viz-spec.ts). Declared fields win
+   *  over the central override table and the derived default, so a new event
+   *  family can ship a visualization purely through configuration. */
+  spec?: Partial<import("./viz-spec").VizSpec>;
   render: ComponentType<MapRenderProps>;
 }
 
