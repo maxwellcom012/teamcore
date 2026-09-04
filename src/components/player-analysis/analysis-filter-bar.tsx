@@ -64,6 +64,14 @@ export function AnalysisFilterBar({
     [matches],
   );
 
+  // Only offer venues that actually exist in the loaded matches — picking an
+  // empty venue (e.g. neutral with no neutral games) looked like a bug.
+  const venueCounts = useMemo(() => {
+    const c: Record<string, number> = { home: 0, away: 0, neutral: 0 };
+    for (const m of matches) if (m.venue_type && m.venue_type in c) c[m.venue_type]! += 1;
+    return c;
+  }, [matches]);
+
   const set = (patch: Partial<AnalysisFilters>) => onChange({ ...filters, ...patch });
 
   const activeCount =
@@ -174,9 +182,12 @@ export function AnalysisFilterBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All venues</SelectItem>
-            <SelectItem value="home">Home</SelectItem>
-            <SelectItem value="away">Away</SelectItem>
-            <SelectItem value="neutral">Neutral</SelectItem>
+            {(["home", "away", "neutral"] as const).map((v) => (
+              <SelectItem key={v} value={v} disabled={venueCounts[v] === 0}>
+                {v === "home" ? "Home" : v === "away" ? "Away" : "Neutral"}
+                <span className="ml-1 text-muted-foreground">({venueCounts[v] ?? 0})</span>
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
