@@ -624,41 +624,33 @@ export function PlayerEventMap({
                   {shotXgLabel(selected)}
                 </Badge>
               )}
-              <span className="ml-auto flex items-center gap-1">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2"
-                  onClick={() => step(-1)}
-                  aria-label="Previous event"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <span className="text-[11px] tabular-nums text-muted-foreground">
-                  {selectedIndex + 1}/{shown.length}
-                </span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-7 px-2"
-                  onClick={() => step(1)}
-                  aria-label="Next event"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-                <Button size="sm" className="h-7 px-2 text-xs" onClick={() => openClip(selected)}>
-                  {hasVideoTiming(selected) ? (
-                    <>
-                      <Play className="mr-1 h-3.5 w-3.5" /> Watch clip
-                    </>
-                  ) : (
-                    <>
-                      <VideoOff className="mr-1 h-3.5 w-3.5" /> Video unavailable
-                    </>
-                  )}
-                </Button>
-              </span>
+              <Button
+                size="sm"
+                className="ml-auto h-7 px-2 text-xs"
+                onClick={() => openClip(selected)}
+              >
+                {hasVideoTiming(selected) ? (
+                  <>
+                    <Play className="mr-1 h-3.5 w-3.5" /> Watch clip
+                  </>
+                ) : (
+                  <>
+                    <VideoOff className="mr-1 h-3.5 w-3.5" /> Video unavailable
+                  </>
+                )}
+              </Button>
             </div>
+            {(pitchZoneLabel(selected.x_start, selected.y_start) ||
+              pitchZoneLabel(selected.x_end, selected.y_end)) && (
+              <p className="text-xs text-muted-foreground">
+                {pitchZoneLabel(selected.x_start, selected.y_start) && (
+                  <>From {pitchZoneLabel(selected.x_start, selected.y_start)}</>
+                )}
+                {pitchZoneLabel(selected.x_end, selected.y_end) && (
+                  <> → to {pitchZoneLabel(selected.x_end, selected.y_end)}</>
+                )}
+              </p>
+            )}
             {eventAttributes(selected).length > 0 && (
               <p className="text-xs text-muted-foreground">
                 {eventAttributes(selected).join(" · ")}
@@ -673,9 +665,8 @@ export function PlayerEventMap({
           </div>
         ) : mode === "map" ? (
           <p className="text-xs text-muted-foreground">
-            {shown.length === 0
-              ? "No events of this type in the current filter scope."
-              : "Click an action on the pitch or in the list to open its video clip. Arrow keys step between events."}
+            Click an action on the pitch or in the list to open its video clip. Arrow keys step
+            between events.
           </p>
         ) : null}
       </div>
