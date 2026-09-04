@@ -39,6 +39,8 @@ export function PlayerSelector({
   const formation = getFormation(formationKey);
 
   const starters = squad.filter((s) => s.role === "starter");
+  const bench = squad.filter((s) => s.role === "substitute");
+
 
 
   const listPlayers = useMemo(() => {
@@ -115,68 +117,102 @@ export function PlayerSelector({
       </div>
 
       {viewMode === "formation" ? (
-        <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900">
-          <svg
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full text-white/40"
-          >
-            <rect
-              x="1"
-              y="1"
-              width="98"
-              height="98"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="0.4"
-            />
-            <line x1="1" y1="50" x2="99" y2="50" stroke="currentColor" strokeWidth="0.3" />
-            <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" strokeWidth="0.3" />
-          </svg>
-          {formation.slots.map((slot) => {
-            const s = starters.find((x) => x.position_code === slot.code);
-            const p = s ? rosterMap.get(s.player_id) : null;
-            if (!s || !p) {
-              return (
-                <div
-                  key={slot.code}
-                  className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/30 px-2 py-1 text-[9px] text-white/70"
-                  style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%` }}
-                >
-                  {slot.label}
-                </div>
-              );
-            }
-            return (
-              <HoverCard key={slot.code} openDelay={200} closeDelay={80}>
-                <HoverCardTrigger asChild>
-                  <button
-                    type="button"
-                    onClick={() => onSelect(p.id)}
-                    className={cn(
-                      "absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-md border px-1.5 py-1 text-center leading-tight shadow-sm transition",
-                      selectedId === p.id
-                        ? "border-yellow-400 bg-yellow-400 text-black"
-                        : "border-white/80 bg-white/90 text-black hover:bg-white",
-                    )}
-                    style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%`, minWidth: 42 }}
-                    title={`${p.jersey_number ?? ""} ${p.full_name} · ${slot.label}`}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="relative flex-1 overflow-hidden bg-gradient-to-b from-emerald-800 to-emerald-900">
+            <svg
+              viewBox="0 0 100 100"
+              preserveAspectRatio="none"
+              className="absolute inset-0 h-full w-full text-white/40"
+            >
+              <rect
+                x="1"
+                y="1"
+                width="98"
+                height="98"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="0.4"
+              />
+              <line x1="1" y1="50" x2="99" y2="50" stroke="currentColor" strokeWidth="0.3" />
+              <circle cx="50" cy="50" r="9" fill="none" stroke="currentColor" strokeWidth="0.3" />
+            </svg>
+            {formation.slots.map((slot) => {
+              const s = starters.find((x) => x.position_code === slot.code);
+              const p = s ? rosterMap.get(s.player_id) : null;
+              if (!s || !p) {
+                return (
+                  <div
+                    key={slot.code}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full bg-black/30 px-2 py-1 text-[9px] text-white/70"
+                    style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%` }}
                   >
-                    <span className="text-[11px] font-bold tabular-nums leading-none">
-                      #{p.jersey_number ?? "?"}
-                    </span>
-                    <span className="max-w-[54px] truncate text-[9px] font-medium leading-tight">
-                      {shortName(p.full_name)}
-                    </span>
-                    <span className="text-[8px] uppercase leading-none text-black/60">
-                      {slot.label}
-                    </span>
-                  </button>
-                </HoverCardTrigger>
-                {renderHoverCard(p, slot.label)}
-              </HoverCard>
-            );
-          })}
+                    {slot.label}
+                  </div>
+                );
+              }
+              return (
+                <HoverCard key={slot.code} openDelay={200} closeDelay={80}>
+                  <HoverCardTrigger asChild>
+                    <button
+                      type="button"
+                      onClick={() => onSelect(p.id)}
+                      className={cn(
+                        "absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-md border px-1.5 py-1 text-center leading-tight shadow-sm transition",
+                        selectedId === p.id
+                          ? "border-yellow-400 bg-yellow-400 text-black"
+                          : "border-white/80 bg-white/90 text-black hover:bg-white",
+                      )}
+                      style={{ left: `${100 - slot.y}%`, top: `${100 - slot.x}%`, minWidth: 42 }}
+                      title={`${p.jersey_number ?? ""} ${p.full_name} · ${slot.label}`}
+                    >
+                      <span className="text-[11px] font-bold tabular-nums leading-none">
+                        #{p.jersey_number ?? "?"}
+                      </span>
+                      <span className="max-w-[54px] truncate text-[9px] font-medium leading-tight">
+                        {shortName(p.full_name)}
+                      </span>
+                      <span className="text-[8px] uppercase leading-none text-black/60">
+                        {slot.label}
+                      </span>
+                    </button>
+                  </HoverCardTrigger>
+                  {renderHoverCard(p, slot.label)}
+                </HoverCard>
+              );
+            })}
+          </div>
+
+          {bench.length > 0 && (
+            <div className="shrink-0 border-t bg-background p-2">
+              <div className="mb-1 flex items-center justify-between">
+                <span className="text-[10px] font-semibold uppercase text-muted-foreground">
+                  Bench
+                </span>
+                <span className="text-[10px] text-muted-foreground">{bench.length}</span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {bench.map((s) => {
+                  const p = rosterMap.get(s.player_id);
+                  if (!p) return null;
+                  return (
+                    <button
+                      key={s.id}
+                      type="button"
+                      onClick={() => onSelect(p.id)}
+                      className={cn(
+                        "rounded border px-2 py-1 text-xs transition",
+                        selectedId === p.id
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "bg-muted hover:bg-muted/70",
+                      )}
+                    >
+                      #{p.jersey_number ?? "-"} {shortName(p.full_name)}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <>
