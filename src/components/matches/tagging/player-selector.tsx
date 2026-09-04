@@ -39,6 +39,8 @@ export function PlayerSelector({
   const formation = getFormation(formationKey);
 
   const starters = squad.filter((s) => s.role === "starter");
+  const bench = squad.filter((s) => s.role === "substitute");
+
 
 
   const listPlayers = useMemo(() => {
