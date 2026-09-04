@@ -81,7 +81,7 @@ const SPEC_OVERRIDES: Record<string, Partial<VizSpec>> = {
   "clearances-map": { spatial: "start" },
   "conceded-goals-map": { spatial: "start", scope: "against_us" },
   "conceded-channels-map": { spatial: "start", scope: "against_us", metricKind: "derived" },
-  "concession-causes-map": { spatial: "start", scope: "against_us", metricKind: "derived" },
+  "conceded-causes-map": { spatial: "start", scope: "against_us", metricKind: "derived" },
   "goalkeeper-actions-map": { spatial: "start", requiresPlayer: false },
   "gk-distribution-map": { spatial: "both", outcome: "binary", metricKind: "percentage" },
   "saves-map": { spatial: "start" },
