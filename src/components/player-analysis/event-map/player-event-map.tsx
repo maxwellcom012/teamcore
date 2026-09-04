@@ -461,7 +461,14 @@ export function PlayerEventMap({
           </div>
         </div>
 
-        {mode === "map" ? (
+        {shown.length === 0 ? (
+          <div className="flex min-h-[12rem] flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-muted/20 p-6 text-center">
+            <p className="text-sm font-medium">No events found for the current filters.</p>
+            <p className="text-xs text-muted-foreground">
+              Try another event map, or widen the match, period or venue scope.
+            </p>
+          </div>
+        ) : mode === "map" ? (
           <div className="grid min-w-0 grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_15rem]">
             <div className="relative mx-auto w-full max-w-[46rem] rounded-md border bg-muted/20 p-2">
               <FootballPitch
