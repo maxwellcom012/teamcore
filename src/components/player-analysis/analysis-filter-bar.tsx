@@ -182,9 +182,12 @@ export function AnalysisFilterBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All venues</SelectItem>
-            <SelectItem value="home">Home</SelectItem>
-            <SelectItem value="away">Away</SelectItem>
-            <SelectItem value="neutral">Neutral</SelectItem>
+            {(["home", "away", "neutral"] as const).map((v) => (
+              <SelectItem key={v} value={v} disabled={venueCounts[v] === 0}>
+                {v === "home" ? "Home" : v === "away" ? "Away" : "Neutral"}
+                <span className="ml-1 text-muted-foreground">({venueCounts[v] ?? 0})</span>
+              </SelectItem>
+            ))}
           </SelectContent>
         </Select>
 
