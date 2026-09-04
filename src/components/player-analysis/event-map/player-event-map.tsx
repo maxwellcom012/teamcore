@@ -513,7 +513,7 @@ export function PlayerEventMap({
                           y2={py(e.y_end!)}
                           stroke={color}
                           strokeWidth={isActive ? 1.1 : 0.45}
-                          strokeOpacity={isActive ? 1 : 0.75}
+                          strokeOpacity={isActive ? 1 : 0.75 * dim}
                           markerEnd="url(#pa-arrow)"
                         />
                       )}
