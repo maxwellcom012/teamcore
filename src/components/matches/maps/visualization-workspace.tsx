@@ -89,17 +89,14 @@ function VisualizationWorkspaceInner({
   ]);
   const direction = useMemo<AttackDirectionMap>(() => attackDirection ?? {}, [attackDirection]);
 
-  const events = useMemo(() => orientEvents(rawEvents, direction), [rawEvents, direction]);
-  const directionDetail = useMemo(
-    () => resolveOrientationDetail(rawEvents, direction),
-    [rawEvents, direction],
-  );
-  const periods = useMemo(() => {
-    const present = new Set(rawEvents.map((e) => e.period).filter(Boolean) as string[]);
-    return ORIENTED_PERIODS.filter((p) => present.has(p));
-  }, [rawEvents]);
-
   const store = useWorkspaceStore(matchId);
+
+  // One shared, oriented + workspace-filtered match scope. Every consumer
+  // below (stage, panel, player board, legend counts) reads it.
+  const scope = useMatchScope(rawEvents, direction, store.state, roster);
+  const events = scope.oriented;
+  const directionDetail = scope.directionDetail;
+  const periods = scope.periods;
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
