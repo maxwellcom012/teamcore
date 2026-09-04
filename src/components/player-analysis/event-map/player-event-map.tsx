@@ -493,8 +493,10 @@ export function PlayerEventMap({
                   const x1 = px(e.x_start!);
                   const y1 = py(e.y_start!);
                   const color = eventColor(e);
-                  const isActive = activeId === e.id;
-                  const drawArrow = def.kind === "arrow" && e.x_end != null && e.y_end != null;
+                   const isActive = activeId === e.id;
+                   // A selection dims the rest without hiding it.
+                   const dim = activeId != null && !isActive ? 0.32 : 1;
+                   const drawArrow = def.kind === "arrow" && e.x_end != null && e.y_end != null;
                   return (
                     <g
                       key={e.id}
