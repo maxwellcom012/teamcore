@@ -32,6 +32,9 @@ import { ClipPlayerOverlay } from "./clip-player-overlay";
 interface ClipPlayerCtx {
   /** Open the overlay for this event (always opens; explains when unplayable). */
   openClip: (event: OverlayEvent) => void;
+  /** Resolve an event to its clip without opening the overlay (playlist mode).
+   *  Same single synchronization system — no second timing mechanism. */
+  resolveEventClip: (event: OverlayEvent) => ResolvedClip;
   /** Cheap check used to render "Play clip" affordances. */
   clipStatus: (event: OverlayEvent) => ClipStatus;
   hasAnySource: boolean;
@@ -98,6 +101,7 @@ export function ClipPlayerProvider({
   const value = useMemo<ClipPlayerCtx>(
     () => ({
       openClip,
+      resolveEventClip: resolve,
       clipStatus,
       hasAnySource: sources.length > 0,
       roll,
@@ -105,7 +109,7 @@ export function ClipPlayerProvider({
       autoOpen,
       setAutoOpen,
     }),
-    [openClip, clipStatus, sources.length, roll, autoOpen],
+    [openClip, resolve, clipStatus, sources.length, roll, autoOpen],
   );
 
   return (
