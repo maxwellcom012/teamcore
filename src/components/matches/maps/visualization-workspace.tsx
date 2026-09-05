@@ -193,75 +193,86 @@ function VisualizationWorkspaceInner({
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <VizMatchHeader match={match} eventCount={events.length} />
-
-      <div className="flex flex-wrap gap-1.5">
-        <Button
-          size="sm"
-          variant={view === "maps" ? "default" : "outline"}
-          onClick={() => setView("maps")}
-        >
-          Maps
-        </Button>
-        <Button
-          size="sm"
-          variant={view === "players" ? "default" : "outline"}
-          onClick={() => setView("players")}
-        >
-          <Users className="mr-1 h-4 w-4" /> Players
-        </Button>
-      </div>
-
-      {view === "maps" && <VizToolbar activeId={map.id} onChange={onChangeMap} />}
-
-      <VizFilterBar store={store} roster={roster} />
-
-      <AttackDirectionStatus
-        matchId={matchId}
-        periods={periods}
-        detail={directionDetail}
-        canEdit={canManageTagging}
+      <VizMatchHeader
+        match={match}
+        eventCount={events.length}
+        period={periodKey}
+        onPeriodChange={onPeriodChange}
       />
 
+      <div className="flex flex-col gap-2 rounded-2xl border bg-card/60 p-2.5 shadow-sm">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex overflow-hidden rounded-lg border">
+            <button
+              type="button"
+              onClick={() => setView("maps")}
+              aria-pressed={view === "maps"}
+              className={
+                view === "maps"
+                  ? "h-8 bg-primary px-3 text-xs font-semibold text-primary-foreground"
+                  : "h-8 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+              }
+            >
+              Maps
+            </button>
+            <button
+              type="button"
+              onClick={() => setView("players")}
+              aria-pressed={view === "players"}
+              className={
+                view === "players"
+                  ? "h-8 bg-primary px-3 text-xs font-semibold text-primary-foreground"
+                  : "h-8 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+              }
+            >
+              <Users className="mr-1 inline h-3.5 w-3.5" /> Players
+            </button>
+          </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:flex-wrap sm:justify-between">
-        <Badge variant="secondary" className="tabular-nums">
-          {view === "maps"
-            ? `${filteredEvents.length} / ${events.length} events in view`
-            : `${playerScopedEvents.length} / ${events.length} events in view`}
-        </Badge>
-        {view === "maps" && (
-          <Button
-            variant={showHeatmaps ? "default" : "outline"}
-            size="sm"
-            onClick={() => setShowHeatmaps((v) => !v)}
-            aria-pressed={showHeatmaps}
-          >
-            <Flame className="mr-1 h-4 w-4" /> Heatmaps
-          </Button>
-        )}
-        <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
-          <Filter className="mr-1 h-4 w-4" /> Advanced filters
-          {store.activeFilterCount > 0 && (
-            <Badge variant="default" className="ml-1.5 h-5 px-1.5">
-              {store.activeFilterCount}
-            </Badge>
-          )}
-        </Button>
-        {clips.hasAnySource && (
-          <Button
-            variant={clips.autoOpen ? "default" : "outline"}
-            size="sm"
-            onClick={() => clips.setAutoOpen(!clips.autoOpen)}
-            aria-pressed={clips.autoOpen}
-            title="Open the video clip when an event is clicked on a map"
-          >
-            <Play className="mr-1 h-4 w-4" /> Auto-play clips
-          </Button>
-        )}
-        <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
-          <FileDown className="mr-1 h-4 w-4" /> Report
-        </Button>
+          <AttackDirectionStatus
+            matchId={matchId}
+            periods={periods}
+            detail={directionDetail}
+            canEdit={canManageTagging}
+          />
+
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
+            {view === "maps" && (
+              <Button
+                variant={showHeatmaps ? "default" : "outline"}
+                size="sm"
+                onClick={() => setShowHeatmaps((v) => !v)}
+                aria-pressed={showHeatmaps}
+              >
+                <Flame className="mr-1 h-4 w-4" /> Heatmaps
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => store.actions.setPanelOpen(true)}>
+              <Filter className="mr-1 h-4 w-4" /> Filters
+              {store.activeFilterCount > 0 && (
+                <Badge variant="default" className="ml-1.5 h-5 px-1.5">
+                  {store.activeFilterCount}
+                </Badge>
+              )}
+            </Button>
+            {clips.hasAnySource && (
+              <Button
+                variant={clips.autoOpen ? "default" : "outline"}
+                size="sm"
+                onClick={() => clips.setAutoOpen(!clips.autoOpen)}
+                aria-pressed={clips.autoOpen}
+                title="Open the video clip when an event is clicked on a map"
+              >
+                <Play className="mr-1 h-4 w-4" /> Auto-play clips
+              </Button>
+            )}
+            <Button variant="outline" size="sm" onClick={() => setReportOpen(true)}>
+              <FileDown className="mr-1 h-4 w-4" /> Report
+            </Button>
+          </div>
+        </div>
+
+        <VizFilterBar store={store} roster={roster} />
       </div>
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
@@ -271,33 +282,53 @@ function VisualizationWorkspaceInner({
       )}
 
       {view === "maps" && (
-        <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,62fr)_minmax(0,38fr)]">
-          <VizStageCard
-            map={map}
-            events={filteredEvents}
-            roster={rosterMap}
-            hoveredId={hoveredId}
-            selectedIds={selectedIds}
-            bookmarkedIds={bookmarkedIds}
-            onHover={setHoveredId}
-            onSelect={onSelect}
-            hiddenLegend={hidden}
-            onToggleLegend={onToggleLegend}
-            legendCounts={legendCounts}
-            filename={`${map.id}-${matchId}`}
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
+          <VizNavCompact
+            activeId={map.id}
+            onChange={onChangeMap}
+            counts={mapCounts}
+            className="lg:hidden"
           />
-          <VizAnalysisPanel
-            map={map}
-            events={filteredEvents}
-            roster={rosterMap}
-            totalEvents={events.length}
+          <VizNavPanel
+            activeId={map.id}
+            onChange={onChangeMap}
+            counts={mapCounts}
+            className="hidden lg:flex"
           />
+
+          <div className="flex min-w-0 flex-col gap-4">
+            <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
+              <VizStageCard
+                map={map}
+                events={filteredEvents}
+                roster={rosterMap}
+                hoveredId={hoveredId}
+                selectedIds={selectedIds}
+                bookmarkedIds={bookmarkedIds}
+                onHover={setHoveredId}
+                onSelect={onSelect}
+                hiddenLegend={hidden}
+                onToggleLegend={onToggleLegend}
+                legendCounts={legendCounts}
+                filename={`${map.id}-${matchId}`}
+                totalEvents={events.length}
+                videoEvents={videoReadyCount}
+              />
+              <VizAnalysisPanel
+                map={map}
+                events={filteredEvents}
+                roster={rosterMap}
+                totalEvents={events.length}
+              />
+            </div>
+
+            {(showHeatmaps || map.id.includes("heat-map")) && (
+              <HeatmapBoard events={filteredEvents} roster={rosterMap} />
+            )}
+          </div>
         </div>
       )}
 
-      {view === "maps" && (showHeatmaps || map.id.includes("heat-map")) && (
-        <HeatmapBoard events={filteredEvents} roster={rosterMap} />
-      )}
 
       <WorkspacePanel
         store={store}
