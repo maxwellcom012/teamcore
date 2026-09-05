@@ -13,21 +13,26 @@ import { MapProvider } from "./map-engine/map-provider";
 import { ClipPlayerProvider, useClipPlayer } from "./video/clip-player-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
+import { hasVideoTiming } from "@/lib/matches/video-clip";
 import { usePermissions } from "@/hooks/use-permissions";
 import { useMatchScope } from "./map-engine/match-scope";
-import { selectMapEvents } from "./map-engine/select-map-events";
+import { countEventsByMap, selectMapEvents } from "./map-engine/select-map-events";
 import { useVizValidation } from "./map-engine/viz-validate";
 
 import { type AttackDirectionMap } from "./map-engine/orient-events";
 import { AttackDirectionStatus } from "./center/attack-direction-toggle";
 
 import { sortMaps } from "./center/viz-catalogue";
-import { VizToolbar } from "./center/viz-toolbar";
+import { VizNavPanel, VizNavCompact } from "./center/viz-nav";
 import { VizFilterBar } from "./center/viz-filter-bar";
 import { VizStageCard } from "./center/viz-stage-card";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
-import { VizMatchHeader, type VizMatchInfo } from "./center/viz-match-header";
+import {
+  VizMatchHeader,
+  type VizMatchInfo,
+  type VizPeriodKey,
+} from "./center/viz-match-header";
 import { PlayerAnalysisBoard } from "./players/player-analysis-board";
 import { MatchReportDialog } from "./report/match-report-dialog";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
@@ -166,6 +171,22 @@ function VisualizationWorkspaceInner({
     return out;
   }, [map, baseForCounts]);
 
+  // Match-period selector (header). Full Match clears the period filter.
+  const periodKey: VizPeriodKey = store.state.filters.periods.includes("first_half")
+    ? "first_half"
+    : store.state.filters.periods.includes("second_half")
+      ? "second_half"
+      : "all";
+  const onPeriodChange = useCallback(
+    (next: VizPeriodKey) =>
+      store.actions.patchFilters({ periods: next === "all" ? [] : [next] }),
+    [store.actions],
+  );
+
+  // Per-map event counts for the navigation panel, from the shared scope.
+  const allMaps = useMemo(() => sortMaps(listMaps()), []);
+  const mapCounts = useMemo(() => countEventsByMap(scope.events, allMaps), [scope.events, allMaps]);
+
   // Development-only guards: invalid coordinates, out-of-scope or duplicated
   // events, missing geometry the view needs. Never alters what is drawn.
   useVizValidation(map, filteredEvents, scope, periods);
@@ -188,6 +209,16 @@ function VisualizationWorkspaceInner({
     },
     [store.actions, clips, eventById],
   );
+
+  // Video availability indicator for the active visualization.
+  const videoReadyCount = useMemo(() => {
+    if (!clips.hasAnySource) return 0;
+    let n = 0;
+    for (const e of filteredEvents) {
+      if (hasVideoTiming(e) && clips.clipStatus(e) === "ready") n++;
+    }
+    return n;
+  }, [clips, filteredEvents]);
 
   if (!map) return <div className="text-sm text-muted-foreground">No maps registered.</div>;
 
