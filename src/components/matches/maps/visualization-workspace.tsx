@@ -14,14 +14,11 @@ import { ClipPlayerProvider, useClipPlayer } from "./video/clip-player-provider"
 import { MapViewportProvider } from "./map-engine/map-viewport";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { usePermissions } from "@/hooks/use-permissions";
-import { useFilteredEvents } from "./map-engine/use-filtered-events";
+import { useMatchScope } from "./map-engine/match-scope";
+import { selectMapEvents } from "./map-engine/select-map-events";
+import { useVizValidation } from "./map-engine/viz-validate";
 
-import {
-  orientEvents,
-  resolveOrientationDetail,
-  ORIENTED_PERIODS,
-  type AttackDirectionMap,
-} from "./map-engine/orient-events";
+import { type AttackDirectionMap } from "./map-engine/orient-events";
 import { AttackDirectionStatus } from "./center/attack-direction-toggle";
 
 import { sortMaps } from "./center/viz-catalogue";
