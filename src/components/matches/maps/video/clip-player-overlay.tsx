@@ -176,6 +176,12 @@ export function ClipPlayerOverlay({
               <Button size="sm" variant="outline" onClick={seekToStart}>
                 <RotateCcw className="mr-1 h-4 w-4" /> Replay event
               </Button>
+              <Button size="sm" variant="outline" onClick={() => nudge(-5)}>
+                <Rewind className="mr-1 h-4 w-4" /> 5s
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => nudge(5)}>
+                <FastForward className="mr-1 h-4 w-4" /> 5s
+              </Button>
               <span className="text-xs tabular-nums text-muted-foreground">
                 {formatVideoTime(currentMs)} / clip {formatVideoTime(window_.playStartMs)} –{" "}
                 {formatVideoTime(window_.playEndMs)}
