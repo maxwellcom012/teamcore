@@ -4,8 +4,9 @@
 // may declare a wider framing such as the attacking half.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Download, Maximize2, Minimize2, RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
+import { Download, Maximize2, Minimize2, RotateCcw, Video, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { MapStage } from "../map-engine/map-stage";
@@ -31,6 +32,8 @@ export function VizStageCard({
   onToggleLegend,
   legendCounts,
   filename,
+  totalEvents,
+  videoEvents,
 }: {
   map: MapDefinition;
   events: OverlayEvent[];
@@ -44,6 +47,10 @@ export function VizStageCard({
   onToggleLegend: (label: string) => void;
   legendCounts: Record<string, number>;
   filename: string;
+  /** Events in the current match scope, for the "x of y" indicator. */
+  totalEvents?: number;
+  /** How many of the drawn events have a video moment available. */
+  videoEvents?: number;
 }) {
   const { zoomIn, zoomOut, reset, setBase } = useMapViewport();
   const cardRef = useRef<HTMLDivElement>(null);
@@ -89,8 +96,19 @@ export function VizStageCard({
         <div className="min-w-0">
           <h2 className="truncate text-base font-semibold leading-tight">{map.title}</h2>
           {map.description && (
-            <p className="truncate text-xs text-muted-foreground">{map.description}</p>
+            <p className="text-xs leading-relaxed text-muted-foreground">{map.description}</p>
           )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <Badge variant="secondary" className="h-5 tabular-nums">
+              {events.length}
+              {totalEvents != null ? ` / ${totalEvents}` : ""} events
+            </Badge>
+            {videoEvents != null && videoEvents > 0 && (
+              <Badge variant="outline" className="h-5 gap-1 tabular-nums">
+                <Video className="h-3 w-3" /> {videoEvents} with video
+              </Badge>
+            )}
+          </div>
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
           <IconAction label="Zoom out" onClick={zoomOut} icon={ZoomOut} />
