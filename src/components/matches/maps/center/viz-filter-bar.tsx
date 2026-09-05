@@ -62,7 +62,7 @@ export function VizFilterBar({
   roster: RosterPlayer[];
 }) {
   const { filters } = store.state;
-  const timeKey = activeTimeKey(filters.periods, filters.minuteFrom, filters.minuteTo);
+  const timeKey = activeTimeKey(filters.minuteFrom, filters.minuteTo);
 
   const selected = useMemo(() => new Set(filters.playerIds), [filters.playerIds]);
   const [query, setQuery] = useState("");
@@ -83,7 +83,7 @@ export function VizFilterBar({
 
 
   const applyPreset = (p: TimePreset) =>
-    store.actions.patchFilters({ periods: p.periods, minuteFrom: p.from, minuteTo: p.to });
+    store.actions.patchFilters({ minuteFrom: p.from, minuteTo: p.to });
 
   const applyGroup = (test: (p: string) => boolean) => {
     const ids = roster
@@ -103,7 +103,7 @@ export function VizFilterBar({
     <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card/60 p-2.5 xl:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="mr-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> Time
+          <Clock className="h-3.5 w-3.5" /> Minutes
         </span>
         {TIME_PRESETS.map((p) => (
           <button
@@ -165,7 +165,7 @@ export function VizFilterBar({
               size="sm"
               className="h-7 w-full text-xs"
               onClick={() =>
-                store.actions.patchFilters({ minuteFrom: null, minuteTo: null, periods: [] })
+                store.actions.patchFilters({ minuteFrom: null, minuteTo: null })
               }
             >
               Clear time filter
@@ -264,7 +264,6 @@ export function VizFilterBar({
             onClick={() =>
               store.actions.patchFilters({
                 playerIds: [],
-                periods: [],
                 minuteFrom: null,
                 minuteTo: null,
               })
