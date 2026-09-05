@@ -3,7 +3,7 @@
 // while consecutive clips come from the same source.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, Pause, Play, RotateCcw, VideoOff } from "lucide-react";
+import { Crosshair, FastForward, Pause, Play, Rewind, RotateCcw, VideoOff } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -68,6 +68,15 @@ export function ClipPlayerOverlay({
     setCurrentMs(window_.playStartMs);
     void el.play().catch(() => setError("Playback was blocked by the browser"));
   }, [window_.playStartMs]);
+
+  /** ±5 second seeking inside the loaded media (playback only). */
+  const nudge = useCallback((deltaSec: number) => {
+    const el = videoRef.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    const next = Math.min(Math.max(0, el.currentTime + deltaSec), el.duration);
+    el.currentTime = next;
+    setCurrentMs(Math.round(next * 1000));
+  }, []);
 
   // Load / seek whenever the clip (or its window) changes.
   useEffect(() => {
