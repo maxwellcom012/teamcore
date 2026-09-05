@@ -35,23 +35,17 @@ export function VizAnalysisPanel({
   const max = leaders[0]?.count ?? 0;
 
   return (
-    <aside className="flex flex-col gap-3">
-      <div className="rounded-xl border bg-card p-4 shadow-sm">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
-            <Icon className="h-4.5 w-4.5" />
-          </div>
-          <div className="min-w-0">
-            <h2 className="truncate text-sm font-semibold leading-tight">{map.title}</h2>
-            <p className="text-xs text-muted-foreground">
-              {events.length} of {totalEvents} events in view
-            </p>
-          </div>
-        </div>
-        {map.description && (
-          <p className="mt-3 text-xs leading-relaxed text-muted-foreground">{map.description}</p>
-        )}
+    <aside className="flex min-w-0 flex-col gap-3">
+      <div className="flex min-w-0 items-center gap-2 px-1">
+        <Icon className="h-4 w-4 shrink-0 text-primary" />
+        <h3 className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {map.title} — analysis
+        </h3>
+        <span className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground">
+          {events.length}/{totalEvents}
+        </span>
       </div>
+
 
       {blocks.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/40 p-6 text-center">

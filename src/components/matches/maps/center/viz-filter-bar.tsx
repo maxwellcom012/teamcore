@@ -20,21 +20,20 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 type TimePreset = {
   key: string;
   label: string;
-  periods: string[];
   from: number | null;
   to: number | null;
 };
 
+// Half / full-match selection lives in the match header (single control);
+// this bar only narrows the minute window inside that selection.
 const TIME_PRESETS: readonly TimePreset[] = [
-  { key: "all", label: "Entire Match", periods: [], from: null, to: null },
-  { key: "1h", label: "First Half", periods: ["first_half"], from: null, to: null },
-  { key: "2h", label: "Second Half", periods: ["second_half"], from: null, to: null },
-  { key: "0-15", label: "0-15", periods: [], from: 0, to: 15 },
-  { key: "15-30", label: "15-30", periods: [], from: 15, to: 30 },
-  { key: "30-45", label: "30-45+", periods: [], from: 30, to: 45 },
-  { key: "45-60", label: "45-60", periods: [], from: 45, to: 60 },
-  { key: "60-75", label: "60-75", periods: [], from: 60, to: 75 },
-  { key: "75-90", label: "75-90+", periods: [], from: 75, to: 200 },
+  { key: "all", label: "All minutes", from: null, to: null },
+  { key: "0-15", label: "0-15", from: 0, to: 15 },
+  { key: "15-30", label: "15-30", from: 15, to: 30 },
+  { key: "30-45", label: "30-45+", from: 30, to: 45 },
+  { key: "45-60", label: "45-60", from: 45, to: 60 },
+  { key: "60-75", label: "60-75", from: 60, to: 75 },
+  { key: "75-90", label: "75-90+", from: 75, to: 200 },
 ];
 
 const POSITION_GROUPS: ReadonlyArray<{ key: string; label: string; test: (p: string) => boolean }> =
@@ -47,15 +46,13 @@ const POSITION_GROUPS: ReadonlyArray<{ key: string; label: string; test: (p: str
     { key: "att", label: "Attackers", test: (p) => /^(cf|st|lw|rw|ss|fw)/.test(p) },
   ];
 
-function activeTimeKey(periods: string[], from: number | null, to: number | null): string {
+function activeTimeKey(from: number | null, to: number | null): string {
   const found = TIME_PRESETS.find(
-    (p) =>
-      p.periods.join() === periods.join() &&
-      (p.from ?? null) === (from ?? null) &&
-      (p.to ?? null) === (to ?? null),
+    (p) => (p.from ?? null) === (from ?? null) && (p.to ?? null) === (to ?? null),
   );
   return found?.key ?? "custom";
 }
+
 
 export function VizFilterBar({
   store,
@@ -65,7 +62,7 @@ export function VizFilterBar({
   roster: RosterPlayer[];
 }) {
   const { filters } = store.state;
-  const timeKey = activeTimeKey(filters.periods, filters.minuteFrom, filters.minuteTo);
+  const timeKey = activeTimeKey(filters.minuteFrom, filters.minuteTo);
 
   const selected = useMemo(() => new Set(filters.playerIds), [filters.playerIds]);
   const [query, setQuery] = useState("");
@@ -86,7 +83,7 @@ export function VizFilterBar({
 
 
   const applyPreset = (p: TimePreset) =>
-    store.actions.patchFilters({ periods: p.periods, minuteFrom: p.from, minuteTo: p.to });
+    store.actions.patchFilters({ minuteFrom: p.from, minuteTo: p.to });
 
   const applyGroup = (test: (p: string) => boolean) => {
     const ids = roster
@@ -106,7 +103,7 @@ export function VizFilterBar({
     <div className="grid grid-cols-1 gap-2 rounded-xl border bg-card/60 p-2.5 xl:grid-cols-[minmax(0,1fr)_auto]">
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
         <span className="mr-1 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <Clock className="h-3.5 w-3.5" /> Time
+          <Clock className="h-3.5 w-3.5" /> Minutes
         </span>
         {TIME_PRESETS.map((p) => (
           <button
@@ -168,7 +165,7 @@ export function VizFilterBar({
               size="sm"
               className="h-7 w-full text-xs"
               onClick={() =>
-                store.actions.patchFilters({ minuteFrom: null, minuteTo: null, periods: [] })
+                store.actions.patchFilters({ minuteFrom: null, minuteTo: null })
               }
             >
               Clear time filter
@@ -267,7 +264,6 @@ export function VizFilterBar({
             onClick={() =>
               store.actions.patchFilters({
                 playerIds: [],
-                periods: [],
                 minuteFrom: null,
                 minuteTo: null,
               })
