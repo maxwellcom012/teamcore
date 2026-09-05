@@ -107,6 +107,16 @@ export function VizStageCard({
 
 
       <div className="px-0 sm:px-2">
+        {events.length === 0 ? (
+          <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed bg-muted/20 p-8 text-center">
+            <div>
+              <p className="text-sm font-medium">No data available</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                No tagged events match this visualization with the current filters.
+              </p>
+            </div>
+          </div>
+        ) : (
         <MapStage
           ref={svgRef}
           map={map}
@@ -118,6 +128,7 @@ export function VizStageCard({
           onHover={onHover}
           onSelect={onSelect}
         />
+        )}
       </div>
 
       {map.legend && map.legend.length > 0 && (

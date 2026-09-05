@@ -27,6 +27,7 @@ import { CATEGORY_GROUPS, groupMaps, mapIcon, sortMaps } from "../center/viz-cat
 import { buildStatBlocks } from "../center/viz-stats";
 import type { VizMatchInfo } from "../center/viz-match-header";
 import { applyWorkspace } from "@/components/matches/tagging/event-filters";
+import { selectMapEvents } from "../map-engine/select-map-events";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { WorkspaceStoreApi } from "@/components/matches/tagging/workspace-store";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -152,12 +153,7 @@ export function MatchReportDialog({
 
   const eventsForMap = useMemo(() => {
     const cache = new Map<string, OverlayEvent[]>();
-    for (const def of maps) {
-      const allowed = new Set<string>(def.eventTypes);
-      let evs = scopedEvents.filter((e) => allowed.has(e.event_type));
-      if (def.filter) evs = evs.filter(def.filter);
-      cache.set(def.id, evs);
-    }
+    for (const def of maps) cache.set(def.id, selectMapEvents(scopedEvents, def));
     return cache;
   }, [maps, scopedEvents]);
 
@@ -243,8 +239,7 @@ export function MatchReportDialog({
         const template = pickTemplateForPositions([positionGroup(p.position)]);
         const axisIds = applyRadarTemplate(radar, template).stats.map((s) => s.id);
         const allowed = new Set<string>(playerMapDef.eventTypes);
-        let evs = eventsOfPlayer(scopedEvents, p.playerId).filter((e) => allowed.has(e.event_type));
-        if (playerMapDef.filter) evs = evs.filter(playerMapDef.filter);
+        let evs = selectMapEvents(eventsOfPlayer(scopedEvents, p.playerId), playerMapDef);
         return { player: p, radar, axisIds, events: evs };
       });
       setPhase("capturing-players");

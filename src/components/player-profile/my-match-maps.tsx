@@ -26,6 +26,7 @@ import { getMap, listMaps } from "@/components/matches/maps/map-engine/map-regis
 import { groupMaps, sortMaps } from "@/components/matches/maps/center/viz-catalogue";
 import { VizStageCard } from "@/components/matches/maps/center/viz-stage-card";
 import { orientEvents } from "@/components/matches/maps/map-engine/orient-events";
+import { selectMapEvents } from "@/components/matches/maps/map-engine/select-map-events";
 import {
   getMyMatchMapData,
   listMyMapMatches,
@@ -140,8 +141,7 @@ function MyMatchMapPanel({
   const mapEvents = useMemo(() => {
     if (!map) return [] as OverlayEvent[];
     const allowed = new Set<string>(map.eventTypes as readonly string[]);
-    const scoped = events.filter((e) => allowed.has(e.event_type));
-    return map.filter ? scoped.filter(map.filter) : scoped;
+    return selectMapEvents(events, map);
   }, [events, map]);
 
   const legendCounts = useMemo(() => {

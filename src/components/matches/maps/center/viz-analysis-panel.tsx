@@ -56,7 +56,7 @@ export function VizAnalysisPanel({
       {blocks.length === 0 ? (
         <div className="rounded-xl border border-dashed bg-card/40 p-6 text-center">
           <BarChart3 className="mx-auto mb-2 h-5 w-5 text-muted-foreground" />
-          <p className="text-sm font-medium">No events for this view</p>
+          <p className="text-sm font-medium">No data available</p>
           <p className="mt-1 text-xs text-muted-foreground">
             Adjust the time window, player selection or pick another visualization.
           </p>
