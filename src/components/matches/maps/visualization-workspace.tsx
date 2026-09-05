@@ -138,30 +138,25 @@ function VisualizationWorkspaceInner({
     };
   }, [map, hidden]);
 
-  const filteredEvents = useFilteredEvents(
-    events,
-    store,
-    roster,
-    map?.eventTypes ?? [],
-    extraFilter,
+  const filteredEvents = useMemo(
+    () =>
+      map ? selectMapEvents(scope.events, { eventTypes: map.eventTypes }, extraFilter) : [],
+    [scope.events, map, extraFilter],
   );
 
-  // Player board reads every filtered event, not just one map's allow-list.
-  const playerScopedEvents = useFilteredEvents(events, store, roster, [], undefined);
+  // Player board reads every scoped event, not just one map's allow-list.
+  const playerScopedEvents = scope.events;
 
-  const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
+  const rosterMap = scope.roster;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const selectedIds = useMemo(() => new Set(store.state.selection), [store.state.selection]);
   const bookmarkedIds = useMemo(() => new Set(store.state.bookmarks), [store.state.bookmarks]);
 
   // Legend counts are computed against the unhidden-map view so numbers stay
   // stable while chips are toggled off.
-  const baseForCounts = useFilteredEvents(
-    events,
-    store,
-    roster,
-    map?.eventTypes ?? [],
-    map?.filter,
+  const baseForCounts = useMemo(
+    () => (map ? selectMapEvents(scope.events, map) : []),
+    [scope.events, map],
   );
   const legendCounts = useMemo(() => {
     const out: Record<string, number> = {};
@@ -170,6 +165,10 @@ function VisualizationWorkspaceInner({
     }
     return out;
   }, [map, baseForCounts]);
+
+  // Development-only guards: invalid coordinates, out-of-scope or duplicated
+  // events, missing geometry the view needs. Never alters what is drawn.
+  useVizValidation(map, filteredEvents, scope, periods);
 
   // Phase 4 — one shared clip player: any map's onSelect can open the video
   // moment for the event it just selected.
