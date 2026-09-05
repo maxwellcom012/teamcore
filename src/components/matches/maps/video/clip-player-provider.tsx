@@ -101,6 +101,7 @@ export function ClipPlayerProvider({
   const value = useMemo<ClipPlayerCtx>(
     () => ({
       openClip,
+      resolveEventClip: resolve,
       clipStatus,
       hasAnySource: sources.length > 0,
       roll,
@@ -108,7 +109,7 @@ export function ClipPlayerProvider({
       autoOpen,
       setAutoOpen,
     }),
-    [openClip, clipStatus, sources.length, roll, autoOpen],
+    [openClip, resolve, clipStatus, sources.length, roll, autoOpen],
   );
 
   return (
