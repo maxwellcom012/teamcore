@@ -124,23 +124,13 @@ function MyMatchMapPanel({
   // Per-map counts power the picker labels ("Pass Map · 42").
   const countsByMap = useMemo(() => {
     const out = new Map<string, number>();
-    for (const def of maps) {
-      const allowed = new Set<string>(def.eventTypes as readonly string[]);
-      let n = 0;
-      for (const e of events) {
-        if (!allowed.has(e.event_type)) continue;
-        if (def.filter && !def.filter(e)) continue;
-        n++;
-      }
-      out.set(def.id, n);
-    }
+    for (const def of maps) out.set(def.id, selectMapEvents(events, def).length);
     return out;
   }, [events, maps]);
 
   // Events in scope for the active map (before legend toggles).
   const mapEvents = useMemo(() => {
     if (!map) return [] as OverlayEvent[];
-    const allowed = new Set<string>(map.eventTypes as readonly string[]);
     return selectMapEvents(events, map);
   }, [events, map]);
 

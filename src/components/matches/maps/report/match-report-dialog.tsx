@@ -238,8 +238,7 @@ export function MatchReportDialog({
         const radar = playerMatchRadarInput(p, players);
         const template = pickTemplateForPositions([positionGroup(p.position)]);
         const axisIds = applyRadarTemplate(radar, template).stats.map((s) => s.id);
-        const allowed = new Set<string>(playerMapDef.eventTypes);
-        let evs = selectMapEvents(eventsOfPlayer(scopedEvents, p.playerId), playerMapDef);
+        const evs = selectMapEvents(eventsOfPlayer(scopedEvents, p.playerId), playerMapDef);
         return { player: p, radar, axisIds, events: evs };
       });
       setPhase("capturing-players");
