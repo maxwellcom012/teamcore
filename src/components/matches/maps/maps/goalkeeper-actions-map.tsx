@@ -19,7 +19,6 @@ registerMap({
   title: "Goalkeeper Actions Map",
   description: "Saves, goal kicks and defensive interventions in the keeper area.",
   category: "goalkeeping",
-  frame: "half",
   eventTypes: ["save", "goal_kick", "clearance"],
   legend: [
     {
