@@ -12,6 +12,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { MapProvider } from "./map-engine/map-provider";
 import { ClipPlayerProvider, useClipPlayer } from "./video/clip-player-provider";
 import { MapViewportProvider } from "./map-engine/map-viewport";
+import { MapOptionsProvider, MapOptionControls } from "./map-engine/map-options";
 import { getMap, listMaps } from "./map-engine/map-registry";
 import { hasVideoTiming } from "@/lib/matches/video-clip";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -348,6 +349,7 @@ function VisualizationWorkspaceInner({
       )}
 
       {view === "maps" && (
+        <MapOptionsProvider key={map.id} options={map.options}>
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
           <VizNavCompact
             activeId={map.id}
@@ -363,12 +365,14 @@ function VisualizationWorkspaceInner({
           />
 
           <div className="flex min-w-0 flex-col gap-4">
-            <VizEventFilters
-              events={baseForCounts}
-              value={eventFilter}
-              onChange={setEventFilter}
-              className="rounded-xl border bg-card/60 p-2.5"
-            />
+            <div className="flex flex-col gap-2 rounded-xl border bg-card/60 p-2.5">
+              <VizEventFilters
+                events={baseForCounts}
+                value={eventFilter}
+                onChange={setEventFilter}
+              />
+              <MapOptionControls options={map.options} />
+            </div>
 
             {mode === "playlist" ? (
               <VizPlaylist

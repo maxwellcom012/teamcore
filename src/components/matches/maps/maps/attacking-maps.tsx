@@ -12,7 +12,7 @@ import {
   TouchPointsLayer,
   HeatmapLayer,
 } from "../map-engine/layers";
-import { touchInBox } from "../map-engine/pitch-geometry";
+import { isProgressive, touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
