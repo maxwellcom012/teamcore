@@ -6,6 +6,7 @@
 
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
+import { densityScale } from "../density";
 import { touchPoint } from "../pitch-geometry";
 import { useLayerContext } from "./layer-context";
 
@@ -22,6 +23,7 @@ export function PointsLayer({
 }) {
   const { events, hoveredId, selectedIds, bookmarkedIds, onHover, onSelect } = useLayerContext();
   const shape: PointStyle = style ?? (anchor === "end" ? "ring" : "dot");
+  const d = densityScale(events.length);
   return (
     <g>
       {events.map((e) => {
@@ -36,7 +38,7 @@ export function PointsLayer({
         const color = eventColor(e.event_type, def?.category ?? "other", e.outcome as MatchOutcome);
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
-        const r = active ? radius * 1.55 : radius;
+        const r = active ? radius * 1.55 : radius * d;
         return (
           <g key={e.id} opacity={faded ? 0.22 : 1}>
             {bookmarkedIds.has(e.id) && (

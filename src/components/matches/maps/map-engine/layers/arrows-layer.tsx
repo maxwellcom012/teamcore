@@ -5,6 +5,7 @@
 
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
+import { densityOpacity, densityScale } from "../density";
 import { useLayerContext } from "./layer-context";
 
 /** Tapered quad from (x1,y1) to (x2,y2): thin at the tail, wide at the head. */
@@ -49,6 +50,10 @@ function arrowHead(x1: number, y1: number, x2: number, y2: number, size: number)
 
 export function ArrowsLayer({ showEndRing = true }: { showEndRing?: boolean }) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
+  // Dense maps draw thinner arrows at a lower base opacity so the pitch stays
+  // readable without hiding any event.
+  const d = densityScale(events.length);
+  const baseOpacity = densityOpacity(events.length);
   return (
     <g>
       {events.map((e) => {
@@ -63,11 +68,11 @@ export function ArrowsLayer({ showEndRing = true }: { showEndRing?: boolean }) {
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
         const dashed = e.event_type === "long_ball" || e.outcome === "unsuccessful";
-        const scale = active ? 1.8 : 1;
+        const scale = active ? 1.8 : d;
         return (
           <g
             key={e.id}
-            opacity={faded ? 0.16 : active ? 1 : 0.85}
+            opacity={faded ? 0.16 : active ? 1 : baseOpacity}
             style={{ cursor: "pointer" }}
             onMouseEnter={() => onHover(e.id)}
             onMouseLeave={() => onHover(null)}

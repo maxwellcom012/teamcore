@@ -12,7 +12,7 @@ import {
   TouchPointsLayer,
   HeatmapLayer,
 } from "../map-engine/layers";
-import { touchInBox } from "../map-engine/pitch-geometry";
+import { isProgressive, touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
@@ -114,7 +114,12 @@ registerMap({
       shape: "arrow",
       match: (e: OverlayEvent) => e.outcome === "unsuccessful",
     },
-    { label: "Carry", color: CATEGORY_COLOR.attacking, shape: "line" },
+    {
+      label: "Progressive carry",
+      color: CATEGORY_COLOR.attacking,
+      shape: "arrow",
+      match: (e: OverlayEvent) => isProgressive(e),
+    },
   ],
   render: () => (
     <>
