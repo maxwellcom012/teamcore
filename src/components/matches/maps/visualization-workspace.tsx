@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMatchAnalysisSettings } from "@/hooks/use-match-analysis-settings";
-import { FileDown, Filter, Flame, Play, Users } from "lucide-react";
+import { FileDown, Filter, Flame, ListVideo, Map as MapIcon, Play, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,6 +26,13 @@ import { sortMaps } from "./center/viz-catalogue";
 import { VizNavPanel, VizNavCompact } from "./center/viz-nav";
 import { VizFilterBar } from "./center/viz-filter-bar";
 import { VizStageCard } from "./center/viz-stage-card";
+import {
+  EMPTY_VIZ_EVENT_FILTER,
+  VizEventFilters,
+  matchesVizEventFilter,
+  type VizEventFilter,
+} from "./center/viz-event-filters";
+import { VizPlaylist } from "./center/viz-playlist";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
 import {
@@ -117,9 +124,14 @@ function VisualizationWorkspaceInner({
   }, [analysisSettings]);
   const [reportOpen, setReportOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
+  // Per-visualization event chips (outcome / event type) and the Map ↔ Playlist
+  // mode. Presentation only: both narrow the same shared scope.
+  const [eventFilter, setEventFilter] = useState<VizEventFilter>(EMPTY_VIZ_EVENT_FILTER);
+  const [mode, setMode] = useState<"map" | "playlist">("map");
   const onChangeMap = useCallback((id: string) => {
     setActiveId(id);
     setHidden(new Set<string>());
+    setEventFilter(EMPTY_VIZ_EVENT_FILTER);
   }, []);
   const onToggleLegend = useCallback((label: string) => {
     setHidden((prev) => {
@@ -136,12 +148,12 @@ function VisualizationWorkspaceInner({
       .filter((it) => it.match && hidden.has(it.label))
       .map((it) => it.match!);
     const own = map?.filter;
-    if (!legendPredicates.length && !own) return undefined;
     return (e: OverlayEvent) => {
       if (own && !own(e)) return false;
+      if (!matchesVizEventFilter(e, eventFilter)) return false;
       return !legendPredicates.some((p) => p(e));
     };
-  }, [map, hidden]);
+  }, [map, hidden, eventFilter]);
 
   const filteredEvents = useMemo(
     () =>
@@ -210,6 +222,13 @@ function VisualizationWorkspaceInner({
     [store.actions, clips, eventById],
   );
 
+  /** Playlist activation: selects the exact same event id, without opening the
+   *  modal overlay (the inline playlist player already shows the clip). */
+  const onActivateFromPlaylist = useCallback(
+    (id: string) => store.actions.setSelection([id]),
+    [store.actions],
+  );
+
   // Video availability indicator for the active visualization.
   const videoReadyCount = useMemo(() => {
     if (!clips.hasAnySource) return 0;
@@ -270,6 +289,22 @@ function VisualizationWorkspaceInner({
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {view === "maps" && (
               <Button
+                variant={mode === "playlist" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setMode((m) => (m === "playlist" ? "map" : "playlist"))}
+                aria-pressed={mode === "playlist"}
+                title="Review the current visualization as a video playlist"
+              >
+                {mode === "playlist" ? (
+                  <MapIcon className="mr-1 h-4 w-4" />
+                ) : (
+                  <ListVideo className="mr-1 h-4 w-4" />
+                )}
+                {mode === "playlist" ? "Show map" : "Video playlist"}
+              </Button>
+            )}
+            {view === "maps" && mode === "map" && (
+              <Button
                 variant={showHeatmaps ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowHeatmaps((v) => !v)}
@@ -328,6 +363,27 @@ function VisualizationWorkspaceInner({
           />
 
           <div className="flex min-w-0 flex-col gap-4">
+            <VizEventFilters
+              events={baseForCounts}
+              value={eventFilter}
+              onChange={setEventFilter}
+              className="rounded-xl border bg-card/60 p-2.5"
+            />
+
+            {mode === "playlist" ? (
+              <VizPlaylist
+                title={`${map.category.replace(/_/g, " ")} — ${map.title}`}
+                events={filteredEvents}
+                roster={rosterMap}
+                matchLabel={
+                  match?.homeAway === "away"
+                    ? `${match?.opponent ?? "Opponent"} vs SHABANA FC`
+                    : `SHABANA FC vs ${match?.opponent ?? "Opponent"}`
+                }
+                activeId={store.state.selection[0] ?? null}
+                onActivate={onActivateFromPlaylist}
+              />
+            ) : (
             <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
               <VizStageCard
                 map={map}
@@ -352,8 +408,9 @@ function VisualizationWorkspaceInner({
                 totalEvents={events.length}
               />
             </div>
+            )}
 
-            {(showHeatmaps || map.id.includes("heat-map")) && (
+            {mode === "map" && (showHeatmaps || map.id.includes("heat-map")) && (
               <HeatmapBoard events={filteredEvents} roster={rosterMap} />
             )}
           </div>
