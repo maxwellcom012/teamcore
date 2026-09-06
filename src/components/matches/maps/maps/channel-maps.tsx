@@ -97,7 +97,7 @@ registerMap({
   legend: channelLegend,
   render: () => (
     <>
-      <ChannelsLayer toward="defend" noun="attacks against" />
+      <ChannelsLayer toward="defend" noun="attacks against" showTypes />
       <DirectionLayer />
       <StartPointsLayer />
       <BookmarksLayer />
