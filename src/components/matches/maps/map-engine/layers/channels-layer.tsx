@@ -9,6 +9,7 @@
 
 import { useId } from "react";
 import { CHANNELS, channelOfY, startPoint } from "../channels";
+import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { useLayerContext } from "./layer-context";
 
@@ -34,6 +35,7 @@ export function ChannelsLayer({
   toward = "attack",
   labelX = 75,
   noun = "actions",
+  showTypes = false,
 }: {
   /** The exact point the channel test uses — must match the map's filter. */
   pointOf?: (e: OverlayEvent) => { x: number; y: number } | null;
@@ -43,19 +45,36 @@ export function ChannelsLayer({
   labelX?: number;
   /** Noun shown under each count ("attacks", "attacks against", "entries"). */
   noun?: string;
+  /** Also list the tagged action types making up each lane. */
+  showTypes?: boolean;
 }) {
   const { events } = useLayerContext();
   const uid = useId().replace(/:/g, "");
 
   const counts = new Map<string, number>();
+  const typeCounts = new Map<string, Map<string, number>>();
   let total = 0;
   for (const e of events) {
     const p = pointOf(e);
     if (!p) continue;
     const key = channelOfY(p.y).key;
     counts.set(key, (counts.get(key) ?? 0) + 1);
+    const byType = typeCounts.get(key) ?? new Map<string, number>();
+    byType.set(e.event_type, (byType.get(e.event_type) ?? 0) + 1);
+    typeCounts.set(key, byType);
     total += 1;
   }
+
+  /** "Tackle 4 · Interception 2 · Clearance 1" for one lane. */
+  const typeSummary = (key: string): string => {
+    const byType = typeCounts.get(key);
+    if (!byType?.size) return "";
+    return [...byType.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([type, n]) => `${EVENT_DEF_MAP[type]?.label ?? type} ${n}`)
+      .join(" · ");
+  };
 
   const arrowFrom = toward === "attack" ? labelX - 23 : labelX + 23;
   const arrowTo = toward === "attack" ? labelX + 23 : labelX - 23;
@@ -152,6 +171,22 @@ export function ChannelsLayer({
             >
               {n} {noun}
             </text>
+            {showTypes && n > 0 && (
+              <text
+                x={labelX}
+                y={cy + 8.2}
+                textAnchor="middle"
+                fontSize={2.3}
+                fontWeight={500}
+                className="fill-foreground"
+                opacity={0.72}
+                paintOrder="stroke"
+                stroke="var(--pitch-surface)"
+                strokeWidth={0.65}
+              >
+                {typeSummary(c.key)}
+              </text>
+            )}
           </g>
         );
       })}

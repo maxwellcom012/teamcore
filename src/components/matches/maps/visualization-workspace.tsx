@@ -349,7 +349,7 @@ function VisualizationWorkspaceInner({
       )}
 
       {view === "maps" && (
-        <MapOptionsProvider key={map.id} options={map.options}>
+        <MapOptionsProvider key={map.id} options={map.options} choices={map.choices}>
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
           <VizNavCompact
             activeId={map.id}
@@ -371,7 +371,7 @@ function VisualizationWorkspaceInner({
                 value={eventFilter}
                 onChange={setEventFilter}
               />
-              <MapOptionControls options={map.options} />
+              <MapOptionControls options={map.options} choices={map.choices} />
             </div>
 
             {mode === "playlist" ? (

@@ -65,6 +65,8 @@ export interface MapDefinition {
   /** Optional numeric controls (see ./map-options.tsx). Presentation only —
    *  they change how much of the filtered event set the map draws. */
   options?: readonly import("./map-options").MapOptionDef[];
+  /** Optional choice controls (see ./map-options.tsx). Presentation only. */
+  choices?: readonly import("./map-options").MapChoiceDef[];
   render: ComponentType<MapRenderProps>;
 }
 

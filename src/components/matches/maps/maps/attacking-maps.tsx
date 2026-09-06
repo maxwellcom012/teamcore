@@ -10,7 +10,9 @@ import {
   StartPointsLayer,
   EndPointsLayer,
   TouchPointsLayer,
-  HeatmapLayer,
+  TouchHeatmapLayer,
+  TOUCH_FAMILY_CHOICE,
+  PitchLayer,
 } from "../map-engine/layers";
 import { isProgressive, touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
@@ -22,21 +24,27 @@ const ALL_TYPES = EVENT_DEFS.map((d) => d.type).filter(
   (t) => t !== "note" && t !== "possession_start" && t !== "possession_end",
 );
 
+const HEAT_LEGEND = [
+  { label: "Low density", color: "#1d4ed8", shape: "dot" as const },
+  { label: "Medium", color: "#22c55e", shape: "dot" as const },
+  { label: "High", color: "#f97316", shape: "dot" as const },
+  { label: "Peak", color: "#ef4444", shape: "dot" as const },
+];
+
 registerMap({
   id: "heat-map",
-  title: "Heat Map",
-  description: "Action density across the pitch for the current filters.",
+  title: "Touch Heatmap",
+  description: "Smoothed density of the actual touch locations for the current filters.",
   category: "custom",
   eventTypes: ALL_TYPES,
-  legend: [
-    { label: "Low density", color: "#1d4ed8", shape: "dot" },
-    { label: "Medium", color: "#22c55e", shape: "dot" },
-    { label: "High", color: "#f97316", shape: "dot" },
-    { label: "Peak", color: "#ef4444", shape: "dot" },
-  ],
+  legend: HEAT_LEGEND,
+  choices: [TOUCH_FAMILY_CHOICE],
   render: () => (
     <>
-      <HeatmapLayer />
+      <TouchHeatmapLayer />
+      {/* Markings redrawn above the density image so the pitch stays readable. */}
+      <PitchLayer opacity={0.55} />
+      <DirectionLayer />
       <BookmarksLayer />
       <SelectionLayer />
     </>
@@ -46,17 +54,16 @@ registerMap({
 registerMap({
   id: "attacking-heat-map",
   title: "Attacking Heat Map",
-  description: "Where our attacking actions concentrate in the final third.",
+  description: "Where our attacking touches concentrate on the way to goal.",
   category: "attacking",
   eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
-  legend: [
-    { label: "Low density", color: "#1d4ed8", shape: "dot" },
-    { label: "High", color: "#f97316", shape: "dot" },
-    { label: "Peak", color: "#ef4444", shape: "dot" },
-  ],
+  legend: HEAT_LEGEND,
+  choices: [TOUCH_FAMILY_CHOICE],
   render: () => (
     <>
-      <HeatmapLayer />
+      <TouchHeatmapLayer />
+      <PitchLayer opacity={0.55} />
+      <DirectionLayer />
       <BookmarksLayer />
       <SelectionLayer />
     </>
