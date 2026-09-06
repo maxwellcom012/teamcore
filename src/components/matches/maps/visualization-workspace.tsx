@@ -419,6 +419,7 @@ function VisualizationWorkspaceInner({
             )}
           </div>
         </div>
+        </MapOptionsProvider>
       )}
 
 
