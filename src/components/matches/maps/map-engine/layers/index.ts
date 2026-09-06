@@ -17,3 +17,10 @@ export { SelectionLayer } from "./selection-layer";
 export { BookmarksLayer } from "./bookmarks-layer";
 export { HoverLayer } from "./hover-layer";
 export { TouchHeatmapLayer, TOUCH_FAMILY_CHOICE } from "./touch-heatmap";
+export { EventDetailLayer } from "./event-detail-layer";
+export {
+  DistributionLengthFilter,
+  DISTRIBUTION_LENGTH_CHOICE,
+  LONG_DELIVERY,
+  isLongDelivery,
+} from "./distribution-length";
