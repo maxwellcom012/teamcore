@@ -371,7 +371,7 @@ function VisualizationWorkspaceInner({
                 value={eventFilter}
                 onChange={setEventFilter}
               />
-              <MapOptionControls options={map.options} />
+              <MapOptionControls options={map.options} choices={map.choices} />
             </div>
 
             {mode === "playlist" ? (
