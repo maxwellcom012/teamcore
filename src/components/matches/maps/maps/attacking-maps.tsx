@@ -10,7 +10,9 @@ import {
   StartPointsLayer,
   EndPointsLayer,
   TouchPointsLayer,
-  HeatmapLayer,
+  TouchHeatmapLayer,
+  TOUCH_FAMILY_CHOICE,
+  PitchLayer,
 } from "../map-engine/layers";
 import { isProgressive, touchInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
