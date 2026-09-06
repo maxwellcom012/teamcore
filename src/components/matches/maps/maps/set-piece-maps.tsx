@@ -30,9 +30,9 @@ registerMap({
   id: "gk-distribution-map",
   title: "GK Distribution",
   description:
-    "Goalkeeper distribution: goal kicks, clearances and pass length from the tagged start and end points.",
+    "Goalkeeper distribution: goal kicks and clearances, split short/long from the tagged start and end points. Use the player filter for one keeper.",
   category: "goalkeeping",
-  eventTypes: ["goal_kick", "clearance", "pass", "long_ball"],
+  eventTypes: ["goal_kick", "clearance"],
   choices: [DISTRIBUTION_LENGTH_CHOICE],
   legend: [
     {
