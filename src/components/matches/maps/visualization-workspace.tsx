@@ -376,7 +376,9 @@ function VisualizationWorkspaceInner({
                 events={filteredEvents}
                 roster={rosterMap}
                 matchLabel={
-                  match ? `${match.teamName ?? "Our team"} vs ${match.opponent ?? "Opponent"}` : "Match"
+                  match?.homeAway === "away"
+                    ? `${match?.opponent ?? "Opponent"} vs SHABANA FC`
+                    : `SHABANA FC vs ${match?.opponent ?? "Opponent"}`
                 }
                 activeId={store.state.selection[0] ?? null}
                 onActivate={onActivateFromPlaylist}
