@@ -5,7 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMatchAnalysisSettings } from "@/hooks/use-match-analysis-settings";
-import { FileDown, Filter, Flame, Play, Users } from "lucide-react";
+import { FileDown, Filter, Flame, ListVideo, Map as MapIcon, Play, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -26,6 +26,13 @@ import { sortMaps } from "./center/viz-catalogue";
 import { VizNavPanel, VizNavCompact } from "./center/viz-nav";
 import { VizFilterBar } from "./center/viz-filter-bar";
 import { VizStageCard } from "./center/viz-stage-card";
+import {
+  EMPTY_VIZ_EVENT_FILTER,
+  VizEventFilters,
+  matchesVizEventFilter,
+  type VizEventFilter,
+} from "./center/viz-event-filters";
+import { VizPlaylist } from "./center/viz-playlist";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
 import {
@@ -117,9 +124,14 @@ function VisualizationWorkspaceInner({
   }, [analysisSettings]);
   const [reportOpen, setReportOpen] = useState(false);
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set<string>());
+  // Per-visualization event chips (outcome / event type) and the Map ↔ Playlist
+  // mode. Presentation only: both narrow the same shared scope.
+  const [eventFilter, setEventFilter] = useState<VizEventFilter>(EMPTY_VIZ_EVENT_FILTER);
+  const [mode, setMode] = useState<"map" | "playlist">("map");
   const onChangeMap = useCallback((id: string) => {
     setActiveId(id);
     setHidden(new Set<string>());
+    setEventFilter(EMPTY_VIZ_EVENT_FILTER);
   }, []);
   const onToggleLegend = useCallback((label: string) => {
     setHidden((prev) => {
@@ -136,12 +148,12 @@ function VisualizationWorkspaceInner({
       .filter((it) => it.match && hidden.has(it.label))
       .map((it) => it.match!);
     const own = map?.filter;
-    if (!legendPredicates.length && !own) return undefined;
     return (e: OverlayEvent) => {
       if (own && !own(e)) return false;
+      if (!matchesVizEventFilter(e, eventFilter)) return false;
       return !legendPredicates.some((p) => p(e));
     };
-  }, [map, hidden]);
+  }, [map, hidden, eventFilter]);
 
   const filteredEvents = useMemo(
     () =>
