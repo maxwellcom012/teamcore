@@ -1,9 +1,16 @@
+// Goalkeeper actions — every tagged keeper intervention on one map, with the
+// shared detail language (minute, action, result, video availability).
+// Nothing here is derived: only what was tagged is shown.
+
 import { registerMap } from "../map-engine/map-registry";
 import {
   StartPointsLayer,
+  EndPointsLayer,
   SelectionLayer,
   BookmarksLayer,
   ArrowsLayer,
+  DirectionLayer,
+  EventDetailLayer,
 } from "../map-engine/layers";
 import { EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
 
@@ -12,6 +19,7 @@ registerMap({
   title: "Goalkeeper Actions Map",
   description: "Saves, goal kicks and defensive interventions in the keeper area.",
   category: "goalkeeping",
+  frame: "half",
   eventTypes: ["save", "goal_kick", "clearance"],
   legend: [
     {
@@ -35,10 +43,13 @@ registerMap({
   ],
   render: () => (
     <>
+      <DirectionLayer />
       <ArrowsLayer />
       <StartPointsLayer />
+      <EndPointsLayer />
       <BookmarksLayer />
       <SelectionLayer />
+      <EventDetailLayer anchor="start" />
     </>
   ),
 });
