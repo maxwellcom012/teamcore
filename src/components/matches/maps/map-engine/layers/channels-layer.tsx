@@ -170,6 +170,22 @@ export function ChannelsLayer({
             >
               {n} {noun}
             </text>
+            {showTypes && n > 0 && (
+              <text
+                x={labelX}
+                y={cy + 8.2}
+                textAnchor="middle"
+                fontSize={2.3}
+                fontWeight={500}
+                className="fill-foreground"
+                opacity={0.72}
+                paintOrder="stroke"
+                stroke="var(--pitch-surface)"
+                strokeWidth={0.65}
+              >
+                {typeSummary(c.key)}
+              </text>
+            )}
           </g>
         );
       })}
