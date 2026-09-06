@@ -16,3 +16,4 @@ export { LabelsLayer } from "./labels-layer";
 export { SelectionLayer } from "./selection-layer";
 export { BookmarksLayer } from "./bookmarks-layer";
 export { HoverLayer } from "./hover-layer";
+export { TouchHeatmapLayer, TOUCH_FAMILY_CHOICE } from "./touch-heatmap";
