@@ -8,6 +8,7 @@
 import { registerMap } from "../map-engine/map-registry";
 import { BookmarksLayer, SelectionLayer, useLayerContext } from "../map-engine/layers";
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
+import { useMapOption } from "../map-engine/map-options";
 
 const PASS_TYPES = ["pass", "pass_key", "cross", "through_ball", "long_ball"] as const;
 
@@ -21,6 +22,8 @@ function shortName(full: string | undefined): string | null {
 
 function PassNetwork() {
   const { events, roster } = useLayerContext();
+  // Minimum completed passes for a link to be drawn (analyst-controlled).
+  const minPasses = useMapOption("minPasses", 1);
 
   const own = events.filter((e) => e.side !== "opponent");
 
@@ -57,6 +60,8 @@ function PassNetwork() {
     cur.n += 1;
     edges.set(key, cur);
   }
+
+  for (const [key, e] of [...edges]) if (e.n < minPasses) edges.delete(key);
 
   const maxEdge = Math.max(1, ...[...edges.values()].map((e) => e.n));
 
@@ -176,6 +181,7 @@ registerMap({
   description: "Average positions with player names and directed passing links (from → to).",
   category: "passing",
   eventTypes: PASS_TYPES,
+  options: [{ key: "minPasses", label: "Min passes per link", min: 1, max: 8, default: 1 }],
   legend: [
     { label: "Player (shirt · name · volume)", color: OUTCOME_COLOR.successful, shape: "dot" },
     { label: "Directed passes (from → to)", color: CATEGORY_COLOR.passing, shape: "arrow" },
