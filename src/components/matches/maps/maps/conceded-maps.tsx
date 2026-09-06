@@ -167,7 +167,9 @@ function CausesBreakdownLayer() {
       color: UNTAGGED_COLOR,
       n: events.filter((e) => causeOf(e) === null).length,
     },
-  ].filter((r, _i, all) => r.n > 0 || all.every((x) => x.n === 0) === false);
+    // Every tagged cause stays visible (a zero row is information too); the
+    // untagged row only appears when untagged goals actually exist.
+  ].filter((r) => r.key !== "untagged" || r.n > 0);
   const max = Math.max(1, ...rows.map((r) => r.n));
 
   const x0 = 34;
