@@ -62,6 +62,9 @@ export interface MapDefinition {
    *  over the central override table and the derived default, so a new event
    *  family can ship a visualization purely through configuration. */
   spec?: Partial<import("./viz-spec").VizSpec>;
+  /** Optional numeric controls (see ./map-options.tsx). Presentation only —
+   *  they change how much of the filtered event set the map draws. */
+  options?: readonly import("./map-options").MapOptionDef[];
   render: ComponentType<MapRenderProps>;
 }
 

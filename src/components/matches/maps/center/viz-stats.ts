@@ -5,6 +5,7 @@
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { shotTotals } from "@/lib/matches/outcome-classification";
+import { shotsWithXG } from "@/lib/analytics/xg";
 import type { MapCategory } from "../map-engine/map-types";
 import { CHANNELS, channelOfY } from "../map-engine/channels";
 import {
@@ -141,6 +142,13 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
     distN++;
   }
 
+  // Baseline location-based xG for the same shots (one value per shot).
+  const withXg = shotsWithXG(
+    shots.map((e) => ({ ...e, match_id: "", x_start: e.x_start ?? null, y_start: e.y_start ?? null })),
+  );
+  const valued = withXg.filter((s) => s.xg.xg != null);
+  const totalXg = valued.reduce((sum, s) => sum + (s.xg.xg ?? 0), 0);
+
   return {
     title: "Shooting",
     rows: [
@@ -156,6 +164,15 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
       ...(totals.unknown
         ? [{ label: "Unclassified results", value: String(totals.unknown) }]
         : []),
+      {
+        label: "xG",
+        value: valued.length ? totalXg.toFixed(2) : "—",
+        emphasis: true,
+      },
+      {
+        label: "xG per shot",
+        value: valued.length ? (totalXg / valued.length).toFixed(2) : "—",
+      },
       { label: "Shots inside box", value: String(insideBox) },
       { label: "Shots outside box", value: String(shots.length - insideBox) },
       { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },

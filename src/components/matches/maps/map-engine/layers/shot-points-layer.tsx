@@ -8,7 +8,32 @@ import {
   isShotBlocked,
   isShotOnTarget,
 } from "@/lib/matches/outcome-classification";
+import { calculateShotXG } from "@/lib/analytics/xg";
+import { densityScale } from "../density";
 import { useLayerContext } from "./layer-context";
+
+/** Baseline xG for a drawn shot, or null when the model has no usable input. */
+function shotXg(e: {
+  id: string;
+  event_type: string;
+  outcome: string;
+  x_start?: number | null;
+  y_start?: number | null;
+  x_end?: number | null;
+  y_end?: number | null;
+  tags?: string[] | null;
+}): number | null {
+  return calculateShotXG({
+    id: e.id,
+    event_type: e.event_type,
+    outcome: e.outcome,
+    x_start: e.x_start ?? null,
+    y_start: e.y_start ?? null,
+    x_end: e.x_end ?? null,
+    y_end: e.y_end ?? null,
+    tags: e.tags ?? null,
+  }).xg;
+}
 
 type Glyph = "goal" | "on" | "off" | "cross";
 
@@ -26,6 +51,7 @@ function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string }
 
 export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
+  const d = densityScale(events.length);
   return (
     <g>
       {events.map((e) => {
@@ -35,7 +61,10 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
         const { glyph, color } = glyphOf(e.event_type, e.outcome);
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
-        const r = active ? radius * 1.5 : radius;
+        // Marker size carries chance quality: bigger dot = higher xG.
+        const xg = shotXg(e);
+        const quality = xg == null ? 1 : 0.8 + Math.min(1, xg / 0.5) * 0.9;
+        const r = active ? radius * 1.5 : radius * d * quality;
         const handlers = {
           onMouseEnter: () => onHover(e.id),
           onMouseLeave: () => onHover(null),
@@ -70,6 +99,22 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
                 strokeWidth={glyph === "off" ? 0.42 : 0.24}
                 {...handlers}
               />
+            )}
+            {active && xg != null && (
+              <text
+                x={x}
+                y={y - r * 2.2}
+                textAnchor="middle"
+                fontSize={2.8}
+                fontWeight={700}
+                fill={color}
+                paintOrder="stroke"
+                stroke="var(--pitch-surface)"
+                strokeWidth={0.8}
+                pointerEvents="none"
+              >
+                {`xG ${xg.toFixed(2)}`}
+              </text>
             )}
             {glyph === "goal" && (
               <circle
