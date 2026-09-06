@@ -141,3 +141,19 @@ export function causeColor(cause: string | null | undefined): string {
 }
 
 export const CONCEDED_GOAL_TYPE = "conceded_goal";
+
+/**
+ * Cause exactly as tagged — `null` when the row carries no tagged cause.
+ * Analysis surfaces use this instead of `readConcededMeta().cause` so an
+ * untagged goal is reported as untagged rather than inferred.
+ */
+export function readTaggedCause(metadata: unknown): ConcessionCause | null {
+  const raw = str((metadata as Record<string, unknown> | null | undefined)?.cause);
+  return raw && CONCEDED_GOAL_TYPE && CONCESSION_CAUSE_MAP[raw] ? (raw as ConcessionCause) : null;
+}
+
+/** Scorer name only when it was actually tagged with the goal. Never inferred. */
+export function readConcededScorer(metadata: unknown): string | null {
+  const m = (metadata ?? {}) as Record<string, unknown>;
+  return str(m.scorer) ?? str(m.scorer_name) ?? null;
+}
