@@ -9,6 +9,7 @@
 
 import { useId } from "react";
 import { CHANNELS, channelOfY, startPoint } from "../channels";
+import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { useLayerContext } from "./layer-context";
 
