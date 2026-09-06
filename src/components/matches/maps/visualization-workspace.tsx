@@ -222,6 +222,13 @@ function VisualizationWorkspaceInner({
     [store.actions, clips, eventById],
   );
 
+  /** Playlist activation: selects the exact same event id, without opening the
+   *  modal overlay (the inline playlist player already shows the clip). */
+  const onActivateFromPlaylist = useCallback(
+    (id: string) => store.actions.setSelection([id]),
+    [store.actions],
+  );
+
   // Video availability indicator for the active visualization.
   const videoReadyCount = useMemo(() => {
     if (!clips.hasAnySource) return 0;
@@ -282,6 +289,22 @@ function VisualizationWorkspaceInner({
           <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {view === "maps" && (
               <Button
+                variant={mode === "playlist" ? "default" : "outline"}
+                size="sm"
+                onClick={() => setMode((m) => (m === "playlist" ? "map" : "playlist"))}
+                aria-pressed={mode === "playlist"}
+                title="Review the current visualization as a video playlist"
+              >
+                {mode === "playlist" ? (
+                  <MapIcon className="mr-1 h-4 w-4" />
+                ) : (
+                  <ListVideo className="mr-1 h-4 w-4" />
+                )}
+                {mode === "playlist" ? "Show map" : "Video playlist"}
+              </Button>
+            )}
+            {view === "maps" && mode === "map" && (
+              <Button
                 variant={showHeatmaps ? "default" : "outline"}
                 size="sm"
                 onClick={() => setShowHeatmaps((v) => !v)}
@@ -340,6 +363,25 @@ function VisualizationWorkspaceInner({
           />
 
           <div className="flex min-w-0 flex-col gap-4">
+            <VizEventFilters
+              events={baseForCounts}
+              value={eventFilter}
+              onChange={setEventFilter}
+              className="rounded-xl border bg-card/60 p-2.5"
+            />
+
+            {mode === "playlist" ? (
+              <VizPlaylist
+                title={`${map.category.replace(/_/g, " ")} — ${map.title}`}
+                events={filteredEvents}
+                roster={rosterMap}
+                matchLabel={
+                  match ? `${match.teamName ?? "Our team"} vs ${match.opponent ?? "Opponent"}` : "Match"
+                }
+                activeId={store.state.selection[0] ?? null}
+                onActivate={onActivateFromPlaylist}
+              />
+            ) : (
             <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
               <VizStageCard
                 map={map}
@@ -364,8 +406,9 @@ function VisualizationWorkspaceInner({
                 totalEvents={events.length}
               />
             </div>
+            )}
 
-            {(showHeatmaps || map.id.includes("heat-map")) && (
+            {mode === "map" && (showHeatmaps || map.id.includes("heat-map")) && (
               <HeatmapBoard events={filteredEvents} roster={rosterMap} />
             )}
           </div>
