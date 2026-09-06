@@ -149,7 +149,7 @@ export const CONCEDED_GOAL_TYPE = "conceded_goal";
  */
 export function readTaggedCause(metadata: unknown): ConcessionCause | null {
   const raw = str((metadata as Record<string, unknown> | null | undefined)?.cause);
-  return raw && CONCEDED_GOAL_TYPE && CONCESSION_CAUSE_MAP[raw] ? (raw as ConcessionCause) : null;
+  return raw && CONCESSION_CAUSE_MAP[raw] ? (raw as ConcessionCause) : null;
 }
 
 /** Scorer name only when it was actually tagged with the goal. Never inferred. */
