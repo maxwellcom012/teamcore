@@ -5,7 +5,11 @@
 // the shared outcome-classification layer, and action families from the shared
 // action taxonomy — this module never re-declares them.
 
-import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import {
+  isFailureOutcome,
+  isGoalEvent,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
 import { PASS_EVENT_TYPES } from "@/lib/matches/action-taxonomy";
 import type { SequenceEndReason, SequenceInputEvent, SequenceStartReason } from "./sequence-types";
 
@@ -112,8 +116,8 @@ export function endReasonFor(e: SequenceInputEvent): SequenceEndReason | null {
   if (t === "foul_committed") return "foul_committed";
   if (t === "corner_conceded") return "corner_conceded";
   if (t === "goal") return "goal";
-  if (t === "penalty") return "penalty";
-  if (t === "shot") return "shot";
+  if (t === "penalty") return isGoalEvent(e) ? "goal" : "penalty";
+  if (t === "shot") return isGoalEvent(e) ? "goal" : "shot";
   if ((PASS_SET.has(t) || t === "dribble") && isFailureOutcome(e)) {
     return "unsuccessful_action";
   }
