@@ -24,8 +24,9 @@ export interface WidgetDef {
   defaultBox: Omit<WidgetBox, "id" | "hidden">;
 }
 
-/** Default arrangement mirrors the pre-Phase-1 workspace: palette left,
- *  pitch center, event/player panel right, timeline full width underneath. */
+/** Default arrangement is video-first (the analyst always works from the clip
+ *  now that video lives inside the app): video left, pitch beside it, event /
+ *  player panel right, palette + timeline underneath. */
 export const WIDGET_DEFS: readonly WidgetDef[] = [
   {
     id: "match-header",
