@@ -1,45 +1,61 @@
-# Tagging Workspace — Pitch Visual Upgrade + Missing Essentials
+# Tagging Workspace — Pro Pitch Visuals, Safe Coordinates, Video-First Layout
 
-Goal: make the tagging pitch look and behave like professional analyst tools (Wyscout / Hudl / SportsCode), and close the basic tooling gaps found in the current workspace. No change to tagged data, taxonomy, or calculations.
+Goal: make the tagging pitch look and behave like professional analyst tools (Wyscout / Hudl / SportsCode), make tagging faster now that video is always inside the system, and close the basic tooling gaps. No tagged data, coordinates, taxonomy, or calculations change.
+
+## 0. Absolute safety rule for existing tagged data
+
+- Stored coordinates stay exactly as they are: the 0–100 x/y space, the meaning of each axis, and the saved `attack_direction` are untouched.
+- The pitch keeps the same coordinate mapping it uses today (0–100 across, 0–100 down). Only the drawing of lines and arrows changes; a point saved at x=63, y=41 lands at the same relative spot on the pitch before and after.
+- Correct proportions are achieved by fitting the drawing area to a 3:2 box and drawing markings at true relative positions — not by rescaling or re-projecting event coordinates.
+- Direction handling, half-time mirroring, and all analysis engines are not modified.
+- A regression test asserts that a fixed set of stored points render at the same relative positions as before.
 
 ## 1. Pitch drawing quality (the main complaint)
 
-Current pitch is a stretched 3:2 box with only 8 lines, and event arrows are drawn thick and uniform.
+Current pitch has only 8 stretched lines and a heavy gradient.
 
-Fixes:
-- Real pitch proportions (105 x 68) with correct scaling instead of stretching, so circles stay circles and boxes stay square.
-- Complete markings: penalty spots, centre spot, penalty arcs (D), corner arcs, goal frames behind each line.
-- Cleaner surface: flat professional turf tone with subtle mow bands, thin low-contrast lines, no heavy gradient.
-- Optional light zone grid (thirds + 5 channels) that can be toggled, drawn under events.
+- Complete markings drawn at true relative positions: penalty spots, centre spot, penalty arcs (D), corner arcs, goal frames.
+- Circles and arcs drawn so they are not squashed by the stretched viewBox.
+- Cleaner surface: flat professional turf tone with subtle mow bands, thin low-contrast lines.
+- Optional light zone grid (thirds + 5 channels) toggle, drawn under events.
 
-## 2. Event arrow style (thin, tapered, broadcast-like)
+## 2. Event arrow style (thin, sharp, broadcast-like)
 
-- Reduce all arrow stroke widths roughly by half and normalise them so pass / cross / long ball / dribble differ by pattern and colour, not by thickness.
-- Replace the current hand-built V arrowhead with a small, sharp SVG marker head sized to the line, so heads stay proportional at any zoom.
-- Start point becomes a tiny 0.6-radius dot instead of a ring; end keeps the arrow head only.
-- Highlighted event: thin halo + slight opacity lift, no thickness jump.
-- Icon markers get a consistent size scale and a soft dark outline so they stay readable over light turf.
-- Selected / hovered events render above others (draw-order pass), so a busy pitch is still readable.
+- Halve arrow stroke widths; pass / cross / long ball / dribble differ by pattern and colour, not thickness.
+- Replace the hand-built V arrowhead with a small sharp arrowhead sized proportionally to the line.
+- Tiny start dot instead of a ring; highlight uses a thin halo, not a thickness jump.
+- Icon markers get a consistent size and soft dark outline for readability.
+- Hovered / selected events draw above the rest so busy pitches stay readable.
 
-## 3. Missing essentials in the tagging interaction
+## 3. Faster tagging interaction
 
-- Drag to draw: press on start, drag, release on end — one gesture instead of two clicks, with a live preview arrow. Click-click stays supported.
-- Right-click or Esc cancels the in-progress point, Backspace clears the last placed point.
-- Live cursor readout: pitch zone name + coordinates while hovering, so placement is verifiable.
-- Pitch zoom/pan (scroll to zoom, drag with space or middle button) for dense areas like the penalty box.
-- Snap helpers: hold Shift to snap the end point to a straight line, and snapping onto lineup player markers so passes land on real receiver positions.
-- "Last event" mini card with one-click undo / edit / re-place, directly under the pitch.
+- Drag to draw: press start, drag, release end — one gesture with a live preview arrow. Click-click stays supported.
+- Esc / right-click cancels the in-progress point; Backspace clears the last placed point.
+- Live cursor readout: pitch zone name + coordinates while hovering.
+- Zoom / pan on the pitch for dense areas like the penalty box, with the pitch snapping back to full view on reset.
+- Snap end point onto lineup player markers, so passes land on real receiver positions.
+- "Last event" mini card under the pitch: undo, edit, or re-place in one click.
 
-## 4. Verification
+## 4. Video-first workspace layout
 
-- No tagged event, event type, outcome, coordinate, or analytical function is modified.
-- Existing keyboard shortcuts, autosave, offline outbox, possession panel, and video sync stay unchanged.
-- Run the full test suite, typecheck, and a production build; visually confirm arrows, pitch geometry, and drag-tagging in the preview.
+Now that video is always imported into the system (file or URL), the workspace is arranged for an analyst working from the clip:
+
+- Default analyst layout: video large on the left, pitch to its right at a size that stays fully visible, event palette under the video, live event feed on the right.
+- Video and pitch stay side by side without scrolling on a normal laptop screen; the event feed and possession panel become the collapsible column.
+- A compact "Video + Pitch focus" mode hides secondary panels for pure tagging speed.
+- Mobile/tablet: video on top, pitch below, palette as a sticky bottom bar.
+- Existing layout customization, panel presets, keyboard shortcuts, autosave, offline outbox, possession panel, and video sync all keep working.
+
+## 5. Verification
+
+- No tagged event, coordinate, event type, outcome, or analytical function is modified.
+- Coordinate-stability test plus full test suite, typecheck, and production build.
+- Visual check in the preview on an existing match: markers and arrows must sit exactly where they sat before.
 
 ## Technical notes
 
-- `pitch-canvas.tsx`: replace `preserveAspectRatio="none"` with a true 105x68 viewBox, add markings, zone grid layer, pointer-event drag handling, cursor readout, zoom/pan transform.
-- `event-glyph.tsx`: `<marker>`-based arrowheads, halved stroke widths, ordered rendering, small start dot.
-- `event-renderer.ts`: retune `strokeWidth` values per glyph kind (pattern-differentiated, not weight-differentiated).
-- `tagging-workspace.tsx`: wire drag/cancel/snap callbacks, last-event card, zone grid toggle; no store or persistence changes.
-- Visualization maps keep their own pitch component; optionally reuse the new markings later, out of scope here.
+- `pitch-canvas.tsx`: keep the 0–100 viewBox and existing pick math; add full markings with aspect-corrected arcs, zone grid, pointer drag handling, cursor readout, zoom/pan transform layer.
+- `event-glyph.tsx`: marker-based arrowheads, halved stroke widths, ordered rendering, small start dot.
+- `event-renderer.ts`: retune `strokeWidth` per glyph kind (pattern-differentiated, not weight-differentiated).
+- `tagging-workspace.tsx` + `layout/`: new default analyst layout preset and focus mode; wire drag/cancel/snap callbacks and the last-event card. No store schema, persistence, or server-function changes.
+- Visualization maps keep their own pitch component; unifying them is out of scope here.
