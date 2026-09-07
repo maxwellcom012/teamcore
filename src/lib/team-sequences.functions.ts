@@ -1,0 +1,62 @@
+// Team-level sequence dataset — read-only.
+//
+// The Sequence Workspace reconstructs one match at a time; the Team Profile
+// needs the same engine across the whole squad dataset. This function returns
+// exactly the persisted columns the engine reads, nothing else. SELECT only:
+// no event is edited, migrated or re-tagged here.
+
+import { createServerFn } from "@tanstack/react-start";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requireAnyPermission } from "@/lib/require-permission";
+
+export interface TeamSequenceMatchRow {
+  id: string;
+  opponent_name: string | null;
+  competition_name: string | null;
+  status: string | null;
+  kickoff_at: string | null;
+  attack_direction: Record<string, "left" | "right"> | null;
+}
+
+export interface TeamSequenceDataset {
+  matches: TeamSequenceMatchRow[];
+  /** Raw persisted event rows, cast to OverlayEvent by the caller. */
+  events: Record<string, unknown>[];
+}
+
+export const getTeamSequenceDataset = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<TeamSequenceDataset> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "match_analysis.view",
+      "match_analysis.manage",
+      "match_analysis.tag",
+      "match_analysis.review",
+    ]);
+
+    const { data: mRows, error: mErr } = await supabase
+      .from("matches")
+      .select(
+        "id,opponent_name,competition_name,status,kickoff_at,attack_direction",
+      )
+      .is("deleted_at", null)
+      .order("kickoff_at", { ascending: false });
+    if (mErr) throw new Error(mErr.message);
+    const matches = (mRows ?? []) as TeamSequenceMatchRow[];
+    if (matches.length === 0) return { matches: [], events: [] };
+
+    const { data: eRows, error: eErr } = await supabase
+      .from("match_events")
+      .select(
+        "id,match_id,period,minute,second,event_type,outcome,player_id,side,x_start,y_start,x_end,y_end,video_start_ms,video_end_ms,video_source_id",
+      )
+      .in(
+        "match_id",
+        matches.map((m) => m.id),
+      )
+      .is("deleted_at", null);
+    if (eErr) throw new Error(eErr.message);
+
+    return { matches, events: (eRows ?? []) as Record<string, unknown>[] };
+  });
