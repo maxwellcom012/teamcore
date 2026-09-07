@@ -99,7 +99,7 @@ export function validateEvents(events: readonly ValidatableEvent[]): EventIssue[
     issues.push({
       eventId: e.id,
       matchId: e.match_id ?? null,
-      eventType: e.event_type,
+      eventType: e.event_type ?? "",
       kind,
       detail,
     });
@@ -113,10 +113,10 @@ export function validateEvents(events: readonly ValidatableEvent[]): EventIssue[
       push(e, "unknown_outcome", `result "${value}" has no defined meaning for ${e.event_type}`);
     }
 
-    if (LOCATION_REQUIRED_TYPES.has(e.event_type) && !hasStart(e))
+    if (LOCATION_REQUIRED_TYPES.has(e.event_type ?? "") && !hasStart(e))
       push(e, "missing_location", "no pitch location recorded");
 
-    if (PLAYER_REQUIRED_TYPES.has(e.event_type) && !e.player_id)
+    if (PLAYER_REQUIRED_TYPES.has(e.event_type ?? "") && !e.player_id)
       push(e, "missing_player", "no player recorded");
 
     if (!e.period) push(e, "missing_period", "no match period recorded");
