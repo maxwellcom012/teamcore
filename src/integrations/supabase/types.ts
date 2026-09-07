@@ -1395,6 +1395,53 @@ export type Database = {
           },
         ]
       }
+      match_event_revisions: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          changed_fields: string[]
+          event_id: string
+          id: string
+          match_id: string
+          operation: string
+          previous: Json | null
+          revision: number
+          snapshot: Json
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields?: string[]
+          event_id: string
+          id?: string
+          match_id: string
+          operation: string
+          previous?: Json | null
+          revision: number
+          snapshot: Json
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          changed_fields?: string[]
+          event_id?: string
+          id?: string
+          match_id?: string
+          operation?: string
+          previous?: Json | null
+          revision?: number
+          snapshot?: Json
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_event_revisions_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_event_types: {
         Row: {
           category_key: string
