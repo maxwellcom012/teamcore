@@ -37,6 +37,13 @@ export function PitchEventsOverlay({
   const hoveredEvent = hoveredId ? events.find((e) => e.id === hoveredId) : null;
   const activeId = hoveredId ?? selectedId;
 
+  // Draw order only: highlighted events render last so they sit above a busy pitch.
+  const ordered = useMemo(() => {
+    const weight = (id: string) =>
+      id === activeId ? 2 : (multiSelectedIds?.has(id) ?? false) || id === selectedId ? 1 : 0;
+    return [...drawable].sort((a, b) => weight(a.id) - weight(b.id));
+  }, [drawable, activeId, selectedId, multiSelectedIds]);
+
   return (
     <>
       <svg
