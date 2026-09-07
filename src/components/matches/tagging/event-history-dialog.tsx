@@ -178,12 +178,7 @@ export function EventHistoryDialog({
                     variant="ghost"
                     className="ml-auto h-6 gap-1 px-2 text-xs"
                     disabled={readOnly || restoreOne.isPending}
-                    onClick={() =>
-                      restoreOne.mutate(
-                        // For a deletion, the recoverable state is the one before it.
-                        r.operation === "soft_delete" ? r.id : r.id,
-                      )
-                    }
+                    onClick={() => restoreOne.mutate(r.id)}
                     title="Put the event back into this exact state"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
