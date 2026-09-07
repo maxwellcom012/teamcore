@@ -11,7 +11,9 @@
 // each of those filters.
 
 import {
+  isFailureOutcome,
   isShotAttempt,
+  isSuccessOutcome,
   isShotOnTarget,
   isGoalEvent,
   isShotBlocked,
@@ -30,8 +32,8 @@ import type { AnalysisEvent } from "./types";
 
 const PASS_TYPES = new Set(["pass", "pass_key", "cross", "through_ball", "long_ball"]);
 
-const ok = (e: AnalysisEvent) => e.outcome === "successful";
-const bad = (e: AnalysisEvent) => e.outcome === "unsuccessful";
+const ok = (e: AnalysisEvent) => isSuccessOutcome(e);
+const bad = (e: AnalysisEvent) => isFailureOutcome(e);
 
 export const isPassEvent = (e: AnalysisEvent) => PASS_TYPES.has(e.event_type);
 

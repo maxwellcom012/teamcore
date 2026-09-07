@@ -16,7 +16,9 @@
 // (notably xG / xA: the columns exist but are empty for every tagged event).
 
 import {
+  isFailureOutcome,
   isShotAttempt as classifyShotAttempt,
+  isSuccessOutcome,
   isShotOnTarget as classifyShotOnTarget,
   isGoalEvent as classifyGoalEvent,
   isShotOutcomeKnown,
@@ -75,8 +77,9 @@ const DEFENSIVE_ACTIONS = new Set(["tackle", "interception", "clearance", "block
 // ---------- helpers ----------
 
 const isType = (e: AnalysisEvent, t: string) => e.event_type === t;
-const ok = (e: AnalysisEvent) => e.outcome === "successful";
-const bad = (e: AnalysisEvent) => e.outcome === "unsuccessful";
+// Success/failure always come from the shared classification layer.
+const ok = (e: AnalysisEvent) => isSuccessOutcome(e);
+const bad = (e: AnalysisEvent) => isFailureOutcome(e);
 
 /** Canonical action id: a child/attribute row folds into its parent action. */
 export const canonicalId = (e: AnalysisEvent) => e.parent_event_id ?? e.id;
@@ -140,6 +143,10 @@ function inBox(p: { x: number; y: number } | null): boolean {
 // Shot semantics come from the configured outcome taxonomy — never from a
 // generic "successful" reading (see lib/matches/outcome-classification.ts).
 const isShotAttempt = (e: AnalysisEvent) => classifyShotAttempt(e);
+/** Shots always come from the shared resolver: a goal is a shot result, not
+ *  an extra shot, so paired rows count once. */
+const resolvedShots = (ctx: MetricContext) =>
+  resolveShotAttempts(ctx.events.filter(isShotAttempt));
 
 /** A shot that reached the target: a goal, or an explicitly on-target attempt. */
 const isOnTarget = (e: AnalysisEvent) => classifyShotOnTarget(e);
@@ -364,7 +371,7 @@ export const METRICS: MetricDefinition[] = [
     section: "attacking",
     kind: "count",
     referenceMax: 5,
-    compute: (ctx) => count(ctx, isShotAttempt),
+    compute: (ctx) => resolvedShots(ctx).length,
   },
   {
     id: "shots_on_target",

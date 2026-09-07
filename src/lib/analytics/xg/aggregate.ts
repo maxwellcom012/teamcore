@@ -26,7 +26,7 @@ export interface ShotWithXG {
   xg: ShotXG;
 }
 
-const canonical = (e: XgEvent) => e.parent_event_id ?? e.id;
+const canonical = canonicalEventId;
 
 /**
  * Shot-family rows, de-duplicated:
@@ -36,25 +36,7 @@ const canonical = (e: XgEvent) => e.parent_event_id ?? e.id;
  *    database score trigger), so only one row survives.
  */
 export function dedupeShotEvents(events: readonly XgEvent[]): XgEvent[] {
-  const byCanonical = new Map<string, XgEvent>();
-  for (const e of events) {
-    if (!isShotAttempt(e)) continue;
-    const key = canonical(e);
-    if (!byCanonical.has(key)) byCanonical.set(key, e);
-  }
-  const rows = [...byCanonical.values()];
-  const t = (e: XgEvent) => (e.minute ?? 0) * 60 + (e.second ?? 0);
-  return rows.filter((e) => {
-    if (e.event_type !== "goal") return true;
-    return !rows.some(
-      (o) =>
-        o !== e &&
-        (o.event_type === "shot" || o.event_type === "penalty") &&
-        (o.player_id ?? null) === (e.player_id ?? null) &&
-        o.match_id === e.match_id &&
-        Math.abs(t(o) - t(e)) <= 10,
-    );
-  });
+  return resolveShotAttempts(events);
 }
 
 /** Per-shot xG for a set of events. At most one value per canonical shot. */
