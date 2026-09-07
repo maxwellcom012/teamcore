@@ -4,13 +4,14 @@
 
 import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 import { buildPossessionAggregates, type PossessionAggregate } from "./_possession-helpers";
+import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
 
 export function isShotPair(p: EventPair): boolean {
-  return p.event.event_type === "shot";
+  return isShotAttempt(p.event);
 }
 
 export function isGoalPair(p: EventPair): boolean {
-  return isShotPair(p) && p.event.outcome === "goal";
+  return isShotPair(p) && isGoalEvent(p.event);
 }
 
 export function endsWithShot(agg: PossessionAggregate): boolean {

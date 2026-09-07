@@ -2,15 +2,16 @@ import { registerMetric } from "../core/metric-registry";
 import type { EventPair } from "../core/analytics-context";
 import type { MetricResult } from "../core/metric-result";
 import { groupByPlayer, isSuccess, pairsByPossession } from "./_helpers";
+import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
 
 // Heuristic (schema-only, no metadata field): an assist is a successful key
 // pass immediately followed within the same possession by a shot resulting in
 // a goal. Without a goal outcome, falls back to any shot — future work can
 // replace this with a metadata.goal flag when introduced.
 function isGoalShot(p: EventPair): boolean {
-  if (p.event.event_type !== "shot") return false;
-  // Prefer explicit "goal" outcome if present; otherwise successful shot.
-  return p.event.outcome === "goal" || isSuccess(p.event.outcome);
+  if (!isShotAttempt(p.event)) return false;
+  // A goal is the result of a shot; success falls back to the shared reading.
+  return isGoalEvent(p.event) || isSuccess(p.event.outcome, p.event.event_type);
 }
 
 function findAssists(ctx: Parameters<typeof pairsByPossession>[0]): EventPair[] {

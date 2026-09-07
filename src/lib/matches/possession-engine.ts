@@ -1,4 +1,6 @@
 import type { MatchEventType, MatchOutcome, PossessionPhase } from "./event-schema";
+import { isSuccessOutcome } from "./outcome-classification";
+import { RECOVERY_EVENT_TYPES } from "./action-taxonomy";
 
 export type PossessionTeam = "own" | "opponent" | "contested";
 
@@ -35,13 +37,18 @@ export function suggestPossessionChange(params: {
   }
 
   // Ball recovery / interception flips ownership to the actor's side.
-  const recovery: MatchEventType[] = ["interception", "turnover_won"];
+  // Recovery family comes from the shared action taxonomy.
+  const recovery = RECOVERY_EVENT_TYPES as readonly string[];
   if (recovery.includes(eventType) && actorSide !== currentTeam) {
     return { team: actorSide, phase: "transition_off", reason: "Ball won" };
   }
 
   // Successful tackle by opposite side.
-  if (eventType === "tackle" && outcome === "successful" && actorSide !== currentTeam) {
+  if (
+    eventType === "tackle" &&
+    isSuccessOutcome({ event_type: eventType, outcome }) &&
+    actorSide !== currentTeam
+  ) {
     return { team: actorSide, phase: "transition_off", reason: "Tackle won" };
   }
 
