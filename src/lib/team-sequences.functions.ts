@@ -18,10 +18,29 @@ export interface TeamSequenceMatchRow {
   attack_direction: Record<string, "left" | "right"> | null;
 }
 
+export interface TeamSequenceEventRow {
+  id: string;
+  match_id: string;
+  period: string | null;
+  minute: number | null;
+  second: number | null;
+  event_type: string | null;
+  outcome: string | null;
+  player_id: string | null;
+  side: string | null;
+  x_start: number | null;
+  y_start: number | null;
+  x_end: number | null;
+  y_end: number | null;
+  video_start_ms: number | null;
+  video_end_ms: number | null;
+  video_source_id: string | null;
+}
+
 export interface TeamSequenceDataset {
   matches: TeamSequenceMatchRow[];
   /** Raw persisted event rows, cast to OverlayEvent by the caller. */
-  events: Record<string, unknown>[];
+  events: TeamSequenceEventRow[];
 }
 
 export const getTeamSequenceDataset = createServerFn({ method: "GET" })
