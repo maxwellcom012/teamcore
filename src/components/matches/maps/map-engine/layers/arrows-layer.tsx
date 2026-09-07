@@ -3,6 +3,7 @@
 // filled origin dot and an optional hollow destination ring — the light
 // marker vocabulary used by professional analysis platforms. Presentation only; no filtering or analytics happen here.
 
+import { isFailureOutcome } from "@/lib/matches/outcome-classification";
 import { eventColor } from "@/components/matches/tagging/event-colors";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
 import { densityOpacity, densityScale } from "../density";
@@ -67,7 +68,7 @@ export function ArrowsLayer({ showEndRing = true }: { showEndRing?: boolean }) {
         const color = eventColor(e.event_type, def?.category ?? "other", e.outcome as MatchOutcome);
         const active = hoveredId === e.id || selectedIds.has(e.id);
         const faded = !!hoveredId && hoveredId !== e.id;
-        const dashed = e.event_type === "long_ball" || e.outcome === "unsuccessful";
+        const dashed = e.event_type === "long_ball" || isFailureOutcome(e);
         const scale = active ? 1.8 : d;
         return (
           <g

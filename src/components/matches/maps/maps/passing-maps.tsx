@@ -1,4 +1,5 @@
 import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import { PASS_EVENT_TYPES } from "@/lib/matches/action-taxonomy";
 // Derived passing visualizations. Every map here reuses the existing tagged
 // pass family — only the presentation-level `filter` differs. No new event
 // types, no analytics.
@@ -58,7 +59,7 @@ registerMap({
   title: "Progressive Passes",
   description: "Passes that advance the ball significantly upfield.",
   category: "passing",
-  eventTypes: ["pass", "pass_key", "long_ball", "through_ball"],
+  eventTypes: PASS_EVENT_TYPES,
   filter: isProgressive,
   legend: OUTCOME_LEGEND,
   render: PASS_LAYERS,
@@ -108,7 +109,7 @@ registerMap({
   title: "Final Third Entries",
   description: "Passes entering the final third of the pitch.",
   category: "attacking",
-  eventTypes: ["pass", "pass_key", "long_ball", "through_ball", "cross"],
+  eventTypes: PASS_EVENT_TYPES,
   filter: isFinalThirdEntry,
   legend: OUTCOME_LEGEND,
   render: PASS_LAYERS,

@@ -9,6 +9,7 @@
 // pre/post-roll padding). Events with no usable video stay in the list and
 // explain why instead of breaking playback.
 
+import { matchesVizEventFilter } from "./viz-event-filters";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ChevronLeft,
@@ -136,8 +137,9 @@ export function VizPlaylist({
   const list = useMemo(
     () =>
       events.filter((e) => {
-        if (filters.outcome !== "all" && e.outcome !== filters.outcome) return false;
-        if (filters.eventType !== "all" && e.event_type !== filters.eventType) return false;
+        // Same predicate the map chips use, so playlist and pitch agree.
+        if (!matchesVizEventFilter(e, { outcome: filters.outcome, eventType: filters.eventType }))
+          return false;
         if (filters.period !== "all" && (e.period ?? "") !== filters.period) return false;
         if (filters.player !== "all" && e.player_id !== filters.player) return false;
         if (filters.team !== "all") {

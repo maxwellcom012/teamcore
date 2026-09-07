@@ -9,8 +9,12 @@ import { registerMap } from "../map-engine/map-registry";
 import { BookmarksLayer, SelectionLayer, useLayerContext } from "../map-engine/layers";
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 import { useMapOption } from "../map-engine/map-options";
+import { PASS_EVENT_TYPES, isPassEvent } from "@/lib/matches/action-taxonomy";
+import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
 
-const PASS_TYPES = ["pass", "pass_key", "cross", "through_ball", "long_ball"] as const;
+// Pass family and completion meaning come from the shared taxonomy, so this
+// map counts exactly the same passes as every metric and every other map.
+const PASS_TYPES = PASS_EVENT_TYPES;
 
 /** Football-style short name: last name, falling back to the full name. */
 function shortName(full: string | undefined): string | null {
@@ -25,7 +29,7 @@ function PassNetwork() {
   // Minimum completed passes for a link to be drawn (analyst-controlled).
   const minPasses = useMapOption("minPasses", 1);
 
-  const own = events.filter((e) => e.side !== "opponent");
+  const own = events.filter((e) => e.side !== "opponent" && isPassEvent(e));
 
   // Node positions: average pass origin per player.
   const nodes = new Map<string, { x: number; y: number; n: number }>();
@@ -51,7 +55,7 @@ function PassNetwork() {
   // Directed edges: completed passes from one known player to another.
   const edges = new Map<string, { from: string; to: string; n: number }>();
   for (const e of own) {
-    if (e.outcome !== "successful") continue;
+    if (!isSuccessOutcome(e)) continue;
     const a = e.player_id;
     const b = e.related_player_id;
     if (!a || !b || a === b || !pos.has(a) || !pos.has(b)) continue;
