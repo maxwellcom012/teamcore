@@ -16,15 +16,18 @@ import { buildRawEvent } from "@/tests/builders";
 import { DEFAULT_ORIENTATION, smallMatchFixture } from "@/tests/fixtures";
 
 describe("football-context: orientation normalization", () => {
-  it("keeps coordinates as-is when attacking direction is btt", () => {
+  // Events are tagged on a LANDSCAPE canvas (x = goal-to-goal length,
+  // y = width); the context engine works on a PORTRAIT frame (y = length),
+  // so the axes are transposed exactly once at the bridge.
+  it("transposes the tagged landscape axes into the engine frame (btt)", () => {
     const orientation = segmentsFromPeriods({ firstHalf: "btt", secondHalf: "ttb" });
     const raw = buildRawEvent({
       id: "e_btt",
       period: "first_half",
-      x_start: 30,
-      y_start: 40,
-      x_end: 30,
-      y_end: 60,
+      x_start: 40,
+      y_start: 30,
+      x_end: 60,
+      y_end: 30,
     });
     const ctx = buildEventContext(toContextEvent(raw), orientation);
     expect(ctx.start).toEqual({ x: 30, y: 40 });
@@ -37,10 +40,10 @@ describe("football-context: orientation normalization", () => {
     const raw = buildRawEvent({
       id: "e_ttb",
       period: "second_half",
-      x_start: 30,
-      y_start: 40,
-      x_end: 30,
-      y_end: 60,
+      x_start: 40,
+      y_start: 30,
+      x_end: 60,
+      y_end: 30,
     });
     const ctx = buildEventContext(toContextEvent(raw), orientation);
     // 100 - x, 100 - y
@@ -56,10 +59,10 @@ describe("football-context: event contexts", () => {
   it("classifies forward, progressive actions", () => {
     const raw = buildRawEvent({
       id: "fwd",
-      x_start: 50,
-      y_start: 20,
-      x_end: 50,
-      y_end: 70,
+      x_start: 20,
+      y_start: 50,
+      x_end: 70,
+      y_end: 50,
     });
     const ctx = buildEventContext(toContextEvent(raw), orientation);
     expect(ctx.playDirection).toBe("forward");
@@ -120,19 +123,19 @@ describe("football-context: possessions", () => {
         id: "p_a",
         possession_id: "p1",
         event_type: "pass",
-        x_start: 40,
-        y_start: 20,
-        x_end: 40,
-        y_end: 55,
+        x_start: 20,
+        y_start: 40,
+        x_end: 55,
+        y_end: 40,
       }),
       buildRawEvent({
         id: "p_b",
         possession_id: "p1",
         event_type: "pass",
-        x_start: 40,
-        y_start: 55,
-        x_end: 55,
-        y_end: 90,
+        x_start: 55,
+        y_start: 40,
+        x_end: 90,
+        y_end: 55,
       }),
     ];
     const contextEvents = events.map(toContextEvent);
