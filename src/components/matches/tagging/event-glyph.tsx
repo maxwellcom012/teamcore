@@ -49,7 +49,7 @@ function EventGlyphInner(props: EventGlyphProps) {
   } = props;
   const spec = resolveGlyph(eventType, outcome);
   const opacity = faded ? 0.2 : 1;
-  const sw = spec.strokeWidth * (highlighted ? 1.5 : 0.7);
+  const sw = spec.strokeWidth * (highlighted ? 1.25 : 1);
 
   const handlers = {
     onMouseEnter: () => onHover(id),
@@ -76,12 +76,12 @@ function EventGlyphInner(props: EventGlyphProps) {
   if (spec.kind === "icon" || (xEnd == null && spec.kind !== "marker")) {
     const key = spec.iconKey ?? eventType;
     const icon = EVENT_ICONS[key];
-    const scale = highlighted ? 0.14 : 0.11;
+    const scale = highlighted ? 0.115 : 0.095;
     const size = 24 * scale;
     if (!icon) {
       return (
         <g opacity={opacity}>
-          <circle cx={xStart} cy={yStart} r={0.8} fill={spec.color} {...handlers} />
+          <circle cx={xStart} cy={yStart} r={0.7} fill={spec.color} {...handlers} />
         </g>
       );
     }
@@ -94,8 +94,8 @@ function EventGlyphInner(props: EventGlyphProps) {
           <path
             d={icon.d}
             fill={icon.stroke ? "none" : spec.color}
-            stroke={spec.color}
-            strokeWidth={icon.stroke ? 1.6 : 0.3}
+            stroke={icon.stroke ? spec.color : "rgba(0,0,0,0.55)"}
+            strokeWidth={icon.stroke ? 1.4 : 0.8}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -110,10 +110,10 @@ function EventGlyphInner(props: EventGlyphProps) {
         <circle
           cx={xStart}
           cy={yStart}
-          r={highlighted ? 1.6 : 1.1}
+          r={highlighted ? 1.1 : 0.8}
           fill={spec.color}
-          stroke="white"
-          strokeWidth={0.25}
+          stroke="rgba(0,0,0,0.5)"
+          strokeWidth={0.18}
           {...handlers}
         />
       </g>
