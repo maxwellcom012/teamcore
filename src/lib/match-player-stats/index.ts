@@ -10,6 +10,13 @@ import type { OverlayEvent } from "@/components/matches/tagging/event-selection"
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { touchInBox } from "@/components/matches/maps/map-engine/pitch-geometry";
 import type { RadarInput, RadarSeries, RadarStat } from "@/lib/radar";
+import {
+  isGoalEvent,
+  isShotAttempt,
+  isShotOnTarget,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
+import { isPassEvent } from "@/lib/matches/action-taxonomy";
 
 // ---------------------------------------------------------------- primitives
 
@@ -27,7 +34,8 @@ const NON_TOUCH = new Set<string>([
   "corner_conceded",
 ]);
 
-const SUCCESS = "successful";
+// Success/failure and shot meaning always come from the shared engine, so the
+// player board agrees with Team, Match and Player Analysis.
 
 function isOwn(e: OverlayEvent): boolean {
   return e.side == null || e.side === "own";
@@ -58,8 +66,7 @@ interface MetricDef {
 }
 
 const type = (t: string) => (e: OverlayEvent) => e.event_type === t;
-const ok = (t: string) => (e: OverlayEvent) =>
-  e.event_type === t && e.outcome === SUCCESS;
+const ok = (t: string) => (e: OverlayEvent) => e.event_type === t && isSuccessOutcome(e);
 
 export const PLAYER_METRICS: MetricDef[] = [
   // -- Passing & creation ---------------------------------------------------
@@ -70,7 +77,7 @@ export const PLAYER_METRICS: MetricDef[] = [
     category: "creation",
     attempted: (e) => e.event_type === "pass" || e.event_type === "pass_key",
     successful: (e) =>
-      (e.event_type === "pass" || e.event_type === "pass_key") && e.outcome === SUCCESS,
+      (e.event_type === "pass" || e.event_type === "pass_key") && isSuccessOutcome(e),
   },
   {
     id: "key_passes",
@@ -125,17 +132,17 @@ export const PLAYER_METRICS: MetricDef[] = [
     label: "Shots",
     group: "attacking",
     category: "attacking",
-    attempted: (e) => e.event_type === "shot" || e.event_type === "goal",
-    // "successful" for a shot = on target (goals included).
-    successful: (e) =>
-      e.event_type === "goal" || (e.event_type === "shot" && e.outcome === SUCCESS),
+    // Shot family via the shared definition; a goal is the result of a shot,
+    // and duplicate goal+shot rows are collapsed before counting.
+    attempted: (e) => isShotAttempt(e),
+    successful: (e) => isShotOnTarget(e),
   },
   {
     id: "goals",
     label: "Goals",
     group: "attacking",
     category: "attacking",
-    attempted: type("goal"),
+    attempted: (e) => isShotAttempt(e) && isGoalEvent(e),
   },
   {
     id: "penalties",
