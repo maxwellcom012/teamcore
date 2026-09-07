@@ -78,14 +78,14 @@ export function SequenceDetail({
           {CONFIDENCE_LABEL[sequence.confidence.level]} confidence
         </Badge>
         <span className="text-[11px] text-muted-foreground tabular-nums">
-          {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_minute}:
-          {String(sequence.start_second).padStart(2, "0")} – {sequence.end_minute}:
-          {String(sequence.end_second).padStart(2, "0")}
+          {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_time.minute ?? "—"}:
+          {String(sequence.start_time.second ?? 0).padStart(2, "0")} –{" "}
+          {sequence.end_time.minute ?? "—"}:
+          {String(sequence.end_time.second ?? 0).padStart(2, "0")}
         </span>
       </div>
       <p className="text-[11px] text-muted-foreground">
         Start: {START_REASON_LABEL[sequence.start_reason]}
-        {m.startLocationReason ? ` (${m.startLocationReason.replace(/_/g, " ")})` : ""}
         {" · "}End: {END_REASON_LABEL[sequence.end_reason]}
         {sequence.transition_status === "ambiguous" && " — the boundary to the next sequence is ambiguous; reported, not guessed."}
         {!sequence.startKnown &&
@@ -94,25 +94,34 @@ export function SequenceDetail({
 
       {/* Metrics */}
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
-        <Metric label="Events" value={String(m.events)} />
+        <Metric label="Events" value={String(m.totalEvents)} />
         <Metric
           label="Passes"
-          value={m.passes > 0 ? `${m.successfulPasses}/${m.passes} (${pct(m.passRate)})` : "0"}
+          value={
+            m.passes > 0
+              ? m.undecidedPasses === 0
+                ? `${m.completedPasses}/${m.passes} (${pct(m.completedPasses / m.passes)})`
+                : `${m.completedPasses}/${m.passes} · ${m.undecidedPasses} undecided`
+              : "0"
+          }
         />
         <Metric
-          label="Progression"
-          value={m.missingSpatialData ? "Unavailable" : `${m.progression.toFixed(1)}`}
+          label="Progressive actions"
+          value={m.missingSpatialData ? "Unavailable" : String(m.progressiveActions)}
         />
         <Metric
-          label="Distance gained"
-          value={m.missingSpatialData ? "Unavailable" : m.distanceGained.toFixed(1)}
+          label="Thirds entered"
+          value={m.thirdsEntered == null ? "Unavailable" : String(m.thirdsEntered)}
         />
-        <Metric label="Final-3rd entries" value={String(m.finalThirdEntries)} />
-        <Metric label="Box entries" value={String(m.boxEntries)} />
-        <Metric label="Thirds entered" value={String(m.thirdsEntered.length)} />
+        <Metric
+          label="Final-third entry"
+          value={m.finalThirdEntry == null ? "Unavailable" : m.finalThirdEntry ? "Yes" : "No"}
+        />
+        <Metric label="Box entry" value={m.boxEntry == null ? "Unavailable" : m.boxEntry ? "Yes" : "No"} />
+        <Metric label="Shots" value={`${m.shots}${m.goals > 0 ? ` · ${m.goals} goal${m.goals > 1 ? "s" : ""}` : ""}`} />
         <Metric
           label="Duration"
-          value={m.timingReliable ? `${Math.round(m.durationSeconds)}s` : "Unavailable"}
+          value={m.timingReliable && m.durationSeconds != null ? `${Math.round(m.durationSeconds)}s` : "Unavailable"}
         />
       </div>
       {m.missingSpatialData && (
@@ -179,7 +188,7 @@ export function SequenceDetail({
                         {playerName(e.player_id)}
                       </span>
                       <span className="ml-auto">
-                        {status === "playable" ? (
+                        {status === "ready" ? (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -190,7 +199,7 @@ export function SequenceDetail({
                             <Play className="h-3.5 w-3.5" />
                           </Button>
                         ) : (
-                          <span className="text-[10px] text-muted-foreground" title={clipStatusMessage(e)}>
+                          <span className="text-[10px] text-muted-foreground" title={clipStatusMessage(status)}>
                             No clip
                           </span>
                         )}
