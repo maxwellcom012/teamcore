@@ -445,7 +445,36 @@ function per90(value: number, minutes: number | null): number | null {
   if (!minutes || minutes <= 0) return null;
   return round1((value / minutes) * 90);
 }
-...
+/**
+ * Radar input for one player in this match, with the squad's per-90 average
+ * (same match, players with events) as the reference shape — so a 20-minute
+ * substitute is not judged against a 90-minute starter.
+ */
+export function playerMatchRadarInput(
+  player: MatchPlayerSummary,
+  squad: readonly MatchPlayerSummary[],
+): RadarInput {
+  const stats: RadarStat[] = [];
+  for (const id of RADAR_METRIC_IDS) {
+    const def = PLAYER_METRICS.find((m) => m.id === id);
+    if (!def) continue;
+    stats.push({ id: def.id, label: def.label, category: def.category });
+  }
+
+  const playerValues: RadarSeries["values"] = {};
+  for (const s of stats) {
+    const v = player.counts[s.id];
+    const raw = v?.attempted ?? 0;
+    playerValues[s.id] = { raw, per: per90(raw, player.minutes) };
+  }
+
+  const others = squad.filter((p) => p.playerId !== player.playerId);
+  const squadValues: RadarSeries["values"] = {};
+  for (const s of stats) {
+    if (others.length === 0) {
+      squadValues[s.id] = { raw: null, per: null };
+      continue;
+    }
     // Aggregate first, then divide: the squad rate is total actions over total
     // minutes played. Averaging each player's own ratio would let a 5-minute
     // cameo weigh as much as a full match.
