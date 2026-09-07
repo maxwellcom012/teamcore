@@ -52,6 +52,19 @@ function inFamily(e: OverlayEvent, family: string): boolean {
   return true;
 }
 
+/**
+ * Shared touch-family narrowing so every heatmap surface (map stage and the
+ * analysis wall) uses exactly the same event families. Presentation only.
+ */
+export function filterTouchFamily(
+  events: readonly OverlayEvent[],
+  family: string,
+): OverlayEvent[] {
+  return family === "touches"
+    ? [...events]
+    : events.filter((e) => inFamily(e, family));
+}
+
 export function TouchHeatmapLayer({ bandwidthM = 6 }: { bandwidthM?: number }) {
   const ctx = useLayerContext();
   const family = useMapChoice(TOUCH_FAMILY_CHOICE.key, TOUCH_FAMILY_CHOICE.default);
