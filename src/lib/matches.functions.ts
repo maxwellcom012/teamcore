@@ -431,6 +431,126 @@ export const deleteEvent = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ---------- Event revision history ----------
+// Every create / edit / delete / restore of a tagged event is captured by a
+// database trigger into match_event_revisions. Nothing here writes history by
+// hand, and restoring never deletes history — a restore is itself recorded.
+
+type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
+
+export type EventRevision = {
+  id: string;
+  event_id: string;
+  revision: number;
+  operation: "insert" | "update" | "soft_delete" | "restore";
+  changed_fields: string[];
+  changed_by: string | null;
+  changed_at: string;
+  snapshot: Record<string, JsonValue>;
+  previous: Record<string, JsonValue> | null;
+};
+
+export const listEventRevisions = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { matchId: string; eventId?: string; limit?: number }) => input)
+  .handler(async ({ data, context }): Promise<EventRevision[]> => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, [
+      "match_analysis.view",
+      "match_analysis.tag",
+      "match_analysis.manage",
+      "match_analysis.review",
+    ]);
+    let q = supabase
+      .from("match_event_revisions")
+      .select("id,event_id,revision,operation,changed_fields,changed_by,changed_at,snapshot,previous")
+      .eq("match_id", data.matchId)
+      .order("changed_at", { ascending: false })
+      .limit(Math.min(data.limit ?? 200, 500));
+    if (data.eventId) q = q.eq("event_id", data.eventId);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as unknown as EventRevision[];
+  });
+
+// Columns that a restore is allowed to rewrite. Identity and audit columns are
+// intentionally excluded so a restore can never re-point an event elsewhere.
+const RESTORABLE_COLUMNS = [
+  "event_type",
+  "outcome",
+  "side",
+  "period",
+  "minute",
+  "second",
+  "player_id",
+  "related_player_id",
+  "x_start",
+  "y_start",
+  "x_end",
+  "y_end",
+  "possession_id",
+  "tags",
+  "metadata",
+  "clock_ms",
+  "video_source_id",
+  "video_start_ms",
+  "video_end_ms",
+  "video_duration_ms",
+] as const;
+
+export const restoreEventRevision = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { revisionId: string }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
+    const { data: rev, error: revErr } = await supabase
+      .from("match_event_revisions")
+      .select("event_id,snapshot")
+      .eq("id", data.revisionId)
+      .maybeSingle();
+    if (revErr) throw new Error(revErr.message);
+    if (!rev) throw new Error("Revision not found");
+    const snapshot = (rev.snapshot ?? {}) as Record<string, unknown>;
+
+    const patch: Record<string, unknown> = { deleted_at: null };
+    for (const col of RESTORABLE_COLUMNS) {
+      if (col in snapshot) patch[col] = snapshot[col];
+    }
+    const { error } = await supabase
+      .from("match_events")
+      .update(patch as never)
+      .eq("id", rev.event_id);
+    if (error) throw new Error(error.message);
+    return { ok: true, eventId: rev.event_id as string };
+  });
+
+// Bring back events that were deleted (soft-deleted) during tagging. Restores
+// the state each event had immediately before its deletion.
+export const restoreDeletedEvents = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { matchId: string; eventIds?: string[] }) => input)
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireAnyPermission(supabase, userId, ["match_analysis.tag", "match_analysis.manage"]);
+    let q = supabase
+      .from("match_events")
+      .select("id")
+      .eq("match_id", data.matchId)
+      .not("deleted_at", "is", null);
+    if (data.eventIds?.length) q = q.in("id", data.eventIds);
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    const ids = (rows ?? []).map((r) => r.id as string);
+    if (!ids.length) return { ok: true, restored: 0 };
+    const { error: upErr } = await supabase
+      .from("match_events")
+      .update({ deleted_at: null } as never)
+      .in("id", ids);
+    if (upErr) throw new Error(upErr.message);
+    return { ok: true, restored: ids.length };
+  });
+
 // ---------- Possessions ----------
 
 export const listPossessions = createServerFn({ method: "GET" })
