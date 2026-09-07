@@ -8,7 +8,9 @@ import {
   isShotAttempt,
   isShotOnTarget,
   isShotOutcomeKnown,
+  isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { registerStatistic } from "../registry/statistic-registry";
 import type { StatisticEventRow } from "../core/statistic-types";
 
@@ -29,18 +31,23 @@ function ownEvents(events: StatisticEventRow[], playerId: string): StatisticEven
   return events.filter((e) => e.player_id === playerId);
 }
 
+/** One row per shooting attempt (shared resolver — no goal/shot double count). */
+function ownShots(events: StatisticEventRow[], playerId: string): StatisticEventRow[] {
+  return resolveShotAttempts(ownEvents(events, playerId).filter(isShotAttempt));
+}
+
 registerStatistic({
   id: "shots",
   label: "Shots",
   category: "attacking",
-  compute: (ctx) => ownEvents(ctx.events, ctx.playerId).filter(isShotAttempt).length,
+  compute: (ctx) => ownShots(ctx.events, ctx.playerId).length,
 });
 
 registerStatistic({
   id: "shots_on_target",
   label: "Shots On Target",
   category: "attacking",
-  compute: (ctx) => ownEvents(ctx.events, ctx.playerId).filter(isShotOnTarget).length,
+  compute: (ctx) => ownShots(ctx.events, ctx.playerId).filter(isShotOnTarget).length,
 });
 
 registerStatistic({
@@ -50,10 +57,10 @@ registerStatistic({
   unit: "%",
   per90: false,
   compute: (ctx) => {
-    const own = ownEvents(ctx.events, ctx.playerId);
+    const shots = ownShots(ctx.events, ctx.playerId);
     // Only shots with a verified football result feed the percentage.
-    const known = own.filter(isShotOutcomeKnown).length;
-    const onTarget = own.filter(isShotOnTarget).length;
+    const known = shots.filter(isShotOutcomeKnown).length;
+    const onTarget = shots.filter(isShotOnTarget).length;
     return known > 0 ? (onTarget / known) * 100 : 0;
   },
 });
@@ -107,7 +114,7 @@ registerStatistic({
   category: "defensive",
   compute: (ctx) =>
     ownEvents(ctx.events, ctx.playerId).filter(
-      (e) => e.event_type === "aerial_duel" && e.outcome === "successful",
+      (e) => e.event_type === "aerial_duel" && isSuccessOutcome(e),
     ).length,
 });
 

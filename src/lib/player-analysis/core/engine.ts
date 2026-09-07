@@ -3,6 +3,11 @@
 // Pure: takes a persisted dataset + filters and produces PlayerAnalysis objects
 // plus normalized radar scores. No I/O, no globals, no hardcoded statistics.
 
+import {
+  isFailureOutcome,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
+import { canonicalEventId } from "@/lib/matches/shot-resolution";
 import { METRICS, getMetric } from "./metrics";
 import { orientAnalysisEvents } from "./orient";
 import { buildScales, comparableValue, scorePlayer } from "./normalize";
@@ -86,8 +91,8 @@ function computeMetrics(
       for (const e of list) {
         if (def.ratio.mode === "share") {
           if (def.ratio.numerator?.(e)) successful++;
-        } else if (e.outcome === "successful") successful++;
-        else if (e.outcome === "unsuccessful") unsuccessful++;
+        } else if (isSuccessOutcome(e)) successful++;
+        else if (isFailureOutcome(e)) unsuccessful++;
         else untagged++;
       }
       const decided =
@@ -127,10 +132,9 @@ function computeMetrics(
 function dedupeByAction(list: AnalysisEvent[]): AnalysisEvent[] {
   const byId = new Map<string, AnalysisEvent>();
   for (const e of list) {
-    const key = e.parent_event_id ?? e.id;
+    const key = canonicalEventId(e);
     const kept = byId.get(key);
-    const decided = (x: AnalysisEvent) =>
-      x.outcome === "successful" || x.outcome === "unsuccessful";
+    const decided = (x: AnalysisEvent) => isSuccessOutcome(x) || isFailureOutcome(x);
     if (!kept || (!decided(kept) && decided(e))) byId.set(key, e);
   }
   return [...byId.values()];

@@ -2,6 +2,7 @@
 // primary actor. Outcome values follow the DB enum `match_event_outcome`:
 // "successful" | "unsuccessful" | "neutral".
 
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { registerStatistic } from "../registry/statistic-registry";
 import type { StatisticEventRow } from "../core/statistic-types";
 
@@ -23,7 +24,7 @@ registerStatistic({
   label: "Successful Passes",
   category: "creation",
   compute: (ctx) =>
-    ownPasses(ctx.events, ctx.playerId).filter((e) => e.outcome === "successful").length,
+    ownPasses(ctx.events, ctx.playerId).filter(isSuccessOutcome).length,
 });
 
 registerStatistic({
@@ -34,8 +35,8 @@ registerStatistic({
   per90: false,
   compute: (ctx) => {
     const passes = ownPasses(ctx.events, ctx.playerId);
-    const ok = passes.filter((e) => e.outcome === "successful").length;
-    const bad = passes.filter((e) => e.outcome === "unsuccessful").length;
+    const ok = passes.filter(isSuccessOutcome).length;
+    const bad = passes.filter(isFailureOutcome).length;
     const decided = ok + bad;
     return decided > 0 ? (ok / decided) * 100 : 0;
   },

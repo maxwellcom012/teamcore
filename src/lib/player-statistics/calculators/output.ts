@@ -5,6 +5,8 @@
 // are recorded as their own event type in this project's schema; we count
 // those instead of "related_player_id on a goal" to avoid double-counting.
 
+import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { registerStatistic } from "../registry/statistic-registry";
 import type { StatisticEventRow } from "../core/statistic-types";
 
@@ -16,11 +18,17 @@ function countOwn(events: StatisticEventRow[], playerId: string, type: string): 
   return n;
 }
 
+// Goals are read from resolved shooting attempts: a goal is the RESULT of a
+// shot, so a shot row tagged "Goal" and a paired standalone goal row are the
+// same goal counted once.
 registerStatistic({
   id: "goals",
   label: "Goals",
   category: "attacking",
-  compute: (ctx) => countOwn(ctx.events, ctx.playerId, "goal"),
+  compute: (ctx) =>
+    resolveShotAttempts(
+      ctx.events.filter((e) => e.player_id === ctx.playerId && isShotAttempt(e)),
+    ).filter(isGoalEvent).length,
 });
 
 registerStatistic({

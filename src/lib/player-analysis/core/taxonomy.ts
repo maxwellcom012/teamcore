@@ -16,6 +16,10 @@
 //
 // Thresholds are documented constants, never AI-derived.
 
+import {
+  isFailureOutcome,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
 import type { AnalysisEvent, MetricReliability } from "./types";
 
 /** Attempts a family (or subtype) needs before the gate judges it at all. */
@@ -96,10 +100,10 @@ export function buildTaxonomyReports(events: AnalysisEvent[]): Record<string, Fa
       const s = subtypes[e.event_type]!;
       attempts++;
       s.attempts++;
-      if (e.outcome === "successful") {
+      if (isSuccessOutcome(e)) {
         s.successful++;
         successful++;
-      } else if (e.outcome === "unsuccessful") {
+      } else if (isFailureOutcome(e)) {
         s.unsuccessful++;
         unsuccessful++;
       } else {

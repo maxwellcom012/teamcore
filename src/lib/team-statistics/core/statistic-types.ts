@@ -35,7 +35,11 @@ export interface TeamStatisticParticipationRow {
 }
 
 export interface TeamStatisticEventRow {
+  id: string;
   match_id: string;
+  minute?: number | null;
+  second?: number | null;
+  parent_event_id?: string | null;
   player_id: string | null;
   event_type: string;
   outcome: string;

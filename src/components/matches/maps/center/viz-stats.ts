@@ -4,7 +4,8 @@
 // beyond the geometry helpers the maps themselves use.
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
-import { shotTotals } from "@/lib/matches/outcome-classification";
+import { isSuccessOutcome, shotTotals } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { shotsWithXG } from "@/lib/analytics/xg";
 import type { MapCategory } from "../map-engine/map-types";
 import { CHANNELS, channelOfY } from "../map-engine/channels";
@@ -65,7 +66,7 @@ const drawnX = (e: OverlayEvent) => touchPoint(e)?.x ?? null;
 
 
 function passingBlocks(events: OverlayEvent[]): StatBlock[] {
-  const completed = events.filter((e) => e.outcome === "successful").length;
+  const completed = events.filter((e) => isSuccessOutcome(e)).length;
   let fwd = 0;
   let back = 0;
   let lat = 0;
@@ -129,12 +130,14 @@ const TOUCH_MAP_IDS = new Set(["touches-in-box-map", "attacking-heat-map", "drib
 function shootingBlock(shots: OverlayEvent[]): StatBlock {
   // Shot semantics come from the configured taxonomy (Goal / On Target /
   // Off Target / Blocked, plus verified legacy values).
-  const totals = shotTotals(shots);
-  const insideBox = shots.filter((e) => inBoxForSide(e, e.x_start, e.y_start)).length;
+  // One row per attempt: a goal tagged alongside its shot is one shot.
+  const attempts = resolveShotAttempts(shots);
+  const totals = shotTotals(attempts);
+  const insideBox = attempts.filter((e) => inBoxForSide(e, e.x_start, e.y_start)).length;
 
   let distSum = 0;
   let distN = 0;
-  for (const e of shots) {
+  for (const e of attempts) {
     if (e.x_start == null || e.y_start == null) continue;
     const dx = 100 - e.x_start;
     const dy = 50 - e.y_start;
@@ -174,7 +177,7 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
         value: valued.length ? (totalXg / valued.length).toFixed(2) : "—",
       },
       { label: "Shots inside box", value: String(insideBox) },
-      { label: "Shots outside box", value: String(shots.length - insideBox) },
+      { label: "Shots outside box", value: String(attempts.length - insideBox) },
       { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
     ],
   };
@@ -184,7 +187,7 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
  *  disagree with the Pitch Zones block below them. */
 function volumeBlock(events: OverlayEvent[]): StatBlock {
   const dribbles = events.filter((e) => e.event_type === "dribble");
-  const dribbleWon = dribbles.filter((e) => e.outcome === "successful").length;
+  const dribbleWon = dribbles.filter((e) => isSuccessOutcome(e)).length;
   const boxTouches = events.filter(touchInBox).length;
   const finalThird = events.filter((e) => inFinalThird(drawnX(e))).length;
   return {
@@ -226,7 +229,7 @@ function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
 
 function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
-  const won = events.filter((e) => e.outcome === "successful").length;
+  const won = events.filter((e) => isSuccessOutcome(e)).length;
   return [
     {
       title: "Defensive Actions",
@@ -248,7 +251,7 @@ function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
 function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
   const distribution = events.filter((e) => e.event_type === "goal_kick");
-  const completed = distribution.filter((e) => e.outcome === "successful").length;
+  const completed = distribution.filter((e) => isSuccessOutcome(e)).length;
   let lenSum = 0;
   let lenN = 0;
   for (const e of distribution) {
@@ -375,7 +378,7 @@ export function topContributors(
     if (!e.player_id) continue;
     const cur = acc.get(e.player_id) ?? { count: 0, success: 0 };
     cur.count++;
-    if (e.outcome === "successful") cur.success++;
+    if (isSuccessOutcome(e)) cur.success++;
     acc.set(e.player_id, cur);
   }
   return [...acc.entries()]
