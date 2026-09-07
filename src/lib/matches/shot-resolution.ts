@@ -13,7 +13,12 @@
 //
 // Nothing is deleted or re-tagged: resolution happens at read time only.
 
-import { isShotAttempt, type ClassifiableEvent } from "./outcome-classification";
+import {
+  isShotAttempt,
+  shotTotals,
+  type ClassifiableEvent,
+  type ShotTotals,
+} from "./outcome-classification";
 
 /** Pairing window shared with the database score trigger. */
 export const SHOT_PAIR_WINDOW_SECONDS = 10;
@@ -86,4 +91,14 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
 export function duplicateShotRows<T extends ResolvableShotEvent>(events: readonly T[]): T[] {
   const kept = new Set(resolveShotAttempts(events).map((e) => e.id));
   return events.filter((e) => isShotAttempt(e) && !kept.has(e.id));
+}
+
+/**
+ * Shot volume and accuracy after de-duplication — the single entry point every
+ * screen should use for shooting numbers.
+ */
+export function resolvedShotTotals<T extends ResolvableShotEvent>(
+  events: readonly T[],
+): ShotTotals {
+  return shotTotals(resolveShotAttempts(events));
 }
