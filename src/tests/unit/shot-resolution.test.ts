@@ -6,9 +6,13 @@ import {
   duplicateShotRows,
   resolveShotAttempts,
 } from "@/lib/matches/shot-resolution";
-import { buildDataQualityReport, validateEvents } from "@/lib/matches/event-validation";
+import {
+  buildDataQualityReport,
+  validateEvents,
+  type ValidatableEvent,
+} from "@/lib/matches/event-validation";
 
-const ev = (p: Partial<Parameters<typeof resolveShotAttempts>[0][number]> = {}) => ({
+const ev = (p: Partial<ValidatableEvent> = {}): ValidatableEvent => ({
   id: "e1",
   match_id: "m1",
   player_id: "p1",
