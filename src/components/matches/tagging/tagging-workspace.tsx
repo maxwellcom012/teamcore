@@ -779,6 +779,9 @@ function TaggingWorkspaceInner({
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
+                {/* Change history — recover any earlier version of an event, or
+                    events deleted by mistake. Read-only for the data itself. */}
+                <EventHistoryDialog matchId={matchId} readOnly={readOnly} />
                 {/* Period coverage — every tagged period with its event count, so a
                     locked view never hides work silently. Clicking switches the clock. */}
                 <div className="flex items-center gap-1 rounded border bg-muted/40 px-1 py-0.5">
