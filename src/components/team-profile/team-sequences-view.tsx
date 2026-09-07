@@ -111,7 +111,7 @@ export function TeamSequencesView() {
     const byMatch = new Map<string, OverlayEvent[]>();
     for (const raw of dataset.events) {
       const e = raw as unknown as OverlayEvent;
-      const id = e.match_id;
+      const id = raw.match_id;
       if (!id) continue;
       const list = byMatch.get(id);
       if (list) list.push(e);
@@ -153,7 +153,7 @@ export function TeamSequencesView() {
     return p.jersey_number ? `${p.full_name} (${p.jersey_number})` : p.full_name;
   };
 
-  if (datasetQ.isLoading) return <LoadingRows count={6} />;
+  if (datasetQ.isLoading) return <LoadingRows rows={6} />;
   if (datasetQ.error) return <ErrorState message="Could not load sequence data." />;
   if (!built) return null;
 
