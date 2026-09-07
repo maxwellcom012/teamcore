@@ -166,22 +166,22 @@ function EventGlyphInner(props: EventGlyphProps) {
         {...handlers}
       />
       <path
-        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, Math.max(1.2, sw * 1.8))}
-        fill="none"
-        stroke={spec.color}
-        strokeWidth={sw}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, Math.max(1.1, sw * 2.4))}
+        fill={spec.color}
+        stroke="none"
         {...handlers}
       />
+      {/* tiny origin dot instead of a ring */}
+      <circle cx={xStart} cy={yStart} r={sw * 0.9} fill={spec.color} pointerEvents="none" />
       {highlighted && (
         <circle
           cx={xStart}
           cy={yStart}
-          r={sw * 1.4}
+          r={Math.max(1.4, sw * 3)}
           fill="none"
           stroke={spec.color}
-          strokeWidth={0.3}
+          strokeWidth={0.18}
+          opacity={0.8}
           pointerEvents="none"
         />
       )}
