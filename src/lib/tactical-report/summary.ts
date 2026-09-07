@@ -11,6 +11,7 @@
 //  - no I/O, no React, no engine imports beyond types
 
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
+import { isHeuristicMetric } from "@/lib/analytics/core/metric-readers";
 import type { MetricResult } from "@/lib/analytics/core/metric-result";
 
 // -- Public shape --------------------------------------------------------------
@@ -34,6 +35,8 @@ export interface SummaryMetric {
   /** 0–100 percentage, rounded. */
   successRatePct?: number;
   value?: number;
+  /** True when the metric is an approximation (single-team data limits). */
+  estimated?: boolean;
 }
 
 export interface SummaryProfile {
@@ -179,6 +182,7 @@ function toSummaryMetric(m: MetricResult): SummaryMetric {
   if (m.successful !== undefined) out.successful = m.successful;
   if (m.successRate !== undefined) out.successRatePct = Math.round(m.successRate * 100);
   if (m.value !== undefined) out.value = Math.round(m.value * 100) / 100;
+  if (isHeuristicMetric(m)) out.estimated = true;
   return out;
 }
 
