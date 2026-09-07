@@ -57,18 +57,30 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
     if (!byCanonical.has(key)) byCanonical.set(key, e);
   }
   const rows = [...byCanonical.values()];
-  return rows.filter((e) => {
-    if (e.event_type !== "goal") return true;
-    return !rows.some(
+  const pairedShot = (goal: T): T | undefined =>
+    rows.find(
       (o) =>
-        o !== e &&
+        o !== goal &&
         (o.event_type === "shot" || o.event_type === "penalty") &&
-        (o.match_id ?? null) === (e.match_id ?? null) &&
-        sameActor(o, e) &&
-        Math.abs(clock(o) - clock(e)) <= SHOT_PAIR_WINDOW_SECONDS,
+        (o.match_id ?? null) === (goal.match_id ?? null) &&
+        sameActor(o, goal) &&
+        Math.abs(clock(o) - clock(goal)) <= SHOT_PAIR_WINDOW_SECONDS,
     );
-  });
+
+  // Shots that produced a separately tagged goal keep the goal meaning, so
+  // collapsing the duplicate row can never lose a goal.
+  const promoted = new Set<T>();
+  for (const e of rows) {
+    if (e.event_type !== "goal") continue;
+    const shot = pairedShot(e);
+    if (shot) promoted.add(shot);
+  }
+
+  return rows
+    .filter((e) => e.event_type !== "goal" || !pairedShot(e))
+    .map((e) => (promoted.has(e) ? { ...e, outcome: "goal" } : e));
 }
+
 
 /** Rows removed by resolution — reported by the data-quality checks. */
 export function duplicateShotRows<T extends ResolvableShotEvent>(events: readonly T[]): T[] {
