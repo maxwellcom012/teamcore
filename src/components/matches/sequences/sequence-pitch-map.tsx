@@ -11,7 +11,7 @@
 import { useState } from "react";
 
 import { MapPitch } from "@/components/matches/maps/map-engine/map-pitch";
-import { EVENT_DEF_MAP } from "@/components/matches/tagging/event-definitions";
+import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import { END_REASON_LABEL } from "./sequence-labels";
 import type { MatchSequence } from "@/lib/sequences";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
@@ -127,7 +127,8 @@ export function SequencePitchMap({
       });
     }
     for (const n of own) {
-      if (!prev || !near(prev.p, n.p) || nodes[nodes.length - 1]!.p !== n.p) nodes.push(n);
+      const tail = nodes[nodes.length - 1];
+      if (!tail || !near(tail.p, n.p)) nodes.push(n);
     }
   }
 
