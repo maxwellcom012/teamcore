@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { WIDGET_DEFS, widgetDef } from "./widget-registry";
+import { LAYOUT_PRESETS, WIDGET_DEFS, widgetDef } from "./widget-registry";
 import type { LayoutStoreApi } from "./use-layout-store";
 
 export function LayoutToolbar({ store }: { store: LayoutStoreApi }) {
@@ -60,6 +60,18 @@ export function LayoutToolbar({ store }: { store: LayoutStoreApi }) {
               </DropdownMenuItem>
             );
           })}
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-xs">Presets</DropdownMenuLabel>
+          {LAYOUT_PRESETS.map((p) => (
+            <DropdownMenuItem
+              key={p.id}
+              className="text-xs"
+              onSelect={() => actions.applyPreset(p.id)}
+            >
+              <span className="flex-1">{p.label}</span>
+              <span className="text-muted-foreground">{p.hint}</span>
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="text-xs" onSelect={() => actions.reset()}>
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" /> Reset to default layout
