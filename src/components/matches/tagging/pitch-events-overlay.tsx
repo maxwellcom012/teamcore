@@ -51,7 +51,7 @@ export function PitchEventsOverlay({
         preserveAspectRatio="none"
         className="pointer-events-none absolute inset-0 h-full w-full"
       >
-        {drawable.map((e) => {
+        {ordered.map((e) => {
           const isActive = activeId === e.id;
           const isMulti = multiSelectedIds?.has(e.id) ?? false;
           const isBookmarked = bookmarkedIds?.has(e.id) ?? false;
@@ -63,21 +63,21 @@ export function PitchEventsOverlay({
                 <circle
                   cx={e.x_start as number}
                   cy={e.y_start as number}
-                  r={2.4}
+                  r={1.7}
                   fill="none"
                   stroke="#eab308"
-                  strokeWidth={0.5}
-                  strokeDasharray="0.6 0.6"
+                  strokeWidth={0.25}
+                  strokeDasharray="0.5 0.5"
                 />
               )}
               {isMulti && (
                 <circle
                   cx={e.x_start as number}
                   cy={e.y_start as number}
-                  r={3.0}
+                  r={2.1}
                   fill="none"
                   stroke="#3b82f6"
-                  strokeWidth={0.5}
+                  strokeWidth={0.25}
                 />
               )}
               <EventGlyph
