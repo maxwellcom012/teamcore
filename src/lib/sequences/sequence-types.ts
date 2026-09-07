@@ -1,0 +1,215 @@
+// Own-Team Sequence Engine — Phase 7.2
+//
+// Type contracts only. No logic, no I/O.
+//
+// A sequence is a complete analytical unit: a continuous period in which OUR
+// team is in possession, from an explicit start to an explicit termination.
+// Nothing here ever infers data that was not tagged: every field that cannot
+// be derived from the persisted events is reported as null / "unavailable".
+
+import type { MatchPeriod, PeriodOrientationConfig, PitchThird, Point } from "@/lib/pitch-orientation";
+
+/** Raw persisted event shape the engine reads. Read-only; never mutated. */
+export interface SequenceInputEvent {
+  id: string;
+  match_id?: string | null;
+  period: MatchPeriod;
+  minute?: number | null;
+  second?: number | null;
+  tagged_at?: string | null;
+  created_at?: string | null;
+  event_type?: string | undefined;
+  outcome?: string | null;
+  player_id?: string | null;
+  side?: string | null;
+  x_start?: number | null;
+  y_start?: number | null;
+  x_end?: number | null;
+  y_end?: number | null;
+  video_start_ms?: number | null;
+  video_end_ms?: number | null;
+  video_source_id?: string | null;
+  parent_event_id?: string | null;
+  deleted_at?: string | null;
+}
+
+// -- Reasons ---------------------------------------------------------------
+
+export type SequenceStartReason =
+  | "turnover_won"
+  | "interception"
+  | "tackle_won"
+  | "save"
+  | "claim"
+  | "goal_kick"
+  | "throw_in"
+  | "corner_won"
+  | "foul_won"
+  /** Play was already in progress when the first tagged own action appeared. */
+  | "unknown";
+
+export type SequenceEndReason =
+  | "turnover_lost"
+  | "unsuccessful_action"
+  | "shot"
+  | "goal"
+  | "penalty"
+  | "offside"
+  | "foul_committed"
+  | "corner_conceded"
+  | "period_end"
+  /** A new own-team restart appeared with no tagged loss before it. */
+  | "restart_by_us"
+  /** A new own-team regain appeared with no tagged loss before it. */
+  | "ambiguous_transition";
+
+/**
+ * How the possession actually changed hands. `clean` = an explicit tagged
+ * boundary. `ambiguous` = the boundary was implied by the next own action.
+ */
+export type SequenceTransitionStatus = "clean" | "ambiguous" | "unknown";
+
+export type SequenceType =
+  | "build_up"
+  | "gk_build_up"
+  | "restart_build_up"
+  | "midfield_progression"
+  | "final_third_attack"
+  | "direct_attack"
+  | "transition_to_attack"
+  | "regain_to_attack"
+  | "long_possession"
+  | "unclassified";
+
+export type SequenceOutcome =
+  | "goal"
+  | "shot_on_target"
+  | "shot"
+  | "box_entry"
+  | "final_third_entry"
+  | "progression"
+  | "retained"
+  | "stopped"
+  | "turnover"
+  | "unsuccessful_final_action"
+  | "offside"
+  | "foul";
+
+export type SequenceConfidence = "high" | "medium" | "low" | "insufficient_data";
+
+export type SequenceVideoStatus = "available" | "incomplete" | "unavailable";
+
+export type PitchChannel = "left" | "central" | "right";
+
+// -- Metrics ---------------------------------------------------------------
+
+export interface SequenceMetrics {
+  totalEvents: number;
+  /** Own on-ball actions (passes, dribbles, shots, restarts). */
+  onBallActions: number;
+  passes: number;
+  completedPasses: number;
+  unsuccessfulPasses: number;
+  /** Pass attempts whose result was never tagged — never counted as either. */
+  undecidedPasses: number;
+  dribbles: number;
+  progressiveActions: number;
+  /** Number of forward third boundaries crossed inside the sequence. */
+  thirdsEntered: number | null;
+  finalThirdEntry: boolean | null;
+  boxEntry: boolean | null;
+  entryChannel: PitchChannel | null;
+  /** Canonical shot attempts (a scored shot stays ONE attempt). */
+  shots: number;
+  shotsOnTarget: number;
+  goals: number;
+  startThird: PitchThird | null;
+  endThird: PitchThird | null;
+  startPoint: Point | null;
+  endPoint: Point | null;
+  /** true when at least one event in the sequence has no usable coordinates. */
+  missingSpatialData: boolean;
+  /** Duration in seconds, or null when the tagged clock is not reliable. */
+  durationSeconds: number | null;
+  timingReliable: boolean;
+}
+
+export interface SequenceVideoWindow {
+  status: SequenceVideoStatus;
+  startMs: number | null;
+  endMs: number | null;
+  sourceIds: string[];
+  eventsWithTiming: number;
+  totalEvents: number;
+}
+
+export interface SequenceConfidenceReport {
+  level: SequenceConfidence;
+  reasons: string[];
+}
+
+// -- The sequence ----------------------------------------------------------
+
+export interface MatchSequence {
+  sequence_id: string;
+  match_id: string | null;
+  period: MatchPeriod;
+  index: number; // 1-based, per match
+  start_event_id: string;
+  end_event_id: string;
+  start_time: { minute: number | null; second: number | null };
+  end_time: { minute: number | null; second: number | null };
+  start_reason: SequenceStartReason;
+  end_reason: SequenceEndReason;
+  transition_status: SequenceTransitionStatus;
+  event_ids: string[];
+  event_count: number;
+  players_involved: string[];
+  sequence_type: SequenceType;
+  outcome: SequenceOutcome;
+  metrics: SequenceMetrics;
+  video: SequenceVideoWindow;
+  confidence: SequenceConfidenceReport;
+  /**
+   * Tempo verdicts are withheld until per-event timing is trustworthy.
+   * null means "not enough timing data" — never a guessed boolean.
+   */
+  fast_attack: boolean | null;
+}
+
+export interface ReconstructSequencesInput {
+  events: readonly SequenceInputEvent[];
+  orientation: PeriodOrientationConfig;
+  /** Which `side` value marks our own team. Defaults to "own". */
+  ownSide?: string;
+}
+
+export interface SequenceReconstructionResult {
+  sequences: MatchSequence[];
+  /** Events skipped because they never belonged to an own possession. */
+  ignoredEventIds: string[];
+}
+
+// -- Reusable filter model ------------------------------------------------
+
+export interface SequenceFilter {
+  matchIds?: readonly string[];
+  periods?: readonly MatchPeriod[];
+  startThirds?: readonly PitchThird[];
+  startReasons?: readonly SequenceStartReason[];
+  endReasons?: readonly SequenceEndReason[];
+  types?: readonly SequenceType[];
+  outcomes?: readonly SequenceOutcome[];
+  finalThirdEntry?: boolean;
+  boxEntry?: boolean;
+  withShot?: boolean;
+  withGoal?: boolean;
+  playerIds?: readonly string[];
+  /** "any" = appears anywhere, "starter" = started it, "finisher" = ended it. */
+  playerInvolvement?: "any" | "starter" | "finisher";
+  restartOnly?: boolean;
+  regainOnly?: boolean;
+  videoAvailable?: boolean;
+  confidences?: readonly SequenceConfidence[];
+  minEvents?: number;
+}
