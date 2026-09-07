@@ -26,6 +26,10 @@ import {
 } from "@/components/ui/select";
 import { X, Plus } from "lucide-react";
 import { computeMinutesPlayed } from "@/lib/matches.functions";
+import {
+  isOverridden,
+  type DerivedParticipationRow,
+} from "@/lib/matches/derived-participation";
 
 export interface ParticipationRosterPlayer {
   id: string;
@@ -61,6 +65,10 @@ export interface ParticipationEditorProps {
   initial: ParticipationDraft[];
   saving?: boolean;
   onSave: (entries: ParticipationDraft[]) => void;
+  /** Minutes measured from the workspace (starters, substitutions, red cards). */
+  derived?: DerivedParticipationRow[];
+  /** Where the match length came from, e.g. "From the attached video length". */
+  lengthLabel?: string;
 }
 
 /** Seed a participation draft from the saved squad when none exists yet. */
@@ -95,19 +103,29 @@ export function ParticipationEditor({
   initial,
   saving,
   onSave,
+  derived = [],
+  lengthLabel,
 }: ParticipationEditorProps) {
   const [entries, setEntries] = useState<ParticipationDraft[]>(() =>
-    initial.length ? initial : seedFromSquad(squad, matchDuration),
+    initial.length ? initial : derived.length ? derived : seedFromSquad(squad, matchDuration),
   );
 
   // If server-side data arrives after mount, only overwrite when local state
   // is still empty — never clobber user edits.
   useEffect(() => {
-    if (entries.length === 0 && (initial.length || squad.length)) {
-      setEntries(initial.length ? initial : seedFromSquad(squad, matchDuration));
+    if (entries.length === 0 && (initial.length || derived.length || squad.length)) {
+      setEntries(
+        initial.length ? initial : derived.length ? derived : seedFromSquad(squad, matchDuration),
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initial.length, squad.length]);
+  }, [initial.length, derived.length, squad.length]);
+
+  const derivedByPlayer = useMemo(() => {
+    const m = new Map<string, DerivedParticipationRow>();
+    for (const d of derived) m.set(d.player_id, d);
+    return m;
+  }, [derived]);
 
   const rosterById = useMemo(() => {
     const m = new Map<string, ParticipationRosterPlayer>();
@@ -171,7 +189,9 @@ export function ParticipationEditor({
       <div className="flex flex-wrap items-center gap-2">
         <Badge>{entries.length} players</Badge>
         <Badge variant="outline">{starters} starters</Badge>
-        <Badge variant="outline">Duration: {matchDuration}′</Badge>
+        <Badge variant="outline" title={lengthLabel}>
+          Match length: {matchDuration}′
+        </Badge>
         {abandoned && <Badge variant="destructive">Abandoned</Badge>}
         <Badge variant="secondary">Σ minutes: {totalMinutes}</Badge>
       </div>
@@ -204,8 +224,13 @@ export function ParticipationEditor({
                 <div className="truncate text-sm font-medium">
                   {p?.full_name ?? e.player_id}
                 </div>
-                <div className="text-xs text-muted-foreground">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   #{p?.jersey_number ?? "-"}
+                  {isOverridden(e, derivedByPlayer.get(e.player_id)) && (
+                    <Badge variant="outline" className="px-1 py-0 text-[10px]">
+                      Manual
+                    </Badge>
+                  )}
                 </div>
               </div>
               <div className="col-span-2">
@@ -292,10 +317,13 @@ export function ParticipationEditor({
         </div>
         <Button
           variant="outline"
-          onClick={() => setEntries(seedFromSquad(squad, matchDuration))}
-          disabled={squad.length === 0}
+          onClick={() =>
+            setEntries(derived.length ? derived : seedFromSquad(squad, matchDuration))
+          }
+          disabled={squad.length === 0 && derived.length === 0}
         >
-          <Plus className="mr-1 h-4 w-4" /> Reset from Squad
+          <Plus className="mr-1 h-4 w-4" />{" "}
+          {derived.length ? "Use measured minutes" : "Reset from Squad"}
         </Button>
         <Button onClick={handleSave} disabled={saving}>
           Save Participation
