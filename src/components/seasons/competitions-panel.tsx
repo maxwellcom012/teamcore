@@ -220,6 +220,7 @@ export function CompetitionsPanel({
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : rows.length === 0 ? (
         <EmptyState
+          icon={Trophy}
           title="No competitions yet"
           description="Add the leagues and cups this season is played in."
         />
