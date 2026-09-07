@@ -16,7 +16,7 @@ import {
   isShotOnTarget,
   isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
-import { isPassEvent } from "@/lib/matches/action-taxonomy";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 
 // ---------------------------------------------------------------- primitives
 
@@ -300,15 +300,24 @@ export interface PlayerMetricValue {
   successful: number | null;
 }
 
-/** Raw counts for every metric, keyed by metric id. */
+/**
+ * Raw counts for every metric, keyed by metric id.
+ *
+ * Shot-family rows pass through the shared resolver first, so a goal that was
+ * also tagged as a shot is one attempt (and still one goal) here exactly as it
+ * is in Team and Player Analysis.
+ */
 export function countPlayerMetrics(
   playerEvents: readonly OverlayEvent[],
 ): Record<string, PlayerMetricValue> {
+  const shotRows = playerEvents.filter(isShotAttempt);
+  const resolvedShots = resolveShotAttempts(shotRows);
+  const countable = [...playerEvents.filter((e) => !isShotAttempt(e)), ...resolvedShots];
   const out: Record<string, PlayerMetricValue> = {};
   for (const m of PLAYER_METRICS) {
     let attempted = 0;
     let successful = 0;
-    for (const e of playerEvents) {
+    for (const e of countable) {
       if (!m.attempted(e)) continue;
       attempted++;
       if (m.successful && m.successful(e)) successful++;
