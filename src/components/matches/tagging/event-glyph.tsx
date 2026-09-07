@@ -22,14 +22,15 @@ export interface EventGlyphProps {
 }
 
 function arrowHead(x2: number, y2: number, x1: number, y1: number, size = 1.4) {
-  // Small, open V-shaped arrowhead (two short strokes) — plain Wyscout style.
+  // Small, sharp, filled arrowhead — proportional to the line weight.
   const angle = Math.atan2(y2 - y1, x2 - x1);
   const a = size;
-  const p1x = x2 - a * Math.cos(angle - Math.PI / 7);
-  const p1y = y2 - a * Math.sin(angle - Math.PI / 7);
-  const p2x = x2 - a * Math.cos(angle + Math.PI / 7);
-  const p2y = y2 - a * Math.sin(angle + Math.PI / 7);
-  return `M ${p1x} ${p1y} L ${x2} ${y2} L ${p2x} ${p2y}`;
+  const spread = Math.PI / 9; // narrow, professional head
+  const p1x = x2 - a * Math.cos(angle - spread);
+  const p1y = y2 - a * Math.sin(angle - spread);
+  const p2x = x2 - a * Math.cos(angle + spread);
+  const p2y = y2 - a * Math.sin(angle + spread);
+  return `M ${x2} ${y2} L ${p1x} ${p1y} L ${p2x} ${p2y} Z`;
 }
 
 function EventGlyphInner(props: EventGlyphProps) {
