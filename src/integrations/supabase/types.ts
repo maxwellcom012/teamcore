@@ -418,6 +418,65 @@ export type Database = {
         }
         Relationships: []
       }
+      competitions: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          created_by: string | null
+          default_duration_minutes: number
+          deleted_at: string | null
+          deleted_by: string | null
+          description: string | null
+          id: string
+          name: string
+          season_id: string
+          slug: string
+          type: Database["public"]["Enums"]["match_competition_type"]
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_duration_minutes?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          name: string
+          season_id: string
+          slug: string
+          type?: Database["public"]["Enums"]["match_competition_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          default_duration_minutes?: number
+          deleted_at?: string | null
+          deleted_by?: string | null
+          description?: string | null
+          id?: string
+          name?: string
+          season_id?: string
+          slug?: string
+          type?: Database["public"]["Enums"]["match_competition_type"]
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "competitions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       corrective_assignment_progress: {
         Row: {
           assignment_id: string
@@ -2085,6 +2144,7 @@ export type Database = {
         Row: {
           abandoned: boolean
           attack_direction: Json | null
+          competition_id: string | null
           competition_name: string | null
           competition_type: Database["public"]["Enums"]["match_competition_type"]
           created_at: string
@@ -2101,6 +2161,7 @@ export type Database = {
           opponent_name: string
           pitch_condition: string | null
           referee_name: string | null
+          round_label: string | null
           score_opponent: number | null
           score_own: number | null
           season_id: string
@@ -2113,6 +2174,7 @@ export type Database = {
         Insert: {
           abandoned?: boolean
           attack_direction?: Json | null
+          competition_id?: string | null
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
@@ -2129,6 +2191,7 @@ export type Database = {
           opponent_name: string
           pitch_condition?: string | null
           referee_name?: string | null
+          round_label?: string | null
           score_opponent?: number | null
           score_own?: number | null
           season_id: string
@@ -2141,6 +2204,7 @@ export type Database = {
         Update: {
           abandoned?: boolean
           attack_direction?: Json | null
+          competition_id?: string | null
           competition_name?: string | null
           competition_type?: Database["public"]["Enums"]["match_competition_type"]
           created_at?: string
@@ -2157,6 +2221,7 @@ export type Database = {
           opponent_name?: string
           pitch_condition?: string | null
           referee_name?: string | null
+          round_label?: string | null
           score_opponent?: number | null
           score_own?: number | null
           season_id?: string
@@ -2167,6 +2232,13 @@ export type Database = {
           weather?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "matches_competition_id_fkey"
+            columns: ["competition_id"]
+            isOneToOne: false
+            referencedRelation: "competitions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "matches_season_id_fkey"
             columns: ["season_id"]

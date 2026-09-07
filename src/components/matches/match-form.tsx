@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,38 +12,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FORMATIONS } from "@/components/matches/tagging/formations";
+import type { Competition } from "@/lib/competitions.functions";
 
 export interface MatchFormValues {
   opponent_name: string;
+  competition_id: string | null;
   competition_type: string;
   competition_name: string | null;
+  round_label: string | null;
   kickoff_date: string; // yyyy-mm-dd
   kickoff_time: string; // HH:MM
   venue_type: string;
   venue_name: string | null;
   formation_own: string | null;
-  duration_minutes: number;
-  score_own: number | null;
-  score_opponent: number | null;
-  abandoned: boolean;
   notes: string | null;
 }
 
 const DEFAULTS: MatchFormValues = {
   opponent_name: "",
+  competition_id: null,
   competition_type: "league",
   competition_name: "",
+  round_label: "",
   kickoff_date: new Date().toISOString().slice(0, 10),
   kickoff_time: "18:00",
   venue_type: "home",
   venue_name: "",
   formation_own: "4-3-3",
-  duration_minutes: 90,
-  score_own: null,
-  score_opponent: null,
-  abandoned: false,
   notes: "",
 };
+
+const NO_COMPETITION = "__none__";
 
 export function MatchForm({
   initial,
@@ -50,12 +50,16 @@ export function MatchForm({
   onSubmit,
   submitLabel = "Save Draft",
   extraActions,
+  competitions = [],
+  opponentSuggestions = [],
 }: {
   initial?: Partial<MatchFormValues>;
   saving?: boolean;
   onSubmit: (v: MatchFormValues) => void;
   submitLabel?: string;
   extraActions?: (v: MatchFormValues) => React.ReactNode;
+  competitions?: Competition[];
+  opponentSuggestions?: string[];
 }) {
   const [v, setV] = useState<MatchFormValues>({ ...DEFAULTS, ...initial });
 
@@ -65,6 +69,20 @@ export function MatchForm({
       onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
         setV({ ...v, [k]: e.target.value }),
     };
+  }
+
+  function pickCompetition(id: string) {
+    if (id === NO_COMPETITION) {
+      setV({ ...v, competition_id: null });
+      return;
+    }
+    const c = competitions.find((x) => x.id === id);
+    setV({
+      ...v,
+      competition_id: id,
+      competition_name: c?.name ?? v.competition_name,
+      competition_type: c?.type ?? v.competition_type,
+    });
   }
 
   return (
@@ -77,29 +95,52 @@ export function MatchForm({
     >
       <div className="space-y-1.5">
         <Label>Opponent Name *</Label>
-        <Input required {...bind("opponent_name")} placeholder="e.g. Al Ahly" />
+        <Input
+          required
+          list="match-opponent-suggestions"
+          {...bind("opponent_name")}
+          placeholder="e.g. Al Ahly"
+        />
+        {opponentSuggestions.length > 0 && (
+          <datalist id="match-opponent-suggestions">
+            {opponentSuggestions.map((o) => (
+              <option key={o} value={o} />
+            ))}
+          </datalist>
+        )}
       </div>
       <div className="space-y-1.5">
         <Label>Competition</Label>
-        <Input {...bind("competition_name")} placeholder="e.g. Premier League" />
+        {competitions.length > 0 ? (
+          <Select value={v.competition_id ?? NO_COMPETITION} onValueChange={pickCompetition}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select competition" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={NO_COMPETITION}>Not set</SelectItem>
+              {competitions.map((c) => (
+                <SelectItem key={c.id} value={c.id}>
+                  {c.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : (
+          <div className="rounded-md border border-dashed px-3 py-2 text-sm text-muted-foreground">
+            No competitions yet.
+          </div>
+        )}
+        <p className="text-xs text-muted-foreground">
+          Competitions are managed in{" "}
+          <Link to="/seasons" className="underline underline-offset-2">
+            Seasons
+          </Link>
+          .
+        </p>
       </div>
       <div className="space-y-1.5">
-        <Label>Competition Type</Label>
-        <Select
-          value={v.competition_type}
-          onValueChange={(x) => setV({ ...v, competition_type: x })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {["league", "cup", "friendly", "tournament", "training_match"].map((t) => (
-              <SelectItem key={t} value={t}>
-                {t.replace("_", " ")}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Label>Round / stage</Label>
+        <Input {...bind("round_label")} placeholder="e.g. Matchday 7, Quarter-final" />
       </div>
       <div className="space-y-1.5">
         <Label>Venue Type</Label>
@@ -146,81 +187,14 @@ export function MatchForm({
           </SelectContent>
         </Select>
       </div>
-      <div className="space-y-1.5">
-        <Label>Duration (minutes)</Label>
-        <Input
-          type="number"
-          min={1}
-          max={200}
-          value={v.duration_minutes}
-          onChange={(e) =>
-            setV({ ...v, duration_minutes: Math.max(1, Number(e.target.value) || 90) })
-          }
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label>Our score</Label>
-        <Input
-          type="number"
-          min={0}
-          max={99}
-          placeholder="—"
-          value={v.score_own ?? ""}
-          onChange={(e) =>
-            setV({
-              ...v,
-              score_own:
-                e.target.value === ""
-                  ? null
-                  : Math.max(0, Math.min(99, Number(e.target.value))),
-            })
-          }
-        />
-      </div>
-      <div className="space-y-1.5">
-        <Label>Opponent score</Label>
-        <Input
-          type="number"
-          min={0}
-          max={99}
-          placeholder="—"
-          value={v.score_opponent ?? ""}
-          onChange={(e) =>
-            setV({
-              ...v,
-              score_opponent:
-                e.target.value === ""
-                  ? null
-                  : Math.max(0, Math.min(99, Number(e.target.value))),
-            })
-          }
-        />
-      </div>
-      <p className="text-xs text-muted-foreground md:col-span-2">
-        Final score is optional and feeds team statistics (record, goals, clean sheets). Once
-        goals are tagged in the Tagging Workspace, the score syncs automatically from tagged
-        events — goals for either side, successful penalties, and own goals — and overrides the
-        manual entry.
-      </p>
-      <div className="space-y-1.5">
-        <Label>Match state</Label>
-        <Select
-          value={v.abandoned ? "abandoned" : "normal"}
-          onValueChange={(x) => setV({ ...v, abandoned: x === "abandoned" })}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="normal">Normal</SelectItem>
-            <SelectItem value="abandoned">Abandoned</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
       <div className="space-y-1.5 md:col-span-2">
         <Label>Notes</Label>
         <Textarea rows={3} {...bind("notes")} placeholder="Optional notes" />
       </div>
+      <p className="text-xs text-muted-foreground md:col-span-2">
+        The score is filled in automatically from goals tagged in the workspace, and match length
+        comes from the attached video. Neither is typed here.
+      </p>
       <div className="md:col-span-2 flex flex-wrap gap-2 pt-2">
         <Button type="submit" disabled={saving}>
           {submitLabel}

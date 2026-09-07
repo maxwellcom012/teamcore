@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
@@ -10,10 +11,18 @@ import {
 import {
   getMatch,
   getMatchSquad,
+  listEvents,
   listMatchParticipation,
   saveMatchParticipation,
 } from "@/lib/matches.functions";
+import { listVideoSources } from "@/lib/match-video.functions";
 import { listPlayers } from "@/lib/players.functions";
+import { deriveMatchLength } from "@/lib/matches/match-length";
+import {
+  deriveParticipation,
+  type DerivedEventRow,
+  type DerivedSquadRow,
+} from "@/lib/matches/derived-participation";
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/participation")({
@@ -39,6 +48,14 @@ function MatchParticipationPage() {
   const rosterQ = useQuery({
     queryKey: qk.players.list({ status: "active" }),
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
+  });
+  const eventsQ = useQuery({
+    queryKey: qk.matches.events(id),
+    queryFn: () => listEvents({ data: { matchId: id } }),
+  });
+  const videoQ = useQuery({
+    queryKey: qk.matches.videoSources(id),
+    queryFn: () => listVideoSources({ data: { matchId: id } }),
   });
 
   const saveM = useMutation({
@@ -68,10 +85,31 @@ function MatchParticipationPage() {
   const match = matchQ.data as
     | { duration_minutes: number | null; abandoned: boolean | null }
     | undefined;
+
+  const events = (eventsQ.data ?? []) as DerivedEventRow[];
+  const videoSources = (videoQ.data ?? []) as Array<{ period: string; duration_ms: number | null }>;
+
+  const length = useMemo(
+    () =>
+      deriveMatchLength({
+        videoDurationsMs: videoSources
+          .filter((s) => s.period === "first_half" || s.period === "second_half")
+          .map((s) => s.duration_ms),
+        lastTaggedMinute: events.reduce((max, e) => Math.max(max, e.minute ?? 0), 0),
+        fallbackMinutes: match?.duration_minutes ?? null,
+      }),
+    [videoSources, events, match?.duration_minutes],
+  );
+
+  const squad = (squadQ.data ?? []) as ParticipationSquadRow[];
+  const derived = useMemo(
+    () => deriveParticipation(squad as DerivedSquadRow[], events, length.minutes),
+    [squad, events, length.minutes],
+  );
+
   if (!match) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
   const roster = (rosterQ.data?.rows ?? []) as ParticipationRosterPlayer[];
-  const squad = (squadQ.data ?? []) as ParticipationSquadRow[];
   const initial: ParticipationDraft[] = (partQ.data ?? []).map((r) => ({
     player_id: r.player_id,
     squad_player_id: r.squad_player_id,
@@ -84,14 +122,23 @@ function MatchParticipationPage() {
   }));
 
   return (
-    <ParticipationEditor
-      matchDuration={match.duration_minutes ?? 90}
-      abandoned={Boolean(match.abandoned)}
-      roster={roster}
-      squad={squad}
-      initial={initial}
-      saving={saveM.isPending}
-      onSave={(entries) => saveM.mutate(entries)}
-    />
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">
+        Minutes are measured from the workspace — who started, substitutions on and off, and red
+        cards — against a match length of {length.minutes} minutes ({length.label.toLowerCase()}).
+        Rows you change by hand are marked “Manual”.
+      </p>
+      <ParticipationEditor
+        matchDuration={length.minutes}
+        lengthLabel={length.label}
+        derived={derived}
+        abandoned={Boolean(match.abandoned)}
+        roster={roster}
+        squad={squad}
+        initial={initial}
+        saving={saveM.isPending}
+        onSave={(entries) => saveM.mutate(entries)}
+      />
+    </div>
   );
 }

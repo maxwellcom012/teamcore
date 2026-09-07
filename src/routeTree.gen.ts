@@ -118,6 +118,7 @@ import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './ro
 import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
 import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
 import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
+import { Route as AuthenticatedMatchesIdVideoRouteImport } from './routes/_authenticated/matches.$id.video'
 import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './routes/_authenticated/matches.$id.time-breakdown'
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
@@ -756,6 +757,12 @@ const AuthenticatedMatchesIdVisualizationRoute =
     path: '/visualization',
     getParentRoute: () => AuthenticatedMatchesIdRoute,
   } as any)
+const AuthenticatedMatchesIdVideoRoute =
+  AuthenticatedMatchesIdVideoRouteImport.update({
+    id: '/video',
+    path: '/video',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
 const AuthenticatedMatchesIdTimeBreakdownRoute =
   AuthenticatedMatchesIdTimeBreakdownRouteImport.update({
     id: '/time-breakdown',
@@ -917,6 +924,7 @@ export interface FileRoutesByFullPath {
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
+  '/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -1020,6 +1028,7 @@ export interface FileRoutesByTo {
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
+  '/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -1143,6 +1152,7 @@ export interface FileRoutesById {
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/_authenticated/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
+  '/_authenticated/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/_authenticated/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/_authenticated/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
   '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
@@ -1266,6 +1276,7 @@ export interface FileRouteTypes {
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/time-breakdown'
+    | '/matches/$id/video'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
     | '/notifications/schedules/$id'
@@ -1369,6 +1380,7 @@ export interface FileRouteTypes {
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/time-breakdown'
+    | '/matches/$id/video'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
     | '/notifications/schedules/$id'
@@ -1491,6 +1503,7 @@ export interface FileRouteTypes {
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
     | '/_authenticated/matches/$id/time-breakdown'
+    | '/_authenticated/matches/$id/video'
     | '/_authenticated/matches/$id/visualization'
     | '/_authenticated/matches/statistics/team'
     | '/_authenticated/notifications/schedules/$id'
@@ -2302,6 +2315,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMatchesIdVisualizationRouteImport
       parentRoute: typeof AuthenticatedMatchesIdRoute
     }
+    '/_authenticated/matches/$id/video': {
+      id: '/_authenticated/matches/$id/video'
+      path: '/video'
+      fullPath: '/matches/$id/video'
+      preLoaderRoute: typeof AuthenticatedMatchesIdVideoRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
     '/_authenticated/matches/$id/time-breakdown': {
       id: '/_authenticated/matches/$id/time-breakdown'
       path: '/time-breakdown'
@@ -2543,6 +2563,7 @@ interface AuthenticatedMatchesIdRouteChildren {
   AuthenticatedMatchesIdSquadRoute: typeof AuthenticatedMatchesIdSquadRoute
   AuthenticatedMatchesIdTagRoute: typeof AuthenticatedMatchesIdTagRoute
   AuthenticatedMatchesIdTimeBreakdownRoute: typeof AuthenticatedMatchesIdTimeBreakdownRoute
+  AuthenticatedMatchesIdVideoRoute: typeof AuthenticatedMatchesIdVideoRoute
   AuthenticatedMatchesIdVisualizationRoute: typeof AuthenticatedMatchesIdVisualizationRoute
 }
 
@@ -2556,6 +2577,7 @@ const AuthenticatedMatchesIdRouteChildren: AuthenticatedMatchesIdRouteChildren =
     AuthenticatedMatchesIdTagRoute: AuthenticatedMatchesIdTagRoute,
     AuthenticatedMatchesIdTimeBreakdownRoute:
       AuthenticatedMatchesIdTimeBreakdownRoute,
+    AuthenticatedMatchesIdVideoRoute: AuthenticatedMatchesIdVideoRoute,
     AuthenticatedMatchesIdVisualizationRoute:
       AuthenticatedMatchesIdVisualizationRoute,
   }

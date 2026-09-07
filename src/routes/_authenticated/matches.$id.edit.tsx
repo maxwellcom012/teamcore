@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/common/page-header";
 import { MatchForm, type MatchFormValues } from "@/components/matches/match-form";
 import { getMatch, updateMatchDraft } from "@/lib/matches.functions";
+import { listCompetitions } from "@/lib/competitions.functions";
 import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/edit")({
@@ -21,6 +22,28 @@ function EditMatch() {
     queryFn: () => getMatch({ data: { id } }),
   });
 
+  const row = matchQ.data as
+    | {
+        opponent_name: string;
+        competition_type: string;
+        competition_name: string | null;
+        competition_id: string | null;
+        round_label: string | null;
+        kickoff_at: string;
+        venue_type: string;
+        venue_name: string | null;
+        formation_own: string | null;
+        notes: string | null;
+        season_id: string;
+      }
+    | undefined;
+
+  const competitionsQ = useQuery({
+    queryKey: qk.competitions.list(row?.season_id, true),
+    queryFn: () => listCompetitions({ data: { seasonId: row!.season_id, includeArchived: true } }),
+    enabled: Boolean(row?.season_id),
+  });
+
   const m = useMutation({
     mutationFn: (v: MatchFormValues) => {
       const kickoff_at = new Date(
@@ -30,17 +53,15 @@ function EditMatch() {
         data: {
           id,
           opponent_name: v.opponent_name,
+          competition_id: v.competition_id,
           competition_type: v.competition_type,
           competition_name: v.competition_name,
+          round_label: v.round_label,
           kickoff_at,
           venue_type: v.venue_type,
           venue_name: v.venue_name,
           formation_own: v.formation_own,
           notes: v.notes,
-          duration_minutes: v.duration_minutes,
-          score_own: v.score_own,
-          score_opponent: v.score_opponent,
-          abandoned: v.abandoned,
         },
       });
     },
@@ -53,40 +74,21 @@ function EditMatch() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  const row = matchQ.data as
-    | {
-        opponent_name: string;
-        competition_type: string;
-        competition_name: string | null;
-        kickoff_at: string;
-        venue_type: string;
-        venue_name: string | null;
-        formation_own: string | null;
-        duration_minutes: number;
-        score_own: number | null;
-        score_opponent: number | null;
-        abandoned: boolean;
-        notes: string | null;
-      }
-    | undefined;
-
   const initial: Partial<MatchFormValues> | undefined = row
     ? (() => {
         const d = new Date(row.kickoff_at);
         const pad = (n: number) => String(n).padStart(2, "0");
         return {
           opponent_name: row.opponent_name,
+          competition_id: row.competition_id ?? null,
           competition_type: row.competition_type,
           competition_name: row.competition_name ?? "",
+          round_label: row.round_label ?? "",
           kickoff_date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
           kickoff_time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
           venue_type: row.venue_type,
           venue_name: row.venue_name ?? "",
           formation_own: row.formation_own ?? "4-3-3",
-          duration_minutes: row.duration_minutes,
-          score_own: row.score_own,
-          score_opponent: row.score_opponent,
-          abandoned: row.abandoned,
           notes: row.notes ?? "",
         };
       })()
@@ -104,6 +106,7 @@ function EditMatch() {
       ) : row && initial ? (
         <MatchForm
           initial={initial}
+          competitions={competitionsQ.data ?? []}
           submitLabel="Save changes"
           onSubmit={(v) => m.mutate(v)}
           saving={m.isPending}

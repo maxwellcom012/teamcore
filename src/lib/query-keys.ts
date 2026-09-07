@@ -167,7 +167,14 @@ export const qk = {
     timeBreakdown: (id: string) => ["matches", "time-breakdown", id] as const,
     eventConfig: ["matches", "event-config"] as const,
     analysisSettings: ["matches", "analysis-settings"] as const,
+    videoSources: (id: string) => ["matches", "video-sources", id] as const,
   },
+  competitions: {
+    all: ["competitions"] as const,
+    list: (seasonId?: string, includeArchived?: boolean) =>
+      ["competitions", "list", seasonId ?? null, Boolean(includeArchived)] as const,
+  },
+
   push: {
     all: ["push"] as const,
     config: () => ["push", "config"] as const,

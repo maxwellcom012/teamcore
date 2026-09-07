@@ -81,16 +81,17 @@ export const createMatch = createServerFn({ method: "POST" })
       opponent_name: string;
       competition_type: string;
       competition_name?: string | null;
+      competition_id?: string | null;
+      round_label?: string | null;
       kickoff_at: string; // ISO
       venue_type: string; // home | away | neutral
       venue_name?: string | null;
       formation_own?: string | null;
       notes?: string | null;
       season_id: string;
+      // Match length is derived from the attached video / tagging, never typed
+      // in the creation form. Scores are trigger-owned (tagged goals).
       duration_minutes?: number;
-      score_own?: number | null;
-      score_opponent?: number | null;
-      abandoned?: boolean;
     }) => input,
   )
   .handler(async ({ data, context }) => {
@@ -102,6 +103,8 @@ export const createMatch = createServerFn({ method: "POST" })
         opponent_name: data.opponent_name,
         competition_type: data.competition_type as "league",
         competition_name: data.competition_name ?? null,
+        competition_id: data.competition_id ?? null,
+        round_label: data.round_label ?? null,
         kickoff_at: data.kickoff_at,
         venue_type: data.venue_type as "home",
         venue_name: data.venue_name ?? null,
@@ -109,9 +112,7 @@ export const createMatch = createServerFn({ method: "POST" })
         notes: data.notes ?? null,
         season_id: data.season_id,
         duration_minutes: data.duration_minutes ?? 90,
-        score_own: data.score_own ?? null,
-        score_opponent: data.score_opponent ?? null,
-        abandoned: data.abandoned ?? false,
+        abandoned: false,
         status: "scheduled",
         created_by: userId,
       })
@@ -129,17 +130,19 @@ export const updateMatchDraft = createServerFn({ method: "POST" })
       opponent_name?: string;
       competition_type?: string;
       competition_name?: string | null;
+      competition_id?: string | null;
+      round_label?: string | null;
       kickoff_at?: string;
       venue_type?: string;
       venue_name?: string | null;
       formation_own?: string | null;
       notes?: string | null;
-      score_own?: number | null;
-      score_opponent?: number | null;
+      /** Written by the app from video length / tagging — not by a form field. */
       duration_minutes?: number;
       abandoned?: boolean;
     }) => input,
   )
+
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "match_analysis.manage");
