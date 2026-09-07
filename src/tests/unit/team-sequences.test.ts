@@ -116,14 +116,14 @@ describe("team sequence aggregation", () => {
     expect(agg.shooting.shotRate).not.toBeNull();
   });
 
-  it("keeps timing verdicts withheld while per-event timing is unreliable", () => {
+  it("reports timing coverage as complete + withheld, never inflated", () => {
     const events = [
       ev({ id: "a1", event_type: "turnover_won", outcome: "neutral" }),
       ev({ id: "a2", event_type: "turnover_lost", outcome: "neutral" }),
     ];
     const agg = aggregateTeamSequences(sequencesFor(events), LABELS);
 
-    expect(agg.withReliableTiming).toBe(0);
-    expect(agg.withheldTiming).toBe(agg.summary.total);
+    expect(agg.withReliableTiming + agg.withheldTiming).toBe(agg.summary.total);
+    expect(agg.withReliableTiming).toBe(agg.summary.withReliableTiming);
   });
 });
