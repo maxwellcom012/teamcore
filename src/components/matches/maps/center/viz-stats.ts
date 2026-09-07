@@ -177,7 +177,7 @@ function shootingBlock(shots: OverlayEvent[]): StatBlock {
         value: valued.length ? (totalXg / valued.length).toFixed(2) : "—",
       },
       { label: "Shots inside box", value: String(insideBox) },
-      { label: "Shots outside box", value: String(shots.length - insideBox) },
+      { label: "Shots outside box", value: String(attempts.length - insideBox) },
       { label: "Avg. distance", value: distN ? `${one(distSum / distN)} u` : "—" },
     ],
   };
