@@ -282,5 +282,34 @@ describe("video, ordering, duplicates and filters", () => {
     const summary = summarizeSequences(sequences);
     expect(summary.total).toBe(2);
     expect(Object.values(summary.byOutcome).reduce((x, y) => x + y, 0)).toBe(2);
+    expect(summary.complete.total + summary.partial.total).toBe(summary.total);
+  });
+
+  it("keeps unknown-start sequences but reports them as partial possessions", () => {
+    const { sequences } = run([
+      ev({ event_type: "pass", outcome: "successful", x_start: 30, y_start: 50 }),
+      ev({ event_type: "pass", outcome: "successful", x_start: 55, y_start: 50 }),
+      ev({ event_type: "turnover_lost", outcome: "neutral" }),
+      ev({ event_type: "interception", outcome: "neutral", x_start: 25, y_start: 50 }),
+      ev({ event_type: "shot", outcome: "goal", x_start: 90, y_start: 50 }),
+    ]);
+
+    const partials = sequences.filter((s) => !s.startKnown);
+    const knowns = sequences.filter((s) => s.startKnown);
+    expect(partials.length).toBeGreaterThan(0);
+    expect(knowns.length).toBeGreaterThan(0);
+    // Never dropped, and never re-classified into a start-based reason.
+    for (const s of partials) {
+      expect(s.start_reason).toBe("unknown");
+      expect(s.event_ids.length).toBeGreaterThan(0);
+    }
+
+    const summary = summarizeSequences(sequences);
+    expect(summary.total).toBe(sequences.length);
+    expect(summary.complete.total).toBe(knowns.length);
+    expect(summary.partial.total).toBe(partials.length);
+    // Start-based comparisons read `complete` only: no partial type leaks in.
+    const completeTypeTotal = Object.values(summary.complete.byType).reduce((x, y) => x + y, 0);
+    expect(completeTypeTotal).toBe(knowns.length);
   });
 });
