@@ -289,7 +289,7 @@ export function TeamSequencesView() {
               )}
             </CardContent>
           </Card>
-        ))
+        ))}
       </div>
 
       <Card>
