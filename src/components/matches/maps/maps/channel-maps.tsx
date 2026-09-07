@@ -19,40 +19,24 @@ import {
 import { CHANNELS, channelOfY } from "../map-engine/channels";
 import { endsInBox, startsInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import { DEFENSIVE_ACTION_TYPES, PASS_EVENT_TYPES } from "@/lib/matches/action-taxonomy";
 
 const ATTACK_TYPES = [
-  "pass",
-  "pass_key",
-  "cross",
-  "through_ball",
-  "long_ball",
+  ...PASS_EVENT_TYPES,
   "dribble",
   "shot",
   "goal",
   "penalty",
 ] as const;
 
-const DEFENSIVE_TYPES = [
-  "tackle",
-  "interception",
-  "clearance",
-  "block",
-  "duel",
-  "aerial_duel",
-  "turnover_won",
-] as const;
+// Defensive family comes from the shared taxonomy (same list the defensive
+// metrics use) — never redeclared here.
+const DEFENSIVE_TYPES = DEFENSIVE_ACTION_TYPES;
 
 /** Opponent-tagged events exist only as situations against us. */
 const OPPONENT_SITUATION_TYPES = ["shot", "goal", "penalty", "own_goal"] as const;
 
-const CARRY_TYPES = [
-  "pass",
-  "pass_key",
-  "cross",
-  "through_ball",
-  "long_ball",
-  "dribble",
-] as const;
+const CARRY_TYPES = [...PASS_EVENT_TYPES, "dribble"] as const;
 
 // Interactive legend: one chip per channel — clicking a chip hides exactly
 // that lane's events (the workspace applies `match` as the hide predicate).
