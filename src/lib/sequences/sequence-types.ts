@@ -160,6 +160,17 @@ export interface MatchSequence {
   start_time: { minute: number | null; second: number | null };
   end_time: { minute: number | null; second: number | null };
   start_reason: SequenceStartReason;
+  /**
+   * False when `start_reason === "unknown"`: the events inside the sequence are
+   * genuine tagged data, but no tagged event explains how possession began.
+   *
+   * Convention every consumer (Team Profile, Player Profile, sequence maps,
+   * playlists, reports) MUST follow: such sequences are NEVER dropped and NEVER
+   * re-classified into a start-based type. They are reported separately as
+   * "partial possessions", so start-based comparisons (build-up vs regain vs
+   * restart) stay clean while totals still reflect everything that was tagged.
+   */
+  startKnown: boolean;
   end_reason: SequenceEndReason;
   transition_status: SequenceTransitionStatus;
   event_ids: string[];
