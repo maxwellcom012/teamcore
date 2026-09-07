@@ -35,31 +35,34 @@ export function resolveGlyph(eventType: string, outcome?: string): GlyphSpec {
   const cat = def?.category ?? "other";
   const color = eventColor(eventType, cat, outcome as MatchOutcome | undefined);
 
+  // Stroke weights are deliberately uniform and thin (broadcast/Wyscout style):
+  // event families are distinguished by dash pattern, curvature and colour,
+  // never by line thickness.
   if (eventType === "goal") {
-    return { kind: "icon", color, strokeWidth: 1.5, iconKey: "goal" };
+    return { kind: "icon", color, strokeWidth: 0.5, iconKey: "goal" };
   }
   if (SHOT_TYPES.has(eventType)) {
-    return { kind: "arrow_shot", color, strokeWidth: 1.2 };
+    return { kind: "arrow_shot", color, strokeWidth: 0.5 };
   }
   if (CURVED_TYPES.has(eventType)) {
     return {
       kind: "arrow_curved",
       color,
-      strokeWidth: 0.9,
+      strokeWidth: 0.42,
       curvature: eventType === "cross" ? -12 : -6,
     };
   }
   if (DASHED_TYPES.has(eventType)) {
-    return { kind: "arrow_dashed", color, strokeWidth: 0.9 };
+    return { kind: "arrow_dashed", color, strokeWidth: 0.42 };
   }
   if (DOTTED_TYPES.has(eventType)) {
-    return { kind: "arrow_dotted", color, strokeWidth: 0.9 };
+    return { kind: "arrow_dotted", color, strokeWidth: 0.42 };
   }
   if (def?.needsEnd) {
-    return { kind: "arrow_straight", color, strokeWidth: 0.9 };
+    return { kind: "arrow_straight", color, strokeWidth: 0.42 };
   }
   if (ICON_TYPES.has(eventType)) {
-    return { kind: "icon", color, strokeWidth: 1.5, iconKey: eventType };
+    return { kind: "icon", color, strokeWidth: 0.5, iconKey: eventType };
   }
-  return { kind: "marker", color, strokeWidth: 1 };
+  return { kind: "marker", color, strokeWidth: 0.5 };
 }

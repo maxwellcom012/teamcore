@@ -987,6 +987,48 @@ function TaggingWorkspaceInner({
                   />
                 </g>
               </PitchCanvas>
+              {/* Last tagged event — quick edit / undo without leaving the pitch. */}
+              {(() => {
+                const last = events.length ? events[events.length - 1] : null;
+                if (!last) return null;
+                const label = EVENT_DEF_MAP[last.event_type]?.label ?? last.event_type;
+                const who = roster.find((r) => r.id === last.player_id)?.full_name ?? "No player";
+                return (
+                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded border bg-muted/40 px-2 py-1 text-xs">
+                    <span className="font-medium">Last:</span>
+                    <span className="tabular-nums text-muted-foreground">
+                      {String(last.minute).padStart(2, "0")}:
+                      {String(last.second).padStart(2, "0")}
+                    </span>
+                    <span>{label}</span>
+                    <span className="text-muted-foreground">· {who}</span>
+                    <span className="text-muted-foreground">· {last.outcome ?? "neutral"}</span>
+                    <div className="ml-auto flex items-center gap-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-2 text-xs"
+                        disabled={readOnly}
+                        onClick={() => editEvent(last.id)}
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        className="h-6 px-2 text-xs"
+                        disabled={readOnly}
+                        onClick={() => void undo()}
+                      >
+                        Undo
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })()}
+
               <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause ·{" "}

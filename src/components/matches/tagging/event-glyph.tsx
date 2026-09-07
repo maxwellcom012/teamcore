@@ -22,14 +22,15 @@ export interface EventGlyphProps {
 }
 
 function arrowHead(x2: number, y2: number, x1: number, y1: number, size = 1.4) {
-  // Small, open V-shaped arrowhead (two short strokes) — plain Wyscout style.
+  // Small, sharp, filled arrowhead — proportional to the line weight.
   const angle = Math.atan2(y2 - y1, x2 - x1);
   const a = size;
-  const p1x = x2 - a * Math.cos(angle - Math.PI / 7);
-  const p1y = y2 - a * Math.sin(angle - Math.PI / 7);
-  const p2x = x2 - a * Math.cos(angle + Math.PI / 7);
-  const p2y = y2 - a * Math.sin(angle + Math.PI / 7);
-  return `M ${p1x} ${p1y} L ${x2} ${y2} L ${p2x} ${p2y}`;
+  const spread = Math.PI / 9; // narrow, professional head
+  const p1x = x2 - a * Math.cos(angle - spread);
+  const p1y = y2 - a * Math.sin(angle - spread);
+  const p2x = x2 - a * Math.cos(angle + spread);
+  const p2y = y2 - a * Math.sin(angle + spread);
+  return `M ${x2} ${y2} L ${p1x} ${p1y} L ${p2x} ${p2y} Z`;
 }
 
 function EventGlyphInner(props: EventGlyphProps) {
@@ -48,7 +49,7 @@ function EventGlyphInner(props: EventGlyphProps) {
   } = props;
   const spec = resolveGlyph(eventType, outcome);
   const opacity = faded ? 0.2 : 1;
-  const sw = spec.strokeWidth * (highlighted ? 1.5 : 0.7);
+  const sw = spec.strokeWidth * (highlighted ? 1.25 : 1);
 
   const handlers = {
     onMouseEnter: () => onHover(id),
@@ -75,12 +76,12 @@ function EventGlyphInner(props: EventGlyphProps) {
   if (spec.kind === "icon" || (xEnd == null && spec.kind !== "marker")) {
     const key = spec.iconKey ?? eventType;
     const icon = EVENT_ICONS[key];
-    const scale = highlighted ? 0.14 : 0.11;
+    const scale = highlighted ? 0.115 : 0.095;
     const size = 24 * scale;
     if (!icon) {
       return (
         <g opacity={opacity}>
-          <circle cx={xStart} cy={yStart} r={0.8} fill={spec.color} {...handlers} />
+          <circle cx={xStart} cy={yStart} r={0.7} fill={spec.color} {...handlers} />
         </g>
       );
     }
@@ -93,8 +94,8 @@ function EventGlyphInner(props: EventGlyphProps) {
           <path
             d={icon.d}
             fill={icon.stroke ? "none" : spec.color}
-            stroke={spec.color}
-            strokeWidth={icon.stroke ? 1.6 : 0.3}
+            stroke={icon.stroke ? spec.color : "rgba(0,0,0,0.55)"}
+            strokeWidth={icon.stroke ? 1.4 : 0.8}
             strokeLinecap="round"
             strokeLinejoin="round"
           />
@@ -109,10 +110,10 @@ function EventGlyphInner(props: EventGlyphProps) {
         <circle
           cx={xStart}
           cy={yStart}
-          r={highlighted ? 1.6 : 1.1}
+          r={highlighted ? 1.1 : 0.8}
           fill={spec.color}
-          stroke="white"
-          strokeWidth={0.25}
+          stroke="rgba(0,0,0,0.5)"
+          strokeWidth={0.18}
           {...handlers}
         />
       </g>
@@ -165,22 +166,22 @@ function EventGlyphInner(props: EventGlyphProps) {
         {...handlers}
       />
       <path
-        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, Math.max(1.2, sw * 1.8))}
-        fill="none"
-        stroke={spec.color}
-        strokeWidth={sw}
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        d={arrowHead(xEnd, yEnd, headTangentX, headTangentY, Math.max(1.1, sw * 2.4))}
+        fill={spec.color}
+        stroke="none"
         {...handlers}
       />
+      {/* tiny origin dot instead of a ring */}
+      <circle cx={xStart} cy={yStart} r={sw * 0.9} fill={spec.color} pointerEvents="none" />
       {highlighted && (
         <circle
           cx={xStart}
           cy={yStart}
-          r={sw * 1.4}
+          r={Math.max(1.4, sw * 3)}
           fill="none"
           stroke={spec.color}
-          strokeWidth={0.3}
+          strokeWidth={0.18}
+          opacity={0.8}
           pointerEvents="none"
         />
       )}
