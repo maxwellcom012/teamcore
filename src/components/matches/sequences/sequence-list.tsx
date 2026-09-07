@@ -100,7 +100,7 @@ export function SequenceList({
   return (
     <div className="flex h-full flex-col gap-1 overflow-y-auto pr-1">
       {complete.map((s) => (
-        <SequenceRow key={s.id} seq={s} selected={s.id === selectedId} onSelect={() => onSelect(s.id)} />
+        <SequenceRow key={s.sequence_id} seq={s} selected={s.sequence_id === selectedId} onSelect={() => onSelect(s.sequence_id)} />
       ))}
 
       {partial.length > 0 && (
@@ -121,10 +121,10 @@ export function SequenceList({
             <div className="mt-1 flex flex-col gap-1">
               {partial.map((s) => (
                 <SequenceRow
-                  key={s.id}
+                  key={s.sequence_id}
                   seq={s}
-                  selected={s.id === selectedId}
-                  onSelect={() => onSelect(s.id)}
+                  selected={s.sequence_id === selectedId}
+                  onSelect={() => onSelect(s.sequence_id)}
                 />
               ))}
             </div>

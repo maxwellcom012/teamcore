@@ -71,7 +71,7 @@ export function SequenceWorkspace({
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = useMemo(
-    () => filtered.find((s) => s.id === selectedId) ?? filtered[0] ?? null,
+    () => filtered.find((s) => s.sequence_id === selectedId) ?? filtered[0] ?? null,
     [filtered, selectedId],
   );
 
@@ -93,7 +93,7 @@ export function SequenceWorkspace({
             <div className="min-h-[240px] lg:min-h-0">
               <SequenceList
                 sequences={filtered}
-                selectedId={selected?.id ?? null}
+                selectedId={selected?.sequence_id ?? null}
                 onSelect={setSelectedId}
               />
             </div>
