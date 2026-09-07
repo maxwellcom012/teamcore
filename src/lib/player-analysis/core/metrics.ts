@@ -15,6 +15,7 @@
 // Metrics that cannot be derived from the stored data are intentionally absent
 // (notably xG / xA: the columns exist but are empty for every tagged event).
 
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import {
   isFailureOutcome,
   isShotAttempt as classifyShotAttempt,

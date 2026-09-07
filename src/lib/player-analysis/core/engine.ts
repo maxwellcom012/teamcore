@@ -3,6 +3,11 @@
 // Pure: takes a persisted dataset + filters and produces PlayerAnalysis objects
 // plus normalized radar scores. No I/O, no globals, no hardcoded statistics.
 
+import {
+  isFailureOutcome,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
+import { canonicalEventId } from "@/lib/matches/shot-resolution";
 import { METRICS, getMetric } from "./metrics";
 import { orientAnalysisEvents } from "./orient";
 import { buildScales, comparableValue, scorePlayer } from "./normalize";
