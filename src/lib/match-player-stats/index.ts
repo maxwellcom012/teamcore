@@ -434,53 +434,35 @@ const RADAR_METRIC_IDS: readonly string[] = [
   "touches",
 ];
 
-const MINUTES_FALLBACK = 90;
-
-function per90(value: number, minutes: number | null): number {
-  const m = minutes && minutes > 0 ? minutes : MINUTES_FALLBACK;
-  return Math.round((value / m) * 90 * 10) / 10;
-}
+const round1 = (n: number) => Math.round(n * 10) / 10;
 
 /**
- * Radar input for one player in this match, with the squad's per-90 average
- * (same match, players with events) as the reference shape — so a 20-minute
- * substitute is not judged against a 90-minute starter.
+ * Per 90 needs real minutes. When the minutes played are unknown or zero we
+ * return null — assuming a full 90 would silently understate every substitute
+ * and invent a rate for a player who never came on.
  */
-export function playerMatchRadarInput(
-  player: MatchPlayerSummary,
-  squad: readonly MatchPlayerSummary[],
-): RadarInput {
-  const stats: RadarStat[] = [];
-  for (const id of RADAR_METRIC_IDS) {
-    const def = PLAYER_METRICS.find((m) => m.id === id);
-    if (!def) continue;
-    stats.push({ id: def.id, label: def.label, category: def.category });
-  }
-
-  const playerValues: RadarSeries["values"] = {};
-  for (const s of stats) {
-    const v = player.counts[s.id];
-    const raw = v?.attempted ?? 0;
-    playerValues[s.id] = { raw, per: per90(raw, player.minutes) };
-  }
-
-  const others = squad.filter((p) => p.playerId !== player.playerId);
-  const squadValues: RadarSeries["values"] = {};
-  for (const s of stats) {
-    if (others.length === 0) {
-      squadValues[s.id] = { raw: null, per: null };
-      continue;
-    }
+function per90(value: number, minutes: number | null): number | null {
+  if (!minutes || minutes <= 0) return null;
+  return round1((value / minutes) * 90);
+}
+...
+    // Aggregate first, then divide: the squad rate is total actions over total
+    // minutes played. Averaging each player's own ratio would let a 5-minute
+    // cameo weigh as much as a full match.
     let rawSum = 0;
-    let perSum = 0;
+    let actionSum = 0;
+    let minuteSum = 0;
     for (const p of others) {
       const n = p.counts[s.id]?.attempted ?? 0;
       rawSum += n;
-      perSum += per90(n, p.minutes);
+      if (p.minutes && p.minutes > 0) {
+        actionSum += n;
+        minuteSum += p.minutes;
+      }
     }
     squadValues[s.id] = {
-      raw: Math.round((rawSum / others.length) * 10) / 10,
-      per: Math.round((perSum / others.length) * 10) / 10,
+      raw: round1(rawSum / others.length),
+      per: minuteSum > 0 ? round1((actionSum / minuteSum) * 90) : null,
     };
   }
 
