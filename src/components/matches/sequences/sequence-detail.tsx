@@ -1,0 +1,217 @@
+// Sequence detail — right-hand panel of the Sequence Workspace. Shows the
+// selected sequence's full context: classification & confidence, derived
+// metrics (with honest "unavailable" states), the event chain on the pitch,
+// an ordered event timeline, and video playback. Video uses only the shared
+// ClipPlayerProvider / VizPlaylist — no second timing system.
+
+import { useMemo, useState } from "react";
+import { ListVideo, Map as MapIcon, Play } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
+import { clipStatusMessage } from "@/lib/matches/video-clip";
+import { useClipPlayer } from "@/components/matches/maps/video/clip-player-provider";
+import { VizPlaylist } from "@/components/matches/maps/center/viz-playlist";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import type { MatchSequence } from "@/lib/sequences";
+import {
+  CONFIDENCE_LABEL,
+  END_REASON_LABEL,
+  PERIOD_LABEL,
+  SEQUENCE_OUTCOME_LABEL,
+  SEQUENCE_TYPE_LABEL,
+  START_REASON_LABEL,
+} from "./sequence-labels";
+import { SequencePitchMap } from "./sequence-pitch-map";
+
+const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+function Metric({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-md border px-2.5 py-1.5">
+      <div className="text-sm font-semibold tabular-nums">{value}</div>
+      <div className="text-[10px] text-muted-foreground">{label}</div>
+    </div>
+  );
+}
+
+export function SequenceDetail({
+  sequence,
+  eventsById,
+  roster,
+  matchLabel,
+  mirrored,
+}: {
+  sequence: MatchSequence;
+  eventsById: Map<string, OverlayEvent>;
+  roster: Map<string, RosterPlayer>;
+  matchLabel: string;
+  mirrored: boolean;
+}) {
+  const [view, setView] = useState<"map" | "playlist">("map");
+  const [activeEventId, setActiveEventId] = useState<string | null>(null);
+  const { openClip, clipStatus } = useClipPlayer();
+
+  const events = useMemo(
+    () =>
+      sequence.event_ids
+        .map((id) => eventsById.get(id))
+        .filter((e): e is OverlayEvent => e != null),
+    [sequence, eventsById],
+  );
+
+  const playerName = (id: string | null | undefined) =>
+    (id && roster.get(id)?.full_name) || "Unknown player";
+
+  const m = sequence.metrics;
+
+  return (
+    <div className="flex h-full min-h-0 flex-col gap-3">
+      {/* Classification header */}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <Badge variant="secondary">{SEQUENCE_TYPE_LABEL[sequence.sequence_type]}</Badge>
+        <Badge variant="outline">{SEQUENCE_OUTCOME_LABEL[sequence.outcome]}</Badge>
+        <Badge variant="outline" className="font-normal">
+          {CONFIDENCE_LABEL[sequence.confidence.level]} confidence
+        </Badge>
+        <span className="text-[11px] text-muted-foreground tabular-nums">
+          {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_minute}:
+          {String(sequence.start_second).padStart(2, "0")} – {sequence.end_minute}:
+          {String(sequence.end_second).padStart(2, "0")}
+        </span>
+      </div>
+      <p className="text-[11px] text-muted-foreground">
+        Start: {START_REASON_LABEL[sequence.start_reason]}
+        {m.startLocationReason ? ` (${m.startLocationReason.replace(/_/g, " ")})` : ""}
+        {" · "}End: {END_REASON_LABEL[sequence.end_reason]}
+        {sequence.transition_status === "ambiguous" && " — the boundary to the next sequence is ambiguous; reported, not guessed."}
+        {!sequence.startKnown &&
+          " — partial possession: the tagged events are real, but how possession began was not tagged."}
+      </p>
+
+      {/* Metrics */}
+      <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
+        <Metric label="Events" value={String(m.events)} />
+        <Metric
+          label="Passes"
+          value={m.passes > 0 ? `${m.successfulPasses}/${m.passes} (${pct(m.passRate)})` : "0"}
+        />
+        <Metric
+          label="Progression"
+          value={m.missingSpatialData ? "Unavailable" : `${m.progression.toFixed(1)}`}
+        />
+        <Metric
+          label="Distance gained"
+          value={m.missingSpatialData ? "Unavailable" : m.distanceGained.toFixed(1)}
+        />
+        <Metric label="Final-3rd entries" value={String(m.finalThirdEntries)} />
+        <Metric label="Box entries" value={String(m.boxEntries)} />
+        <Metric label="Thirds entered" value={String(m.thirdsEntered.length)} />
+        <Metric
+          label="Duration"
+          value={m.timingReliable ? `${Math.round(m.durationSeconds)}s` : "Unavailable"}
+        />
+      </div>
+      {m.missingSpatialData && (
+        <p className="text-[11px] text-muted-foreground">
+          Some events in this sequence lack coordinates — spatial metrics are unavailable rather
+          than estimated.
+        </p>
+      )}
+
+      {/* View toggle */}
+      <div className="flex items-center gap-1">
+        <Button
+          size="sm"
+          variant={view === "map" ? "default" : "outline"}
+          className="h-7 text-xs"
+          onClick={() => setView("map")}
+          aria-pressed={view === "map"}
+        >
+          <MapIcon className="mr-1 h-3.5 w-3.5" /> Event map
+        </Button>
+        <Button
+          size="sm"
+          variant={view === "playlist" ? "default" : "outline"}
+          className="h-7 text-xs"
+          onClick={() => setView("playlist")}
+          aria-pressed={view === "playlist"}
+        >
+          <ListVideo className="mr-1 h-3.5 w-3.5" /> Video playlist
+        </Button>
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {view === "map" ? (
+          <div className="flex h-full min-h-0 flex-col gap-2">
+            <SequencePitchMap
+              sequence={sequence}
+              eventsById={eventsById}
+              mirrored={mirrored}
+              selectedEventId={activeEventId}
+              onSelectEvent={setActiveEventId}
+            />
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="flex flex-col gap-1 pr-2">
+                {events.map((e) => {
+                  const status = clipStatus(e);
+                  const label = EVENT_DEF_MAP[e.event_type]?.label ?? e.event_type.replace(/_/g, " ");
+                  return (
+                    <div
+                      key={e.id}
+                      className={cn(
+                        "flex items-center gap-2 rounded-md border px-2 py-1.5 text-xs",
+                        activeEventId === e.id && "border-primary bg-primary/5",
+                      )}
+                      onMouseEnter={() => setActiveEventId(e.id)}
+                    >
+                      <span className="tabular-nums text-muted-foreground">
+                        {e.minute}:{String(e.second ?? 0).padStart(2, "0")}
+                      </span>
+                      <span className="font-medium">{label}</span>
+                      {e.outcome && (
+                        <span className="text-muted-foreground">({e.outcome.replace(/_/g, " ")})</span>
+                      )}
+                      <span className="truncate text-muted-foreground">
+                        {playerName(e.player_id)}
+                      </span>
+                      <span className="ml-auto">
+                        {status === "playable" ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 px-1.5"
+                            onClick={() => openClip(e)}
+                            aria-label={`Play ${label} clip`}
+                          >
+                            <Play className="h-3.5 w-3.5" />
+                          </Button>
+                        ) : (
+                          <span className="text-[10px] text-muted-foreground" title={clipStatusMessage(e)}>
+                            No clip
+                          </span>
+                        )}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          </div>
+        ) : (
+          <VizPlaylist
+            title={`SEQUENCE — ${SEQUENCE_TYPE_LABEL[sequence.sequence_type].toUpperCase()}`}
+            events={events}
+            roster={roster}
+            matchLabel={matchLabel}
+            activeId={activeEventId}
+            onActivate={setActiveEventId}
+          />
+        )}
+      </div>
+    </div>
+  );
+}
