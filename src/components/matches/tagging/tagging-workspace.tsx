@@ -43,6 +43,7 @@ import { qk } from "@/lib/query-keys";
 import { useMatchEventConfig } from "@/hooks/use-match-event-config";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
 import { PitchEventsOverlay } from "./pitch-events-overlay";
+import { EventHistoryDialog } from "./event-history-dialog";
 import type { OverlayEvent } from "./event-selection";
 import { useWorkspaceStore } from "./workspace-store";
 import { applyWorkspace } from "./event-filters";
