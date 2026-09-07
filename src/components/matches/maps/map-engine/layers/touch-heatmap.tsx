@@ -10,6 +10,11 @@ import { LayerContext, useLayerContext } from "./layer-context";
 import { DensityHeatmapLayer } from "./density-heatmap-layer";
 import { useMapChoice, type MapChoiceDef } from "../map-options";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+import {
+  isAttackingAction,
+  isCreativeAction,
+  isPossessionAction,
+} from "@/lib/matches/action-taxonomy";
 
 /** Declared by heatmap maps so the workspace renders the toggle. */
 export const TOUCH_FAMILY_CHOICE: MapChoiceDef = {
