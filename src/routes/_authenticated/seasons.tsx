@@ -51,6 +51,7 @@ import {
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 import { usePermissions } from "@/hooks/use-permissions";
+import { CompetitionsPanel } from "@/components/seasons/competitions-panel";
 
 const schema = z
   .object({
@@ -254,6 +255,8 @@ function SeasonsPage() {
           </Table>
         </div>
       )}
+
+      <CompetitionsPanel seasons={data ?? []} canManage={canManage} />
 
       <Dialog open={!!dialog} onOpenChange={(o) => !o && setDialog(null)}>
         <DialogContent>
