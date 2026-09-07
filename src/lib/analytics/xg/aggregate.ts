@@ -3,6 +3,7 @@
 // Team xG is the SUM of the same per-shot values used for players: there is
 // exactly one model, one xG per shot event, and no separate team model.
 
+import { canonicalEventId, resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import {
   isShotAttempt,
   isGoalEvent,
