@@ -18,13 +18,17 @@ export function isPassType(type?: string): boolean {
   );
 }
 
-export function isSuccess(outcome?: string): boolean {
-  return outcome === "successful";
+// Success/failure always come from the shared classification layer, so the
+// meaning of a result never differs between modules. Callers that only have
+// the result value get the generic (non shot-specific) reading.
+export function isSuccess(outcome?: string | null, eventType = "pass"): boolean {
+  return isSuccessOutcome({ event_type: eventType, outcome });
 }
 
-export function isFailure(outcome?: string): boolean {
-  return outcome === "unsuccessful";
+export function isFailure(outcome?: string | null, eventType = "pass"): boolean {
+  return isFailureOutcome({ event_type: eventType, outcome });
 }
+
 
 // Predicate reused by many metrics — a pair whose event is a pass of any kind.
 export function isPassPair(p: EventPair): boolean {
