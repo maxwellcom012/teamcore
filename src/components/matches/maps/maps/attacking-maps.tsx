@@ -1,3 +1,4 @@
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 // Derived attacking visualizations (box entries, touches, dribbles) and the
 // heatmap family. Presentation-only filters over existing tagged events.
 
@@ -84,13 +85,13 @@ registerMap({
       label: "Successful",
       color: OUTCOME_COLOR.successful,
       shape: "dot",
-      match: (e: OverlayEvent) => e.outcome === "successful",
+      match: (e: OverlayEvent) => isSuccessOutcome(e),
     },
     {
       label: "Unsuccessful",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "dot",
-      match: (e: OverlayEvent) => e.outcome !== "successful",
+      match: (e: OverlayEvent) => !isSuccessOutcome(e),
     },
   ],
   render: () => (
@@ -113,13 +114,13 @@ registerMap({
       label: "Completed",
       color: OUTCOME_COLOR.successful,
       shape: "arrow",
-      match: (e: OverlayEvent) => e.outcome === "successful",
+      match: (e: OverlayEvent) => isSuccessOutcome(e),
     },
     {
       label: "Dispossessed",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "arrow",
-      match: (e: OverlayEvent) => e.outcome === "unsuccessful",
+      match: (e: OverlayEvent) => isFailureOutcome(e),
     },
     {
       label: "Progressive carry",
@@ -151,13 +152,13 @@ registerMap({
       label: "Duel won",
       color: OUTCOME_COLOR.successful,
       shape: "dot",
-      match: (e: OverlayEvent) => e.outcome === "successful",
+      match: (e: OverlayEvent) => isSuccessOutcome(e),
     },
     {
       label: "Duel lost",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "dot",
-      match: (e: OverlayEvent) => e.outcome === "unsuccessful",
+      match: (e: OverlayEvent) => isFailureOutcome(e),
     },
   ],
   render: () => (

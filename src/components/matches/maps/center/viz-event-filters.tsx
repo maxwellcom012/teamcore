@@ -9,6 +9,7 @@ import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 export interface VizEventFilter {
@@ -20,14 +21,15 @@ export interface VizEventFilter {
 
 export const EMPTY_VIZ_EVENT_FILTER: VizEventFilter = { outcome: "all", eventType: "all" };
 
-const SUCCESS_OUTCOMES = new Set(["successful", "goal", "on_target", "saved"]);
+// Success/failure is asked of the shared classification layer, so the chips
+// separate events exactly the way every metric does.
 
 /** Does one event pass the chips? Pure, used by the workspace and the playlist. */
 export function matchesVizEventFilter(e: OverlayEvent, f: VizEventFilter): boolean {
   if (f.eventType !== "all" && e.event_type !== f.eventType) return false;
   if (f.outcome === "all") return true;
-  if (f.outcome === "successful") return SUCCESS_OUTCOMES.has(e.outcome);
-  if (f.outcome === "unsuccessful") return !SUCCESS_OUTCOMES.has(e.outcome);
+  if (f.outcome === "successful") return isSuccessOutcome(e);
+  if (f.outcome === "unsuccessful") return isFailureOutcome(e);
   return e.outcome === f.outcome;
 }
 
@@ -48,7 +50,7 @@ export function VizEventFilters({
   const outcomes = useMemo(() => {
     const counts = new Map<string, number>();
     for (const e of events) counts.set(e.outcome, (counts.get(e.outcome) ?? 0) + 1);
-    const success = events.filter((e) => SUCCESS_OUTCOMES.has(e.outcome)).length;
+    const success = events.filter((e) => isSuccessOutcome(e)).length;
     const rows: Array<{ key: string; label: string; count: number }> = [
       { key: "all", label: "All", count: events.length },
     ];

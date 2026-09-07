@@ -8,7 +8,7 @@ import { groupByPlayer, isPassPair, isSuccess, pairsByPossession } from "./_help
 // goal shot) defined by the assists metric.
 function isGoalShot(p: EventPair): boolean {
   if (p.event.event_type !== "shot") return false;
-  return p.event.outcome === "goal" || isSuccess(p.event.outcome);
+  return isGoalEvent(p.event) || isSuccess(p.event.outcome, p.event.event_type);
 }
 
 registerMetric({

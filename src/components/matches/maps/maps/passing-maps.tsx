@@ -1,3 +1,4 @@
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 // Derived passing visualizations. Every map here reuses the existing tagged
 // pass family — only the presentation-level `filter` differs. No new event
 // types, no analytics.
@@ -29,13 +30,13 @@ const OUTCOME_LEGEND = [
     label: "Completed",
     color: OUTCOME_COLOR.successful,
     shape: "arrow" as const,
-    match: (e: { outcome: string }) => e.outcome === "successful",
+    match: (e: { event_type: string; outcome: string }) => isSuccessOutcome(e),
   },
   {
     label: "Incomplete",
     color: OUTCOME_COLOR.unsuccessful,
     shape: "arrow" as const,
-    match: (e: { outcome: string }) => e.outcome === "unsuccessful",
+    match: (e: { event_type: string; outcome: string }) => isFailureOutcome(e),
   },
 ];
 

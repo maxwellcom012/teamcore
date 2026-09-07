@@ -6,6 +6,8 @@ import {
   isShotBlocked,
   isShotOnTarget,
   isShotOutcomeKnown,
+  isSuccessOutcome,
+  isFailureOutcome,
 } from "@/lib/matches/outcome-classification";
 import { isPassEvent } from "@/lib/player-analysis";
 import type { AnalysisEvent } from "@/lib/player-analysis";
@@ -19,8 +21,8 @@ export function eventColor(e: AnalysisEvent): string {
     if (!isShotOutcomeKnown(e)) return "var(--muted-foreground)";
     return "var(--destructive)";
   }
-  if (e.outcome === "successful") return "var(--chart-1)";
-  if (e.outcome === "unsuccessful") return "var(--destructive)";
+  if (isSuccessOutcome(e)) return "var(--chart-1)";
+  if (isFailureOutcome(e)) return "var(--destructive)";
   return "var(--muted-foreground)";
 }
 

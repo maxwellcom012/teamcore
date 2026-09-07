@@ -1,3 +1,4 @@
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { registerMap } from "../map-engine/map-registry";
 import {
   ArrowsLayer,
@@ -19,13 +20,13 @@ registerMap({
       label: "Completed",
       color: OUTCOME_COLOR.successful,
       shape: "arrow",
-      match: (e) => e.outcome === "successful",
+      match: (e) => isSuccessOutcome(e),
     },
     {
       label: "Incomplete",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "arrow",
-      match: (e) => e.outcome === "unsuccessful",
+      match: (e) => isFailureOutcome(e),
     },
     {
       label: "Long ball",
