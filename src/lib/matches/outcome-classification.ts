@@ -104,7 +104,8 @@ export function classifyOutcome(
 // ---------------------------------------------------------------------------
 
 export interface ClassifiableEvent {
-  event_type: string;
+  /** Optional so analytics rows with an unset type still classify as unknown. */
+  event_type?: string | undefined;
   outcome?: string | null;
 }
 
@@ -114,7 +115,7 @@ const SHOT_SET = new Set<string>(SHOT_EVENT_TYPES);
 
 /** Every shot-family row counts once towards Total Shots. */
 export function isShotAttempt(e: ClassifiableEvent): boolean {
-  return SHOT_SET.has(e.event_type);
+  return SHOT_SET.has(e.event_type ?? "");
 }
 
 /** A standalone `goal` event is a scored shot even without a result value. */

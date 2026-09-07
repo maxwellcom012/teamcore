@@ -2,6 +2,7 @@ import { registerMetric } from "../core/metric-registry";
 import type { EventPair } from "../core/analytics-context";
 import type { MetricResult } from "../core/metric-result";
 import { groupByPlayer, isPassPair, isSuccess, pairsByPossession } from "./_helpers";
+import { isGoalEvent } from "@/lib/matches/outcome-classification";
 
 // A pre-assist is the successful pass that directly precedes an assist within
 // the same possession. Uses the same assist heuristic (successful key pass →
