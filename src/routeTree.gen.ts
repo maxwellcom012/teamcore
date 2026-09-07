@@ -123,6 +123,7 @@ import { Route as AuthenticatedMatchesIdVideoRouteImport } from './routes/_authe
 import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './routes/_authenticated/matches.$id.time-breakdown'
 import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
 import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
+import { Route as AuthenticatedMatchesIdSequencesRouteImport } from './routes/_authenticated/matches.$id.sequences'
 import { Route as AuthenticatedMatchesIdParticipationRouteImport } from './routes/_authenticated/matches.$id.participation'
 import { Route as AuthenticatedMatchesIdEditRouteImport } from './routes/_authenticated/matches.$id.edit'
 import { Route as AuthenticatedMatchesIdAnalysisRouteImport } from './routes/_authenticated/matches.$id.analysis'
@@ -788,6 +789,12 @@ const AuthenticatedMatchesIdSquadRoute =
     path: '/squad',
     getParentRoute: () => AuthenticatedMatchesIdRoute,
   } as any)
+const AuthenticatedMatchesIdSequencesRoute =
+  AuthenticatedMatchesIdSequencesRouteImport.update({
+    id: '/sequences',
+    path: '/sequences',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
 const AuthenticatedMatchesIdParticipationRoute =
   AuthenticatedMatchesIdParticipationRouteImport.update({
     id: '/participation',
@@ -929,6 +936,7 @@ export interface FileRoutesByFullPath {
   '/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
+  '/matches/$id/sequences': typeof AuthenticatedMatchesIdSequencesRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
@@ -1034,6 +1042,7 @@ export interface FileRoutesByTo {
   '/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
   '/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
+  '/matches/$id/sequences': typeof AuthenticatedMatchesIdSequencesRoute
   '/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
@@ -1159,6 +1168,7 @@ export interface FileRoutesById {
   '/_authenticated/matches/$id/analysis': typeof AuthenticatedMatchesIdAnalysisRoute
   '/_authenticated/matches/$id/edit': typeof AuthenticatedMatchesIdEditRoute
   '/_authenticated/matches/$id/participation': typeof AuthenticatedMatchesIdParticipationRoute
+  '/_authenticated/matches/$id/sequences': typeof AuthenticatedMatchesIdSequencesRoute
   '/_authenticated/matches/$id/squad': typeof AuthenticatedMatchesIdSquadRoute
   '/_authenticated/matches/$id/tag': typeof AuthenticatedMatchesIdTagRoute
   '/_authenticated/matches/$id/time-breakdown': typeof AuthenticatedMatchesIdTimeBreakdownRoute
@@ -1284,6 +1294,7 @@ export interface FileRouteTypes {
     | '/matches/$id/analysis'
     | '/matches/$id/edit'
     | '/matches/$id/participation'
+    | '/matches/$id/sequences'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/time-breakdown'
@@ -1389,6 +1400,7 @@ export interface FileRouteTypes {
     | '/matches/$id/analysis'
     | '/matches/$id/edit'
     | '/matches/$id/participation'
+    | '/matches/$id/sequences'
     | '/matches/$id/squad'
     | '/matches/$id/tag'
     | '/matches/$id/time-breakdown'
@@ -1513,6 +1525,7 @@ export interface FileRouteTypes {
     | '/_authenticated/matches/$id/analysis'
     | '/_authenticated/matches/$id/edit'
     | '/_authenticated/matches/$id/participation'
+    | '/_authenticated/matches/$id/sequences'
     | '/_authenticated/matches/$id/squad'
     | '/_authenticated/matches/$id/tag'
     | '/_authenticated/matches/$id/time-breakdown'
@@ -2363,6 +2376,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMatchesIdSquadRouteImport
       parentRoute: typeof AuthenticatedMatchesIdRoute
     }
+    '/_authenticated/matches/$id/sequences': {
+      id: '/_authenticated/matches/$id/sequences'
+      path: '/sequences'
+      fullPath: '/matches/$id/sequences'
+      preLoaderRoute: typeof AuthenticatedMatchesIdSequencesRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
     '/_authenticated/matches/$id/participation': {
       id: '/_authenticated/matches/$id/participation'
       path: '/participation'
@@ -2580,6 +2600,7 @@ interface AuthenticatedMatchesIdRouteChildren {
   AuthenticatedMatchesIdAnalysisRoute: typeof AuthenticatedMatchesIdAnalysisRoute
   AuthenticatedMatchesIdEditRoute: typeof AuthenticatedMatchesIdEditRoute
   AuthenticatedMatchesIdParticipationRoute: typeof AuthenticatedMatchesIdParticipationRoute
+  AuthenticatedMatchesIdSequencesRoute: typeof AuthenticatedMatchesIdSequencesRoute
   AuthenticatedMatchesIdSquadRoute: typeof AuthenticatedMatchesIdSquadRoute
   AuthenticatedMatchesIdTagRoute: typeof AuthenticatedMatchesIdTagRoute
   AuthenticatedMatchesIdTimeBreakdownRoute: typeof AuthenticatedMatchesIdTimeBreakdownRoute
@@ -2593,6 +2614,7 @@ const AuthenticatedMatchesIdRouteChildren: AuthenticatedMatchesIdRouteChildren =
     AuthenticatedMatchesIdEditRoute: AuthenticatedMatchesIdEditRoute,
     AuthenticatedMatchesIdParticipationRoute:
       AuthenticatedMatchesIdParticipationRoute,
+    AuthenticatedMatchesIdSequencesRoute: AuthenticatedMatchesIdSequencesRoute,
     AuthenticatedMatchesIdSquadRoute: AuthenticatedMatchesIdSquadRoute,
     AuthenticatedMatchesIdTagRoute: AuthenticatedMatchesIdTagRoute,
     AuthenticatedMatchesIdTimeBreakdownRoute:
