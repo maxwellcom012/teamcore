@@ -1,6 +1,10 @@
 // Shared helpers used by metric modules. Kept intentionally tiny — metrics
 // should be single-purpose and rely on Football Context for tactical facts.
 
+import {
+  isFailureOutcome,
+  isSuccessOutcome,
+} from "@/lib/matches/outcome-classification";
 import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 import type { MetricBreakdown, MetricResult, MetricCategory } from "../core/metric-result";
 

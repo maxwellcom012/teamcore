@@ -12,11 +12,14 @@
 // * Shots on tgt  = shots with outcome "successful", plus goals.
 
 import {
+  isFailureOutcome,
   isGoalEvent,
   isShotAttempt,
   isShotOnTarget,
   isShotOutcomeKnown,
+  isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import type { TeamStatisticEventRow } from "../core/statistic-types";
 
@@ -37,6 +40,14 @@ function ownEvents(
 
 const isPass = (e: TeamStatisticEventRow) => PASS_TYPES.has(e.event_type);
 
+/**
+ * Our shooting attempts, de-duplicated by the shared resolver so a goal that
+ * was also tagged as a shot is one attempt, not two.
+ */
+function ownShots(events: TeamStatisticEventRow[]): TeamStatisticEventRow[] {
+  return resolveShotAttempts(events.filter((e) => e.side === "own" && isShotAttempt(e)));
+}
+
 registerTeamStatistic({
   id: "total_passes",
   label: "Total Passes",
@@ -48,7 +59,7 @@ registerTeamStatistic({
   id: "successful_passes",
   label: "Successful Passes",
   category: "possession",
-  compute: (ctx) => ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "successful"),
+  compute: (ctx) => ownEvents(ctx.events, (e) => isPass(e) && isSuccessOutcome(e)),
 });
 
 registerTeamStatistic({
@@ -58,8 +69,8 @@ registerTeamStatistic({
   unit: "%",
   perMatch: false,
   compute: (ctx) => {
-    const ok = ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "successful");
-    const bad = ownEvents(ctx.events, (e) => isPass(e) && e.outcome === "unsuccessful");
+    const ok = ownEvents(ctx.events, (e) => isPass(e) && isSuccessOutcome(e));
+    const bad = ownEvents(ctx.events, (e) => isPass(e) && isFailureOutcome(e));
     const decided = ok + bad;
     return decided > 0 ? (ok / decided) * 100 : 0;
   },
@@ -72,21 +83,21 @@ registerTeamStatistic({
   id: "shots",
   label: "Shots",
   category: "attacking",
-  compute: (ctx) => ownEvents(ctx.events, isShotAttempt),
+  compute: (ctx) => ownShots(ctx.events).length,
 });
 
 registerTeamStatistic({
   id: "shots_on_target",
   label: "Shots On Target",
   category: "attacking",
-  compute: (ctx) => ownEvents(ctx.events, isShotOnTarget),
+  compute: (ctx) => ownShots(ctx.events).filter(isShotOnTarget).length,
 });
 
 registerTeamStatistic({
   id: "goals_scored_from_shots",
   label: "Goals (from shots)",
   category: "attacking",
-  compute: (ctx) => ownEvents(ctx.events, (e) => isShotAttempt(e) && isGoalEvent(e)),
+  compute: (ctx) => ownShots(ctx.events).filter(isGoalEvent).length,
 });
 
 registerTeamStatistic({
@@ -98,8 +109,9 @@ registerTeamStatistic({
   compute: (ctx) => {
     // Denominator = shots with a verified result only. Legacy/unclassified
     // shots are never guessed into on/off target.
-    const known = ownEvents(ctx.events, isShotOutcomeKnown);
-    const onTarget = ownEvents(ctx.events, isShotOnTarget);
+    const shots = ownShots(ctx.events);
+    const known = shots.filter(isShotOutcomeKnown).length;
+    const onTarget = shots.filter(isShotOnTarget).length;
     return known > 0 ? (onTarget / known) * 100 : 0;
   },
 });
