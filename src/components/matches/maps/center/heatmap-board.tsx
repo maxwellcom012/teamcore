@@ -1,11 +1,22 @@
 // Heatmap board — the "analysis wall" view: one team heatmap, an automatic
 // first-half / second-half split and a responsive grid of per-player mini
-// heatmaps. Pure presentation: every board reuses the already-filtered
-// events and the shared HeatmapLayer, so no new analytics exist here.
+// heatmaps.
+//
+// Presentation only: every board reuses the already-filtered, already-oriented
+// events and the SAME KDE density engine as the Attacking Heat Map / Heat Map
+// stage layers (DensityHeatmapLayer over touch points), so intensity scale,
+// orientation, limited-sample handling and touch/action modes are identical.
+// No analytics or tagged data are touched here.
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { MapPitch } from "../map-engine/map-pitch";
-import { LayerContext, HeatmapLayer, HEAT_RAMP_CSS } from "../map-engine/layers";
+import {
+  LayerContext,
+  DensityHeatmapLayer,
+  DENSITY_RAMP_CSS,
+  TOUCH_FAMILY_CHOICE,
+} from "../map-engine/layers";
+import { filterTouchFamily } from "../map-engine/layers/touch-heatmap";
 import type { LayerContextValue } from "../map-engine/layers";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
@@ -54,10 +65,10 @@ function MiniHeat({
         }}
       >
         <svg viewBox="0 0 150 100" className="h-full w-full">
-          <MapPitch opacity={0.55} />
           <LayerContext.Provider value={ctx}>
-            <HeatmapLayer />
+            <DensityHeatmapLayer anchor="touch" bandwidthM={6} />
           </LayerContext.Provider>
+          <MapPitch opacity={0.55} />
         </svg>
       </div>
       {subtitle && <p className="mt-1.5 truncate text-[11px] text-muted-foreground">{subtitle}</p>}
@@ -72,12 +83,15 @@ export function HeatmapBoard({
   events: OverlayEvent[];
   roster: Map<string, RosterPlayer>;
 }) {
-  const firstHalf = useMemo(() => events.filter((e) => e.period === "first_half"), [events]);
-  const secondHalf = useMemo(() => events.filter((e) => e.period === "second_half"), [events]);
+  const [family, setFamily] = useState<string>(TOUCH_FAMILY_CHOICE.default);
+
+  const scoped = useMemo(() => filterTouchFamily(events, family), [events, family]);
+  const firstHalf = useMemo(() => scoped.filter((e) => e.period === "first_half"), [scoped]);
+  const secondHalf = useMemo(() => scoped.filter((e) => e.period === "second_half"), [scoped]);
 
   const perPlayer = useMemo(() => {
     const byPlayer = new Map<string, OverlayEvent[]>();
-    for (const e of events) {
+    for (const e of scoped) {
       if (!e.player_id) continue;
       const list = byPlayer.get(e.player_id);
       if (list) list.push(e);
@@ -87,7 +101,7 @@ export function HeatmapBoard({
       .map(([id, list]) => ({ id, list, player: roster.get(id) }))
       .filter((r) => r.list.length >= 3)
       .sort((a, b) => b.list.length - a.list.length);
-  }, [events, roster]);
+  }, [scoped, roster]);
 
   return (
     <section className="flex min-w-0 flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
@@ -95,25 +109,46 @@ export function HeatmapBoard({
         <div>
           <h3 className="text-sm font-semibold">Heatmap board</h3>
           <p className="text-xs text-muted-foreground">
-            Team density, half-by-half split and individual player heatmaps for the current filters.
+            Team density, half-by-half split and individual player heatmaps for the current filters
+            — attacking right.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Low</span>
-          <span
-            className="h-2.5 w-28 rounded-full"
-            style={{ backgroundImage: `linear-gradient(to right, ${HEAT_RAMP_CSS})` }}
-          />
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Peak</span>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex items-center gap-1 rounded-lg border bg-muted/40 p-0.5">
+            {TOUCH_FAMILY_CHOICE.choices.map((c) => (
+              <button
+                key={c.value}
+                type="button"
+                onClick={() => setFamily(c.value)}
+                aria-pressed={family === c.value}
+                className={
+                  "rounded-md px-2 py-1 text-[11px] font-medium transition-colors " +
+                  (family === c.value
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground")
+                }
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Low</span>
+            <span
+              className="h-2.5 w-28 rounded-full"
+              style={{ backgroundImage: `linear-gradient(to right, ${DENSITY_RAMP_CSS})` }}
+            />
+            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Peak</span>
+          </div>
         </div>
       </header>
 
       <div className="grid min-w-0 gap-3 lg:grid-cols-3">
         <MiniHeat
-          events={events}
+          events={scoped}
           roster={roster}
           title="Team — full match"
-          badge={`${events.length}`}
+          badge={`${scoped.length}`}
         />
         <MiniHeat
           events={firstHalf}

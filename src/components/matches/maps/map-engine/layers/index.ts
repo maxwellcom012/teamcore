@@ -7,7 +7,6 @@ export { PitchLayer } from "./pitch-layer";
 export { DirectionLayer } from "./direction-layer";
 export { ArrowsLayer } from "./arrows-layer";
 export { ShotArrowsLayer } from "./shot-arrows-layer";
-export { HeatmapLayer, HEAT_RAMP_CSS } from "./heatmap-layer";
 export { DensityHeatmapLayer, DENSITY_RAMP_CSS } from "./density-heatmap-layer";
 export { ChannelsLayer } from "./channels-layer";
 export { ShotPointsLayer } from "./shot-points-layer";
