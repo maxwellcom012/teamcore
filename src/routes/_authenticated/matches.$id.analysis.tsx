@@ -24,6 +24,11 @@ import { WorkspaceStatus } from "@/lib/workspace/core/workspace-types";
 import type { AnalysisWorkspace } from "@/lib/workspace/core/workspace-result";
 import type { RawMatchEventRow } from "@/lib/football-context";
 import type { PeriodOrientationConfig } from "@/lib/pitch-orientation";
+import {
+  resolveOrientation,
+  type AttackDirectionMap,
+} from "@/components/matches/maps/map-engine/orient-events";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 import {
   listExporters,
@@ -56,10 +61,25 @@ export const Route = createFileRoute("/_authenticated/matches/$id/analysis")({
   component: AnalysisPage,
 });
 
-const DEFAULT_ORIENTATION: PeriodOrientationConfig = {
-  firstHalf: "btt",
-  secondHalf: "ttb",
-};
+
+// Attacking direction comes from the SAME resolver the Visualization Center
+// uses (analyst's stored setting → auto-detection → sibling half), so maps and
+// metrics can never disagree about which way we attacked. In the engine frame
+// "btt" means no mirroring (we attack right on the raw canvas) and "ttb" means
+// the period is mirrored.
+function resolveEngineOrientation(
+  events: readonly unknown[],
+  stored: AttackDirectionMap | null,
+): PeriodOrientationConfig {
+  const mirrored = resolveOrientation(events as readonly OverlayEvent[], stored);
+  const dir = (period: string): "ttb" | "btt" => (mirrored.get(period) ? "ttb" : "btt");
+  return {
+    firstHalf: dir("first_half"),
+    secondHalf: dir("second_half"),
+    extraTimeFirst: dir("extra_time_first"),
+    extraTimeSecond: dir("extra_time_second"),
+  };
+}
 
 // Boundary coercion — the DB returns `numeric` columns (x/y coordinates,
 // xG/xA, etc.) as strings via PostgREST. The Football Context guards
@@ -122,13 +142,21 @@ function AnalysisPage() {
       setWorkspace(null);
       return;
     }
-    const match = matchQ.data as { id: string; opponent_name?: string | null };
+    const match = matchQ.data as {
+      id: string;
+      opponent_name?: string | null;
+      attack_direction?: AttackDirectionMap | null;
+    };
     const events = normalizeEventRows(eventsQ.data as unknown as unknown[]);
+    const orientation = resolveEngineOrientation(
+      eventsQ.data as unknown as unknown[],
+      match.attack_direction ?? null,
+    );
 
     const handle = createWorkspace({
       input: {
         events,
-        orientation: DEFAULT_ORIENTATION,
+        orientation,
         match: { id: match.id },
       },
       match: { matchId: match.id, opponent: match.opponent_name ?? undefined },

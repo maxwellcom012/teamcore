@@ -4,21 +4,13 @@
 import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 import { meanBy, stddev } from "./_stats-helpers";
 import { startX, startY } from "./_territory-helpers";
-
-const DEFENSIVE_ACTION_TYPES = new Set([
-  "tackle",
-  "interception",
-  "clearance",
-  "recovery",
-  "block",
-  "turnover_won",
-  "defensive_duel",
-]);
+import { isDefensiveAction } from "./_defensive-helpers";
 
 const ATTACKING_ACTION_TYPES = new Set(["shot", "pass_key", "cross", "through_ball", "dribble"]);
 
+// Defensive family comes from the one shared taxonomy — never a local list.
 export function isDefensiveActionPair(p: EventPair): boolean {
-  return !!p.event.event_type && DEFENSIVE_ACTION_TYPES.has(p.event.event_type);
+  return isDefensiveAction(p);
 }
 
 export function isAttackingActionPair(p: EventPair): boolean {

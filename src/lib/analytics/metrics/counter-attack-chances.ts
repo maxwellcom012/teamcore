@@ -10,7 +10,7 @@ registerMetric({
   description: "Counter-attack possessions that end in a shot.",
   compute: (ctx) => {
     const trans = getAttackingTransitions(ctx).filter(isCounterAttack);
-    const n = trans.filter(endsWithShot).length;
+    const n = trans.filter((a) => endsWithShot(a, ctx)).length;
     return {
       metricId: "counter_attack_chances",
       label: "Counter Attack Chances",

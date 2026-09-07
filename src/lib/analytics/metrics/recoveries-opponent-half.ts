@@ -1,6 +1,6 @@
 import { registerMetric } from "../core/metric-registry";
-import { filterPairs, makeCountResult } from "./_helpers";
-import { isRecovery } from "./_defensive-helpers";
+import { makeCountResult } from "./_helpers";
+import { recoveryPairs } from "./_defensive-helpers";
 
 registerMetric({
   id: "recoveries_opponent_half",
@@ -13,6 +13,6 @@ registerMetric({
       "recoveries_opponent_half",
       "Recoveries in Opponent Half",
       "defensive",
-      filterPairs(ctx, (p) => isRecovery(p) && p.context.startHalf === "opponent"),
+      recoveryPairs(ctx).filter((p) => p.context.startHalf === "opponent"),
     ),
 });

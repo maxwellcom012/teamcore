@@ -1,20 +1,20 @@
-// Shared predicates & type sets for defensive metrics. Consumed by every
-// defensive/transition module — kept out of _helpers.ts because these are
-// domain-specific (defensive taxonomy) rather than generic pass utilities.
+// Defensive predicates for the analytics metrics.
+//
+// Nothing about "what counts as a defensive action / a recovery" is defined
+// here any more: the families, the success meaning and the de-duplication of a
+// regain tagged twice (a won tackle plus a `turnover_won` for the same moment)
+// all come from the shared taxonomy, so Match, Team, Player, Report and the
+// visualization always report the same number for the same events.
 
-import type { EventPair } from "../core/analytics-context";
-import { isSuccess } from "./_helpers";
+import {
+  DEFENSIVE_ACTION_TYPES as SHARED_DEFENSIVE_ACTION_TYPES,
+  isBallRecovery,
+  isDefensiveAction as isSharedDefensiveAction,
+  resolveRecoveries,
+} from "@/lib/matches/action-taxonomy";
+import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 
-// Canonical defensive event taxonomy, aligned with the Phase 6A event schema.
-export const DEFENSIVE_ACTION_TYPES = new Set<string>([
-  "tackle",
-  "interception",
-  "clearance",
-  "block",
-  "duel",
-  "aerial_duel",
-  "turnover_won",
-]);
+export const DEFENSIVE_ACTION_TYPES = new Set<string>(SHARED_DEFENSIVE_ACTION_TYPES);
 
 export const DEFENSIVE_DUEL_TYPES = new Set<string>(["duel", "aerial_duel"]);
 
@@ -23,7 +23,7 @@ export const DEFENSIVE_DUEL_TYPES = new Set<string>(["duel", "aerial_duel"]);
 export const PRESSURE_PROXY_TYPES = new Set<string>(["duel", "aerial_duel", "tackle"]);
 
 export function isDefensiveAction(p: EventPair): boolean {
-  return p.event.event_type != null && DEFENSIVE_ACTION_TYPES.has(p.event.event_type);
+  return isSharedDefensiveAction(p.event);
 }
 
 export function isTackle(p: EventPair): boolean {
@@ -34,9 +34,14 @@ export function isInterception(p: EventPair): boolean {
   return p.event.event_type === "interception";
 }
 
-// Recovery = ball recovered from opposition. Schema uses `turnover_won`.
+/**
+ * Regaining the ball, using the shared definition: an interception, a tagged
+ * `turnover_won`, or a tackle whose result says the ball was won.
+ * NOTE: this is the per-event test. Counting metrics must use
+ * `recoveryPairs(ctx)` so the same regain tagged twice counts once.
+ */
 export function isRecovery(p: EventPair): boolean {
-  return p.event.event_type === "turnover_won";
+  return isBallRecovery(p.event);
 }
 
 export function isClearance(p: EventPair): boolean {
@@ -55,10 +60,42 @@ export function isPressure(p: EventPair): boolean {
   return p.event.event_type != null && PRESSURE_PROXY_TYPES.has(p.event.event_type);
 }
 
-// A forced turnover is a defensive action that produced possession change:
-// either a successful tackle or a straight ball recovery.
+/**
+ * One pair per regain. A successful tackle and a `turnover_won` describing the
+ * same moment collapse into a single row through the shared resolver — stored
+ * events are never touched, only the read.
+ */
+export function recoveryPairs(ctx: AnalyticsContext): EventPair[] {
+  const kept = resolveRecoveries(
+    ctx.pairs.map((p) => ({
+      id: p.event.id,
+      event_type: p.event.event_type,
+      outcome: p.event.outcome,
+      player_id: p.event.player_id ?? null,
+      minute: p.event.minute ?? null,
+      second: p.event.second ?? null,
+    })),
+  );
+  const ids = new Set(kept.map((e) => e.id));
+  return ctx.pairs.filter((p) => ids.has(p.event.id));
+}
+
+/**
+ * Defensive actions, de-duplicated the same way: a won tackle paired with its
+ * `turnover_won` row is one action, not two.
+ */
+export function defensiveActionPairs(ctx: AnalyticsContext): EventPair[] {
+  const recoveries = new Set(recoveryPairs(ctx).map((p) => p.event.id));
+  return ctx.pairs.filter((p) => {
+    if (!isDefensiveAction(p)) return false;
+    // A recovery-family row survives only when the resolver kept it.
+    if (isRecovery(p)) return recoveries.has(p.event.id);
+    return true;
+  });
+}
+
+// A forced turnover is a defensive action that produced possession change —
+// the shared recovery definition, de-duplicated.
 export function isForcedTurnover(p: EventPair): boolean {
-  if (isRecovery(p)) return true;
-  if (isTackle(p) && isSuccess(p.event.outcome)) return true;
-  return false;
+  return isRecovery(p);
 }
