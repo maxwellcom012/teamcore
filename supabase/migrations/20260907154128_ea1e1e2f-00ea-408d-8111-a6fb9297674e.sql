@@ -1,0 +1,1 @@
+REVOKE ALL ON FUNCTION public.match_events_record_revision() FROM PUBLIC, anon, authenticated;
