@@ -47,13 +47,13 @@ export const WIDGET_DEFS: readonly WidgetDef[] = [
     defaultBox: { x: 0, y: 3, w: 12, h: 2 },
   },
   {
-    id: "event-palette",
-    title: "Event palette",
+    id: "video",
+    title: "Video player",
     order: 2,
-    minW: 2,
-    minH: 6,
+    minW: 3,
+    minH: 8,
     canHide: true,
-    defaultBox: { x: 0, y: 5, w: 2, h: 22 },
+    defaultBox: { x: 0, y: 5, w: 5, h: 22 },
   },
   {
     id: "pitch",
@@ -62,7 +62,7 @@ export const WIDGET_DEFS: readonly WidgetDef[] = [
     minW: 4,
     minH: 10,
     canHide: false,
-    defaultBox: { x: 2, y: 5, w: 7, h: 22 },
+    defaultBox: { x: 5, y: 5, w: 4, h: 22 },
   },
   {
     id: "side-panel",
@@ -74,13 +74,13 @@ export const WIDGET_DEFS: readonly WidgetDef[] = [
     defaultBox: { x: 9, y: 5, w: 3, h: 22 },
   },
   {
-    id: "video",
-    title: "Video player",
+    id: "event-palette",
+    title: "Event palette",
     order: 5,
-    minW: 3,
-    minH: 8,
+    minW: 2,
+    minH: 6,
     canHide: true,
-    defaultBox: { x: 0, y: 27, w: 6, h: 14 },
+    defaultBox: { x: 0, y: 27, w: 3, h: 14 },
   },
   {
     id: "timeline",
@@ -89,9 +89,62 @@ export const WIDGET_DEFS: readonly WidgetDef[] = [
     minW: 4,
     minH: 5,
     canHide: true,
-    defaultBox: { x: 6, y: 27, w: 6, h: 14 },
+    defaultBox: { x: 3, y: 27, w: 9, h: 14 },
   },
 ] as const;
+
+/** Preset arrangements offered in the layout toolbar. */
+export type LayoutPresetId = "analyst" | "focus" | "classic";
+
+export const LAYOUT_PRESETS: { id: LayoutPresetId; label: string; hint: string }[] = [
+  { id: "analyst", label: "Analyst (video + pitch)", hint: "Video left, pitch beside it" },
+  { id: "focus", label: "Focus: video + pitch", hint: "Hide timeline & focus bar" },
+  { id: "classic", label: "Classic (pitch first)", hint: "Palette left, pitch centre" },
+];
+
+function boxes(entries: Array<[WidgetId, number, number, number, number, boolean?]>): WidgetBox[] {
+  const map = new Map(entries.map(([id, x, y, w, h, hidden]) => [id, { x, y, w, h, hidden }]));
+  return WIDGET_DEFS.map((d) => {
+    const b = map.get(d.id);
+    return b
+      ? { id: d.id, x: b.x, y: b.y, w: b.w, h: b.h, hidden: b.hidden ?? false }
+      : { id: d.id, ...d.defaultBox, hidden: false };
+  });
+}
+
+export function presetLayout(preset: LayoutPresetId): WorkspaceLayout {
+  if (preset === "focus") {
+    return {
+      version: LAYOUT_VERSION,
+      columns: GRID_COLUMNS,
+      widgets: boxes([
+        ["match-header", 0, 0, 12, 3],
+        ["focus-bar", 0, 0, 12, 2, true],
+        ["video", 0, 3, 6, 24],
+        ["pitch", 6, 3, 4, 24],
+        ["side-panel", 10, 3, 2, 24],
+        ["event-palette", 0, 27, 12, 8],
+        ["timeline", 0, 35, 12, 10, true],
+      ]),
+    };
+  }
+  if (preset === "classic") {
+    return {
+      version: LAYOUT_VERSION,
+      columns: GRID_COLUMNS,
+      widgets: boxes([
+        ["match-header", 0, 0, 12, 3],
+        ["focus-bar", 0, 3, 12, 2],
+        ["event-palette", 0, 5, 2, 22],
+        ["pitch", 2, 5, 7, 22],
+        ["side-panel", 9, 5, 3, 22],
+        ["video", 0, 27, 6, 14],
+        ["timeline", 6, 27, 6, 14],
+      ]),
+    };
+  }
+  return defaultLayout();
+}
 
 export const WIDGET_DEF_MAP: Record<string, WidgetDef> = Object.fromEntries(
   WIDGET_DEFS.map((d) => [d.id, d]),
