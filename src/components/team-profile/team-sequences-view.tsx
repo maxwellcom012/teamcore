@@ -22,7 +22,6 @@ import {
   type SequenceOutcome,
 } from "@/lib/sequences";
 import {
-  END_REASON_LABEL,
   SEQUENCE_OUTCOME_LABEL,
   SEQUENCE_TYPE_LABEL,
   START_REASON_LABEL,
