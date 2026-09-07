@@ -436,6 +436,8 @@ export const deleteEvent = createServerFn({ method: "POST" })
 // database trigger into match_event_revisions. Nothing here writes history by
 // hand, and restoring never deletes history — a restore is itself recorded.
 
+type JsonValue = string | number | boolean | null | JsonValue[] | { [k: string]: JsonValue };
+
 export type EventRevision = {
   id: string;
   event_id: string;
@@ -444,8 +446,8 @@ export type EventRevision = {
   changed_fields: string[];
   changed_by: string | null;
   changed_at: string;
-  snapshot: Record<string, unknown>;
-  previous: Record<string, unknown> | null;
+  snapshot: Record<string, JsonValue>;
+  previous: Record<string, JsonValue> | null;
 };
 
 export const listEventRevisions = createServerFn({ method: "GET" })
@@ -510,6 +512,7 @@ export const restoreEventRevision = createServerFn({ method: "POST" })
     if (revErr) throw new Error(revErr.message);
     if (!rev) throw new Error("Revision not found");
     const snapshot = (rev.snapshot ?? {}) as Record<string, unknown>;
+
     const patch: Record<string, unknown> = { deleted_at: null };
     for (const col of RESTORABLE_COLUMNS) {
       if (col in snapshot) patch[col] = snapshot[col];

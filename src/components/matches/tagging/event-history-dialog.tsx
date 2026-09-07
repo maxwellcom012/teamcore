@@ -43,7 +43,7 @@ const OP_CLASS: Record<EventRevision["operation"], string> = {
   restore: "border-amber-500/50 text-amber-600",
 };
 
-function snapLabel(snapshot: Record<string, unknown>): string {
+function snapLabel(snapshot: EventRevision["snapshot"]): string {
   const type = String(snapshot["event_type"] ?? "event").replace(/_/g, " ");
   const minute = Number(snapshot["minute"] ?? 0);
   const second = Number(snapshot["second"] ?? 0);
