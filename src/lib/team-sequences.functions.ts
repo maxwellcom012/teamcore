@@ -77,5 +77,5 @@ export const getTeamSequenceDataset = createServerFn({ method: "GET" })
       .is("deleted_at", null);
     if (eErr) throw new Error(eErr.message);
 
-    return { matches, events: (eRows ?? []) as Record<string, unknown>[] };
+    return { matches, events: (eRows ?? []) as unknown as TeamSequenceEventRow[] };
   });
