@@ -92,6 +92,7 @@ export function reconstructSequences(
       start_time: { minute: firstEvent.minute ?? null, second: firstEvent.second ?? null },
       end_time: { minute: lastEvent.minute ?? null, second: lastEvent.second ?? null },
       start_reason: open.startReason,
+      startKnown: open.startReason !== "unknown",
       end_reason: endReason,
       transition_status: transition,
       event_ids: events.map((e) => e.id),
