@@ -37,7 +37,7 @@ export const PASS_EVENT_TYPES = [
 const PASS_SET = new Set<string>(PASS_EVENT_TYPES);
 
 export function isPassEvent(e: ClassifiableEvent): boolean {
-  return PASS_SET.has(e.event_type);
+  return PASS_SET.has(e.event_type ?? "");
 }
 
 export interface RatioTotals {
@@ -91,7 +91,7 @@ export const RECOVERY_EVENT_TYPES = ["interception", "turnover_won"] as const;
 const RECOVERY_SET = new Set<string>(RECOVERY_EVENT_TYPES);
 
 export function isBallRecovery(e: ClassifiableEvent): boolean {
-  if (RECOVERY_SET.has(e.event_type)) return true;
+  if (RECOVERY_SET.has(e.event_type ?? "")) return true;
   return e.event_type === "tackle" && isSuccessOutcome(e);
 }
 
@@ -113,7 +113,7 @@ export const DEFENSIVE_ACTION_TYPES = [
 const DEFENSIVE_SET = new Set<string>(DEFENSIVE_ACTION_TYPES);
 
 export function isDefensiveAction(e: ClassifiableEvent): boolean {
-  return DEFENSIVE_SET.has(e.event_type);
+  return DEFENSIVE_SET.has(e.event_type ?? "");
 }
 
 /** Window used to recognise the same regain tagged twice. */
