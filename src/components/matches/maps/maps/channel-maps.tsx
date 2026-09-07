@@ -19,15 +19,14 @@ import {
 import { CHANNELS, channelOfY } from "../map-engine/channels";
 import { endsInBox, startsInBox } from "../map-engine/pitch-geometry";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
-import { DEFENSIVE_ACTION_TYPES, PASS_EVENT_TYPES } from "@/lib/matches/action-taxonomy";
+import {
+  ATTACKING_ACTION_TYPES,
+  DEFENSIVE_ACTION_TYPES,
+  PASS_EVENT_TYPES,
+} from "@/lib/matches/action-taxonomy";
 
-const ATTACK_TYPES = [
-  ...PASS_EVENT_TYPES,
-  "dribble",
-  "shot",
-  "goal",
-  "penalty",
-] as const;
+// Attacking family comes from the shared taxonomy — same list the heat maps use.
+const ATTACK_TYPES = ATTACKING_ACTION_TYPES;
 
 // Defensive family comes from the shared taxonomy (same list the defensive
 // metrics use) — never redeclared here.

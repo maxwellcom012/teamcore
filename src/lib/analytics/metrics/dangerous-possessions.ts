@@ -13,7 +13,7 @@ registerMetric({
     const aggs = buildPossessionAggregates(ctx);
     let n = 0;
     for (const a of aggs) {
-      if (a.possession.reachedPenaltyArea || endsWithShot(a)) n++;
+      if (a.possession.reachedPenaltyArea || endsWithShot(a, ctx)) n++;
     }
     return {
       metricId: "dangerous_possessions",

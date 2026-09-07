@@ -1,7 +1,7 @@
 import { registerMetric } from "../core/metric-registry";
 import type { EventPair } from "../core/analytics-context";
 import type { MetricResult } from "../core/metric-result";
-import { groupByPlayer, isPassPair, isSuccess, pairsByPossession } from "./_helpers";
+import { groupByPlayer, isPassPair, isSuccessPair, pairsByPossession } from "./_helpers";
 import { isGoalEvent } from "@/lib/matches/outcome-classification";
 
 // A pre-assist is the successful pass that directly precedes an assist within
@@ -9,7 +9,7 @@ import { isGoalEvent } from "@/lib/matches/outcome-classification";
 // goal shot) defined by the assists metric.
 function isGoalShot(p: EventPair): boolean {
   if (p.event.event_type !== "shot") return false;
-  return isGoalEvent(p.event) || isSuccess(p.event.outcome, p.event.event_type);
+  return isGoalEvent(p.event) || isSuccessPair(p);
 }
 
 registerMetric({
@@ -28,9 +28,9 @@ registerMetric({
         const shot = chain[i + 2];
         if (
           isPassPair(prev) &&
-          isSuccess(prev.event.outcome) &&
+          isSuccessPair(prev) &&
           assist.event.event_type === "pass_key" &&
-          isSuccess(assist.event.outcome) &&
+          isSuccessPair(assist) &&
           isGoalShot(shot)
         ) {
           out.push(prev);

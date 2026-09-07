@@ -1,13 +1,14 @@
 import { registerMetric } from "../core/metric-registry";
-import { filterPairs, makeCountResult } from "./_helpers";
-import { isRecovery } from "./_defensive-helpers";
+import { makeCountResult } from "./_helpers";
+import { recoveryPairs } from "./_defensive-helpers";
 
 registerMetric({
   id: "recoveries",
   label: "Ball Recoveries",
   category: "defensive",
   tags: ["turnover"],
-  description: "Balls recovered from the opposition (event_type = turnover_won).",
+  description:
+    "Balls won back from the opposition (interceptions, won tackles and tagged turnovers won). A regain tagged twice counts once.",
   compute: (ctx) =>
-    makeCountResult("recoveries", "Ball Recoveries", "defensive", filterPairs(ctx, isRecovery)),
+    makeCountResult("recoveries", "Ball Recoveries", "defensive", recoveryPairs(ctx)),
 });

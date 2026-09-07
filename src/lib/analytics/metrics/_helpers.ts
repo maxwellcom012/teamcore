@@ -29,6 +29,16 @@ export function isFailure(outcome?: string | null, eventType = "pass"): boolean 
   return isFailureOutcome({ event_type: eventType, outcome });
 }
 
+// Preferred form: the event's OWN type decides what its result means (a duel
+// "won" and a pass "complete" are both successes, a shot "goal" is a success,
+// and none of them may be read with another family's rules).
+export function isSuccessPair(p: EventPair): boolean {
+  return isSuccessOutcome({ event_type: p.event.event_type, outcome: p.event.outcome });
+}
+
+export function isFailurePair(p: EventPair): boolean {
+  return isFailureOutcome({ event_type: p.event.event_type, outcome: p.event.outcome });
+}
 
 // Predicate reused by many metrics — a pair whose event is a pass of any kind.
 export function isPassPair(p: EventPair): boolean {
@@ -37,7 +47,7 @@ export function isPassPair(p: EventPair): boolean {
 
 // Successful pass predicate (used by 3+ metrics: accuracy, entries, switches…).
 export function isSuccessfulPassPair(p: EventPair): boolean {
-  return isPassPair(p) && isSuccess(p.event.outcome);
+  return isPassPair(p) && isSuccessPair(p);
 }
 
 // Euclidean length of a pass in normalized pitch units (0..100 on each axis).
@@ -79,20 +89,21 @@ export function countByOutcome(pairs: EventPair[]): CountByOutcome {
     unsuccessful = 0;
   for (const p of pairs) {
     total++;
-    if (isSuccess(p.event.outcome)) successful++;
-    else if (isFailure(p.event.outcome)) unsuccessful++;
+    if (isSuccessPair(p)) successful++;
+    else if (isFailurePair(p)) unsuccessful++;
   }
   return { total, successful, unsuccessful };
 }
 
 export function groupByPlayer(pairs: EventPair[]): MetricBreakdown[] {
   const map = new Map<string, MetricBreakdown>();
-  for (const { event } of pairs) {
+  for (const p of pairs) {
+    const event = p.event;
     const key = event.player_id ?? "unknown";
     const row = map.get(key) ?? { key, total: 0, successful: 0, unsuccessful: 0 };
     row.total++;
-    if (isSuccess(event.outcome)) row.successful = (row.successful ?? 0) + 1;
-    else if (isFailure(event.outcome)) row.unsuccessful = (row.unsuccessful ?? 0) + 1;
+    if (isSuccessPair(p)) row.successful = (row.successful ?? 0) + 1;
+    else if (isFailurePair(p)) row.unsuccessful = (row.unsuccessful ?? 0) + 1;
     map.set(key, row);
   }
   return Array.from(map.values());

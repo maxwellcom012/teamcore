@@ -182,3 +182,56 @@ export function recoveryTotals(events: readonly TimedActionEvent[]): RecoveryTot
     defensiveActions: events.filter(isDefensiveAction).length,
   };
 }
+
+// -- On-ball families ------------------------------------------------------
+// One definition of "possession action" and "attacking action", shared by the
+// heat maps, the channel maps and any metric that needs them, so two screens
+// can never disagree about which events they drew.
+
+/** Actions where we are in control of the ball, including restarts. */
+export const POSSESSION_ACTION_TYPES = [
+  ...PASS_EVENT_TYPES,
+  "dribble",
+  "throw_in",
+  "corner",
+  "free_kick",
+  "goal_kick",
+] as const;
+const POSSESSION_ACTION_SET = new Set<string>(POSSESSION_ACTION_TYPES);
+
+export function isPossessionAction(e: ClassifiableEvent): boolean {
+  return POSSESSION_ACTION_SET.has(e.event_type ?? "");
+}
+
+/**
+ * Attacking actions: every on-ball action plus the shot family. Ordinary
+ * passes are included on purpose — where a team plays its passes is part of
+ * where it attacks; the map's own zone filters decide the area.
+ */
+export const ATTACKING_ACTION_TYPES = [
+  ...POSSESSION_ACTION_TYPES,
+  "shot",
+  "goal",
+  "penalty",
+] as const;
+const ATTACKING_ACTION_SET = new Set<string>(ATTACKING_ACTION_TYPES);
+
+export function isAttackingAction(e: ClassifiableEvent): boolean {
+  return ATTACKING_ACTION_SET.has(e.event_type ?? "");
+}
+
+/** The creative subset analysts look at on its own (chance creation). */
+export const CREATIVE_ACTION_TYPES = [
+  "pass_key",
+  "cross",
+  "through_ball",
+  "dribble",
+  "shot",
+  "goal",
+  "penalty",
+] as const;
+const CREATIVE_ACTION_SET = new Set<string>(CREATIVE_ACTION_TYPES);
+
+export function isCreativeAction(e: ClassifiableEvent): boolean {
+  return CREATIVE_ACTION_SET.has(e.event_type ?? "");
+}

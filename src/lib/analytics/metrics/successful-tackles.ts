@@ -1,5 +1,5 @@
 import { registerMetric } from "../core/metric-registry";
-import { filterPairs, isSuccess, makeCountResult } from "./_helpers";
+import { filterPairs, isSuccessPair, makeCountResult } from "./_helpers";
 import { isTackle } from "./_defensive-helpers";
 
 registerMetric({
@@ -12,6 +12,6 @@ registerMetric({
       "successful_tackles",
       "Successful Tackles",
       "defensive",
-      filterPairs(ctx, (p) => isTackle(p) && isSuccess(p.event.outcome)),
+      filterPairs(ctx, (p) => isTackle(p) && isSuccessPair(p)),
     ),
 });

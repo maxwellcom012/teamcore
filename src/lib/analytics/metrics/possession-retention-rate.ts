@@ -1,5 +1,5 @@
 import { registerMetric } from "../core/metric-registry";
-import { filterPairs, isPassPair, isSuccess } from "./_helpers";
+import { filterPairs, isPassPair, isSuccessPair } from "./_helpers";
 import { ratio } from "./_stats-helpers";
 
 // Retention rate = successful passes / total passes. Distinct id from
@@ -12,7 +12,7 @@ registerMetric({
   description: "Successful passes divided by total passes (0..1).",
   compute: (ctx) => {
     const passes = filterPairs(ctx, isPassPair);
-    const ok = passes.filter((p) => isSuccess(p.event.outcome)).length;
+    const ok = passes.filter((p) => isSuccessPair(p)).length;
     return {
       metricId: "possession_retention_rate",
       label: "Possession Retention Rate",

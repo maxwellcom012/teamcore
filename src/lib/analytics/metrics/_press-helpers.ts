@@ -4,6 +4,7 @@
 import type { EventPair } from "../core/analytics-context";
 import type { AnalyticsContext } from "../core/analytics-context";
 import { isDefensiveActionPair } from "./_shape-helpers";
+import { defensiveActionPairs as sharedDefensiveActionPairs } from "./_defensive-helpers";
 
 export type PressZone = "high" | "mid" | "low";
 
@@ -16,7 +17,7 @@ export function pressZoneOf(p: EventPair): PressZone | null {
 }
 
 export function defensiveActionPairs(ctx: AnalyticsContext): EventPair[] {
-  return ctx.pairs.filter(isDefensiveActionPair);
+  return sharedDefensiveActionPairs(ctx);
 }
 
 export function isPressurePair(p: EventPair): boolean {

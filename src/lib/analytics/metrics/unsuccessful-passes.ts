@@ -1,5 +1,5 @@
 import { registerMetric } from "../core/metric-registry";
-import { filterPairs, isFailure, isPassType, makeCountResult } from "./_helpers";
+import { filterPairs, isFailurePair, isPassType, makeCountResult } from "./_helpers";
 
 registerMetric({
   id: "unsuccessful_passes",
@@ -10,6 +10,6 @@ registerMetric({
       "unsuccessful_passes",
       "Unsuccessful Passes",
       "passing",
-      filterPairs(ctx, (p) => isPassType(p.event.event_type) && isFailure(p.event.outcome)),
+      filterPairs(ctx, (p) => isPassType(p.event.event_type) && isFailurePair(p)),
     ),
 });

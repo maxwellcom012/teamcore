@@ -1,7 +1,7 @@
 import { registerMetric } from "../core/metric-registry";
 import type { EventPair } from "../core/analytics-context";
 import type { MetricResult } from "../core/metric-result";
-import { groupByPlayer, isSuccess, pairsByPossession } from "./_helpers";
+import { groupByPlayer, isSuccessPair, pairsByPossession } from "./_helpers";
 import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
 
 // Heuristic (schema-only, no metadata field): an assist is a successful key
@@ -11,7 +11,7 @@ import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification
 function isGoalShot(p: EventPair): boolean {
   if (!isShotAttempt(p.event)) return false;
   // A goal is the result of a shot; success falls back to the shared reading.
-  return isGoalEvent(p.event) || isSuccess(p.event.outcome, p.event.event_type);
+  return isGoalEvent(p.event) || isSuccessPair(p);
 }
 
 function findAssists(ctx: Parameters<typeof pairsByPossession>[0]): EventPair[] {
@@ -21,7 +21,7 @@ function findAssists(ctx: Parameters<typeof pairsByPossession>[0]): EventPair[] 
     for (let i = 0; i < chain.length - 1; i++) {
       const cur = chain[i];
       const next = chain[i + 1];
-      if (cur.event.event_type === "pass_key" && isSuccess(cur.event.outcome) && isGoalShot(next)) {
+      if (cur.event.event_type === "pass_key" && isSuccessPair(cur) && isGoalShot(next)) {
         out.push(cur);
       }
     }

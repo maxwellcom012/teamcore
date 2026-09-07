@@ -59,6 +59,11 @@ export interface ContextEvent {
   possession_id?: string | null;
   minute?: number;
   second?: number;
+  // Needed so shared resolvers (shot de-duplication, recoveries) can pair
+  // rows exactly as the rest of the app does.
+  match_id?: string | null;
+  side?: string | null;
+  parent_event_id?: string | null;
 }
 
 // -- Adapter: raw match_events row → ContextEvent --------------------------
@@ -78,6 +83,9 @@ export interface RawMatchEventRow {
   possession_id?: string | null;
   minute?: number;
   second?: number;
+  match_id?: string | null;
+  side?: string | null;
+  parent_event_id?: string | null;
 }
 
 export function toContextEvent(row: RawMatchEventRow): ContextEvent {
@@ -94,6 +102,9 @@ export function toContextEvent(row: RawMatchEventRow): ContextEvent {
     possession_id: row.possession_id ?? null,
     minute: row.minute,
     second: row.second,
+    match_id: row.match_id ?? null,
+    side: row.side ?? null,
+    parent_event_id: row.parent_event_id ?? null,
   };
 }
 
@@ -144,6 +155,18 @@ export interface BuildContextOptions {
   layout?: PitchLayout<string>;
 }
 
+// -- Axis adapter ----------------------------------------------------------
+// Events are tagged on a LANDSCAPE pitch canvas: the halfway line is vertical
+// at x = 50, so `x` is the goal-to-goal (length) axis and `y` is the width.
+// The Pitch Orientation Engine models a PORTRAIT pitch instead (`y` = length,
+// our team attacks toward y = 100). Without this transpose every derived
+// spatial fact — thirds, box entries, progression, distance to goal, line
+// height — would be measured across the pitch's width instead of its length.
+// Transposing here, once, is the only place the two conventions meet.
+function toEngineFrame(p: Point): Point {
+  return { x: p.y, y: p.x };
+}
+
 // -- Core builder ----------------------------------------------------------
 
 export function buildEventContext(
@@ -159,8 +182,10 @@ export function buildEventContext(
   const rawEnd: Point | null =
     event.x_end != null && event.y_end != null ? { x: event.x_end, y: event.y_end } : null;
 
-  const start = isValidPoint(rawStart) ? normalizeCoordinates(rawStart, direction) : null;
-  const end = isValidPoint(rawEnd) ? normalizeCoordinates(rawEnd, direction) : null;
+  const start = isValidPoint(rawStart)
+    ? normalizeCoordinates(toEngineFrame(rawStart), direction)
+    : null;
+  const end = isValidPoint(rawEnd) ? normalizeCoordinates(toEngineFrame(rawEnd), direction) : null;
 
   const hasBoth = start !== null && end !== null;
 
