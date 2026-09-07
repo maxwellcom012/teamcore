@@ -77,6 +77,7 @@ import { Route as AuthenticatedMobileAppCoverageRouteImport } from './routes/_au
 import { Route as AuthenticatedMatchesTrashRouteImport } from './routes/_authenticated/matches.trash'
 import { Route as AuthenticatedMatchesStatisticsRouteImport } from './routes/_authenticated/matches.statistics'
 import { Route as AuthenticatedMatchesNewRouteImport } from './routes/_authenticated/matches.new'
+import { Route as AuthenticatedMatchesDataQualityRouteImport } from './routes/_authenticated/matches.data-quality'
 import { Route as AuthenticatedMatchesIdRouteImport } from './routes/_authenticated/matches.$id'
 import { Route as AuthenticatedLiveAnalysisSessionIdRouteImport } from './routes/_authenticated/live-analysis.$sessionId'
 import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
@@ -514,6 +515,12 @@ const AuthenticatedMatchesNewRoute = AuthenticatedMatchesNewRouteImport.update({
   path: '/new',
   getParentRoute: () => AuthenticatedMatchesRoute,
 } as any)
+const AuthenticatedMatchesDataQualityRoute =
+  AuthenticatedMatchesDataQualityRouteImport.update({
+    id: '/data-quality',
+    path: '/data-quality',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
 const AuthenticatedMatchesIdRoute = AuthenticatedMatchesIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -877,6 +884,7 @@ export interface FileRoutesByFullPath {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/live-analysis/$sessionId': typeof AuthenticatedLiveAnalysisSessionIdRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
+  '/matches/data-quality': typeof AuthenticatedMatchesDataQualityRoute
   '/matches/new': typeof AuthenticatedMatchesNewRoute
   '/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/matches/trash': typeof AuthenticatedMatchesTrashRoute
@@ -984,6 +992,7 @@ export interface FileRoutesByTo {
   '/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/live-analysis/$sessionId': typeof AuthenticatedLiveAnalysisSessionIdRoute
   '/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
+  '/matches/data-quality': typeof AuthenticatedMatchesDataQualityRoute
   '/matches/new': typeof AuthenticatedMatchesNewRoute
   '/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/matches/trash': typeof AuthenticatedMatchesTrashRoute
@@ -1105,6 +1114,7 @@ export interface FileRoutesById {
   '/_authenticated/injuries/new': typeof AuthenticatedInjuriesNewRoute
   '/_authenticated/live-analysis/$sessionId': typeof AuthenticatedLiveAnalysisSessionIdRoute
   '/_authenticated/matches/$id': typeof AuthenticatedMatchesIdRouteWithChildren
+  '/_authenticated/matches/data-quality': typeof AuthenticatedMatchesDataQualityRoute
   '/_authenticated/matches/new': typeof AuthenticatedMatchesNewRoute
   '/_authenticated/matches/statistics': typeof AuthenticatedMatchesStatisticsRouteWithChildren
   '/_authenticated/matches/trash': typeof AuthenticatedMatchesTrashRoute
@@ -1229,6 +1239,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/live-analysis/$sessionId'
     | '/matches/$id'
+    | '/matches/data-quality'
     | '/matches/new'
     | '/matches/statistics'
     | '/matches/trash'
@@ -1336,6 +1347,7 @@ export interface FileRouteTypes {
     | '/injuries/new'
     | '/live-analysis/$sessionId'
     | '/matches/$id'
+    | '/matches/data-quality'
     | '/matches/new'
     | '/matches/statistics'
     | '/matches/trash'
@@ -1456,6 +1468,7 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/new'
     | '/_authenticated/live-analysis/$sessionId'
     | '/_authenticated/matches/$id'
+    | '/_authenticated/matches/data-quality'
     | '/_authenticated/matches/new'
     | '/_authenticated/matches/statistics'
     | '/_authenticated/matches/trash'
@@ -2026,6 +2039,13 @@ declare module '@tanstack/react-router' {
       path: '/new'
       fullPath: '/matches/new'
       preLoaderRoute: typeof AuthenticatedMatchesNewRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
+    }
+    '/_authenticated/matches/data-quality': {
+      id: '/_authenticated/matches/data-quality'
+      path: '/data-quality'
+      fullPath: '/matches/data-quality'
+      preLoaderRoute: typeof AuthenticatedMatchesDataQualityRouteImport
       parentRoute: typeof AuthenticatedMatchesRoute
     }
     '/_authenticated/matches/$id': {
@@ -2604,6 +2624,7 @@ const AuthenticatedMatchesStatisticsRouteWithChildren =
 
 interface AuthenticatedMatchesRouteChildren {
   AuthenticatedMatchesIdRoute: typeof AuthenticatedMatchesIdRouteWithChildren
+  AuthenticatedMatchesDataQualityRoute: typeof AuthenticatedMatchesDataQualityRoute
   AuthenticatedMatchesNewRoute: typeof AuthenticatedMatchesNewRoute
   AuthenticatedMatchesStatisticsRoute: typeof AuthenticatedMatchesStatisticsRouteWithChildren
   AuthenticatedMatchesTrashRoute: typeof AuthenticatedMatchesTrashRoute
@@ -2612,6 +2633,7 @@ interface AuthenticatedMatchesRouteChildren {
 
 const AuthenticatedMatchesRouteChildren: AuthenticatedMatchesRouteChildren = {
   AuthenticatedMatchesIdRoute: AuthenticatedMatchesIdRouteWithChildren,
+  AuthenticatedMatchesDataQualityRoute: AuthenticatedMatchesDataQualityRoute,
   AuthenticatedMatchesNewRoute: AuthenticatedMatchesNewRoute,
   AuthenticatedMatchesStatisticsRoute:
     AuthenticatedMatchesStatisticsRouteWithChildren,

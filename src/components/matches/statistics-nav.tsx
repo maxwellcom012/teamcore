@@ -4,22 +4,24 @@ import { Link } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const TABS: Array<{
-  to: "/matches/statistics" | "/team" | "/players/compare";
+  to: "/matches/statistics" | "/team" | "/players/compare" | "/matches/data-quality";
   label: string;
   exact: boolean;
 }> = [
   { to: "/matches/statistics", label: "Overview", exact: true },
   { to: "/team", label: "Team", exact: true },
   { to: "/players/compare", label: "Player Analysis", exact: true },
+  { to: "/matches/data-quality", label: "Data Quality", exact: true },
 ];
 
 export function StatisticsNav({
   active,
 }: {
-  active: "overview" | "team" | "comparison";
+  active: "overview" | "team" | "comparison" | "data-quality";
 }) {
   const activeIndex =
-    active === "overview" ? 0 : active === "team" ? 1 : 2;
+    active === "overview" ? 0 : active === "team" ? 1 : active === "comparison" ? 2 : 3;
+
 
   return (
     <nav className="inline-flex rounded-md border border-border/60 bg-muted/40 p-1">
