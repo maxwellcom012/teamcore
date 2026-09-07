@@ -18,37 +18,18 @@ export const TOUCH_FAMILY_CHOICE: MapChoiceDef = {
   choices: [
     { value: "touches", label: "Touches" },
     { value: "possession", label: "Possession actions" },
-    { value: "attacking", label: "Attacking touches" },
+    { value: "attacking", label: "Attacking actions" },
+    { value: "creative", label: "Chance-creating actions" },
   ],
   default: "touches",
 };
 
-const POSSESSION_TYPES = new Set([
-  "pass",
-  "pass_key",
-  "cross",
-  "through_ball",
-  "long_ball",
-  "dribble",
-  "throw_in",
-  "corner",
-  "free_kick",
-  "goal_kick",
-]);
-
-const ATTACKING_TYPES = new Set([
-  "pass_key",
-  "cross",
-  "through_ball",
-  "dribble",
-  "shot",
-  "goal",
-  "penalty",
-]);
-
+// Families come from the ONE shared taxonomy, so the heat maps, the channel
+// maps and the metrics all draw the same events.
 function inFamily(e: OverlayEvent, family: string): boolean {
-  if (family === "possession") return POSSESSION_TYPES.has(e.event_type);
-  if (family === "attacking") return ATTACKING_TYPES.has(e.event_type);
+  if (family === "possession") return isPossessionAction(e);
+  if (family === "attacking") return isAttackingAction(e);
+  if (family === "creative") return isCreativeAction(e);
   return true;
 }
 
