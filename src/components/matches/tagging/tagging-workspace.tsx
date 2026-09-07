@@ -992,7 +992,7 @@ function TaggingWorkspaceInner({
                 const last = events.length ? events[events.length - 1] : null;
                 if (!last) return null;
                 const label = EVENT_DEF_MAP[last.event_type]?.label ?? last.event_type;
-                const who = roster.find((r) => r.id === last.player_id)?.name ?? "No player";
+                const who = roster.find((r) => r.id === last.player_id)?.full_name ?? "No player";
                 return (
                   <div className="mt-2 flex flex-wrap items-center gap-2 rounded border bg-muted/40 px-2 py-1 text-xs">
                     <span className="font-medium">Last:</span>
