@@ -9,7 +9,7 @@ import {
   saveWorkspaceLayout,
 } from "@/lib/match-workspace-layout.functions";
 import type { WorkspaceLayout } from "./layout-types";
-import { defaultLayout } from "./widget-registry";
+import { defaultLayout, presetLayout, type LayoutPresetId } from "./widget-registry";
 import {
   mergeWithRegistry,
   moveWidget,
@@ -133,6 +133,10 @@ export function useLayoutStore(matchId: string) {
           setWidgetHidden(current, id, !current.widgets.find((w) => w.id === id)?.hidden),
         ),
       reorder: (id: string, delta: -1 | 1) => apply((current) => reorderWidget(current, id, delta)),
+      applyPreset: (preset: LayoutPresetId) => {
+        apply(() => presetLayout(preset));
+        toast.success("Layout preset applied");
+      },
       reset: () => {
         const base = defaultLayout();
         setLayout(base);
