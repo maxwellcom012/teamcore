@@ -61,7 +61,13 @@ export function SequencePitchMap({
     (lastEvent ? toPitch(lastEvent, "end", mirrored) : null) ?? points[points.length - 1]?.p;
 
   return (
-    <div className="relative w-full rounded-lg border bg-[color-mix(in_oklab,var(--pitch)_55%,transparent)] p-1">
+    <div
+      className="relative w-full rounded-lg border p-1"
+      style={{
+        background:
+          "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
+      }}
+    >
       <svg viewBox="-2 -2 154 104" className="w-full" role="img" aria-label="Sequence event map">
         <defs>
           <marker
