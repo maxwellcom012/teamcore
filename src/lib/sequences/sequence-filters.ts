@@ -58,7 +58,7 @@ export function filterSequences(
   return sequences.filter((s) => matchesSequenceFilter(s, filter));
 }
 
-export interface SequenceSummary {
+export interface SequenceSummaryBucket {
   total: number;
   byType: Record<string, number>;
   byOutcome: Record<string, number>;
@@ -69,9 +69,23 @@ export interface SequenceSummary {
   withReliableTiming: number;
 }
 
-export function summarizeSequences(sequences: readonly MatchSequence[]): SequenceSummary {
-  const summary: SequenceSummary = {
-    total: sequences.length,
+/**
+ * Three explicit buckets, never silently merged:
+ * - `complete`: possession start is tagged and understood.
+ * - `partial`: real tagged events, but the start of possession was not tagged
+ *   ("partial possessions"). Kept, counted, never re-classified.
+ * - `total`: complete + partial, for headline volume only.
+ *
+ * Start-based comparisons must read `complete`; volume totals may read `total`.
+ */
+export interface SequenceSummary extends SequenceSummaryBucket {
+  complete: SequenceSummaryBucket;
+  partial: SequenceSummaryBucket;
+}
+
+function emptyBucket(): SequenceSummaryBucket {
+  return {
+    total: 0,
     byType: {},
     byOutcome: {},
     byConfidence: {},
@@ -80,14 +94,26 @@ export function summarizeSequences(sequences: readonly MatchSequence[]): Sequenc
     ambiguous: 0,
     withReliableTiming: 0,
   };
+}
+
+function accumulate(bucket: SequenceSummaryBucket, s: MatchSequence): void {
+  bucket.total++;
+  bucket.byType[s.sequence_type] = (bucket.byType[s.sequence_type] ?? 0) + 1;
+  bucket.byOutcome[s.outcome] = (bucket.byOutcome[s.outcome] ?? 0) + 1;
+  bucket.byConfidence[s.confidence.level] = (bucket.byConfidence[s.confidence.level] ?? 0) + 1;
+  if (s.metrics.startPoint && !s.metrics.missingSpatialData) bucket.withSpatialData++;
+  if (s.video.status === "available") bucket.withReliableVideo++;
+  if (s.transition_status === "ambiguous") bucket.ambiguous++;
+  if (s.metrics.timingReliable) bucket.withReliableTiming++;
+}
+
+export function summarizeSequences(sequences: readonly MatchSequence[]): SequenceSummary {
+  const complete = emptyBucket();
+  const partial = emptyBucket();
+  const totals = emptyBucket();
   for (const s of sequences) {
-    summary.byType[s.sequence_type] = (summary.byType[s.sequence_type] ?? 0) + 1;
-    summary.byOutcome[s.outcome] = (summary.byOutcome[s.outcome] ?? 0) + 1;
-    summary.byConfidence[s.confidence.level] = (summary.byConfidence[s.confidence.level] ?? 0) + 1;
-    if (s.metrics.startPoint && !s.metrics.missingSpatialData) summary.withSpatialData++;
-    if (s.video.status === "available") summary.withReliableVideo++;
-    if (s.transition_status === "ambiguous") summary.ambiguous++;
-    if (s.metrics.timingReliable) summary.withReliableTiming++;
+    accumulate(s.startKnown ? complete : partial, s);
+    accumulate(totals, s);
   }
-  return summary;
+  return { ...totals, complete, partial };
 }
