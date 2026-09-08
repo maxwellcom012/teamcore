@@ -596,12 +596,31 @@ function TaggingWorkspaceInner({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
+          ...(videoDriven && p.videoStartMs != null
+            ? (() => {
+                const el = videoMsToElapsedMs(
+                  p.videoStartMs,
+                  video.clockOffsetMs,
+                  state.clock.period,
+                );
+                const ms = floorToMinuteSecond(el, state.clock.period);
+                return {
+                  video_source_id: video.source?.id ?? null,
+                  video_start_ms: p.videoStartMs,
+                  video_end_ms: p.videoEndMs ?? p.videoStartMs,
+                  minute: ms.minute,
+                  second: ms.second,
+                  clock_ms: absoluteClockMs(state.clock.period, el),
+                };
+              })()
+            : {}),
           metadata: {
             ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
             ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
           },
         },
       });
+
       setEditingEventId(null);
       store.clearPending();
       return;
