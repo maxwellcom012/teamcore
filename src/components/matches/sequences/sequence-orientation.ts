@@ -7,10 +7,12 @@
 // → sibling half) in `resolveOrientation`; we reuse that single source of
 // truth and translate its mirror verdict into the engine's config.
 //
-// Frame math: the engine transposes landscape → portrait internally
-// (x → y). Attacking "right" on the landscape canvas therefore means
-// attacking toward portrait y = 100, i.e. "btt"; "left" means "ttb".
-// `resolveOrientation` reports mirror=true exactly when we attacked left.
+// Stored event coordinates are canonical: x=0 is our goal and x=100 is the
+// opponent goal, regardless of which side the team occupied on video. The
+// Tagging Workspace mirrors only its DISPLAY when the team attacks left and
+// inversely maps clicks back into that canonical contract. Therefore analytics
+// always consume "btt" after landscape→portrait transpose; the stored match
+// direction is used only to project the Sequence Map like the tagging pitch.
 
 import {
   resolveOrientation,
@@ -31,19 +33,13 @@ export function resolveSequenceOrientation(
   stored: AttackDirectionMap | null,
 ): ResolvedSequenceOrientation {
   const mirrored = resolveOrientation(events, stored);
-  const dir = (period: string, fallback: "btt" | "ttb"): "btt" | "ttb" => {
-    const m = mirrored.get(period);
-    if (m == null) return fallback;
-    return m ? "ttb" : "btt";
-  };
   return {
     mirrored,
     config: {
-      firstHalf: dir("first_half", "btt"),
-      // Halves always swap — the safe default when a half has no evidence.
-      secondHalf: dir("second_half", "ttb"),
-      extraTimeFirst: dir("extra_time_first", "btt"),
-      extraTimeSecond: dir("extra_time_second", "ttb"),
+      firstHalf: "btt",
+      secondHalf: "btt",
+      extraTimeFirst: "btt",
+      extraTimeSecond: "btt",
     },
   };
 }

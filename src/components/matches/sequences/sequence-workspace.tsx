@@ -22,6 +22,7 @@ import {
 } from "./sequence-filters";
 import { SequenceList } from "./sequence-list";
 import { SequenceDetail } from "./sequence-detail";
+import { SequenceFeedCard } from "./sequence-feed-card";
 
 export function SequenceWorkspace({
   matchId,
@@ -87,6 +88,28 @@ export function SequenceWorkspace({
               No tagged events for this match yet. Sequences are built from your own team's tagged
               events — tag the match in the Tagging Workspace first.
             </p>
+          </div>
+        ) : filterState.type === "all" ? (
+          <div className="min-h-0 flex-1 overflow-y-auto pr-1" data-testid="sequence-map-feed">
+            <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-4">
+              {filtered.length > 0 ? (
+                filtered.map((sequence) => (
+                  <SequenceFeedCard
+                    key={sequence.sequence_id}
+                    sequence={sequence}
+                    events={sequence.event_ids
+                      .map((id) => eventsById.get(id))
+                      .filter((event): event is OverlayEvent => event != null)}
+                    roster={rosterMap}
+                    mirrored={orientation.mirrored.get(sequence.period) ?? false}
+                  />
+                ))
+              ) : (
+                <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-dashed p-8 text-sm text-muted-foreground">
+                  No sequences match the current filters.
+                </div>
+              )}
+            </div>
           </div>
         ) : (
           <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(280px,360px)_1fr]">
