@@ -61,8 +61,6 @@ import {
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
-import { isPassEvent } from "@/lib/matches/action-taxonomy";
-import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import {
   continuesSequence,
   needsSequenceReceiver,
@@ -1331,7 +1329,7 @@ function TaggingWorkspaceInner({
                 saving={createM.isPending || updateEventM.isPending}
                 videoAttached={videoDriven}
                 previousVideoEndMs={editingEventId ? null : videoGuardMs}
-                sequenceMode={seqMode && !!chain && !chain.closed}
+                sequenceMode={seqMode}
                 onMarkVideoStart={markVideoStart}
                 onMarkVideoEnd={markVideoEnd}
 
