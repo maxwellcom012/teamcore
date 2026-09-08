@@ -231,4 +231,8 @@ export interface SequenceFilter {
   videoAvailable?: boolean;
   confidences?: readonly SequenceConfidence[];
   minEvents?: number;
+  /** Minimum tagged pass attempts inside the sequence. */
+  minPasses?: number;
+  /** Video availability classes to keep (available / incomplete / unavailable). */
+  videoStatuses?: readonly SequenceVideoStatus[];
 }
