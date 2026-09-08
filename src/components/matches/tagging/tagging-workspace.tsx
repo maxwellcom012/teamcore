@@ -575,7 +575,8 @@ function TaggingWorkspaceInner({
         videoAttached: videoDriven,
         videoStartMs: p.videoStartMs ?? null,
         videoEndMs: p.videoEndMs ?? null,
-        previousVideoEndMs: editingEventId ? null : previousVideoEndMs,
+        previousVideoEndMs: editingEventId ? null : videoGuardMs,
+
 
       },
       {
