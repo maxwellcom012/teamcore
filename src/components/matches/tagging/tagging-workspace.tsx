@@ -304,20 +304,14 @@ function TaggingWorkspaceInner({
         second: t.second,
       };
       store.startEvent(type as never);
-      // The live position is only accepted as this action's moment when the
-      // video has actually moved past the previous action. Otherwise both
-      // moments stay empty and must be marked explicitly.
+      // Automatic timing: the moment the tag opens IS the moment of the action.
+      // No manual step. The end moment is captured automatically on save.
       const live = videoDriven ? video.readCurrentMs() : null;
-      const guard =
-        lastSavedVideoEndRef.current != null && previousVideoEndMs != null
-          ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
-          : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
-      const usable = live != null && (guard == null || live > guard) ? live : null;
 
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
-        videoStartMs: usable,
+        videoStartMs: live != null ? Math.max(0, Math.round(live)) : null,
         videoEndMs: null,
       });
     },
