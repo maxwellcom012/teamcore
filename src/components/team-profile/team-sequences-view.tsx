@@ -16,8 +16,6 @@ import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { aggregateTeamSequences } from "@/lib/team-sequences";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
 import {
-  reconstructSequences,
-  type MatchSequence,
   type SequenceStartReason,
   type SequenceType,
   type SequenceOutcome,
@@ -27,9 +25,6 @@ import {
   SEQUENCE_TYPE_LABEL,
   START_REASON_LABEL,
 } from "@/components/matches/sequences/sequence-labels";
-import { resolveSequenceOrientation } from "@/components/matches/sequences/sequence-orientation";
-import type { AttackDirectionMap } from "@/components/matches/maps/map-engine/orient-events";
-import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 function pct(v: number | null, suffix = "%"): string {
