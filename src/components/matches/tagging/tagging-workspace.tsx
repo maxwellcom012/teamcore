@@ -151,6 +151,9 @@ function TaggingWorkspaceInner({
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const editingEventIdRef = useRef<string | null>(null);
+  editingEventIdRef.current = editingEventId;
+
 
   const eventsQ = useQuery({
     queryKey: qk.matches.events(matchId),
