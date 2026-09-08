@@ -73,6 +73,16 @@ export function SequenceDetail({
   const playerName = (id: string | null | undefined) =>
     (id && roster.get(id)?.full_name) || "Unknown player";
 
+  const orderConfidence = useMemo(
+    () => resolveOrderConfidence(events as unknown as PathEvent[]),
+    [events],
+  );
+  const firstPlayable = useMemo(
+    () => events.find((e) => clipStatus(e) === "ready") ?? null,
+    [events, clipStatus],
+  );
+  const [showEvents, setShowEvents] = useState(true);
+
   const m = sequence.metrics;
 
   return (
@@ -83,6 +93,14 @@ export function SequenceDetail({
         <Badge variant="outline">{SEQUENCE_OUTCOME_LABEL[sequence.outcome]}</Badge>
         <Badge variant="outline" className="font-normal">
           {CONFIDENCE_LABEL[sequence.confidence.level]} confidence
+        </Badge>
+        <Badge
+          variant="outline"
+          className="font-normal"
+          title={ORDER_CONFIDENCE_HELP[orderConfidence]}
+          data-testid="order-confidence"
+        >
+          {ORDER_CONFIDENCE_LABEL[orderConfidence]}
         </Badge>
         <span className="text-[11px] text-muted-foreground tabular-nums">
           {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_time.minute ?? "—"}:
