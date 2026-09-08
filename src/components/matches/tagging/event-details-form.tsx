@@ -15,6 +15,9 @@ import type { PendingEvent } from "./tagging-store";
 import type { SquadRow } from "@/lib/matches.functions";
 import { cn } from "@/lib/utils";
 import { ReceiverPickerDialog } from "./receiver-picker-dialog";
+import { getFormation } from "./formations";
+import { suggestReceiver } from "@/lib/matches/receiver-suggestion";
+import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
 
 interface Step {
   key: string;
@@ -32,6 +35,8 @@ export function EventDetailsForm({
   onSave,
   onCancel,
   saving,
+  videoAttached,
+  videoStartMs,
 }: {
   pending: PendingEvent;
   squad: SquadRow[];
@@ -41,6 +46,10 @@ export function EventDetailsForm({
   onSave: () => void;
   onCancel: () => void;
   saving?: boolean;
+  /** True while a video drives the tagging clock. */
+  videoAttached?: boolean;
+  /** Video position captured when this tag started, if any. */
+  videoStartMs?: number | null;
 }) {
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -62,13 +71,44 @@ export function EventDetailsForm({
   const needsNotes = !!def.needsNotes;
   const noteValue = pending.note ?? "";
 
-  const canSave =
-    (!def.needsPlayer || pending.playerId) &&
-    (!def.needsStart || pending.xStart != null) &&
-    (!def.needsEnd || pending.xEnd != null) &&
-    (!def.needsReceiver || pending.relatedPlayerId) &&
-    (!needsOutcome || !!pending.outcome) &&
-    (!needsNotes || noteValue.trim().length > 0);
+  // Phase 7.7 — the arrival point of the drag proposes the receiver, so a pass
+  // is one gesture plus one confirmation tap. Nothing is written silently.
+  const suggestion = def.needsReceiver
+    ? suggestReceiver(
+        { x: pending.xEnd, y: pending.yEnd },
+        getFormation(formationKey)
+          .slots.map((slot) => {
+            const st = squad.find((x) => x.role === "starter" && x.position_code === slot.code);
+            return st ? { playerId: st.player_id, x: slot.x, y: slot.y } : null;
+          })
+          .filter((c): c is { playerId: string; x: number; y: number } => c != null),
+        { excludePlayerId: pending.playerId },
+      )
+    : null;
+
+  const issues: TaggingIssue[] = validateTagging(
+    {
+      playerId: pending.playerId,
+      xStart: pending.xStart,
+      xEnd: pending.xEnd,
+      relatedPlayerId: pending.relatedPlayerId,
+      outcome: pending.outcome ?? null,
+      note: noteValue,
+      videoAttached,
+      videoStartMs,
+    },
+    {
+      needsPlayer: def.needsPlayer,
+      needsStart: def.needsStart,
+      needsEnd: def.needsEnd,
+      needsReceiver: def.needsReceiver,
+      needsNotes,
+      outcomeRequired: needsOutcome,
+      outcomeChoices: outcomeChoices.length,
+    },
+  );
+  const canSave = canSaveTag(issues);
+  const warnings = issues.filter((i) => i.level === "warning");
 
   const steps: Step[] = [];
   if (def.needsPlayer)
@@ -217,6 +257,36 @@ export function EventDetailsForm({
         {def.needsReceiver && (
           <div className="mt-3 space-y-1">
             <label className="text-xs font-medium">Receiver *</label>
+            {suggestion && suggestion.candidates.length > 0 && (
+              <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-1.5">
+                <div className="text-[10px] uppercase text-muted-foreground">
+                  {suggestion.confidence === "confident"
+                    ? "Nearest to where the ball arrived — tap to confirm"
+                    : "Two players are close by — tap the right one"}
+                </div>
+                <div className="flex flex-wrap gap-1" data-testid="receiver-suggestions">
+                  {suggestion.candidates.map((c) => {
+                    const p = rosterMap.get(c.playerId);
+                    if (!p) return null;
+                    return (
+                      <button
+                        key={c.playerId}
+                        type="button"
+                        onClick={() => onChange({ relatedPlayerId: c.playerId })}
+                        className={cn(
+                          "rounded border px-2 py-1 text-xs",
+                          pending.relatedPlayerId === c.playerId
+                            ? "border-primary bg-primary text-primary-foreground"
+                            : "bg-background hover:bg-muted",
+                        )}
+                      >
+                        #{p.jersey_number ?? "-"} {p.full_name.split(" ").slice(-1)[0]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <button
               type="button"
               onClick={() => setReceiverOpen(true)}
@@ -243,7 +313,7 @@ export function EventDetailsForm({
                 <>
                   <UserCircle2 className="h-5 w-5 text-muted-foreground" />
                   <span className="flex-1 text-muted-foreground">
-                    Tap to pick receiver on pitch
+                    Pick another teammate
                   </span>
                   <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
                 </>
@@ -370,6 +440,20 @@ export function EventDetailsForm({
           )}
         </div>
       </div>
+
+      {(warnings.length > 0 || (!canSave && issues.length > 0)) && (
+        <div className="shrink-0 space-y-0.5 border-t bg-muted/40 px-3 py-1.5 text-[11px]">
+          {issues.map((i) => (
+            <div
+              key={`${i.field}-${i.level}`}
+              className={i.level === "blocking" ? "text-muted-foreground" : "text-amber-600"}
+            >
+              {i.level === "blocking" ? "Still needed: " : "Warning: "}
+              {i.message}
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Fixed within the rail so save actions remain visible without scrolling. */}
       <div className="flex shrink-0 items-center gap-2 border-t bg-background/95 p-2 backdrop-blur">

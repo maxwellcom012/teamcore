@@ -13,6 +13,7 @@ import { PitchCanvas } from "./pitch-canvas";
 import { PlayerSelector } from "./player-selector";
 import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { PossessionPanel } from "./possession-panel";
+import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { EventTimeline } from "./event-timeline";
 import { readLocal, useTaggingStore } from "./tagging-store";
 import {
@@ -469,30 +470,36 @@ function TaggingWorkspaceInner({
     if (!p) return;
     const def = EVENT_DEF_MAP[p.eventType];
     if (!def) return;
-    if (def.needsPlayer && !p.playerId) {
-      toast.error("Select a player");
+    // One shared validator (Phase 7.7): the workspace and the details form agree
+    // on what a tag still needs, and nothing is invented to fill a gap.
+    const issues = validateTagging(
+      {
+        playerId: p.playerId,
+        xStart: p.xStart,
+        xEnd: p.xEnd,
+        relatedPlayerId: p.relatedPlayerId,
+        outcome: p.outcome ?? null,
+        note: p.note ?? null,
+        videoAttached: videoDriven,
+        videoStartMs: tagStampRef.current?.stamp?.videoMs ?? null,
+      },
+      {
+        needsPlayer: def.needsPlayer,
+        needsStart: def.needsStart,
+        needsEnd: def.needsEnd,
+        needsReceiver: def.needsReceiver,
+        needsNotes: def.needsNotes,
+        outcomeRequired: def.outcomeRequired,
+        outcomeChoices: def.outcomes.length,
+      },
+    );
+    const blocking = blockingIssues(issues);
+    if (blocking.length > 0) {
+      toast.error(blocking[0]!.message);
       return;
     }
-    if (def.needsStart && p.xStart == null) {
-      toast.error("Pick start location");
-      return;
-    }
-    if (def.needsEnd && p.xEnd == null) {
-      toast.error("Pick end location");
-      return;
-    }
-    if (def.needsReceiver && !p.relatedPlayerId) {
-      toast.error("Pick receiver");
-      return;
-    }
-    // Configured requirements: results and notes are per-event, never global.
-    if (def.outcomeRequired && def.outcomes.length > 1 && !p.outcome) {
-      toast.error("Pick a result");
-      return;
-    }
-    if (def.needsNotes && !(p.note ?? "").trim()) {
-      toast.error("Notes are required for this event");
-      return;
+    for (const w of issues.filter((i) => i.level === "warning")) {
+      toast.warning(w.message, { duration: 2500 });
     }
 
     // Edit mode: patch the existing event; skip possession auto-flow.
@@ -1066,6 +1073,8 @@ function TaggingWorkspaceInner({
                   setEditingEventId(null);
                 }}
                 saving={createM.isPending || updateEventM.isPending}
+                videoAttached={videoDriven}
+                videoStartMs={tagStampRef.current?.stamp?.videoMs ?? null}
               />
             </div>
           ) : (
