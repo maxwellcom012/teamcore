@@ -594,8 +594,9 @@ function TaggingWorkspaceInner({
     const tagSecond = snap?.second ?? second;
     const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
     const startStamp = snap?.stamp ?? null;
-    // Duration events also record where the video was when the tag completed.
-    const liveEnd = video.readCurrentMs();
+    // Duration events use the end moment the analyst marked on the video. Only
+    // when no video drives the clock do we fall back to the live position.
+    const liveEnd = pendingVideoEndMs ?? video.readCurrentMs();
     const endStamp = def.needsEnd
       ? startStamp && liveEnd != null
         ? { ...startStamp, videoMs: liveEnd }
@@ -606,6 +607,7 @@ function TaggingWorkspaceInner({
       startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
         ? Math.max(startStamp.videoMs, endStamp.videoMs)
         : videoStartMs;
+
 
     await createM.mutateAsync({
       match_id: matchId,
