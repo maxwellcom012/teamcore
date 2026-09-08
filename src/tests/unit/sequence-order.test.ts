@@ -164,10 +164,10 @@ describe("reconstruction integration", () => {
 
   it("attaches an order report to every sequence and keeps low-confidence ones", () => {
     const sequences = run([
-      ev("s", { event_type: "turnover_won", outcome: "neutral", x_start: 20 }),
-      ev("p1"),
-      ev("p2"),
-      ev("t", { event_type: "turnover_lost", outcome: "neutral" }),
+      ev("a", { event_type: "turnover_won", outcome: "neutral", x_start: 20 }),
+      ev("b"),
+      ev("c"),
+      ev("d", { event_type: "turnover_lost", outcome: "neutral" }),
     ]);
     expect(sequences).toHaveLength(1);
     expect(sequences[0]!.order.confidence).toBe("tag_order");
@@ -176,9 +176,9 @@ describe("reconstruction integration", () => {
 
   it("withholds duration and fast-attack verdicts when the order is not trustworthy", () => {
     const sequences = run([
-      ev("s", { event_type: "turnover_won", outcome: "neutral", x_start: 20 }),
-      ev("p1"),
-      ev("t", { event_type: "shot", outcome: "on_target", x_start: 85, x_end: 100 }),
+      ev("a", { event_type: "turnover_won", outcome: "neutral", x_start: 20 }),
+      ev("b"),
+      ev("c", { event_type: "shot", outcome: "on_target", x_start: 85, x_end: 100 }),
     ]);
     const s = sequences[0]!;
     expect(s.metrics.timingReliable).toBe(false);
@@ -188,15 +188,15 @@ describe("reconstruction integration", () => {
 
   it("keeps timing available when video ordering is reliable", () => {
     const sequences = run([
-      ev("s", {
+      ev("a", {
         event_type: "turnover_won",
         outcome: "neutral",
         x_start: 20,
         second: 1,
         video_start_ms: 1000,
       }),
-      ev("p1", { second: 4, video_start_ms: 4000 }),
-      ev("t", {
+      ev("b", { second: 4, video_start_ms: 4000 }),
+      ev("c", {
         event_type: "shot",
         outcome: "on_target",
         x_start: 85,
