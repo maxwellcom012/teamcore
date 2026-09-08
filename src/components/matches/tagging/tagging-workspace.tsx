@@ -2,8 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Eye, EyeOff, Filter } from "lucide-react";
-
-const RECENT_OPTIONS = [0, 10, 25, 50] as const;
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -427,17 +425,14 @@ function TaggingWorkspaceInner({
     return ORIENTED_PERIODS.filter((p) => present.has(p));
   }, [events, state.clock.period]);
 
-  // Pitch clutter controls (display only): hide all markers, cap to the most
-  // recent N tags, or dim them so the pitch stays readable while tagging.
+  // Pitch clutter controls (display only): hide all markers or dim them so
+  // the pitch stays readable while tagging.
   const [tagsVisible, setTagsVisible] = useState(true);
-  const [recentLimit, setRecentLimit] = useState<number>(0);
   const [dimOld, setDimOld] = useState(false);
-  const overlayEvents = useMemo(() => {
-    if (!tagsVisible) return [];
-    if (recentLimit > 0 && filteredEvents.length > recentLimit)
-      return filteredEvents.slice(-recentLimit);
-    return filteredEvents;
-  }, [tagsVisible, recentLimit, filteredEvents]);
+  const overlayEvents = useMemo(
+    () => (tagsVisible ? filteredEvents : []),
+    [tagsVisible, filteredEvents],
+  );
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
   const multiSet = useMemo(() => new Set(ws.state.selection), [ws.state.selection]);
@@ -1104,22 +1099,6 @@ function TaggingWorkspaceInner({
                   )}
                   {tagsVisible ? "Tags visible" : "Tags hidden"}
                 </Button>
-                <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                  <span>Show</span>
-                  {RECENT_OPTIONS.map((n) => (
-                    <Button
-                      key={n}
-                      type="button"
-                      size="sm"
-                      variant={recentLimit === n ? "secondary" : "ghost"}
-                      className="h-7 px-2 text-xs"
-                      disabled={!tagsVisible}
-                      onClick={() => setRecentLimit(n)}
-                    >
-                      {n === 0 ? "All" : `Last ${n}`}
-                    </Button>
-                  ))}
-                </div>
                 <Button
                   type="button"
                   size="sm"
@@ -1211,48 +1190,6 @@ function TaggingWorkspaceInner({
                   />
                 </g>
               </PitchCanvas>
-              {/* Last tagged event — quick edit / undo without leaving the pitch. */}
-              {(() => {
-                const last = events.length ? events[events.length - 1] : null;
-                if (!last) return null;
-                const label = EVENT_DEF_MAP[last.event_type]?.label ?? last.event_type;
-                const who = roster.find((r) => r.id === last.player_id)?.full_name ?? "No player";
-                return (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded border bg-muted/40 px-2 py-1 text-xs">
-                    <span className="font-medium">Last:</span>
-                    <span className="tabular-nums text-muted-foreground">
-                      {String(last.minute).padStart(2, "0")}:
-                      {String(last.second).padStart(2, "0")}
-                    </span>
-                    <span>{label}</span>
-                    <span className="text-muted-foreground">· {who}</span>
-                    <span className="text-muted-foreground">· {last.outcome ?? "neutral"}</span>
-                    <div className="ml-auto flex items-center gap-1">
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-6 px-2 text-xs"
-                        disabled={readOnly}
-                        onClick={() => editEvent(last.id)}
-                      >
-                        Edit
-                      </Button>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        className="h-6 px-2 text-xs"
-                        disabled={readOnly}
-                        onClick={() => void undo()}
-                      >
-                        Undo
-                      </Button>
-                    </div>
-                  </div>
-                );
-              })()}
-
               <div className="mt-2 flex items-center justify-between text-xs text-muted-foreground">
                 <span>
                   Shortcuts: <kbd className="rounded border px-1">Space</kbd> play/pause ·{" "}
