@@ -553,6 +553,25 @@ function TaggingWorkspaceInner({
     if (!p) return;
     const def = EVENT_DEF_MAP[p.eventType];
     if (!def) return;
+    // Automatic timing: fill any moment the analyst did not adjust by hand from
+    // the live media position. The action's own end is "now" on the video.
+    if (videoDriven) {
+      const live = video.readCurrentMs();
+      const autoStart =
+        p.videoStartMs ?? (live != null ? Math.max(0, Math.round(live)) : null);
+      const autoEnd =
+        p.videoEndMs ??
+        (live != null && autoStart != null
+          ? Math.max(Math.round(live), autoStart + 1)
+          : autoStart != null
+            ? autoStart + 1
+            : null);
+      if (autoStart !== (p.videoStartMs ?? null) || autoEnd !== (p.videoEndMs ?? null)) {
+        store.updatePending({ videoStartMs: autoStart, videoEndMs: autoEnd });
+        p.videoStartMs = autoStart;
+        p.videoEndMs = autoEnd;
+      }
+    }
     // One shared validator (Phase 7.7): the workspace and the details form agree
     // on what a tag still needs, and nothing is invented to fill a gap.
     const issues = validateTagging(
