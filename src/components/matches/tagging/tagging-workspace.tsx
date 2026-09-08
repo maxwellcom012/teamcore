@@ -1203,6 +1203,7 @@ function TaggingWorkspaceInner({
                   state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false
                 }
                 needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
+                lockStart={Boolean(seqMode && chain && !chain.closed && chain.lastPoint)}
                 onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
                 attackDirection={resolvedDirection.get(state.clock.period) ?? "right"}
