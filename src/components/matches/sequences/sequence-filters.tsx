@@ -206,128 +206,154 @@ export function SequenceFilters({
     });
 
   return (
-    <div className="flex flex-col gap-2" data-testid="sequence-filters">
-      <div className="flex flex-wrap items-center gap-2">
-        <Select value={state.period} onValueChange={(v) => set({ period: v })}>
-          <SelectTrigger className="h-8 w-[130px] text-xs">
-            <SelectValue placeholder="Period" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All periods</SelectItem>
-            {ALL_PERIODS.map((p) => (
-              <SelectItem key={p} value={p}>
-                {PERIOD_LABEL[p]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={state.start} onValueChange={(v) => set({ start: v })}>
-          <SelectTrigger className="h-8 w-[210px] text-xs">
-            <SelectValue placeholder="Start" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any start</SelectItem>
-            <SelectGroup>
-              <SelectLabel>Start zone</SelectLabel>
-              {START_OPTIONS.filter((o) => o.value.startsWith("third:")).map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-            <SelectGroup>
-              <SelectLabel>How it started</SelectLabel>
-              {START_OPTIONS.filter((o) => !o.value.startsWith("third:")).map((o) => (
-                <SelectItem key={o.value} value={o.value}>
-                  {o.label}
-                </SelectItem>
-              ))}
-            </SelectGroup>
-          </SelectContent>
-        </Select>
-
-        <Select value={state.type} onValueChange={(v) => set({ type: v })}>
-          <SelectTrigger className="h-8 w-[180px] text-xs">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            {TYPE_OPTIONS.map((t) => (
-              <SelectItem key={t.value} value={t.value}>
-                {t.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={state.outcome} onValueChange={(v) => set({ outcome: v })}>
-          <SelectTrigger className="h-8 w-[180px] text-xs">
-            <SelectValue placeholder="Outcome" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All outcomes</SelectItem>
-            {OUTCOME_OPTIONS.map((o) => (
-              <SelectItem key={o.value} value={o.value}>
-                {o.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={state.player} onValueChange={(v) => set({ player: v })}>
-          <SelectTrigger className="h-8 w-[170px] text-xs">
-            <SelectValue placeholder="Player" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any player</SelectItem>
-            {players.map((p) => (
-              <SelectItem key={p.id} value={p.id}>
-                {p.name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-
-        <Select value={state.video} onValueChange={(v) => set({ video: v })}>
-          <SelectTrigger className="h-8 w-[190px] text-xs">
-            <SelectValue placeholder="Video" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Any video state</SelectItem>
-            {VIDEO_OPTIONS.map((v) => (
-              <SelectItem key={v.value} value={v.value}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] text-muted-foreground">Characteristics</span>
-        {CHARACTERISTIC_OPTIONS.map((c) => (
-          <Toggle
-            key={c.value}
-            size="sm"
-            variant="outline"
-            className="h-7 px-2 text-[11px]"
-            pressed={state.characteristics.includes(c.value)}
-            onPressedChange={() => toggleCharacteristic(c.value)}
-          >
-            {c.label}
-          </Toggle>
-        ))}
+    <div className="flex flex-col gap-3" data-testid="sequence-filters">
+      <div className="flex items-center justify-between">
+        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Filters
+        </span>
         {isFilterActive(state) && (
           <Button
             variant="ghost"
             size="sm"
-            className="h-7 text-xs"
+            className="h-6 px-2 text-[11px]"
             onClick={() => onChange(EMPTY_FILTER_STATE)}
           >
-            Clear filters
+            Clear
           </Button>
         )}
+      </div>
+
+      <div className="flex flex-col gap-2.5">
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Period</span>
+          <Select value={state.period} onValueChange={(v) => set({ period: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Period" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All periods</SelectItem>
+              {ALL_PERIODS.map((p) => (
+                <SelectItem key={p} value={p}>
+                  {PERIOD_LABEL[p]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Start</span>
+          <Select value={state.start} onValueChange={(v) => set({ start: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Start" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any start</SelectItem>
+              <SelectGroup>
+                <SelectLabel>Start zone</SelectLabel>
+                {START_OPTIONS.filter((o) => o.value.startsWith("third:")).map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+              <SelectGroup>
+                <SelectLabel>How it started</SelectLabel>
+                {START_OPTIONS.filter((o) => !o.value.startsWith("third:")).map((o) => (
+                  <SelectItem key={o.value} value={o.value}>
+                    {o.label}
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Sequence type</span>
+          <Select value={state.type} onValueChange={(v) => set({ type: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Type" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All types</SelectItem>
+              {TYPE_OPTIONS.map((t) => (
+                <SelectItem key={t.value} value={t.value}>
+                  {t.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Outcome</span>
+          <Select value={state.outcome} onValueChange={(v) => set({ outcome: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Outcome" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All outcomes</SelectItem>
+              {OUTCOME_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Player</span>
+          <Select value={state.player} onValueChange={(v) => set({ player: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Player" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any player</SelectItem>
+              {players.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-[11px] text-muted-foreground">Video</span>
+          <Select value={state.video} onValueChange={(v) => set({ video: v })}>
+            <SelectTrigger className="h-8 w-full text-xs">
+              <SelectValue placeholder="Video" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Any video state</SelectItem>
+              {VIDEO_OPTIONS.map((v) => (
+                <SelectItem key={v.value} value={v.value}>
+                  {v.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
+      </div>
+
+      <div className="flex flex-col gap-1.5">
+        <span className="text-[11px] text-muted-foreground">Characteristics</span>
+        <div className="flex flex-wrap gap-1.5">
+          {CHARACTERISTIC_OPTIONS.map((c) => (
+            <Toggle
+              key={c.value}
+              size="sm"
+              variant="outline"
+              className="h-7 px-2 text-[11px]"
+              pressed={state.characteristics.includes(c.value)}
+              onPressedChange={() => toggleCharacteristic(c.value)}
+            >
+              {c.label}
+            </Toggle>
+          ))}
+        </div>
       </div>
     </div>
   );
