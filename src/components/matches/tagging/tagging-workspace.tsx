@@ -849,11 +849,26 @@ function TaggingWorkspaceInner({
         void commitPending();
         return;
       }
+      // While a tag is open the video moments own S / E.
+      if (state.pending && videoDriven && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "s") {
+          e.preventDefault();
+          markVideoStart();
+          return;
+        }
+        if (k === "e") {
+          e.preventDefault();
+          markVideoEnd();
+          return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         void undo();
         return;
       }
+
       // Workspace shortcuts
       if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
