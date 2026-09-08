@@ -241,7 +241,12 @@ function TaggingWorkspaceInner({
     count: number;
     lastPlayerId: string | null;
     previousVideoEndMs: number | null;
+    /** Display-only trail of the actions already saved in this chain. */
+    trail: Array<{ x1: number; y1: number; x2: number; y2: number }>;
+    /** Where the ball was received — the start of the next action. */
+    lastPoint: { x: number; y: number } | null;
   } | null>(null);
+
 
   const tagStampRef = useRef<{
     stamp: VideoStamp | null;
@@ -398,8 +403,10 @@ function TaggingWorkspaceInner({
   const [tagsVisible, setTagsVisible] = useState(true);
   const [dimOld, setDimOld] = useState(false);
   const overlayEvents = useMemo(
-    () => (tagsVisible ? filteredEvents : []),
-    [tagsVisible, filteredEvents],
+    // While a guided chain is open the tagged actions stay visible even if the
+    // analyst hid markers, so the build-up on the pitch is never lost.
+    () => (tagsVisible || chain ? filteredEvents : []),
+    [tagsVisible, filteredEvents, chain],
   );
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
@@ -710,17 +717,28 @@ function TaggingWorkspaceInner({
         success && isPassEvent({ event_type: chainedType, outcome: null }) && !!p.relatedPlayerId;
       const count = (chain?.count ?? 0) + 1;
       if (carriesOn) {
+        // Where the receiver got the ball. Falls back to the action's start when
+        // no end point was tagged — nothing is invented beyond what was tagged.
+        const receiveX = p.xEnd ?? p.xStart ?? null;
+        const receiveY = p.yEnd ?? p.yStart ?? null;
+        const segment =
+          p.xStart != null && p.yStart != null && p.xEnd != null && p.yEnd != null
+            ? { x1: p.xStart, y1: p.yStart, x2: p.xEnd, y2: p.yEnd }
+            : null;
         setChain({
           count,
           lastPlayerId: p.relatedPlayerId ?? null,
           previousVideoEndMs: videoEndMs,
+          trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
+          lastPoint:
+            receiveX != null && receiveY != null ? { x: receiveX, y: receiveY } : null,
         });
         beginEvent(chainedType);
         store.updatePending({
           playerId: p.relatedPlayerId ?? null,
           // Prefilled from the pass end — visible on the pitch and editable.
-          xStart: p.xEnd ?? null,
-          yStart: p.yEnd ?? null,
+          xStart: receiveX,
+          yStart: receiveY,
           // Receipt is the exact shared boundary: the previous pass ends where
           // the receiver's next action starts. Its end is still captured on save.
           videoStartMs: videoEndMs,
@@ -732,6 +750,7 @@ function TaggingWorkspaceInner({
         setChain(null);
         toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
       }
+
     }
   }
 
@@ -1153,7 +1172,73 @@ function TaggingWorkspaceInner({
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
                 attackDirection={resolvedDirection.get(state.clock.period) ?? "right"}
               >
+                {/* Live sequence trail — display only, always visible while a
+                    chain is open so the analyst never loses the build-up or the
+                    point where the ball was received. */}
+                {seqMode && chain && (chain.trail.length > 0 || chain.lastPoint) ? (
+                  (() => {
+                    const flip =
+                      (resolvedDirection.get(state.clock.period) ?? "right") === "left";
+                    const fx = (x: number) => (flip ? 100 - x : x);
+                    return (
+                      <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                      >
+                        {chain.trail.map((s, i) => (
+                          <g key={`chain-${i}`}>
+                            <line
+                              x1={fx(s.x1)}
+                              y1={s.y1}
+                              x2={fx(s.x2)}
+                              y2={s.y2}
+                              stroke="#38bdf8"
+                              strokeWidth={0.5}
+                              strokeLinecap="round"
+                              opacity={0.95}
+                            />
+                            <circle cx={fx(s.x1)} cy={s.y1} r={0.9} fill="#38bdf8" />
+                            <text
+                              x={fx(s.x1)}
+                              y={s.y1 - 1.8}
+                              fill="#e0f2fe"
+                              fontSize={2.6}
+                              textAnchor="middle"
+                            >
+                              {i + 1}
+                            </text>
+                          </g>
+                        ))}
+                        {chain.lastPoint ? (
+                          <g>
+                            <circle
+                              cx={fx(chain.lastPoint.x)}
+                              cy={chain.lastPoint.y}
+                              r={1.5}
+                              fill="none"
+                              stroke="#38bdf8"
+                              strokeWidth={0.4}
+                            />
+                            {chain.lastPlayerId ? (
+                              <text
+                                x={fx(chain.lastPoint.x)}
+                                y={chain.lastPoint.y + 4}
+                                fill="#e0f2fe"
+                                fontSize={2.6}
+                                textAnchor="middle"
+                              >
+                                {rosterMap.get(chain.lastPlayerId)?.full_name ?? ""}
+                              </text>
+                            ) : null}
+                          </g>
+                        ) : null}
+                      </svg>
+                    );
+                  })()
+                ) : null}
                 <g opacity={dimOld ? 0.45 : 1}>
+
                   <PitchEventsOverlay
                     events={overlayEvents}
                     roster={roster}
