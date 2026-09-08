@@ -1170,7 +1170,73 @@ function TaggingWorkspaceInner({
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
                 attackDirection={resolvedDirection.get(state.clock.period) ?? "right"}
               >
+                {/* Live sequence trail — display only, always visible while a
+                    chain is open so the analyst never loses the build-up or the
+                    point where the ball was received. */}
+                {seqMode && chain && (chain.trail.length > 0 || chain.lastPoint) ? (
+                  (() => {
+                    const flip =
+                      (resolvedDirection.get(state.clock.period) ?? "right") === "left";
+                    const fx = (x: number) => (flip ? 100 - x : x);
+                    return (
+                      <svg
+                        viewBox="0 0 100 100"
+                        preserveAspectRatio="none"
+                        className="pointer-events-none absolute inset-0 h-full w-full"
+                      >
+                        {chain.trail.map((s, i) => (
+                          <g key={`chain-${i}`}>
+                            <line
+                              x1={fx(s.x1)}
+                              y1={s.y1}
+                              x2={fx(s.x2)}
+                              y2={s.y2}
+                              stroke="#38bdf8"
+                              strokeWidth={0.5}
+                              strokeLinecap="round"
+                              opacity={0.95}
+                            />
+                            <circle cx={fx(s.x1)} cy={s.y1} r={0.9} fill="#38bdf8" />
+                            <text
+                              x={fx(s.x1)}
+                              y={s.y1 - 1.8}
+                              fill="#e0f2fe"
+                              fontSize={2.6}
+                              textAnchor="middle"
+                            >
+                              {i + 1}
+                            </text>
+                          </g>
+                        ))}
+                        {chain.lastPoint ? (
+                          <g>
+                            <circle
+                              cx={fx(chain.lastPoint.x)}
+                              cy={chain.lastPoint.y}
+                              r={1.5}
+                              fill="none"
+                              stroke="#38bdf8"
+                              strokeWidth={0.4}
+                            />
+                            {chain.lastPlayerId ? (
+                              <text
+                                x={fx(chain.lastPoint.x)}
+                                y={chain.lastPoint.y + 4}
+                                fill="#e0f2fe"
+                                fontSize={2.6}
+                                textAnchor="middle"
+                              >
+                                {rosterMap.get(chain.lastPlayerId)?.full_name ?? ""}
+                              </text>
+                            ) : null}
+                          </g>
+                        ) : null}
+                      </svg>
+                    );
+                  })()
+                ) : null}
                 <g opacity={dimOld ? 0.45 : 1}>
+
                   <PitchEventsOverlay
                     events={overlayEvents}
                     roster={roster}
