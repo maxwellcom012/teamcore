@@ -16,6 +16,7 @@ import {
   Play,
   Rewind,
   FastForward,
+  Settings,
   Trash2,
   Volume2,
   VolumeX,
@@ -24,6 +25,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { formatVideoTime } from "@/lib/matches/video-sync";
 import { SEEK_STEP_MS, formatTaggingTime, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
 import type { MatchPeriod } from "@/lib/matches/clock";
@@ -46,6 +55,10 @@ export function VideoPlayerWidget({
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
   const [reattachUrl, setReattachUrl] = useState("");
+  const settingsPick = useRef<HTMLInputElement | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsUrl, setSettingsUrl] = useState("");
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const { playback, source, playbackUrl, needsReattach, supported, period } = video;
 
   const label = PERIOD_LABEL[period] ?? period;
@@ -275,16 +288,137 @@ export function VideoPlayerWidget({
             <Button
               size="sm"
               variant="ghost"
-              className="text-destructive"
-              disabled={readOnly || video.busy}
-              onClick={() => void video.removeSource()}
-              title="Remove this half's video source"
+              disabled={readOnly}
+              onClick={() => {
+                setSettingsUrl(source.kind === "url" ? (source.source_url ?? "") : "");
+                setPendingFile(null);
+                setSettingsOpen(true);
+              }}
+              title="Video settings for this half"
             >
-              <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove
+              <Settings className="mr-1 h-3.5 w-3.5" /> Video settings
             </Button>
           </div>
         </div>
       )}
+
+      <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Video settings — {label}</DialogTitle>
+            <DialogDescription>
+              Current source for this half. Replace it with another file or MP4 URL, or remove it.
+              Existing event timestamps are preserved.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-3 text-sm">
+            <div className="rounded border bg-muted/40 p-2 text-xs">
+              <div className="font-medium">Current source</div>
+              {!source ? (
+                <div className="text-muted-foreground">No video attached.</div>
+              ) : source.kind === "url" || source.kind === "server" ? (
+                <div className="break-all text-muted-foreground">
+                  URL: {source.source_url ?? "—"}
+                </div>
+              ) : (
+                <div className="text-muted-foreground">
+                  File from computer: {source.file_name ?? "—"}
+                  {needsReattach ? " (needs to be attached again)" : ""}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <div className="text-xs font-medium">Video URL</div>
+              <Input
+                value={settingsUrl}
+                onChange={(e) => {
+                  setSettingsUrl(e.target.value);
+                  setPendingFile(null);
+                }}
+                placeholder="https://server.com/matches/first-half.mp4"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={readOnly}
+                onClick={() => {
+                  settingsPick.current?.click();
+                }}
+              >
+                <FileVideo className="mr-1 h-3.5 w-3.5" /> Choose file from computer
+              </Button>
+              {pendingFile && (
+                <span className="max-w-[220px] truncate text-xs text-muted-foreground">
+                  {pendingFile.name}
+                </span>
+              )}
+            </div>
+            <input
+              ref={settingsPick}
+              type="file"
+              accept="video/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0] ?? null;
+                e.target.value = "";
+                if (!file) return;
+                setPendingFile(file);
+                setSettingsUrl("");
+              }}
+            />
+
+            <Button
+              size="sm"
+              variant="ghost"
+              className="text-destructive"
+              disabled={readOnly || video.busy || !source}
+              onClick={() => {
+                void video.removeSource().then(() => setSettingsOpen(false));
+              }}
+            >
+              <Trash2 className="mr-1 h-3.5 w-3.5" /> Remove this half's video
+            </Button>
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setSettingsOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              disabled={
+                readOnly ||
+                video.busy ||
+                (!pendingFile &&
+                  (!settingsUrl.trim() ||
+                    (source?.kind === "url" && settingsUrl.trim() === (source.source_url ?? ""))))
+              }
+              onClick={() => {
+                if (pendingFile) {
+                  const file = pendingFile;
+                  void (
+                    source && source.kind === "local_file" && needsReattach
+                      ? Promise.resolve(video.reattachFile(file))
+                      : video.attachFile(file)
+                  ).then(() => {
+                    setPendingFile(null);
+                    setSettingsOpen(false);
+                  });
+                  return;
+                }
+                void video.attachUrl(settingsUrl).then(() => setSettingsOpen(false));
+              }}
+            >
+              Save
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
