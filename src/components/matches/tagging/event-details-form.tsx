@@ -152,7 +152,15 @@ export function EventDetailsForm({
       required: true,
     });
   if (isConceded) steps.push({ key: "cause", label: "Cause", done: true, required: true });
+  if (videoAttached)
+    steps.push({
+      key: "video",
+      label: "Video",
+      done: pending.videoStartMs != null && pending.videoEndMs != null,
+      required: true,
+    });
   steps.push({ key: "save", label: "Save", done: false, required: true });
+
 
   const playerPending = pending.playerId ? rosterMap.get(pending.playerId) : null;
   const receiverPlayer = pending.relatedPlayerId ? rosterMap.get(pending.relatedPlayerId) : null;
