@@ -1,61 +1,28 @@
-// Sequence pitch map — draws ONE possession as a single continuous build-up
+// Sequence pitch map — draws ONE possession as a single continuous tactical
 // path on the shared MapPitch geometry (150×100 landscape user-space).
 //
-// Coordinates are the raw stored x/y values, mirrored per period only when the
-// match orientation verdict requires it — identical to the Visualization Center
-// maps. Missing coordinates are skipped, never invented: where two consecutive
-// tagged actions have no recorded position in between, the link is drawn thin
-// and dashed so the gap in the tagging stays visible instead of looking like a
-// pass that was never tagged.
+// Presentation only (Phase 7.5). Coordinates are the raw stored values,
+// mirrored per period with the same verdict the Visualization Center maps use.
+// Nothing is interpolated: where two consecutive tagged positions are further
+// apart than the stated join tolerance, the link is drawn faint and dashed and
+// reported as a tagged gap instead of pretending to be a real path.
 
 import { useState } from "react";
 
 import { MapPitch } from "@/components/matches/maps/map-engine/map-pitch";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import { END_REASON_LABEL } from "./sequence-labels";
+import {
+  buildSequencePath,
+  PATH_JOIN_TOLERANCE,
+  type NodeEmphasis,
+  type PathEvent,
+  type SequencePathSegment,
+} from "./sequence-path";
 import type { MatchSequence } from "@/lib/sequences";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
-const PITCH_W = 150;
-const SCALE = PITCH_W / 100;
-
-interface P {
-  x: number;
-  y: number;
-}
-
-/** One position on the build-up path, tied to the action that produced it. */
-interface Node {
-  key: string;
-  eventId: string;
-  p: P;
-  /** "start" = where the action happened, "end" = where the ball arrived. */
-  field: "start" | "end";
-}
-
-/** A drawn link. `action` = inside one tagged action, `link` = untagged gap. */
-interface Segment {
-  key: string;
-  eventId: string;
-  from: P;
-  to: P;
-  kind: "action" | "link";
-}
-
-function toPitch(
-  e: OverlayEvent,
-  field: "start" | "end",
-  mirrored: boolean,
-): P | null {
-  const rawX = field === "start" ? e.x_start : e.x_end;
-  const rawY = field === "start" ? e.y_start : e.y_end;
-  if (rawX == null || rawY == null) return null;
-  const x = mirrored ? 100 - rawX : rawX;
-  const y = mirrored ? 100 - rawY : rawY;
-  return { x: x * SCALE, y };
-}
-
-const near = (a: P, b: P) => Math.abs(a.x - b.x) < 0.35 && Math.abs(a.y - b.y) < 0.35;
+const SCALE = 150 / 100;
 
 function endTone(reason: MatchSequence["end_reason"]): string {
   switch (reason) {
@@ -67,86 +34,88 @@ function endTone(reason: MatchSequence["end_reason"]): string {
     case "turnover_lost":
     case "foul_committed":
     case "offside":
+    case "corner_conceded":
       return "var(--destructive)";
     default:
       return "var(--muted-foreground)";
   }
 }
 
+const EMPHASIS_LABEL: Record<NodeEmphasis, string> = {
+  sequence_start: "Sequence start",
+  final_third_entry: "Final-third entry",
+  box_entry: "Box entry",
+  shot: "Shot",
+  goal: "Goal",
+  terminal: "Final action",
+};
+
+/** Marker radius / ring, driven only by tactical importance. */
+function markerLook(emphasis: NodeEmphasis[], endColor: string) {
+  if (emphasis.includes("goal")) return { r: 2.3, ring: "var(--chart-2, hsl(150 65% 45%))" };
+  if (emphasis.includes("shot")) return { r: 2.1, ring: "var(--primary)" };
+  if (emphasis.includes("box_entry")) return { r: 2.0, ring: "hsl(35 92% 55%)" };
+  if (emphasis.includes("final_third_entry")) return { r: 1.9, ring: "hsl(45 90% 55%)" };
+  if (emphasis.includes("sequence_start")) return { r: 1.9, ring: "hsl(160 60% 45%)" };
+  if (emphasis.includes("terminal")) return { r: 2.0, ring: endColor };
+  return { r: 1.45, ring: null as string | null };
+}
+
+function segmentStyle(kind: SequencePathSegment["kind"]) {
+  if (kind === "gap") {
+    return { width: 0.3, dash: "1.2 1.6", opacity: 0.4 };
+  }
+  if (kind === "join") {
+    return { width: 0.55, dash: undefined, opacity: 0.75 };
+  }
+  return { width: 0.8, dash: undefined, opacity: 0.95 };
+}
+
 export function SequencePitchMap({
   sequence,
-  eventsById,
+  events,
   mirrored,
   selectedEventId,
   onSelectEvent,
+  onPlayEvent,
   playerNameOf,
+  joinTolerance = PATH_JOIN_TOLERANCE,
 }: {
   sequence: MatchSequence;
-  eventsById: Map<string, OverlayEvent>;
+  events: OverlayEvent[];
   mirrored: boolean;
   selectedEventId?: string | null;
   onSelectEvent?: (id: string) => void;
+  onPlayEvent?: (event: OverlayEvent) => void;
   playerNameOf?: (playerId: string) => string;
+  joinTolerance?: number;
 }) {
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
+  const [hoveredGap, setHoveredGap] = useState<string | null>(null);
 
-  const events = sequence.event_ids
-    .map((id) => eventsById.get(id))
-    .filter((e): e is OverlayEvent => e != null);
+  const path = buildSequencePath({
+    events: events as unknown as PathEvent[],
+    mirrored,
+    joinTolerance,
+  });
+  const eventById = new Map(events.map((e) => [e.id, e]));
 
-  // Walk the actions in tagged order and build one ordered path.
-  const nodes: Node[] = [];
-  const segments: Segment[] = [];
-  for (const e of events) {
-    const own: Node[] = [];
-    const from = toPitch(e, "start", mirrored);
-    const to = toPitch(e, "end", mirrored);
-    if (from) own.push({ key: `${e.id}-start`, eventId: e.id, p: from, field: "start" });
-    if (to && (!from || !near(from, to))) {
-      own.push({ key: `${e.id}-end`, eventId: e.id, p: to, field: "end" });
-    }
-    if (own.length === 0) continue;
-
-    const prev = nodes[nodes.length - 1];
-    if (prev && !near(prev.p, own[0]!.p)) {
-      segments.push({
-        key: `link-${prev.key}-${own[0]!.key}`,
-        eventId: e.id,
-        from: prev.p,
-        to: own[0]!.p,
-        kind: "link",
-      });
-    }
-    if (own.length === 2) {
-      segments.push({
-        key: `act-${e.id}`,
-        eventId: e.id,
-        from: own[0]!.p,
-        to: own[1]!.p,
-        kind: "action",
-      });
-    }
-    for (const n of own) {
-      const tail = nodes[nodes.length - 1];
-      if (!tail || !near(tail.p, n.p)) nodes.push(n);
-    }
-  }
-
-  const first = nodes[0]?.p ?? null;
-  const last = nodes.length > 1 ? nodes[nodes.length - 1]!.p : null;
+  const sx = (v: number) => v * SCALE;
   const endLabel = END_REASON_LABEL[sequence.end_reason] ?? sequence.end_reason;
   const endColor = endTone(sequence.end_reason);
 
-  const hovered = hoveredKey ? nodes.find((n) => n.key === hoveredKey) : null;
-  const hoveredEvent = hovered ? eventsById.get(hovered.eventId) : null;
+  const hovered = hoveredKey ? path.nodes.find((n) => n.key === hoveredKey) : null;
+  const hoveredEvent = hovered ? eventById.get(hovered.eventId) : null;
+  const hoveredGapSeg = hoveredGap
+    ? path.segments.find((s) => s.key === hoveredGap && s.kind === "gap")
+    : null;
 
-  const describe = (e: OverlayEvent) => {
-    const label = EVENT_DEF_MAP[e.event_type]?.label ?? e.event_type.replace(/_/g, " ");
-    const outcome = e.outcome ? e.outcome.replace(/_/g, " ") : "Not tagged";
-    const who = e.player_id ? (playerNameOf?.(e.player_id) ?? null) : null;
-    const time = e.minute == null ? "—" : `${e.minute}'`;
-    return { label, outcome, who, time };
-  };
+  const describe = (e: OverlayEvent) => ({
+    label: EVENT_DEF_MAP[e.event_type]?.label ?? e.event_type.replace(/_/g, " "),
+    outcome: e.outcome ? e.outcome.replace(/_/g, " ") : "Not tagged",
+    who: e.player_id ? (playerNameOf?.(e.player_id) ?? null) : null,
+    time: e.minute == null ? "—" : `${e.minute}'`,
+  });
 
   return (
     <div
@@ -156,89 +125,144 @@ export function SequencePitchMap({
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
       }}
     >
-      <svg viewBox="-2 -2 154 104" className="w-full" role="img" aria-label="Sequence build-up path">
+      <svg
+        viewBox="-3 -3 156 112"
+        className="w-full"
+        role="img"
+        aria-label="Continuous sequence path"
+        data-testid="sequence-path-map"
+      >
         <defs>
           <marker
-            id="seq-arrow"
+            id="seq-dir"
             viewBox="0 0 10 10"
-            refX="8"
+            refX="6"
             refY="5"
-            markerWidth="4.5"
-            markerHeight="4.5"
+            markerWidth="3.4"
+            markerHeight="3.4"
             orient="auto-start-reverse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--primary)" />
+            <path d="M 0 1.5 L 7 5 L 0 8.5" fill="none" stroke="var(--primary)" strokeWidth={1.6} />
           </marker>
         </defs>
         <MapPitch />
 
-        {segments.map((s) => {
-          const dim = selectedEventId && selectedEventId !== s.eventId;
+        {/* One continuous path, drawn segment by segment so tagged gaps stay honest. */}
+        {path.segments.map((s) => {
+          const st = segmentStyle(s.kind);
+          const dim = selectedEventId != null && selectedEventId !== s.eventId;
           return (
-            <line
-              key={s.key}
-              x1={s.from.x}
-              y1={s.from.y}
-              x2={s.to.x}
-              y2={s.to.y}
-              stroke="var(--primary)"
-              strokeWidth={s.kind === "action" ? 0.75 : 0.4}
-              strokeDasharray={s.kind === "link" ? "1.4 1.4" : undefined}
-              strokeLinecap="round"
-              markerEnd={s.kind === "action" ? "url(#seq-arrow)" : undefined}
-              opacity={dim ? 0.2 : s.kind === "action" ? 0.9 : 0.5}
-            />
+            <g key={s.key}>
+              <line
+                x1={sx(s.from.x)}
+                y1={s.from.y}
+                x2={sx(s.to.x)}
+                y2={s.to.y}
+                stroke={s.kind === "gap" ? "var(--muted-foreground)" : "var(--primary)"}
+                strokeWidth={st.width}
+                strokeDasharray={st.dash}
+                strokeLinecap="round"
+                markerEnd={s.arrow ? "url(#seq-dir)" : undefined}
+                opacity={dim ? st.opacity * 0.3 : st.opacity}
+                data-testid={`seq-segment-${s.kind}`}
+              />
+              {s.kind === "gap" && (
+                <line
+                  x1={sx(s.from.x)}
+                  y1={s.from.y}
+                  x2={sx(s.to.x)}
+                  y2={s.to.y}
+                  stroke="transparent"
+                  strokeWidth={3}
+                  onMouseEnter={() => setHoveredGap(s.key)}
+                  onMouseLeave={() => setHoveredGap((k) => (k === s.key ? null : k))}
+                />
+              )}
+            </g>
           );
         })}
 
-        {nodes.map((n) => {
-          const dim = selectedEventId && selectedEventId !== n.eventId;
+        {/* Numbered event markers. */}
+        {path.nodes.map((n) => {
+          if (n.role === "end" && n.emphasis.length === 0) {
+            // Ball-arrival point inside one action: a small dot, not a numbered
+            // marker, so the path reads as one journey.
+            return (
+              <circle
+                key={n.key}
+                cx={sx(n.p.x)}
+                cy={n.p.y}
+                r={0.6}
+                fill="var(--primary)"
+                opacity={selectedEventId != null && selectedEventId !== n.eventId ? 0.3 : 0.7}
+              />
+            );
+          }
+          const look = markerLook(n.emphasis, endColor);
+          const dim = selectedEventId != null && selectedEventId !== n.eventId;
           const active = selectedEventId === n.eventId || hoveredKey === n.key;
           return (
-            <circle
+            <g
               key={n.key}
-              cx={n.p.x}
-              cy={n.p.y}
-              r={active ? 1.7 : n.field === "start" ? 1.2 : 0.95}
-              fill="var(--primary)"
-              stroke="var(--background)"
-              strokeWidth={0.35}
-              opacity={dim ? 0.35 : 1}
+              opacity={dim ? 0.4 : 1}
               className={onSelectEvent ? "cursor-pointer" : undefined}
               onMouseEnter={() => setHoveredKey(n.key)}
               onMouseLeave={() => setHoveredKey((k) => (k === n.key ? null : k))}
-              onClick={onSelectEvent ? () => onSelectEvent(n.eventId) : undefined}
-            />
+              onClick={() => {
+                onSelectEvent?.(n.eventId);
+                const ev = eventById.get(n.eventId);
+                if (ev) onPlayEvent?.(ev);
+              }}
+              role={onSelectEvent ? "button" : undefined}
+              aria-label={`Event ${n.order}`}
+              data-testid={`seq-marker-${n.order}`}
+            >
+              {look.ring && (
+                <circle
+                  cx={sx(n.p.x)}
+                  cy={n.p.y}
+                  r={look.r + 1.1}
+                  fill="none"
+                  stroke={look.ring}
+                  strokeWidth={0.55}
+                />
+              )}
+              <circle
+                cx={sx(n.p.x)}
+                cy={n.p.y}
+                r={active ? look.r + 0.35 : look.r}
+                fill="var(--primary)"
+                stroke="var(--background)"
+                strokeWidth={0.35}
+              />
+              <text
+                x={sx(n.p.x)}
+                y={n.p.y + 0.75}
+                textAnchor="middle"
+                fill="var(--primary-foreground)"
+                style={{ fontSize: 1.9, fontWeight: 700, pointerEvents: "none" }}
+              >
+                {n.order}
+              </text>
+            </g>
           );
         })}
 
-        {first && (
-          <circle
-            cx={first.x}
-            cy={first.y}
-            r={2.4}
-            fill="none"
-            stroke="var(--chart-2, hsl(160 60% 45%))"
-            strokeWidth={0.7}
-          />
-        )}
-        {last && (
-          <>
-            <circle cx={last.x} cy={last.y} r={2.6} fill="none" stroke={endColor} strokeWidth={0.8} />
-            <text
-              x={last.x}
-              y={last.y - 3.6}
-              textAnchor="middle"
-              fill={endColor}
-              style={{ fontSize: 3.2, fontWeight: 600 }}
-            >
-              {endLabel}
-            </text>
-          </>
+        {/* Terminal label — the tactical outcome of the whole chain. */}
+        {path.terminal && (
+          <text
+            x={sx(path.terminal.p.x)}
+            y={path.terminal.p.y - 4.2}
+            textAnchor="middle"
+            fill={endColor}
+            style={{ fontSize: 3.2, fontWeight: 600 }}
+          >
+            {endLabel}
+          </text>
         )}
       </svg>
 
-      {nodes.length < 2 && (
+      {path.nodes.length < 2 && (
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center text-[11px] text-muted-foreground">
           Not enough tagged positions in this possession to draw the build-up path.
         </div>
@@ -250,25 +274,59 @@ export function SequencePitchMap({
             const d = describe(hoveredEvent);
             return (
               <div className="flex flex-col gap-0.5">
-                <div className="font-semibold">{d.label}</div>
+                <div className="font-semibold">
+                  {hovered.order}. {d.label}
+                </div>
                 <div className="text-muted-foreground">Outcome: {d.outcome}</div>
                 {d.who ? <div className="text-muted-foreground">{d.who}</div> : null}
                 <div className="text-muted-foreground">Minute: {d.time}</div>
+                {hovered.emphasis
+                  .filter((k) => k !== "terminal" || hovered.emphasis.length === 1)
+                  .map((k) => (
+                    <div key={k} className="font-medium text-primary">
+                      {EMPHASIS_LABEL[k]}
+                    </div>
+                  ))}
               </div>
             );
           })()}
         </div>
       )}
 
-      <div className="absolute bottom-1.5 left-2 flex flex-wrap items-center gap-3 text-[10px] text-muted-foreground">
+      {hoveredGapSeg && (
+        <div className="pointer-events-none absolute right-2 top-2 rounded-md border bg-background/95 px-2.5 py-1.5 text-[10px] shadow-sm">
+          <div className="font-semibold">Tagged gap</div>
+          <div className="text-muted-foreground">
+            {Math.round(hoveredGapSeg.distance)} units between two tagged positions — no action was
+            tagged in between, so no path is drawn.
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-1 pt-1 text-[10px] text-muted-foreground">
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Tagged path
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-0 w-3 border-t border-dashed border-current" /> Tagged gap
+        </span>
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-full border border-emerald-500" /> Start
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-2 w-2 rounded-full border border-red-500" /> End
+          <span className="inline-block h-2 w-2 rounded-full border border-amber-400" /> Final third
+          / box entry
         </span>
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0 w-3 border-t border-dashed border-current" /> Untagged gap
+          <span className="inline-block h-2 w-2 rounded-full" style={{ border: `1px solid ${endColor}` }} />{" "}
+          {endLabel}
+        </span>
+        <span>
+          Positions join when within {joinTolerance} units (~{joinTolerance}% of pitch length)
+          {path.gapCount > 0 ? ` · ${path.gapCount} tagged gap${path.gapCount > 1 ? "s" : ""}` : ""}
+          {path.eventsWithoutPosition > 0
+            ? ` · ${path.eventsWithoutPosition} event${path.eventsWithoutPosition > 1 ? "s" : ""} without coordinates`
+            : ""}
         </span>
       </div>
     </div>
