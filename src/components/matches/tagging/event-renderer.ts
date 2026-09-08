@@ -27,6 +27,7 @@ export interface GlyphSpec {
 const CURVED_TYPES = new Set(["cross", "through_ball"]);
 const DASHED_TYPES = new Set(["long_ball"]);
 const DOTTED_TYPES = new Set(["dribble"]);
+const STRAIGHT_TYPES = new Set(["pass", "pass_key"]);
 const SHOT_TYPES = new Set(["shot", "penalty"]);
 const ICON_TYPES = new Set(Object.keys(EVENT_ICONS));
 
@@ -58,7 +59,7 @@ export function resolveGlyph(eventType: string, outcome?: string): GlyphSpec {
   if (DOTTED_TYPES.has(eventType)) {
     return { kind: "arrow_dotted", color, strokeWidth: 0.42 };
   }
-  if (def?.needsEnd) {
+  if (STRAIGHT_TYPES.has(eventType) || def?.needsEnd) {
     return { kind: "arrow_straight", color, strokeWidth: 0.42 };
   }
   if (ICON_TYPES.has(eventType)) {
