@@ -241,6 +241,22 @@ export function EventDetailsForm({
           </div>
         )}
 
+        {videoAttached && (
+          <VideoMomentMarker
+            startMs={pending.videoStartMs ?? null}
+            endMs={pending.videoEndMs ?? null}
+            previousEndMs={previousVideoEndMs ?? null}
+            onMarkStart={() => onMarkVideoStart?.()}
+            onMarkEnd={() => onMarkVideoEnd?.()}
+            errors={{
+              start: issues.find((i) => i.field === "video")?.message,
+              end: issues.find((i) => i.field === "videoEnd")?.message,
+            }}
+          />
+        )}
+
+
+
         {outcomeChoices.length > 0 && (
           <div className="mt-3 space-y-1">
             <label className="text-xs font-medium">
