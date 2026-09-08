@@ -53,6 +53,18 @@ export interface CoverageRow extends CoverageCounts {
   status: QualityStatus;
 }
 
+export interface OrderingQuality {
+  total: number;
+  withVideo: number;
+  withClock: number;
+  distinctClockSlots: number;
+  /** Events sharing their period/minute/second slot with at least one other. */
+  eventsInSharedSlots: number;
+  sharedSlotPct: number | null;
+  /** Best ordering signal available across the dataset. */
+  signal: "video" | "clock" | "clock_coarse" | "tag_order";
+}
+
 export type QualityStatus = "reliable" | "needs_attention" | "critical";
 
 export interface SpatialRow {
@@ -124,6 +136,12 @@ export interface DataQualityAudit {
     withoutVideo: number;
     coveragePct: number | null;
   };
+  /**
+   * Can the ORDER of events be trusted? Sequence analysis reads events in
+   * chronological order, so this reports which timing signal is actually
+   * available — never assuming tagging order is match time.
+   */
+  ordering: OrderingQuality;
   matchRows: CoverageRow[];
   typeRows: CoverageRow[];
   spatial: SpatialRow[];

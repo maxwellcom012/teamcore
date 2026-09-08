@@ -16,7 +16,11 @@ import { useClipPlayer } from "@/components/matches/maps/video/clip-player-provi
 import { VizPlaylist } from "@/components/matches/maps/center/viz-playlist";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
-import type { MatchSequence } from "@/lib/sequences";
+import {
+  ORDER_CONFIDENCE_HELP,
+  ORDER_CONFIDENCE_LABEL,
+  type MatchSequence,
+} from "@/lib/sequences";
 import {
   CONFIDENCE_LABEL,
   END_REASON_LABEL,
@@ -26,13 +30,7 @@ import {
   START_REASON_LABEL,
 } from "./sequence-labels";
 import { SequencePitchMap } from "./sequence-pitch-map";
-import {
-  ORDER_CONFIDENCE_HELP,
-  ORDER_CONFIDENCE_LABEL,
-  PATH_JOIN_TOLERANCE,
-  resolveOrderConfidence,
-  type PathEvent,
-} from "./sequence-path";
+import { PATH_JOIN_TOLERANCE } from "./sequence-path";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -73,10 +71,7 @@ export function SequenceDetail({
   const playerName = (id: string | null | undefined) =>
     (id && roster.get(id)?.full_name) || "Unknown player";
 
-  const orderConfidence = useMemo(
-    () => resolveOrderConfidence(events as unknown as PathEvent[]),
-    [events],
-  );
+  const order = sequence.order;
   const firstPlayable = useMemo(
     () => events.find((e) => clipStatus(e) === "ready") ?? null,
     [events, clipStatus],
@@ -97,10 +92,10 @@ export function SequenceDetail({
         <Badge
           variant="outline"
           className="font-normal"
-          title={ORDER_CONFIDENCE_HELP[orderConfidence]}
+          title={ORDER_CONFIDENCE_HELP[order.confidence]}
           data-testid="order-confidence"
         >
-          {ORDER_CONFIDENCE_LABEL[orderConfidence]}
+          {ORDER_CONFIDENCE_LABEL[order.confidence]}
         </Badge>
         <span className="text-[11px] text-muted-foreground tabular-nums">
           {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_time.minute ?? "—"}:
@@ -116,6 +111,17 @@ export function SequenceDetail({
         {!sequence.startKnown &&
           " — partial possession: the tagged events are real, but how possession began was not tagged."}
       </p>
+
+      {order.warnings.length > 0 && (
+        <ul
+          className="flex flex-col gap-0.5 rounded-md border border-dashed px-2.5 py-1.5 text-[11px] text-muted-foreground"
+          data-testid="order-warnings"
+        >
+          {order.warnings.map((w) => (
+            <li key={w}>{w}</li>
+          ))}
+        </ul>
+      )}
 
       {/* Metrics */}
       <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">

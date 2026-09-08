@@ -107,7 +107,7 @@ export function DataQualityReport() {
   if (!data) return null;
 
   const audit = buildDataQualityAudit(data);
-  const { dataset, completeness, video, shots } = audit;
+  const { dataset, completeness, video, shots, ordering } = audit;
   const topFindings = audit.findings.slice(0, 5);
 
   return (
@@ -281,6 +281,40 @@ export function DataQualityReport() {
             them.
           </p>
           <p>Per-match and per-event-type video shares are in the two tables below.</p>
+        </CardContent>
+      </Card>
+
+      {/* 2b — Event order quality */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Event order quality</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-2 text-sm text-muted-foreground">
+          <p>
+            Sequence analysis reads events in order. {ordering.withVideo.toLocaleString()} of{" "}
+            {ordering.total.toLocaleString()} events carry a video timestamp and{" "}
+            {ordering.withClock.toLocaleString()} carry a match clock, giving{" "}
+            {ordering.distinctClockSlots.toLocaleString()} distinct time slots.
+          </p>
+          <p>
+            {ordering.eventsInSharedSlots.toLocaleString()} events share a clock value with another
+            event ({share(ordering.sharedSlotPct == null ? null : ordering.sharedSlotPct * 100)}). Where the clock cannot separate them, they are
+            shown in the order they were tagged and labelled as such — tagging order is never
+            presented as match time.
+          </p>
+          <p>
+            Best available ordering signal:{" "}
+            <span className="font-medium text-foreground">
+              {ordering.signal === "video"
+                ? "video timing"
+                : ordering.signal === "clock"
+                  ? "match clock"
+                  : ordering.signal === "clock_coarse"
+                    ? "coarse match clock"
+                    : "tagging order"}
+            </span>
+            . Tempo and fast-attack verdicts stay unavailable while the order is only coarse.
+          </p>
         </CardContent>
       </Card>
 

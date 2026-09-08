@@ -16,6 +16,7 @@ import { calculateFastAttack, classifySequence } from "./sequence-classification
 import { calculateSequenceConfidence } from "./sequence-confidence";
 import { resolveSequenceVideoWindow } from "./sequence-video";
 import { orderSequenceEvents } from "./sequence-ordering";
+import { orderSupportsTiming, resolveSequenceOrder } from "./sequence-order";
 import {
   endReasonFor,
   isNonBoundaryEvent,
@@ -66,7 +67,16 @@ export function reconstructSequences(
     const index = (perMatchIndex.get(key) ?? 0) + 1;
     perMatchIndex.set(key, index);
 
-    const metrics = calculateSequenceMetrics(events, input.orientation);
+    const order = resolveSequenceOrder(events);
+    const rawMetrics = calculateSequenceMetrics(events, input.orientation);
+    // Timing-dependent numbers are withheld unless the ORDER itself is
+    // trustworthy: a coarse or tag-order sequence has no honest duration.
+    const timingReliable = rawMetrics.timingReliable && orderSupportsTiming(order.confidence);
+    const metrics = {
+      ...rawMetrics,
+      timingReliable,
+      durationSeconds: timingReliable ? rawMetrics.durationSeconds : null,
+    };
     const video = resolveSequenceVideoWindow(events);
     const outcome = calculateSequenceOutcome(metrics, endReason);
     const sequence_type = classifySequence({ startReason: open.startReason, metrics });
@@ -103,6 +113,7 @@ export function reconstructSequences(
       metrics,
       video,
       confidence,
+      order,
       fast_attack: calculateFastAttack(metrics),
     });
     open = null;

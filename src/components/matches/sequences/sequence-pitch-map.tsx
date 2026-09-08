@@ -19,7 +19,11 @@ import {
   type PathEvent,
   type SequencePathSegment,
 } from "./sequence-path";
-import type { MatchSequence } from "@/lib/sequences";
+import {
+  ORDER_CONFIDENCE_HELP,
+  ORDER_CONFIDENCE_LABEL,
+  type MatchSequence,
+} from "@/lib/sequences";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 const SCALE = 150 / 100;
@@ -320,6 +324,13 @@ export function SequencePitchMap({
         <span className="flex items-center gap-1">
           <span className="inline-block h-2 w-2 rounded-full" style={{ border: `1px solid ${endColor}` }} />{" "}
           {endLabel}
+        </span>
+        <span
+          className="font-medium"
+          title={ORDER_CONFIDENCE_HELP[sequence.order.confidence]}
+          data-testid="map-order-confidence"
+        >
+          {ORDER_CONFIDENCE_LABEL[sequence.order.confidence]}
         </span>
         <span>
           Positions join when within {joinTolerance} units (~{joinTolerance}% of pitch length)

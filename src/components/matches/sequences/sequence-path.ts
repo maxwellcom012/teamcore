@@ -253,34 +253,51 @@ export function buildSequencePath(params: {
 
 // -- Order confidence -------------------------------------------------------
 //
-// Reporting only. Phase 7.5 does NOT change ordering logic; it just states how
-// trustworthy the order of this sequence's events is, given what was stored.
+// Presentation alias over the engine's authoritative report (Phase 7.6). The
+// engine decides; this file only keeps the map's local naming stable.
+
+import {
+  ORDER_CONFIDENCE_HELP as ENGINE_ORDER_HELP,
+  ORDER_CONFIDENCE_LABEL as ENGINE_ORDER_LABEL,
+  resolveSequenceOrder,
+  type SequenceInputEvent,
+  type SequenceOrderConfidence,
+} from "@/lib/sequences";
 
 export type OrderConfidence = "video" | "clock" | "coarse_clock" | "tag_order";
 
+const FROM_ENGINE: Record<SequenceOrderConfidence, OrderConfidence> = {
+  video: "video",
+  clock: "clock",
+  clock_coarse: "coarse_clock",
+  tag_order: "tag_order",
+};
+const TO_ENGINE: Record<OrderConfidence, SequenceOrderConfidence> = {
+  video: "video",
+  clock: "clock",
+  coarse_clock: "clock_coarse",
+  tag_order: "tag_order",
+};
+
 export const ORDER_CONFIDENCE_LABEL: Record<OrderConfidence, string> = {
-  video: "Video order",
-  clock: "Clock order",
-  coarse_clock: "Coarse clock",
-  tag_order: "Tag order",
+  video: ENGINE_ORDER_LABEL.video,
+  clock: ENGINE_ORDER_LABEL.clock,
+  coarse_clock: ENGINE_ORDER_LABEL.clock_coarse,
+  tag_order: ENGINE_ORDER_LABEL.tag_order,
 };
 
 export const ORDER_CONFIDENCE_HELP: Record<OrderConfidence, string> = {
-  video: "Every event in this sequence carries a video timestamp, so the order is exact.",
-  clock: "Ordered by the tagged match clock, which is distinct for these events.",
-  coarse_clock:
-    "The tagged clock repeats across these events, so the order is only approximately chronological.",
-  tag_order:
-    "These events share one clock value, so they are shown in the order they were tagged — not necessarily the order they happened.",
+  video: ENGINE_ORDER_HELP.video,
+  clock: ENGINE_ORDER_HELP.clock,
+  coarse_clock: ENGINE_ORDER_HELP.clock_coarse,
+  tag_order: ENGINE_ORDER_HELP.tag_order,
 };
 
 export function resolveOrderConfidence(events: readonly PathEvent[]): OrderConfidence {
-  if (events.length === 0) return "tag_order";
-  if (events.every((e) => e.video_start_ms != null)) return "video";
+  const report = resolveSequenceOrder(events as unknown as SequenceInputEvent[]);
+  return FROM_ENGINE[report.confidence];
+}
 
-  const slots = new Set(events.map((e) => `${e.minute ?? "?"}:${e.second ?? "?"}`));
-  if (slots.size === events.length) return "clock";
-  if (slots.size >= Math.max(2, Math.ceil(events.length * 0.6))) return "clock";
-  if (slots.size > 1) return "coarse_clock";
-  return "tag_order";
+export function toEngineOrderConfidence(c: OrderConfidence): SequenceOrderConfidence {
+  return TO_ENGINE[c];
 }

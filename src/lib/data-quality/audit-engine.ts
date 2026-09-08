@@ -31,6 +31,7 @@ import type {
   OutcomeFamilyRow,
   QualityEventRow,
   QualityFinding,
+  OrderingQuality,
   QualityStatus,
   ShotAuditRow,
   SpatialRow,
@@ -363,6 +364,39 @@ export function buildFindings(
 // Whole audit
 // ---------------------------------------------------------------------------
 
+export function buildOrderingQuality(events: QualityEventRow[]): OrderingQuality {
+  const total = events.length;
+  const withVideo = events.filter((e) => e.video_start_ms != null).length;
+  const withClock = events.filter((e) => e.minute != null).length;
+  const counts = new Map<string, number>();
+  for (const e of events) {
+    const key = `${e.period ?? "?"}|${e.minute ?? "?"}|${e.second ?? "?"}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  let eventsInSharedSlots = 0;
+  for (const n of counts.values()) if (n > 1) eventsInSharedSlots += n;
+  const sharedPct = total > 0 ? eventsInSharedSlots / total : null;
+  const signal: OrderingQuality["signal"] =
+    total === 0
+      ? "tag_order"
+      : withVideo === total
+        ? "video"
+        : withClock === 0
+          ? "tag_order"
+          : sharedPct != null && sharedPct >= 0.5
+            ? "clock_coarse"
+            : "clock";
+  return {
+    total,
+    withVideo,
+    withClock,
+    distinctClockSlots: counts.size,
+    eventsInSharedSlots,
+    sharedSlotPct: sharedPct,
+    signal,
+  };
+}
+
 export function buildDataQualityAudit(dataset: DataQualityDataset): DataQualityAudit {
   const { matches, events } = dataset;
 
@@ -465,6 +499,7 @@ export function buildDataQualityAudit(dataset: DataQualityDataset): DataQualityA
       withoutVideo: events.length - withVideo,
       coveragePct: videoCoverage,
     },
+    ordering: buildOrderingQuality(events),
     matchRows,
     typeRows,
     spatial: buildSpatialRows(events),

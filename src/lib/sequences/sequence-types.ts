@@ -7,6 +7,7 @@
 // Nothing here ever infers data that was not tagged: every field that cannot
 // be derived from the persisted events is reported as null / "unavailable".
 
+import type { SequenceOrderReport } from "./sequence-order";
 import type { MatchPeriod, PeriodOrientationConfig, PitchThird, Point } from "@/lib/pitch-orientation";
 
 /** Raw persisted event shape the engine reads. Read-only; never mutated. */
@@ -26,6 +27,8 @@ export interface SequenceInputEvent {
   y_start?: number | null;
   x_end?: number | null;
   y_end?: number | null;
+  /** Absolute milliseconds from kickoff, when the tagging clock stored it. */
+  clock_ms?: number | null;
   video_start_ms?: number | null;
   video_end_ms?: number | null;
   video_source_id?: string | null;
@@ -181,6 +184,11 @@ export interface MatchSequence {
   metrics: SequenceMetrics;
   video: SequenceVideoWindow;
   confidence: SequenceConfidenceReport;
+  /**
+   * Which timing signal actually carried the order of this sequence's events
+   * (Phase 7.6). Never used to drop a sequence — only to report honestly.
+   */
+  order: SequenceOrderReport;
   /**
    * Tempo verdicts are withheld until per-event timing is trustworthy.
    * null means "not enough timing data" — never a guessed boolean.
