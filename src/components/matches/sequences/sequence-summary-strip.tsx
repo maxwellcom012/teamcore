@@ -4,7 +4,7 @@
 // are three separate numbers, never silently merged.
 
 import { Badge } from "@/components/ui/badge";
-import type { SequenceSummary } from "@/lib/sequences";
+import { ORDER_CONFIDENCE_LABEL, type SequenceSummary } from "@/lib/sequences";
 import { SEQUENCE_OUTCOME_LABEL, SEQUENCE_TYPE_LABEL } from "./sequence-labels";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
@@ -44,6 +44,21 @@ export function SequenceSummaryStrip({ summary }: { summary: SequenceSummary }) 
           value={`${summary.withReliableVideo}/${summary.total}`}
           hint="Sequences whose events all carry usable video timing"
         />
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+        <span className="text-muted-foreground mr-1">Event order:</span>
+        {Object.entries(summary.byOrderConfidence)
+          .sort((a, b) => b[1] - a[1])
+          .map(([c, n]) => (
+            <Badge key={c} variant="outline" className="font-normal">
+              {ORDER_CONFIDENCE_LABEL[c as keyof typeof ORDER_CONFIDENCE_LABEL] ?? c} · {n}
+            </Badge>
+          ))}
+        {(summary.byOrderConfidence["tag_order"] ?? 0) > 0 && (
+          <span className="text-muted-foreground">
+            Tag-order sequences are shown as tagged, not as match time.
+          </span>
+        )}
       </div>
       <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
         <span className="text-muted-foreground mr-1">By type:</span>
