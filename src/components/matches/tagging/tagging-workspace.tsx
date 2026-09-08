@@ -1181,12 +1181,20 @@ function TaggingWorkspaceInner({
                 onSave={() => void commitPending()}
                 onCancel={() => {
                   tagStampRef.current = null;
+                  setPendingVideoEndMs(null);
                   store.clearPending();
                   setEditingEventId(null);
                 }}
                 saving={createM.isPending || updateEventM.isPending}
-                videoAttached={videoDriven}
+                videoAttached={videoDriven && !editingEventId}
                 videoStartMs={tagStampRef.current?.stamp?.videoMs ?? null}
+                videoEndMs={pendingVideoEndMs}
+                videoSourceId={tagStampRef.current?.stamp?.sourceId ?? null}
+                previousVideoStartMs={lastSavedVideoRef.current?.startMs ?? null}
+                previousVideoEndMs={lastSavedVideoRef.current?.endMs ?? null}
+                previousVideoSourceId={lastSavedVideoRef.current?.sourceId ?? null}
+                onMarkVideoEnd={markVideoEnd}
+
               />
             </div>
           ) : (
