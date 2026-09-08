@@ -18,6 +18,8 @@ import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 import { getFormation } from "./formations";
 import { suggestReceiver } from "@/lib/matches/receiver-suggestion";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
+import { VideoMomentMarker } from "./video-moment-marker";
+
 
 interface Step {
   key: string;
