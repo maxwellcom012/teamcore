@@ -15,6 +15,8 @@ import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
+import { cn } from "@/lib/utils";
+
 import { EventTimeline } from "./event-timeline";
 import { readLocal, useTaggingStore } from "./tagging-store";
 import {
