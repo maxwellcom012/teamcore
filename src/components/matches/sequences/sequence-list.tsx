@@ -19,6 +19,13 @@ function clock(minute: number | null, second: number | null): string {
   return `${minute}:${String(second ?? 0).padStart(2, "0")}`;
 }
 
+const THIRD_LABEL: Record<string, string> = {
+  defensive: "defensive third",
+  middle: "middle third",
+  attacking: "final third",
+  unknown: "unknown zone",
+};
+
 const CONFIDENCE_TONE: Record<string, string> = {
   high: "text-emerald-600 dark:text-emerald-400",
   medium: "text-amber-600 dark:text-amber-400",
@@ -47,14 +54,20 @@ function SequenceRow({
     >
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs font-medium tabular-nums">
-          {PERIOD_LABEL[seq.period] ?? seq.period} ·{" "}
+          #{seq.index} · {PERIOD_LABEL[seq.period] ?? seq.period} ·{" "}
           {clock(seq.start_time.minute, seq.start_time.second)}
           {" – "}
           {clock(seq.end_time.minute, seq.end_time.second)}
         </span>
         <span className="flex items-center gap-1.5">
           {seq.video.status === "available" && (
-            <Video className="h-3.5 w-3.5 text-muted-foreground" aria-label="Video available" />
+            <Video
+              className="h-3.5 w-3.5 text-muted-foreground"
+              aria-label="Full sequence video available"
+            />
+          )}
+          {seq.video.status === "incomplete" && (
+            <Video className="h-3.5 w-3.5 text-amber-500" aria-label="Partial video timing" />
           )}
           <span className={cn("text-[10px] font-medium", CONFIDENCE_TONE[seq.confidence.level])}>
             {CONFIDENCE_LABEL[seq.confidence.level]}
@@ -68,7 +81,12 @@ function SequenceRow({
         <Badge variant="outline" className="text-[10px] font-normal">
           {SEQUENCE_OUTCOME_LABEL[seq.outcome]}
         </Badge>
-        <span className="text-[10px] text-muted-foreground">{seq.event_count} events</span>
+        <span className="text-[10px] text-muted-foreground">
+          {seq.event_count} events · {seq.metrics.completedPasses}/{seq.metrics.passes} passes
+        </span>
+        <span className="text-[10px] text-muted-foreground">
+          from {THIRD_LABEL[seq.metrics.startThird ?? "unknown"]}
+        </span>
         <span
           className="text-[10px] text-muted-foreground"
           title={ORDER_CONFIDENCE_HELP[seq.order.confidence]}
