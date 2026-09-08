@@ -707,6 +707,10 @@ function TaggingWorkspaceInner({
       },
     });
 
+    // Remember the moment just written so the next action must be marked later
+    // on the video, even before the events query refetches.
+    if (videoEndMs != null) lastSavedVideoEndRef.current = videoEndMs;
+
     // Suggested possession change → auto-end current + start new.
     if (suggestion && state.currentPossessionId) {
       await endPossM.mutateAsync(state.currentPossessionId);
@@ -737,7 +741,11 @@ function TaggingWorkspaceInner({
           // Prefilled from the pass end — visible on the pitch and editable.
           xStart: p.xEnd ?? null,
           yStart: p.yEnd ?? null,
+          // The next action owns its OWN moments; nothing is inherited.
+          videoStartMs: null,
+          videoEndMs: null,
         });
+
         store.selectPlayer(p.relatedPlayerId ?? null);
       } else {
         setChain(null);
