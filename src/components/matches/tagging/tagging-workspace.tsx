@@ -273,6 +273,16 @@ function TaggingWorkspaceInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, video.source?.id, state.clock.period]);
 
+  // The moment just written by the last save, so a chained action is guarded
+  // even before the events query refetches.
+  const lastSavedVideoEndRef = useRef<number | null>(null);
+  const videoGuardMs =
+    lastSavedVideoEndRef.current != null && previousVideoEndMs != null
+      ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
+      : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
+
+
+
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
