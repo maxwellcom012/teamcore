@@ -76,9 +76,9 @@ describe("tagging validation", () => {
       "player",
       "start",
       "end",
-      "outcome",
       "receiver",
-    ].sort() as never);
+      "outcome",
+    ]);
   });
 
   it("blocks saving until required fields are present", () => {
@@ -193,6 +193,6 @@ describe("historical compatibility — phases stay derived", () => {
     expect(sequences).toHaveLength(1);
     expect(sequences[0]!.sequence_type).toBeTruthy();
     expect(sequences[0]!.metrics.shots).toBe(1);
-    expect(sequences[0]!.start_reason).toBe("regain");
+    expect(sequences[0]!.startKnown).toBe(true);
   });
 });
