@@ -1,11 +1,12 @@
-// Mandatory per-action video moments (presentation only).
+// Automatic per-action video timing (presentation only).
 //
-// Every tagged action carries its own two moments on the video: when it happens
-// and when it ends (received / blocked / out). Nothing is guessed here: the
-// analyst marks the live media position, and the tag cannot be saved until both
-// moments exist and move forward in time.
+// The moment of the action is captured when the tag opens, and its end is
+// captured when the tag is saved — so the analyst just plays the video and
+// saves. This strip only reports those moments and lets them be re-marked by
+// hand when needed. Nothing is guessed: a repeated moment still blocks saving.
 
-import { Check, Flag, Video } from "lucide-react";
+import { useState } from "react";
+import { Pencil, Video } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function mmss(ms: number | null | undefined): string {
@@ -29,55 +30,54 @@ export function VideoMomentMarker({
   onMarkEnd: () => void;
   errors?: { start?: string; end?: string };
 }) {
-  const cell = (
-    label: string,
-    hint: string,
-    value: number | null | undefined,
-    onMark: () => void,
-    error?: string,
-  ) => (
-    <div className="flex-1 space-y-1">
-      <button
-        type="button"
-        onClick={onMark}
-        className={cn(
-          "flex h-11 w-full items-center gap-2 rounded-md border px-2 text-left text-xs transition",
-          value != null
-            ? "border-emerald-500/50 bg-emerald-500/10 hover:bg-emerald-500/15"
-            : error
-              ? "border-destructive/60 bg-destructive/5 hover:bg-destructive/10"
-              : "bg-background hover:bg-muted/50",
-        )}
-      >
-        {value != null ? (
-          <Check className="h-4 w-4 shrink-0 text-emerald-600" />
-        ) : (
-          <Flag className="h-4 w-4 shrink-0 text-muted-foreground" />
-        )}
-        <span className="flex min-w-0 flex-1 flex-col leading-tight">
-          <span className="truncate font-medium">{label}</span>
-          <span className="truncate text-[10px] text-muted-foreground">{hint}</span>
-        </span>
-        <span className="shrink-0 tabular-nums font-semibold">{mmss(value)}</span>
-      </button>
-      {error ? <p className="text-[10px] text-destructive">{error}</p> : null}
-    </div>
-  );
+  const [manual, setManual] = useState(false);
+  const error = errors?.start ?? errors?.end;
 
   return (
-    <div className="mt-3 space-y-1 rounded-md border bg-muted/30 p-2">
-      <div className="flex items-center gap-1 text-[10px] uppercase text-muted-foreground">
-        <Video className="h-3 w-3" /> Video moments (both required)
-        {previousEndMs != null ? (
-          <span className="ml-auto normal-case tabular-nums">
-            previous action ended {mmss(previousEndMs)}
-          </span>
-        ) : null}
+    <div
+      className={cn(
+        "mt-3 space-y-1 rounded-md border bg-muted/30 p-2",
+        error && "border-destructive/60 bg-destructive/5",
+      )}
+    >
+      <div className="flex items-center gap-2 text-xs">
+        <Video className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+        <span className="text-muted-foreground">Video moment</span>
+        <span className="tabular-nums font-semibold">
+          {mmss(startMs)} → {endMs != null ? mmss(endMs) : "on save"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setManual((v) => !v)}
+          className="ml-auto inline-flex items-center gap-1 text-[10px] text-muted-foreground underline-offset-2 hover:underline"
+        >
+          <Pencil className="h-3 w-3" /> Adjust
+        </button>
       </div>
-      <div className="flex gap-2">
-        {cell("Mark action (S)", "when the ball is played", startMs, onMarkStart, errors?.start)}
-        {cell("Mark end (E)", "when it is received / ends", endMs, onMarkEnd, errors?.end)}
-      </div>
+      {manual ? (
+        <div className="flex gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onMarkStart}
+            className="h-8 flex-1 rounded-md border bg-background text-[11px] hover:bg-muted/50"
+          >
+            Re-mark action (S)
+          </button>
+          <button
+            type="button"
+            onClick={onMarkEnd}
+            className="h-8 flex-1 rounded-md border bg-background text-[11px] hover:bg-muted/50"
+          >
+            Re-mark end (E)
+          </button>
+        </div>
+      ) : null}
+      {error ? <p className="text-[10px] font-medium text-destructive">{error}</p> : null}
+      {!error && previousEndMs != null ? (
+        <p className="text-[10px] tabular-nums text-muted-foreground">
+          previous action ended {mmss(previousEndMs)}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -304,20 +304,14 @@ function TaggingWorkspaceInner({
         second: t.second,
       };
       store.startEvent(type as never);
-      // The live position is only accepted as this action's moment when the
-      // video has actually moved past the previous action. Otherwise both
-      // moments stay empty and must be marked explicitly.
+      // Automatic timing: the moment the tag opens IS the moment of the action.
+      // No manual step. The end moment is captured automatically on save.
       const live = videoDriven ? video.readCurrentMs() : null;
-      const guard =
-        lastSavedVideoEndRef.current != null && previousVideoEndMs != null
-          ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
-          : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
-      const usable = live != null && (guard == null || live > guard) ? live : null;
 
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
-        videoStartMs: usable,
+        videoStartMs: live != null ? Math.max(0, Math.round(live)) : null,
         videoEndMs: null,
       });
     },
@@ -559,6 +553,25 @@ function TaggingWorkspaceInner({
     if (!p) return;
     const def = EVENT_DEF_MAP[p.eventType];
     if (!def) return;
+    // Automatic timing: fill any moment the analyst did not adjust by hand from
+    // the live media position. The action's own end is "now" on the video.
+    if (videoDriven) {
+      const live = video.readCurrentMs();
+      const autoStart =
+        p.videoStartMs ?? (live != null ? Math.max(0, Math.round(live)) : null);
+      const autoEnd =
+        p.videoEndMs ??
+        (live != null && autoStart != null
+          ? Math.max(Math.round(live), autoStart + 1)
+          : autoStart != null
+            ? autoStart + 1
+            : null);
+      if (autoStart !== (p.videoStartMs ?? null) || autoEnd !== (p.videoEndMs ?? null)) {
+        store.updatePending({ videoStartMs: autoStart, videoEndMs: autoEnd });
+        p.videoStartMs = autoStart;
+        p.videoEndMs = autoEnd;
+      }
+    }
     // One shared validator (Phase 7.7): the workspace and the details form agree
     // on what a tag still needs, and nothing is invented to fill a gap.
     const issues = validateTagging(

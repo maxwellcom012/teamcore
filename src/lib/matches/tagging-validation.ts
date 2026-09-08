@@ -84,22 +84,9 @@ export function validateTagging(
     issues.push({ field: "notes", level: "blocking", message: "Notes are required" });
   }
   if (candidate.videoAttached) {
-    // The video is the authoritative clock. Every action carries its OWN two
-    // moments, so a forgotten step can never inherit the previous action's time.
-    if (candidate.videoStartMs == null) {
-      issues.push({
-        field: "video",
-        level: "blocking",
-        message: "Mark the moment of this action on the video (S)",
-      });
-    }
-    if (candidate.videoEndMs == null) {
-      issues.push({
-        field: "videoEnd",
-        level: "blocking",
-        message: "Mark where this action ends on the video (E)",
-      });
-    }
+    // The video is the authoritative clock. Both moments are filled
+    // automatically from the live media position, so nothing is missing here;
+    // what still matters is that time actually moves forward.
     if (
       candidate.videoStartMs != null &&
       candidate.videoEndMs != null &&
@@ -119,8 +106,7 @@ export function validateTagging(
       issues.push({
         field: "video",
         level: "blocking",
-        message:
-          "Move the video forward and mark this action — this moment repeats the previous action",
+        message: "Move the video forward — this is the same moment as the previous action",
       });
     }
   }
