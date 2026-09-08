@@ -1,27 +1,26 @@
-// Filter bar for the Sequence Workspace. Pure controlled UI: every control
-// maps 1:1 onto the engine's `SequenceFilter`; no filtering logic lives here.
+// Filter bar for the Sequence Workspace (Phase 7.8). Pure controlled UI: every
+// control maps 1:1 onto the engine's `SequenceFilter`. No filtering logic and
+// no category the engine cannot express lives here.
 
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
 import type {
-  SequenceConfidence,
   SequenceFilter,
   SequenceOutcome,
   SequenceType,
+  SequenceVideoStatus,
 } from "@/lib/sequences";
-import type { MatchPeriod } from "@/lib/pitch-orientation";
-import {
-  CONFIDENCE_LABEL,
-  PERIOD_LABEL,
-  SEQUENCE_OUTCOME_LABEL,
-  SEQUENCE_TYPE_LABEL,
-} from "./sequence-labels";
+import type { MatchPeriod, PitchThird } from "@/lib/pitch-orientation";
+import { PERIOD_LABEL, SEQUENCE_OUTCOME_LABEL, SEQUENCE_TYPE_LABEL } from "./sequence-labels";
 
 const ALL_PERIODS: MatchPeriod[] = [
   "first_half",
@@ -30,42 +29,157 @@ const ALL_PERIODS: MatchPeriod[] = [
   "extra_time_second",
 ];
 
+/** Where the possession began — pitch third, or how it began (restart/regain). */
+export const START_OPTIONS = [
+  { value: "third:defensive", label: "Goalkeeper / defensive third" },
+  { value: "third:middle", label: "Middle third" },
+  { value: "third:attacking", label: "Final third" },
+  { value: "restart", label: "Restart" },
+  { value: "regain", label: "Regain" },
+] as const;
+
+/** Sequence types the analyst asks for, mapped to engine types. */
+export const TYPE_OPTIONS: { value: string; label: string; types: SequenceType[] }[] = [
+  { value: "build_up", label: "Build-up", types: ["build_up", "gk_build_up"] },
+  {
+    value: "midfield_progression",
+    label: SEQUENCE_TYPE_LABEL.midfield_progression,
+    types: ["midfield_progression"],
+  },
+  {
+    value: "final_third_attack",
+    label: SEQUENCE_TYPE_LABEL.final_third_attack,
+    types: ["final_third_attack"],
+  },
+  { value: "direct_attack", label: SEQUENCE_TYPE_LABEL.direct_attack, types: ["direct_attack"] },
+  {
+    value: "transition",
+    label: "Transition",
+    types: ["transition_to_attack", "regain_to_attack"],
+  },
+  { value: "unclassified", label: "Unclassified", types: ["unclassified"] },
+];
+
+/** Outcomes, mapped to engine outcomes (grouped where the ask groups them). */
+export const OUTCOME_OPTIONS: { value: string; label: string; outcomes: SequenceOutcome[] }[] = [
+  { value: "goal", label: "Goal", outcomes: ["goal"] },
+  { value: "shot_on_target", label: "Shot on target", outcomes: ["shot_on_target"] },
+  { value: "shot", label: "Shot", outcomes: ["shot", "shot_on_target", "goal"] },
+  { value: "box_entry", label: "Box entry", outcomes: ["box_entry"] },
+  { value: "final_third_entry", label: "Final-third entry", outcomes: ["final_third_entry"] },
+  { value: "progression", label: "Progression", outcomes: ["progression"] },
+  { value: "retained_stopped", label: "Retained / stopped", outcomes: ["retained", "stopped"] },
+  { value: "turnover", label: "Turnover", outcomes: ["turnover"] },
+  { value: "offside", label: "Offside", outcomes: ["offside"] },
+  { value: "foul", label: "Foul", outcomes: ["foul"] },
+  {
+    value: "other_negative",
+    label: "Other negative",
+    outcomes: ["unsuccessful_final_action"],
+  },
+];
+
+export type SequenceCharacteristic =
+  | "events5"
+  | "passes5"
+  | "final_third_entry"
+  | "box_entry"
+  | "shot"
+  | "goal"
+  | "transition"
+  | "restart_build_up";
+
+export const CHARACTERISTIC_OPTIONS: { value: SequenceCharacteristic; label: string }[] = [
+  { value: "events5", label: "5+ events" },
+  { value: "passes5", label: "5+ passes" },
+  { value: "final_third_entry", label: "Final-third entry" },
+  { value: "box_entry", label: "Box entry" },
+  { value: "shot", label: "Shot" },
+  { value: "goal", label: "Goal" },
+  { value: "transition", label: "Transition" },
+  { value: "restart_build_up", label: "Restart build-up" },
+];
+
+const VIDEO_OPTIONS: { value: string; label: string; status: SequenceVideoStatus }[] = [
+  { value: "available", label: "Full sequence available", status: "available" },
+  { value: "incomplete", label: "Partial timing", status: "incomplete" },
+  { value: "unavailable", label: "Video unavailable", status: "unavailable" },
+];
+
 export interface SequenceFilterState {
   period: string;
+  start: string;
   type: string;
   outcome: string;
-  confidence: string;
   player: string;
-  video: string; // all | available
-  shot: string; // all | shot | goal
-  minEvents: number;
+  video: string;
+  characteristics: SequenceCharacteristic[];
 }
 
 export const EMPTY_FILTER_STATE: SequenceFilterState = {
   period: "all",
+  start: "all",
   type: "all",
   outcome: "all",
-  confidence: "all",
   player: "all",
   video: "all",
-  shot: "all",
-  minEvents: 0,
+  characteristics: [],
 };
 
 export function toSequenceFilter(state: SequenceFilterState): SequenceFilter {
   const f: SequenceFilter = {};
   if (state.period !== "all") f.periods = [state.period as MatchPeriod];
-  if (state.type !== "all") f.types = [state.type as SequenceType];
-  if (state.outcome !== "all") f.outcomes = [state.outcome as SequenceOutcome];
-  if (state.confidence !== "all") f.confidences = [state.confidence as SequenceConfidence];
+
+  if (state.start.startsWith("third:")) {
+    f.startThirds = [state.start.slice("third:".length) as PitchThird];
+  } else if (state.start === "restart") {
+    f.restartOnly = true;
+  } else if (state.start === "regain") {
+    f.regainOnly = true;
+  }
+
+  const type = TYPE_OPTIONS.find((t) => t.value === state.type);
+  if (type) f.types = type.types;
+
+  const outcome = OUTCOME_OPTIONS.find((o) => o.value === state.outcome);
+  if (outcome) f.outcomes = outcome.outcomes;
+
   if (state.player !== "all") {
     f.playerIds = [state.player];
     f.playerInvolvement = "any";
   }
-  if (state.video === "available") f.videoAvailable = true;
-  if (state.shot === "shot") f.withShot = true;
-  if (state.shot === "goal") f.withGoal = true;
-  if (state.minEvents > 0) f.minEvents = state.minEvents;
+
+  const video = VIDEO_OPTIONS.find((v) => v.value === state.video);
+  if (video) f.videoStatuses = [video.status];
+
+  for (const c of state.characteristics) {
+    switch (c) {
+      case "events5":
+        f.minEvents = Math.max(f.minEvents ?? 0, 5);
+        break;
+      case "passes5":
+        f.minPasses = Math.max(f.minPasses ?? 0, 5);
+        break;
+      case "final_third_entry":
+        f.finalThirdEntry = true;
+        break;
+      case "box_entry":
+        f.boxEntry = true;
+        break;
+      case "shot":
+        f.withShot = true;
+        break;
+      case "goal":
+        f.withGoal = true;
+        break;
+      case "transition":
+        f.types = ["transition_to_attack", "regain_to_attack"];
+        break;
+      case "restart_build_up":
+        f.types = ["restart_build_up"];
+        break;
+    }
+  }
   return f;
 }
 
@@ -80,123 +194,141 @@ export function SequenceFilters({
 }: {
   state: SequenceFilterState;
   onChange: (s: SequenceFilterState) => void;
-  /** Distinct players involved in the filtered match's sequences. */
+  /** Distinct players involved in the match's sequences. */
   players: { id: string; name: string }[];
 }) {
   const set = (patch: Partial<SequenceFilterState>) => onChange({ ...state, ...patch });
+  const toggleCharacteristic = (c: SequenceCharacteristic) =>
+    set({
+      characteristics: state.characteristics.includes(c)
+        ? state.characteristics.filter((x) => x !== c)
+        : [...state.characteristics, c],
+    });
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select value={state.period} onValueChange={(v) => set({ period: v })}>
-        <SelectTrigger className="h-8 w-[130px] text-xs">
-          <SelectValue placeholder="Period" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All periods</SelectItem>
-          {ALL_PERIODS.map((p) => (
-            <SelectItem key={p} value={p}>
-              {PERIOD_LABEL[p]}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+    <div className="flex flex-col gap-2" data-testid="sequence-filters">
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={state.period} onValueChange={(v) => set({ period: v })}>
+          <SelectTrigger className="h-8 w-[130px] text-xs">
+            <SelectValue placeholder="Period" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All periods</SelectItem>
+            {ALL_PERIODS.map((p) => (
+              <SelectItem key={p} value={p}>
+                {PERIOD_LABEL[p]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={state.type} onValueChange={(v) => set({ type: v })}>
-        <SelectTrigger className="h-8 w-[170px] text-xs">
-          <SelectValue placeholder="Type" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All types</SelectItem>
-          {Object.entries(SEQUENCE_TYPE_LABEL).map(([v, l]) => (
-            <SelectItem key={v} value={v}>
-              {l}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select value={state.start} onValueChange={(v) => set({ start: v })}>
+          <SelectTrigger className="h-8 w-[210px] text-xs">
+            <SelectValue placeholder="Start" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Any start</SelectItem>
+            <SelectGroup>
+              <SelectLabel>Start zone</SelectLabel>
+              {START_OPTIONS.filter((o) => o.value.startsWith("third:")).map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+            <SelectGroup>
+              <SelectLabel>How it started</SelectLabel>
+              {START_OPTIONS.filter((o) => !o.value.startsWith("third:")).map((o) => (
+                <SelectItem key={o.value} value={o.value}>
+                  {o.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
 
-      <Select value={state.outcome} onValueChange={(v) => set({ outcome: v })}>
-        <SelectTrigger className="h-8 w-[170px] text-xs">
-          <SelectValue placeholder="Outcome" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All outcomes</SelectItem>
-          {Object.entries(SEQUENCE_OUTCOME_LABEL).map(([v, l]) => (
-            <SelectItem key={v} value={v}>
-              {l}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select value={state.type} onValueChange={(v) => set({ type: v })}>
+          <SelectTrigger className="h-8 w-[180px] text-xs">
+            <SelectValue placeholder="Type" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All types</SelectItem>
+            {TYPE_OPTIONS.map((t) => (
+              <SelectItem key={t.value} value={t.value}>
+                {t.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={state.confidence} onValueChange={(v) => set({ confidence: v })}>
-        <SelectTrigger className="h-8 w-[140px] text-xs">
-          <SelectValue placeholder="Confidence" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All confidence</SelectItem>
-          {Object.entries(CONFIDENCE_LABEL).map(([v, l]) => (
-            <SelectItem key={v} value={v}>
-              {l}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select value={state.outcome} onValueChange={(v) => set({ outcome: v })}>
+          <SelectTrigger className="h-8 w-[180px] text-xs">
+            <SelectValue placeholder="Outcome" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All outcomes</SelectItem>
+            {OUTCOME_OPTIONS.map((o) => (
+              <SelectItem key={o.value} value={o.value}>
+                {o.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={state.player} onValueChange={(v) => set({ player: v })}>
-        <SelectTrigger className="h-8 w-[160px] text-xs">
-          <SelectValue placeholder="Player" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">All players</SelectItem>
-          {players.map((p) => (
-            <SelectItem key={p.id} value={p.id}>
-              {p.name}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+        <Select value={state.player} onValueChange={(v) => set({ player: v })}>
+          <SelectTrigger className="h-8 w-[170px] text-xs">
+            <SelectValue placeholder="Player" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Any player</SelectItem>
+            {players.map((p) => (
+              <SelectItem key={p.id} value={p.id}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-      <Select value={state.video} onValueChange={(v) => set({ video: v })}>
-        <SelectTrigger className="h-8 w-[130px] text-xs">
-          <SelectValue placeholder="Video" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Any video</SelectItem>
-          <SelectItem value="available">Video available</SelectItem>
-        </SelectContent>
-      </Select>
+        <Select value={state.video} onValueChange={(v) => set({ video: v })}>
+          <SelectTrigger className="h-8 w-[190px] text-xs">
+            <SelectValue placeholder="Video" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">Any video state</SelectItem>
+            {VIDEO_OPTIONS.map((v) => (
+              <SelectItem key={v.value} value={v.value}>
+                {v.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
 
-      <Select value={state.shot} onValueChange={(v) => set({ shot: v })}>
-        <SelectTrigger className="h-8 w-[120px] text-xs">
-          <SelectValue placeholder="End" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">Any ending</SelectItem>
-          <SelectItem value="shot">With shot</SelectItem>
-          <SelectItem value="goal">With goal</SelectItem>
-        </SelectContent>
-      </Select>
-
-      <Select
-        value={String(state.minEvents)}
-        onValueChange={(v) => set({ minEvents: Number(v) })}
-      >
-        <SelectTrigger className="h-8 w-[130px] text-xs">
-          <SelectValue placeholder="Length" />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="0">Any length</SelectItem>
-          <SelectItem value="3">3+ events</SelectItem>
-          <SelectItem value="5">5+ events</SelectItem>
-          <SelectItem value="8">8+ events</SelectItem>
-        </SelectContent>
-      </Select>
-
-      {isFilterActive(state) && (
-        <Button variant="ghost" size="sm" className="h-8 text-xs" onClick={() => onChange(EMPTY_FILTER_STATE)}>
-          Clear filters
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] text-muted-foreground">Characteristics</span>
+        {CHARACTERISTIC_OPTIONS.map((c) => (
+          <Toggle
+            key={c.value}
+            size="sm"
+            variant="outline"
+            className="h-7 px-2 text-[11px]"
+            pressed={state.characteristics.includes(c.value)}
+            onPressedChange={() => toggleCharacteristic(c.value)}
+          >
+            {c.label}
+          </Toggle>
+        ))}
+        {isFilterActive(state) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 text-xs"
+            onClick={() => onChange(EMPTY_FILTER_STATE)}
+          >
+            Clear filters
+          </Button>
+        )}
+      </div>
     </div>
   );
 }

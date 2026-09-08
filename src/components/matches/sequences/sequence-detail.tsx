@@ -5,7 +5,7 @@
 // ClipPlayerProvider / VizPlaylist — no second timing system.
 
 import { useMemo, useState } from "react";
-import { ChevronDown, ChevronRight, ListVideo, Map as MapIcon, Play } from "lucide-react";
+import { ChevronDown, ChevronRight, ListVideo, Map as MapIcon, Play, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -30,9 +30,23 @@ import {
   START_REASON_LABEL,
 } from "./sequence-labels";
 import { SequencePitchMap } from "./sequence-pitch-map";
+import { SequencePlaylistPanel } from "./sequence-playlist-panel";
 import { PATH_JOIN_TOLERANCE } from "./sequence-path";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
+
+const THIRD_LABEL: Record<string, string> = {
+  defensive: "Defensive third",
+  middle: "Middle third",
+  attacking: "Final third",
+  unknown: "Not available",
+};
+
+const VIDEO_STATUS_LABEL: Record<string, string> = {
+  available: "Full sequence available",
+  incomplete: "Partial timing",
+  unavailable: "Video unavailable",
+};
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
@@ -44,19 +58,21 @@ function Metric({ label, value }: { label: string; value: string }) {
 }
 
 export function SequenceDetail({
+  matchId,
   sequence,
   eventsById,
   roster,
   matchLabel,
   mirrored,
 }: {
+  matchId: string;
   sequence: MatchSequence;
   eventsById: Map<string, OverlayEvent>;
   roster: Map<string, RosterPlayer>;
   matchLabel: string;
   mirrored: boolean;
 }) {
-  const [view, setView] = useState<"map" | "playlist">("map");
+  const [view, setView] = useState<"map" | "playlist" | "playlists">("map");
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const { openClip, clipStatus } = useClipPlayer();
 
@@ -84,6 +100,9 @@ export function SequenceDetail({
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Classification header */}
       <div className="flex flex-wrap items-center gap-1.5">
+        <Badge className="tabular-nums" data-testid="sequence-number">
+          Sequence #{sequence.index}
+        </Badge>
         <Badge variant="secondary">{SEQUENCE_TYPE_LABEL[sequence.sequence_type]}</Badge>
         <Badge variant="outline">{SEQUENCE_OUTCOME_LABEL[sequence.outcome]}</Badge>
         <Badge variant="outline" className="font-normal">
@@ -104,8 +123,9 @@ export function SequenceDetail({
           {String(sequence.end_time.second ?? 0).padStart(2, "0")}
         </span>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        Start: {START_REASON_LABEL[sequence.start_reason]}
+      <p className="text-[11px] text-muted-foreground" data-testid="sequence-context">
+        Start zone: {THIRD_LABEL[sequence.metrics.startThird ?? "unknown"]}
+        {" · "}Start: {START_REASON_LABEL[sequence.start_reason]}
         {" · "}End: {END_REASON_LABEL[sequence.end_reason]}
         {sequence.transition_status === "ambiguous" && " — the boundary to the next sequence is ambiguous; reported, not guessed."}
         {!sequence.startKnown &&
@@ -162,6 +182,14 @@ export function SequenceDetail({
         </p>
       )}
 
+      <p className="text-[11px] text-muted-foreground" data-testid="sequence-video-status">
+        Video: {VIDEO_STATUS_LABEL[sequence.video.status]} ({sequence.video.eventsWithTiming} of{" "}
+        {sequence.video.totalEvents} events timed)
+        {" · "}Players involved: {sequence.players_involved.length > 0
+          ? sequence.players_involved.map((id) => playerName(id)).join(", ")
+          : "Not tagged"}
+      </p>
+
       {/* Sequence-level actions + view toggle */}
       <div className="flex flex-wrap items-center gap-1">
         <Button
@@ -199,12 +227,13 @@ export function SequenceDetail({
         </Button>
         <Button
           size="sm"
-          variant="outline"
+          variant={view === "playlists" ? "default" : "outline"}
           className="h-7 text-xs"
-          onClick={() => setView("playlist")}
-          aria-label="Add sequence to playlist"
+          onClick={() => setView("playlists")}
+          aria-pressed={view === "playlists"}
+          aria-label="Saved playlists"
         >
-          <ListVideo className="mr-1 h-3.5 w-3.5" /> Add sequence to playlist
+          <Save className="mr-1 h-3.5 w-3.5" /> Saved playlists
         </Button>
       </div>
 
@@ -283,7 +312,7 @@ export function SequenceDetail({
               </div>
             </ScrollArea>
           </div>
-        ) : (
+        ) : view === "playlist" ? (
           <VizPlaylist
             title={`SEQUENCE — ${SEQUENCE_TYPE_LABEL[sequence.sequence_type].toUpperCase()}`}
             events={events}
@@ -291,6 +320,15 @@ export function SequenceDetail({
             matchLabel={matchLabel}
             activeId={activeEventId}
             onActivate={setActiveEventId}
+          />
+        ) : (
+          <SequencePlaylistPanel
+            matchId={matchId}
+            matchLabel={matchLabel}
+            sequence={sequence}
+            sequenceEvents={events}
+            selectedEvent={(activeEventId && eventsById.get(activeEventId)) || null}
+            eventsById={eventsById}
           />
         )}
       </div>

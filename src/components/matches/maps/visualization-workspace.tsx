@@ -4,8 +4,9 @@
 // map registry; no engine, tagging or data logic lives here.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { useMatchAnalysisSettings } from "@/hooks/use-match-analysis-settings";
-import { FileDown, Filter, Flame, ListVideo, Map as MapIcon, Play, Users } from "lucide-react";
+import { FileDown, Filter, Flame, ListVideo, Map as MapIcon, Play, Route as RouteIcon, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -264,7 +265,7 @@ function VisualizationWorkspaceInner({
                   : "h-8 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
               }
             >
-              Maps
+              Event maps
             </button>
             <button
               type="button"
@@ -278,6 +279,16 @@ function VisualizationWorkspaceInner({
             >
               <Users className="mr-1 inline h-3.5 w-3.5" /> Players
             </button>
+            {/* Event maps stay about single events; whole possessions live in the
+                dedicated Sequence Analysis workspace. */}
+            <Link
+              to="/matches/$id/sequences"
+              params={{ id: matchId }}
+              className="h-8 px-3 text-xs font-semibold leading-8 text-muted-foreground hover:bg-muted"
+              title="Analyse whole possessions instead of single events"
+            >
+              <RouteIcon className="mr-1 inline h-3.5 w-3.5" /> Sequences
+            </Link>
           </div>
 
           <AttackDirectionStatus

@@ -48,6 +48,8 @@ export function matchesSequenceFilter(s: MatchSequence, f: SequenceFilter): bool
   }
   if (f.confidences?.length && !f.confidences.includes(s.confidence.level)) return false;
   if (f.minEvents != null && s.event_count < f.minEvents) return false;
+  if (f.minPasses != null && s.metrics.passes < f.minPasses) return false;
+  if (f.videoStatuses?.length && !f.videoStatuses.includes(s.video.status)) return false;
   return true;
 }
 
