@@ -242,6 +242,28 @@ function TaggingWorkspaceInner({
     second: number;
   } | null>(null);
 
+  // Explicit end-of-action moment, marked by the analyst on the video. Required
+  // for duration actions (pass, cross, carry…) so each action owns its own clip.
+  const [pendingVideoEndMs, setPendingVideoEndMs] = useState<number | null>(null);
+  // Stamps of the last tag saved in this session — used to refuse a tag that
+  // would repeat the previous action's video moment.
+  const lastSavedVideoRef = useRef<{
+    startMs: number | null;
+    endMs: number | null;
+    sourceId: string | null;
+  } | null>(null);
+
+  const markVideoEnd = useCallback(() => {
+    const now = video.readCurrentMs();
+    if (now == null) {
+      toast.error("Play the video first, then mark the end of this action");
+      return;
+    }
+    setPendingVideoEndMs(now);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
+
+
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
