@@ -1,45 +1,51 @@
-# Why your 4-pass build-up did not show as a sequence
+# المرحلة 7.10 — وسم تسلسل مترابط + إصلاح اتجاه الملعب + إصلاح كسر التسلسل
 
-Yes, the tagging work through Phase 7.8 is finished. The problem you hit is in the sequence engine, not in tagging.
+## أ) لماذا لم ينجح التسلسل في مباراة TEST (تشخيص مؤكد)
 
-## What I found in the "TEST" match
+في المباراة 9 أحداث فقط (اثنان محذوفان) وُسمت على 5 أيام مختلفة، كلها فريقنا وكلها الشوط الأول، بتوقيتات فيديو: 7ث، 47ث، 58ث، 61ث، 1:49، 11:11، 31:39.
 
-The match holds 9 tagged events (2 deleted), tagged on 5 different days: crosses and passes at video times 7s, 47s, 58s, 61s, 1m49s, 11m11s, 31m39s. All are our team, all in the first half.
+قاعدة المحرك الحالية: الاستحواذ لا ينتهي إلا بحدث نهائي موسوم (تمريرة/مراوغة فاشلة، فقدان كرة، تصويبة، هدف، تسلل، خطأ، ركنية ضدنا، نهاية الشوط) أو ببداية جديدة (رمية/ركلة مرمى/استخلاص). التمريرات الناجحة تُكمل الاستحواذ **بلا أي حد زمني**.
 
-The engine's rule today: a possession ends only when a terminal event is tagged (unsuccessful pass/dribble, ball lost, shot, goal, offside, foul, corner conceded, period end) or a new restart/regain begins. Successful passes simply continue the current possession — with no limit on the time between them.
+النتيجة: تمريراتك المتتالية الأربع لا تنتهي، فيلصقها المحرك مع تمريرات وُسمت في أيام أخرى داخل تسلسل واحد طويل بلا معنى، وبدايته تمريرة فيصبح نوعه Unclassified وبدايته "غير معروفة" — لذلك لم تظهر كبناء لعب من الحارس إلى المهاجم.
 
-Consequence for your test:
+كذلك المستلم الموسوم لا يُستخدم كإشارة استمرارية للسلسلة.
 
-- Your 4 consecutive successful passes never end, so the engine keeps the possession open and glues them together with unrelated passes tagged on other days into one long, meaningless sequence.
-- That merged sequence starts with a pass, so its start is "unknown" (partial) and its type falls out as unclassified — which is why it does not appear as the clean goalkeeper → defender → midfielder → winger → striker build-up you expected.
-- The receiver you tag is never used to check that the next pass was played by the player who received the previous one, so the engine has no second signal that the chain is continuous.
+## ب) اتجاه الملعب في لوحة Pitch (خطأ مؤكد)
 
-This is not caused by your tagging and no stored data is wrong.
+لوحة الوسم مبنية على عقد ثابت: x=0 مرمانا و x=100 مرمى الخصم، وتسمية المناطق تحسب دائمًا الثلث الأيسر = ثلث دفاعي، بغض النظر عن إعداد اتجاه الهجوم لكل شوط. لذلك عند اختيار "يسار" للشوط الأول تبقى اللوحة والتسميات كما لو أننا نهجم يمينًا.
 
-## Fix (Phase 7.10 — engine and presentation only)
+الإصلاح: عرض اللوحة والتسميات وفق اتجاه الشوط المختار، من نفس المصدر الوحيد الذي تستخدمه الخرائط (resolveOrientation)، مع سهم واضح "نهجم إلى هنا" وقلب العرض فقط. الإحداثيات المخزّنة تبقى كما هي بنفس العقد (تحويل عرض/إدخال فقط عند القلب)، فلا تتأثر أي مباراة سابقة.
 
-1. Add an explicit possession break to the engine
-   - Break the possession when the gap between two consecutive events exceeds a break threshold, measured only on trustworthy timing (video time, then match clock). Default: 20 seconds; still one configurable constant in the engine.
-   - When timing is only coarse (same minute/second slot) or tag-order, keep today's behaviour and mark the boundary as ambiguous instead of inventing a break.
-   - New end reason `possession_gap` (a break in tagging, explicitly not a turnover or a loss).
+## ج) طريقة الوسم المتسلسل المطلوبة (نفس خطواتك)
 
-2. Use the tagged receiver as a continuity signal
-   - When the receiver of the previous pass is tagged and the next on-ball action is by a different player who is not that receiver, and there is also a timing gap, treat it as a new possession.
-   - Never break on the receiver alone, and never guess a receiver when none was tagged.
+يُضاف نمط "Sequence Mode" داخل ورشة الوسم دون حذف الطريقة الحالية:
 
-3. Make short chains classify honestly
-   - A pass-started chain that begins in the defensive third and contains 2+ own on-ball actions is build-up even when the start reason is unknown (today only regain/restart/goal-kick starts qualify), so a tagged goalkeeper-to-striker chain reads as build-up instead of unclassified.
-   - Unknown-start sequences stay counted as partial, exactly as agreed.
+1. اختيار الحدث (تمريرة / تمريرة طويلة / عرضية…).
+2. اختيار اللاعب المُمرِّر من التشكيل مباشرة.
+3. بداية توقيت الحدث تُلتقط تلقائيًا من الفيديو (لا إدخال يدوي).
+4. زر واحد "نهاية الحدث" يثبّت لحظة وصول الكرة للمستلم من الفيديو.
+5. اختيار المستلم إلزامي عند نجاح التمريرة، ثم تحديد ناجح/فاشل، ثم خيارَان واضحان: "متابعة التسلسل" أو "إنهاء التسلسل".
+6. عند المتابعة يصبح المستلم تلقائيًا هو صاحب الحدث التالي، والفيديو يبدأ من نهاية الحدث السابق.
+7. تكرار الخطوات لأي عدد من الأحداث؛ الحدث الفاشل أو التصويبة أو فقدان الكرة يُنهي التسلسل تلقائيًا.
+8. شريط زمني أسفل الفيديو يعرض علامة صغيرة لكل حدث موسوم، وعلامات التسلسل الحالي مميزة، والنقر على العلامة يقفز إليها.
+9. لوحة صغيرة تُظهر التسلسل الجاري (١ ← ٢ ← ٣) مع تراجع عن آخر حدث.
 
-4. Show the break in the workspace
-   - The sequence list and detail show `possession_gap` as "Tagging gap" with the gap length, so an analyst can see the sequence ended because tagging stopped, not because the ball was lost.
+المحرك يستنتج التصنيف تلقائيًا (بناء لعب من الحارس، تقدّم، دخول الثلث الأخير، دخول المنطقة، تصويبة، هدف) — لا يُطلب من المحلل اختيار أي مرحلة تكتيكية.
 
-## Not changed
+## د) إصلاحات المحرك
 
-Database, taxonomy, stored events, coordinates, outcome classification, shot resolution, video resolver, autosave, offline queue, revisions/history, Match/Player/Team/Visualization calculations. Historical matches are still rebuilt at read time only.
+- كسر الاستحواذ عند فجوة زمنية موثوقة بين حدثين (توقيت الفيديو ثم ساعة المباراة)، الحد الافتراضي 20 ثانية، بسبب نهاية جديد `possession_gap` (فجوة وسم، وليست فقدان كرة).
+- عند توقيت خشن أو ترتيب وسم فقط: لا كسر ولا اختراع بيانات، بل وسم الحد كـ"غير مؤكد".
+- المستلم الموسوم يُستخدم كإشارة ثانية: إذا كان الحدث التالي بلاعب مختلف عن المستلم **ومعه فجوة زمنية** يُعدّ استحواذًا جديدًا.
+- سلسلة تبدأ بتمريرة من الثلث الدفاعي وفيها فعلان أو أكثر تُصنّف "بناء لعب" حتى لو كانت بدايتها غير معروفة (تبقى محسوبة كـ"جزئية").
+- عرض "فجوة وسم" في قائمة وتفاصيل التسلسل مع مدة الفجوة.
 
-## Verification
+## هـ) ما لا يتغير
 
-- New unit tests: gap break, coarse-timing safety, receiver continuity, defensive-third build-up classification, no new turnovers created.
-- Re-check the TEST match: your 4 consecutive passes must appear as one build-up sequence, separate from the events tagged on other days.
-- Run the full test suite, typecheck and production build.
+قاعدة البيانات، التصنيفات (taxonomy)، الأحداث المخزّنة، الإحداثيات، تصنيف النتائج، حسم التصويبات، مشغّل الفيديو، الحفظ التلقائي، طابور العمل بدون إنترنت، سجل المراجعات، وحسابات المباراة/اللاعب/الفريق/التصوير. المباريات القديمة تُعاد قراءتها فقط عند العرض.
+
+## و) التحقق
+
+- اختبارات جديدة: كسر الفجوة، أمان التوقيت الخشن، استمرارية المستلم، تصنيف البناء من الثلث الدفاعي، تسمية المناطق حسب اتجاه الشوط، خطوات نمط التسلسل.
+- إعادة فحص مباراة TEST: التمريرات الأربع المتصلة يجب أن تظهر تسلسل بناء لعب واحد منفصل عن أحداث الأيام الأخرى.
+- تشغيل كل الاختبارات + فحص الأنواع + بناء الإنتاج.
