@@ -16,6 +16,7 @@ import {
   Play,
   Rewind,
   FastForward,
+  Settings,
   Trash2,
   Volume2,
   VolumeX,
@@ -24,6 +25,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Slider } from "@/components/ui/slider";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { formatVideoTime } from "@/lib/matches/video-sync";
 import { SEEK_STEP_MS, formatTaggingTime, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
 import type { MatchPeriod } from "@/lib/matches/clock";
