@@ -55,6 +55,10 @@ export function VideoPlayerWidget({
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [urlDraft, setUrlDraft] = useState("");
   const [reattachUrl, setReattachUrl] = useState("");
+  const settingsPick = useRef<HTMLInputElement | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsUrl, setSettingsUrl] = useState("");
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
   const { playback, source, playbackUrl, needsReattach, supported, period } = video;
 
   const label = PERIOD_LABEL[period] ?? period;
