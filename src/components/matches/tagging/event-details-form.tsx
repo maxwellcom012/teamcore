@@ -155,12 +155,9 @@ export function EventDetailsForm({
     });
   if (isConceded) steps.push({ key: "cause", label: "Cause", done: true, required: true });
   if (videoAttached)
-    steps.push({
-      key: "video",
-      label: "Video",
-      done: pending.videoStartMs != null && pending.videoEndMs != null,
-      required: true,
-    });
+    // Timing is captured automatically from the video, so this is information,
+    // never a step the analyst can forget.
+    steps.push({ key: "video", label: "Video", done: true, required: false });
   steps.push({ key: "save", label: "Save", done: false, required: true });
 
 
