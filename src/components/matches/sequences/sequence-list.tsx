@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Video } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { MatchSequence } from "@/lib/sequences";
+import { ORDER_CONFIDENCE_HELP, ORDER_CONFIDENCE_LABEL, type MatchSequence } from "@/lib/sequences";
 import {
   CONFIDENCE_LABEL,
   PERIOD_LABEL,
@@ -69,6 +69,12 @@ function SequenceRow({
           {SEQUENCE_OUTCOME_LABEL[seq.outcome]}
         </Badge>
         <span className="text-[10px] text-muted-foreground">{seq.event_count} events</span>
+        <span
+          className="text-[10px] text-muted-foreground"
+          title={ORDER_CONFIDENCE_HELP[seq.order.confidence]}
+        >
+          {ORDER_CONFIDENCE_LABEL[seq.order.confidence]}
+        </span>
       </div>
     </button>
   );
