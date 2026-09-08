@@ -409,10 +409,3 @@ export function VideoPlayerWidget({
     </div>
   );
 }
-
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
