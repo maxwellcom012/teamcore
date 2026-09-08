@@ -17,6 +17,7 @@ import { calculateSequenceConfidence } from "./sequence-confidence";
 import { resolveSequenceVideoWindow } from "./sequence-video";
 import { orderSequenceEvents } from "./sequence-ordering";
 import { orderSupportsTiming, resolveSequenceOrder } from "./sequence-order";
+import { possessionGap, receiverBreaksContinuity } from "./sequence-continuity";
 import {
   endReasonFor,
   isNonBoundaryEvent,
@@ -129,6 +130,17 @@ export function reconstructSequences(
 
     const startReason = startReasonFor(e);
     const endReason = endReasonFor(e);
+
+    // A possession cannot survive a PROVEN pause in the tagged timeline. The
+    // gap is only trusted when both events carry video time or a clock in ms;
+    // coarse minute/second data never breaks a sequence (it would invent one).
+    if (open && open.events.length > 0) {
+      const prev = open.events[open.events.length - 1]!;
+      const gap = possessionGap(prev, e);
+      if (gap.broken || receiverBreaksContinuity(prev, e, gap)) {
+        finish("possession_gap", "clean");
+      }
+    }
 
     if (!open) {
       if (startReason) {

@@ -62,6 +62,7 @@ export const END_REASON_LABEL: Record<SequenceEndReason, string> = {
   period_end: "Period End",
   restart_by_us: "Restart by Us (not a tagged loss)",
   ambiguous_transition: "Ambiguous Transition",
+  possession_gap: "Tagging Gap (not a tagged loss)",
 };
 
 export const CONFIDENCE_LABEL: Record<SequenceConfidence, string> = {

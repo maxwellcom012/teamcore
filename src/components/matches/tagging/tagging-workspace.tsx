@@ -61,6 +61,8 @@ import {
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
+import { isPassEvent } from "@/lib/matches/action-taxonomy";
+import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { VideoPlayerWidget } from "./video/video-player-widget";
 import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import {
@@ -224,6 +226,14 @@ function TaggingWorkspaceInner({
   // Timestamp snapshot taken the instant a tag STARTS. Time spent completing
   // the tag must never advance the stored video/match timestamps, so every
   // commit reads this snapshot instead of the live clocks.
+  // Sequence mode (Phase 7.10): a guided chain of connected own actions. It adds
+  // NO new data model — every action is saved by the normal commit path. The
+  // mode only decides which tag opens next and prefills the receiver as the
+  // next actor, so a build-up of several passes is tagged without re-selecting
+  // the event type and player every time.
+  const [seqMode, setSeqMode] = useState(false);
+  const [chain, setChain] = useState<{ count: number; lastPlayerId: string | null } | null>(null);
+
   const tagStampRef = useRef<{
     stamp: VideoStamp | null;
     period: string;
@@ -602,6 +612,34 @@ function TaggingWorkspaceInner({
 
     tagStampRef.current = null;
     store.clearPending();
+
+    // Guided sequence chaining. A pass that succeeded AND has a tagged receiver
+    // hands the ball on, so the next tag opens immediately with that receiver as
+    // the actor. Anything else (failure, shot, loss) closes the chain.
+    if (seqMode) {
+      const chainedType = p.eventType;
+      const success = isSuccessOutcome({
+        event_type: chainedType,
+        outcome: (p.outcome ?? def.outcomes[0]) as string,
+      });
+      const carriesOn =
+        success && isPassEvent({ event_type: chainedType, outcome: null }) && !!p.relatedPlayerId;
+      const count = (chain?.count ?? 0) + 1;
+      if (carriesOn) {
+        setChain({ count, lastPlayerId: p.relatedPlayerId ?? null });
+        beginEvent(chainedType);
+        store.updatePending({
+          playerId: p.relatedPlayerId ?? null,
+          // Prefilled from the pass end — visible on the pitch and editable.
+          xStart: p.xEnd ?? null,
+          yStart: p.yEnd ?? null,
+        });
+        store.selectPlayer(p.relatedPlayerId ?? null);
+      } else {
+        setChain(null);
+        toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
+      }
+    }
   }
 
   // Load an existing event into the pending form for editing. Reuses the
@@ -953,6 +991,41 @@ function TaggingWorkspaceInner({
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {overlayEvents.length} on pitch
                 </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={seqMode ? "default" : "outline"}
+                  disabled={readOnly}
+                  onClick={() => {
+                    setSeqMode((v) => !v);
+                    setChain(null);
+                  }}
+                  title="Tag a connected chain of actions: the receiver becomes the next actor"
+                >
+                  Sequence mode
+                </Button>
+                {seqMode && chain ? (
+                  <span className="flex items-center gap-2 rounded bg-primary/10 px-2 py-1 text-xs">
+                    <span className="tabular-nums">
+                      Chain: {chain.count} action{chain.count === 1 ? "" : "s"}
+                    </span>
+                    {chain.lastPlayerId ? (
+                      <span className="text-muted-foreground">
+                        next: {rosterMap.get(chain.lastPlayerId)?.full_name ?? "receiver"}
+                      </span>
+                    ) : null}
+                    <button
+                      type="button"
+                      className="font-medium underline"
+                      onClick={() => {
+                        setChain(null);
+                        store.clearPending();
+                      }}
+                    >
+                      Finish
+                    </button>
+                  </span>
+                ) : null}
               </div>
 
               <PitchCanvas
@@ -972,11 +1045,13 @@ function TaggingWorkspaceInner({
                 needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
                 onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
+                attackDirection={resolvedDirection.get(state.clock.period) ?? "right"}
               >
                 <g opacity={dimOld ? 0.45 : 1}>
                   <PitchEventsOverlay
                     events={overlayEvents}
                     roster={roster}
+                    flipX={(resolvedDirection.get(state.clock.period) ?? "right") === "left"}
                     hoveredId={hoveredEventId}
                     selectedId={selectedEventId}
                     bookmarkedIds={bookmarksSet}

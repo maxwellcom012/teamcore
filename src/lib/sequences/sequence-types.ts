@@ -22,6 +22,8 @@ export interface SequenceInputEvent {
   event_type?: string | undefined;
   outcome?: string | null;
   player_id?: string | null;
+  /** Tagged receiver / second player of the action, when the analyst set it. */
+  related_player_id?: string | null;
   side?: string | null;
   x_start?: number | null;
   y_start?: number | null;
@@ -64,7 +66,9 @@ export type SequenceEndReason =
   /** A new own-team restart appeared with no tagged loss before it. */
   | "restart_by_us"
   /** A new own-team regain appeared with no tagged loss before it. */
-  | "ambiguous_transition";
+  | "ambiguous_transition"
+  /** Tagging stopped: a proven timing gap, explicitly NOT a loss of the ball. */
+  | "possession_gap";
 
 /**
  * How the possession actually changed hands. `clean` = an explicit tagged

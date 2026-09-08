@@ -22,12 +22,16 @@ export function PitchEventsOverlay({
   onSelect,
   bookmarkedIds,
   multiSelectedIds,
+  flipX = false,
 }: {
   events: OverlayEvent[];
   roster: RosterPlayer[];
   bookmarkedIds?: Set<string>;
   multiSelectedIds?: Set<string>;
+  /** Display-only mirroring when the period is attacked to the left. */
+  flipX?: boolean;
 } & SelectionCtx) {
+  const sx = (x: number) => (flipX ? 100 - x : x);
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const drawable = useMemo(
     () => events.filter((e) => e.x_start != null && e.y_start != null),
@@ -61,7 +65,7 @@ export function PitchEventsOverlay({
             <g key={e.id}>
               {isBookmarked && (
                 <circle
-                  cx={e.x_start as number}
+                  cx={sx(e.x_start as number)}
                   cy={e.y_start as number}
                   r={1.7}
                   fill="none"
@@ -72,7 +76,7 @@ export function PitchEventsOverlay({
               )}
               {isMulti && (
                 <circle
-                  cx={e.x_start as number}
+                  cx={sx(e.x_start as number)}
                   cy={e.y_start as number}
                   r={2.1}
                   fill="none"
@@ -84,9 +88,9 @@ export function PitchEventsOverlay({
                 id={e.id}
                 eventType={e.event_type}
                 outcome={e.outcome}
-                xStart={e.x_start as number}
+                xStart={sx(e.x_start as number)}
                 yStart={e.y_start as number}
-                xEnd={e.x_end ?? null}
+                xEnd={e.x_end != null ? sx(e.x_end) : null}
                 yEnd={e.y_end ?? null}
                 highlighted={isActive || isSelected}
                 faded={isFaded}
@@ -101,7 +105,7 @@ export function PitchEventsOverlay({
       {hoveredEvent && hoveredEvent.x_start != null && hoveredEvent.y_start != null && (
         <EventHoverCard
           event={hoveredEvent}
-          x={hoveredEvent.x_start as number}
+          x={sx(hoveredEvent.x_start as number)}
           y={hoveredEvent.y_start as number}
           roster={rosterMap}
         />

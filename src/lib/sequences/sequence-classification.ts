@@ -47,7 +47,10 @@ export function classifySequence(params: {
   if (metrics.startThird === "defensive" && metrics.onBallActions >= 2) {
     if (isGk) return "gk_build_up";
     if (isRestart) return "restart_build_up";
-    if (isRegain) return "build_up";
+    // A chain of own actions out of our own third IS build-up, even when the
+    // very first touch of the possession was never tagged (start unknown).
+    // Such sequences stay flagged as partial by `startKnown`.
+    if (isRegain || startReason === "unknown") return "build_up";
   }
 
   if (metrics.startThird === "middle" && (metrics.thirdsEntered ?? 0) >= 1) {
