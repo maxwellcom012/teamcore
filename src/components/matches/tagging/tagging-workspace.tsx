@@ -67,10 +67,12 @@ import { VideoPlayerWidget } from "./video/video-player-widget";
 import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import {
   SEEK_STEP_MS,
+  floorToMinuteSecond,
   resolveTaggingTime,
   videoMsToElapsedMs,
   type TaggingTime,
 } from "@/lib/matches/tagging-time";
+
 import {
   ClipPlayerProvider,
   useClipPlayer,
