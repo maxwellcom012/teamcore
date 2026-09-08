@@ -643,27 +643,25 @@ function TaggingWorkspaceInner({
       currentTeam: state.currentTeam,
     });
 
-    // Snapshot taken when the tag started — never the live clocks. If a tag was
-    // somehow started without a snapshot (edit-to-create edge case) fall back to
-    // the current clock so tagging keeps working.
+    // The explicitly marked video moments own the timing of this action. Only
+    // when no video drives tagging do we fall back to the snapshot taken when
+    // the tag started; nothing is ever invented.
     const snap = tagStampRef.current;
+    const markedStart = videoDriven ? (p.videoStartMs ?? null) : null;
+    const markedEnd = videoDriven ? (p.videoEndMs ?? markedStart) : null;
     const tagPeriod = (snap?.period ?? state.clock.period) as typeof state.clock.period;
-    const tagMinute = snap?.minute ?? minute;
-    const tagSecond = snap?.second ?? second;
-    const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
+    const markedElapsedMs =
+      markedStart != null
+        ? videoMsToElapsedMs(markedStart, video.clockOffsetMs, tagPeriod)
+        : null;
+    const markedMs = markedElapsedMs != null ? floorToMinuteSecond(markedElapsedMs, tagPeriod) : null;
+    const tagMinute = markedMs?.minute ?? snap?.minute ?? minute;
+    const tagSecond = markedMs?.second ?? snap?.second ?? second;
+    const tagElapsedMs = markedElapsedMs ?? snap?.elapsedMs ?? Math.round(store.elapsedMs);
     const startStamp = snap?.stamp ?? null;
-    // Duration events also record where the video was when the tag completed.
-    const liveEnd = video.readCurrentMs();
-    const endStamp = def.needsEnd
-      ? startStamp && liveEnd != null
-        ? { ...startStamp, videoMs: liveEnd }
-        : (video.captureStamp() ?? startStamp)
-      : startStamp;
-    const videoStartMs = startStamp?.videoMs ?? null;
-    const videoEndMs =
-      startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
-        ? Math.max(startStamp.videoMs, endStamp.videoMs)
-        : videoStartMs;
+    const videoStartMs = markedStart ?? startStamp?.videoMs ?? null;
+    const videoEndMs = markedEnd ?? videoStartMs;
+
 
     await createM.mutateAsync({
       match_id: matchId,
