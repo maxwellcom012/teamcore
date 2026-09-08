@@ -39,6 +39,7 @@ export function calculateSequenceOutcome(
   if (
     endReason === "restart_by_us" ||
     endReason === "ambiguous_transition" ||
+    endReason === "possession_gap" ||
     endReason === "period_end"
   ) {
     return "retained";

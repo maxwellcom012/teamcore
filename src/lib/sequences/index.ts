@@ -7,6 +7,7 @@
 
 export * from "./sequence-types";
 export * from "./sequence-semantics";
+export * from "./sequence-continuity";
 export * from "./sequence-ordering";
 export * from "./sequence-order";
 export * from "./sequence-metrics";

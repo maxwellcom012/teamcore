@@ -119,6 +119,7 @@ export function PitchCanvas({
   needsStart,
   needsEnd,
   snapPoints,
+  attackDirection = "right",
   children,
 }: {
   start?: PitchPoint | null;
@@ -129,8 +130,18 @@ export function PitchCanvas({
   needsEnd?: boolean;
   /** Optional lineup positions the end point can snap onto (display aid only). */
   snapPoints?: SnapPoint[];
+  /**
+   * Which way we attack in the period being tagged. DISPLAY ONLY: when we
+   * attack left the pitch is mirrored on screen so the opponent goal is on the
+   * left, while picks and children keep the unchanged stored contract
+   * (x = 0 own goal ... x = 100 opponent goal).
+   */
+  attackDirection?: "left" | "right";
   children?: React.ReactNode;
 }) {
+  const flipX = attackDirection === "left";
+  /** stored x -> screen x */
+  const sx = useCallback((x: number) => (flipX ? 100 - x : x), [flipX]);
   const ref = useRef<HTMLDivElement>(null);
   const [showZones, setShowZones] = useState(false);
   const [zoom, setZoom] = useState(1);
@@ -150,8 +161,10 @@ export function PitchCanvas({
     const { zoom: z, offset: o } = zoomRef.current;
     const lx = (clientX - r.left - o.x) / z;
     const ly = (clientY - r.top - o.y) / z;
-    return { x: round1((lx / r.width) * 100), y: round1((ly / r.height) * 100) };
-  }, []);
+    const rawX = round1((lx / r.width) * 100);
+    // Mirror back into the stored contract so persisted coordinates never change.
+    return { x: flipX ? round1(100 - rawX) : rawX, y: round1((ly / r.height) * 100) };
+  }, [flipX]);
 
   const snap = useCallback(
     (p: PitchPoint): PitchPoint => {
@@ -340,7 +353,7 @@ export function PitchCanvas({
             {snapPoints.map((s, i) => (
               <circle
                 key={`${s.x}-${s.y}-${i}`}
-                cx={s.x}
+                cx={sx(s.x)}
                 cy={s.y}
                 r={0.7}
                 fill="rgba(255,255,255,0.35)"
@@ -356,9 +369,9 @@ export function PitchCanvas({
             className="pointer-events-none absolute inset-0 h-full w-full"
           >
             <line
-              x1={preview.from.x}
+              x1={sx(preview.from.x)}
               y1={preview.from.y}
-              x2={preview.to.x}
+              x2={sx(preview.to.x)}
               y2={preview.to.y}
               stroke="white"
               strokeWidth={0.4}
@@ -371,7 +384,7 @@ export function PitchCanvas({
         {start && (
           <div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${start.x}%`, top: `${start.y}%` }}
+            style={{ left: `${sx(start.x)}%`, top: `${start.y}%` }}
           >
             <div className="h-2.5 w-2.5 rounded-full bg-red-500 ring-1 ring-white" />
           </div>
@@ -379,7 +392,7 @@ export function PitchCanvas({
         {(end ?? drag?.to) && (
           <div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${(end ?? drag!.to).x}%`, top: `${(end ?? drag!.to).y}%` }}
+            style={{ left: `${sx((end ?? drag!.to).x)}%`, top: `${(end ?? drag!.to).y}%` }}
           >
             <div className="h-2.5 w-2.5 rounded-full bg-yellow-400 ring-1 ring-black/70" />
           </div>
@@ -395,6 +408,9 @@ export function PitchCanvas({
           <span className="h-2 w-2 rounded-full bg-yellow-400 ring-1 ring-black/70" /> End
         </span>
         <span className="border-l border-white/30 pl-2 font-medium">{hint}</span>
+        <span className="border-l border-white/30 pl-2 font-medium">
+          We attack {flipX ? "\u2190" : "\u2192"}
+        </span>
       </div>
 
       {hover && (
