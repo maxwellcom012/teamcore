@@ -63,6 +63,8 @@ export interface SequenceSummaryBucket {
   byType: Record<string, number>;
   byOutcome: Record<string, number>;
   byConfidence: Record<string, number>;
+  /** How many sequences fall in each order-confidence class (Phase 7.6). */
+  byOrderConfidence: Record<string, number>;
   withSpatialData: number;
   withReliableVideo: number;
   ambiguous: number;
@@ -89,6 +91,7 @@ function emptyBucket(): SequenceSummaryBucket {
     byType: {},
     byOutcome: {},
     byConfidence: {},
+    byOrderConfidence: {},
     withSpatialData: 0,
     withReliableVideo: 0,
     ambiguous: 0,
@@ -101,6 +104,8 @@ function accumulate(bucket: SequenceSummaryBucket, s: MatchSequence): void {
   bucket.byType[s.sequence_type] = (bucket.byType[s.sequence_type] ?? 0) + 1;
   bucket.byOutcome[s.outcome] = (bucket.byOutcome[s.outcome] ?? 0) + 1;
   bucket.byConfidence[s.confidence.level] = (bucket.byConfidence[s.confidence.level] ?? 0) + 1;
+  bucket.byOrderConfidence[s.order.confidence] =
+    (bucket.byOrderConfidence[s.order.confidence] ?? 0) + 1;
   if (s.metrics.startPoint && !s.metrics.missingSpatialData) bucket.withSpatialData++;
   if (s.video.status === "available") bucket.withReliableVideo++;
   if (s.transition_status === "ambiguous") bucket.ambiguous++;
