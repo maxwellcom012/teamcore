@@ -33,7 +33,7 @@ const ALL_PERIODS: MatchPeriod[] = [
 export const START_OPTIONS = [
   { value: "third:defensive", label: "Goalkeeper / defensive third" },
   { value: "third:middle", label: "Middle third" },
-  { value: "third:final", label: "Final third" },
+  { value: "third:attacking", label: "Final third" },
   { value: "restart", label: "Restart" },
   { value: "regain", label: "Regain" },
 ] as const;
