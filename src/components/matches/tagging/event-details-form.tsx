@@ -153,7 +153,15 @@ export function EventDetailsForm({
       done: pending.xEnd != null,
       required: true,
     });
+  if (videoAttached && def.needsEnd)
+    steps.push({
+      key: "video_end",
+      label: "Video end",
+      done: !issues.some((i) => i.field === "video_end") && videoEndMs != null,
+      required: true,
+    });
   if (def.needsReceiver)
+
     steps.push({
       key: "receiver",
       label: "Receiver",
