@@ -99,17 +99,16 @@ describe("tagging validation", () => {
     ).toBe(true);
   });
 
-  it("blocks saving when a video is attached and the moments are missing", () => {
+  it("does not ask for manual moments — timing is captured automatically", () => {
     const issues = validateTagging(
       { playerId: "p1", xStart: 30, videoAttached: true, videoStartMs: null, videoEndMs: null },
       { needsPlayer: true, needsStart: true },
     );
-    expect(issues.some((i) => i.field === "video" && i.level === "blocking")).toBe(true);
-    expect(issues.some((i) => i.field === "videoEnd" && i.level === "blocking")).toBe(true);
-    expect(canSaveTag(issues)).toBe(false);
+    expect(issues.some((i) => i.field === "video" || i.field === "videoEnd")).toBe(false);
+    expect(canSaveTag(issues)).toBe(true);
   });
 
-  it("accepts an action with both moments marked in order", () => {
+  it("accepts automatically captured moments in order", () => {
     const issues = validateTagging(
       {
         playerId: "p1",
