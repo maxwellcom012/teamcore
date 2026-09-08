@@ -30,7 +30,12 @@ export interface PendingEvent {
   /** Free-text note, stored in metadata.note. Used by events configured with
    *  "notes required" and by any event where the tagger adds context. */
   note?: string | null;
+  /** Explicitly marked video moment where the action happens (ms in the file). */
+  videoStartMs?: number | null;
+  /** Explicitly marked video moment where the action ends (receive/block/out). */
+  videoEndMs?: number | null;
 }
+
 
 export interface UndoEntry {
   eventId: string;

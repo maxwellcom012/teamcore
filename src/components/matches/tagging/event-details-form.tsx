@@ -18,6 +18,8 @@ import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 import { getFormation } from "./formations";
 import { suggestReceiver } from "@/lib/matches/receiver-suggestion";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
+import { VideoMomentMarker } from "./video-moment-marker";
+
 
 interface Step {
   key: string;
@@ -36,7 +38,9 @@ export function EventDetailsForm({
   onCancel,
   saving,
   videoAttached,
-  videoStartMs,
+  previousVideoEndMs,
+  onMarkVideoStart,
+  onMarkVideoEnd,
 }: {
   pending: PendingEvent;
   squad: SquadRow[];
@@ -48,9 +52,12 @@ export function EventDetailsForm({
   saving?: boolean;
   /** True while a video drives the tagging clock. */
   videoAttached?: boolean;
-  /** Video position captured when this tag started, if any. */
-  videoStartMs?: number | null;
+  /** End moment of the previously saved action in this half. */
+  previousVideoEndMs?: number | null;
+  onMarkVideoStart?: () => void;
+  onMarkVideoEnd?: () => void;
 }) {
+
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [receiverOpen, setReceiverOpen] = useState(false);
@@ -95,7 +102,10 @@ export function EventDetailsForm({
       outcome: pending.outcome ?? null,
       note: noteValue,
       videoAttached,
-      videoStartMs,
+      videoStartMs: pending.videoStartMs ?? null,
+      videoEndMs: pending.videoEndMs ?? null,
+      previousVideoEndMs: previousVideoEndMs ?? null,
+
     },
     {
       needsPlayer: def.needsPlayer,
@@ -144,7 +154,15 @@ export function EventDetailsForm({
       required: true,
     });
   if (isConceded) steps.push({ key: "cause", label: "Cause", done: true, required: true });
+  if (videoAttached)
+    steps.push({
+      key: "video",
+      label: "Video",
+      done: pending.videoStartMs != null && pending.videoEndMs != null,
+      required: true,
+    });
   steps.push({ key: "save", label: "Save", done: false, required: true });
+
 
   const playerPending = pending.playerId ? rosterMap.get(pending.playerId) : null;
   const receiverPlayer = pending.relatedPlayerId ? rosterMap.get(pending.relatedPlayerId) : null;
@@ -224,6 +242,22 @@ export function EventDetailsForm({
             <span className="text-[9px] uppercase text-muted-foreground">Passer</span>
           </div>
         )}
+
+        {videoAttached && (
+          <VideoMomentMarker
+            startMs={pending.videoStartMs ?? null}
+            endMs={pending.videoEndMs ?? null}
+            previousEndMs={previousVideoEndMs ?? null}
+            onMarkStart={() => onMarkVideoStart?.()}
+            onMarkEnd={() => onMarkVideoEnd?.()}
+            errors={{
+              start: issues.find((i) => i.field === "video")?.message,
+              end: issues.find((i) => i.field === "videoEnd")?.message,
+            }}
+          />
+        )}
+
+
 
         {outcomeChoices.length > 0 && (
           <div className="mt-3 space-y-1">

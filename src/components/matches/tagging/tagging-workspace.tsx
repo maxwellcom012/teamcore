@@ -15,6 +15,8 @@ import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
+import { cn } from "@/lib/utils";
+
 import { EventTimeline } from "./event-timeline";
 import { readLocal, useTaggingStore } from "./tagging-store";
 import {
@@ -67,10 +69,12 @@ import { VideoPlayerWidget } from "./video/video-player-widget";
 import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import {
   SEEK_STEP_MS,
+  floorToMinuteSecond,
   resolveTaggingTime,
   videoMsToElapsedMs,
   type TaggingTime,
 } from "@/lib/matches/tagging-time";
+
 import {
   ClipPlayerProvider,
   useClipPlayer,
@@ -149,6 +153,9 @@ function TaggingWorkspaceInner({
   const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [editingEventId, setEditingEventId] = useState<string | null>(null);
+  const editingEventIdRef = useRef<string | null>(null);
+  editingEventIdRef.current = editingEventId;
+
 
   const eventsQ = useQuery({
     queryKey: qk.matches.events(matchId),
@@ -242,6 +249,42 @@ function TaggingWorkspaceInner({
     second: number;
   } | null>(null);
 
+  // Latest video moment already used by a saved action of THIS half on THIS
+  // video file. A new action must be marked after it, so a forgotten video step
+  // can never silently duplicate the previous action's moment.
+  const previousVideoEndMs = useMemo(() => {
+    const sourceId = video.source?.id ?? null;
+    if (!sourceId) return null;
+    let latest: number | null = null;
+    for (const ev of events) {
+      const row = ev as unknown as {
+        video_source_id?: string | null;
+        video_start_ms?: number | null;
+        video_end_ms?: number | null;
+        period?: string | null;
+        id: string;
+      };
+      if (row.video_source_id !== sourceId) continue;
+      if (row.period !== state.clock.period) continue;
+      if (editingEventIdRef.current && row.id === editingEventIdRef.current) continue;
+      const ms = row.video_end_ms ?? row.video_start_ms ?? null;
+      if (ms == null) continue;
+      if (latest == null || ms > latest) latest = ms;
+    }
+    return latest;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, video.source?.id, state.clock.period]);
+
+  // The moment just written by the last save, so a chained action is guarded
+  // even before the events query refetches.
+  const lastSavedVideoEndRef = useRef<number | null>(null);
+  const videoGuardMs =
+    lastSavedVideoEndRef.current != null && previousVideoEndMs != null
+      ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
+      : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
+
+
+
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
@@ -263,14 +306,54 @@ function TaggingWorkspaceInner({
         second: t.second,
       };
       store.startEvent(type as never);
+      // The live position is only accepted as this action's moment when the
+      // video has actually moved past the previous action. Otherwise both
+      // moments stay empty and must be marked explicitly.
+      const live = videoDriven ? video.readCurrentMs() : null;
+      const guard =
+        lastSavedVideoEndRef.current != null && previousVideoEndMs != null
+          ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
+          : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
+      const usable = live != null && (guard == null || live > guard) ? live : null;
+
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
+        videoStartMs: usable,
+        videoEndMs: null,
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [video, state.clock.period, state.selectedPlayerId, currentTaggingTime],
+    [
+      video,
+      videoDriven,
+      previousVideoEndMs,
+      state.clock.period,
+      state.selectedPlayerId,
+      currentTaggingTime,
+    ],
   );
+
+  /** Explicit marks — always the live media position, never a derived value. */
+  const markVideoStart = useCallback(() => {
+    const ms = video.readCurrentMs();
+    if (ms == null) {
+      toast.error("Attach the match video first");
+      return;
+    }
+    store.updatePending({ videoStartMs: Math.max(0, Math.round(ms)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
+  const markVideoEnd = useCallback(() => {
+    const ms = video.readCurrentMs();
+    if (ms == null) {
+      toast.error("Attach the match video first");
+      return;
+    }
+    store.updatePending({ videoEndMs: Math.max(0, Math.round(ms)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
+
 
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
@@ -492,7 +575,11 @@ function TaggingWorkspaceInner({
         outcome: p.outcome ?? null,
         note: p.note ?? null,
         videoAttached: videoDriven,
-        videoStartMs: tagStampRef.current?.stamp?.videoMs ?? null,
+        videoStartMs: p.videoStartMs ?? null,
+        videoEndMs: p.videoEndMs ?? null,
+        previousVideoEndMs: editingEventId ? null : videoGuardMs,
+
+
       },
       {
         needsPlayer: def.needsPlayer,
@@ -526,12 +613,31 @@ function TaggingWorkspaceInner({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
+          ...(videoDriven && p.videoStartMs != null
+            ? (() => {
+                const el = videoMsToElapsedMs(
+                  p.videoStartMs,
+                  video.clockOffsetMs,
+                  state.clock.period,
+                );
+                const ms = floorToMinuteSecond(el, state.clock.period);
+                return {
+                  video_source_id: video.source?.id ?? null,
+                  video_start_ms: p.videoStartMs,
+                  video_end_ms: p.videoEndMs ?? p.videoStartMs,
+                  minute: ms.minute,
+                  second: ms.second,
+                  clock_ms: absoluteClockMs(state.clock.period, el),
+                };
+              })()
+            : {}),
           metadata: {
             ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
             ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
           },
         },
       });
+
       setEditingEventId(null);
       store.clearPending();
       return;
@@ -554,27 +660,25 @@ function TaggingWorkspaceInner({
       currentTeam: state.currentTeam,
     });
 
-    // Snapshot taken when the tag started — never the live clocks. If a tag was
-    // somehow started without a snapshot (edit-to-create edge case) fall back to
-    // the current clock so tagging keeps working.
+    // The explicitly marked video moments own the timing of this action. Only
+    // when no video drives tagging do we fall back to the snapshot taken when
+    // the tag started; nothing is ever invented.
     const snap = tagStampRef.current;
+    const markedStart = videoDriven ? (p.videoStartMs ?? null) : null;
+    const markedEnd = videoDriven ? (p.videoEndMs ?? markedStart) : null;
     const tagPeriod = (snap?.period ?? state.clock.period) as typeof state.clock.period;
-    const tagMinute = snap?.minute ?? minute;
-    const tagSecond = snap?.second ?? second;
-    const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
+    const markedElapsedMs =
+      markedStart != null
+        ? videoMsToElapsedMs(markedStart, video.clockOffsetMs, tagPeriod)
+        : null;
+    const markedMs = markedElapsedMs != null ? floorToMinuteSecond(markedElapsedMs, tagPeriod) : null;
+    const tagMinute = markedMs?.minute ?? snap?.minute ?? minute;
+    const tagSecond = markedMs?.second ?? snap?.second ?? second;
+    const tagElapsedMs = markedElapsedMs ?? snap?.elapsedMs ?? Math.round(store.elapsedMs);
     const startStamp = snap?.stamp ?? null;
-    // Duration events also record where the video was when the tag completed.
-    const liveEnd = video.readCurrentMs();
-    const endStamp = def.needsEnd
-      ? startStamp && liveEnd != null
-        ? { ...startStamp, videoMs: liveEnd }
-        : (video.captureStamp() ?? startStamp)
-      : startStamp;
-    const videoStartMs = startStamp?.videoMs ?? null;
-    const videoEndMs =
-      startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
-        ? Math.max(startStamp.videoMs, endStamp.videoMs)
-        : videoStartMs;
+    const videoStartMs = markedStart ?? startStamp?.videoMs ?? null;
+    const videoEndMs = markedEnd ?? videoStartMs;
+
 
     await createM.mutateAsync({
       match_id: matchId,
@@ -585,10 +689,12 @@ function TaggingWorkspaceInner({
       minute: tagMinute,
       second: tagSecond,
       clock_ms: absoluteClockMs(tagPeriod, tagElapsedMs),
-      video_source_id: startStamp?.sourceId ?? null,
+      video_source_id: startStamp?.sourceId ?? video.source?.id ?? null,
       video_start_ms: videoStartMs,
       video_end_ms: videoEndMs,
-      video_duration_ms: startStamp?.durationMs ?? null,
+      video_duration_ms:
+        startStamp?.durationMs ?? video.playback.durationMs ?? video.source?.duration_ms ?? null,
+
       player_id: p.playerId ?? null,
       related_player_id: p.relatedPlayerId ?? null,
       x_start: p.xStart ?? null,
@@ -602,6 +708,10 @@ function TaggingWorkspaceInner({
         ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
       },
     });
+
+    // Remember the moment just written so the next action must be marked later
+    // on the video, even before the events query refetches.
+    if (videoEndMs != null) lastSavedVideoEndRef.current = videoEndMs;
 
     // Suggested possession change → auto-end current + start new.
     if (suggestion && state.currentPossessionId) {
@@ -633,7 +743,11 @@ function TaggingWorkspaceInner({
           // Prefilled from the pass end — visible on the pitch and editable.
           xStart: p.xEnd ?? null,
           yStart: p.yEnd ?? null,
+          // The next action owns its OWN moments; nothing is inherited.
+          videoStartMs: null,
+          videoEndMs: null,
         });
+
         store.selectPlayer(p.relatedPlayerId ?? null);
       } else {
         setChain(null);
@@ -664,11 +778,14 @@ function TaggingWorkspaceInner({
         yStart: ev.y_start ?? null,
         xEnd: ev.x_end ?? null,
         yEnd: ev.y_end ?? null,
+        videoStartMs: (ev as { video_start_ms?: number | null }).video_start_ms ?? null,
+        videoEndMs: (ev as { video_end_ms?: number | null }).video_end_ms ?? null,
         conceded:
           ev.event_type === "conceded_goal"
             ? readConcededMeta((ev as { metadata?: unknown }).metadata)
             : undefined,
       },
+
     }));
   }
 
@@ -734,11 +851,26 @@ function TaggingWorkspaceInner({
         void commitPending();
         return;
       }
+      // While a tag is open the video moments own S / E.
+      if (state.pending && videoDriven && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "s") {
+          e.preventDefault();
+          markVideoStart();
+          return;
+        }
+        if (k === "e") {
+          e.preventDefault();
+          markVideoEnd();
+          return;
+        }
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
         void undo();
         return;
       }
+
       // Workspace shortcuts
       if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
@@ -930,17 +1062,28 @@ function TaggingWorkspaceInner({
           ),
 
           "event-palette": (
-            <EventPalette
-              activeType={state.pending?.eventType ?? null}
-              onPick={(t) => {
-                if (readOnly) {
-                  toast.error("Match is submitted — read-only");
-                  return;
-                }
-                beginEvent(t);
-              }}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              {!videoDriven && (
+                <div className="border-b bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700">
+                  Attach the match video for this half (link or file) before tagging — every action
+                  needs its own moment on the video.
+                </div>
+              )}
+              <div className={cn("min-h-0 flex-1", !videoDriven && "pointer-events-none opacity-50")}>
+                <EventPalette
+                  activeType={state.pending?.eventType ?? null}
+                  onPick={(t) => {
+                    if (readOnly) {
+                      toast.error("Match is submitted — read-only");
+                      return;
+                    }
+                    beginEvent(t);
+                  }}
+                />
+              </div>
+            </div>
           ),
+
 
           pitch: (
             <div className="flex min-w-0 flex-1 flex-col p-3">
@@ -1144,7 +1287,10 @@ function TaggingWorkspaceInner({
                 }}
                 saving={createM.isPending || updateEventM.isPending}
                 videoAttached={videoDriven}
-                videoStartMs={tagStampRef.current?.stamp?.videoMs ?? null}
+                previousVideoEndMs={editingEventId ? null : videoGuardMs}
+                onMarkVideoStart={markVideoStart}
+                onMarkVideoEnd={markVideoEnd}
+
               />
             </div>
           ) : (
