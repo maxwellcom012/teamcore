@@ -1274,7 +1274,10 @@ function TaggingWorkspaceInner({
                 }}
                 saving={createM.isPending || updateEventM.isPending}
                 videoAttached={videoDriven}
-                videoStartMs={tagStampRef.current?.stamp?.videoMs ?? null}
+                previousVideoEndMs={editingEventId ? null : videoGuardMs}
+                onMarkVideoStart={markVideoStart}
+                onMarkVideoEnd={markVideoEnd}
+
               />
             </div>
           ) : (
