@@ -308,8 +308,12 @@ function TaggingWorkspaceInner({
       // video has actually moved past the previous action. Otherwise both
       // moments stay empty and must be marked explicitly.
       const live = videoDriven ? video.readCurrentMs() : null;
-      const usable =
-        live != null && (previousVideoEndMs == null || live > previousVideoEndMs) ? live : null;
+      const guard =
+        lastSavedVideoEndRef.current != null && previousVideoEndMs != null
+          ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
+          : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
+      const usable = live != null && (guard == null || live > guard) ? live : null;
+
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
