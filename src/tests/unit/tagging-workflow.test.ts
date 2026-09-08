@@ -99,23 +99,76 @@ describe("tagging validation", () => {
     ).toBe(true);
   });
 
-  it("warns — but does not block — when a video is attached and no moment was captured", () => {
+  it("blocks saving when a video is attached and no moment was captured", () => {
     const issues = validateTagging(
       { playerId: "p1", xStart: 30, videoAttached: true, videoStartMs: null },
       { needsPlayer: true, needsStart: true },
     );
-    expect(issues.some((i) => i.field === "video" && i.level === "warning")).toBe(true);
-    expect(blockingIssues(issues)).toHaveLength(0);
+    expect(issues.some((i) => i.field === "video" && i.level === "blocking")).toBe(true);
+    expect(canSaveTag(issues)).toBe(false);
+  });
+
+  it("blocks a tag that repeats the previous action's video moment", () => {
+    const issues = validateTagging(
+      {
+        playerId: "p1",
+        xStart: 30,
+        videoAttached: true,
+        videoStartMs: 42_000,
+        videoEndMs: 43_000,
+        previousVideoStartMs: 42_000,
+        previousVideoEndMs: 43_000,
+      },
+      { needsPlayer: true, needsStart: true, needsEnd: false },
+    );
+    expect(issues.some((i) => i.field === "video" && i.level === "blocking")).toBe(true);
+  });
+
+  it("requires an explicit end moment for duration actions", () => {
+    const base = {
+      playerId: "p1",
+      xStart: 30,
+      xEnd: 55,
+      relatedPlayerId: "p2",
+      outcome: "successful",
+      videoAttached: true,
+      videoStartMs: 60_000,
+    };
+    const req = { ...passRequirements };
+    expect(canSaveTag(validateTagging(base, req))).toBe(false);
+    expect(
+      validateTagging({ ...base, videoEndMs: 60_050 }, req).some((i) => i.field === "video_end"),
+    ).toBe(true);
+    expect(canSaveTag(validateTagging({ ...base, videoEndMs: 61_400 }, req))).toBe(true);
+  });
+
+  it("accepts a chained action that starts where the previous one ended", () => {
+    const issues = validateTagging(
+      {
+        playerId: "p2",
+        xStart: 55,
+        xEnd: 80,
+        relatedPlayerId: "p3",
+        outcome: "successful",
+        videoAttached: true,
+        videoStartMs: 61_400,
+        videoEndMs: 63_000,
+        previousVideoStartMs: 60_000,
+        previousVideoEndMs: 61_400,
+      },
+      passRequirements,
+    );
     expect(canSaveTag(issues)).toBe(true);
   });
 
-  it("does not warn about video when a moment was captured automatically", () => {
+  it("does not require video timing when no video drives the clock", () => {
     const issues = validateTagging(
-      { playerId: "p1", xStart: 30, videoAttached: true, videoStartMs: 42_000 },
-      { needsPlayer: true, needsStart: true },
+      { playerId: "p1", xStart: 30, videoAttached: false },
+      { needsPlayer: true, needsStart: true, needsEnd: false },
     );
     expect(issues).toHaveLength(0);
   });
+
 
   it("never asks for a tactical phase", () => {
     const fields = validateTagging({}, passRequirements).map((i) => i.field);

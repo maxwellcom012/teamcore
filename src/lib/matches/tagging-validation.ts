@@ -10,7 +10,15 @@
 export type TaggingIssueLevel = "blocking" | "warning";
 
 export interface TaggingIssue {
-  field: "player" | "start" | "end" | "outcome" | "receiver" | "notes" | "video";
+  field:
+    | "player"
+    | "start"
+    | "end"
+    | "outcome"
+    | "receiver"
+    | "notes"
+    | "video"
+    | "video_end";
   level: TaggingIssueLevel;
   message: string;
 }
@@ -36,7 +44,19 @@ export interface TaggingCandidate {
   videoAttached?: boolean;
   /** Video position captured when the tag started, if any. */
   videoStartMs?: number | null;
+  /** Video position marked as the moment this action finished, if any. */
+  videoEndMs?: number | null;
+  /** Video file the current stamps belong to. */
+  videoSourceId?: string | null;
+  /** Stamps of the previously saved tag in this session, same video file. */
+  previousVideoStartMs?: number | null;
+  previousVideoEndMs?: number | null;
+  previousVideoSourceId?: string | null;
 }
+
+/** A marked end must be strictly after the start — a zero-length clip is not a moment. */
+export const MIN_VIDEO_WINDOW_MS = 200;
+
 
 export function validateTagging(
   candidate: TaggingCandidate,
@@ -70,15 +90,53 @@ export function validateTagging(
   if (requirements.needsNotes && !(candidate.note ?? "").trim()) {
     issues.push({ field: "notes", level: "blocking", message: "Notes are required" });
   }
-  if (candidate.videoAttached && candidate.videoStartMs == null) {
-    // The video is the authoritative clock; a missing stamp means this tag
-    // cannot be reviewed as a clip. It is reported, never faked.
-    issues.push({
-      field: "video",
-      level: "warning",
-      message: "No video moment captured for this tag",
-    });
+  // Video timing is mandatory whenever a video drives the clock: an action with
+  // no moment of its own is unreviewable, and — worse — silently inherits the
+  // previous tag's moment, which duplicates the earlier action.
+  if (candidate.videoAttached) {
+    const start = candidate.videoStartMs;
+    const end = candidate.videoEndMs;
+    if (start == null) {
+      issues.push({
+        field: "video",
+        level: "blocking",
+        message: "Capture the video moment for this action (play the video to it)",
+      });
+    } else {
+      const sameFile =
+        candidate.previousVideoSourceId == null ||
+        candidate.videoSourceId == null ||
+        candidate.previousVideoSourceId === candidate.videoSourceId;
+      const prevStart = candidate.previousVideoStartMs;
+      // Continuing exactly where the previous action ended is legitimate; only
+      // repeating the previous action's START means the video never moved.
+      if (sameFile && prevStart != null && start <= prevStart) {
+        issues.push({
+          field: "video",
+          level: "blocking",
+          message:
+            "Same video moment as the previous action — move the video forward before saving",
+        });
+      }
+
+      if (requirements.needsEnd) {
+        if (end == null) {
+          issues.push({
+            field: "video_end",
+            level: "blocking",
+            message: "Mark the end of this action on the video (when the ball arrives)",
+          });
+        } else if (end - start < MIN_VIDEO_WINDOW_MS) {
+          issues.push({
+            field: "video_end",
+            level: "blocking",
+            message: "Play the video forward to the ball's arrival, then mark the end",
+          });
+        }
+      }
+    }
   }
+
 
   return issues;
 }
