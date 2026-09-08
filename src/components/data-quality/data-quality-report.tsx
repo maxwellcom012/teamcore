@@ -298,7 +298,7 @@ export function DataQualityReport() {
           </p>
           <p>
             {ordering.eventsInSharedSlots.toLocaleString()} events share a clock value with another
-            event ({share(ordering.sharedSlotPct)}). Where the clock cannot separate them, they are
+            event ({share(ordering.sharedSlotPct == null ? null : ordering.sharedSlotPct * 100)}). Where the clock cannot separate them, they are
             shown in the order they were tagged and labelled as such — tagging order is never
             presented as match time.
           </p>
