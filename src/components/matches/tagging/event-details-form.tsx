@@ -246,6 +246,34 @@ export function EventDetailsForm({
           ))}
         </div>
 
+        {/* Video moment — mandatory while a video drives the clock, so no action
+            can silently inherit the previous action's moment. */}
+        {videoAttached && (
+          <div
+            className={cn(
+              "mt-2 rounded-md border px-2 py-1.5 text-[11px]",
+              videoIssue ? "border-destructive/60 bg-destructive/10" : "bg-muted/40",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="tabular-nums">
+                Video {fmtMs(videoStartMs)}
+                {def.needsEnd ? ` → ${fmtMs(videoEndMs)}` : ""}
+              </span>
+              {def.needsEnd && onMarkVideoEnd && (
+                <button
+                  type="button"
+                  onClick={onMarkVideoEnd}
+                  className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-semibold hover:bg-muted"
+                >
+                  Mark end here
+                </button>
+              )}
+            </div>
+            {videoIssue && <p className="mt-1 text-destructive">{videoIssue.message}</p>}
+          </div>
+        )}
+
         {/* Passer inline (only when relevant) */}
         {playerPending && (
           <div className="mt-2 flex items-center gap-2 rounded-md border bg-muted/40 px-2 py-1">
