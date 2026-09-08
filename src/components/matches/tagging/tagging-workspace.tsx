@@ -776,11 +776,14 @@ function TaggingWorkspaceInner({
         yStart: ev.y_start ?? null,
         xEnd: ev.x_end ?? null,
         yEnd: ev.y_end ?? null,
+        videoStartMs: (ev as { video_start_ms?: number | null }).video_start_ms ?? null,
+        videoEndMs: (ev as { video_end_ms?: number | null }).video_end_ms ?? null,
         conceded:
           ev.event_type === "conceded_goal"
             ? readConcededMeta((ev as { metadata?: unknown }).metadata)
             : undefined,
       },
+
     }));
   }
 
