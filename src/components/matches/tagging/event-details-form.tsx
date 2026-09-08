@@ -39,6 +39,7 @@ export function EventDetailsForm({
   saving,
   videoAttached,
   previousVideoEndMs,
+  sequenceMode,
   onMarkVideoStart,
   onMarkVideoEnd,
 }: {
@@ -54,6 +55,8 @@ export function EventDetailsForm({
   videoAttached?: boolean;
   /** End moment of the previously saved action in this half. */
   previousVideoEndMs?: number | null;
+  /** Passing-family actions require a receiver while continuing a guided sequence. */
+  sequenceMode?: boolean;
   onMarkVideoStart?: () => void;
   onMarkVideoEnd?: () => void;
 }) {
@@ -76,11 +79,12 @@ export function EventDetailsForm({
   const outcomeChoices = def.outcomes.length > 1 ? def.outcomes : [];
   const needsOutcome = !!def.outcomeRequired && outcomeChoices.length > 0;
   const needsNotes = !!def.needsNotes;
+  const needsReceiver = def.needsReceiver || (sequenceMode && ["pass", "pass_key", "cross", "through_ball", "long_ball"].includes(pending.eventType));
   const noteValue = pending.note ?? "";
 
   // Phase 7.7 — the arrival point of the drag proposes the receiver, so a pass
   // is one gesture plus one confirmation tap. Nothing is written silently.
-  const suggestion = def.needsReceiver
+  const suggestion = needsReceiver
     ? suggestReceiver(
         { x: pending.xEnd, y: pending.yEnd },
         getFormation(formationKey)
@@ -111,7 +115,7 @@ export function EventDetailsForm({
       needsPlayer: def.needsPlayer,
       needsStart: def.needsStart,
       needsEnd: def.needsEnd,
-      needsReceiver: def.needsReceiver,
+      needsReceiver,
       needsNotes,
       outcomeRequired: needsOutcome,
       outcomeChoices: outcomeChoices.length,
@@ -137,7 +141,7 @@ export function EventDetailsForm({
       done: pending.xEnd != null,
       required: true,
     });
-  if (def.needsReceiver)
+  if (needsReceiver)
     steps.push({
       key: "receiver",
       label: "Receiver",
@@ -285,7 +289,7 @@ export function EventDetailsForm({
           </div>
         )}
 
-        {def.needsReceiver && (
+        {needsReceiver && (
           <div className="mt-3 space-y-1">
             <label className="text-xs font-medium">Receiver *</label>
             {suggestion && suggestion.candidates.length > 0 && (

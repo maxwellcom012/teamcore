@@ -61,8 +61,11 @@ import {
 } from "@/components/matches/maps/map-engine/orient-events";
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
-import { isPassEvent } from "@/lib/matches/action-taxonomy";
-import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import {
+  continuesSequence,
+  needsSequenceReceiver,
+  preserveSequenceStart,
+} from "@/lib/matches/sequence-tagging-chain";
 import { VideoPlayerWidget } from "./video/video-player-widget";
 import { absoluteClockMs, type VideoStamp } from "@/lib/matches/video-sync";
 import {
@@ -239,6 +242,7 @@ function TaggingWorkspaceInner({
   const [seqMode, setSeqMode] = useState(false);
   const [chain, setChain] = useState<{
     count: number;
+    closed: boolean;
     lastPlayerId: string | null;
     previousVideoEndMs: number | null;
     /** Display-only trail of the actions already saved in this chain. */
@@ -266,6 +270,16 @@ function TaggingWorkspaceInner({
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
+      const continuing = seqMode && chain && !chain.closed;
+      const continuation = continuing
+        ? preserveSequenceStart({
+            playerId: state.pending?.playerId ?? chain.lastPlayerId,
+            xStart: state.pending?.xStart ?? chain.lastPoint?.x,
+            yStart: state.pending?.yStart ?? chain.lastPoint?.y,
+            videoStartMs: state.pending?.videoStartMs ?? chain.previousVideoEndMs,
+          })
+        : {};
+      if (seqMode && chain?.closed) setChain(null);
       // Snapshot the AUTHORITATIVE time the instant the tag starts (live media
       // clock when a video is attached), so filling the form never shifts it.
       const t = currentTaggingTime();
@@ -290,8 +304,14 @@ function TaggingWorkspaceInner({
 
       store.updatePending({
         outcome: defaultOutcome(type),
-        playerId: state.selectedPlayerId,
-        videoStartMs: live != null ? Math.max(0, Math.round(live)) : null,
+        playerId: continuing ? continuation.playerId : state.selectedPlayerId,
+        xStart: continuation.xStart,
+        yStart: continuation.yStart,
+        videoStartMs: continuing
+          ? continuation.videoStartMs
+          : live != null
+            ? Math.max(0, Math.round(live))
+            : null,
         videoEndMs: null,
       });
     },
@@ -301,6 +321,9 @@ function TaggingWorkspaceInner({
       videoDriven,
       state.clock.period,
       state.selectedPlayerId,
+      state.pending,
+      seqMode,
+      chain,
       currentTaggingTime,
     ],
   );
@@ -570,7 +593,7 @@ function TaggingWorkspaceInner({
         needsPlayer: def.needsPlayer,
         needsStart: def.needsStart,
         needsEnd: def.needsEnd,
-        needsReceiver: def.needsReceiver,
+        needsReceiver: def.needsReceiver || needsSequenceReceiver(p.eventType, seqMode),
         needsNotes: def.needsNotes,
         outcomeRequired: def.outcomeRequired,
         outcomeChoices: def.outcomes.length,
@@ -709,24 +732,24 @@ function TaggingWorkspaceInner({
     // the actor. Anything else (failure, shot, loss) closes the chain.
     if (seqMode) {
       const chainedType = p.eventType;
-      const success = isSuccessOutcome({
-        event_type: chainedType,
-        outcome: (p.outcome ?? def.outcomes[0]) as string,
-      });
-      const carriesOn =
-        success && isPassEvent({ event_type: chainedType, outcome: null }) && !!p.relatedPlayerId;
+      const carriesOn = continuesSequence(
+        chainedType,
+        (p.outcome ?? def.outcomes[0]) as string,
+        p.relatedPlayerId,
+      );
       const count = (chain?.count ?? 0) + 1;
+      const segment =
+        p.xStart != null && p.yStart != null && p.xEnd != null && p.yEnd != null
+          ? { x1: p.xStart, y1: p.yStart, x2: p.xEnd, y2: p.yEnd }
+          : null;
       if (carriesOn) {
         // Where the receiver got the ball. Falls back to the action's start when
         // no end point was tagged — nothing is invented beyond what was tagged.
         const receiveX = p.xEnd ?? p.xStart ?? null;
         const receiveY = p.yEnd ?? p.yStart ?? null;
-        const segment =
-          p.xStart != null && p.yStart != null && p.xEnd != null && p.yEnd != null
-            ? { x1: p.xStart, y1: p.yStart, x2: p.xEnd, y2: p.yEnd }
-            : null;
         setChain({
           count,
+          closed: false,
           lastPlayerId: p.relatedPlayerId ?? null,
           previousVideoEndMs: videoEndMs,
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
@@ -747,7 +770,17 @@ function TaggingWorkspaceInner({
 
         store.selectPlayer(p.relatedPlayerId ?? null);
       } else {
-        setChain(null);
+        const terminalX = p.xEnd ?? p.xStart ?? chain?.lastPoint?.x ?? null;
+        const terminalY = p.yEnd ?? p.yStart ?? chain?.lastPoint?.y ?? null;
+        setChain({
+          count,
+          closed: true,
+          lastPlayerId: null,
+          previousVideoEndMs: videoEndMs,
+          trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
+          lastPoint:
+            terminalX != null && terminalY != null ? { x: terminalX, y: terminalY } : null,
+        });
         toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
       }
 
@@ -1134,10 +1167,12 @@ function TaggingWorkspaceInner({
                     <span className="tabular-nums">
                       Chain: {chain.count} action{chain.count === 1 ? "" : "s"}
                     </span>
-                    {chain.lastPlayerId ? (
+                    {!chain.closed && chain.lastPlayerId ? (
                       <span className="text-muted-foreground">
                         next: {rosterMap.get(chain.lastPlayerId)?.full_name ?? "receiver"}
                       </span>
+                    ) : chain.closed ? (
+                      <span className="text-muted-foreground">finished</span>
                     ) : null}
                     <button
                       type="button"
@@ -1294,6 +1329,7 @@ function TaggingWorkspaceInner({
                 saving={createM.isPending || updateEventM.isPending}
                 videoAttached={videoDriven}
                 previousVideoEndMs={editingEventId ? null : videoGuardMs}
+                sequenceMode={seqMode}
                 onMarkVideoStart={markVideoStart}
                 onMarkVideoEnd={markVideoEnd}
 

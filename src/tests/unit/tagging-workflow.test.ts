@@ -16,6 +16,11 @@ import {
   validateTagging,
 } from "@/lib/matches/tagging-validation";
 import { isTypingTarget, videoShortcutFor } from "@/lib/matches/tagging-shortcuts";
+import {
+  continuesSequence,
+  needsSequenceReceiver,
+  preserveSequenceStart,
+} from "@/lib/matches/sequence-tagging-chain";
 import { reconstructSequences, type SequenceInputEvent } from "@/lib/sequences";
 import type { PeriodOrientationConfig } from "@/lib/pitch-orientation";
 
@@ -201,6 +206,44 @@ describe("keyboard shortcuts", () => {
     const pitch = { tagName: "DIV", closest: () => null } as unknown as EventTarget;
     expect(isTypingTarget(pitch)).toBe(false);
     expect(videoShortcutFor({ code: "Space", target: pitch })).toBe("toggle-play");
+  });
+});
+
+describe("guided sequence action hand-off", () => {
+  it("keeps the receiver, receive point and shared video boundary when the action type changes", () => {
+    expect(
+      preserveSequenceStart({
+        playerId: "michira",
+        xStart: 58,
+        yStart: 42,
+        videoStartMs: 62_000,
+      }),
+    ).toEqual({
+      playerId: "michira",
+      xStart: 58,
+      yStart: 42,
+      videoStartMs: 62_000,
+      videoEndMs: null,
+    });
+  });
+
+  it.each(["pass", "pass_key", "through_ball", "cross", "long_ball"])(
+    "requires and uses a receiver for successful %s actions inside sequence mode",
+    (eventType) => {
+      expect(needsSequenceReceiver(eventType, true)).toBe(true);
+      expect(continuesSequence(eventType, "successful", "receiver")).toBe(true);
+      expect(continuesSequence(eventType, "unsuccessful", "receiver")).toBe(false);
+    },
+  );
+
+  it("treats a shot as the terminal action of the same sequence", () => {
+    expect(needsSequenceReceiver("shot", true)).toBe(false);
+    expect(continuesSequence("shot", "on_target", null)).toBe(false);
+  });
+
+  it("does not add sequence-only receiver requirements outside sequence mode", () => {
+    expect(needsSequenceReceiver("cross", false)).toBe(false);
+    expect(needsSequenceReceiver("long_ball", false)).toBe(false);
   });
 });
 
