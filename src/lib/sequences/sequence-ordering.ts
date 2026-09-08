@@ -33,10 +33,19 @@ function ts(value: string | null | undefined): number {
   return Number.isFinite(n) ? n : Number.POSITIVE_INFINITY;
 }
 
+const finite = (v: number | null | undefined): v is number =>
+  typeof v === "number" && Number.isFinite(v);
+
 export function compareSequenceEvents(a: SequenceInputEvent, b: SequenceInputEvent): number {
   const pa = periodRank(a.period);
   const pb = periodRank(b.period);
   if (pa !== pb) return pa - pb;
+  // Video timing is authoritative when both events carry it.
+  if (finite(a.video_start_ms) && finite(b.video_start_ms)) {
+    if (a.video_start_ms !== b.video_start_ms) return a.video_start_ms - b.video_start_ms;
+  } else if (finite(a.clock_ms) && finite(b.clock_ms)) {
+    if (a.clock_ms !== b.clock_ms) return a.clock_ms - b.clock_ms;
+  }
   const ma = a.minute ?? 0;
   const mb = b.minute ?? 0;
   if (ma !== mb) return ma - mb;
