@@ -36,7 +36,9 @@ export function EventDetailsForm({
   onCancel,
   saving,
   videoAttached,
-  videoStartMs,
+  previousVideoEndMs,
+  onMarkVideoStart,
+  onMarkVideoEnd,
 }: {
   pending: PendingEvent;
   squad: SquadRow[];
@@ -48,9 +50,12 @@ export function EventDetailsForm({
   saving?: boolean;
   /** True while a video drives the tagging clock. */
   videoAttached?: boolean;
-  /** Video position captured when this tag started, if any. */
-  videoStartMs?: number | null;
+  /** End moment of the previously saved action in this half. */
+  previousVideoEndMs?: number | null;
+  onMarkVideoStart?: () => void;
+  onMarkVideoEnd?: () => void;
 }) {
+
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [receiverOpen, setReceiverOpen] = useState(false);
