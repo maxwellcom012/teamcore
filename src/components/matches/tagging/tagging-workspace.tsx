@@ -643,8 +643,17 @@ function TaggingWorkspaceInner({
       toast.message(`Possession changed: ${suggestion.reason}`);
     }
 
+    if (videoStartMs != null) {
+      lastSavedVideoRef.current = {
+        startMs: videoStartMs,
+        endMs: videoEndMs,
+        sourceId: startStamp?.sourceId ?? null,
+      };
+    }
     tagStampRef.current = null;
+    setPendingVideoEndMs(null);
     store.clearPending();
+
 
     // Guided sequence chaining. A pass that succeeded AND has a tagged receiver
     // hands the ball on, so the next tag opens immediately with that receiver as
