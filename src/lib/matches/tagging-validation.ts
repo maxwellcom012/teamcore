@@ -108,8 +108,9 @@ export function validateTagging(
         candidate.videoSourceId == null ||
         candidate.previousVideoSourceId === candidate.videoSourceId;
       const prevStart = candidate.previousVideoStartMs;
-      const prevEnd = candidate.previousVideoEndMs ?? prevStart;
-      if (sameFile && prevStart != null && start <= (prevEnd ?? prevStart)) {
+      // Continuing exactly where the previous action ended is legitimate; only
+      // repeating the previous action's START means the video never moved.
+      if (sameFile && prevStart != null && start <= prevStart) {
         issues.push({
           field: "video",
           level: "blocking",
@@ -117,6 +118,7 @@ export function validateTagging(
             "Same video moment as the previous action — move the video forward before saving",
         });
       }
+
       if (requirements.needsEnd) {
         if (end == null) {
           issues.push({
