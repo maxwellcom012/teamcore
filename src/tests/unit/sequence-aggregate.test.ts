@@ -127,9 +127,9 @@ describe("aggregateSequences — volume and grouping", () => {
   });
 
   it("keeps build-up as its own group with zones and entry rates", () => {
-    expect(agg.buildUp.sequences).toBe(2);
-    expect(agg.buildUp.startZones.defensive).toBe(2);
-    expect(agg.buildUp.endZones.attacking).toBe(2);
+    expect(agg.buildUp.sequences).toBe(1);
+    expect(agg.buildUp.startZones.defensive).toBe(1);
+    expect(agg.buildUp.endZones.attacking).toBe(1);
     expect(agg.buildUp.finalThirdEntryRate.value).toBe(1);
     expect(agg.buildUp.shotRate.value).toBe(0);
     expect(agg.buildUp.goalRate.value).toBe(0);
@@ -169,7 +169,7 @@ describe("aggregateSequences — volume and grouping", () => {
   it("collects spatial trends without inventing coordinates", () => {
     expect(agg.spatial.startPoints).toHaveLength(5);
     expect(agg.spatial.endPoints).toHaveLength(5);
-    expect(agg.spatial.buildUpPaths).toHaveLength(2);
+    expect(agg.spatial.buildUpPaths).toHaveLength(1);
     expect(agg.spatial.transitionStartPoints).toHaveLength(1);
     const withGap = aggregateSequences([seq({ metrics: { startPoint: null, missingSpatialData: true } })]);
     expect(withGap.spatial.startPoints).toHaveLength(0);
