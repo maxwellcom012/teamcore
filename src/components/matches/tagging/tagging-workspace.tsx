@@ -1060,17 +1060,28 @@ function TaggingWorkspaceInner({
           ),
 
           "event-palette": (
-            <EventPalette
-              activeType={state.pending?.eventType ?? null}
-              onPick={(t) => {
-                if (readOnly) {
-                  toast.error("Match is submitted — read-only");
-                  return;
-                }
-                beginEvent(t);
-              }}
-            />
+            <div className="flex h-full min-h-0 flex-col">
+              {!videoDriven && (
+                <div className="border-b bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700">
+                  Attach the match video for this half (link or file) before tagging — every action
+                  needs its own moment on the video.
+                </div>
+              )}
+              <div className={cn("min-h-0 flex-1", !videoDriven && "pointer-events-none opacity-50")}>
+                <EventPalette
+                  activeType={state.pending?.eventType ?? null}
+                  onPick={(t) => {
+                    if (readOnly) {
+                      toast.error("Match is submitted — read-only");
+                      return;
+                    }
+                    beginEvent(t);
+                  }}
+                />
+              </div>
+            </div>
           ),
+
 
           pitch: (
             <div className="flex min-w-0 flex-1 flex-col p-3">
