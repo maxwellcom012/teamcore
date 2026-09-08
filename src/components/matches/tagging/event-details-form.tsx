@@ -37,12 +37,6 @@ export function EventDetailsForm({
   saving,
   videoAttached,
   videoStartMs,
-  videoEndMs,
-  videoSourceId,
-  previousVideoStartMs,
-  previousVideoEndMs,
-  previousVideoSourceId,
-  onMarkVideoEnd,
 }: {
   pending: PendingEvent;
   squad: SquadRow[];
@@ -56,16 +50,7 @@ export function EventDetailsForm({
   videoAttached?: boolean;
   /** Video position captured when this tag started, if any. */
   videoStartMs?: number | null;
-  /** Video position the analyst marked as this action's end, if any. */
-  videoEndMs?: number | null;
-  videoSourceId?: string | null;
-  previousVideoStartMs?: number | null;
-  previousVideoEndMs?: number | null;
-  previousVideoSourceId?: string | null;
-  /** Marks the current video position as the moment this action finished. */
-  onMarkVideoEnd?: () => void;
 }) {
-
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [receiverOpen, setReceiverOpen] = useState(false);
@@ -111,11 +96,6 @@ export function EventDetailsForm({
       note: noteValue,
       videoAttached,
       videoStartMs,
-      videoEndMs,
-      videoSourceId,
-      previousVideoStartMs,
-      previousVideoEndMs,
-      previousVideoSourceId,
     },
     {
       needsPlayer: def.needsPlayer,
@@ -129,12 +109,6 @@ export function EventDetailsForm({
   );
   const canSave = canSaveTag(issues);
   const warnings = issues.filter((i) => i.level === "warning");
-  const videoIssue = issues.find((i) => i.field === "video" || i.field === "video_end") ?? null;
-  const fmtMs = (ms: number | null | undefined) =>
-    ms == null
-      ? "—"
-      : `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
-
 
   const steps: Step[] = [];
   if (def.needsPlayer)
@@ -153,15 +127,7 @@ export function EventDetailsForm({
       done: pending.xEnd != null,
       required: true,
     });
-  if (videoAttached && def.needsEnd)
-    steps.push({
-      key: "video_end",
-      label: "Video end",
-      done: !issues.some((i) => i.field === "video_end") && videoEndMs != null,
-      required: true,
-    });
   if (def.needsReceiver)
-
     steps.push({
       key: "receiver",
       label: "Receiver",
@@ -245,34 +211,6 @@ export function EventDetailsForm({
             </div>
           ))}
         </div>
-
-        {/* Video moment — mandatory while a video drives the clock, so no action
-            can silently inherit the previous action's moment. */}
-        {videoAttached && (
-          <div
-            className={cn(
-              "mt-2 rounded-md border px-2 py-1.5 text-[11px]",
-              videoIssue ? "border-destructive/60 bg-destructive/10" : "bg-muted/40",
-            )}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="tabular-nums">
-                Video {fmtMs(videoStartMs)}
-                {def.needsEnd ? ` → ${fmtMs(videoEndMs)}` : ""}
-              </span>
-              {def.needsEnd && onMarkVideoEnd && (
-                <button
-                  type="button"
-                  onClick={onMarkVideoEnd}
-                  className="rounded-md border bg-background px-2 py-0.5 text-[10px] font-semibold hover:bg-muted"
-                >
-                  Mark end here
-                </button>
-              )}
-            </div>
-            {videoIssue && <p className="mt-1 text-destructive">{videoIssue.message}</p>}
-          </div>
-        )}
 
         {/* Passer inline (only when relevant) */}
         {playerPending && (

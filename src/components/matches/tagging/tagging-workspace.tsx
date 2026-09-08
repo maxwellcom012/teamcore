@@ -242,28 +242,6 @@ function TaggingWorkspaceInner({
     second: number;
   } | null>(null);
 
-  // Explicit end-of-action moment, marked by the analyst on the video. Required
-  // for duration actions (pass, cross, carry…) so each action owns its own clip.
-  const [pendingVideoEndMs, setPendingVideoEndMs] = useState<number | null>(null);
-  // Stamps of the last tag saved in this session — used to refuse a tag that
-  // would repeat the previous action's video moment.
-  const lastSavedVideoRef = useRef<{
-    startMs: number | null;
-    endMs: number | null;
-    sourceId: string | null;
-  } | null>(null);
-
-  const markVideoEnd = useCallback(() => {
-    const now = video.readCurrentMs();
-    if (now == null) {
-      toast.error("Play the video first, then mark the end of this action");
-      return;
-    }
-    setPendingVideoEndMs(now);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [video]);
-
-
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
@@ -284,9 +262,7 @@ function TaggingWorkspaceInner({
         minute: t.minute,
         second: t.second,
       };
-      setPendingVideoEndMs(null);
       store.startEvent(type as never);
-
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
@@ -515,15 +491,8 @@ function TaggingWorkspaceInner({
         relatedPlayerId: p.relatedPlayerId,
         outcome: p.outcome ?? null,
         note: p.note ?? null,
-        // Editing an existing event keeps its stored moment untouched.
-        videoAttached: videoDriven && !editingEventId,
+        videoAttached: videoDriven,
         videoStartMs: tagStampRef.current?.stamp?.videoMs ?? null,
-        videoEndMs: pendingVideoEndMs,
-        videoSourceId: tagStampRef.current?.stamp?.sourceId ?? null,
-        previousVideoStartMs: lastSavedVideoRef.current?.startMs ?? null,
-        previousVideoEndMs: lastSavedVideoRef.current?.endMs ?? null,
-        previousVideoSourceId: lastSavedVideoRef.current?.sourceId ?? null,
-
       },
       {
         needsPlayer: def.needsPlayer,
@@ -594,9 +563,8 @@ function TaggingWorkspaceInner({
     const tagSecond = snap?.second ?? second;
     const tagElapsedMs = snap?.elapsedMs ?? Math.round(store.elapsedMs);
     const startStamp = snap?.stamp ?? null;
-    // Duration events use the end moment the analyst marked on the video. Only
-    // when no video drives the clock do we fall back to the live position.
-    const liveEnd = pendingVideoEndMs ?? video.readCurrentMs();
+    // Duration events also record where the video was when the tag completed.
+    const liveEnd = video.readCurrentMs();
     const endStamp = def.needsEnd
       ? startStamp && liveEnd != null
         ? { ...startStamp, videoMs: liveEnd }
@@ -607,7 +575,6 @@ function TaggingWorkspaceInner({
       startStamp && endStamp && endStamp.sourceId === startStamp.sourceId
         ? Math.max(startStamp.videoMs, endStamp.videoMs)
         : videoStartMs;
-
 
     await createM.mutateAsync({
       match_id: matchId,
@@ -643,17 +610,8 @@ function TaggingWorkspaceInner({
       toast.message(`Possession changed: ${suggestion.reason}`);
     }
 
-    if (videoStartMs != null) {
-      lastSavedVideoRef.current = {
-        startMs: videoStartMs,
-        endMs: videoEndMs,
-        sourceId: startStamp?.sourceId ?? null,
-      };
-    }
     tagStampRef.current = null;
-    setPendingVideoEndMs(null);
     store.clearPending();
-
 
     // Guided sequence chaining. A pass that succeeded AND has a tagged receiver
     // hands the ball on, so the next tag opens immediately with that receiver as
@@ -1181,20 +1139,12 @@ function TaggingWorkspaceInner({
                 onSave={() => void commitPending()}
                 onCancel={() => {
                   tagStampRef.current = null;
-                  setPendingVideoEndMs(null);
                   store.clearPending();
                   setEditingEventId(null);
                 }}
                 saving={createM.isPending || updateEventM.isPending}
-                videoAttached={videoDriven && !editingEventId}
+                videoAttached={videoDriven}
                 videoStartMs={tagStampRef.current?.stamp?.videoMs ?? null}
-                videoEndMs={pendingVideoEndMs}
-                videoSourceId={tagStampRef.current?.stamp?.sourceId ?? null}
-                previousVideoStartMs={lastSavedVideoRef.current?.startMs ?? null}
-                previousVideoEndMs={lastSavedVideoRef.current?.endMs ?? null}
-                previousVideoSourceId={lastSavedVideoRef.current?.sourceId ?? null}
-                onMarkVideoEnd={markVideoEnd}
-
               />
             </div>
           ) : (
