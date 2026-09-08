@@ -100,6 +100,7 @@ export function SequenceWorkspace({
             <div className="min-h-[400px] rounded-lg border p-3 lg:min-h-0">
               {selected ? (
                 <SequenceDetail
+                  matchId={matchId}
                   sequence={selected}
                   eventsById={eventsById}
                   roster={rosterMap}
