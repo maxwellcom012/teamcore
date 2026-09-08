@@ -403,8 +403,10 @@ function TaggingWorkspaceInner({
   const [tagsVisible, setTagsVisible] = useState(true);
   const [dimOld, setDimOld] = useState(false);
   const overlayEvents = useMemo(
-    () => (tagsVisible ? filteredEvents : []),
-    [tagsVisible, filteredEvents],
+    // While a guided chain is open the tagged actions stay visible even if the
+    // analyst hid markers, so the build-up on the pitch is never lost.
+    () => (tagsVisible || chain ? filteredEvents : []),
+    [tagsVisible, filteredEvents, chain],
   );
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
