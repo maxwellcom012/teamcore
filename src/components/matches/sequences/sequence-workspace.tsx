@@ -80,7 +80,6 @@ export function SequenceWorkspace({
     <ClipPlayerProvider matchId={matchId} roster={rosterMap}>
       <div className="flex h-full min-h-0 flex-col gap-3 p-4">
         <SequenceSummaryStrip summary={summary} />
-        <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
 
         {sequences.length === 0 ? (
           <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed p-8 text-center">
@@ -89,50 +88,61 @@ export function SequenceWorkspace({
               events — tag the match in the Tagging Workspace first.
             </p>
           </div>
-        ) : filterState.type === "all" ? (
-          <div className="min-h-0 flex-1 overflow-y-auto pr-1" data-testid="sequence-map-feed">
-            <div className="mx-auto flex w-full max-w-5xl flex-col gap-4 pb-4">
-              {filtered.length > 0 ? (
-                filtered.map((sequence) => (
-                  <SequenceFeedCard
-                    key={sequence.sequence_id}
-                    sequence={sequence}
-                    events={sequence.event_ids
-                      .map((id) => eventsById.get(id))
-                      .filter((event): event is OverlayEvent => event != null)}
-                    roster={rosterMap}
-                    mirrored={orientation.mirrored.get(sequence.period) ?? false}
-                  />
-                ))
-              ) : (
+        ) : (
+          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+            {/* Left sidebar — all filters in one compact column. */}
+            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card/40 p-3">
+              <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
+            </aside>
+
+            {/* Right — sequence maps. */}
+            <div className="min-h-0 overflow-y-auto pr-1">
+              {filtered.length === 0 ? (
                 <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-dashed p-8 text-sm text-muted-foreground">
                   No sequences match the current filters.
                 </div>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-[minmax(280px,360px)_1fr]">
-            <div className="min-h-[240px] lg:min-h-0">
-              <SequenceList
-                sequences={filtered}
-                selectedId={selected?.sequence_id ?? null}
-                onSelect={setSelectedId}
-              />
-            </div>
-            <div className="min-h-[400px] rounded-lg border p-3 lg:min-h-0">
-              {selected ? (
-                <SequenceDetail
-                  matchId={matchId}
-                  sequence={selected}
-                  eventsById={eventsById}
-                  roster={rosterMap}
-                  matchLabel={matchLabel}
-                  mirrored={orientation.mirrored.get(selected.period) ?? false}
-                />
+              ) : filterState.type === "all" ? (
+                <div
+                  className="grid grid-cols-1 gap-4 pb-4 md:grid-cols-2 2xl:grid-cols-3"
+                  data-testid="sequence-map-feed"
+                >
+                  {filtered.map((sequence) => (
+                    <SequenceFeedCard
+                      key={sequence.sequence_id}
+                      sequence={sequence}
+                      events={sequence.event_ids
+                        .map((id) => eventsById.get(id))
+                        .filter((event): event is OverlayEvent => event != null)}
+                      roster={rosterMap}
+                      mirrored={orientation.mirrored.get(sequence.period) ?? false}
+                    />
+                  ))}
+                </div>
               ) : (
-                <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-                  Select a sequence to inspect it.
+                <div className="grid min-h-0 gap-3 xl:grid-cols-[minmax(260px,320px)_1fr]">
+                  <div className="min-h-[240px] xl:min-h-0">
+                    <SequenceList
+                      sequences={filtered}
+                      selectedId={selected?.sequence_id ?? null}
+                      onSelect={setSelectedId}
+                    />
+                  </div>
+                  <div className="min-h-[400px] rounded-lg border p-3 xl:min-h-0">
+                    {selected ? (
+                      <SequenceDetail
+                        matchId={matchId}
+                        sequence={selected}
+                        eventsById={eventsById}
+                        roster={rosterMap}
+                        matchLabel={matchLabel}
+                        mirrored={orientation.mirrored.get(selected.period) ?? false}
+                      />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                        Select a sequence to inspect it.
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>

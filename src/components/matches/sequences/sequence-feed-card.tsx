@@ -61,37 +61,44 @@ export function SequenceFeedCard({
   const playerName = (id: string) => roster.get(id)?.full_name ?? "Unknown player";
 
   return (
-    <article className="overflow-hidden rounded-lg border bg-card" data-testid="sequence-feed-card">
-      <header className="space-y-2 border-b px-4 py-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="font-semibold tabular-nums">Sequence #{sequence.index}</span>
-          <Badge variant="secondary">{SEQUENCE_TYPE_LABEL[sequence.sequence_type]}</Badge>
-          <Badge variant="outline">{SEQUENCE_OUTCOME_LABEL[sequence.outcome]}</Badge>
-          <span className="text-xs text-muted-foreground tabular-nums">
+    <article
+      className="overflow-hidden rounded-lg border bg-card text-[13px]"
+      data-testid="sequence-feed-card"
+    >
+      <header className="space-y-1.5 border-b px-3 py-2">
+        <div className="flex items-center gap-1.5">
+          <span className="text-xs font-semibold tabular-nums">#{sequence.index}</span>
+          <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
+            {SEQUENCE_TYPE_LABEL[sequence.sequence_type]}
+          </Badge>
+          <Badge variant="outline" className="h-5 px-1.5 text-[10px]">
+            {SEQUENCE_OUTCOME_LABEL[sequence.outcome]}
+          </Badge>
+          <span className="text-[11px] text-muted-foreground tabular-nums">
             {PERIOD_LABEL[sequence.period] ?? sequence.period} · {clock(sequence.start_time.minute, sequence.start_time.second)}–{clock(sequence.end_time.minute, sequence.end_time.second)}
           </span>
           <Button
             size="sm"
             variant="outline"
-            className="ml-auto h-7 text-xs"
+            className="ml-auto h-6 px-2 text-[11px]"
             disabled={!firstPlayable}
             onClick={() => firstPlayable && openClip(firstPlayable)}
           >
-            <Play className="mr-1 h-3.5 w-3.5" /> Play
+            <Play className="mr-1 h-3 w-3" /> Play
           </Button>
         </div>
-        <p className="text-sm font-medium">{sequenceBrief(sequence)}</p>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span>
-            Players: {sequence.players_involved.length > 0
+        <p className="text-xs font-medium leading-snug">{sequenceBrief(sequence)}</p>
+        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
+          <span className="truncate">
+            {sequence.players_involved.length > 0
               ? sequence.players_involved.map(playerName).join(" → ")
-              : "Not tagged"}
+              : "Players not tagged"}
           </span>
-          <span>{sequence.metrics.completedPasses}/{sequence.metrics.passes} completed passes</span>
+          <span>{sequence.metrics.completedPasses}/{sequence.metrics.passes} passes</span>
           <span>{sequence.event_count} actions</span>
-          <span>{sequence.video.eventsWithTiming}/{sequence.video.totalEvents} video moments</span>
+          <span>{sequence.video.eventsWithTiming}/{sequence.video.totalEvents} video</span>
         </div>
-        <div className="flex flex-wrap gap-1 text-[11px] text-muted-foreground">
+        <div className="flex flex-wrap gap-x-1 text-[10px] text-muted-foreground/80">
           {events.map((event, index) => (
             <span key={event.id}>
               {index > 0 ? " → " : ""}
@@ -100,7 +107,7 @@ export function SequenceFeedCard({
           ))}
         </div>
       </header>
-      <div className="p-3">
+      <div className="p-2">
         <SequencePitchMap
           sequence={sequence}
           events={events}
