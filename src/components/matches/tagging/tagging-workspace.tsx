@@ -244,6 +244,32 @@ function TaggingWorkspaceInner({
     second: number;
   } | null>(null);
 
+  // Latest video moment already used by a saved action of THIS half on THIS
+  // video file. A new action must be marked after it, so a forgotten video step
+  // can never silently duplicate the previous action's moment.
+  const previousVideoEndMs = useMemo(() => {
+    const sourceId = video.source?.id ?? null;
+    if (!sourceId) return null;
+    let latest: number | null = null;
+    for (const ev of events) {
+      const row = ev as unknown as {
+        video_source_id?: string | null;
+        video_start_ms?: number | null;
+        video_end_ms?: number | null;
+        period?: string | null;
+        id: string;
+      };
+      if (row.video_source_id !== sourceId) continue;
+      if (row.period !== state.clock.period) continue;
+      if (editingEventIdRef.current && row.id === editingEventIdRef.current) continue;
+      const ms = row.video_end_ms ?? row.video_start_ms ?? null;
+      if (ms == null) continue;
+      if (latest == null || ms > latest) latest = ms;
+    }
+    return latest;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [events, video.source?.id, state.clock.period]);
+
   /** Single entry point for starting a tag: snapshot first, then open the form. */
   const beginEvent = useCallback(
     (type: string) => {
@@ -265,14 +291,50 @@ function TaggingWorkspaceInner({
         second: t.second,
       };
       store.startEvent(type as never);
+      // The live position is only accepted as this action's moment when the
+      // video has actually moved past the previous action. Otherwise both
+      // moments stay empty and must be marked explicitly.
+      const live = videoDriven ? video.readCurrentMs() : null;
+      const usable =
+        live != null && (previousVideoEndMs == null || live > previousVideoEndMs) ? live : null;
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
+        videoStartMs: usable,
+        videoEndMs: null,
       });
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [video, state.clock.period, state.selectedPlayerId, currentTaggingTime],
+    [
+      video,
+      videoDriven,
+      previousVideoEndMs,
+      state.clock.period,
+      state.selectedPlayerId,
+      currentTaggingTime,
+    ],
   );
+
+  /** Explicit marks — always the live media position, never a derived value. */
+  const markVideoStart = useCallback(() => {
+    const ms = video.readCurrentMs();
+    if (ms == null) {
+      toast.error("Attach the match video first");
+      return;
+    }
+    store.updatePending({ videoStartMs: Math.max(0, Math.round(ms)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
+  const markVideoEnd = useCallback(() => {
+    const ms = video.readCurrentMs();
+    if (ms == null) {
+      toast.error("Attach the match video first");
+      return;
+    }
+    store.updatePending({ videoEndMs: Math.max(0, Math.round(ms)) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video]);
+
 
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
