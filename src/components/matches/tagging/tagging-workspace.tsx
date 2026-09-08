@@ -237,7 +237,11 @@ function TaggingWorkspaceInner({
   // next actor, so a build-up of several passes is tagged without re-selecting
   // the event type and player every time.
   const [seqMode, setSeqMode] = useState(false);
-  const [chain, setChain] = useState<{ count: number; lastPlayerId: string | null } | null>(null);
+  const [chain, setChain] = useState<{
+    count: number;
+    lastPlayerId: string | null;
+    previousVideoEndMs: number | null;
+  } | null>(null);
 
   const tagStampRef = useRef<{
     stamp: VideoStamp | null;
@@ -247,39 +251,10 @@ function TaggingWorkspaceInner({
     second: number;
   } | null>(null);
 
-  // Latest video moment already used by a saved action of THIS half on THIS
-  // video file. A new action must be marked after it, so a forgotten video step
-  // can never silently duplicate the previous action's moment.
-  const previousVideoEndMs = useMemo(() => {
-    const sourceId = video.source?.id ?? null;
-    if (!sourceId) return null;
-    let latest: number | null = null;
-    for (const ev of events) {
-      const row = ev as unknown as {
-        video_source_id?: string | null;
-        video_start_ms?: number | null;
-        video_end_ms?: number | null;
-        period?: string | null;
-        id: string;
-      };
-      if (row.video_source_id !== sourceId) continue;
-      if (row.period !== state.clock.period) continue;
-      if (editingEventIdRef.current && row.id === editingEventIdRef.current) continue;
-      const ms = row.video_end_ms ?? row.video_start_ms ?? null;
-      if (ms == null) continue;
-      if (latest == null || ms > latest) latest = ms;
-    }
-    return latest;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [events, video.source?.id, state.clock.period]);
-
-  // The moment just written by the last save, so a chained action is guarded
-  // even before the events query refetches.
-  const lastSavedVideoEndRef = useRef<number | null>(null);
-  const videoGuardMs =
-    lastSavedVideoEndRef.current != null && previousVideoEndMs != null
-      ? Math.max(lastSavedVideoEndRef.current, previousVideoEndMs)
-      : (lastSavedVideoEndRef.current ?? previousVideoEndMs);
+  // Only the immediately preceding action in the active guided sequence is a
+  // valid timing boundary. Historical events later in the same video must not
+  // prevent an analyst from returning to an earlier position to tag new work.
+  const videoGuardMs = seqMode && chain ? chain.previousVideoEndMs : null;
 
 
 
@@ -319,7 +294,6 @@ function TaggingWorkspaceInner({
     [
       video,
       videoDriven,
-      previousVideoEndMs,
       state.clock.period,
       state.selectedPlayerId,
       currentTaggingTime,
@@ -561,11 +535,7 @@ function TaggingWorkspaceInner({
         p.videoStartMs ?? (live != null ? Math.max(0, Math.round(live)) : null);
       const autoEnd =
         p.videoEndMs ??
-        (live != null && autoStart != null
-          ? Math.max(Math.round(live), autoStart + 1)
-          : autoStart != null
-            ? autoStart + 1
-            : null);
+        (live != null ? Math.max(0, Math.round(live)) : null);
       if (autoStart !== (p.videoStartMs ?? null) || autoEnd !== (p.videoEndMs ?? null)) {
         store.updatePending({ videoStartMs: autoStart, videoEndMs: autoEnd });
         p.videoStartMs = autoStart;
@@ -717,10 +687,6 @@ function TaggingWorkspaceInner({
       },
     });
 
-    // Remember the moment just written so the next action must be marked later
-    // on the video, even before the events query refetches.
-    if (videoEndMs != null) lastSavedVideoEndRef.current = videoEndMs;
-
     // Suggested possession change → auto-end current + start new.
     if (suggestion && state.currentPossessionId) {
       await endPossM.mutateAsync(state.currentPossessionId);
@@ -744,15 +710,20 @@ function TaggingWorkspaceInner({
         success && isPassEvent({ event_type: chainedType, outcome: null }) && !!p.relatedPlayerId;
       const count = (chain?.count ?? 0) + 1;
       if (carriesOn) {
-        setChain({ count, lastPlayerId: p.relatedPlayerId ?? null });
+        setChain({
+          count,
+          lastPlayerId: p.relatedPlayerId ?? null,
+          previousVideoEndMs: videoEndMs,
+        });
         beginEvent(chainedType);
         store.updatePending({
           playerId: p.relatedPlayerId ?? null,
           // Prefilled from the pass end — visible on the pitch and editable.
           xStart: p.xEnd ?? null,
           yStart: p.yEnd ?? null,
-          // The next action owns its OWN moments; nothing is inherited.
-          videoStartMs: null,
+          // Receipt is the exact shared boundary: the previous pass ends where
+          // the receiver's next action starts. Its end is still captured on save.
+          videoStartMs: videoEndMs,
           videoEndMs: null,
         });
 

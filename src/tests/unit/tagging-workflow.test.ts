@@ -123,7 +123,7 @@ describe("tagging validation", () => {
     expect(issues).toHaveLength(0);
   });
 
-  it("blocks an end moment that is not after the action, and a repeated moment", () => {
+  it("blocks an end moment when the video has not moved", () => {
     expect(
       canSaveTag(
         validateTagging(
@@ -132,6 +132,24 @@ describe("tagging validation", () => {
         ),
       ),
     ).toBe(false);
+  });
+
+  it("allows the next pass to start exactly when the previous pass ended", () => {
+    const issues = validateTagging(
+      {
+        playerId: "p1",
+        xStart: 30,
+        videoAttached: true,
+        videoStartMs: 42_000,
+        videoEndMs: 45_000,
+        previousVideoEndMs: 42_000,
+      },
+      { needsPlayer: true, needsStart: true },
+    );
+    expect(issues).toHaveLength(0);
+  });
+
+  it("blocks a chained action that starts before the previous pass ended", () => {
     expect(
       canSaveTag(
         validateTagging(
@@ -139,7 +157,7 @@ describe("tagging validation", () => {
             playerId: "p1",
             xStart: 30,
             videoAttached: true,
-            videoStartMs: 42_000,
+            videoStartMs: 41_999,
             videoEndMs: 43_000,
             previousVideoEndMs: 42_000,
           },

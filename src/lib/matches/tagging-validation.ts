@@ -95,18 +95,18 @@ export function validateTagging(
       issues.push({
         field: "videoEnd",
         level: "blocking",
-        message: "The end moment must come after the moment of the action",
+        message: "Play the video until the end of the action",
       });
     }
     if (
       candidate.videoStartMs != null &&
       candidate.previousVideoEndMs != null &&
-      candidate.videoStartMs <= candidate.previousVideoEndMs
+      candidate.videoStartMs < candidate.previousVideoEndMs
     ) {
       issues.push({
         field: "video",
         level: "blocking",
-        message: "Move the video forward — this is the same moment as the previous action",
+        message: "The action starts before the previous pass ended in this sequence",
       });
     }
   }
