@@ -98,7 +98,10 @@ const SHOT_TYPES = new Set(["shot", "penalty"]);
 const GOAL_TYPES = new Set(["goal", "own_goal"]);
 
 function mirror(p: PathPoint, mirrored: boolean): PathPoint {
-  return mirrored ? { x: 100 - p.x, y: 100 - p.y } : p;
+  // Match the Tagging Workspace projection exactly. The analyst's left/right
+  // setting changes only the landscape length axis; the touchline side (y)
+  // must never be inverted when the attacking direction changes.
+  return mirrored ? { x: 100 - p.x, y: p.y } : p;
 }
 
 function pointOf(

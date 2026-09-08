@@ -118,6 +118,7 @@ export function PitchCanvas({
   onEndPick,
   needsStart,
   needsEnd,
+  lockStart = false,
   snapPoints,
   attackDirection = "right",
   children,
@@ -128,6 +129,8 @@ export function PitchCanvas({
   onEndPick?: (p: PitchPoint) => void;
   needsStart?: boolean;
   needsEnd?: boolean;
+  /** Keep an inherited receive point fixed while drawing the next chain action. */
+  lockStart?: boolean;
   /** Optional lineup positions the end point can snap onto (display aid only). */
   snapPoints?: SnapPoint[];
   /**
@@ -262,7 +265,7 @@ export function PitchCanvas({
       return;
     }
     if (needsEnd && Math.hypot(p.x - d.p.x, p.y - d.p.y) > DRAG_THRESHOLD_PCT) {
-      setDrag({ from: d.p, to: snap(p) });
+      setDrag({ from: lockStart && start ? start : d.p, to: snap(p) });
     }
   }
 
@@ -278,7 +281,7 @@ export function PitchCanvas({
     const moved = Math.hypot(p.x - d.p.x, p.y - d.p.y);
     if (needsEnd && moved > DRAG_THRESHOLD_PCT) {
       // One-gesture tagging: press at start, release at end.
-      onStartPick?.(d.p);
+      if (!lockStart || !start) onStartPick?.(d.p);
       onEndPick?.(snap(p));
     } else if (moved <= DRAG_THRESHOLD_PCT) {
       commitClick(d.p);

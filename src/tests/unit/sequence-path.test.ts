@@ -163,11 +163,26 @@ describe("no fabricated coordinates", () => {
     expect(path.nodes[0]!.p).toEqual({ x: 30, y: 60 });
   });
 
-  it("mirrors without altering the stored values it was given", () => {
+  it("mirrors only the landscape length axis without altering stored values", () => {
     const events = [pass("a", [30, 40], [50, 40])];
     const path = buildSequencePath({ events, mirrored: true });
-    expect(path.nodes[0]!.p).toEqual({ x: 70, y: 60 });
+    expect(path.nodes[0]!.p).toEqual({ x: 70, y: 40 });
     expect(events[0]!.x_start).toBe(30);
+  });
+
+  it("keeps a three-action guided chain continuous after leftward display projection", () => {
+    const path = buildSequencePath({
+      events: [
+        pass("one", [13.7, 68], [20.4, 95.1]),
+        pass("two", [20.4, 95.1], [41.1, 69.3]),
+        { ...pass("three", [41.1, 69.3], [80.4, 15.5]), event_type: "cross", outcome: "unsuccessful" },
+      ],
+      mirrored: true,
+    });
+
+    expect(path.gapCount).toBe(0);
+    expect([...new Set(path.nodes.map((node) => node.order))]).toEqual([1, 2, 3]);
+    expect(path.nodes[0]!.p).toEqual({ x: 86.3, y: 68 });
   });
 });
 
