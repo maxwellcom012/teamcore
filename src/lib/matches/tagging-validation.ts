@@ -10,7 +10,15 @@
 export type TaggingIssueLevel = "blocking" | "warning";
 
 export interface TaggingIssue {
-  field: "player" | "start" | "end" | "outcome" | "receiver" | "notes" | "video";
+  field:
+    | "player"
+    | "start"
+    | "end"
+    | "outcome"
+    | "receiver"
+    | "notes"
+    | "video"
+    | "videoEnd";
   level: TaggingIssueLevel;
   message: string;
 }
@@ -34,9 +42,14 @@ export interface TaggingCandidate {
   note?: string | null;
   /** True when a video is attached to the current period. */
   videoAttached?: boolean;
-  /** Video position captured when the tag started, if any. */
+  /** Video moment marked for the start of the action, if any. */
   videoStartMs?: number | null;
+  /** Video moment marked for the end of the action (receive / block / out). */
+  videoEndMs?: number | null;
+  /** End moment of the previously saved action, used to catch repeated moments. */
+  previousVideoEndMs?: number | null;
 }
+
 
 export function validateTagging(
   candidate: TaggingCandidate,
