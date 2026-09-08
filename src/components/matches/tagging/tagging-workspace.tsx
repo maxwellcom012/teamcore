@@ -715,17 +715,28 @@ function TaggingWorkspaceInner({
         success && isPassEvent({ event_type: chainedType, outcome: null }) && !!p.relatedPlayerId;
       const count = (chain?.count ?? 0) + 1;
       if (carriesOn) {
+        // Where the receiver got the ball. Falls back to the action's start when
+        // no end point was tagged — nothing is invented beyond what was tagged.
+        const receiveX = p.xEnd ?? p.xStart ?? null;
+        const receiveY = p.yEnd ?? p.yStart ?? null;
+        const segment =
+          p.xStart != null && p.yStart != null && p.xEnd != null && p.yEnd != null
+            ? { x1: p.xStart, y1: p.yStart, x2: p.xEnd, y2: p.yEnd }
+            : null;
         setChain({
           count,
           lastPlayerId: p.relatedPlayerId ?? null,
           previousVideoEndMs: videoEndMs,
+          trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
+          lastPoint:
+            receiveX != null && receiveY != null ? { x: receiveX, y: receiveY } : null,
         });
         beginEvent(chainedType);
         store.updatePending({
           playerId: p.relatedPlayerId ?? null,
           // Prefilled from the pass end — visible on the pitch and editable.
-          xStart: p.xEnd ?? null,
-          yStart: p.yEnd ?? null,
+          xStart: receiveX,
+          yStart: receiveY,
           // Receipt is the exact shared boundary: the previous pass ends where
           // the receiver's next action starts. Its end is still captured on save.
           videoStartMs: videoEndMs,
@@ -737,6 +748,7 @@ function TaggingWorkspaceInner({
         setChain(null);
         toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
       }
+
     }
   }
 
