@@ -515,8 +515,15 @@ function TaggingWorkspaceInner({
         relatedPlayerId: p.relatedPlayerId,
         outcome: p.outcome ?? null,
         note: p.note ?? null,
-        videoAttached: videoDriven,
+        // Editing an existing event keeps its stored moment untouched.
+        videoAttached: videoDriven && !editingEventId,
         videoStartMs: tagStampRef.current?.stamp?.videoMs ?? null,
+        videoEndMs: pendingVideoEndMs,
+        videoSourceId: tagStampRef.current?.stamp?.sourceId ?? null,
+        previousVideoStartMs: lastSavedVideoRef.current?.startMs ?? null,
+        previousVideoEndMs: lastSavedVideoRef.current?.endMs ?? null,
+        previousVideoSourceId: lastSavedVideoRef.current?.sourceId ?? null,
+
       },
       {
         needsPlayer: def.needsPlayer,
