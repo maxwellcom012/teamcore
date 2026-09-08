@@ -284,7 +284,9 @@ function TaggingWorkspaceInner({
         minute: t.minute,
         second: t.second,
       };
+      setPendingVideoEndMs(null);
       store.startEvent(type as never);
+
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: state.selectedPlayerId,
