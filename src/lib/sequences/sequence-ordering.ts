@@ -1,6 +1,12 @@
 // Deterministic event ordering for sequence reconstruction.
 //
-// period → minute → second → tagged_at → created_at → id
+// ONE authoritative priority (Phase 7.6):
+//   period → video_start_ms → clock_ms → minute → second → tagged_at
+//          → created_at → id
+//
+// A stronger signal is only used when BOTH events carry it, so mixed data
+// degrades gracefully instead of interleaving two different time bases.
+// Nothing is interpolated and no timestamp is invented.
 // Sorting is done on a copy; the input array is never mutated.
 
 import type { SequenceInputEvent } from "./sequence-types";
