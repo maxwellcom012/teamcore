@@ -106,8 +106,7 @@ export function validateTagging(
       issues.push({
         field: "video",
         level: "blocking",
-        message:
-          "Move the video forward and mark this action — this moment repeats the previous action",
+        message: "Move the video forward — this is the same moment as the previous action",
       });
     }
   }
