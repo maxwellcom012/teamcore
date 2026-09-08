@@ -14,6 +14,7 @@ import { PlayerSelector } from "./player-selector";
 import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
+import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
 import { EventTimeline } from "./event-timeline";
 import { readLocal, useTaggingStore } from "./tagging-store";
 import {
@@ -676,14 +677,8 @@ function TaggingWorkspaceInner({
   // Keyboard shortcuts
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const t = e.target as HTMLElement | null;
-      if (
-        t &&
-        (["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName) ||
-          t.isContentEditable ||
-          t.closest("[contenteditable='true'],[role='textbox']"))
-      )
-        return;
+      // Never hijack typing (inputs, textareas, rich text).
+      if (isTypingTarget(e.target)) return;
       if (e.code === "Space") {
         e.preventDefault();
         // Space plays/pauses the VIDEO when one is attached — the clock follows.
