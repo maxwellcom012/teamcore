@@ -559,7 +559,10 @@ function TaggingWorkspaceInner({
         outcome: p.outcome ?? null,
         note: p.note ?? null,
         videoAttached: videoDriven,
-        videoStartMs: tagStampRef.current?.stamp?.videoMs ?? null,
+        videoStartMs: p.videoStartMs ?? null,
+        videoEndMs: p.videoEndMs ?? null,
+        previousVideoEndMs: editingEventId ? null : previousVideoEndMs,
+
       },
       {
         needsPlayer: def.needsPlayer,
