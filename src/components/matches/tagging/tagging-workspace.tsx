@@ -672,10 +672,12 @@ function TaggingWorkspaceInner({
       minute: tagMinute,
       second: tagSecond,
       clock_ms: absoluteClockMs(tagPeriod, tagElapsedMs),
-      video_source_id: startStamp?.sourceId ?? null,
+      video_source_id: startStamp?.sourceId ?? video.source?.id ?? null,
       video_start_ms: videoStartMs,
       video_end_ms: videoEndMs,
-      video_duration_ms: startStamp?.durationMs ?? null,
+      video_duration_ms:
+        startStamp?.durationMs ?? video.playback.durationMs ?? video.source?.duration_ms ?? null,
+
       player_id: p.playerId ?? null,
       related_player_id: p.relatedPlayerId ?? null,
       x_start: p.xStart ?? null,
