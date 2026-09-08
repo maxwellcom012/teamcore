@@ -100,7 +100,10 @@ export function EventDetailsForm({
       outcome: pending.outcome ?? null,
       note: noteValue,
       videoAttached,
-      videoStartMs,
+      videoStartMs: pending.videoStartMs ?? null,
+      videoEndMs: pending.videoEndMs ?? null,
+      previousVideoEndMs: previousVideoEndMs ?? null,
+
     },
     {
       needsPlayer: def.needsPlayer,
