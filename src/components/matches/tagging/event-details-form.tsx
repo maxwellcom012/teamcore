@@ -111,6 +111,11 @@ export function EventDetailsForm({
       note: noteValue,
       videoAttached,
       videoStartMs,
+      videoEndMs,
+      videoSourceId,
+      previousVideoStartMs,
+      previousVideoEndMs,
+      previousVideoSourceId,
     },
     {
       needsPlayer: def.needsPlayer,
@@ -124,6 +129,12 @@ export function EventDetailsForm({
   );
   const canSave = canSaveTag(issues);
   const warnings = issues.filter((i) => i.level === "warning");
+  const videoIssue = issues.find((i) => i.field === "video" || i.field === "video_end") ?? null;
+  const fmtMs = (ms: number | null | undefined) =>
+    ms == null
+      ? "—"
+      : `${Math.floor(ms / 60000)}:${String(Math.floor((ms % 60000) / 1000)).padStart(2, "0")}`;
+
 
   const steps: Step[] = [];
   if (def.needsPlayer)
