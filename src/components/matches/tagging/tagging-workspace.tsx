@@ -241,7 +241,12 @@ function TaggingWorkspaceInner({
     count: number;
     lastPlayerId: string | null;
     previousVideoEndMs: number | null;
+    /** Display-only trail of the actions already saved in this chain. */
+    trail: Array<{ x1: number; y1: number; x2: number; y2: number }>;
+    /** Where the ball was received — the start of the next action. */
+    lastPoint: { x: number; y: number } | null;
   } | null>(null);
+
 
   const tagStampRef = useRef<{
     stamp: VideoStamp | null;
