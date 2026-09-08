@@ -5,7 +5,7 @@
 // ClipPlayerProvider / VizPlaylist — no second timing system.
 
 import { useMemo, useState } from "react";
-import { ListVideo, Map as MapIcon, Play } from "lucide-react";
+import { ChevronDown, ChevronRight, ListVideo, Map as MapIcon, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -26,6 +26,13 @@ import {
   START_REASON_LABEL,
 } from "./sequence-labels";
 import { SequencePitchMap } from "./sequence-pitch-map";
+import {
+  ORDER_CONFIDENCE_HELP,
+  ORDER_CONFIDENCE_LABEL,
+  PATH_JOIN_TOLERANCE,
+  resolveOrderConfidence,
+  type PathEvent,
+} from "./sequence-path";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
@@ -66,6 +73,16 @@ export function SequenceDetail({
   const playerName = (id: string | null | undefined) =>
     (id && roster.get(id)?.full_name) || "Unknown player";
 
+  const orderConfidence = useMemo(
+    () => resolveOrderConfidence(events as unknown as PathEvent[]),
+    [events],
+  );
+  const firstPlayable = useMemo(
+    () => events.find((e) => clipStatus(e) === "ready") ?? null,
+    [events, clipStatus],
+  );
+  const [showEvents, setShowEvents] = useState(true);
+
   const m = sequence.metrics;
 
   return (
@@ -76,6 +93,14 @@ export function SequenceDetail({
         <Badge variant="outline">{SEQUENCE_OUTCOME_LABEL[sequence.outcome]}</Badge>
         <Badge variant="outline" className="font-normal">
           {CONFIDENCE_LABEL[sequence.confidence.level]} confidence
+        </Badge>
+        <Badge
+          variant="outline"
+          className="font-normal"
+          title={ORDER_CONFIDENCE_HELP[orderConfidence]}
+          data-testid="order-confidence"
+        >
+          {ORDER_CONFIDENCE_LABEL[orderConfidence]}
         </Badge>
         <span className="text-[11px] text-muted-foreground tabular-nums">
           {PERIOD_LABEL[sequence.period] ?? sequence.period} · {sequence.start_time.minute ?? "—"}:
@@ -131,8 +156,8 @@ export function SequenceDetail({
         </p>
       )}
 
-      {/* View toggle */}
-      <div className="flex items-center gap-1">
+      {/* Sequence-level actions + view toggle */}
+      <div className="flex flex-wrap items-center gap-1">
         <Button
           size="sm"
           variant={view === "map" ? "default" : "outline"}
@@ -140,7 +165,7 @@ export function SequenceDetail({
           onClick={() => setView("map")}
           aria-pressed={view === "map"}
         >
-          <MapIcon className="mr-1 h-3.5 w-3.5" /> Event map
+          <MapIcon className="mr-1 h-3.5 w-3.5" /> Sequence map
         </Button>
         <Button
           size="sm"
@@ -151,6 +176,30 @@ export function SequenceDetail({
         >
           <ListVideo className="mr-1 h-3.5 w-3.5" /> Video playlist
         </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 text-xs"
+          disabled={!firstPlayable}
+          onClick={() => firstPlayable && openClip(firstPlayable)}
+          aria-label="Play sequence"
+          title={
+            firstPlayable
+              ? "Play this sequence from its first timed event"
+              : "No event in this sequence has a video timestamp"
+          }
+        >
+          <Play className="mr-1 h-3.5 w-3.5" /> Play sequence
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          className="h-7 text-xs"
+          onClick={() => setView("playlist")}
+          aria-label="Add sequence to playlist"
+        >
+          <ListVideo className="mr-1 h-3.5 w-3.5" /> Add sequence to playlist
+        </Button>
       </div>
 
       <div className="min-h-0 flex-1">
@@ -158,12 +207,30 @@ export function SequenceDetail({
           <div className="flex h-full min-h-0 flex-col gap-2">
             <SequencePitchMap
               sequence={sequence}
-              eventsById={eventsById}
+              events={events}
               mirrored={mirrored}
               selectedEventId={activeEventId}
               onSelectEvent={setActiveEventId}
+              onPlayEvent={(e) => {
+                if (clipStatus(e) === "ready") openClip(e);
+              }}
+              playerNameOf={(id) => playerName(id)}
+              joinTolerance={PATH_JOIN_TOLERANCE}
             />
-            <ScrollArea className="min-h-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setShowEvents((v) => !v)}
+              aria-expanded={showEvents}
+              className="flex w-fit items-center gap-1 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+            >
+              {showEvents ? (
+                <ChevronDown className="h-3.5 w-3.5" />
+              ) : (
+                <ChevronRight className="h-3.5 w-3.5" />
+              )}
+              {showEvents ? "Hide" : "Show"} the {events.length} events in this sequence
+            </button>
+            <ScrollArea className={cn("min-h-0 flex-1", !showEvents && "hidden")}>
               <div className="flex flex-col gap-1 pr-2">
                 {events.map((e) => {
                   const status = clipStatus(e);
