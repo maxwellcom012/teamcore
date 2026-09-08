@@ -5,7 +5,7 @@
 // ClipPlayerProvider / VizPlaylist — no second timing system.
 
 import { useMemo, useState } from "react";
-import { ListVideo, Map as MapIcon, Play } from "lucide-react";
+import { ChevronDown, ChevronRight, ListVideo, Map as MapIcon, Play } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -26,6 +26,13 @@ import {
   START_REASON_LABEL,
 } from "./sequence-labels";
 import { SequencePitchMap } from "./sequence-pitch-map";
+import {
+  ORDER_CONFIDENCE_HELP,
+  ORDER_CONFIDENCE_LABEL,
+  PATH_JOIN_TOLERANCE,
+  resolveOrderConfidence,
+  type PathEvent,
+} from "./sequence-path";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 
