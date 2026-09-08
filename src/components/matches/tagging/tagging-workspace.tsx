@@ -1086,17 +1086,11 @@ function TaggingWorkspaceInner({
                 <PossessionPanel
                   possessionIndex={currentPoss?.index ?? possessionsIndexed.length + 1}
                   team={state.currentTeam}
-                  phase={state.currentPhase}
                   eventCount={currentPossEventCount}
                   onTeamChange={(t) => {
                     store.setPossession(state.currentPossessionId, t, state.currentPhase);
                     if (state.currentPossessionId)
                       updatePossM.mutate({ id: state.currentPossessionId, team: t });
-                  }}
-                  onPhaseChange={(p) => {
-                    store.setPhase(p);
-                    if (state.currentPossessionId)
-                      updatePossM.mutate({ id: state.currentPossessionId, phase: p });
                   }}
                   onEndPossession={() => void handleEndPossession()}
                 />
