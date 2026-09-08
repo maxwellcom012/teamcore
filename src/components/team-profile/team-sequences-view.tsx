@@ -14,9 +14,8 @@ import { ErrorState } from "@/components/common/error-state";
 import { listPlayers } from "@/lib/players.functions";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { aggregateTeamSequences } from "@/lib/team-sequences";
+import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
 import {
-  reconstructSequences,
-  type MatchSequence,
   type SequenceStartReason,
   type SequenceType,
   type SequenceOutcome,
@@ -26,9 +25,6 @@ import {
   SEQUENCE_TYPE_LABEL,
   START_REASON_LABEL,
 } from "@/components/matches/sequences/sequence-labels";
-import { resolveSequenceOrientation } from "@/components/matches/sequences/sequence-orientation";
-import type { AttackDirectionMap } from "@/components/matches/maps/map-engine/orient-events";
-import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 function pct(v: number | null, suffix = "%"): string {
@@ -107,38 +103,12 @@ export function TeamSequencesView() {
   const built = useMemo(() => {
     const dataset = datasetQ.data;
     if (!dataset) return null;
-
-    const byMatch = new Map<string, OverlayEvent[]>();
-    for (const raw of dataset.events) {
-      const e = raw as unknown as OverlayEvent;
-      const id = raw.match_id;
-      if (!id) continue;
-      const list = byMatch.get(id);
-      if (list) list.push(e);
-      else byMatch.set(id, [e]);
-    }
-
-    const labels = new Map<string, { label: string; competition: string | null }>();
-    const sequences: MatchSequence[] = [];
-    for (const m of dataset.matches) {
-      const events = byMatch.get(m.id) ?? [];
-      labels.set(m.id, {
-        label: m.opponent_name ? `vs ${m.opponent_name}` : "Match",
-        competition: m.competition_name ?? null,
-      });
-      if (events.length === 0) continue;
-      const orientation = resolveSequenceOrientation(
-        events,
-        (m.attack_direction ?? null) as AttackDirectionMap | null,
-      );
-      sequences.push(
-        ...reconstructSequences({
-          events: events as unknown as Parameters<typeof reconstructSequences>[0]["events"],
-          orientation: orientation.config,
-        }).sequences,
-      );
-    }
-
+    // One shared read-time reconstruction path (Phase 7.9) — no page-level
+    // sequence logic, no migration of stored events.
+    const { sequences, contexts } = buildSequenceDataset(dataset);
+    const labels = new Map(
+      contexts.map((c) => [c.matchId, { label: c.label, competition: c.competition }]),
+    );
     return aggregateTeamSequences(sequences, labels);
   }, [datasetQ.data]);
 

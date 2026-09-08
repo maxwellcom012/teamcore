@@ -14,6 +14,7 @@ export interface TeamSequenceMatchRow {
   opponent_name: string | null;
   competition_name: string | null;
   status: string | null;
+  venue_type: string | null;
   kickoff_at: string | null;
   attack_direction: Record<string, "left" | "right"> | null;
 }
@@ -57,7 +58,7 @@ export const getTeamSequenceDataset = createServerFn({ method: "GET" })
     const { data: mRows, error: mErr } = await supabase
       .from("matches")
       .select(
-        "id,opponent_name,competition_name,status,kickoff_at,attack_direction",
+        "id,opponent_name,competition_name,status,kickoff_at,attack_direction,venue_type",
       )
       .is("deleted_at", null)
       .order("kickoff_at", { ascending: false });
