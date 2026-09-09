@@ -271,6 +271,9 @@ function TaggingWorkspaceInner({
   // prevent an analyst from returning to an earlier position to tag new work.
   const videoGuardMs = seqMode && chain ? chain.previousVideoEndMs : null;
 
+  /** Digits typed for "receiver by shirt number" and when they were typed. */
+  const jerseyRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
+
 
 
   /** Single entry point for starting a tag: snapshot first, then open the form. */
@@ -922,6 +925,28 @@ function TaggingWorkspaceInner({
         void commitPending();
         return;
       }
+      // Receiver by shirt number: while a tag that needs a receiver is open,
+      // typing the digits picks that teammate. Two-digit numbers are collected
+      // within a short window, so "1" then "0" selects #10 and not #1.
+      if (
+        state.pending &&
+        /^[0-9]$/.test(e.key) &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        receiverRequired(state.pending.eventType, seqMode)
+      ) {
+        e.preventDefault();
+        const now = Date.now();
+        const buf = jerseyRef.current;
+        const digits = now - buf.at < 900 ? `${buf.text}${e.key}`.slice(-2) : e.key;
+        jerseyRef.current = { text: digits, at: now };
+        const exact = findByJersey(roster, Number(digits), state.pending.playerId);
+        const single = findByJersey(roster, Number(e.key), state.pending.playerId);
+        const pick = exact ?? single;
+        if (pick) store.updatePending({ relatedPlayerId: pick.id });
+        return;
+      }
       // While a tag is open the video moments own S / E.
       if (state.pending && videoDriven && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const k = e.key.toLowerCase();
@@ -1373,11 +1398,31 @@ function TaggingWorkspaceInner({
                 sequenceMode={seqMode}
                 onMarkVideoStart={markVideoStart}
                 onMarkVideoEnd={markVideoEnd}
+                attackingLeft={(resolvedDirection.get(state.clock.period) ?? "right") === "left"}
+                onNudgeVideo={videoDriven ? (ms) => video.seekBy(ms) : undefined}
+                playbackRate={video.rate}
+                onPlaybackRate={videoDriven ? video.setRate : undefined}
 
               />
             </div>
           ) : (
             <>
+              {seqMode && chain?.closed && chain.actions.length > 0 && (
+                <SequenceReview
+                  actions={chain.actions}
+                  startMs={chain.startMs}
+                  endMs={chain.previousVideoEndMs}
+                  readOnly={readOnly}
+                  onEdit={(id) => editEvent(id)}
+                  onDelete={(id) => {
+                    deleteM.mutate(id);
+                    setChain((c) =>
+                      c ? { ...c, actions: c.actions.filter((a) => a.id !== id) } : c,
+                    );
+                  }}
+                  onDismiss={() => setChain(null)}
+                />
+              )}
               <div className="flex min-h-0 flex-1 flex-col">
                 <PlayerSelector
                   squad={squad}
@@ -1403,6 +1448,7 @@ function TaggingWorkspaceInner({
                   onEndPossession={() => void handleEndPossession()}
                 />
               </div>
+              <HalfQualityChecklist events={events as never} />
             </>
           ),
 
