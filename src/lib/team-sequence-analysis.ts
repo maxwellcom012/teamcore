@@ -53,7 +53,8 @@ export interface TeamSequenceMatchScopeRow {
 
 export interface TeamSequenceScope {
   seasonId?: string;
-  competitionType?: string;
+  /** Competition kinds to keep (league / cup / friendly / …). */
+  competitionTypes?: readonly string[];
   /** "home" | "away"; omitted means both. */
   venue?: "home" | "away";
   /** Inclusive ISO dates (YYYY-MM-DD). */
@@ -77,7 +78,10 @@ export function selectScopedMatchIds(
       }
       if (scope.matchId && m.id !== scope.matchId) return false;
       if (scope.seasonId && m.season_id !== scope.seasonId) return false;
-      if (scope.competitionType && (m.competition_type ?? "") !== scope.competitionType)
+      if (
+        scope.competitionTypes?.length &&
+        !scope.competitionTypes.includes((m.competition_type ?? "").toLowerCase())
+      )
         return false;
       if (scope.venue && (m.venue_type ?? "").toLowerCase() !== scope.venue) return false;
       const day = (m.kickoff_at ?? "").slice(0, 10);
