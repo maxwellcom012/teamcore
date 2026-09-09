@@ -39,7 +39,7 @@ function fmt(n: number | null, digits = 0) {
 }
 
 function statValue(
-  stats: { [id: string]: { raw: number } } | null | undefined,
+  stats: { [id: string]: { raw: number | null } } | null | undefined,
   id: string,
 ): number | null {
   if (!stats) return null;
