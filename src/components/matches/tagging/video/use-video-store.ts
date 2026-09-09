@@ -86,6 +86,9 @@ export interface VideoStoreApi {
   seekBy: (deltaMs: number) => void;
   /** Live read straight off the media element — never stale React state. */
   readCurrentMs: () => number | null;
+  /** Current playback speed (1 = normal). */
+  rate: number;
+  setRate: (r: number) => void;
   setVolume: (v: number) => void;
   toggleMuted: () => void;
   toggleFullscreen: () => void;
@@ -329,6 +332,13 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
     },
     [readCurrentMs, seekToVideoMs],
   );
+  const [rate, setRateState] = useState(1);
+  const setRate = useCallback((r: number) => {
+    const next = Math.min(4, Math.max(0.25, r));
+    const el = videoRef.current;
+    if (el) el.playbackRate = next;
+    setRateState(next);
+  }, []);
   const setVolume = useCallback((v: number) => {
     const el = videoRef.current;
     const vol = Math.min(1, Math.max(0, v));
@@ -488,6 +498,8 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
     seekToClockMs,
     seekBy,
     readCurrentMs,
+    rate,
+    setRate,
     setVolume,
     toggleMuted,
     toggleFullscreen,

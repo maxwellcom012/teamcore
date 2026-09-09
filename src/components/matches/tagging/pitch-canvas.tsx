@@ -283,7 +283,9 @@ export function PitchCanvas({
       // One-gesture tagging: press at start, release at end.
       if (!lockStart || !start) onStartPick?.(d.p);
       onEndPick?.(snap(p));
-    } else if (moved <= DRAG_THRESHOLD_PCT) {
+    } else {
+      // A point-only action (throw-in, recovery, …) has nothing to drag: a small
+      // hand tremor must never swallow the tag, so the press point is used.
       commitClick(d.p);
     }
     setDrag(null);

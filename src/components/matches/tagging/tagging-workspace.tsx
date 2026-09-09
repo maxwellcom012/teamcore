@@ -10,6 +10,9 @@ import { EventPalette } from "./event-palette";
 import { PitchCanvas } from "./pitch-canvas";
 import { PlayerSelector } from "./player-selector";
 import { EventDetailsForm, defaultOutcome } from "./event-details-form";
+import { SequenceReview, type ReviewedEvent } from "./sequence-review";
+import { HalfQualityChecklist } from "./half-quality-checklist";
+import { receiverRequired, findByJersey } from "@/lib/matches/receiver-requirement";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
@@ -249,6 +252,9 @@ function TaggingWorkspaceInner({
     trail: Array<{ x1: number; y1: number; x2: number; y2: number }>;
     /** Where the ball was received — the start of the next action. */
     lastPoint: { x: number; y: number } | null;
+    /** Saved actions of this chain, for the review card when it closes. */
+    actions: ReviewedEvent[];
+    startMs: number | null;
   } | null>(null);
 
 
@@ -264,6 +270,9 @@ function TaggingWorkspaceInner({
   // valid timing boundary. Historical events later in the same video must not
   // prevent an analyst from returning to an earlier position to tag new work.
   const videoGuardMs = seqMode && chain ? chain.previousVideoEndMs : null;
+
+  /** Digits typed for "receiver by shirt number" and when they were typed. */
+  const jerseyRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
 
 
 
@@ -696,7 +705,7 @@ function TaggingWorkspaceInner({
     const videoEndMs = markedEnd ?? videoStartMs;
 
 
-    await createM.mutateAsync({
+    const createdRow = await createM.mutateAsync({
       match_id: matchId,
       event_type: p.eventType,
       outcome: p.outcome ?? def.outcomes[0],
@@ -740,6 +749,22 @@ function TaggingWorkspaceInner({
     // the actor. Anything else (failure, shot, loss) closes the chain.
     if (seqMode) {
       const chainedType = p.eventType;
+      const createdId = (createdRow as { id?: string } | undefined)?.id ?? null;
+      const nameOf = (id: string | null | undefined) =>
+        id ? (roster.find((r) => r.id === id)?.full_name ?? null) : null;
+      const reviewed: ReviewedEvent[] = createdId
+        ? [
+            ...(chain?.actions ?? []),
+            {
+              id: createdId,
+              eventType: chainedType,
+              outcome: (p.outcome ?? def.outcomes[0]) as string,
+              playerName: nameOf(p.playerId),
+              receiverName: nameOf(p.relatedPlayerId),
+            },
+          ]
+        : (chain?.actions ?? []);
+      const chainStartMs = chain?.startMs ?? videoStartMs ?? null;
       const carriesOn = continuesSequence(
         chainedType,
         (p.outcome ?? def.outcomes[0]) as string,
@@ -763,6 +788,8 @@ function TaggingWorkspaceInner({
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
           lastPoint:
             receiveX != null && receiveY != null ? { x: receiveX, y: receiveY } : null,
+          actions: reviewed,
+          startMs: chainStartMs,
         });
         beginEvent(chainedType);
         const liveNow = videoDriven ? video.readCurrentMs() : null;
@@ -794,6 +821,8 @@ function TaggingWorkspaceInner({
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
           lastPoint:
             terminalX != null && terminalY != null ? { x: terminalX, y: terminalY } : null,
+          actions: reviewed,
+          startMs: chainStartMs,
         });
         toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
       }
@@ -894,6 +923,28 @@ function TaggingWorkspaceInner({
       if (e.key === "Enter" && state.pending) {
         e.preventDefault();
         void commitPending();
+        return;
+      }
+      // Receiver by shirt number: while a tag that needs a receiver is open,
+      // typing the digits picks that teammate. Two-digit numbers are collected
+      // within a short window, so "1" then "0" selects #10 and not #1.
+      if (
+        state.pending &&
+        /^[0-9]$/.test(e.key) &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        receiverRequired(state.pending.eventType, seqMode)
+      ) {
+        e.preventDefault();
+        const now = Date.now();
+        const buf = jerseyRef.current;
+        const digits = now - buf.at < 900 ? `${buf.text}${e.key}`.slice(-2) : e.key;
+        jerseyRef.current = { text: digits, at: now };
+        const exact = findByJersey(roster, Number(digits), state.pending.playerId);
+        const single = findByJersey(roster, Number(e.key), state.pending.playerId);
+        const pick = exact ?? single;
+        if (pick) store.updatePending({ relatedPlayerId: pick.id });
         return;
       }
       // While a tag is open the video moments own S / E.
@@ -1347,11 +1398,31 @@ function TaggingWorkspaceInner({
                 sequenceMode={seqMode}
                 onMarkVideoStart={markVideoStart}
                 onMarkVideoEnd={markVideoEnd}
+                attackingLeft={(resolvedDirection.get(state.clock.period) ?? "right") === "left"}
+                onNudgeVideo={videoDriven ? (ms) => video.seekBy(ms) : undefined}
+                playbackRate={video.rate}
+                onPlaybackRate={videoDriven ? video.setRate : undefined}
 
               />
             </div>
           ) : (
             <>
+              {seqMode && chain?.closed && chain.actions.length > 0 && (
+                <SequenceReview
+                  actions={chain.actions}
+                  startMs={chain.startMs}
+                  endMs={chain.previousVideoEndMs}
+                  readOnly={readOnly}
+                  onEdit={(id) => editEvent(id)}
+                  onDelete={(id) => {
+                    deleteM.mutate(id);
+                    setChain((c) =>
+                      c ? { ...c, actions: c.actions.filter((a) => a.id !== id) } : c,
+                    );
+                  }}
+                  onDismiss={() => setChain(null)}
+                />
+              )}
               <div className="flex min-h-0 flex-1 flex-col">
                 <PlayerSelector
                   squad={squad}
@@ -1377,6 +1448,7 @@ function TaggingWorkspaceInner({
                   onEndPossession={() => void handleEndPossession()}
                 />
               </div>
+              <HalfQualityChecklist events={events as never} />
             </>
           ),
 

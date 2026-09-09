@@ -18,6 +18,9 @@ import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 import { getFormation } from "./formations";
 import { suggestReceiver } from "@/lib/matches/receiver-suggestion";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
+import { receiverRequired } from "@/lib/matches/receiver-requirement";
+import { directionWarning } from "@/lib/matches/tagging-direction";
+import { Rewind, FastForward, Gauge } from "lucide-react";
 import { VideoMomentMarker } from "./video-moment-marker";
 
 
@@ -42,6 +45,10 @@ export function EventDetailsForm({
   sequenceMode,
   onMarkVideoStart,
   onMarkVideoEnd,
+  attackingLeft,
+  onNudgeVideo,
+  playbackRate,
+  onPlaybackRate,
 }: {
   pending: PendingEvent;
   squad: SquadRow[];
@@ -59,6 +66,13 @@ export function EventDetailsForm({
   sequenceMode?: boolean;
   onMarkVideoStart?: () => void;
   onMarkVideoEnd?: () => void;
+  /** True when our team attacks toward x=0 in the half on the clock. */
+  attackingLeft?: boolean;
+  /** Relative video jump from inside the form (keeps the analyst's hands here). */
+  onNudgeVideo?: (deltaMs: number) => void;
+  /** Playback speed control, when a video drives the clock. */
+  playbackRate?: number;
+  onPlaybackRate?: (rate: number) => void;
 }) {
 
   const def = EVENT_DEF_MAP[pending.eventType];
@@ -79,7 +93,7 @@ export function EventDetailsForm({
   const outcomeChoices = def.outcomes.length > 1 ? def.outcomes : [];
   const needsOutcome = !!def.outcomeRequired && outcomeChoices.length > 0;
   const needsNotes = !!def.needsNotes;
-  const needsReceiver = def.needsReceiver || (sequenceMode && ["pass", "pass_key", "cross", "through_ball", "long_ball"].includes(pending.eventType));
+  const needsReceiver = receiverRequired(pending.eventType, sequenceMode);
   const noteValue = pending.note ?? "";
 
   // Phase 7.7 — the arrival point of the drag proposes the receiver, so a pass
@@ -122,7 +136,16 @@ export function EventDetailsForm({
     },
   );
   const canSave = canSaveTag(issues);
-  const warnings = issues.filter((i) => i.level === "warning");
+  const dirWarning = directionWarning({
+    eventType: pending.eventType,
+    xStart: pending.xStart,
+    xEnd: pending.xEnd,
+    attackingLeft,
+  });
+  const shownIssues: TaggingIssue[] = dirWarning
+    ? [...issues, { field: "end", level: "warning", message: dirWarning }]
+    : issues;
+  const warnings = shownIssues.filter((i) => i.level === "warning");
 
   const steps: Step[] = [];
   if (def.needsPlayer)
@@ -258,6 +281,29 @@ export function EventDetailsForm({
           />
         )}
 
+        {videoAttached && onNudgeVideo && (
+          <div className="mt-1 flex items-center gap-1">
+            <Button size="sm" variant="outline" className="h-7 flex-1 gap-1 px-2 text-[11px]"
+              onClick={() => onNudgeVideo(-3000)}>
+              <Rewind className="h-3 w-3" /> 3s
+            </Button>
+            <Button size="sm" variant="outline" className="h-7 flex-1 gap-1 px-2 text-[11px]"
+              onClick={() => onNudgeVideo(3000)}>
+              <FastForward className="h-3 w-3" /> 3s
+            </Button>
+            {onPlaybackRate && (
+              <Button
+                size="sm"
+                variant={playbackRate != null && playbackRate < 1 ? "default" : "outline"}
+                className="h-7 flex-1 gap-1 px-2 text-[11px]"
+                onClick={() => onPlaybackRate(playbackRate != null && playbackRate < 1 ? 1 : 0.5)}
+              >
+                <Gauge className="h-3 w-3" /> {playbackRate != null && playbackRate < 1 ? "0.5x" : "Slow"}
+              </Button>
+            )}
+          </div>
+        )}
+
 
 
         {outcomeChoices.length > 0 && (
@@ -291,7 +337,12 @@ export function EventDetailsForm({
 
         {needsReceiver && (
           <div className="mt-3 space-y-1">
-            <label className="text-xs font-medium">Receiver *</label>
+            <div className="flex items-center gap-2">
+              <label className="text-xs font-medium">Receiver *</label>
+              <span className="text-[10px] text-muted-foreground">
+                Type the shirt number to pick instantly
+              </span>
+            </div>
             {suggestion && suggestion.candidates.length > 0 && (
               <div className="space-y-1 rounded-md border border-primary/30 bg-primary/5 p-1.5">
                 <div className="text-[10px] uppercase text-muted-foreground">
@@ -476,9 +527,9 @@ export function EventDetailsForm({
         </div>
       </div>
 
-      {(warnings.length > 0 || (!canSave && issues.length > 0)) && (
+      {(warnings.length > 0 || (!canSave && shownIssues.length > 0)) && (
         <div className="shrink-0 space-y-0.5 border-t bg-muted/40 px-3 py-1.5 text-[11px]">
-          {issues.map((i) => (
+          {shownIssues.map((i) => (
             <div
               key={`${i.field}-${i.level}`}
               className={i.level === "blocking" ? "text-muted-foreground" : "text-amber-600"}
