@@ -13,6 +13,9 @@ export interface TeamSequenceMatchRow {
   id: string;
   opponent_name: string | null;
   competition_name: string | null;
+  /** Reusable competition kind (league / cup / friendly / …) for team filters. */
+  competition_type: string | null;
+  season_id: string | null;
   status: string | null;
   venue_type: string | null;
   kickoff_at: string | null;
@@ -62,7 +65,7 @@ export const getTeamSequenceDataset = createServerFn({ method: "GET" })
     const { data: mRows, error: mErr } = await supabase
       .from("matches")
       .select(
-        "id,opponent_name,competition_name,status,kickoff_at,attack_direction,venue_type",
+        "id,opponent_name,competition_name,competition_type,season_id,status,kickoff_at,attack_direction,venue_type",
       )
       .is("deleted_at", null)
       .order("kickoff_at", { ascending: false });
