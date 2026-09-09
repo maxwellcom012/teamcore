@@ -128,11 +128,22 @@ describe("tagging validation", () => {
     expect(issues).toHaveLength(0);
   });
 
-  it("blocks an end moment when the video has not moved", () => {
+  it("allows tagging while the video is paused (same start and end frame)", () => {
     expect(
       canSaveTag(
         validateTagging(
           { playerId: "p1", xStart: 30, videoAttached: true, videoStartMs: 42_000, videoEndMs: 42_000 },
+          { needsPlayer: true, needsStart: true },
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("blocks an end moment that runs backwards", () => {
+    expect(
+      canSaveTag(
+        validateTagging(
+          { playerId: "p1", xStart: 30, videoAttached: true, videoStartMs: 42_000, videoEndMs: 41_000 },
           { needsPlayer: true, needsStart: true },
         ),
       ),

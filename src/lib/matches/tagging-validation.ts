@@ -90,12 +90,15 @@ export function validateTagging(
     if (
       candidate.videoStartMs != null &&
       candidate.videoEndMs != null &&
-      candidate.videoEndMs <= candidate.videoStartMs
+      candidate.videoEndMs < candidate.videoStartMs
     ) {
+      // Equal moments are legitimate: an analyst usually pauses the video on the
+      // action, so start and end land on the same frame. Only a moment that runs
+      // BACKWARDS is impossible.
       issues.push({
         field: "videoEnd",
         level: "blocking",
-        message: "Play the video until the end of the action",
+        message: "The end moment is before the start moment",
       });
     }
     if (
