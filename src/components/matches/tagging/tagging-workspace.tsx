@@ -10,6 +10,9 @@ import { EventPalette } from "./event-palette";
 import { PitchCanvas } from "./pitch-canvas";
 import { PlayerSelector } from "./player-selector";
 import { EventDetailsForm, defaultOutcome } from "./event-details-form";
+import { SequenceReview, type ReviewedEvent } from "./sequence-review";
+import { HalfQualityChecklist } from "./half-quality-checklist";
+import { receiverRequired, findByJersey } from "@/lib/matches/receiver-requirement";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
@@ -249,6 +252,9 @@ function TaggingWorkspaceInner({
     trail: Array<{ x1: number; y1: number; x2: number; y2: number }>;
     /** Where the ball was received — the start of the next action. */
     lastPoint: { x: number; y: number } | null;
+    /** Saved actions of this chain, for the review card when it closes. */
+    actions: ReviewedEvent[];
+    startMs: number | null;
   } | null>(null);
 
 
