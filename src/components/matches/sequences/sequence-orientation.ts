@@ -7,12 +7,12 @@
 // → sibling half) in `resolveOrientation`; we reuse that single source of
 // truth and translate its mirror verdict into the engine's config.
 //
-// Stored event coordinates are canonical: x=0 is our goal and x=100 is the
-// opponent goal, regardless of which side the team occupied on video. The
-// Tagging Workspace mirrors only its DISPLAY when the team attacks left and
-// inversely maps clicks back into that canonical contract. Therefore analytics
-// always consume "btt" after landscape→portrait transpose; the stored match
-// direction is used only to project the Sequence Map like the tagging pitch.
+// Stored event coordinates keep the RAW tagging canvas: when the team attacked
+// left in a period, the opponent goal sits near x=0 for that period. The
+// Tagging Workspace mirrors only its DISPLAY, and the Visualization Center
+// mirrors those periods before every map. Sequence analytics must use the same
+// verdict, otherwise a left-attacking half reads every progression backwards
+// (thirds, final-third and box entries, progressive actions).
 
 import {
   resolveOrientation,
@@ -28,6 +28,11 @@ export interface ResolvedSequenceOrientation {
   mirrored: Map<string, boolean>;
 }
 
+/** A mirrored period is tagged top-to-bottom in the engine's normalized frame. */
+function dir(mirrored: Map<string, boolean>, period: string): "btt" | "ttb" {
+  return mirrored.get(period) ? "ttb" : "btt";
+}
+
 export function resolveSequenceOrientation(
   events: readonly OverlayEvent[],
   stored: AttackDirectionMap | null,
@@ -36,10 +41,10 @@ export function resolveSequenceOrientation(
   return {
     mirrored,
     config: {
-      firstHalf: "btt",
-      secondHalf: "btt",
-      extraTimeFirst: "btt",
-      extraTimeSecond: "btt",
+      firstHalf: dir(mirrored, "first_half"),
+      secondHalf: dir(mirrored, "second_half"),
+      extraTimeFirst: dir(mirrored, "extra_time_first"),
+      extraTimeSecond: dir(mirrored, "extra_time_second"),
     },
   };
 }
