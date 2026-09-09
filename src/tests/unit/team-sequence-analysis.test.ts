@@ -88,7 +88,18 @@ function seq(over: Partial<MatchSequence> & { sequence_id: string }): MatchSeque
       totalEvents: 4,
     },
     confidence: { level: "medium", reasons: [] },
-    order: { signal: "tagged_order", confidence: "medium", reasons: [] } as MatchSequence["order"],
+    order: {
+      confidence: "tag_order",
+      totalEvents: 4,
+      eventsWithVideo: 0,
+      eventsWithClockMs: 0,
+      eventsWithClock: 4,
+      distinctTimeSlots: 2,
+      largestSharedSlot: 2,
+      videoTimingIncomplete: false,
+      suspiciousTimingBoundary: false,
+      warnings: [],
+    },
     fast_attack: over.fast_attack ?? null,
   };
 }
