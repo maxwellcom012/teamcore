@@ -46,6 +46,8 @@ export interface TeamStatisticEventRow {
   parent_event_id?: string | null;
   player_id: string | null;
   related_player_id?: string | null;
+  /** Tagged possession this action belonged to, when the analyst tagged one. */
+  possession_id?: string | null;
   event_type: string;
   outcome: string;
   side: string; // "own" | "opponent"

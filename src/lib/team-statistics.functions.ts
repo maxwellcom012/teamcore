@@ -55,7 +55,7 @@ export const getTeamStatisticsDataset = createServerFn({ method: "GET" })
     const { data: eRows, error: eErr } = await supabase
       .from("match_events")
       .select(
-        "id,match_id,player_id,related_player_id,event_type,outcome,side,tags,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece",
+        "id,match_id,player_id,related_player_id,possession_id,event_type,outcome,side,tags,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece",
       )
       .in("match_id", matchIds)
       .is("deleted_at", null);

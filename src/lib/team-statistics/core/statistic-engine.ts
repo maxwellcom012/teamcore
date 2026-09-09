@@ -92,6 +92,13 @@ export interface TeamStatisticsEngine {
   getMatches(filters?: TeamStatisticFilters): TeamStatisticMatchRow[];
 
   /**
+   * The filtered, oriented context — matches plus their events with our team
+   * always attacking towards +x. Spatial views (passing zones, matrices,
+   * networks) consume this instead of re-filtering or re-orienting anything.
+   */
+  getContext(filters?: TeamStatisticFilters): TeamStatisticContext;
+
+  /**
    * Per-match breakdown of the same calculators — the single source for
    * results trends and match comparison. Ordered oldest → newest.
    */
@@ -128,6 +135,9 @@ export function createTeamStatisticsEngine(
     },
     getMatches(filters = {}) {
       return buildTeamContext(filters, idx).matches;
+    },
+    getContext(filters = {}) {
+      return buildTeamContext(filters, idx);
     },
     getPerMatchStatistics(filters = {}, statisticIds) {
       const matches = buildTeamContext(filters, idx).matches;

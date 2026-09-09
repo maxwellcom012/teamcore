@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { label: "Profile", to: "/team/profile" as const },
   { label: "Statistics", to: "/team" as const },
+  { label: "Passing", to: "/team/passing" as const },
   { label: "Sequences", to: "/team/sequences" as const },
   { label: "Player Analysis", to: "/players/compare" as const },
   { label: "Intelligence", to: "/squad-intelligence" as const },
