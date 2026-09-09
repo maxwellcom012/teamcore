@@ -61,3 +61,22 @@ registerTeamStatistic({
     return n;
   },
 });
+
+registerTeamStatistic({
+  id: "scoring_matches",
+  label: "Scoring Matches",
+  category: "scoring",
+  perMatch: false,
+  description: "Matches with a final score on record in which we scored at least once.",
+  compute: (ctx) =>
+    ctx.matches.filter((m) => isScoredMatch(m) && (m.score_own as number) > 0).length,
+});
+
+registerTeamStatistic({
+  id: "failed_to_score",
+  label: "Failed To Score",
+  category: "scoring",
+  perMatch: false,
+  compute: (ctx) =>
+    ctx.matches.filter((m) => isScoredMatch(m) && (m.score_own as number) === 0).length,
+});

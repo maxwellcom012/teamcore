@@ -4,13 +4,13 @@ import { Card, CardContent } from "@/components/ui/card";
 
 export interface TeamStatisticsCardProps {
   label: string;
-  raw: number;
+  raw: number | null;
   perMatch: number | null;
   unit?: string;
 }
 
-function formatNumber(n: number, unit?: string): string {
-  if (!Number.isFinite(n)) return "—";
+function formatNumber(n: number | null, unit?: string): string {
+  if (n == null || !Number.isFinite(n)) return "—";
   const isInt = Number.isInteger(n);
   const s = isInt ? String(n) : n.toFixed(2);
   return unit ? `${s} ${unit}` : s;

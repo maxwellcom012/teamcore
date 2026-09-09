@@ -14,6 +14,7 @@ import type {
   TeamStatisticCalculator,
   TeamStatisticContext,
   TeamStatisticFilters,
+  TeamStatisticMatchRow,
   TeamStatisticResult,
   TeamStatisticsDataset,
 } from "./statistic-types";
@@ -21,9 +22,16 @@ import type {
 /** Team statistics keyed by statistic id. */
 export type TeamStatisticSet = Record<string, TeamStatisticResult>;
 
-function perMatch(raw: number, totalMatches: number): number | null {
+function perMatch(raw: number | null, totalMatches: number): number | null {
+  if (raw == null) return null;
   if (!totalMatches || totalMatches <= 0) return null;
   return raw / totalMatches;
+}
+
+function per90(raw: number | null, totalMinutes: number): number | null {
+  if (raw == null) return null;
+  if (!totalMinutes || totalMinutes <= 0) return null;
+  return (raw / totalMinutes) * 90;
 }
 
 /** Runs one calculator against a team context. */
@@ -32,14 +40,16 @@ export function runTeamStatistic(
   ctx: TeamStatisticContext,
 ): TeamStatisticResult {
   const raw = calc.compute(ctx);
-  const supportsPerMatch = calc.perMatch !== false;
+  const supportsRates = calc.perMatch !== false;
   return {
     id: calc.id,
     label: calc.label,
     category: calc.category,
     unit: calc.unit,
     raw,
-    perMatch: supportsPerMatch ? perMatch(raw, ctx.totalMatches) : null,
+    perMatch: supportsRates ? perMatch(raw, ctx.totalMatches) : null,
+    per90: supportsRates ? per90(raw, ctx.totalMinutes) : null,
+    sample: { matches: ctx.totalMatches },
   };
 }
 
@@ -58,6 +68,19 @@ export function runTeamStatistics(
 
 // ---------- Public API ----------
 
+/** One match's statistics, for trends and match-vs-match comparison. */
+export interface TeamMatchStatistics {
+  matchId: string;
+  kickoffAt: string;
+  opponent: string | null;
+  competition: string | null;
+  venue: string;
+  scoreOwn: number | null;
+  scoreOpponent: number | null;
+  result: "win" | "draw" | "loss" | null;
+  stats: TeamStatisticSet;
+}
+
 export interface TeamStatisticsEngine {
   /** All team statistics under the given filters. */
   getTeamStatistics(
@@ -65,8 +88,28 @@ export interface TeamStatisticsEngine {
     statisticIds?: string[],
   ): TeamStatisticSet;
 
+  /** The matches the current filters aggregate over, newest first. */
+  getMatches(filters?: TeamStatisticFilters): TeamStatisticMatchRow[];
+
+  /**
+   * Per-match breakdown of the same calculators — the single source for
+   * results trends and match comparison. Ordered oldest → newest.
+   */
+  getPerMatchStatistics(
+    filters?: TeamStatisticFilters,
+    statisticIds?: string[],
+  ): TeamMatchStatistics[];
+
   /** Escape hatch — the raw indexed dataset for advanced callers. */
   index: IndexedTeamDataset;
+}
+
+function resultOf(m: TeamStatisticMatchRow): "win" | "draw" | "loss" | null {
+  if (m.abandoned) return null;
+  if (m.score_own == null || m.score_opponent == null) return null;
+  if (m.score_own > m.score_opponent) return "win";
+  if (m.score_own < m.score_opponent) return "loss";
+  return "draw";
 }
 
 /**
@@ -82,6 +125,29 @@ export function createTeamStatisticsEngine(
     getTeamStatistics(filters = {}, statisticIds) {
       const ctx = buildTeamContext(filters, idx);
       return runTeamStatistics(ctx, statisticIds);
+    },
+    getMatches(filters = {}) {
+      return buildTeamContext(filters, idx).matches;
+    },
+    getPerMatchStatistics(filters = {}, statisticIds) {
+      const matches = buildTeamContext(filters, idx).matches;
+      const ordered = [...matches].sort((a, b) =>
+        a.kickoff_at.localeCompare(b.kickoff_at),
+      );
+      return ordered.map((m) => {
+        const ctx = buildTeamContext({ ...filters, match_ids: [m.id] }, idx);
+        return {
+          matchId: m.id,
+          kickoffAt: m.kickoff_at,
+          opponent: m.opponent_name ?? null,
+          competition: m.competition_name ?? null,
+          venue: String(m.venue_type),
+          scoreOwn: m.score_own,
+          scoreOpponent: m.score_opponent,
+          result: resultOf(m),
+          stats: runTeamStatistics(ctx, statisticIds),
+        };
+      });
     },
   };
 }

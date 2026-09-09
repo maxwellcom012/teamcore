@@ -21,8 +21,8 @@ const ROWS: Row[] = [
   { id: "shots", label: "Shots" },
 ];
 
-function fmt(n: number): string {
-  if (!Number.isFinite(n)) return "—";
+function fmt(n: number | null): string {
+  if (n == null || !Number.isFinite(n)) return "—";
   return Number.isInteger(n) ? String(n) : n.toFixed(2);
 }
 

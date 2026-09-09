@@ -31,7 +31,7 @@ export const getTeamStatisticsDataset = createServerFn({ method: "GET" })
     const { data: mRows, error: mErr } = await supabase
       .from("matches")
       .select(
-        "id,kickoff_at,season_id,competition_type,competition_name,venue_type,duration_minutes,score_own,score_opponent,status,abandoned",
+        "id,kickoff_at,season_id,competition_type,competition_name,opponent_name,venue_type,duration_minutes,score_own,score_opponent,status,abandoned,attack_direction",
       )
       .is("deleted_at", null);
     if (mErr) throw new Error(mErr.message);
@@ -54,7 +54,9 @@ export const getTeamStatisticsDataset = createServerFn({ method: "GET" })
     // 3) Events on those matches.
     const { data: eRows, error: eErr } = await supabase
       .from("match_events")
-      .select("id,match_id,player_id,event_type,outcome,side,tags,minute,second")
+      .select(
+        "id,match_id,player_id,related_player_id,event_type,outcome,side,tags,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece",
+      )
       .in("match_id", matchIds)
       .is("deleted_at", null);
     if (eErr) throw new Error(eErr.message);
