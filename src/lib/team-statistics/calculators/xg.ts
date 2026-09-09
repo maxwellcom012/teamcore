@@ -6,16 +6,18 @@
 // null), so xG is reported as unmeasurable rather than understated when no
 // shot in the selection carries coordinates.
 
-import { summariseTeamXG, type XgEvent } from "@/lib/analytics/xg";
+import { dedupeShotEvents, summariseTeamXG, type XgEvent } from "@/lib/analytics/xg";
 import { isShotAttempt } from "@/lib/matches/outcome-classification";
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import type { TeamStatisticContext } from "../core/statistic-types";
 
 function teamXg(ctx: TeamStatisticContext) {
   const shots = ctx.events.filter(isShotAttempt) as unknown as XgEvent[];
-  const located = shots.filter(
-    (s) => (s.side ?? "own") === "own" && s.x_start != null && s.y_start != null,
-  );
+  // Deduplicate first: a goal tagged beside its shot is ONE shot, so the
+  // denominator here matches the shot count shown everywhere else.
+  const located = dedupeShotEvents(
+    shots.filter((s) => (s.side ?? "own") === "own"),
+  ).filter((s) => s.x_start != null && s.y_start != null);
   const summary = summariseTeamXG(shots, {
     matches: ctx.totalMatches,
     minutes: ctx.totalMinutes,
