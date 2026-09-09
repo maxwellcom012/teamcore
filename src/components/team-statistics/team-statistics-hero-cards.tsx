@@ -46,7 +46,7 @@ export function TeamStatisticsHeroCards({
             <TeamStatisticsCard
               key={`${spec.id}-${i}`}
               label={spec.label ?? r.label}
-              raw={val == null || !Number.isFinite(val) ? 0 : val}
+              raw={val == null || !Number.isFinite(val) ? null : val}
               perMatch={null}
               unit={r.unit}
             />

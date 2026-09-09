@@ -1,5 +1,15 @@
 // Filtering + context assembly for the Team Statistics Engine. Pure. No I/O.
+//
+// Two behaviours matter for correctness:
+//   1. Only finished matches are aggregated by default (a scheduled or
+//      still-running match has no, or partial, data and would corrupt every
+//      per-match average).
+//   2. Event coordinates are oriented once, per match, with the SAME shared
+//      normalizer the Visualization Center uses, so "forward" means the same
+//      thing on every screen.
 
+import { orientEvents } from "@/components/matches/maps/map-engine/orient-events";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type {
   TeamStatisticContext,
   TeamStatisticEventRow,
@@ -14,11 +24,30 @@ function asArray<T>(v: T | T[] | undefined): T[] | undefined {
   return Array.isArray(v) ? v : [v];
 }
 
+const FINISHED_STATUSES = new Set(["completed", "abandoned"]);
+const IN_PROGRESS_STATUSES = new Set(["live"]);
+
+/** Whether a match may be aggregated at all under the given policy. */
+export function matchIsCountable(
+  m: TeamStatisticMatchRow,
+  f: TeamStatisticFilters,
+): boolean {
+  const status = (m.status ?? "").toLowerCase();
+  if (!status) return true; // legacy rows without a status stay included
+  if (FINISHED_STATUSES.has(status)) return true;
+  if (IN_PROGRESS_STATUSES.has(status)) return f.include_in_progress === true;
+  return f.include_unplayed === true;
+}
+
 /** True when a match satisfies the given filters. */
 export function matchPassesFilters(
   m: TeamStatisticMatchRow,
   f: TeamStatisticFilters,
 ): boolean {
+  if (!matchIsCountable(m, f)) return false;
+
+  if (f.match_ids && !f.match_ids.includes(m.id)) return false;
+
   const seasons = asArray(f.season_id);
   if (seasons && (m.season_id == null || !seasons.includes(m.season_id))) return false;
 
@@ -55,6 +84,24 @@ export interface IndexedTeamDataset {
   participationsByMatch: Map<string, TeamStatisticParticipationRow[]>;
 }
 
+/**
+ * Orient one match's events so our team always attacks towards +x, reusing the
+ * shared Visualization normalizer (analyst setting → auto-detect → sibling
+ * half). Stored rows are never modified.
+ */
+function orientMatchEvents(
+  events: TeamStatisticEventRow[],
+  match: TeamStatisticMatchRow | undefined,
+): TeamStatisticEventRow[] {
+  const hasCoords = events.some((e) => e.x_start != null || e.x_end != null);
+  if (!hasCoords) return events;
+  const oriented = orientEvents(
+    events as unknown as OverlayEvent[],
+    match?.attack_direction ?? null,
+  );
+  return oriented as unknown as TeamStatisticEventRow[];
+}
+
 export function indexDataset(dataset: TeamStatisticsDataset): IndexedTeamDataset {
   const matchById = new Map<string, TeamStatisticMatchRow>();
   for (const m of dataset.matches) matchById.set(m.id, m);
@@ -64,6 +111,9 @@ export function indexDataset(dataset: TeamStatisticsDataset): IndexedTeamDataset
     const list = eventsByMatch.get(e.match_id);
     if (list) list.push(e);
     else eventsByMatch.set(e.match_id, [e]);
+  }
+  for (const [matchId, list] of eventsByMatch) {
+    eventsByMatch.set(matchId, orientMatchEvents(list, matchById.get(matchId)));
   }
 
   const participationsByMatch = new Map<string, TeamStatisticParticipationRow[]>();
@@ -81,6 +131,8 @@ export function indexDataset(dataset: TeamStatisticsDataset): IndexedTeamDataset
   };
 }
 
+const DEFAULT_MATCH_MINUTES = 90;
+
 /** Build a TeamStatisticContext given the filters. */
 export function buildTeamContext(
   filters: TeamStatisticFilters,
@@ -89,10 +141,12 @@ export function buildTeamContext(
   const matches: TeamStatisticMatchRow[] = [];
   const events: TeamStatisticEventRow[] = [];
   const participations: TeamStatisticParticipationRow[] = [];
+  let totalMinutes = 0;
 
   for (const m of idx.matches) {
     if (!matchPassesFilters(m, filters)) continue;
     matches.push(m);
+    totalMinutes += m.duration_minutes ?? DEFAULT_MATCH_MINUTES;
     const es = idx.eventsByMatch.get(m.id);
     if (es) for (const e of es) events.push(e);
     const ps = idx.participationsByMatch.get(m.id);
@@ -105,5 +159,6 @@ export function buildTeamContext(
     events,
     participations,
     totalMatches: matches.length,
+    totalMinutes,
   };
 }

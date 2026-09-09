@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type SortField = "label" | "raw" | "perMatch";
+type SortField = "label" | "raw" | "perMatch" | "per90";
 type SortDir = "asc" | "desc";
 
 export interface TeamStatisticsTableProps {
@@ -48,8 +48,10 @@ function compareRows(
   if (field === "label") {
     cmp = a.label.localeCompare(b.label);
   } else {
-    const av = field === "raw" ? a.raw : a.perMatch;
-    const bv = field === "raw" ? b.raw : b.perMatch;
+    const pick = (r: TeamStatisticResult) =>
+      field === "raw" ? r.raw : field === "per90" ? r.per90 : r.perMatch;
+    const av = pick(a);
+    const bv = pick(b);
     const an = av == null || !Number.isFinite(av) ? -Infinity : av;
     const bn = bv == null || !Number.isFinite(bv) ? -Infinity : bv;
     cmp = an - bn;
@@ -116,6 +118,8 @@ export function TeamStatisticsTable({
             <SelectItem value="raw-asc">Raw · Lowest first</SelectItem>
             <SelectItem value="perMatch-desc">Per Match · Highest</SelectItem>
             <SelectItem value="perMatch-asc">Per Match · Lowest</SelectItem>
+            <SelectItem value="per90-desc">Per 90 · Highest</SelectItem>
+            <SelectItem value="per90-asc">Per 90 · Lowest</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -156,6 +160,17 @@ export function TeamStatisticsTable({
                   <SortIcon active={field === "perMatch"} />
                 </Button>
               </TableHead>
+              <TableHead className="min-w-[110px] text-right">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="ml-auto h-7 px-2"
+                  onClick={() => toggleField("per90")}
+                >
+                  Per 90
+                  <SortIcon active={field === "per90"} />
+                </Button>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -167,6 +182,9 @@ export function TeamStatisticsTable({
                 </TableCell>
                 <TableCell className="text-right tabular-nums text-muted-foreground">
                   {formatNumber(r.perMatch, r.unit)}
+                </TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {formatNumber(r.per90, r.unit)}
                 </TableCell>
               </TableRow>
             ))}

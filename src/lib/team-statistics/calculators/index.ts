@@ -3,5 +3,9 @@
 
 import "./participation";
 import "./scoring";
-
 import "./actions";
+import "./passing";
+import "./xg";
+import "./defending";
+import "./set-pieces";
+import "./goalkeeping";
