@@ -702,7 +702,7 @@ function TaggingWorkspaceInner({
     const videoEndMs = markedEnd ?? videoStartMs;
 
 
-    await createM.mutateAsync({
+    const createdRow = await createM.mutateAsync({
       match_id: matchId,
       event_type: p.eventType,
       outcome: p.outcome ?? def.outcomes[0],
@@ -746,6 +746,22 @@ function TaggingWorkspaceInner({
     // the actor. Anything else (failure, shot, loss) closes the chain.
     if (seqMode) {
       const chainedType = p.eventType;
+      const createdId = (createdRow as { id?: string } | undefined)?.id ?? null;
+      const nameOf = (id: string | null | undefined) =>
+        id ? (roster.find((r) => r.id === id)?.full_name ?? null) : null;
+      const reviewed: ReviewedEvent[] = createdId
+        ? [
+            ...(chain?.actions ?? []),
+            {
+              id: createdId,
+              eventType: chainedType,
+              outcome: (p.outcome ?? def.outcomes[0]) as string,
+              playerName: nameOf(p.playerId),
+              receiverName: nameOf(p.relatedPlayerId),
+            },
+          ]
+        : (chain?.actions ?? []);
+      const chainStartMs = chain?.startMs ?? videoStartMs ?? null;
       const carriesOn = continuesSequence(
         chainedType,
         (p.outcome ?? def.outcomes[0]) as string,
@@ -769,6 +785,8 @@ function TaggingWorkspaceInner({
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
           lastPoint:
             receiveX != null && receiveY != null ? { x: receiveX, y: receiveY } : null,
+          actions: reviewed,
+          startMs: chainStartMs,
         });
         beginEvent(chainedType);
         const liveNow = videoDriven ? video.readCurrentMs() : null;
@@ -800,6 +818,8 @@ function TaggingWorkspaceInner({
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
           lastPoint:
             terminalX != null && terminalY != null ? { x: terminalX, y: terminalY } : null,
+          actions: reviewed,
+          startMs: chainStartMs,
         });
         toast.success(`Sequence finished — ${count} action${count === 1 ? "" : "s"} tagged`);
       }
