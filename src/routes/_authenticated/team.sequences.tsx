@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/page-header";
 import { TeamNav } from "@/components/team-profile";
-import { TeamSequencesView } from "@/components/team-profile/team-sequences-view";
+import { TeamSequenceAnalysisView } from "@/components/team-sequences";
 
 export const Route = createFileRoute("/_authenticated/team/sequences")({
   component: TeamSequencesPage,
@@ -31,10 +31,10 @@ function TeamSequencesPage() {
       <PageHeader
         eyebrow="Squad"
         title="Sequence Analysis"
-        description="Every own-team possession sequence across all matches, reconstructed from tagged events."
+        description="Build-up, progression and attack sequences across every played match, reconstructed from tagged events only."
       />
       <TeamNav />
-      <TeamSequencesView />
+      <TeamSequenceAnalysisView />
     </div>
   );
 }
