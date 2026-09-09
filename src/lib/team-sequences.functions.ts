@@ -28,6 +28,10 @@ export interface TeamSequenceEventRow {
   event_type: string | null;
   outcome: string | null;
   player_id: string | null;
+  /** Receiver of a pass — the continuity signal the chain needs. */
+  related_player_id: string | null;
+  possession_id: string | null;
+  sequence_index: number | null;
   side: string | null;
   x_start: number | null;
   y_start: number | null;
@@ -69,7 +73,7 @@ export const getTeamSequenceDataset = createServerFn({ method: "GET" })
     const { data: eRows, error: eErr } = await supabase
       .from("match_events")
       .select(
-        "id,match_id,period,minute,second,event_type,outcome,player_id,side,x_start,y_start,x_end,y_end,video_start_ms,video_end_ms,video_source_id",
+        "id,match_id,period,minute,second,event_type,outcome,player_id,related_player_id,possession_id,sequence_index,side,x_start,y_start,x_end,y_end,video_start_ms,video_end_ms,video_source_id",
       )
       .in(
         "match_id",
