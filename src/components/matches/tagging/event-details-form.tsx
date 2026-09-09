@@ -143,7 +143,7 @@ export function EventDetailsForm({
     attackingLeft,
   });
   const shownIssues: TaggingIssue[] = dirWarning
-    ? [...issues, { field: "xEnd", level: "warning", message: dirWarning }]
+    ? [...issues, { field: "end", level: "warning", message: dirWarning }]
     : issues;
   const warnings = shownIssues.filter((i) => i.level === "warning");
 
