@@ -301,19 +301,25 @@ function TaggingWorkspaceInner({
       // Automatic timing: the moment the tag opens IS the moment of the action.
       // No manual step. The end moment is captured automatically on save.
       const live = videoDriven ? video.readCurrentMs() : null;
+      const liveMs = live != null ? Math.max(0, Math.round(live)) : null;
+      // Inside a guided chain the receipt of the previous pass is the earliest
+      // possible start. But when the analyst has moved the video forward to the
+      // next action (the normal paused-tagging flow), that live position is the
+      // real moment — never travel backwards, never freeze on a stale boundary.
+      const chainedStart =
+        liveMs != null && continuation.videoStartMs != null
+          ? Math.max(liveMs, continuation.videoStartMs)
+          : (liveMs ?? continuation.videoStartMs ?? null);
 
       store.updatePending({
         outcome: defaultOutcome(type),
         playerId: continuing ? continuation.playerId : state.selectedPlayerId,
         xStart: continuation.xStart,
         yStart: continuation.yStart,
-        videoStartMs: continuing
-          ? continuation.videoStartMs
-          : live != null
-            ? Math.max(0, Math.round(live))
-            : null,
+        videoStartMs: continuing ? chainedStart : liveMs,
         videoEndMs: null,
       });
+
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [
@@ -563,9 +569,11 @@ function TaggingWorkspaceInner({
       const live = video.readCurrentMs();
       const autoStart =
         p.videoStartMs ?? (live != null ? Math.max(0, Math.round(live)) : null);
+      const liveEnd = live != null ? Math.max(0, Math.round(live)) : null;
       const autoEnd =
         p.videoEndMs ??
-        (live != null ? Math.max(0, Math.round(live)) : null);
+        (liveEnd != null && autoStart != null ? Math.max(liveEnd, autoStart) : liveEnd);
+
       if (autoStart !== (p.videoStartMs ?? null) || autoEnd !== (p.videoEndMs ?? null)) {
         store.updatePending({ videoStartMs: autoStart, videoEndMs: autoEnd });
         p.videoStartMs = autoStart;
@@ -757,16 +765,22 @@ function TaggingWorkspaceInner({
             receiveX != null && receiveY != null ? { x: receiveX, y: receiveY } : null,
         });
         beginEvent(chainedType);
+        const liveNow = videoDriven ? video.readCurrentMs() : null;
+        const nextStart =
+          liveNow != null && videoEndMs != null
+            ? Math.max(Math.round(liveNow), videoEndMs)
+            : (videoEndMs ?? (liveNow != null ? Math.round(liveNow) : null));
         store.updatePending({
           playerId: p.relatedPlayerId ?? null,
           // Prefilled from the pass end — visible on the pitch and editable.
           xStart: receiveX,
           yStart: receiveY,
-          // Receipt is the exact shared boundary: the previous pass ends where
-          // the receiver's next action starts. Its end is still captured on save.
-          videoStartMs: videoEndMs,
+          // Receipt is the earliest possible start; if the analyst has already
+          // moved the video on, that later position is the real moment.
+          videoStartMs: nextStart,
           videoEndMs: null,
         });
+
 
         store.selectPlayer(p.relatedPlayerId ?? null);
       } else {
