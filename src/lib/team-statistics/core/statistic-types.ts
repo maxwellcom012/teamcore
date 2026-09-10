@@ -12,6 +12,17 @@ export type MatchCompetitionType =
 
 export type MatchVenueType = "home" | "away" | "neutral";
 
+/** JSON-shaped tagged context stored alongside an event. Never inferred. */
+export type TaggedMetadataValue =
+  | string
+  | number
+  | boolean
+  | null
+  | TaggedMetadataValue[]
+  | { [key: string]: TaggedMetadataValue };
+
+export type TaggedMetadata = { [key: string]: TaggedMetadataValue };
+
 // ---------- Source data ----------
 
 export interface TeamStatisticMatchRow {
