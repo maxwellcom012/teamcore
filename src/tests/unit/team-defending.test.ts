@@ -187,12 +187,12 @@ describe("team defending — goals against us", () => {
           side: "opponent",
           x_start: 30,
           y_start: 90,
-          metadata: { channel: "central" },
+          metadata: { channel: "centre" },
         }),
       ],
       1,
     );
-    expect(a.concession.rows[0]!.lane).toEqual({ channel: "central", source: "tagged" });
+    expect(a.concession.rows[0]!.lane).toEqual({ channel: "centre", source: "tagged" });
     expect(a.concession.withTaggedLane).toBe(1);
   });
 });
