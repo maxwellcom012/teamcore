@@ -60,6 +60,8 @@ export interface TeamStatisticEventRow {
   body_part?: string | null;
   set_piece?: string | null;
   shot_type?: string | null;
+  /** Structured tagged context (e.g. conceded-goal cause). Read-only. */
+  metadata?: unknown;
 }
 
 export interface TeamStatisticsDataset {
