@@ -237,7 +237,7 @@ function toPoints(events: readonly DefendEvent[]): ActionPoint[] {
       playerId: e.player_id,
       x: p.x,
       y: p.y,
-      won: isSuccessOutcome(e) ? true : e.outcome ? decided(e) : null,
+      won: decided(e),
     });
   }
   return out;

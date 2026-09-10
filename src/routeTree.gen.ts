@@ -65,6 +65,7 @@ import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/
 import { Route as AuthenticatedTeamSequencesRouteImport } from './routes/_authenticated/team.sequences'
 import { Route as AuthenticatedTeamProfileRouteImport } from './routes/_authenticated/team.profile'
 import { Route as AuthenticatedTeamPassingRouteImport } from './routes/_authenticated/team.passing'
+import { Route as AuthenticatedTeamDefendingRouteImport } from './routes/_authenticated/team.defending'
 import { Route as AuthenticatedTeamAttackingRouteImport } from './routes/_authenticated/team.attacking'
 import { Route as AuthenticatedSettingsMatchAnalysisRouteImport } from './routes/_authenticated/settings.match-analysis'
 import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
@@ -448,6 +449,12 @@ const AuthenticatedTeamPassingRoute =
   AuthenticatedTeamPassingRouteImport.update({
     id: '/passing',
     path: '/passing',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamDefendingRoute =
+  AuthenticatedTeamDefendingRouteImport.update({
+    id: '/defending',
+    path: '/defending',
     getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
 const AuthenticatedTeamAttackingRoute =
@@ -928,6 +935,7 @@ export interface FileRoutesByFullPath {
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/team/attacking': typeof AuthenticatedTeamAttackingRoute
+  '/team/defending': typeof AuthenticatedTeamDefendingRoute
   '/team/passing': typeof AuthenticatedTeamPassingRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/team/sequences': typeof AuthenticatedTeamSequencesRoute
@@ -1037,6 +1045,7 @@ export interface FileRoutesByTo {
   '/players/new': typeof AuthenticatedPlayersNewRoute
   '/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/team/attacking': typeof AuthenticatedTeamAttackingRoute
+  '/team/defending': typeof AuthenticatedTeamDefendingRoute
   '/team/passing': typeof AuthenticatedTeamPassingRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/team/sequences': typeof AuthenticatedTeamSequencesRoute
@@ -1166,6 +1175,7 @@ export interface FileRoutesById {
   '/_authenticated/players/new': typeof AuthenticatedPlayersNewRoute
   '/_authenticated/settings/match-analysis': typeof AuthenticatedSettingsMatchAnalysisRoute
   '/_authenticated/team/attacking': typeof AuthenticatedTeamAttackingRoute
+  '/_authenticated/team/defending': typeof AuthenticatedTeamDefendingRoute
   '/_authenticated/team/passing': typeof AuthenticatedTeamPassingRoute
   '/_authenticated/team/profile': typeof AuthenticatedTeamProfileRoute
   '/_authenticated/team/sequences': typeof AuthenticatedTeamSequencesRoute
@@ -1295,6 +1305,7 @@ export interface FileRouteTypes {
     | '/players/new'
     | '/settings/match-analysis'
     | '/team/attacking'
+    | '/team/defending'
     | '/team/passing'
     | '/team/profile'
     | '/team/sequences'
@@ -1404,6 +1415,7 @@ export interface FileRouteTypes {
     | '/players/new'
     | '/settings/match-analysis'
     | '/team/attacking'
+    | '/team/defending'
     | '/team/passing'
     | '/team/profile'
     | '/team/sequences'
@@ -1532,6 +1544,7 @@ export interface FileRouteTypes {
     | '/_authenticated/players/new'
     | '/_authenticated/settings/match-analysis'
     | '/_authenticated/team/attacking'
+    | '/_authenticated/team/defending'
     | '/_authenticated/team/passing'
     | '/_authenticated/team/profile'
     | '/_authenticated/team/sequences'
@@ -2007,6 +2020,13 @@ declare module '@tanstack/react-router' {
       path: '/passing'
       fullPath: '/team/passing'
       preLoaderRoute: typeof AuthenticatedTeamPassingRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/defending': {
+      id: '/_authenticated/team/defending'
+      path: '/defending'
+      fullPath: '/team/defending'
+      preLoaderRoute: typeof AuthenticatedTeamDefendingRouteImport
       parentRoute: typeof AuthenticatedTeamRoute
     }
     '/_authenticated/team/attacking': {
@@ -2868,6 +2888,7 @@ const AuthenticatedPlayersRouteWithChildren =
 
 interface AuthenticatedTeamRouteChildren {
   AuthenticatedTeamAttackingRoute: typeof AuthenticatedTeamAttackingRoute
+  AuthenticatedTeamDefendingRoute: typeof AuthenticatedTeamDefendingRoute
   AuthenticatedTeamPassingRoute: typeof AuthenticatedTeamPassingRoute
   AuthenticatedTeamProfileRoute: typeof AuthenticatedTeamProfileRoute
   AuthenticatedTeamSequencesRoute: typeof AuthenticatedTeamSequencesRoute
@@ -2876,6 +2897,7 @@ interface AuthenticatedTeamRouteChildren {
 
 const AuthenticatedTeamRouteChildren: AuthenticatedTeamRouteChildren = {
   AuthenticatedTeamAttackingRoute: AuthenticatedTeamAttackingRoute,
+  AuthenticatedTeamDefendingRoute: AuthenticatedTeamDefendingRoute,
   AuthenticatedTeamPassingRoute: AuthenticatedTeamPassingRoute,
   AuthenticatedTeamProfileRoute: AuthenticatedTeamProfileRoute,
   AuthenticatedTeamSequencesRoute: AuthenticatedTeamSequencesRoute,
