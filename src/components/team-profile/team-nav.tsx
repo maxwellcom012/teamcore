@@ -7,6 +7,7 @@ const TABS = [
   { label: "Profile", to: "/team/profile" as const },
   { label: "Statistics", to: "/team" as const },
   { label: "Attacking", to: "/team/attacking" as const },
+  { label: "Defending", to: "/team/defending" as const },
   { label: "Passing", to: "/team/passing" as const },
   { label: "Sequences", to: "/team/sequences" as const },
   { label: "Player Analysis", to: "/players/compare" as const },
