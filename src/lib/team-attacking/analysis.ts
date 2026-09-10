@@ -274,14 +274,7 @@ export function analyseTeamAttacking(
   const attempts = shots.length;
 
   // ---------- touches in the box ----------
-  const boxTouchEvents = own.filter((e) =>
-    touchInBox({
-      x_start: e.x_start ?? null,
-      y_start: e.y_start ?? null,
-      x_end: e.x_end ?? null,
-      y_end: e.y_end ?? null,
-    } as never),
-  );
+  const boxTouchEvents = own.filter((e) => touchInBox(e as never));
 
   // ---------- carries ----------
   const dribbles = own.filter((e) => e.event_type === "dribble");
