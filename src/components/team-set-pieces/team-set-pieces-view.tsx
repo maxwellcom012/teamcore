@@ -61,8 +61,8 @@ export function TeamSetPiecesView() {
   });
   const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const rosterQ = useQuery({
-    queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
-    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
+    queryKey: ["players", "list", { status: "all", pageSize: 100 }] as const,
+    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 100 } }),
   });
 
   const engine = useMemo(
