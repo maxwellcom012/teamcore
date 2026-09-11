@@ -26,9 +26,6 @@ export const DISTRIBUTION_LENGTH_CHOICE: MapChoiceDef = {
   default: "all",
 };
 
-export function isLongDelivery(len: number | null): boolean | null {
-  return len == null ? null : len >= LONG_DELIVERY;
-}
 
 /** Wraps layers in a narrowed context matching the selected length. */
 export function DistributionLengthFilter({ children }: { children: ReactNode }) {
