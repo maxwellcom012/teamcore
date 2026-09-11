@@ -78,9 +78,9 @@ describe("team set pieces — shots and concessions", () => {
   it("only counts a set-piece shot when the phase was tagged", () => {
     const a = analyseTeamSetPieces(
       [
-        ev({ event_type: "shot", outcome: "on_target", set_piece: "corner" }),
-        ev({ event_type: "goal", outcome: "goal", set_piece: "free_kick" }),
-        ev({ event_type: "shot", outcome: "off_target" }),
+        ev({ event_type: "shot", outcome: "on_target", set_piece: "corner", minute: 10, player_id: "p1" }),
+        ev({ event_type: "goal", outcome: "goal", set_piece: "free_kick", minute: 40, player_id: "p2" }),
+        ev({ event_type: "shot", outcome: "off_target", minute: 70, player_id: "p3" }),
       ],
       1,
     );
