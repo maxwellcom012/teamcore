@@ -9,6 +9,7 @@ const TABS = [
   { label: "Attacking", to: "/team/attacking" as const },
   { label: "Defending", to: "/team/defending" as const },
   { label: "Passing", to: "/team/passing" as const },
+  { label: "Transitions", to: "/team/transitions" as const },
   { label: "Sequences", to: "/team/sequences" as const },
   { label: "Player Analysis", to: "/players/compare" as const },
   { label: "Intelligence", to: "/squad-intelligence" as const },
