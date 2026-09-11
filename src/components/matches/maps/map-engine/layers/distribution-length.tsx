@@ -8,11 +8,12 @@
 
 import { useMemo, type ReactNode } from "react";
 import { LayerContext, useLayerContext } from "./layer-context";
-import { eventLength } from "../pitch-geometry";
+import { eventLength, isLongDelivery, LONG_DELIVERY } from "../pitch-geometry";
 import { useMapChoice, type MapChoiceDef } from "../map-options";
 
-/** Long delivery threshold in normalized pitch units (~26 m of a 105 m pitch). */
-export const LONG_DELIVERY = 25;
+// The threshold and the length class live in pitch-geometry so the team-level
+// analysis and these map layers can never drift apart.
+export { LONG_DELIVERY, isLongDelivery };
 
 export const DISTRIBUTION_LENGTH_CHOICE: MapChoiceDef = {
   key: "dist_length",
@@ -25,9 +26,6 @@ export const DISTRIBUTION_LENGTH_CHOICE: MapChoiceDef = {
   default: "all",
 };
 
-export function isLongDelivery(len: number | null): boolean | null {
-  return len == null ? null : len >= LONG_DELIVERY;
-}
 
 /** Wraps layers in a narrowed context matching the selected length. */
 export function DistributionLengthFilter({ children }: { children: ReactNode }) {
