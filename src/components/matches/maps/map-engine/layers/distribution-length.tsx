@@ -8,7 +8,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { LayerContext, useLayerContext } from "./layer-context";
-import { eventLength } from "../pitch-geometry";
+import { eventLength, isLongDelivery, LONG_DELIVERY } from "../pitch-geometry";
 import { useMapChoice, type MapChoiceDef } from "../map-options";
 
 /** Long delivery threshold in normalized pitch units (~26 m of a 105 m pitch). */
