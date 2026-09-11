@@ -14,6 +14,14 @@ export const DEF_BOX_X = 16.5;
 export const BOX_Y_MIN = 21;
 export const BOX_Y_MAX = 79;
 
+/** Long delivery threshold in normalized pitch units (~26 m of a 105 m pitch). */
+export const LONG_DELIVERY = 25;
+
+/** Length class of a delivery; null when no end point was tagged. */
+export function isLongDelivery(len: number | null): boolean | null {
+  return len == null ? null : len >= LONG_DELIVERY;
+}
+
 export function inFinalThird(x: number | null | undefined): boolean {
   return x != null && x >= FINAL_THIRD_X;
 }
