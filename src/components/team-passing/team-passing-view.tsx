@@ -13,7 +13,6 @@ import { ErrorState } from "@/components/common/error-state";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listPlayers } from "@/lib/players.functions";
-import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
 import {
@@ -21,10 +20,6 @@ import {
   type TeamStatisticFilters,
 } from "@/lib/team-statistics";
 import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
-import {
-  TeamStatisticsFilterBar,
-  type TeamFilterSeasonOption,
-} from "@/components/team-statistics/team-statistics-filter-bar";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { Bars, Empty, Panel, Stat, fmt, pct } from "./passing-primitives";
@@ -32,6 +27,8 @@ import { PassZoneMap } from "./pass-zone-map";
 import { PassZoneMatrix } from "./pass-zone-matrix";
 import { PassNetworkMap, type NetworkPlayer } from "./pass-network-map";
 import { PassCombinationsTable } from "./pass-combinations-table";
+import { useTeamFilters } from "@/lib/team-filters";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 function shortName(full: string | undefined): string {
   if (!full) return "Unknown";
@@ -41,13 +38,12 @@ function shortName(full: string | undefined): string {
 }
 
 export function TeamPassingView() {
-  const [filters, setFilters] = useState<TeamStatisticFilters>({});
+  const { filters } = useTeamFilters();
 
   const datasetQ = useQuery({
     queryKey: ["team-statistics", "dataset"] as const,
     queryFn: () => getTeamStatisticsDataset(),
   });
-  const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 100 }] as const,
     queryFn: () => listPlayers({ data: { page: 1, pageSize: 100 } }),
@@ -76,10 +72,6 @@ export function TeamPassingView() {
     return map;
   }, [rosterQ.data]);
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
-    () => (seasonsQ.data ?? []).map((s) => ({ id: s.id, name: s.name })),
-    [seasonsQ.data],
-  );
 
   if (datasetQ.isLoading) return <LoadingRows rows={6} />;
   if (datasetQ.error) {
@@ -99,11 +91,7 @@ export function TeamPassingView() {
     <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       {/* ---------- filters ---------- */}
       <div className="flex flex-col gap-3">
-        <TeamStatisticsFilterBar
-          seasons={seasonOptions}
-          value={filters}
-          onChange={setFilters}
-        />
+        <TeamGlobalFilterBar />
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">What is included</CardTitle>

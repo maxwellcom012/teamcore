@@ -11,7 +11,6 @@ import {
   type TeamStatisticFilters,
 } from "@/lib/team-statistics";
 import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
-import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -24,19 +23,17 @@ import { ParticipationSection } from "./participation-section";
 import { ScoringSection } from "./scoring-section";
 
 import { ActionsSection } from "./actions-section";
+import { useTeamFilters } from "@/lib/team-filters";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 export function TeamStatisticsTab() {
-  const [filters, setFilters] = useState<TeamStatisticFilters>({});
+  const { filters } = useTeamFilters();
 
   const datasetQuery = useQuery({
     queryKey: ["team-statistics", "dataset"] as const,
     queryFn: () => getTeamStatisticsDataset(),
   });
 
-  const seasonsQuery = useQuery({
-    queryKey: qk.seasons,
-    queryFn: () => listSeasons(),
-  });
 
   const engine = useMemo(() => {
     if (!datasetQuery.data) return null;
@@ -48,10 +45,6 @@ export function TeamStatisticsTab() {
     [engine, filters],
   );
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
-    () => (seasonsQuery.data ?? []).map((s) => ({ id: s.id, name: s.name })),
-    [seasonsQuery.data],
-  );
 
   if (datasetQuery.isLoading) return <LoadingRows rows={4} />;
   if (datasetQuery.error) {
@@ -65,11 +58,7 @@ export function TeamStatisticsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <TeamStatisticsFilterBar
-        seasons={seasonOptions}
-        value={filters}
-        onChange={setFilters}
-      />
+      <TeamGlobalFilterBar />
 
       {stats && (
         <>

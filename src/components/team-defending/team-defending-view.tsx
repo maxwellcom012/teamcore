@@ -19,7 +19,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
 import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
@@ -31,10 +30,6 @@ import {
   analyseTeamDefending,
   type DefendEvent,
 } from "@/lib/team-defending";
-import {
-  TeamStatisticsFilterBar,
-  type TeamFilterSeasonOption,
-} from "@/components/team-statistics/team-statistics-filter-bar";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
 import {
@@ -44,28 +39,11 @@ import {
   DefensiveChannelMap,
   RecoveryThirdMap,
 } from "./defensive-maps";
+import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined => (Array.isArray(v) ? v[0] : v);
 
-/** The statistics filters, expressed as the sequence scope (same match set). */
-function toSequenceScope(f: TeamStatisticFilters): TeamSequenceScope {
-  const scope: TeamSequenceScope = {};
-  const season = first(f.season_id);
-  if (season) scope.seasonId = season;
-  if (f.competition_type) {
-    scope.competitionTypes = Array.isArray(f.competition_type)
-      ? f.competition_type
-      : [f.competition_type];
-  }
-  const venue = first(f.venue_type);
-  if (venue === "home" || venue === "away") scope.venue = venue;
-  if (f.home_only) scope.venue = "home";
-  if (f.away_only) scope.venue = "away";
-  if (f.date_from) scope.dateFrom = f.date_from.slice(0, 10);
-  if (f.date_to) scope.dateTo = f.date_to.slice(0, 10);
-  if (f.match_ids?.length === 1) scope.matchId = f.match_ids[0];
-  return scope;
-}
 
 const MAP_KEYS = [
   { key: "all", label: "All defensive actions" },
@@ -78,7 +56,7 @@ const MAP_KEYS = [
 ] as const;
 
 export function TeamDefendingView() {
-  const [filters, setFilters] = useState<TeamStatisticFilters>({});
+  const { filters } = useTeamFilters();
   const [mapKey, setMapKey] = useState<string>("all");
 
   const datasetQ = useQuery({
@@ -89,7 +67,6 @@ export function TeamDefendingView() {
     queryKey: ["team-sequences-dataset"] as const,
     queryFn: () => getTeamSequenceDataset(),
   });
-  const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
 
   const engine = useMemo(
     () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
@@ -115,10 +92,6 @@ export function TeamDefendingView() {
     );
   }, [built, sequenceQ.data, filters]);
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
-    () => (seasonsQ.data ?? []).map((s) => ({ id: s.id, name: s.name })),
-    [seasonsQ.data],
-  );
 
   if (datasetQ.isLoading) return <LoadingRows rows={6} />;
   if (datasetQ.error) {
@@ -150,7 +123,7 @@ export function TeamDefendingView() {
     <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       {/* ---------- filters + scope ---------- */}
       <div className="flex flex-col gap-3">
-        <TeamStatisticsFilterBar seasons={seasonOptions} value={filters} onChange={setFilters} />
+        <TeamGlobalFilterBar />
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">What is included</CardTitle>
