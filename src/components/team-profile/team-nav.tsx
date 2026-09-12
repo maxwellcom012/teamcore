@@ -12,8 +12,9 @@ const TABS = [
   { label: "Transitions", to: "/team/transitions" as const },
   { label: "Set Pieces & GK", to: "/team/set-pieces" as const },
   { label: "Sequences", to: "/team/sequences" as const },
+  { label: "Team Intelligence", to: "/team/intelligence" as const },
   { label: "Player Analysis", to: "/players/compare" as const },
-  { label: "Intelligence", to: "/squad-intelligence" as const },
+  { label: "Squad Intelligence", to: "/squad-intelligence" as const },
 ];
 
 export function TeamNav() {

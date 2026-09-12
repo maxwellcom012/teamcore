@@ -688,10 +688,11 @@ function concessionPatterns(
 /** Set-piece patterns. */
 function setPiecePatterns(ctx: Ctx, s: TeamSetPieceAnalysis): TeamPattern[] {
   const out: TeamPattern[] = [];
-  const attacking = s.families.filter((f) => f.side === "attacking" && f.count > 0);
-  const top = attacking.slice().sort((a, b) => b.count - a.count)[0];
+  const attacking = s.families.filter((f) => f.side === "attacking" && f.totals.attempts > 0);
+  const top = attacking.slice().sort((a, b) => b.totals.attempts - a.totals.attempts)[0];
   if (top) {
-    const q = qualityOf(top.count);
+    const count = top.totals.attempts;
+    const q = qualityOf(count);
     out.push(
       pattern(ctx, {
         id: "set_piece.most_frequent",
@@ -700,11 +701,12 @@ function setPiecePatterns(ctx: Ctx, s: TeamSetPieceAnalysis): TeamPattern[] {
         statement:
           q === "insufficient_data"
             ? "Too few tagged restarts of ours to name a dominant type."
-            : `Observed in the tagged data: ${top.label.toLowerCase()} is our most frequent restart (${top.count}, ${fmtNum(pctOf(top.count, s.matches) ?? null)} per match).`,
-        evidence: "Team Set Pieces · tagged restarts only; delivery type, first contact and wall behaviour are not tagged",
+            : `Observed in the tagged data: ${top.label.toLowerCase()} is our most frequent restart (${count} in scope).`,
+        evidence:
+          "Team Set Pieces \u00b7 tagged restarts only; delivery type, first contact and wall behaviour are not tagged",
         metricLabel: "Restarts of this type",
-        metricValue: String(top.count),
-        sample: top.count,
+        metricValue: String(count),
+        sample: count,
         sampleLabel: "restarts",
         quality: q,
       }),
