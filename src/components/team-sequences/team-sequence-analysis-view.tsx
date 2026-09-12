@@ -20,8 +20,6 @@ import { Button } from "@/components/ui/button";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { listPlayers } from "@/lib/players.functions";
-import { listSeasons } from "@/lib/seasons.functions";
-import { qk } from "@/lib/query-keys";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
 import type {
@@ -115,7 +113,6 @@ export function TeamSequenceAnalysisView() {
     queryKey: ["team-sequences-dataset"],
     queryFn: () => getTeamSequenceDataset(),
   });
-  const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
