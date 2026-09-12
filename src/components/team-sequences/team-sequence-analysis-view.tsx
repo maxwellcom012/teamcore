@@ -20,8 +20,6 @@ import { Button } from "@/components/ui/button";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { listPlayers } from "@/lib/players.functions";
-import { listSeasons } from "@/lib/seasons.functions";
-import { qk } from "@/lib/query-keys";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
 import type {
@@ -48,6 +46,8 @@ import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/pa
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { EntryChannelMap, SequenceProgressionMap, SequenceStartMap } from "./sequence-maps";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 
 const ALL = "all";
 
@@ -103,17 +103,16 @@ function countRows<T extends string>(
 }
 
 export function TeamSequenceAnalysisView() {
-  const [scope, setScope] = useState<TeamSequenceScope>({});
+  const { filters, playerId, setPlayerId, reset } = useTeamFilters();
+  const scope = useMemo(() => toSequenceScope(filters), [filters]);
   const [type, setType] = useState<string>(ALL);
   const [startZone, setStartZone] = useState<string>(ALL);
   const [outcome, setOutcome] = useState<string>(ALL);
-  const [playerId, setPlayerId] = useState<string>(ALL);
 
   const datasetQ = useQuery({
     queryKey: ["team-sequences-dataset"],
     queryFn: () => getTeamSequenceDataset(),
   });
-  const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
@@ -143,19 +142,6 @@ export function TeamSequenceAnalysisView() {
       filter,
     });
   }, [built, datasetQ.data, scope, filter]);
-
-  const matchOptions = useMemo(() => {
-    if (!datasetQ.data) return [] as { id: string; label: string }[];
-    const ids = new Set(selectScopedMatchIds(datasetQ.data.matches, { ...scope, matchId: undefined }));
-    return datasetQ.data.matches
-      .filter((m) => ids.has(m.id))
-      .map((m) => ({
-        id: m.id,
-        label: `${m.opponent_name ? `vs ${m.opponent_name}` : "Match"}${
-          m.kickoff_at ? ` · ${m.kickoff_at.slice(0, 10)}` : ""
-        }`,
-      }));
-  }, [datasetQ.data, scope]);
 
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),
@@ -188,139 +174,7 @@ export function TeamSequenceAnalysisView() {
             <CardTitle className="text-sm">Filters</CardTitle>
           </CardHeader>
           <CardContent className="flex flex-col gap-3">
-            <Field label="Season">
-              <Select
-                value={scope.seasonId ?? ALL}
-                onValueChange={(v) =>
-                  setScope((p) => {
-                    const next = { ...p };
-                    if (v === ALL) delete next.seasonId;
-                    else next.seasonId = v;
-                    return next;
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>All seasons</SelectItem>
-                  {(seasonsQ.data ?? []).map((x) => (
-                    <SelectItem key={x.id} value={x.id}>
-                      {x.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field label="Competition">
-              <Select
-                value={scope.competitionTypes?.[0] ?? ALL}
-                onValueChange={(v) =>
-                  setScope((p) => {
-                    const next = { ...p };
-                    if (v === ALL) delete next.competitionTypes;
-                    else next.competitionTypes = [v];
-                    return next;
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>All competitions</SelectItem>
-                  <SelectItem value="league">League</SelectItem>
-                  <SelectItem value="cup">Cup</SelectItem>
-                  <SelectItem value="tournament">Tournament</SelectItem>
-                  <SelectItem value="friendly">Friendly</SelectItem>
-                  <SelectItem value="training_match">Training match</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <Field label="Venue">
-              <Select
-                value={scope.venue ?? ALL}
-                onValueChange={(v) =>
-                  setScope((p) => {
-                    const next = { ...p };
-                    if (v === ALL) delete next.venue;
-                    else next.venue = v as "home" | "away";
-                    return next;
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Home &amp; away</SelectItem>
-                  <SelectItem value="home">Home</SelectItem>
-                  <SelectItem value="away">Away</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-
-            <div className="grid grid-cols-2 gap-2">
-              <Field label="From">
-                <input
-                  type="date"
-                  value={scope.dateFrom ?? ""}
-                  onChange={(e) =>
-                    setScope((p) => {
-                      const next = { ...p };
-                      if (e.target.value) next.dateFrom = e.target.value;
-                      else delete next.dateFrom;
-                      return next;
-                    })
-                  }
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
-                />
-              </Field>
-              <Field label="To">
-                <input
-                  type="date"
-                  value={scope.dateTo ?? ""}
-                  onChange={(e) =>
-                    setScope((p) => {
-                      const next = { ...p };
-                      if (e.target.value) next.dateTo = e.target.value;
-                      else delete next.dateTo;
-                      return next;
-                    })
-                  }
-                  className="h-9 w-full rounded-md border border-input bg-background px-2 text-xs"
-                />
-              </Field>
-            </div>
-
-            <Field label="Match">
-              <Select
-                value={scope.matchId ?? ALL}
-                onValueChange={(v) =>
-                  setScope((p) => {
-                    const next = { ...p };
-                    if (v === ALL) delete next.matchId;
-                    else next.matchId = v;
-                    return next;
-                  })
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>All matches</SelectItem>
-                  {matchOptions.map((m) => (
-                    <SelectItem key={m.id} value={m.id}>
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
+            <TeamGlobalFilterBar vertical showPlayer />
 
             <Field label="Sequence type">
               <Select value={type} onValueChange={setType}>
@@ -370,27 +224,11 @@ export function TeamSequenceAnalysisView() {
               </Select>
             </Field>
 
-            <Field label="Player involved">
-              <Select value={playerId} onValueChange={setPlayerId}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={ALL}>Any player</SelectItem>
-                  {[...roster.values()].map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {nameOf(p.id)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-
             <Button
               variant="ghost"
               size="sm"
               onClick={() => {
-                setScope({});
+                reset();
                 setType(ALL);
                 setStartZone(ALL);
                 setOutcome(ALL);

@@ -14,7 +14,6 @@ import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { listSeasons } from "@/lib/seasons.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
@@ -24,10 +23,6 @@ import {
   analyseTeamSetPieces,
   type SetPieceEvent,
 } from "@/lib/team-set-pieces";
-import {
-  TeamStatisticsFilterBar,
-  type TeamFilterSeasonOption,
-} from "@/components/team-statistics/team-statistics-filter-bar";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
 import {
@@ -39,6 +34,8 @@ import {
   SaveMap,
   SetPieceLocationMap,
 } from "./set-piece-maps";
+import { useTeamFilters } from "@/lib/team-filters";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 interface RosterPlayer {
   id: string;
@@ -52,14 +49,13 @@ const toBars = (rows: { key: string; label: string; count: number; share: number
     .map((r) => ({ key: r.key, label: r.label, count: r.count, hint: pct(r.share) }));
 
 export function TeamSetPiecesView() {
-  const [filters, setFilters] = useState<TeamStatisticFilters>({});
+  const { filters } = useTeamFilters();
   const [familyKey, setFamilyKey] = useState("corner_for");
 
   const datasetQ = useQuery({
     queryKey: ["team-statistics", "dataset"] as const,
     queryFn: () => getTeamStatisticsDataset(),
   });
-  const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 100 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 100 } }),
@@ -96,10 +92,6 @@ export function TeamSetPiecesView() {
     return m;
   }, [datasetQ.data]);
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
-    () => (seasonsQ.data ?? []).map((s) => ({ id: s.id, name: s.name })),
-    [seasonsQ.data],
-  );
 
   if (datasetQ.isLoading) return <LoadingRows rows={6} />;
   if (datasetQ.error) {
@@ -116,7 +108,7 @@ export function TeamSetPiecesView() {
     <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
       {/* ---------- filters + honesty panel ---------- */}
       <div className="flex flex-col gap-3">
-        <TeamStatisticsFilterBar seasons={seasonOptions} value={filters} onChange={setFilters} />
+        <TeamGlobalFilterBar />
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm">What is included</CardTitle>

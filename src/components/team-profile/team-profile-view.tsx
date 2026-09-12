@@ -28,10 +28,8 @@ import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SortableHead, useTableSort } from "@/components/common/sortable-table";
-import {
-  TeamStatisticsFilterBar,
-  type TeamFilterSeasonOption,
-} from "@/components/team-statistics/team-statistics-filter-bar";
+import { useTeamFilters } from "@/lib/team-filters";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 function fmt(n: number | null, digits = 0) {
   if (n === null || Number.isNaN(n)) return "—";
@@ -65,7 +63,7 @@ function competitionLabel(key: string): string {
 }
 
 export function TeamProfileView() {
-  const [filters, setFilters] = useState<TeamStatisticFilters>({});
+  const { filters } = useTeamFilters();
 
   const statsDatasetQuery = useQuery({
     queryKey: ["team-statistics", "dataset"] as const,
@@ -135,7 +133,7 @@ export function TeamProfileView() {
     gd: (r) => r.goalsFor - r.goalsAgainst,
   });
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
+  const seasonOptions: { id: string; name: string }[] = useMemo(
     () => (seasonsQuery.data ?? []).map((s) => ({ id: s.id, name: s.name })),
     [seasonsQuery.data],
   );
@@ -172,7 +170,7 @@ export function TeamProfileView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <TeamStatisticsFilterBar seasons={seasonOptions} value={filters} onChange={setFilters} />
+      <TeamGlobalFilterBar />
 
       {/* 1. Team Overview */}
       <Card>
