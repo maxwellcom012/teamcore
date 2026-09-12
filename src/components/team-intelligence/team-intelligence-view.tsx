@@ -239,12 +239,8 @@ export function TeamIntelligenceView() {
 
   return (
     <div className="flex flex-col gap-4">
-      <TeamStatisticsFilterBar
-        filters={filters}
-        onChange={setFilters}
-        seasons={seasonOptions}
-        matches={datasetQ.data?.matches ?? []}
-      />
+      <TeamStatisticsFilterBar seasons={seasonOptions} value={filters} onChange={setFilters} />
+
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Matches in scope" value={String(report.matches)} />
