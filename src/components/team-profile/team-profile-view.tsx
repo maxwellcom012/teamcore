@@ -133,7 +133,7 @@ export function TeamProfileView() {
     gd: (r) => r.goalsFor - r.goalsAgainst,
   });
 
-  const seasonOptions: TeamFilterSeasonOption[] = useMemo(
+  const seasonOptions: { id: string; name: string }[] = useMemo(
     () => (seasonsQuery.data ?? []).map((s) => ({ id: s.id, name: s.name })),
     [seasonsQuery.data],
   );
