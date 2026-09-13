@@ -1,30 +1,28 @@
 // Passing calculators — counted from `match_events` where the player is the
-// primary actor. Outcome values follow the DB enum `match_event_outcome`:
-// "successful" | "unsuccessful" | "neutral".
+// primary actor. The pass family, the meaning of each result and the accuracy
+// denominator all come from the shared action taxonomy, so Player, Team, Match
+// and Visualization always report the same numbers for the same events.
 
-import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import { isPassEvent, passTotals } from "@/lib/matches/action-taxonomy";
 import { registerStatistic } from "../registry/statistic-registry";
 import type { StatisticEventRow } from "../core/statistic-types";
 
-const PASS_TYPES = new Set(["pass", "pass_key", "cross", "through_ball", "long_ball"]);
-
 function ownPasses(events: StatisticEventRow[], playerId: string): StatisticEventRow[] {
-  return events.filter((e) => e.player_id === playerId && PASS_TYPES.has(e.event_type));
+  return events.filter((e) => e.player_id === playerId && isPassEvent(e));
 }
 
 registerStatistic({
   id: "total_passes",
   label: "Total Passes",
   category: "creation",
-  compute: (ctx) => ownPasses(ctx.events, ctx.playerId).length,
+  compute: (ctx) => passTotals(ownPasses(ctx.events, ctx.playerId)).attempts,
 });
 
 registerStatistic({
   id: "successful_passes",
   label: "Successful Passes",
   category: "creation",
-  compute: (ctx) =>
-    ownPasses(ctx.events, ctx.playerId).filter(isSuccessOutcome).length,
+  compute: (ctx) => passTotals(ownPasses(ctx.events, ctx.playerId)).successful,
 });
 
 registerStatistic({
@@ -33,11 +31,7 @@ registerStatistic({
   category: "creation",
   unit: "%",
   per90: false,
-  compute: (ctx) => {
-    const passes = ownPasses(ctx.events, ctx.playerId);
-    const ok = passes.filter(isSuccessOutcome).length;
-    const bad = passes.filter(isFailureOutcome).length;
-    const decided = ok + bad;
-    return decided > 0 ? (ok / decided) * 100 : 0;
-  },
+  // Successful / decided × 100. Untagged results stay out of the denominator
+  // instead of being guessed; 0 is reported when nothing is measurable.
+  compute: (ctx) => passTotals(ownPasses(ctx.events, ctx.playerId)).accuracy ?? 0,
 });

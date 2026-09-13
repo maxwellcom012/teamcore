@@ -1,6 +1,7 @@
 // Shared helpers used by metric modules. Kept intentionally tiny — metrics
 // should be single-purpose and rely on Football Context for tactical facts.
 
+import { isPassEvent, passTotals, type RatioTotals } from "@/lib/matches/action-taxonomy";
 import {
   isFailureOutcome,
   isSuccessOutcome,
@@ -8,15 +9,22 @@ import {
 import type { AnalyticsContext, EventPair } from "../core/analytics-context";
 import type { MetricBreakdown, MetricResult, MetricCategory } from "../core/metric-result";
 
+// The pass family is defined once, in the shared action taxonomy. Analytics
+// never keeps its own list, so Match, Player, Team and Visualization always
+// agree on what counts as a pass.
 export function isPassType(type?: string): boolean {
-  return (
-    type === "pass" ||
-    type === "pass_key" ||
-    type === "cross" ||
-    type === "through_ball" ||
-    type === "long_ball"
-  );
+  return isPassEvent({ event_type: type });
 }
+
+/**
+ * Pass volume/accuracy for the whole context, counted by the shared taxonomy:
+ * accuracy is successful / decided (untagged results stay out of the
+ * denominator). Every passing metric reads its numbers from here.
+ */
+export function passRatioTotals(ctx: AnalyticsContext): RatioTotals {
+  return passTotals(ctx.pairs.map((p) => p.event));
+}
+
 
 // Success/failure always come from the shared classification layer, so the
 // meaning of a result never differs between modules. Callers that only have
