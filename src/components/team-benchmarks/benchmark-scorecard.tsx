@@ -46,8 +46,8 @@ export function BenchmarkScorecard({
   player: BenchmarkPlayer;
 }) {
   const scored = useMemo(() => ranked(rows, group, player), [rows, group, player]);
-  const strengths = [...scored].sort((a, b) => (b.percentile as number) - (a.percentile as number)).slice(0, 3);
-  const weaknesses = [...scored].sort((a, b) => (a.percentile as number) - (b.percentile as number)).slice(0, 3);
+  const strengths = [...scored].sort((a, b) => b.score - a.score).slice(0, 3);
+  const weaknesses = [...scored].sort((a, b) => a.score - b.score).slice(0, 3);
 
   const countMetrics = group.metrics.filter(
     (metric) => metric.kind === "count" && metric.id !== "goals_minus_xg",
