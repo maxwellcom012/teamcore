@@ -26,7 +26,7 @@ import { ActionsSection } from "./actions-section";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
-export function TeamStatisticsTab() {
+export function TeamStatisticsTab({ showFilterBar = true }: { showFilterBar?: boolean } = {}) {
   const { filters } = useTeamFilters();
 
   const datasetQuery = useQuery({
@@ -58,7 +58,7 @@ export function TeamStatisticsTab() {
 
   return (
     <div className="flex flex-col gap-6">
-      <TeamGlobalFilterBar />
+      {showFilterBar && <TeamGlobalFilterBar />}
 
       {stats && (
         <>

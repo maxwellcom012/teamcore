@@ -100,7 +100,15 @@ function PatternCard({ p }: { p: TeamPattern }) {
   );
 }
 
-export function TeamIntelligenceView() {
+export function TeamIntelligenceView({
+  showFilterBar = true,
+  compact = false,
+  maxPatterns,
+}: {
+  showFilterBar?: boolean;
+  compact?: boolean;
+  maxPatterns?: number;
+} = {}) {
   const { filters } = useTeamFilters();
   const [quality, setQuality] = useState<string>(ALL);
 
