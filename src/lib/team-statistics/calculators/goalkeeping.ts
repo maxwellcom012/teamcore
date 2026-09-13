@@ -22,8 +22,9 @@ registerTeamStatistic({
   id: "goalkeeper_actions",
   label: "Goalkeeper Actions",
   category: "goalkeeping",
-  description: "Tagged saves and goal kicks. Keeper distribution type is not tagged.",
-  compute: (ctx) => countType(ownEvents(ctx.events), "save", "goal_kick"),
+  description:
+    "Tagged saves, claims and goal kicks. Keeper distribution type is not tagged.",
+  compute: (ctx) => countType(ownEvents(ctx.events), "save", "claim", "goal_kick"),
 });
 
 registerTeamStatistic({
