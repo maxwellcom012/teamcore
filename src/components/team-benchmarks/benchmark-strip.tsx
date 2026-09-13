@@ -41,7 +41,7 @@ function layoutDots(rows: readonly BenchmarkPlayer[], metricId: string, min: num
   const laneEnds: number[] = [];
   for (const dot of dots) {
     let lane = 0;
-    while (laneEnds[lane] != null && dot.left - (laneEnds[lane] as number) < 5.5) lane += 1;
+    while (laneEnds[lane] != null && dot.left - (laneEnds[lane] as number) < LABEL_GAP) lane += 1;
     laneEnds[lane] = dot.left;
     dot.lane = lane;
   }
