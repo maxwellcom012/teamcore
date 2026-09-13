@@ -396,6 +396,20 @@ export function TeamProfileView() {
           )}
         </CardContent>
       </Card>
+
+      {/* 8. Analyst details — the full statistics table, unchanged. */}
+      <Card>
+        <CardContent className="pt-6">
+          <details className="group">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Analyst details — full team statistics
+            </summary>
+            <div className="mt-4">
+              <TeamStatisticsTab showFilterBar={false} />
+            </div>
+          </details>
+        </CardContent>
+      </Card>
     </div>
   );
 }
