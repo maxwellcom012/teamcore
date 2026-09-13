@@ -234,6 +234,42 @@ export function TeamProfileView() {
         </CardContent>
       </Card>
 
+      {/* 2b. Key numbers — the 15 figures a coach reads first. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Key Numbers</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5 text-sm">
+          {KEY_NUMBERS.map((k) => {
+            const v = statValue(stats, k.id);
+            return (
+              <OverviewCell
+                key={k.id}
+                label={k.label}
+                value={
+                  v === null
+                    ? "—"
+                    : k.suffix === "%"
+                      ? `${fmt(v, 1)}%`
+                      : fmt(v, k.digits ?? 0)
+                }
+              />
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {/* 2c. Team Intelligence — reliable patterns only, read from the
+          existing analysis engines. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Team Intelligence</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TeamIntelligenceView showFilterBar={false} compact maxPatterns={6} />
+        </CardContent>
+      </Card>
+
       {/* 3. Team Identity */}
       <Card>
         <CardHeader>
