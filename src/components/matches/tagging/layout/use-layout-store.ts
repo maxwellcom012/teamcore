@@ -1,5 +1,7 @@
 // Layout state for the Tagging Workspace: local-first persistence with a
 // debounced background sync to the per-user, per-match server row.
+// Holds both arrangements — the 12-column grid and the floating overlay — plus
+// the active mode. Older stored rows (grid only) load unchanged.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +11,9 @@ import {
   saveWorkspaceLayout,
 } from "@/lib/match-workspace-layout.functions";
 import type { WorkspaceLayout } from "./layout-types";
+import type { DockSide, FloatLayout } from "./float-types";
 import { defaultLayout, presetLayout, type LayoutPresetId } from "./widget-registry";
+import { defaultFloatLayout, floatPresetLayout, type FloatPresetId } from "./float-registry";
 import {
   mergeWithRegistry,
   moveWidget,
@@ -17,13 +21,32 @@ import {
   resizeWidget,
   setWidgetHidden,
 } from "./layout-engine";
+import {
+  bringToFront,
+  mergeFloatWithRegistry,
+  moveWindow,
+  resizeWindow,
+  setDock,
+  setWindowCollapsed,
+  setWindowHidden,
+  setWindowOpacity,
+  type Surface,
+} from "./float-engine";
 
 const KEY_PREFIX = "SHABANA_FC_TAG_LAYOUT_";
 const keyFor = (matchId: string) => `${KEY_PREFIX}${matchId}`;
 
+export type WorkspaceMode = "grid" | "float";
+
 interface StoredEnvelope {
   layout: WorkspaceLayout;
+  float: FloatLayout;
+  mode: WorkspaceMode;
   savedAt: string;
+}
+
+function readMode(value: unknown): WorkspaceMode {
+  return value === "float" ? "float" : "grid";
 }
 
 function readLocal(matchId: string): StoredEnvelope | null {
@@ -35,6 +58,8 @@ function readLocal(matchId: string): StoredEnvelope | null {
     if (!parsed?.layout) return null;
     return {
       layout: mergeWithRegistry(parsed.layout),
+      float: mergeFloatWithRegistry(parsed.float),
+      mode: readMode(parsed.mode),
       savedAt: parsed.savedAt ?? new Date(0).toISOString(),
     };
   } catch {
@@ -52,13 +77,23 @@ function writeLocal(matchId: string, envelope: StoredEnvelope) {
 }
 
 export function useLayoutStore(matchId: string) {
+  const initial = useRef<StoredEnvelope | null>(readLocal(matchId));
   const [layout, setLayout] = useState<WorkspaceLayout>(
-    () => readLocal(matchId)?.layout ?? defaultLayout(),
+    () => initial.current?.layout ?? defaultLayout(),
   );
+  const [float, setFloat] = useState<FloatLayout>(
+    () => initial.current?.float ?? defaultFloatLayout(),
+  );
+  const [mode, setMode] = useState<WorkspaceMode>(() => initial.current?.mode ?? "grid");
   const [editing, setEditing] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dirty = useRef(false);
+  const current = useRef<{ layout: WorkspaceLayout; float: FloatLayout; mode: WorkspaceMode }>({
+    layout,
+    float,
+    mode,
+  });
+  current.current = { layout, float, mode };
 
   // Pull the server copy once; the newer of (server, local) wins.
   useEffect(() => {
@@ -71,9 +106,19 @@ export function useLayoutStore(matchId: string) {
         const remoteNewer =
           !local || new Date(remote.updated_at).getTime() > new Date(local.savedAt).getTime();
         if (remoteNewer) {
-          const merged = mergeWithRegistry(remote.layout);
-          setLayout(merged);
-          writeLocal(matchId, { layout: merged, savedAt: remote.updated_at });
+          const raw = remote.layout as unknown as Record<string, unknown>;
+          const mergedGrid = mergeWithRegistry(remote.layout);
+          const mergedFloat = mergeFloatWithRegistry(raw["float"]);
+          const remoteMode = readMode(raw["mode"]);
+          setLayout(mergedGrid);
+          setFloat(mergedFloat);
+          setMode(remoteMode);
+          writeLocal(matchId, {
+            layout: mergedGrid,
+            float: mergedFloat,
+            mode: remoteMode,
+            savedAt: remote.updated_at,
+          });
         }
       } catch {
         /* offline or unauthorized — keep the local layout */
@@ -87,12 +132,16 @@ export function useLayoutStore(matchId: string) {
   }, [matchId]);
 
   const persist = useCallback(
-    (next: WorkspaceLayout) => {
-      dirty.current = true;
-      writeLocal(matchId, { layout: next, savedAt: new Date().toISOString() });
+    (next: { layout: WorkspaceLayout; float: FloatLayout; mode: WorkspaceMode }) => {
+      writeLocal(matchId, { ...next, savedAt: new Date().toISOString() });
       if (timer.current) clearTimeout(timer.current);
       timer.current = setTimeout(() => {
-        void saveWorkspaceLayout({ data: { matchId, layout: next } }).catch(() => {
+        void saveWorkspaceLayout({
+          data: {
+            matchId,
+            layout: { ...next.layout, mode: next.mode, float: next.float },
+          },
+        }).catch(() => {
           /* keep local copy; next change retries */
         });
       }, 800);
@@ -100,12 +149,24 @@ export function useLayoutStore(matchId: string) {
     [matchId],
   );
 
-  const apply = useCallback(
+  const applyGrid = useCallback(
     (fn: (current: WorkspaceLayout) => WorkspaceLayout) => {
-      setLayout((current) => {
-        const next = fn(current);
-        if (next === current) return current;
-        persist(next);
+      setLayout((cur) => {
+        const next = fn(cur);
+        if (next === cur) return cur;
+        persist({ layout: next, float: current.current.float, mode: current.current.mode });
+        return next;
+      });
+    },
+    [persist],
+  );
+
+  const applyFloat = useCallback(
+    (fn: (current: FloatLayout) => FloatLayout) => {
+      setFloat((cur) => {
+        const next = fn(cur);
+        if (next === cur) return cur;
+        persist({ layout: current.current.layout, float: next, mode: current.current.mode });
         return next;
       });
     },
@@ -122,25 +183,59 @@ export function useLayoutStore(matchId: string) {
   const actions = useMemo(
     () => ({
       setEditing,
+      setMode: (next: WorkspaceMode) => {
+        setMode(next);
+        persist({ layout: current.current.layout, float: current.current.float, mode: next });
+      },
       move: (id: string, pos: { x: number; y: number }) =>
-        apply((current) => moveWidget(current, id, pos)),
+        applyGrid((cur) => moveWidget(cur, id, pos)),
       resize: (id: string, size: { w: number; h: number }) =>
-        apply((current) => resizeWidget(current, id, size)),
-      hide: (id: string) => apply((current) => setWidgetHidden(current, id, true)),
-      show: (id: string) => apply((current) => setWidgetHidden(current, id, false)),
+        applyGrid((cur) => resizeWidget(cur, id, size)),
+      hide: (id: string) => applyGrid((cur) => setWidgetHidden(cur, id, true)),
+      show: (id: string) => applyGrid((cur) => setWidgetHidden(cur, id, false)),
       toggleHidden: (id: string) =>
-        apply((current) =>
-          setWidgetHidden(current, id, !current.widgets.find((w) => w.id === id)?.hidden),
+        applyGrid((cur) =>
+          setWidgetHidden(cur, id, !cur.widgets.find((w) => w.id === id)?.hidden),
         ),
-      reorder: (id: string, delta: -1 | 1) => apply((current) => reorderWidget(current, id, delta)),
+      reorder: (id: string, delta: -1 | 1) => applyGrid((cur) => reorderWidget(cur, id, delta)),
       applyPreset: (preset: LayoutPresetId) => {
-        apply(() => presetLayout(preset));
+        applyGrid(() => presetLayout(preset));
         toast.success("Layout preset applied");
       },
+
+      // Overlay mode
+      moveWindow: (id: string, pos: { x: number; y: number }, surface: Surface) =>
+        applyFloat((cur) => moveWindow(cur, id, pos, surface)),
+      resizeWindow: (id: string, size: { w: number; h: number }, surface: Surface) =>
+        applyFloat((cur) => resizeWindow(cur, id, size, surface)),
+      setWindowOpacity: (id: string, opacity: number) =>
+        applyFloat((cur) => setWindowOpacity(cur, id, opacity)),
+      setWindowCollapsed: (id: string, collapsed: boolean) =>
+        applyFloat((cur) => setWindowCollapsed(cur, id, collapsed)),
+      setWindowHidden: (id: string, hidden: boolean) =>
+        applyFloat((cur) => setWindowHidden(cur, id, hidden)),
+      toggleWindowHidden: (id: string) =>
+        applyFloat((cur) =>
+          setWindowHidden(cur, id, !cur.windows.find((w) => w.id === id)?.hidden),
+        ),
+      bringToFront: (id: string) => applyFloat((cur) => bringToFront(cur, id)),
+      setDock: (side: DockSide) => applyFloat((cur) => setDock(cur, side)),
+      applyFloatPreset: (preset: FloatPresetId) => {
+        applyFloat(() => floatPresetLayout(preset));
+        toast.success("Overlay preset applied");
+      },
+
       reset: () => {
         const base = defaultLayout();
+        const baseFloat = defaultFloatLayout();
         setLayout(base);
-        writeLocal(matchId, { layout: base, savedAt: new Date().toISOString() });
+        setFloat(baseFloat);
+        writeLocal(matchId, {
+          layout: base,
+          float: baseFloat,
+          mode: current.current.mode,
+          savedAt: new Date().toISOString(),
+        });
         if (timer.current) clearTimeout(timer.current);
         void resetWorkspaceLayout({ data: { matchId } }).catch(() => {
           /* local reset already applied */
@@ -148,7 +243,7 @@ export function useLayoutStore(matchId: string) {
         toast.success("Layout reset to default");
       },
     }),
-    [apply, matchId],
+    [applyGrid, applyFloat, persist, matchId],
   );
 
   const hiddenWidgets = useMemo(
@@ -156,7 +251,12 @@ export function useLayoutStore(matchId: string) {
     [layout.widgets],
   );
 
-  return { layout, editing, hydrated, hiddenWidgets, actions };
+  const hiddenWindows = useMemo(
+    () => float.windows.filter((w) => w.hidden).map((w) => w.id),
+    [float.windows],
+  );
+
+  return { layout, float, mode, editing, hydrated, hiddenWidgets, hiddenWindows, actions };
 }
 
 export type LayoutStoreApi = ReturnType<typeof useLayoutStore>;
