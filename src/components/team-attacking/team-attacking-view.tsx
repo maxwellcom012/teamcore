@@ -385,15 +385,33 @@ export function TeamAttackingView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {a.trends.map((t, i) => (
-                    <tr key={t.matchId} className="border-t border-border/50">
-                      <td className="py-1.5">{`Match ${i + 1}`}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.shots}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.goals}</td>
-                      <td className="py-1.5 text-right tabular-nums">{fmt(t.xg, 2)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.boxTouches}</td>
-                    </tr>
-                  ))}
+                  {a.trends.map((t) => {
+                    const m = matchLabel.get(t.matchId);
+                    return (
+                      <tr key={t.matchId} className="border-t border-border/50">
+                        <td className="py-1.5">
+                          <span className="font-medium text-foreground">
+                            {m?.name ?? "Unknown match"}
+                          </span>
+                          {m?.score ? (
+                            <span className="ml-1.5 tabular-nums text-muted-foreground">
+                              {m.score}
+                            </span>
+                          ) : null}
+                          {m?.date ? (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {m.date}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums">{t.shots}</td>
+                        <td className="py-1.5 text-right tabular-nums">{t.goals}</td>
+                        <td className="py-1.5 text-right tabular-nums">{fmt(t.xg, 2)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{t.boxTouches}</td>
+                      </tr>
+                    );
+                  })}
+
                 </tbody>
               </table>
             </div>
