@@ -89,7 +89,7 @@ import {
   readOutbox,
 } from "@/lib/matches/event-outbox";
 import { useLayoutStore } from "./layout/use-layout-store";
-import { GridCanvas } from "./layout/grid-canvas";
+import { WorkspaceCanvas } from "./layout/workspace-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
 import { useEventSelection } from "./use-event-selection";
 import { usePitchDisplayState } from "./use-pitch-display-state";
@@ -1030,7 +1030,7 @@ function TaggingWorkspaceInner({
     <div className="flex min-h-[calc(100vh-4rem)] flex-col gap-2 p-2">
       <LayoutToolbar store={layout} />
 
-      <GridCanvas
+      <WorkspaceCanvas
         store={layout}
         slots={{
           "match-header": (
