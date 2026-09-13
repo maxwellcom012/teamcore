@@ -60,3 +60,14 @@ Carrying & crosses Successful Dribbles · Dribble Success · Crosses · Cross Ac
 - `src/lib/team-benchmarks/development.ts`: إتاحة المقاييس الجديدة في Form & development.
 - اختبارات وحدة جديدة: صحّة `goals_minus_xg` و `goal_contributions`، وسلوك العينة الصغيرة.
 - لا تغيير في قاعدة البيانات ولا في محرّك الحسابات ولا في بيانات الـtagging.
+
+## التحقّق قبل الإغلاق
+
+- فحص الأنواع + كل اختبارات الوحدة + بناء إنتاجي بعد التعديل.
+- مطابقة الأرقام مع قاعدة البيانات الحقيقية لكل مقياس جديد (أهداف كل لاعب، xG، G+A)
+  والتأكد أن Derrick Oloo تظهر أهدافه الخمسة بالقيمة الصحيحة.
+- معاينة بصرية لكل مجموعة مراكز (GK, CB, FB, MID, AM & Wings, ST) والتأكد من:
+  أسماء اللاعبين ظاهرة على كل نقطة، لا تداخل نصوص، عناوين الأقسام واضحة،
+  والقيم غير المتوفّرة تظهر "Not tagged" بدل صفر مضلّل.
+- مراجعة صفحات Team Profile المتأثّرة (Statistics, Attacking, Player Analysis) للتأكد
+  من عدم تغيّر أي رقم قائم.
