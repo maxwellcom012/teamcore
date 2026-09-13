@@ -251,27 +251,29 @@ export function TeamIntelligenceView({
         />
       </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Method and data coverage</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-xs text-muted-foreground">Deterministic observations from existing analysis engines. No generated tactical conclusions.</p>
-          <div className="max-w-xs">
-            <Select value={quality} onValueChange={setQuality}>
-              <SelectTrigger>
-                <SelectValue placeholder="All patterns" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All patterns</SelectItem>
-                <SelectItem value="reliable">Reliable sample only</SelectItem>
-                <SelectItem value="limited_sample">Limited sample only</SelectItem>
-                <SelectItem value="insufficient_data">Insufficient data only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+      {!compact && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Method and data coverage</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground">Deterministic observations from existing analysis engines. No generated tactical conclusions.</p>
+            <div className="max-w-xs">
+              <Select value={quality} onValueChange={setQuality}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All patterns" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All patterns</SelectItem>
+                  <SelectItem value="reliable">Reliable sample only</SelectItem>
+                  <SelectItem value="limited_sample">Limited sample only</SelectItem>
+                  <SelectItem value="insufficient_data">Insufficient data only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {groups.length === 0 ? (
         <Panel title="Patterns" source="derived">
