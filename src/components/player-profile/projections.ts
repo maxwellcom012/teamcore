@@ -13,6 +13,8 @@ import type {
   StatisticParticipationRow,
 } from "@/lib/player-statistics";
 import { matchPassesFilters } from "@/lib/player-statistics";
+import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 
 // ---------- Match history rows ----------
 
@@ -93,7 +95,7 @@ export function buildMatchHistory(
       position: p.position,
       is_starter: p.is_starter,
       minutes: p.minutes_played,
-      goals: countPerMatch(playerEvents, playerId, m.id, ["goal"]),
+      goals: goalsPerMatch(playerEvents, playerId, m.id),
       assists: countPerMatch(playerEvents, playerId, m.id, ["assist"]),
     });
   }
