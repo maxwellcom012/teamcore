@@ -14,6 +14,7 @@
 // Nothing is deleted or re-tagged: resolution happens at read time only.
 
 import {
+  classifyOutcome,
   isShotAttempt,
   shotTotals,
   type ClassifiableEvent,
@@ -74,6 +75,13 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
   const promoted = new Set<T>();
   const foldedGoals = new Set<T>();
 
+  // A row whose own recorded result ALREADY means a goal (a converted penalty,
+  // or a shot tagged "Goal") is the attempt the goal row describes. It must
+  // absorb that goal row, otherwise the goal is counted twice: once on the
+  // scoring row itself and once on a plain shot that claimed the goal row.
+  const alreadyScored = (e: T): boolean =>
+    classifyOutcome(e.event_type, e.outcome).countsAsGoal;
+
   const candidates = (goal: T): T[] =>
     rows
       .filter(
@@ -85,8 +93,14 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
           sameActor(o, goal) &&
           Math.abs(clock(o) - clock(goal)) <= SHOT_PAIR_WINDOW_SECONDS,
       )
-      // Closest in time first, so real timing always wins over an arbitrary row.
-      .sort((a, b) => Math.abs(clock(a) - clock(goal)) - Math.abs(clock(b) - clock(goal)));
+      // Scoring rows first, then closest in time, so real timing always wins
+      // over an arbitrary row.
+      .sort((a, b) => {
+        const scored = Number(alreadyScored(b)) - Number(alreadyScored(a));
+        if (scored !== 0) return scored;
+        return Math.abs(clock(a) - clock(goal)) - Math.abs(clock(b) - clock(goal));
+      });
+
 
   for (const e of rows) {
     if (e.event_type !== "goal") continue;
