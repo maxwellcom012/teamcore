@@ -9,6 +9,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
 import type {
   PlayerStatisticsDataset,
   StatisticEventRow,
@@ -73,14 +74,17 @@ export const getPlayerStatisticsDataset = createServerFn({ method: "GET" })
 
     // 3) Events on those matches that involve the player as primary actor
     //    OR as the related actor (e.g. assist credited via related_player_id).
-    const { data: eRows, error: eErr } = await supabase
-      .from("match_events")
-      .select("id,match_id,player_id,related_player_id,event_type,outcome,tags,x_start,y_start,minute,second")
-      .in("match_id", matchIds)
-      .or(`player_id.eq.${data.playerId},related_player_id.eq.${data.playerId}`)
-      .is("deleted_at", null);
-    if (eErr) throw new Error(eErr.message);
-    const events = (eRows ?? []) as StatisticEventRow[];
+    // Paged read: one Data API response is capped at 1,000 rows.
+    const events = await fetchAllRows<StatisticEventRow>((from, to) =>
+      supabase
+        .from("match_events")
+        .select("id,match_id,player_id,related_player_id,event_type,outcome,tags,x_start,y_start,minute,second")
+        .in("match_id", matchIds)
+        .or(`player_id.eq.${data.playerId},related_player_id.eq.${data.playerId}`)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
 
     return { matches, participations, events };
   });

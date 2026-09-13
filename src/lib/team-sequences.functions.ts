@@ -8,6 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
 
 export interface TeamSequenceMatchRow {
   id: string;
