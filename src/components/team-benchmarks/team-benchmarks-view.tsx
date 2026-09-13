@@ -60,6 +60,14 @@ export function TeamBenchmarksView() {
   if (datasetQ.isError) return <ErrorState message={datasetQ.error instanceof Error ? datasetQ.error.message : "Could not load player data."} reset={() => datasetQ.refetch()} />;
 
   const sortLabel = group.metrics.find((m) => m.id === effectiveSort)?.label ?? "Metric";
+  // Column groups for the table header, in metric order.
+  const blockSpans = group.metrics.reduce<{ label: string; count: number }[]>((acc, metric) => {
+    const label = metric.block ?? "Metrics";
+    const last = acc[acc.length - 1];
+    if (last && last.label === label) last.count += 1;
+    else acc.push({ label, count: 1 });
+    return acc;
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">
