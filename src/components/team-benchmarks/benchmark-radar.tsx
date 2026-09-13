@@ -48,7 +48,7 @@ export function BenchmarkRadar({ player, group }: { player: BenchmarkPlayer; gro
 
   return (
     <div className="flex flex-col items-center gap-3">
-      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-[340px]" role="img" aria-label={`${player.name} percentile profile`}>
+      <svg viewBox={`-62 -6 ${SIZE + 124} ${SIZE + 12}`} className="w-full max-w-[420px]" role="img" aria-label={`${player.name} percentile profile`}>
         {[25, 50, 75, 100].map((ring) => (
           <circle
             key={ring}
