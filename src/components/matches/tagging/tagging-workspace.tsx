@@ -1559,6 +1559,35 @@ function TaggingWorkspaceInner({
           else store.jumpTo(state.clock.period, ev.minute, ev.second);
         }}
       />
+      <SequenceChoiceDialog
+        open={sequenceChoiceType != null}
+        onOpenChange={(open) => {
+          if (!open) setSequenceChoiceType(null);
+        }}
+        onSequence={() => {
+          const type = sequenceChoiceType;
+          setSequenceChoiceType(null);
+          setSeqMode(true);
+          setChain(null);
+          if (type) beginEvent(type);
+        }}
+        onSingle={() => {
+          const type = sequenceChoiceType;
+          setSequenceChoiceType(null);
+          setSeqMode(false);
+          if (type) beginEvent(type);
+        }}
+      />
+      <SubstitutionDialog
+        open={substitutionOpen}
+        onOpenChange={setSubstitutionOpen}
+        roster={roster}
+        activePlayerIds={onPitch.activePlayerIds}
+        availableSubstituteIds={onPitch.availableSubstituteIds}
+        clockLabel={`${String(currentTaggingTime().minute).padStart(2, "0")}:${String(currentTaggingTime().second).padStart(2, "0")}`}
+        saving={substitutionM.isPending}
+        onConfirm={(outgoingId, incomingId) => substitutionM.mutate({ outgoingId, incomingId })}
+      />
     </div>
   );
 }
