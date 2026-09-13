@@ -102,3 +102,28 @@ describe("event validation", () => {
     expect(report.missingVideoTimestamp).toBe(2);
   });
 });
+
+describe("penalty and shot tagged at the same clock", () => {
+  // Real historical shape: a goal row, a shot row and a converted penalty row
+  // all tagged for the same player at 45:00. That is ONE goal, not two.
+  it("folds the goal row onto the converted penalty, not onto a plain shot", () => {
+    const rows = [
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", minute: 45 }),
+      ev({ id: "s1", event_type: "shot", outcome: "successful", minute: 45 }),
+      ev({ id: "p1", event_type: "penalty", outcome: "successful", minute: 45 }),
+    ];
+    const resolved = resolveShotAttempts(rows);
+    expect(resolved.map((e) => e.id).sort()).toEqual(["p1", "s1"]);
+    expect(shotTotals(resolved).goals).toBe(1);
+  });
+
+  it("still folds onto a shot when no scoring row is available", () => {
+    const rows = [
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", minute: 45 }),
+      ev({ id: "s1", event_type: "shot", outcome: "successful", minute: 45 }),
+    ];
+    const resolved = resolveShotAttempts(rows);
+    expect(resolved).toHaveLength(1);
+    expect(shotTotals(resolved).goals).toBe(1);
+  });
+});
