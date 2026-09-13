@@ -47,10 +47,17 @@ function sameActor(a: ResolvableShotEvent, b: ResolvableShotEvent): boolean {
 }
 
 /**
- * One row per shooting attempt. `goal` rows that describe an attempt already
- * recorded as a `shot`/`penalty` by the same actor within the pairing window
- * are dropped — the surviving shot still counts as a goal through
+ * One row per shooting attempt. A `goal` row that describes an attempt already
+ * recorded as a `shot`/`penalty` by the same actor within the pairing window is
+ * folded onto that shot — the surviving shot still counts as a goal through
  * `classifyOutcome`, so goals are never lost.
+ *
+ * Pairing is strictly ONE-TO-ONE: every goal consumes at most one shot row, and
+ * a shot row can absorb at most one goal. Several matches were tagged before
+ * video timing existed and carry the same clock (0:00 / 45:00) on every event;
+ * without this rule the ±10 s window folded every goal of a half onto the same
+ * shot and real goals disappeared. A goal row that finds no free partner stays
+ * as its own attempt instead of being dropped.
  */
 export function resolveShotAttempts<T extends ResolvableShotEvent>(
   events: readonly T[],
@@ -62,27 +69,36 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
     if (!byCanonical.has(key)) byCanonical.set(key, e);
   }
   const rows = [...byCanonical.values()];
-  const pairedShot = (goal: T): T | undefined =>
-    rows.find(
-      (o) =>
-        o !== goal &&
-        (o.event_type === "shot" || o.event_type === "penalty") &&
-        (o.match_id ?? null) === (goal.match_id ?? null) &&
-        sameActor(o, goal) &&
-        Math.abs(clock(o) - clock(goal)) <= SHOT_PAIR_WINDOW_SECONDS,
-    );
 
-  // Shots that produced a separately tagged goal keep the goal meaning, so
-  // collapsing the duplicate row can never lose a goal.
+  const claimed = new Set<T>();
   const promoted = new Set<T>();
+  const foldedGoals = new Set<T>();
+
+  const candidates = (goal: T): T[] =>
+    rows
+      .filter(
+        (o) =>
+          o !== goal &&
+          !claimed.has(o) &&
+          (o.event_type === "shot" || o.event_type === "penalty") &&
+          (o.match_id ?? null) === (goal.match_id ?? null) &&
+          sameActor(o, goal) &&
+          Math.abs(clock(o) - clock(goal)) <= SHOT_PAIR_WINDOW_SECONDS,
+      )
+      // Closest in time first, so real timing always wins over an arbitrary row.
+      .sort((a, b) => Math.abs(clock(a) - clock(goal)) - Math.abs(clock(b) - clock(goal)));
+
   for (const e of rows) {
     if (e.event_type !== "goal") continue;
-    const shot = pairedShot(e);
-    if (shot) promoted.add(shot);
+    const shot = candidates(e)[0];
+    if (!shot) continue;
+    claimed.add(shot);
+    promoted.add(shot);
+    foldedGoals.add(e);
   }
 
   return rows
-    .filter((e) => e.event_type !== "goal" || !pairedShot(e))
+    .filter((e) => !foldedGoals.has(e))
     .map((e) => (promoted.has(e) ? { ...e, outcome: "goal" } : e));
 }
 
