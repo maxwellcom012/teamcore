@@ -1,21 +1,15 @@
-// Sub-navigation for the Team section (order fixed in Phase 8.10).
+// Sub-navigation for the Team section. Five sections (consolidation of the
+// previous twelve tabs — same views, grouped by phase of play).
 
 import { Link, useRouterState } from "@tanstack/react-router";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { label: "Profile", to: "/team/profile" as const },
-  { label: "Statistics", to: "/team" as const },
-  { label: "Benchmarks", to: "/team/benchmarks" as const },
-  { label: "Attacking", to: "/team/attacking" as const },
-  { label: "Passing", to: "/team/passing" as const },
-  { label: "Sequences", to: "/team/sequences" as const },
-  { label: "Defending", to: "/team/defending" as const },
-  { label: "Transitions", to: "/team/transitions" as const },
+  { label: "Overview", to: "/team/profile" as const },
+  { label: "In possession", to: "/team/in-possession" as const },
+  { label: "Out of possession", to: "/team/out-of-possession" as const },
   { label: "Set Pieces & GK", to: "/team/set-pieces" as const },
-  { label: "Player Analysis", to: "/players/compare" as const },
-  { label: "Intelligence", to: "/team/intelligence" as const },
-  { label: "Squad Intelligence", to: "/squad-intelligence" as const },
+  { label: "Players", to: "/team/players" as const },
 ];
 
 export function TeamNav() {
@@ -23,8 +17,7 @@ export function TeamNav() {
   return (
     <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border/60 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map((t) => {
-        const active =
-          t.to === "/team" ? pathname === "/team" || pathname === "/team/" : pathname.startsWith(t.to);
+        const active = pathname.startsWith(t.to);
         return (
           <Link
             key={t.to}

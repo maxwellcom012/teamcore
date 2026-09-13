@@ -30,6 +30,25 @@ import { Badge } from "@/components/ui/badge";
 import { SortableHead, useTableSort } from "@/components/common/sortable-table";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { TeamStatisticsTab } from "@/components/team-statistics";
+import { TeamIntelligenceView } from "@/components/team-intelligence";
+
+// The 15 figures the Overview shows outright. Everything else stays in the
+// full statistics table behind "Analyst details". Estimated metrics are
+// deliberately excluded here.
+const KEY_NUMBERS: { id: string; label: string; suffix?: "%"; digits?: number }[] = [
+  // matches / wins / draws / losses / win % / goals are already shown in the
+  // Team Performance card above — kept out here to avoid repeating them.
+
+  { id: "shots", label: "Shots" },
+  { id: "shots_on_target", label: "Shots on target" },
+  { id: "xg_for", label: "xG", digits: 2 },
+  { id: "total_passes", label: "Passes" },
+  { id: "pass_accuracy", label: "Pass accuracy", suffix: "%" },
+  { id: "ball_recoveries", label: "Ball recoveries" },
+  { id: "interceptions", label: "Interceptions" },
+  { id: "clearances", label: "Clearances" },
+];
 
 function fmt(n: number | null, digits = 0) {
   if (n === null || Number.isNaN(n)) return "—";
@@ -234,6 +253,42 @@ export function TeamProfileView() {
         </CardContent>
       </Card>
 
+      {/* 2b. Key numbers — the 15 figures a coach reads first. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Key Numbers</CardTitle>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-5 text-sm">
+          {KEY_NUMBERS.map((k) => {
+            const v = statValue(stats, k.id);
+            return (
+              <OverviewCell
+                key={k.id}
+                label={k.label}
+                value={
+                  v === null
+                    ? "—"
+                    : k.suffix === "%"
+                      ? `${fmt(v, 1)}%`
+                      : fmt(v, k.digits ?? 0)
+                }
+              />
+            );
+          })}
+        </CardContent>
+      </Card>
+
+      {/* 2c. Team Intelligence — reliable patterns only, read from the
+          existing analysis engines. */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Team Intelligence</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <TeamIntelligenceView showFilterBar={false} compact maxPatterns={6} />
+        </CardContent>
+      </Card>
+
       {/* 3. Team Identity */}
       <Card>
         <CardHeader>
@@ -335,6 +390,20 @@ export function TeamProfileView() {
           ) : (
             <p className="text-sm text-muted-foreground">No matches match these filters.</p>
           )}
+        </CardContent>
+      </Card>
+
+      {/* 8. Analyst details — the full statistics table, unchanged. */}
+      <Card>
+        <CardContent className="pt-6">
+          <details className="group">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Analyst details — full team statistics
+            </summary>
+            <div className="mt-4">
+              <TeamStatisticsTab showFilterBar={false} />
+            </div>
+          </details>
         </CardContent>
       </Card>
     </div>

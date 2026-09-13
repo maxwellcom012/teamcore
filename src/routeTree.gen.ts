@@ -66,8 +66,11 @@ import { Route as AuthenticatedTeamTransitionsRouteImport } from './routes/_auth
 import { Route as AuthenticatedTeamSetPiecesRouteImport } from './routes/_authenticated/team.set-pieces'
 import { Route as AuthenticatedTeamSequencesRouteImport } from './routes/_authenticated/team.sequences'
 import { Route as AuthenticatedTeamProfileRouteImport } from './routes/_authenticated/team.profile'
+import { Route as AuthenticatedTeamPlayersRouteImport } from './routes/_authenticated/team.players'
 import { Route as AuthenticatedTeamPassingRouteImport } from './routes/_authenticated/team.passing'
+import { Route as AuthenticatedTeamOutOfPossessionRouteImport } from './routes/_authenticated/team.out-of-possession'
 import { Route as AuthenticatedTeamIntelligenceRouteImport } from './routes/_authenticated/team.intelligence'
+import { Route as AuthenticatedTeamInPossessionRouteImport } from './routes/_authenticated/team.in-possession'
 import { Route as AuthenticatedTeamDefendingRouteImport } from './routes/_authenticated/team.defending'
 import { Route as AuthenticatedTeamBenchmarksRouteImport } from './routes/_authenticated/team.benchmarks'
 import { Route as AuthenticatedTeamAttackingRouteImport } from './routes/_authenticated/team.attacking'
@@ -461,16 +464,34 @@ const AuthenticatedTeamProfileRoute =
     path: '/profile',
     getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
+const AuthenticatedTeamPlayersRoute =
+  AuthenticatedTeamPlayersRouteImport.update({
+    id: '/players',
+    path: '/players',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
 const AuthenticatedTeamPassingRoute =
   AuthenticatedTeamPassingRouteImport.update({
     id: '/passing',
     path: '/passing',
     getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
+const AuthenticatedTeamOutOfPossessionRoute =
+  AuthenticatedTeamOutOfPossessionRouteImport.update({
+    id: '/out-of-possession',
+    path: '/out-of-possession',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
 const AuthenticatedTeamIntelligenceRoute =
   AuthenticatedTeamIntelligenceRouteImport.update({
     id: '/intelligence',
     path: '/intelligence',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamInPossessionRoute =
+  AuthenticatedTeamInPossessionRouteImport.update({
+    id: '/in-possession',
+    path: '/in-possession',
     getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
 const AuthenticatedTeamDefendingRoute =
@@ -965,8 +986,11 @@ export interface FileRoutesByFullPath {
   '/team/attacking': typeof AuthenticatedTeamAttackingRoute
   '/team/benchmarks': typeof AuthenticatedTeamBenchmarksRoute
   '/team/defending': typeof AuthenticatedTeamDefendingRoute
+  '/team/in-possession': typeof AuthenticatedTeamInPossessionRoute
   '/team/intelligence': typeof AuthenticatedTeamIntelligenceRoute
+  '/team/out-of-possession': typeof AuthenticatedTeamOutOfPossessionRoute
   '/team/passing': typeof AuthenticatedTeamPassingRoute
+  '/team/players': typeof AuthenticatedTeamPlayersRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/team/sequences': typeof AuthenticatedTeamSequencesRoute
   '/team/set-pieces': typeof AuthenticatedTeamSetPiecesRoute
@@ -1079,8 +1103,11 @@ export interface FileRoutesByTo {
   '/team/attacking': typeof AuthenticatedTeamAttackingRoute
   '/team/benchmarks': typeof AuthenticatedTeamBenchmarksRoute
   '/team/defending': typeof AuthenticatedTeamDefendingRoute
+  '/team/in-possession': typeof AuthenticatedTeamInPossessionRoute
   '/team/intelligence': typeof AuthenticatedTeamIntelligenceRoute
+  '/team/out-of-possession': typeof AuthenticatedTeamOutOfPossessionRoute
   '/team/passing': typeof AuthenticatedTeamPassingRoute
+  '/team/players': typeof AuthenticatedTeamPlayersRoute
   '/team/profile': typeof AuthenticatedTeamProfileRoute
   '/team/sequences': typeof AuthenticatedTeamSequencesRoute
   '/team/set-pieces': typeof AuthenticatedTeamSetPiecesRoute
@@ -1213,8 +1240,11 @@ export interface FileRoutesById {
   '/_authenticated/team/attacking': typeof AuthenticatedTeamAttackingRoute
   '/_authenticated/team/benchmarks': typeof AuthenticatedTeamBenchmarksRoute
   '/_authenticated/team/defending': typeof AuthenticatedTeamDefendingRoute
+  '/_authenticated/team/in-possession': typeof AuthenticatedTeamInPossessionRoute
   '/_authenticated/team/intelligence': typeof AuthenticatedTeamIntelligenceRoute
+  '/_authenticated/team/out-of-possession': typeof AuthenticatedTeamOutOfPossessionRoute
   '/_authenticated/team/passing': typeof AuthenticatedTeamPassingRoute
+  '/_authenticated/team/players': typeof AuthenticatedTeamPlayersRoute
   '/_authenticated/team/profile': typeof AuthenticatedTeamProfileRoute
   '/_authenticated/team/sequences': typeof AuthenticatedTeamSequencesRoute
   '/_authenticated/team/set-pieces': typeof AuthenticatedTeamSetPiecesRoute
@@ -1347,8 +1377,11 @@ export interface FileRouteTypes {
     | '/team/attacking'
     | '/team/benchmarks'
     | '/team/defending'
+    | '/team/in-possession'
     | '/team/intelligence'
+    | '/team/out-of-possession'
     | '/team/passing'
+    | '/team/players'
     | '/team/profile'
     | '/team/sequences'
     | '/team/set-pieces'
@@ -1461,8 +1494,11 @@ export interface FileRouteTypes {
     | '/team/attacking'
     | '/team/benchmarks'
     | '/team/defending'
+    | '/team/in-possession'
     | '/team/intelligence'
+    | '/team/out-of-possession'
     | '/team/passing'
+    | '/team/players'
     | '/team/profile'
     | '/team/sequences'
     | '/team/set-pieces'
@@ -1594,8 +1630,11 @@ export interface FileRouteTypes {
     | '/_authenticated/team/attacking'
     | '/_authenticated/team/benchmarks'
     | '/_authenticated/team/defending'
+    | '/_authenticated/team/in-possession'
     | '/_authenticated/team/intelligence'
+    | '/_authenticated/team/out-of-possession'
     | '/_authenticated/team/passing'
+    | '/_authenticated/team/players'
     | '/_authenticated/team/profile'
     | '/_authenticated/team/sequences'
     | '/_authenticated/team/set-pieces'
@@ -2081,6 +2120,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamProfileRouteImport
       parentRoute: typeof AuthenticatedTeamRoute
     }
+    '/_authenticated/team/players': {
+      id: '/_authenticated/team/players'
+      path: '/players'
+      fullPath: '/team/players'
+      preLoaderRoute: typeof AuthenticatedTeamPlayersRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
     '/_authenticated/team/passing': {
       id: '/_authenticated/team/passing'
       path: '/passing'
@@ -2088,11 +2134,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeamPassingRouteImport
       parentRoute: typeof AuthenticatedTeamRoute
     }
+    '/_authenticated/team/out-of-possession': {
+      id: '/_authenticated/team/out-of-possession'
+      path: '/out-of-possession'
+      fullPath: '/team/out-of-possession'
+      preLoaderRoute: typeof AuthenticatedTeamOutOfPossessionRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
     '/_authenticated/team/intelligence': {
       id: '/_authenticated/team/intelligence'
       path: '/intelligence'
       fullPath: '/team/intelligence'
       preLoaderRoute: typeof AuthenticatedTeamIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/in-possession': {
+      id: '/_authenticated/team/in-possession'
+      path: '/in-possession'
+      fullPath: '/team/in-possession'
+      preLoaderRoute: typeof AuthenticatedTeamInPossessionRouteImport
       parentRoute: typeof AuthenticatedTeamRoute
     }
     '/_authenticated/team/defending': {
@@ -2970,8 +3030,11 @@ interface AuthenticatedTeamRouteChildren {
   AuthenticatedTeamAttackingRoute: typeof AuthenticatedTeamAttackingRoute
   AuthenticatedTeamBenchmarksRoute: typeof AuthenticatedTeamBenchmarksRoute
   AuthenticatedTeamDefendingRoute: typeof AuthenticatedTeamDefendingRoute
+  AuthenticatedTeamInPossessionRoute: typeof AuthenticatedTeamInPossessionRoute
   AuthenticatedTeamIntelligenceRoute: typeof AuthenticatedTeamIntelligenceRoute
+  AuthenticatedTeamOutOfPossessionRoute: typeof AuthenticatedTeamOutOfPossessionRoute
   AuthenticatedTeamPassingRoute: typeof AuthenticatedTeamPassingRoute
+  AuthenticatedTeamPlayersRoute: typeof AuthenticatedTeamPlayersRoute
   AuthenticatedTeamProfileRoute: typeof AuthenticatedTeamProfileRoute
   AuthenticatedTeamSequencesRoute: typeof AuthenticatedTeamSequencesRoute
   AuthenticatedTeamSetPiecesRoute: typeof AuthenticatedTeamSetPiecesRoute
@@ -2983,8 +3046,11 @@ const AuthenticatedTeamRouteChildren: AuthenticatedTeamRouteChildren = {
   AuthenticatedTeamAttackingRoute: AuthenticatedTeamAttackingRoute,
   AuthenticatedTeamBenchmarksRoute: AuthenticatedTeamBenchmarksRoute,
   AuthenticatedTeamDefendingRoute: AuthenticatedTeamDefendingRoute,
+  AuthenticatedTeamInPossessionRoute: AuthenticatedTeamInPossessionRoute,
   AuthenticatedTeamIntelligenceRoute: AuthenticatedTeamIntelligenceRoute,
+  AuthenticatedTeamOutOfPossessionRoute: AuthenticatedTeamOutOfPossessionRoute,
   AuthenticatedTeamPassingRoute: AuthenticatedTeamPassingRoute,
+  AuthenticatedTeamPlayersRoute: AuthenticatedTeamPlayersRoute,
   AuthenticatedTeamProfileRoute: AuthenticatedTeamProfileRoute,
   AuthenticatedTeamSequencesRoute: AuthenticatedTeamSequencesRoute,
   AuthenticatedTeamSetPiecesRoute: AuthenticatedTeamSetPiecesRoute,

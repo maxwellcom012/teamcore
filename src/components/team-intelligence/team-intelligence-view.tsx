@@ -100,7 +100,15 @@ function PatternCard({ p }: { p: TeamPattern }) {
   );
 }
 
-export function TeamIntelligenceView() {
+export function TeamIntelligenceView({
+  showFilterBar = true,
+  compact = false,
+  maxPatterns,
+}: {
+  showFilterBar?: boolean;
+  compact?: boolean;
+  maxPatterns?: number;
+} = {}) {
   const { filters } = useTeamFilters();
   const [quality, setQuality] = useState<string>(ALL);
 
@@ -202,17 +210,27 @@ export function TeamIntelligenceView() {
   }
   if (!report) return null;
 
+  const effectiveQuality = compact ? "reliable" : quality;
+  let remaining = maxPatterns ?? Number.POSITIVE_INFINITY;
   const groups = report.groups
     .map((g) => ({
       ...g,
-      patterns: quality === ALL ? g.patterns : g.patterns.filter((p) => p.quality === quality),
+      patterns:
+        effectiveQuality === ALL
+          ? g.patterns
+          : g.patterns.filter((p) => p.quality === effectiveQuality),
     }))
+    .filter((g) => g.patterns.length > 0)
+    .map((g) => {
+      const take = Math.max(0, Math.min(g.patterns.length, remaining));
+      remaining -= take;
+      return { ...g, patterns: g.patterns.slice(0, take) };
+    })
     .filter((g) => g.patterns.length > 0);
 
   return (
     <div className="flex flex-col gap-4">
-      <TeamGlobalFilterBar />
-
+      {showFilterBar && <TeamGlobalFilterBar />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Matches in scope" value={String(report.matches)} />
@@ -233,27 +251,29 @@ export function TeamIntelligenceView() {
         />
       </div>
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">Method and data coverage</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          <p className="text-xs text-muted-foreground">Deterministic observations from existing analysis engines. No generated tactical conclusions.</p>
-          <div className="max-w-xs">
-            <Select value={quality} onValueChange={setQuality}>
-              <SelectTrigger>
-                <SelectValue placeholder="All patterns" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All patterns</SelectItem>
-                <SelectItem value="reliable">Reliable sample only</SelectItem>
-                <SelectItem value="limited_sample">Limited sample only</SelectItem>
-                <SelectItem value="insufficient_data">Insufficient data only</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-        </CardContent>
-      </Card>
+      {!compact && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm">Method and data coverage</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-xs text-muted-foreground">Deterministic observations from existing analysis engines. No generated tactical conclusions.</p>
+            <div className="max-w-xs">
+              <Select value={quality} onValueChange={setQuality}>
+                <SelectTrigger>
+                  <SelectValue placeholder="All patterns" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>All patterns</SelectItem>
+                  <SelectItem value="reliable">Reliable sample only</SelectItem>
+                  <SelectItem value="limited_sample">Limited sample only</SelectItem>
+                  <SelectItem value="insufficient_data">Insufficient data only</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {groups.length === 0 ? (
         <Panel title="Patterns" source="derived">
