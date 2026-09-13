@@ -1056,7 +1056,7 @@ function TaggingWorkspaceInner({
       );
       if (found) {
         e.preventDefault();
-        beginEvent(found.type);
+        requestEvent(found.type);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -1233,7 +1233,7 @@ function TaggingWorkspaceInner({
                       toast.error("Match is submitted — read-only");
                       return;
                     }
-                    beginEvent(t);
+                     requestEvent(t);
                   }}
                 />
               </div>
@@ -1274,42 +1274,29 @@ function TaggingWorkspaceInner({
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {overlayEvents.length} on pitch
                 </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={seqMode ? "default" : "outline"}
-                  disabled={readOnly}
-                  onClick={() => {
-                    setSeqMode((v) => !v);
-                    setChain(null);
-                  }}
-                  title="Tag a connected chain of actions: the receiver becomes the next actor"
-                >
-                  Sequence mode
-                </Button>
-                {seqMode && chain ? (
-                  <span className="flex items-center gap-2 rounded bg-primary/10 px-2 py-1 text-xs">
+                 {chain && !chain.closed ? (
+                   <div className="ml-auto flex items-center gap-2 rounded border border-primary bg-primary/10 px-2 py-1 text-xs">
                     <span className="tabular-nums">
-                      Chain: {chain.count} action{chain.count === 1 ? "" : "s"}
+                       Sequence · {chain.count} action{chain.count === 1 ? "" : "s"}
                     </span>
-                    {!chain.closed && chain.lastPlayerId ? (
+                     {chain.lastPlayerId ? (
                       <span className="text-muted-foreground">
                         next: {rosterMap.get(chain.lastPlayerId)?.full_name ?? "receiver"}
                       </span>
-                    ) : chain.closed ? (
-                      <span className="text-muted-foreground">finished</span>
                     ) : null}
-                    <button
+                     <Button
                       type="button"
-                      className="font-medium underline"
+                       size="sm"
+                       className="h-8 gap-1"
                       onClick={() => {
-                        setChain(null);
+                         setChain((current) => current ? { ...current, closed: true } : current);
+                         setSeqMode(false);
                         store.clearPending();
                       }}
                     >
-                      Finish
-                    </button>
-                  </span>
+                       <Square className="h-3.5 w-3.5" /> Finish sequence
+                     </Button>
+                   </div>
                 ) : null}
               </div>
 
@@ -1466,8 +1453,8 @@ function TaggingWorkspaceInner({
               />
             </div>
           ) : (
-            <>
-              {seqMode && chain?.closed && chain.actions.length > 0 && (
+            <div className="flex h-full min-h-0 flex-col">
+              {chain?.closed && chain.actions.length > 0 && (
                 <SequenceReview
                   actions={chain.actions}
                   startMs={chain.startMs}
@@ -1493,6 +1480,9 @@ function TaggingWorkspaceInner({
                   onViewModeChange={store.setPlayerViewMode}
                   onSelect={store.selectPlayer}
                   playerStats={playerStats}
+                   activeSlots={onPitch.slots}
+                   availableSubstituteIds={onPitch.availableSubstituteIds}
+                   onSubstitution={readOnly ? undefined : () => setSubstitutionOpen(true)}
                 />
               </div>
               <div className="shrink-0">
@@ -1509,7 +1499,7 @@ function TaggingWorkspaceInner({
                 />
               </div>
               <HalfQualityChecklist events={events as never} />
-            </>
+            </div>
           ),
 
           video: <VideoPlayerWidget video={video} readOnly={readOnly} />,
