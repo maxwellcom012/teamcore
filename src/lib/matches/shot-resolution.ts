@@ -111,10 +111,35 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
     foldedGoals.add(e);
   }
 
+  const goalRows = rows.filter((e) => e.event_type === "goal");
+
+  /**
+   * A converted penalty (or a shot tagged "Goal") that could not be paired,
+   * while a dedicated `goal` row for the same team already exists inside the
+   * pairing window, is the SAME goal tagged twice by a different name. The
+   * official score uses exactly this rule, so the attempt stays a shot on
+   * target and the goal is counted once, through the goal row.
+   */
+  const duplicateScorer = (e: T): boolean =>
+    !promoted.has(e) &&
+    e.event_type !== "goal" &&
+    alreadyScored(e) &&
+    goalRows.some(
+      (g) =>
+        (g.match_id ?? null) === (e.match_id ?? null) &&
+        (g.side ?? null) === (e.side ?? null) &&
+        Math.abs(clock(g) - clock(e)) <= SHOT_PAIR_WINDOW_SECONDS,
+    );
+
   return rows
     .filter((e) => !foldedGoals.has(e))
-    .map((e) => (promoted.has(e) ? { ...e, outcome: "goal" } : e));
+    .map((e) => {
+      if (promoted.has(e)) return { ...e, outcome: "goal" };
+      if (duplicateScorer(e)) return { ...e, outcome: "on_target" };
+      return e;
+    });
 }
+
 
 
 /** Rows removed by resolution — reported by the data-quality checks. */
