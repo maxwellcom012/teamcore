@@ -66,16 +66,27 @@ export function BenchmarkStrip({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  let lastBlock: string | undefined;
   return (
     <div className="flex flex-col gap-1">
-      {group.metrics.map((metric) => {
+      {group.metrics.map((metric, metricIndex) => {
+        const heading = metric.block && metric.block !== lastBlock ? metric.block : null;
+        if (metric.block) lastBlock = metric.block;
+        const blockHeading = heading ? (
+          <div className={`text-[11px] font-semibold uppercase tracking-wider text-muted-foreground ${metricIndex === 0 ? "" : "pt-3"}`}>
+            {heading}
+          </div>
+        ) : null;
         const stats = metricDistribution(rows, metric.id);
         const color = sectionColor(metric.section);
         if (stats.count === 0 || stats.min == null || stats.max == null) {
           return (
-            <div key={metric.id} className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2 last:border-0">
-              <div className="text-xs font-medium">{metric.label}</div>
-              <div className="text-xs text-muted-foreground">Not tagged</div>
+            <div key={metric.id}>
+              {blockHeading}
+              <div className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2">
+                <div className="text-xs font-medium">{metric.label}</div>
+                <div className="text-xs text-muted-foreground">Not tagged</div>
+              </div>
             </div>
           );
         }
@@ -84,7 +95,9 @@ export function BenchmarkStrip({
         const dots = layoutDots(rows, metric.id, stats.min, stats.max);
         const lanes = Math.max(...dots.map((dot) => dot.lane)) + 1;
         return (
-          <div key={metric.id} className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2 last:border-0">
+          <div key={metric.id}>
+            {blockHeading}
+            <div className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2">
             <div className="min-w-0">
               <div className="truncate text-xs font-medium" title={metric.label}>{metric.label}</div>
               <div className="text-[10px] text-muted-foreground">
@@ -144,8 +157,9 @@ export function BenchmarkStrip({
               </div>
               <div className="absolute bottom-0 left-1/2 h-1 w-px" style={{ backgroundColor: color }} aria-hidden />
             </div>
-
+            </div>
           </div>
+
         );
       })}
     </div>

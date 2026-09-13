@@ -20,6 +20,8 @@ export interface BenchmarkMetric {
   kind?: "count" | "percent" | "value";
   lowerIsBetter?: boolean;
   section?: string;
+  /** Readable block heading used to group metrics in the UI. */
+  block?: string;
 }
 
 export interface BenchmarkGroup {
@@ -65,70 +67,137 @@ export interface BenchmarkPlayer {
   metrics: Record<string, BenchmarkValue>;
 }
 
-const metric = (id: string, label?: string): BenchmarkMetric => ({
+const metric = (id: string, block?: string, label?: string): BenchmarkMetric => ({
   id,
   label: label ?? getMetric(id)?.label ?? id,
   kind: getMetric(id)?.kind,
   lowerIsBetter: getMetric(id)?.lowerIsBetter,
   section: getMetric(id)?.section,
+  block,
 });
+
+const block = (name: string, ids: string[]): BenchmarkMetric[] => ids.map((id) => metric(id, name));
+
+/** Metrics derived at read time from the xG model plus existing counting metrics. */
+export const DERIVED_METRIC_IDS = ["xg", "xg_per_shot", "goals_minus_xg", "goal_contributions"] as const;
+type DerivedMetricId = (typeof DERIVED_METRIC_IDS)[number];
+
+const derived = (id: DerivedMetricId, label: string, kind: "count" | "value", blockName: string): BenchmarkMetric => ({
+  id,
+  label,
+  kind,
+  section: "attacking",
+  block: blockName,
+});
+
+const OUTPUT = "Attacking output";
+const CREATION = "Creation";
+const CARRY = "Carrying & crosses";
 
 export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
   {
     id: "goalkeeper",
     label: "Goalkeepers",
     templates: ["goalkeeper"],
-    metrics: ["saves", "goals_conceded", "pass_accuracy", "long_balls", "long_ball_accuracy", "clearances"].map((id) => metric(id)),
+    metrics: [
+      ...block("Shot stopping", ["saves", "goals_conceded"]),
+      ...block("Distribution", ["pass_accuracy", "long_balls", "long_ball_accuracy", "clearances"]),
+    ],
   },
   {
     id: "center_back",
     label: "Centre Backs",
     templates: ["center_back"],
-    metrics: ["clearances", "blocks", "interceptions", "aerial_duel_success", "duel_success", "pass_accuracy", "progressive_passes"].map((id) => metric(id)),
+    metrics: [
+      ...block("Defending", ["clearances", "blocks", "interceptions"]),
+      ...block("Duels", ["aerial_duel_success", "duel_success"]),
+      ...block("Passing", ["pass_accuracy", "progressive_passes"]),
+    ],
   },
   {
     id: "full_back",
     label: "Full Backs",
     templates: ["full_back"],
-    metrics: ["crosses", "cross_accuracy", "progressive_passes", "tackles", "interceptions", "duel_success", "final_third_passes"].map((id) => metric(id)),
+    metrics: [
+      ...block("Attacking contribution", ["crosses", "cross_accuracy", "progressive_passes", "final_third_passes"]),
+      ...block("Defending", ["tackles", "interceptions", "duel_success"]),
+    ],
   },
   {
     id: "midfielder",
     label: "Central & Defensive Midfielders",
     templates: ["defensive_midfielder", "central_midfielder"],
-    metrics: ["pass_accuracy", "progressive_passes", "forward_passes", "final_third_passes", "possession_won", "duel_success", "turnover_balance"].map((id) => metric(id)),
+    metrics: [
+      ...block("Passing", ["pass_accuracy", "progressive_passes", "forward_passes", "final_third_passes"]),
+      ...block("Defending & security", ["possession_won", "duel_success", "turnover_balance"]),
+      ...block(OUTPUT, ["goals"]),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+    ],
   },
   {
     id: "attacking_midfielder",
     label: "Attacking Midfielders & Wingers",
     templates: ["attacking_midfielder", "winger"],
-    metrics: ["key_passes", "chances_created", "through_balls", "crosses", "cross_accuracy", "successful_dribbles", "dribble_success", "final_third_passes", "assists"].map((id) => metric(id)),
+    metrics: [
+      ...block(OUTPUT, ["goals"]),
+      derived("xg", "xG", "count", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG per 90", "value", OUTPUT),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+      ...block(OUTPUT, ["shots", "shots_on_target", "box_touches"]),
+      ...block(CREATION, ["key_passes", "chances_created", "through_balls", "assists", "final_third_passes"]),
+      ...block(CARRY, ["successful_dribbles", "dribble_success", "crosses", "cross_accuracy"]),
+    ],
   },
   {
     id: "striker",
     label: "Strikers",
     templates: ["striker"],
     metrics: [
-      metric("goals"),
-      metric("shots"),
-      metric("shots_on_target"),
-      metric("shot_accuracy"),
-      { id: "xg", label: "xG", kind: "count", section: "attacking" },
-      { id: "xg_per_shot", label: "xG / Shot", kind: "value", section: "attacking" },
-      metric("box_touches"),
-      metric("assists"),
-      metric("defensive_actions"),
+      ...block(OUTPUT, ["goals"]),
+      derived("xg", "xG", "count", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG per 90", "value", OUTPUT),
+      derived("xg_per_shot", "xG / Shot", "value", OUTPUT),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+      ...block(OUTPUT, ["shots", "shots_on_target", "shot_accuracy", "box_touches"]),
+      ...block(CREATION, ["assists"]),
+      ...block("Defending", ["defensive_actions"]),
     ],
   },
 ];
 
-function xgValues(player: PlayerAnalysis) {
+
+/** Below this number of shots an xG-based figure is noise, not a trait. */
+const LOW_SHOT_SAMPLE = 10;
+
+interface DerivedValue {
+  value: number | null;
+  raw: number | null;
+  lowSample?: boolean;
+}
+
+/**
+ * Read-time derived metrics. No stored figure changes: xG comes from the single
+ * shared xG model, Goals and Assists from the same counting metrics shown in the
+ * table, so the difference and the columns can never disagree.
+ */
+function derivedValues(player: PlayerAnalysis): Record<DerivedMetricId, DerivedValue> {
   const summary = summariseXG(player.events as unknown as XgEvent[], player.minutes);
+  const minutes = player.minutes;
+  const per90 = (total: number | null) =>
+    total == null || minutes <= 0 ? null : Math.round(((total * 90) / minutes) * 1000) / 1000;
+  const goals = player.metrics["goals"]?.raw ?? null;
+  const assists = player.metrics["assists"]?.raw ?? null;
+  const contributions = goals == null && assists == null ? null : (goals ?? 0) + (assists ?? 0);
+  const difference = goals == null ? null : Math.round((goals - summary.totalXg) * 1000) / 1000;
+  const lowSample = summary.shotsWithValue < LOW_SHOT_SAMPLE;
   return {
-    xg: { value: summary.xgPer90, raw: summary.totalXg },
-    xg_per_shot: { value: summary.xgPerShot, raw: summary.xgPerShot },
+    xg: { value: summary.xgPer90, raw: summary.totalXg, lowSample },
+    xg_per_shot: { value: summary.xgPerShot, raw: summary.xgPerShot, lowSample },
+    goals_minus_xg: { value: per90(difference), raw: per90(difference), lowSample },
+    goal_contributions: { value: per90(contributions), raw: contributions, lowSample: false },
   };
 }
+
 
 export function cohortPercentile(value: number | null, values: readonly number[], lowerIsBetter = false) {
   if (value == null || values.length < 3) return null;
@@ -153,26 +222,28 @@ export function buildBenchmarkRows(
   const cohort = allPlayers.filter(
     (player) => group.templates.includes(player.templateId as TemplateId) && player.minutes >= minimumMinutes,
   );
-  const xgByPlayer = new Map(cohort.map((player) => [player.playerId, xgValues(player)]));
+  const derivedByPlayer = new Map(cohort.map((player) => [player.playerId, derivedValues(player)]));
 
   return cohort.map((player) => {
     const values: Record<string, BenchmarkValue> = {};
-    const xg = xgByPlayer.get(player.playerId);
+    const own = derivedByPlayer.get(player.playerId);
     for (const spec of group.metrics) {
-      if (spec.id === "xg" || spec.id === "xg_per_shot") {
-        const xgMetricId: "xg" | "xg_per_shot" = spec.id;
+      if ((DERIVED_METRIC_IDS as readonly string[]).includes(spec.id)) {
+        const derivedId = spec.id as DerivedMetricId;
         const metricValues = cohort
-          .map((candidate) => xgByPlayer.get(candidate.playerId)?.[xgMetricId].value ?? null)
+          .map((candidate) => derivedByPlayer.get(candidate.playerId)?.[derivedId].value ?? null)
           .filter((value): value is number => value != null && Number.isFinite(value));
-        const value = xg?.[xgMetricId].value ?? null;
+        const value = own?.[derivedId].value ?? null;
         values[spec.id] = {
           value,
-          raw: xg?.[xgMetricId].raw ?? null,
+          raw: own?.[derivedId].raw ?? null,
           percentile: cohortPercentile(value, metricValues, spec.lowerIsBetter),
           kind: spec.kind ?? "value",
+          lowSample: own?.[derivedId].lowSample,
         };
         continue;
       }
+
       const source = player.metrics[spec.id];
       const reliable = source?.reliability !== "unreliable";
       const value = reliable ? comparableValue(source) : null;

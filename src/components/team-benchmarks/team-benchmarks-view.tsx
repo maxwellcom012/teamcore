@@ -60,6 +60,14 @@ export function TeamBenchmarksView() {
   if (datasetQ.isError) return <ErrorState message={datasetQ.error instanceof Error ? datasetQ.error.message : "Could not load player data."} reset={() => datasetQ.refetch()} />;
 
   const sortLabel = group.metrics.find((m) => m.id === effectiveSort)?.label ?? "Metric";
+  // Column groups for the table header, in metric order.
+  const blockSpans = group.metrics.reduce<{ label: string; count: number }[]>((acc, metric) => {
+    const label = metric.block ?? "Metrics";
+    const last = acc[acc.length - 1];
+    if (last && last.label === label) last.count += 1;
+    else acc.push({ label, count: 1 });
+    return acc;
+  }, []);
 
   return (
     <div className="flex flex-col gap-4">
@@ -159,6 +167,17 @@ export function TeamBenchmarksView() {
           <CardContent className="overflow-x-auto p-0">
             <Table>
               <TableHeader>
+                {blockSpans.length > 1 && (
+                  <TableRow>
+                    <TableHead className="sticky left-0 bg-card" />
+                    <TableHead />
+                    {blockSpans.map((span) => (
+                      <TableHead key={`${span.label}-${span.count}`} colSpan={span.count} className="border-l border-border/40 text-center text-[10px] uppercase tracking-wider">
+                        {span.label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                )}
                 <TableRow>
                   <TableHead className="sticky left-0 min-w-[180px] bg-card">Player</TableHead>
                   <TableHead>Minutes</TableHead>
@@ -169,6 +188,7 @@ export function TeamBenchmarksView() {
                   ))}
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {rows.map((player, index) => (
                   <TableRow
@@ -197,6 +217,7 @@ export function TeamBenchmarksView() {
                               <span className={`text-[10px] ${BAND_TEXT_CLASS[band.tone]}`}>{band.label}</span>
                             </div>
                           )}
+                          {value?.lowSample && <div className="text-[10px] text-muted-foreground">Low sample</div>}
                         </TableCell>
                       );
                     })}

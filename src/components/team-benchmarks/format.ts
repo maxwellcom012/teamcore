@@ -58,9 +58,10 @@ export function percentileSentence(
   if (!value) return `${metricLabel}: not tagged`;
   const shown = formatBenchmarkValue(value);
   const suffix = value.kind === "count" ? " per 90" : "";
+  const sample = value.lowSample ? " Low sample — read with care." : "";
   if (value.percentile == null) {
-    return `${metricLabel}: ${shown}${suffix} — no comparison group available`;
+    return `${metricLabel}: ${shown}${suffix} — no comparison group available.${sample}`;
   }
   const band = bandOf(value.percentile);
-  return `${metricLabel}: ${shown}${suffix} — better than ${Math.round(value.percentile)}% of ${groupLabel.toLowerCase()} in this group (${cohortSize} players). ${band?.label ?? ""}`.trim();
+  return `${metricLabel}: ${shown}${suffix} — better than ${Math.round(value.percentile)}% of ${groupLabel.toLowerCase()} in this group (${cohortSize} players). ${band?.label ?? ""}${sample}`.trim();
 }
