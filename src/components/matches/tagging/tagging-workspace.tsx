@@ -567,16 +567,18 @@ function TaggingWorkspaceInner({
         { ...common, event_type: "substitution_out", player_id: outgoingId, related_player_id: incomingId },
         { ...common, event_type: "substitution_in", player_id: incomingId, related_player_id: outgoingId },
       ];
-      for (const payload of payloads) {
+      for (let index = 0; index < payloads.length; index += 1) {
+        const payload = payloads[index];
+        if (!payload) continue;
         try {
           await createEvent({ data: payload });
         } catch (error) {
-          enqueueEvent(matchId, payload);
+          for (const unsent of payloads.slice(index)) enqueueEvent(matchId, unsent);
           throw error;
         }
       }
     },
-    retry: 2,
+    retry: false,
     onSuccess: () => {
       setSubstitutionOpen(false);
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
