@@ -141,7 +141,7 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
     metrics: [
       ...block(OUTPUT, ["goals"]),
       derived("xg", "xG", "count", OUTPUT),
-      derived("goals_minus_xg", "Goals − xG", "value", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG per 90", "value", OUTPUT),
       derived("goal_contributions", "G + A", "count", OUTPUT),
       ...block(OUTPUT, ["shots", "shots_on_target", "box_touches"]),
       ...block(CREATION, ["key_passes", "chances_created", "through_balls", "assists", "final_third_passes"]),
@@ -155,7 +155,7 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
     metrics: [
       ...block(OUTPUT, ["goals"]),
       derived("xg", "xG", "count", OUTPUT),
-      derived("goals_minus_xg", "Goals − xG", "value", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG per 90", "value", OUTPUT),
       derived("xg_per_shot", "xG / Shot", "value", OUTPUT),
       derived("goal_contributions", "G + A", "count", OUTPUT),
       ...block(OUTPUT, ["shots", "shots_on_target", "shot_accuracy", "box_touches"]),
