@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { isPassEvent, passTotals } from "@/lib/matches/action-taxonomy";
 import { passRatioTotals } from "@/lib/analytics/metrics/_helpers";
-import { computeStatistics } from "@/lib/player-statistics";
+import { getStatistic } from "@/lib/player-statistics";
 import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
 
 interface Row {
@@ -78,24 +78,19 @@ describe("pass metrics are defined in one place", () => {
   });
 
   it("player statistics report the same volume and accuracy", () => {
-    const stats = computeStatistics({
-      playerId: "p1",
-      events: rows as never,
-      minutes: 90,
-      matches: 1,
-    } as never);
-    const byId = new Map(stats.map((s) => [s.id, s.value]));
+    const ctx = { playerId: "p1", events: rows, minutes: 90, matches: 1 } as never;
+    const value = (id: string) => getStatistic(id)!.compute(ctx) as number;
     const ref = passTotals(rows);
-    expect(byId.get("total_passes")).toBe(ref.attempts);
-    expect(byId.get("successful_passes")).toBe(ref.successful);
-    expect(byId.get("pass_accuracy")).toBeCloseTo(ref.accuracy ?? 0, 6);
+    expect(value("total_passes")).toBe(ref.attempts);
+    expect(value("successful_passes")).toBe(ref.successful);
+    expect(value("pass_accuracy")).toBeCloseTo(ref.accuracy ?? 0, 6);
   });
 
   it("team passing analysis agrees with the taxonomy", () => {
     const a = analyseTeamPassing(rows as unknown as PassAnalysisEvent[], 1);
     const ref = passTotals(rows);
     expect(a.volume.attempts).toBe(ref.attempts);
-    expect(a.volume.completed).toBe(ref.successful);
+    expect(a.volume.successful).toBe(ref.successful);
     expect(a.volume.accuracy).toBeCloseTo(ref.accuracy ?? 0, 6);
   });
 
