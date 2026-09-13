@@ -46,6 +46,25 @@ function countPerMatch(
 }
 
 /**
+ * Goals through the canonical shot resolver, exactly like the Player
+ * Statistics Engine: a goal is the RESULT of a shot, so a shot row tagged
+ * "Goal", a converted penalty and a paired standalone `goal` row are the SAME
+ * goal counted once.
+ */
+function goalsPerMatch(
+  events: StatisticEventRow[] | undefined,
+  playerId: string,
+  matchId: string,
+): number {
+  if (!events) return 0;
+  const rows = events.filter(
+    (e) => e.match_id === matchId && e.player_id === playerId && isShotAttempt(e),
+  );
+  return resolveShotAttempts(rows).filter(isGoalEvent).length;
+}
+
+
+/**
  * Build the Match History rows for one player, applying the same filter set
  * the Player Statistics Engine uses (via `matchPassesFilters`).
  * Rows are sorted newest → oldest.
