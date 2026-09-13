@@ -1,86 +1,86 @@
-# Team Profile Review + Squad Benchmarks
+# مراجعة صفحات الفريق + لوحة معايير اللاعبين
 
-## 1. What the data audit found (checked against the live database)
+## 1. نتائج مراجعة البيانات (تم التحقق من قاعدة البيانات مباشرة)
 
-Tagged data today: 8,072 actions, of which **8,068 are our own team and only 4 are opponent actions**.
+إجمالي الأحداث الموسومة حالياً: 8,072 حدثاً، منها **8,068 حدث لفريقنا و4 أحداث فقط للفريق المنافس**.
 
-Reliable and useful (keep as-is):
-- Passing family: 4,596 passes, 111 through balls, 42 key passes, 201 crosses, 180 long balls — all with pitch coordinates. Pass maps, zones, networks and combinations are trustworthy.
-- Shooting: 201 shots + 30 goals + 3 penalties, all shots located → shot maps, xG, xG per shot are trustworthy (31 goals vs 24.4 xG, matching recorded scores).
-- Defensive actions: 339 interceptions, 360 duels, 196 aerial duels, 199 clearances, 136 tackles, 28 blocks, 249 turnovers won, 464 turnovers lost — located, so defensive maps are trustworthy.
-- Sequences / build-up / transitions: built from our own actions, so they stay valid.
+بيانات سليمة ومفيدة (تُبقى كما هي):
+- عائلة التمرير: 4,596 تمريرة، 111 تمريرة بينية، 42 تمريرة مفتاحية، 201 عرضية، 180 كرة طولية — جميعها بإحداثيات على الملعب → خرائط التمرير والمناطق وشبكة اللعب وتركيبات اللاعبين موثوقة.
+- التسديد: 201 تسديدة + 30 هدفاً + 3 ركلات جزاء، وكل التسديدات محددة الموقع → خريطة التسديد والـ xG ومتوسط xG لكل تسديدة موثوقة (31 هدفاً مقابل 24.4 xG، مطابق تماماً لنتائج المباريات المسجلة).
+- الأحداث الدفاعية: 339 اعتراضاً، 360 التحاماً، 196 التحاماً هوائياً، 199 إبعاداً، 136 تدخلنا ناجحاً، 28 تصدياً للتسديد، 249 استخلاصاً، 464 فقداناً للكرة — جميعها بإحداثيات → خرائط الدفاع موثوقة.
+- التسلسلات / بناء اللعب / التحولات: مبنية على أحداث فريقنا، لذلك تبقى صحيحة.
 
-Not measurable from the data, so currently shown as empty or near-empty panels:
-- **Everything "against us"**: xG Against, Shots Faced, Save Rate, opponent shot/entry maps. There are 4 opponent actions in the whole history. Goals Against remains valid because it comes from match scores.
-- **Set-piece delivery detail**: the `set_piece` and `body_part` fields are empty on all 8,072 actions, and corners/goal kicks/penalties carry no coordinates. So corner-delivery zones, first-contact and header/foot splits cannot be produced.
-- **Video review**: only ~600 of 8,072 actions have a video timestamp (mostly older matches tagged without video). Clip buttons stay unavailable on those.
-- Assists are only 12 rows and `chance_created` 20 rows, both without coordinates — assist-based rankings will be thin until tagging catches up.
+بيانات لا يمكن قياسها من القاعدة، وتظهر الآن كpanels فارغة أو شبه فارغة:
+- **كل ما هو "علينا"**: xG المتوقع علينا، التسديدات علينا، نسبة التصدي، خرائط تسديد/اختراق المنافس. يوجد 4 أحداث فقط للفريق المنافس في كامل التاريخ. الأهداف المستقبَلة تبقى صحيحة لأنها تُقرأ من نتائج المباريات.
+- **تفاصيل تنفيذ الكرات الثابتة**: حقلا `set_piece` و`body_part` فارغان في كل الـ 8,072 حدثاً، وركلات الترجيح/المرمى/الجزاء بلا إحداثيات. لذلك خرائط تنفيذ الركنية ولمسة الكرة الأولى وتقسيم رأس/قدم لا يمكن إنتاجها.
+- **مراجعة الفيديو**: فقط ~600 حدث من 8,072 تحمل توقيت فيديو (غالبها مباريات قديمة وُسمت بلا فيديو). أزرار المقاطع تظل غير متاحة لهذه الأحداث.
+- التمريرات الحاسمة 12 صفاً فقط و`chance_created` 20 صفاً، وكلاهما بلا إحداثيات → التصنيفات المبنية على التمريرات الحاسمة ستكون ضعيفة حتى يتحسن الوسم.
 
-No calculation errors were found beyond the xG issues already fixed last round.
+لم تُكتشف أخطاء في الحسابات سوى مشاكل xG التي تم إصلاحها في الجولة السابقة.
 
-## 2. What I suggest removing (needs your confirmation)
+## 2. ما أقترح إزالته (يحتاج تأكيدك)
 
-1. **"Set Pieces & GK" as a full page** → fold the parts that do work (corners won/conceded counts, free kicks, throw-ins, penalties, saves) into Statistics, and drop the delivery-zone/first-contact maps that can never fill.
-2. **All "against us" panels** (xG Against, Shots Faced, Save Rate, opponent maps) → hide them until opponent actions are tagged, instead of showing zeros that read as real numbers.
-3. **Estimated metrics** (possession share, field tilt, pressure indexes derived indirectly) → either clearly grouped under one "Estimated" block or removed. My recommendation: remove from headline cards, keep only inside the Intelligence page with the estimate label.
-4. **Duplicate umbrella metrics** shown next to their own components in the same table (Defensive Actions beside tackles + interceptions + clearances) → keep one level per table.
+1. **صفحة "الكرات الثابتة وحارس المرمى" كصفحة كاملة** → نقل الجزء المفيد (الركنيات المكتسب/المستقبَل، الأخطاء، الرميات الجانبية، ركلات الجزاء، التصديات) إلى صفحة الإحصاءات، وحذف خرائط التنفيذ ولمسة الكرة الأولى التي لا يمكن أن تمتلئ.
+2. **كل panels "علينا"** (xG علينا، التسديدات علينا، نسبة التصدي، خرائط المنافس) → إخفاؤها حتى يُوسم أداء المنافس، بدلاً من أصفار تُقرأ كأرقام حقيقية.
+3. **المؤشرات التقديرية** (نسبة الاستحواذ، سيطرة الملعب، مؤشرات الضغط المستنتجة بشكل غير مباشر) → إما تجميعها في كتلة واحدة باسم "تقديري" أو حذفها. توصيتي: حذفها من البطاقات الرئيسية والإبقاء عليها داخل صفحة Intelligence فقط مع علامة "تقديري".
+4. **المؤشرات الشاملة المكررة** التي تظهر بجوار مكوناتها في نفس الجدول (إجمالي الأحداث الدفاعية بجانب التدخلات + الاعتراضات + الإبعاد) → مستوى واحد فقط في كل جدول.
 
-Tell me which of the four you approve; nothing is removed without your confirmation.
+أخبرني أي البنود الأربعة توافق عليها؛ لا شيء يُحذف بدون تأكيدك.
 
-## 3. Page order and structure (matches how big providers lay this out)
+## 3. ترتيب الصفحات وهيكلها (مطابق لطريقة كبرى الشركات في العرض)
 
-New order in the Team navigation:
+الترتيب الجديد في شريط تنقلات الفريق:
 
 ```text
-Profile → Statistics → Benchmarks (new) → Attacking → Passing → Sequences
-→ Defending → Transitions → Player Analysis → Intelligence → Squad Intelligence
+الملف → الإحصاءات → المعايير (جديد) → الهجوم → التمرير → التسلسلات
+→ الدفاع → التحولات → تحليل اللاعب → Intelligence → ذكاء الفريق
 ```
 
-Each page follows the same three-band layout:
-1. Headline numbers (raw, per match, per 90) with the match sample stated.
-2. Maps and plots — the main body, as you prefer.
-3. Detailed table, sortable, with data-availability notes.
+كل صفحة تتبع نفس التقسيم الثلاثي:
+1. أرقام رئيسية (إجمالي، لكل مباراة، لكل 90 دقيقة) مع ذكر عدد المباريات.
+2. الخرائط والرسوم — وهي المتن، كما تفضل.
+3. جدول تفصيلي قابل للفرز مع ملاحظات توفر البيانات.
 
-Per page:
-- **Profile** — identity, record, form, goals for/against, top contributors.
-- **Statistics** — one full table of every measurable team statistic, grouped by family, with per-match trend sparkline per row.
-- **Attacking** — shot map + xG plot, box entries, final-third entries, channel of attack.
-- **Passing** — zone map, network, combinations matrix, progressive/long/cross panels.
-- **Sequences** — build-up starts, progression, attack types, outcomes, spatial trends.
-- **Defending** — defensive-action map, recovery zones, duel zones, defensive height.
-- **Transitions** — regain-to-shot, loss-to-conceded (limited note), transition speed.
-- **Intelligence** — patterns and trends only, no AI narration beyond short labels.
+تفصيلياً:
+- **الملف** — هوية الفريق، السجل، الشكل الحالي، الأهداف له/عليه، أفضل المساهمين.
+- **الإحصاءات** — جدول واحد كامل لكل مؤشرات الفريق القابلة للقياس، مجمّعة بالعائلة، مع خط اتجاه مصغّر لكل مؤشر.
+- **الهجوم** — خريطة التسديد + رسم xG، الدخول لمنطقة الجزاء، الدخول للثالث الأخير، مسار الهجوم.
+- **التمرير** — خريطة المناطق، الشبكة، مصفوفة التركيبات، لوحات التمرير التقدمي/الطولي/العرضي.
+- **التسلسلات** — بدايات البناء، التقدم، أنواع الهجمة، النتائج، الاتجاهات المكانية.
+- **الدفاع** — خريطة الأحداث الدفاعية، مناطق الاستخلاص، مناطق الالتحام، ارتفاع الخط الدفاعي.
+- **التحولات** — من الاستخلاص إلى التسديدة، من الفقدان إلى الهدف المستقبَل (مع ملاحظة محدودية البيانات)، سرعة التحول.
+- **Intelligence** — الأنماط والاتجاهات فقط، بلا سرد من المساعد الذكي أكثر من تسميات قصيرة.
 
-## 4. Squad Benchmarks (the new page — your idea, refined)
+## 4. لوحة معايير اللاعبين (الصفحة الجديدة — فكرتك بعد تطويرها)
 
-A ranking board for the squad, built only on metrics already computed by the player-analysis engine. No new football definitions.
+لوحة تصنيفات للفريق، مبنية فقط على المؤشرات التي يحسبها محرك تحليل اللاعب بالفعل. لا اختلاقات ولا تعريفات جديدة.
 
-Position groups: Goalkeepers, Centre Backs, Full Backs, Defensive/Central Midfield, Attacking Midfield/Wingers, Strikers — the same groups the existing radar templates use.
+مجموعات المراكز: حراس المرمى، قلب الدفاع، الظهير، الوسط الدفاعي/المرور، الوسط الهجومي/Aجنحة، المهاجمون — وهي نفس مجموعات قوالب الرادار الحالية.
 
-Each group shows a benchmark table:
-- Rows = players in that group, sorted by a chosen metric.
-- Columns = the group's metric set, each cell showing the per-90 value plus a percentile bar against the group (and against the whole squad when a group has fewer than 3 players).
-- Rank badge per player, and a squad-median marker on each bar so "above/below squad level" is visible at a glance.
-- Minutes filter (default: at least 90 minutes) so a 10-minute cameo cannot top a leaderboard.
-- Cells with no reliable data show "Not tagged", never 0.
+كل مجموعة تعرض جدول معايير:
+- الصفوف = لاعبو المجموعة، مرتبة حسب المؤشر المختار.
+- الأعمدة = مجموعة مؤشرات المجموعة، وكل خانة تعرض القيمة لكل 90 دقيقة مع شريط نسبة مئوية داخل المجموعة (ومقارنة بالفريق كله عندما تقل المجموعة عن 3 لاعبين).
+- شارة الترتيب لكل لاعب، وعلامة متوسط الفريق على كل شريط حتى يظهر "فوق/تحت مستوى الفريق" فوراً.
+- فلتر دقائق (الافتراضي: 90 دقيقة فأكثر) حتى لا يتصدر لاعب شارك 10 دقيقة الترتيب.
+- الخانات بلا بيانات موثوقة تعرض "غير موسوم"، ولا تعرض صفراً أبداً.
 
-Metric sets per group (all existing metrics):
-- Strikers: goals, shots, shots on target, shot accuracy, xG, xG per shot, box touches, assists, defensive actions.
-- Attacking Midfield / Wingers: key passes, chances created, through balls, crosses, cross accuracy, dribbles, dribble success, final-third passes, assists.
-- Midfield: pass accuracy, progressive passes, forward passes, final-third passes, possession won, interceptions, duel success, turnover balance.
-- Full Backs: crosses, cross accuracy, progressive passes, tackles, interceptions, duel success, final-third passes.
-- Centre Backs: clearances, blocks, interceptions, aerial duel success, duel success, possession won, pass accuracy, progressive passes.
-- Goalkeepers: saves, goals conceded, pass accuracy, long balls, long-ball accuracy, clearances.
+مجموعات المؤشرات لكل فئة (كلها مؤشرات موجودة):
+- المهاجمون: أهداف، تسديدات، تسديدات على المرمى، دقة التسديد، xG، xG لكل تسديدة، لمسات داخل الجزاء، تمريرات حاسمة، أحداث دفاعية.
+- الوسط الهجومي/Aجنحة: تمريرات مفتاحية، فرص مُصنَّعة، تمريرات بينية، عرضيات، دقة العرضيات، مراوغات، نسبة نجاح المراوغات، تمريرات الثالث الأخير، تمريرات حاسمة.
+- الوسط: دقة التمرير، تمريرات تقدمية، تمريرات أمامية، تمريرات الثالث الأخير، استخلاص الكرة، اعتراضات، نسبة نجاح الالتحامات، توازن الفقدان/الاستخلاص.
+- الظهير: عرضيات، دقة العرضيات، تمريرات تقدمية، تدخلات، اعتراضات، نسبة نجاح الالتحامات، تمريرات الثالث الأخير.
+- قلب الدفاع: إبعاد، تصديات للتسديد، اعتراضات، نسبة نجاح الالتحام الهوائي، نسبة نجاح الالتحام، استخلاص الكرة، دقة التمرير، تمريرات تقدمية.
+- حراس المرمى: تصديات، أهداف مستقبَلة، دقة التمرير، كرات طولية، دقة الكرات الطولية، إبعاد.
 
-Extra views on the same page:
-- **Scatter plot** of any two metrics for the selected group (e.g. shots per 90 vs xG per shot), with quadrant lines at the squad median — the standard scouting plot.
-- **Top-5 bar chart** for the metric currently sorted.
-- Same global filters as the rest of Team (season, competition, venue, date range, half).
+عروض إضافية في نفس الصفحة:
+- **مخطط انتشار (Scatter)** لأي مؤشرين في المجموعة المختارة (مثلاً تسديدات لكل 90 مقابل xG لكل تسديدة) مع خطوط أرباع عند متوسط الفريق — وهو المخطط المعتمد في الكشافة.
+- **رسم أعمدة لأفضل 5** في المؤشر المرتَّب عليه حالياً.
+- نفس فلاتر الفريق العامة (الموسم، المسابقة، الملعب، الفترة، الشوط).
 
-## 5. Technical notes
+## 5. ملاحظات تقنية
 
-- Data comes from the existing paginated `getPlayerAnalysisDataset` and `createPlayerAnalysisEngine`; percentiles reuse `normalize.ts` (`buildScales`) so a player's benchmark position and their radar score can never disagree.
-- New route `src/routes/_authenticated/team.benchmarks.tsx` plus `src/components/team-benchmarks/` (board, group table, percentile bar, scatter, top-5 bar). `TeamNav` order updated.
-- Counts are compared per 90 with the existing minutes guard; ratio metrics use the existing reliability/low-sample flags rather than a new rule.
-- Removals in section 2 are presentation-only: no calculator, taxonomy, migration or tagged data is touched anywhere in this plan.
-- Regression tests: benchmark ordering matches engine values, per-90 conversion, minutes threshold, and "Not tagged" instead of 0.
+- البيانات تأتي من `getPlayerAnalysisDataset` (المقسّم على صفحات) و`createPlayerAnalysisEngine` الموجودين؛ حساب النسب يعيد استخدام `normalize.ts` (`buildScales`) حتى لا يختلف موقع اللاعب في المعايير عن درجة راداره.
+- مسار جديد `src/routes/_authenticated/team.benchmarks.tsx` مع مجلد `src/components/team-benchmarks/` (اللوحة، جدول المجموعة، شريط النسبة، مخطط الانتشار، أعمدة أفضل 5)، وتحديث ترتيب `TeamNav`.
+- الأعداد تُقارن لكل 90 دقيقة مع نفس شرط الدقائق الحالي؛ مؤشرات النسب تستخدم علامات الموثوقية وحجم العينة الصغير الموجودة أصلاً دون قاعدة جديدة.
+- حذفات القسم الثاني شكلية فقط: لا تُلمس أي دالة حساب ولا تصنيف ولا قاعدة بيانات ولا بيانات موسومة في أي جزء من هذه الخطة.
+- اختبارات تأكيد: ترتيب المعايير يطابق قيم المحرك، التحويل لكل 90، شرط الدقائق، وظهور "غير موسوم" بدل الصفر.
