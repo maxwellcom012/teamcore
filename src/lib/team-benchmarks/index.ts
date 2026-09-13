@@ -222,26 +222,28 @@ export function buildBenchmarkRows(
   const cohort = allPlayers.filter(
     (player) => group.templates.includes(player.templateId as TemplateId) && player.minutes >= minimumMinutes,
   );
-  const xgByPlayer = new Map(cohort.map((player) => [player.playerId, xgValues(player)]));
+  const derivedByPlayer = new Map(cohort.map((player) => [player.playerId, derivedValues(player)]));
 
   return cohort.map((player) => {
     const values: Record<string, BenchmarkValue> = {};
-    const xg = xgByPlayer.get(player.playerId);
+    const own = derivedByPlayer.get(player.playerId);
     for (const spec of group.metrics) {
-      if (spec.id === "xg" || spec.id === "xg_per_shot") {
-        const xgMetricId: "xg" | "xg_per_shot" = spec.id;
+      if ((DERIVED_METRIC_IDS as readonly string[]).includes(spec.id)) {
+        const derivedId = spec.id as DerivedMetricId;
         const metricValues = cohort
-          .map((candidate) => xgByPlayer.get(candidate.playerId)?.[xgMetricId].value ?? null)
+          .map((candidate) => derivedByPlayer.get(candidate.playerId)?.[derivedId].value ?? null)
           .filter((value): value is number => value != null && Number.isFinite(value));
-        const value = xg?.[xgMetricId].value ?? null;
+        const value = own?.[derivedId].value ?? null;
         values[spec.id] = {
           value,
-          raw: xg?.[xgMetricId].raw ?? null,
+          raw: own?.[derivedId].raw ?? null,
           percentile: cohortPercentile(value, metricValues, spec.lowerIsBetter),
           kind: spec.kind ?? "value",
+          lowSample: own?.[derivedId].lowSample,
         };
         continue;
       }
+
       const source = player.metrics[spec.id];
       const reliable = source?.reliability !== "unreliable";
       const value = reliable ? comparableValue(source) : null;
