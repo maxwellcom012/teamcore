@@ -38,6 +38,12 @@ function formatValue(value: number | null, kind: string, unit?: string) {
   return value.toFixed(value < 10 ? 2 : 1);
 }
 
+function formatBenchmarkValue(value: { value: number | null; raw: number | null; kind: string; unit?: string } | undefined) {
+  if (!value) return "Not tagged";
+  const displayed = value.kind === "count" ? value.value : value.raw;
+  return formatValue(displayed, value.kind, value.unit);
+}
+
 export function TeamBenchmarksView() {
   const { filters } = useTeamFilters();
   const [groupId, setGroupId] = useState(BENCHMARK_GROUPS[5].id);
@@ -87,11 +93,11 @@ export function TeamBenchmarksView() {
           </Card>
         </div>
         <Card>
-          <CardHeader className="pb-2"><CardTitle className="text-base">Position ranking</CardTitle><p className="text-xs text-muted-foreground">Counts are per 90. Percentiles compare only eligible players in this role group; 50 marks the cohort midpoint.</p></CardHeader>
+          <CardHeader className="pb-2"><CardTitle className="text-base">Position ranking</CardTitle><p className="text-xs text-muted-foreground">Counts are per 90. Percentile rank compares only eligible players in this role group; higher is better.</p></CardHeader>
           <CardContent className="overflow-x-auto p-0">
             <Table>
               <TableHeader><TableRow><TableHead className="sticky left-0 min-w-[180px] bg-card">Player</TableHead><TableHead>Minutes</TableHead>{group.metrics.map((metric) => <TableHead key={metric.id} className="min-w-[135px] text-right"><button type="button" className="font-medium hover:text-foreground" onClick={() => setSortMetric(metric.id)}>{metric.label}</button></TableHead>)}</TableRow></TableHeader>
-              <TableBody>{rows.map((player, index) => <TableRow key={player.id}><TableCell className="sticky left-0 bg-card"><div className="font-medium">{index + 1}. {player.name}</div><div className="text-xs text-muted-foreground">{player.position ?? "Position not set"}</div></TableCell><TableCell className="tabular-nums">{Math.round(player.minutes)}</TableCell>{group.metrics.map((metric) => { const value = player.metrics[metric.id]; return <TableCell key={metric.id} className="text-right"><div className="font-medium tabular-nums">{formatValue(value?.value ?? null, value?.kind ?? metric.kind ?? "value", value?.unit)}</div>{value?.percentile == null ? <div className="text-[10px] text-muted-foreground">No percentile</div> : <div className="mt-1 flex items-center justify-end gap-2"><div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${value.percentile}%` }} /></div><span className="w-6 text-[10px] tabular-nums text-muted-foreground">P{Math.round(value.percentile)}</span></div>}</TableCell>; })}</TableRow>)}</TableBody>
+              <TableBody>{rows.map((player, index) => <TableRow key={player.id}><TableCell className="sticky left-0 bg-card"><div className="font-medium">{index + 1}. {player.name}</div><div className="text-xs text-muted-foreground">{player.position ?? "Position not set"}</div></TableCell><TableCell className="tabular-nums">{Math.round(player.minutes)}</TableCell>{group.metrics.map((metric) => { const value = player.metrics[metric.id]; return <TableCell key={metric.id} className="text-right"><div className="font-medium tabular-nums">{formatBenchmarkValue(value)}</div>{value?.percentile == null ? <div className="text-[10px] text-muted-foreground">No cohort rank</div> : <div className="mt-1 flex items-center justify-end gap-2"><div className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{ width: `${value.percentile}%` }} /></div><span className="w-6 text-[10px] tabular-nums text-muted-foreground">P{Math.round(value.percentile)}</span></div>}</TableCell>; })}</TableRow>)}</TableBody>
             </Table>
           </CardContent>
         </Card>

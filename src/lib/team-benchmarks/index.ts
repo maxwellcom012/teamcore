@@ -114,7 +114,18 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
 
 function xgValues(player: PlayerAnalysis) {
   const summary = summariseXG(player.events as unknown as XgEvent[], player.minutes);
-  return { xg: summary.xgPer90, xg_per_shot: summary.xgPerShot };
+  return {
+    xg: { value: summary.xgPer90, raw: summary.totalXg },
+    xg_per_shot: { value: summary.xgPerShot, raw: summary.xgPerShot },
+  };
+}
+
+function percentile(value: number | null, values: readonly number[], lowerIsBetter = false) {
+  if (value == null || values.length < 3) return null;
+  const below = values.filter((candidate) => candidate < value).length;
+  const equal = values.filter((candidate) => candidate === value).length;
+  const rank = ((below + equal / 2) / values.length) * 100;
+  return Math.round((lowerIsBetter ? 100 - rank : rank) * 10) / 10;
 }
 
 export function buildBenchmarkRows(
@@ -131,7 +142,7 @@ export function buildBenchmarkRows(
   const xgByPlayer = new Map(cohort.map((player) => [player.playerId, xgValues(player)]));
   for (const id of ["xg", "xg_per_shot"] as const) {
     if (!group.metrics.some((m) => m.id === id)) continue;
-    const values = cohort.map((p) => xgByPlayer.get(p.playerId)?.[id] ?? null).filter((v): v is number => v != null && Number.isFinite(v));
+    const values = cohort.map((p) => xgByPlayer.get(p.playerId)?.[id].value ?? null).filter((v): v is number => v != null && Number.isFinite(v));
     scales[id] = values.length >= 3
       ? { metricId: id, basis: "cohort", lo: Math.min(...values), hi: Math.max(...values), cohortSize: values.length }
       : { metricId: id, basis: "reference", lo: 0, hi: id === "xg" ? 1 : 0.5, cohortSize: 0 };
@@ -142,8 +153,16 @@ export function buildBenchmarkRows(
     const xg = xgByPlayer.get(player.playerId);
     for (const spec of group.metrics) {
       if (spec.id === "xg" || spec.id === "xg_per_shot") {
-        const value = xg?.[spec.id] ?? null;
-        values[spec.id] = { value, raw: value, percentile: scoreValue(spec.id, value, scales[spec.id]), kind: spec.kind ?? "value" };
+        const metricValues = cohort
+          .map((candidate) => xgByPlayer.get(candidate.playerId)?.[spec.id].value ?? null)
+          .filter((value): value is number => value != null && Number.isFinite(value));
+        const value = xg?.[spec.id].value ?? null;
+        values[spec.id] = {
+          value,
+          raw: xg?.[spec.id].raw ?? null,
+          percentile: percentile(value, metricValues, spec.lowerIsBetter),
+          kind: spec.kind ?? "value",
+        };
         continue;
       }
       const source = player.metrics[spec.id];
@@ -152,7 +171,15 @@ export function buildBenchmarkRows(
       values[spec.id] = {
         value,
         raw: source?.raw ?? null,
-        percentile: reliable ? scoreValue(spec.id, value, scales[spec.id]) : null,
+        percentile: reliable
+          ? percentile(
+              value,
+              cohort
+                .map((candidate) => comparableValue(candidate.metrics[spec.id]))
+                .filter((candidate): candidate is number => candidate != null && Number.isFinite(candidate)),
+              spec.lowerIsBetter,
+            )
+          : null,
         kind: source?.kind ?? spec.kind ?? "value",
         unit: source?.unit,
         lowSample: source?.lowSample,
