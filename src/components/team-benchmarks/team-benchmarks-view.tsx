@@ -16,7 +16,9 @@ import { createPlayerAnalysisEngine, type AnalysisFilters } from "@/lib/player-a
 import { useTeamFilters } from "@/lib/team-filters";
 import { BENCHMARK_GROUPS, PERCENTILE_BANDS, buildBenchmarkRows, sortBenchmarkRows } from "@/lib/team-benchmarks";
 import { BenchmarkTopFive } from "./benchmark-charts";
+import { BenchmarkDevelopment } from "./benchmark-development";
 import { BenchmarkRadar } from "./benchmark-radar";
+import { BenchmarkStrip } from "./benchmark-strip";
 import { BAND_CLASS, BAND_TEXT_CLASS, bandOf, formatBenchmarkValue, percentileSentence } from "./format";
 
 const MINUTES = [90, 180, 450, 900];
@@ -94,6 +96,39 @@ export function TeamBenchmarksView() {
       </div>
 
       {rows.length === 0 ? <EmptyState icon={Trophy} title="No eligible players" description="Lower the minutes threshold or change the current filters." /> : <>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Group benchmark · {group.label}</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Every eligible player on one axis per metric. The shaded band is the group's normal range (middle half of the squad), the line is the group median, dot size follows minutes played. Click a dot to load that player below.
+            </p>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <BenchmarkStrip rows={rows} group={group} selectedId={selected?.id ?? null} onSelect={setSelectedPlayerId} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">Form &amp; development</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Recent form against earlier matches for the same metric. Values are minutes-weighted, so a short appearance never counts as much as a full match.
+            </p>
+          </CardHeader>
+          <CardContent>
+            {datasetQ.data ? (
+              <BenchmarkDevelopment
+                dataset={datasetQ.data}
+                matches={engine?.scope.matches ?? []}
+                rows={rows}
+                group={group}
+                selectedId={selected?.id ?? null}
+                onSelect={setSelectedPlayerId}
+              />
+            ) : null}
+          </CardContent>
+        </Card>
+
         <div className="grid gap-4 xl:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
@@ -115,6 +150,7 @@ export function TeamBenchmarksView() {
             <CardContent>{selected ? <BenchmarkRadar player={selected} group={group} /> : null}</CardContent>
           </Card>
         </div>
+
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Position ranking</CardTitle>

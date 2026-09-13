@@ -199,3 +199,59 @@ export function buildBenchmarkRows(
 export function sortBenchmarkRows(rows: BenchmarkPlayer[], metricId: string): BenchmarkPlayer[] {
   return [...rows].sort((a, b) => (b.metrics[metricId]?.percentile ?? -1) - (a.metrics[metricId]?.percentile ?? -1));
 }
+
+export * from "./development";
+
+/** Displayed figure for a benchmark value: per-90 for counts, the ratio itself otherwise. */
+export function displayedNumber(value: BenchmarkValue | undefined): number | null {
+  if (!value) return null;
+  const shown = value.kind === "count" ? value.value : value.raw;
+  return shown != null && Number.isFinite(shown) ? shown : null;
+}
+
+/** Linear-interpolated quantile over a sorted-or-unsorted numeric sample. */
+export function quantile(values: readonly number[], q: number): number | null {
+  const sorted = [...values].filter((v) => Number.isFinite(v)).sort((a, b) => a - b);
+  if (sorted.length === 0) return null;
+  const position = (sorted.length - 1) * Math.max(0, Math.min(1, q));
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  if (lower === upper) return sorted[lower];
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
+}
+
+export interface MetricDistribution {
+  values: number[];
+  count: number;
+  min: number | null;
+  max: number | null;
+  median: number | null;
+  p25: number | null;
+  p75: number | null;
+}
+
+/** Descriptive statistics for one metric across the eligible players of a group. */
+export function metricDistribution(rows: readonly BenchmarkPlayer[], metricId: string): MetricDistribution {
+  const values = rows
+    .map((row) => displayedNumber(row.metrics[metricId]))
+    .filter((value): value is number => value != null);
+  return {
+    values,
+    count: values.length,
+    min: values.length ? Math.min(...values) : null,
+    max: values.length ? Math.max(...values) : null,
+    median: quantile(values, 0.5),
+    p25: quantile(values, 0.25),
+    p75: quantile(values, 0.75),
+  };
+}
+
+/** 1-based rank of a player inside the group for one metric (best = 1). */
+export function metricRank(rows: readonly BenchmarkPlayer[], metricId: string, playerId: string): number | null {
+  const ranked = rows
+    .filter((row) => row.metrics[metricId]?.percentile != null)
+    .sort((a, b) => (b.metrics[metricId]!.percentile as number) - (a.metrics[metricId]!.percentile as number));
+  const index = ranked.findIndex((row) => row.id === playerId);
+  return index === -1 ? null : index + 1;
+}
+
