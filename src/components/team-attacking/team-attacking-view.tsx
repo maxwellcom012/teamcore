@@ -55,11 +55,40 @@ export function TeamAttackingView() {
     [datasetQ.data],
   );
 
-  const analysis = useMemo(() => {
+  const scoped = useMemo(() => {
     if (!engine) return null;
     const ctx = engine.getContext(filters);
-    return analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches);
+    return {
+      analysis: analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches),
+      matches: ctx.matches,
+    };
   }, [engine, filters]);
+  const analysis = scoped?.analysis ?? null;
+
+  // Real match identity for the match-by-match table: opponent + date, never
+  // "Match 1". Falls back to the date alone when the opponent is not recorded.
+  const matchLabel = useMemo(() => {
+    const map = new Map<string, { name: string; date: string; score: string | null }>();
+    for (const m of scoped?.matches ?? []) {
+      const date = m.kickoff_at
+        ? new Date(m.kickoff_at).toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          })
+        : "";
+      map.set(m.id, {
+        name: m.opponent_name?.trim() ? `vs ${m.opponent_name.trim()}` : "Unnamed opponent",
+        date,
+        score:
+          m.score_own != null && m.score_opponent != null
+            ? `${m.score_own}–${m.score_opponent}`
+            : null,
+      });
+    }
+    return map;
+  }, [scoped]);
+
 
   const built = useMemo(
     () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
