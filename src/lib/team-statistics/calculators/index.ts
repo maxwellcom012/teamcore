@@ -9,3 +9,4 @@ import "./xg";
 import "./defending";
 import "./set-pieces";
 import "./goalkeeping";
+import "./tagged-coverage";
