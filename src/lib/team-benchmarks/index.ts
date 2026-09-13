@@ -166,13 +166,38 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
 ];
 
 
-function xgValues(player: PlayerAnalysis) {
+/** Below this number of shots an xG-based figure is noise, not a trait. */
+const LOW_SHOT_SAMPLE = 10;
+
+interface DerivedValue {
+  value: number | null;
+  raw: number | null;
+  lowSample?: boolean;
+}
+
+/**
+ * Read-time derived metrics. No stored figure changes: xG comes from the single
+ * shared xG model, Goals and Assists from the same counting metrics shown in the
+ * table, so the difference and the columns can never disagree.
+ */
+function derivedValues(player: PlayerAnalysis): Record<DerivedMetricId, DerivedValue> {
   const summary = summariseXG(player.events as unknown as XgEvent[], player.minutes);
+  const minutes = player.minutes;
+  const per90 = (total: number | null) =>
+    total == null || minutes <= 0 ? null : Math.round(((total * 90) / minutes) * 1000) / 1000;
+  const goals = player.metrics["goals"]?.raw ?? null;
+  const assists = player.metrics["assists"]?.raw ?? null;
+  const contributions = goals == null && assists == null ? null : (goals ?? 0) + (assists ?? 0);
+  const difference = goals == null ? null : Math.round((goals - summary.totalXg) * 1000) / 1000;
+  const lowSample = summary.shotsWithValue < LOW_SHOT_SAMPLE;
   return {
-    xg: { value: summary.xgPer90, raw: summary.totalXg },
-    xg_per_shot: { value: summary.xgPerShot, raw: summary.xgPerShot },
+    xg: { value: summary.xgPer90, raw: summary.totalXg, lowSample },
+    xg_per_shot: { value: summary.xgPerShot, raw: summary.xgPerShot, lowSample },
+    goals_minus_xg: { value: per90(difference), raw: per90(difference), lowSample },
+    goal_contributions: { value: per90(contributions), raw: contributions, lowSample: false },
   };
 }
+
 
 export function cohortPercentile(value: number | null, values: readonly number[], lowerIsBetter = false) {
   if (value == null || values.length < 3) return null;
