@@ -8,7 +8,16 @@ import type { BenchmarkGroup, BenchmarkPlayer } from "@/lib/team-benchmarks";
 import { displayedNumber, metricDistribution, metricRank } from "@/lib/team-benchmarks";
 import { BAND_CLASS, bandOf, formatValue, sectionColor } from "./format";
 
-const LANE_HEIGHT = 15;
+const LANE_HEIGHT = 30;
+// A dot carries a visible name label, so lanes must keep enough horizontal room
+// for that label before two players may share the same lane.
+const LABEL_GAP = 20;
+
+function shortName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0] as string;
+  return `${(parts[0] as string).charAt(0)}. ${parts[parts.length - 1] as string}`;
+}
 
 interface Dot {
   player: BenchmarkPlayer;
