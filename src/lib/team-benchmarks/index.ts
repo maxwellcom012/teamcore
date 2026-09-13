@@ -19,6 +19,7 @@ export interface BenchmarkMetric {
   label: string;
   kind?: "count" | "percent" | "value";
   lowerIsBetter?: boolean;
+  section?: string;
 }
 
 export interface BenchmarkGroup {
@@ -26,7 +27,24 @@ export interface BenchmarkGroup {
   label: string;
   templates: TemplateId[];
   metrics: BenchmarkMetric[];
-  scatter: { x: string; y: string; xLabel: string; yLabel: string };
+}
+
+/** Percentile bands used by professional percentile tables (Opta / StatsBomb style). */
+export const PERCENTILE_BANDS = [
+  { min: 80, label: "Elite", tone: "elite" },
+  { min: 60, label: "Above average", tone: "above" },
+  { min: 40, label: "Average", tone: "average" },
+  { min: 20, label: "Below average", tone: "below" },
+  { min: 0, label: "Low", tone: "low" },
+] as const;
+
+export type PercentileBand = (typeof PERCENTILE_BANDS)[number];
+
+/** Maps a 0–100 percentile onto its readable band. Returns null when unranked. */
+export function percentileBand(percentile: number | null | undefined): PercentileBand | null {
+  if (percentile == null || !Number.isFinite(percentile)) return null;
+  const clamped = Math.max(0, Math.min(100, percentile));
+  return PERCENTILE_BANDS.find((band) => clamped >= band.min) ?? PERCENTILE_BANDS[PERCENTILE_BANDS.length - 1];
 }
 
 export interface BenchmarkValue {
