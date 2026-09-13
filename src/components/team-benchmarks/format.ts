@@ -45,6 +45,32 @@ export function formatBenchmarkValue(value: BenchmarkValue | undefined) {
   return formatValue(displayed, value.kind, value.unit);
 }
 
+/**
+ * Coach view figure: the real total for counting metrics (4 goals, not 0.62 per
+ * 90) and the ordinary percentage for ratio metrics. Null when nothing is tagged.
+ */
+export function coachNumber(value: BenchmarkValue | undefined): number | null {
+  if (!value) return null;
+  const shown = value.raw;
+  return shown != null && Number.isFinite(shown) ? shown : null;
+}
+
+/** Readable text for the coach figure: "4", "84%", "1.9". */
+export function coachText(value: BenchmarkValue | undefined): string {
+  const number = coachNumber(value);
+  if (number == null) return "Not recorded";
+  if (value?.kind === "percent" || value?.unit === "%") return `${Math.round(number)}%`;
+  if (value?.kind === "count") return Number.isInteger(number) ? String(number) : number.toFixed(1);
+  return number.toFixed(number < 10 ? 2 : 1);
+}
+
+/** "1st of 5" style placing — a coach-readable stand-in for a percentile. */
+export function placingText(rank: number | null, total: number): string | null {
+  if (rank == null || total <= 1) return null;
+  const suffix = rank % 10 === 1 && rank !== 11 ? "st" : rank % 10 === 2 && rank !== 12 ? "nd" : rank % 10 === 3 && rank !== 13 ? "rd" : "th";
+  return `${rank}${suffix} of ${total}`;
+}
+
 export function bandOf(percentile: number | null | undefined) {
   return percentileBand(percentile);
 }
