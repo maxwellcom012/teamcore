@@ -101,22 +101,78 @@ export function TeamBenchmarksView() {
           </Select>
         </div>
         <Badge variant="outline">{rows.length} eligible players</Badge>
-        <Badge variant="outline">Counting metrics shown per 90</Badge>
-        {rows.length > 0 && rows.length < SMALL_COHORT && <Badge variant="secondary">Small sample — ranks indicative only</Badge>}
+        {analyst && <Badge variant="outline">Counting metrics shown per 90</Badge>}
+        {rows.length > 0 && rows.length < SMALL_COHORT && (
+          <Badge variant="secondary">{analyst ? "Small sample — ranks indicative only" : "Few players — figures are a guide"}</Badge>
+        )}
+        <div className="ml-auto inline-flex overflow-hidden rounded-md border border-border">
+          <button
+            type="button"
+            onClick={() => chooseMode(false)}
+            className={`px-3 py-1.5 text-xs ${analyst ? "text-muted-foreground hover:bg-muted/60" : "bg-primary text-primary-foreground"}`}
+          >
+            Coach view
+          </button>
+          <button
+            type="button"
+            onClick={() => chooseMode(true)}
+            className={`px-3 py-1.5 text-xs ${analyst ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60"}`}
+          >
+            Analyst details
+          </button>
+        </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border/60 bg-card px-3 py-2 text-xs text-muted-foreground">
-        <span className="font-medium text-foreground">How to read the rank</span>
-        <span>A rank of 70 means the player is better than 70% of this position group.</span>
-        {PERCENTILE_BANDS.map((band) => (
-          <span key={band.tone} className="inline-flex items-center gap-1.5">
-            <span className={`h-2 w-2 rounded-full ${BAND_CLASS[band.tone]}`} />
-            {band.label} ({band.min}+)
-          </span>
-        ))}
-      </div>
+      {analyst && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-border/60 bg-card px-3 py-2 text-xs text-muted-foreground">
+          <span className="font-medium text-foreground">How to read the rank</span>
+          <span>A rank of 70 means the player is better than 70% of this position group.</span>
+          {PERCENTILE_BANDS.map((band) => (
+            <span key={band.tone} className="inline-flex items-center gap-1.5">
+              <span className={`h-2 w-2 rounded-full ${BAND_CLASS[band.tone]}`} />
+              {band.label} ({band.min}+)
+            </span>
+          ))}
+        </div>
+      )}
 
       {rows.length === 0 ? <EmptyState icon={Trophy} title="No eligible players" description="Lower the minutes threshold or change the current filters." /> : <>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{group.label} — who did how much</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Real totals from the selected matches, longest bar first. Assists are only shown where they were tagged. Click a name to open that player below.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <BenchmarkBars rows={rows} group={group} selectedId={selected?.id ?? null} onSelect={setSelectedPlayerId} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle className="text-base">{selected?.name ?? "Player"}</CardTitle>
+              <Select value={selected?.id ?? ""} onValueChange={setSelectedPlayerId}>
+                <SelectTrigger className="h-8 w-[190px]"><SelectValue placeholder="Select player" /></SelectTrigger>
+                <SelectContent>{rows.map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent>
+              </Select>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {selected && datasetQ.data ? (
+              <BenchmarkScorecard
+                dataset={datasetQ.data}
+                matches={engine?.scope.matches ?? []}
+                rows={rows}
+                group={group}
+                player={selected}
+              />
+            ) : null}
+          </CardContent>
+        </Card>
+
+        {analyst && <>
         <Card>
           <CardHeader className="pb-2">
             <CardTitle className="text-base">Group benchmark · {group.label}</CardTitle>
@@ -160,17 +216,12 @@ export function TeamBenchmarksView() {
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <CardTitle className="text-base">Player percentile profile</CardTitle>
-                <Select value={selected?.id ?? ""} onValueChange={setSelectedPlayerId}>
-                  <SelectTrigger className="h-8 w-[190px]"><SelectValue placeholder="Select player" /></SelectTrigger>
-                  <SelectContent>{rows.map((row) => <SelectItem key={row.id} value={row.id}>{row.name}</SelectItem>)}</SelectContent>
-                </Select>
-              </div>
+              <CardTitle className="text-base">Player percentile profile</CardTitle>
             </CardHeader>
             <CardContent>{selected ? <BenchmarkRadar player={selected} group={group} /> : null}</CardContent>
           </Card>
         </div>
+
 
         <Card>
           <CardHeader className="pb-2">
