@@ -8,3 +8,4 @@
 - [x] Remove misleading xG Against and duplicate umbrella metrics; confirm no estimated headline block currently exists.
 - [x] Add regression tests and verify the full test suite and automatic production build.
 - [x] Replace the unlabelled Role Profile bubbles with a percentile radar and readable rank bands (no P-codes) on Squad Benchmarks.
+- [x] Add a coach view to Squad Benchmarks: plain totals in ranked bars, a player scorecard, and statistical detail behind an Analyst toggle.
