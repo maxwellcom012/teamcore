@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link, useMatches, useNavigate } from "@tanstack/react-router";
 import { LogOut, User as UserIcon, Bell } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -24,8 +24,11 @@ import { sendReloginPush } from "@/lib/push.functions";
 import { SyncStatusBadge } from "./sync-status-badge";
 import { PullToRefresh } from "./pull-to-refresh";
 import { SessionTimerDock } from "@/components/attendance/session-timer-dock";
+import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const matches = useMatches();
+  const tagging = matches.some((match) => match.routeId.endsWith("matches/$id/tag"));
   return (
     <SidebarProvider>
       <div className="flex h-[100dvh] min-h-screen w-full overflow-hidden bg-background">
@@ -34,7 +37,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <TopBar />
           <PullToRefresh className="flex-1">
             <main>
-              <div className="mx-auto w-full max-w-7xl p-4 pb-28 md:p-6 md:pb-28 lg:p-8 lg:pb-28">
+              <div
+                className={cn(
+                  "mx-auto w-full pb-28",
+                  tagging ? "max-w-none p-2 md:p-3" : "max-w-7xl p-4 md:p-6 lg:p-8",
+                )}
+              >
                 {children}
               </div>
             </main>

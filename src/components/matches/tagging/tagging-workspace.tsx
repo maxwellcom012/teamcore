@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, Filter } from "lucide-react";
+import { Eye, EyeOff, Filter, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -94,6 +94,9 @@ import { LayoutToolbar } from "./layout/layout-toolbar";
 import { useEventSelection } from "./use-event-selection";
 import { usePitchDisplayState } from "./use-pitch-display-state";
 import { useSequenceChain } from "./use-sequence-chain";
+import { SequenceChoiceDialog } from "./sequence-choice-dialog";
+import { SubstitutionDialog } from "./substitution-dialog";
+import { deriveOnPitchLineup } from "@/lib/matches/on-pitch-lineup";
 
 
 interface TaggingWorkspaceProps {
@@ -152,6 +155,8 @@ function TaggingWorkspaceInner({
   const cached = readLocal(matchId);
   const clips = useClipPlayer();
   const [queuedCount, setQueuedCount] = useState(() => readOutbox(matchId).length);
+  const [sequenceChoiceType, setSequenceChoiceType] = useState<string | null>(null);
+  const [substitutionOpen, setSubstitutionOpen] = useState(false);
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
@@ -180,6 +185,7 @@ function TaggingWorkspaceInner({
   });
 
   const events = (eventsQ.data ?? []) as OverlayEvent[];
+  const onPitch = useMemo(() => deriveOnPitchLineup(squad, events), [squad, events]);
   const possessions = (possQ.data ?? []) as Array<{
     id: string;
     team: string;
@@ -328,6 +334,17 @@ function TaggingWorkspaceInner({
       chain,
       currentTaggingTime,
     ],
+  );
+
+  const requestEvent = useCallback(
+    (type: string) => {
+      if (type === "pass" && !seqMode && !chain) {
+        setSequenceChoiceType(type);
+        return;
+      }
+      beginEvent(type);
+    },
+    [beginEvent, chain, seqMode],
   );
 
   /** Explicit marks — always the live media position, never a derived value. */
@@ -523,6 +540,54 @@ function TaggingWorkspaceInner({
     retry: 2,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
     onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
+  });
+  const substitutionM = useMutation({
+    mutationFn: async ({ outgoingId, incomingId }: { outgoingId: string; incomingId: string }) => {
+      const time = currentTaggingTime();
+      const live = videoDriven ? video.readCurrentMs() : null;
+      const videoMs = live == null ? null : Math.max(0, Math.round(live));
+      const pairId = crypto.randomUUID();
+      const common = {
+        match_id: matchId,
+        outcome: "neutral",
+        side: "own" as const,
+        period: time.period,
+        minute: time.minute,
+        second: time.second,
+        clock_ms: absoluteClockMs(time.period, time.elapsedMs),
+        video_source_id: time.videoSourceId,
+        video_start_ms: videoMs,
+        video_end_ms: videoMs,
+        video_duration_ms: time.videoDurationMs,
+        possession_id: state.currentPossessionId,
+        tags: [],
+        metadata: { substitution_pair_id: pairId },
+      };
+      const payloads = [
+        { ...common, event_type: "substitution_out", player_id: outgoingId, related_player_id: incomingId },
+        { ...common, event_type: "substitution_in", player_id: incomingId, related_player_id: outgoingId },
+      ];
+      for (let index = 0; index < payloads.length; index += 1) {
+        const payload = payloads[index];
+        if (!payload) continue;
+        try {
+          await createEvent({ data: payload });
+        } catch (error) {
+          for (const unsent of payloads.slice(index)) enqueueEvent(matchId, unsent);
+          throw error;
+        }
+      }
+    },
+    retry: false,
+    onSuccess: () => {
+      setSubstitutionOpen(false);
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      toast.success("Substitution saved — participation minutes updated");
+    },
+    onError: (error: Error) => {
+      setQueuedCount(readOutbox(matchId).length);
+      toast.warning("Substitution queued offline", { description: error.message });
+    },
   });
 
   // Aggregate per-player stats for hover cards / list badges.
@@ -993,7 +1058,7 @@ function TaggingWorkspaceInner({
       );
       if (found) {
         e.preventDefault();
-        beginEvent(found.type);
+        requestEvent(found.type);
       }
     }
     window.addEventListener("keydown", onKey);
@@ -1170,7 +1235,7 @@ function TaggingWorkspaceInner({
                       toast.error("Match is submitted — read-only");
                       return;
                     }
-                    beginEvent(t);
+                     requestEvent(t);
                   }}
                 />
               </div>
@@ -1211,42 +1276,29 @@ function TaggingWorkspaceInner({
                 <span className="text-xs tabular-nums text-muted-foreground">
                   {overlayEvents.length} on pitch
                 </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={seqMode ? "default" : "outline"}
-                  disabled={readOnly}
-                  onClick={() => {
-                    setSeqMode((v) => !v);
-                    setChain(null);
-                  }}
-                  title="Tag a connected chain of actions: the receiver becomes the next actor"
-                >
-                  Sequence mode
-                </Button>
-                {seqMode && chain ? (
-                  <span className="flex items-center gap-2 rounded bg-primary/10 px-2 py-1 text-xs">
+                 {chain && !chain.closed ? (
+                   <div className="ml-auto flex items-center gap-2 rounded border border-primary bg-primary/10 px-2 py-1 text-xs">
                     <span className="tabular-nums">
-                      Chain: {chain.count} action{chain.count === 1 ? "" : "s"}
+                       Sequence · {chain.count} action{chain.count === 1 ? "" : "s"}
                     </span>
-                    {!chain.closed && chain.lastPlayerId ? (
+                     {chain.lastPlayerId ? (
                       <span className="text-muted-foreground">
                         next: {rosterMap.get(chain.lastPlayerId)?.full_name ?? "receiver"}
                       </span>
-                    ) : chain.closed ? (
-                      <span className="text-muted-foreground">finished</span>
                     ) : null}
-                    <button
+                     <Button
                       type="button"
-                      className="font-medium underline"
+                       size="sm"
+                       className="h-8 gap-1"
                       onClick={() => {
-                        setChain(null);
+                         setChain((current) => current ? { ...current, closed: true } : current);
+                         setSeqMode(false);
                         store.clearPending();
                       }}
                     >
-                      Finish
-                    </button>
-                  </span>
+                       <Square className="h-3.5 w-3.5" /> Finish sequence
+                     </Button>
+                   </div>
                 ) : null}
               </div>
 
@@ -1403,8 +1455,8 @@ function TaggingWorkspaceInner({
               />
             </div>
           ) : (
-            <>
-              {seqMode && chain?.closed && chain.actions.length > 0 && (
+            <div className="flex h-full min-h-0 flex-col">
+              {chain?.closed && chain.actions.length > 0 && (
                 <SequenceReview
                   actions={chain.actions}
                   startMs={chain.startMs}
@@ -1430,6 +1482,9 @@ function TaggingWorkspaceInner({
                   onViewModeChange={store.setPlayerViewMode}
                   onSelect={store.selectPlayer}
                   playerStats={playerStats}
+                   activeSlots={onPitch.slots}
+                   availableSubstituteIds={onPitch.availableSubstituteIds}
+                   onSubstitution={readOnly ? undefined : () => setSubstitutionOpen(true)}
                 />
               </div>
               <div className="shrink-0">
@@ -1446,7 +1501,7 @@ function TaggingWorkspaceInner({
                 />
               </div>
               <HalfQualityChecklist events={events as never} />
-            </>
+            </div>
           ),
 
           video: <VideoPlayerWidget video={video} readOnly={readOnly} />,
@@ -1505,6 +1560,35 @@ function TaggingWorkspaceInner({
           else if (videoDriven) video.seekToClockMs((ev.minute * 60 + ev.second) * 1000);
           else store.jumpTo(state.clock.period, ev.minute, ev.second);
         }}
+      />
+      <SequenceChoiceDialog
+        open={sequenceChoiceType != null}
+        onOpenChange={(open) => {
+          if (!open) setSequenceChoiceType(null);
+        }}
+        onSequence={() => {
+          const type = sequenceChoiceType;
+          setSequenceChoiceType(null);
+          setSeqMode(true);
+          setChain(null);
+          if (type) beginEvent(type);
+        }}
+        onSingle={() => {
+          const type = sequenceChoiceType;
+          setSequenceChoiceType(null);
+          setSeqMode(false);
+          if (type) beginEvent(type);
+        }}
+      />
+      <SubstitutionDialog
+        open={substitutionOpen}
+        onOpenChange={setSubstitutionOpen}
+        roster={roster}
+        activePlayerIds={onPitch.activePlayerIds}
+        availableSubstituteIds={onPitch.availableSubstituteIds}
+        clockLabel={`${String(currentTaggingTime().minute).padStart(2, "0")}:${String(currentTaggingTime().second).padStart(2, "0")}`}
+        saving={substitutionM.isPending}
+        onConfirm={(outgoingId, incomingId) => substitutionM.mutate({ outgoingId, incomingId })}
       />
     </div>
   );

@@ -3,7 +3,7 @@
 // share the exact same shapes as the UI.
 
 export const FLOAT_VERSION = 1;
-export const MIN_OPACITY = 0.2;
+export const MIN_OPACITY = 0.1;
 export const MAX_OPACITY = 1;
 /** Collapsed windows show only their title bar. */
 export const COLLAPSED_HEIGHT = 34;
@@ -18,7 +18,7 @@ export interface FloatWindowBox {
   y: number;
   w: number;
   h: number;
-  /** 0.2 .. 1 — applied to the window shell, not to the video behind it. */
+  /** 0.1 .. 1 — applied to the window shell, not to the video behind it. */
   opacity: number;
   /** Stacking order; higher is in front. */
   z: number;
