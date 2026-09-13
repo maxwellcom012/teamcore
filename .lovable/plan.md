@@ -1,32 +1,40 @@
-# تحسين وضوح صفحة Squad Benchmarks
+# Squad Benchmarks — إعادة تصميم بالأسلوب الاحترافي الحديث
 
-المشكلة التي وصفها المستخدم: فقاعات مخطط Role Profile لا تُظهر أي لاعب هي، ورموز مثل P10 / P30 وحرف P غير مفهومة في جدول Position ranking.
+المشكلة: مخطط Role Profile بفقاعات مجهولة الهوية غير مفيد، ورموز P10/P30 غير مفهومة.
 
-## التعديلات المطلوبة
+القرار: نستخدم الأسلوب المعتمد في المنصات الكبرى (Opta/The Analyst، StatsBomb-Hudl، Wyscout): **جدول Percentile مع شرائح ملوّنة + رادار percentile لكل لاعب**، وحذف مخطط الفقاعات.
 
-### 1. مخطط Role Profile (الفقاعات)
-- إضافة اسم اللاعب بجانب كل فقاعة مباشرة (label دائم صغير) — مثل Wyscout/The Analyst.
-- تحسين الـ tooltip ليظهر: اسم اللاعب، قيمة المحور السيني، قيمة المحور الصادي، والدقائق.
-- توضيح أن حجم الفقاعة = الدقائق (موجود، يُبقى).
+## 1. حذف Role Profile (الفقاعات)
+لا قيمة تحليلية بدون تعريف اللاعبين. يُستبدل بـ:
 
-### 2. جدول Position ranking — شرح الـ Percentile
-- استبدال P10 / P30 بنص واضح: عرض "62nd" مع شريط، أو الأفضل عرض رقم الـ percentile كـ "Top 20%" / "Above average" / "Below average" حسب النطاق:
-  - P75+ → "Top tier" (أخضر/primary)
-  - P40–75 → "Above average"
-  - P15–40 → "Below average"
-  - أقل من P15 → "Needs focus"
-- إضافة سطر شرح ثابت أسفل عنوان الجدول: "Percentile = موقع اللاعب مقارنة بزملائه في نفس المركز. 70 يعني أفضل من 70% من المجموعة."
-- إضافة tooltip على كل خلية يشرح بالكلمات: مثال "Clearances: 3.16 per 90 — أفضل من 10% فقط من قلوب الدفاع في العينة".
+**Percentile Radar (Pizza-style)** — نفس ما تستخدمه The Analyst و StatsBomb:
+- اختيار لاعب من المجموعة (قائمة أو نقر على صفه في الجدول).
+- محور لكل مقياس من مقاييس المركز، القيمة = الـ percentile (0–100).
+- تلوين حسب الفئة (دفاعي / تمرير / هجومي) مع القيمة الخام مكتوبة على كل شريحة.
+- خط مرجعي عند 50 = متوسط المجموعة.
 
-### 3. مخطط Top five
-- إضافة سطر توضيحي أعلى المخطط: "الترتيب حسب موقع اللاعب داخل مجموعة مركزه (percentile)، وليس القيمة الخام."
+## 2. Position ranking — لغة واضحة بدل P10/P30
+- إزالة رمز "P". كل خلية تعرض: القيمة الخام (كبيرة) + شريط percentile ملوّن + تسمية نصية.
+- التسميات والتلوين (معيار Opta/StatsBomb المعتاد):
+  - 80–100 → "Elite"
+  - 60–79 → "Above average"
+  - 40–59 → "Average"
+  - 20–39 → "Below average"
+  - 0–19 → "Low"
+- Tooltip على الخلية: "Clearances 3.16 per 90 — better than 10% of centre backs in this group (5 players)".
+- سطر شرح تحت العنوان: "Percentile = ترتيب اللاعب داخل مجموعة مركزه. 70 = أفضل من 70% من المجموعة."
+- تحذير عندما تكون المجموعة أقل من 5 لاعبين: "Small sample — percentiles indicative only."
 
-### 4. بديل اختياري (سؤال للمستخدم)
-هل تفضّل:
-- (أ) إبقاء الفقاعات مع الأسماء، أو
-- (ب) استبدال Role Profile بمخطط شريطي مزدوج (pass accuracy مقابل interceptions) لكل لاعب؟
+## 3. Top five bar chart
+- يبقى، لكن يعرض القيمة الخام على الشريط والـ percentile كتسمية نصية، لا "P".
+
+## 4. توضيح عام
+شريط صغير أعلى الصفحة: المجموعة، عدد اللاعبين المؤهلين، حد الدقائق، والمقاييس تُحسب per 90.
 
 ## ملاحظات تقنية
-- الملفات: `src/components/team-benchmarks/benchmark-charts.tsx` (labels + tooltip)، `src/components/team-benchmarks/team-benchmarks-view.tsx` (نصوص الشرح واستبدال P-values بتصنيفات نصية).
+- ملف جديد: `src/components/team-benchmarks/benchmark-radar.tsx` (استخدام مكوّن الرادار الموجود في `src/components/radar/` إن توافق، وإلا Recharts RadarChart).
+- حذف `BenchmarkScatter` من `benchmark-charts.tsx`.
+- تعديل `team-benchmarks-view.tsx`: اختيار لاعب، تسميات percentile النصية، tooltips، تحذير حجم العينة.
+- `src/lib/team-benchmarks/index.ts`: إضافة دالة تصنيف percentile → تسمية فقط؛ حقل `scatter` في المجموعات يُحذف أو يُستبدل بترتيب محاور الرادار.
 - بدون أي تغيير في الحسابات أو قاعدة البيانات — عرض فقط.
-- إضافة/تحديث اختبارات وحدة إن لزم، ثم typecheck + build.
+- اختبارات وحدة لدالة التصنيف، ثم typecheck + build.
