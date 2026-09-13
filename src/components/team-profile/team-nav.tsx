@@ -5,7 +5,6 @@
 // from `md` up the five sections are shown as a segmented bar.
 
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   Select,
@@ -76,7 +75,6 @@ export function TeamNav() {
           );
         })}
       </nav>
-      <ChevronDown className="hidden" aria-hidden />
     </div>
   );
 }
