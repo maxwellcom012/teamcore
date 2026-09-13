@@ -147,13 +147,14 @@ export function buildBenchmarkRows(
     const xg = xgByPlayer.get(player.playerId);
     for (const spec of group.metrics) {
       if (spec.id === "xg" || spec.id === "xg_per_shot") {
+        const xgMetricId: "xg" | "xg_per_shot" = spec.id;
         const metricValues = cohort
-          .map((candidate) => xgByPlayer.get(candidate.playerId)?.[spec.id].value ?? null)
+          .map((candidate) => xgByPlayer.get(candidate.playerId)?.[xgMetricId].value ?? null)
           .filter((value): value is number => value != null && Number.isFinite(value));
-        const value = xg?.[spec.id].value ?? null;
+        const value = xg?.[xgMetricId].value ?? null;
         values[spec.id] = {
           value,
-          raw: xg?.[spec.id].raw ?? null,
+          raw: xg?.[xgMetricId].raw ?? null,
           percentile: cohortPercentile(value, metricValues, spec.lowerIsBetter),
           kind: spec.kind ?? "value",
         };
