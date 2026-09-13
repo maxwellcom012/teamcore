@@ -157,8 +157,9 @@ export function BenchmarkStrip({
               </div>
               <div className="absolute bottom-0 left-1/2 h-1 w-px" style={{ backgroundColor: color }} aria-hidden />
             </div>
-
+            </div>
           </div>
+
         );
       })}
     </div>
