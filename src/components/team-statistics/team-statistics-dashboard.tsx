@@ -48,11 +48,20 @@ const SECTIONS: Array<{ key: string; title: string; categories: string[] }> = [
   { key: "goalkeeping", title: "Goalkeeping", categories: ["goalkeeping"] },
 ];
 
+// Presentation-only exclusions. The calculations remain available to other
+// consumers, but these rows are misleading or duplicate a component beside it.
+const HIDDEN_TABLE_METRICS = new Set([
+  "xg_against",
+  "defensive_actions",
+  "goals_scored_from_shots",
+]);
+
 function groupByCategory(
   stats: TeamStatisticSet,
 ): Record<string, TeamStatisticResult[]> {
   const out: Record<string, TeamStatisticResult[]> = {};
   for (const r of Object.values(stats)) {
+    if (HIDDEN_TABLE_METRICS.has(r.id)) continue;
     const list = out[r.category] ?? [];
     list.push(r);
     out[r.category] = list;

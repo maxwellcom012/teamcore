@@ -13,6 +13,7 @@ import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -61,6 +62,8 @@ const QUALITY_BADGE: Record<PatternQuality, string> = {
 };
 
 function PatternCard({ p }: { p: TeamPattern }) {
+  const numeric = Number.parseFloat(p.metricValue.replace(/[^0-9.-]/g, ""));
+  const isPercent = p.metricValue.includes("%") && Number.isFinite(numeric);
   return (
     <article className="flex flex-col gap-2 rounded-lg border border-border/60 bg-card/40 p-3">
       <header className="flex flex-wrap items-start justify-between gap-2">
@@ -73,12 +76,11 @@ function PatternCard({ p }: { p: TeamPattern }) {
         </Badge>
       </header>
 
-      <p className="text-sm">{p.statement}</p>
-
-      <dl className="grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-        <div>
+      <dl className="grid grid-cols-2 gap-3 text-[11px] sm:grid-cols-3">
+        <div className="col-span-2 rounded-md bg-muted/40 p-3 sm:col-span-1">
           <dt className="text-muted-foreground">{p.metricLabel}</dt>
-          <dd className="font-semibold tabular-nums">{p.metricValue}</dd>
+          <dd className="mt-1 text-xl font-semibold tabular-nums">{p.metricValue}</dd>
+          {isPercent && <Progress value={Math.max(0, Math.min(100, numeric))} className="mt-2 h-1.5" />}
         </div>
         <div>
           <dt className="text-muted-foreground">Sample size</dt>
@@ -90,13 +92,10 @@ function PatternCard({ p }: { p: TeamPattern }) {
           <dt className="text-muted-foreground">Matches included</dt>
           <dd className="font-semibold tabular-nums">{p.matches}</dd>
         </div>
-        <div className="sm:col-span-1">
-          <dt className="text-muted-foreground">Data quality</dt>
-          <dd>{p.dataQuality}</dd>
-        </div>
       </dl>
 
-      <p className="text-[11px] text-muted-foreground">Evidence: {p.evidence}</p>
+      <p className="text-xs text-muted-foreground">{p.dataQuality}</p>
+      <p className="border-t border-border/50 pt-2 text-[11px] text-muted-foreground">Source: {p.evidence}</p>
     </article>
   );
 }
@@ -236,14 +235,10 @@ export function TeamIntelligenceView() {
 
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">How to read this page</CardTitle>
+          <CardTitle className="text-sm">Method and data coverage</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col gap-3">
-          <ul className="list-disc pl-5 text-xs text-muted-foreground">
-            {report.limitations.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
+          <p className="text-xs text-muted-foreground">Deterministic observations from existing analysis engines. No generated tactical conclusions.</p>
           <div className="max-w-xs">
             <Select value={quality} onValueChange={setQuality}>
               <SelectTrigger>
