@@ -35,11 +35,13 @@ export function BenchmarkDevelopment({
   selectedId: string | null;
   onSelect: (id: string) => void;
 }) {
+  // Ratio-of-ratio metrics have no fair per-match form value, so they stay out.
   const options = group.metrics.filter((metric) => metric.id !== "xg_per_shot");
   const [metricId, setMetricId] = useState(options[0]?.id ?? "");
   const [window, setWindow] = useState(3);
   const metric = options.find((item) => item.id === metricId) ?? options[0];
-  const kind: SampleKind = (metric?.kind ?? "value") as SampleKind;
+  // Goals − xG is a per-match total, so it aggregates per 90 like a count.
+  const kind: SampleKind = metric?.id === "goals_minus_xg" ? "count" : ((metric?.kind ?? "value") as SampleKind);
 
   const ordered = useMemo(
     () => [...matches].sort((a, b) => a.kickoff_at.localeCompare(b.kickoff_at)),
@@ -48,7 +50,10 @@ export function BenchmarkDevelopment({
 
   const development = useMemo(() => {
     if (!metric) return [];
-    const definition = metric.id === "xg" ? null : getMetric(metric.id);
+    const derivedIds = ["xg", "goals_minus_xg", "goal_contributions"];
+    const definition = derivedIds.includes(metric.id) ? null : getMetric(metric.id);
+    const goalsMetric = getMetric("goals");
+    const assistsMetric = getMetric("assists");
     const inputs: DevelopmentInput[] = rows.map((row) => ({ id: row.id, name: row.name, samples: [] as MatchSample[] }));
     const byId = new Map(inputs.map((input) => [input.id, input]));
     for (const match of ordered) {
@@ -58,15 +63,25 @@ export function BenchmarkDevelopment({
         const events = scope.events.filter((e) => e.player_id === input.id && e.side !== "opponent");
         if (parts.length === 0 && events.length === 0) continue;
         const minutes = parts.reduce((sum, p) => sum + (p.minutes_played || 0), 0);
-        const raw =
-          metric.id === "xg"
-            ? summariseXG(events as unknown as XgEvent[], minutes).totalXg
-            : definition?.compute({ playerId: input.id, events, participations: parts, minutes }) ?? null;
+        const ctx = { playerId: input.id, events, participations: parts, minutes };
+        const goals = goalsMetric?.compute(ctx) ?? null;
+        let raw: number | null;
+        if (metric.id === "xg") {
+          raw = summariseXG(events as unknown as XgEvent[], minutes).totalXg;
+        } else if (metric.id === "goals_minus_xg") {
+          raw = goals == null ? null : goals - summariseXG(events as unknown as XgEvent[], minutes).totalXg;
+        } else if (metric.id === "goal_contributions") {
+          const assists = assistsMetric?.compute(ctx) ?? null;
+          raw = (goals ?? 0) + (assists ?? 0);
+        } else {
+          raw = definition?.compute(ctx) ?? null;
+        }
         byId.get(input.id)?.samples.push({ matchId: match.id, minutes, raw });
       }
     }
     return buildDevelopmentRows(inputs, kind, window, 45);
   }, [dataset, ordered, rows, metric, kind, window]);
+
 
   const unit = rows[0]?.metrics[metric?.id ?? ""]?.unit;
   const numbers = development.flatMap((row) => [row.earlier, row.recent]).filter((v): v is number => v != null);
