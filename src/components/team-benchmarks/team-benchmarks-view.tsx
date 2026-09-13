@@ -217,6 +217,7 @@ export function TeamBenchmarksView() {
                               <span className={`text-[10px] ${BAND_TEXT_CLASS[band.tone]}`}>{band.label}</span>
                             </div>
                           )}
+                          {value?.lowSample && <div className="text-[10px] text-muted-foreground">Low sample</div>}
                         </TableCell>
                       );
                     })}
