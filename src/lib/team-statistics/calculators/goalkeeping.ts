@@ -15,7 +15,7 @@ registerTeamStatistic({
   id: "saves",
   label: "Saves",
   category: "goalkeeping",
-  compute: (ctx) => countType(ownEvents(ctx.events), "save"),
+  compute: (ctx) => countType(ownEvents(ctx.events), "save", "penalty_save"),
 });
 
 registerTeamStatistic({
@@ -24,7 +24,7 @@ registerTeamStatistic({
   category: "goalkeeping",
   description:
     "Tagged saves, claims and goal kicks. Keeper distribution type is not tagged.",
-  compute: (ctx) => countType(ownEvents(ctx.events), "save", "claim", "goal_kick"),
+  compute: (ctx) => countType(ownEvents(ctx.events), "save", "penalty_save", "claim", "goal_kick"),
 });
 
 registerTeamStatistic({
@@ -53,6 +53,17 @@ registerTeamStatistic({
       opponentEvents(ctx.events).filter(isShotAttempt),
     );
     if (faced.onTarget === 0) return null;
-    return ratio(countType(ownEvents(ctx.events), "save"), faced.onTarget);
+    return ratio(
+      countType(ownEvents(ctx.events), "save", "penalty_save"),
+      faced.onTarget,
+    );
   },
+});
+
+registerTeamStatistic({
+  id: "penalty_saves",
+  label: "Penalty Saves",
+  category: "goalkeeping",
+  description: "Tagged penalties saved by our goalkeeper.",
+  compute: (ctx) => countType(ownEvents(ctx.events), "penalty_save"),
 });
