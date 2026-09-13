@@ -22,7 +22,7 @@ const floatWindowSchema = z.object({
   y: z.number().min(0).max(20000),
   w: z.number().min(40).max(20000),
   h: z.number().min(24).max(20000),
-  opacity: z.number().min(0.2).max(1),
+  opacity: z.number().min(0.1).max(1),
   z: z.number().int().min(0).max(10000),
   collapsed: z.boolean(),
   hidden: z.boolean(),
