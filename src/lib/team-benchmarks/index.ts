@@ -20,6 +20,8 @@ export interface BenchmarkMetric {
   kind?: "count" | "percent" | "value";
   lowerIsBetter?: boolean;
   section?: string;
+  /** Readable block heading used to group metrics in the UI. */
+  block?: string;
 }
 
 export interface BenchmarkGroup {
