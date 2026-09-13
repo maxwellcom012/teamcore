@@ -1,10 +1,7 @@
 import { summariseXG, type XgEvent } from "@/lib/analytics/xg";
 import {
-  buildScales,
   comparableValue,
   getMetric,
-  scoreValue,
-  type MetricScale,
   type PlayerAnalysis,
   type TemplateId,
 } from "@/lib/player-analysis";
@@ -136,17 +133,7 @@ export function buildBenchmarkRows(
   const cohort = allPlayers.filter(
     (player) => group.templates.includes(player.templateId as TemplateId) && player.minutes >= minimumMinutes,
   );
-  const standardIds = group.metrics.map((m) => m.id).filter((id) => id !== "xg" && id !== "xg_per_shot");
-  const scales = buildScales(standardIds, cohort);
-
   const xgByPlayer = new Map(cohort.map((player) => [player.playerId, xgValues(player)]));
-  for (const id of ["xg", "xg_per_shot"] as const) {
-    if (!group.metrics.some((m) => m.id === id)) continue;
-    const values = cohort.map((p) => xgByPlayer.get(p.playerId)?.[id].value ?? null).filter((v): v is number => v != null && Number.isFinite(v));
-    scales[id] = values.length >= 3
-      ? { metricId: id, basis: "cohort", lo: Math.min(...values), hi: Math.max(...values), cohortSize: values.length }
-      : { metricId: id, basis: "reference", lo: 0, hi: id === "xg" ? 1 : 0.5, cohortSize: 0 };
-  }
 
   return cohort.map((player) => {
     const values: Record<string, BenchmarkValue> = {};
