@@ -291,6 +291,7 @@ export function TeamBenchmarksView() {
             </Table>
           </CardContent>
         </Card>
+        </>}
       </>}
     </div>
   );
