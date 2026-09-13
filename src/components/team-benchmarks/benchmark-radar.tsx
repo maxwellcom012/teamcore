@@ -102,6 +102,23 @@ export function BenchmarkRadar({ player, group }: { player: BenchmarkPlayer; gro
           {Math.round(player.minutes)} min
         </text>
       </svg>
+      {(() => {
+        const blocks: { label: string; color: string }[] = [];
+        for (const m of metrics) {
+          if (!m.block || blocks.some((b) => b.label === m.block)) continue;
+          blocks.push({ label: m.block, color: sectionColor(m.section) });
+        }
+        return blocks.length > 1 ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[10px] text-muted-foreground">
+            {blocks.map((b) => (
+              <span key={b.label} className="inline-flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: b.color }} />
+                {b.label}
+              </span>
+            ))}
+          </div>
+        ) : null;
+      })()}
       <p className="min-h-[2.5rem] text-center text-xs text-muted-foreground">
         {active && activeValue ? (
           <>
