@@ -81,9 +81,12 @@ export function BenchmarkStrip({
         const color = sectionColor(metric.section);
         if (stats.count === 0 || stats.min == null || stats.max == null) {
           return (
-            <div key={metric.id} className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2 last:border-0">
-              <div className="text-xs font-medium">{metric.label}</div>
-              <div className="text-xs text-muted-foreground">Not tagged</div>
+            <div key={metric.id}>
+              {blockHeading}
+              <div className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2">
+                <div className="text-xs font-medium">{metric.label}</div>
+                <div className="text-xs text-muted-foreground">Not tagged</div>
+              </div>
             </div>
           );
         }
@@ -92,7 +95,9 @@ export function BenchmarkStrip({
         const dots = layoutDots(rows, metric.id, stats.min, stats.max);
         const lanes = Math.max(...dots.map((dot) => dot.lane)) + 1;
         return (
-          <div key={metric.id} className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2 last:border-0">
+          <div key={metric.id}>
+            {blockHeading}
+            <div className="grid grid-cols-[150px_1fr] items-center gap-3 border-b border-border/40 py-2">
             <div className="min-w-0">
               <div className="truncate text-xs font-medium" title={metric.label}>{metric.label}</div>
               <div className="text-[10px] text-muted-foreground">
