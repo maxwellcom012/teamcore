@@ -37,13 +37,9 @@ import { TeamIntelligenceView } from "@/components/team-intelligence";
 // full statistics table behind "Analyst details". Estimated metrics are
 // deliberately excluded here.
 const KEY_NUMBERS: { id: string; label: string; suffix?: "%"; digits?: number }[] = [
-  { id: "matches", label: "Matches" },
-  { id: "wins", label: "Wins" },
-  { id: "draws", label: "Draws" },
-  { id: "losses", label: "Losses" },
-  { id: "win_percentage", label: "Win %", suffix: "%" },
-  { id: "goals_for", label: "Goals for" },
-  { id: "goals_against", label: "Goals against" },
+  // matches / wins / draws / losses / win % / goals are already shown in the
+  // Team Performance card above — kept out here to avoid repeating them.
+
   { id: "shots", label: "Shots" },
   { id: "shots_on_target", label: "Shots on target" },
   { id: "xg_for", label: "xG", digits: 2 },
