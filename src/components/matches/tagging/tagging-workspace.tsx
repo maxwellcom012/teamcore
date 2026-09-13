@@ -355,7 +355,17 @@ function TaggingWorkspaceInner({
 
   // Period isolation: while tagging the second half the analyst must not see
   // first-half events overlapping the pitch or the timeline. On by default.
-  const [periodLock, setPeriodLock] = useState(true);
+  const {
+    periodLock,
+    setPeriodLock,
+    tagsVisible,
+    setTagsVisible,
+    dimOld,
+    setDimOld,
+    directionOverride,
+    setDirectionOverride,
+  } = usePitchDisplayState();
+
   const periodEvents = useMemo(
     () => (periodLock ? events.filter((e) => e.period === state.clock.period) : events),
     [events, periodLock, state.clock.period],
@@ -406,7 +416,7 @@ function TaggingWorkspaceInner({
   const storedDirection = ((matchQ.data as unknown as Record<string, unknown> | undefined)?.[
     "attack_direction"
   ] ?? null) as AttackDirectionMap | null;
-  const [directionOverride, setDirectionOverride] = useState<AttackDirectionMap | null>(null);
+  
   const direction = directionOverride ?? storedDirection ?? {};
   const resolvedDirection = useMemo(() => {
     const mirrored = resolveOrientation(events, direction);
@@ -425,8 +435,8 @@ function TaggingWorkspaceInner({
 
   // Pitch clutter controls (display only): hide all markers or dim them so
   // the pitch stays readable while tagging.
-  const [tagsVisible, setTagsVisible] = useState(true);
-  const [dimOld, setDimOld] = useState(false);
+
+
   const overlayEvents = useMemo(
     // While a guided chain is open the tagged actions stay visible even if the
     // analyst hid markers, so the build-up on the pitch is never lost.
