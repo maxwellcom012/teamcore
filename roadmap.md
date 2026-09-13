@@ -9,3 +9,7 @@
 - [x] Add regression tests and verify the full test suite and automatic production build.
 - [x] Replace the unlabelled Role Profile bubbles with a percentile radar and readable rank bands (no P-codes) on Squad Benchmarks.
 - [x] Add a coach view to Squad Benchmarks: plain totals in ranked bars, a player scorecard, and statistical detail behind an Analyst toggle.
+- [ ] Fix the Overlay Player widget so the formation pitch and starting XI remain visible above the bench.
+- [ ] Prompt Yes/No when Pass starts without an active sequence, and provide a prominent Finish Sequence action.
+- [ ] Expand the tagging Overlay to the available width, lower minimum opacity to 10%, and remove pitch zoom/readout clutter.
+- [ ] Add a paired substitution workflow in tagging that updates on-pitch players and measured participation minutes.
