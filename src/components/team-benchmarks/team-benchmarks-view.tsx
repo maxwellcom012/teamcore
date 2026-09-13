@@ -159,6 +159,17 @@ export function TeamBenchmarksView() {
           <CardContent className="overflow-x-auto p-0">
             <Table>
               <TableHeader>
+                {blockSpans.length > 1 && (
+                  <TableRow>
+                    <TableHead className="sticky left-0 bg-card" />
+                    <TableHead />
+                    {blockSpans.map((span) => (
+                      <TableHead key={span.label} colSpan={span.count} className="border-l border-border/40 text-center text-[10px] uppercase tracking-wider">
+                        {span.label}
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                )}
                 <TableRow>
                   <TableHead className="sticky left-0 min-w-[180px] bg-card">Player</TableHead>
                   <TableHead>Minutes</TableHead>
@@ -169,6 +180,7 @@ export function TeamBenchmarksView() {
                   ))}
                 </TableRow>
               </TableHeader>
+
               <TableBody>
                 {rows.map((player, index) => (
                   <TableRow
