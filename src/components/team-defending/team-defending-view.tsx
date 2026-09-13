@@ -41,6 +41,7 @@ import {
 } from "./defensive-maps";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { buildMatchLabels } from "@/components/team-profile/match-label";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined => (Array.isArray(v) ? v[0] : v);
 
@@ -73,11 +74,18 @@ export function TeamDefendingView() {
     [datasetQ.data],
   );
 
-  const analysis = useMemo(() => {
+  const scoped = useMemo(() => {
     if (!engine) return null;
     const ctx = engine.getContext(filters);
-    return analyseTeamDefending(ctx.events as unknown as DefendEvent[], ctx.totalMatches);
+    return {
+      analysis: analyseTeamDefending(ctx.events as unknown as DefendEvent[], ctx.totalMatches),
+      matches: ctx.matches,
+    };
   }, [engine, filters]);
+  const analysis = scoped?.analysis ?? null;
+
+  // Readable match identity for the per-match table.
+  const matchLabel = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
 
   const built = useMemo(
     () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
@@ -443,16 +451,29 @@ export function TeamDefendingView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {a.trends.map((row, i) => (
+                  {a.trends.map((row) => {
+                    const m = matchLabel.get(row.matchId);
+                    return (
                     <tr key={row.matchId} className="border-t border-border/50">
-                      <td className="py-1.5">{`Match ${i + 1}`}</td>
+                      <td className="py-1.5">
+                        <span className="font-medium text-foreground">
+                          {m?.name ?? "Unknown match"}
+                        </span>
+                        {m?.score ? (
+                          <span className="ml-1.5 tabular-nums text-muted-foreground">{m.score}</span>
+                        ) : null}
+                        {m?.date ? (
+                          <span className="block text-[11px] text-muted-foreground">{m.date}</span>
+                        ) : null}
+                      </td>
                       <td className="py-1.5 text-right tabular-nums">{row.defensiveActions}</td>
                       <td className="py-1.5 text-right tabular-nums">{row.recoveries}</td>
                       <td className="py-1.5 text-right tabular-nums">{row.losses}</td>
                       <td className="py-1.5 text-right tabular-nums">{pct(row.tackleSuccess)}</td>
                       <td className="py-1.5 text-right tabular-nums">{row.conceded}</td>
                     </tr>
-                  ))}
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

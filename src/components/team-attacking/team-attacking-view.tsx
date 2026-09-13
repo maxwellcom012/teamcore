@@ -29,6 +29,7 @@ import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/pa
 import { ShotChannelMap, ShotMapLegend, ShotZoneMap, TeamShotMap } from "./attacking-maps";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { buildMatchLabels } from "@/components/team-profile/match-label";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
   Array.isArray(v) ? v[0] : v;
@@ -55,11 +56,20 @@ export function TeamAttackingView() {
     [datasetQ.data],
   );
 
-  const analysis = useMemo(() => {
+  const scoped = useMemo(() => {
     if (!engine) return null;
     const ctx = engine.getContext(filters);
-    return analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches);
+    return {
+      analysis: analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches),
+      matches: ctx.matches,
+    };
   }, [engine, filters]);
+  const analysis = scoped?.analysis ?? null;
+
+  // Real match identity for the match-by-match table: opponent, score, date.
+  const matchLabel = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
+
+
 
   const built = useMemo(
     () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
@@ -356,15 +366,33 @@ export function TeamAttackingView() {
                   </tr>
                 </thead>
                 <tbody>
-                  {a.trends.map((t, i) => (
-                    <tr key={t.matchId} className="border-t border-border/50">
-                      <td className="py-1.5">{`Match ${i + 1}`}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.shots}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.goals}</td>
-                      <td className="py-1.5 text-right tabular-nums">{fmt(t.xg, 2)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{t.boxTouches}</td>
-                    </tr>
-                  ))}
+                  {a.trends.map((t) => {
+                    const m = matchLabel.get(t.matchId);
+                    return (
+                      <tr key={t.matchId} className="border-t border-border/50">
+                        <td className="py-1.5">
+                          <span className="font-medium text-foreground">
+                            {m?.name ?? "Unknown match"}
+                          </span>
+                          {m?.score ? (
+                            <span className="ml-1.5 tabular-nums text-muted-foreground">
+                              {m.score}
+                            </span>
+                          ) : null}
+                          {m?.date ? (
+                            <span className="block text-[11px] text-muted-foreground">
+                              {m.date}
+                            </span>
+                          ) : null}
+                        </td>
+                        <td className="py-1.5 text-right tabular-nums">{t.shots}</td>
+                        <td className="py-1.5 text-right tabular-nums">{t.goals}</td>
+                        <td className="py-1.5 text-right tabular-nums">{fmt(t.xg, 2)}</td>
+                        <td className="py-1.5 text-right tabular-nums">{t.boxTouches}</td>
+                      </tr>
+                    );
+                  })}
+
                 </tbody>
               </table>
             </div>
