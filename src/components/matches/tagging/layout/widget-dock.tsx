@@ -16,6 +16,15 @@ export function WidgetDock({
   onDockSide: (side: DockSide) => void;
 }) {
   const hiddenOf = new Map(layout.windows.map((w) => [w.id, w.hidden]));
+  const SHORT: Record<string, string> = {
+    "match-header": "Clock",
+    "focus-bar": "Focus",
+    video: "Video",
+    pitch: "Pitch",
+    "side-panel": "Details",
+    "event-palette": "Tags",
+    timeline: "Time",
+  };
   return (
     <div
       className={cn(
@@ -50,7 +59,7 @@ export function WidgetDock({
             )}
           >
             {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-            <span className="w-full truncate text-center">{def.title.split(" ")[0]}</span>
+            <span className="w-full truncate text-center">{SHORT[def.id] ?? def.title}</span>
           </button>
         );
       })}

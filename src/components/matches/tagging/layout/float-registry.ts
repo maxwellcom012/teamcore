@@ -8,7 +8,7 @@ type FloatSeed = Omit<FloatWindowBox, "id">;
 
 const SEEDS: Record<WidgetId, FloatSeed> = {
   video: { x: 0, y: 0, w: 1280, h: 720, opacity: 1, z: 1, collapsed: false, hidden: false },
-  pitch: { x: 640, y: 300, w: 560, h: 400, opacity: 0.45, z: 5, collapsed: false, hidden: false },
+  pitch: { x: 600, y: 300, w: 520, h: 420, opacity: 0.45, z: 5, collapsed: false, hidden: false },
   "side-panel": {
     x: 24,
     y: 300,
@@ -23,7 +23,7 @@ const SEEDS: Record<WidgetId, FloatSeed> = {
     x: 24,
     y: 16,
     w: 640,
-    h: 96,
+    h: 130,
     opacity: 0.8,
     z: 4,
     collapsed: false,
