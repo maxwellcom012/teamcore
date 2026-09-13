@@ -8,7 +8,16 @@ import type { BenchmarkGroup, BenchmarkPlayer } from "@/lib/team-benchmarks";
 import { displayedNumber, metricDistribution, metricRank } from "@/lib/team-benchmarks";
 import { BAND_CLASS, bandOf, formatValue, sectionColor } from "./format";
 
-const LANE_HEIGHT = 15;
+const LANE_HEIGHT = 30;
+// A dot carries a visible name label, so lanes must keep enough horizontal room
+// for that label before two players may share the same lane.
+const LABEL_GAP = 20;
+
+function shortName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0] as string;
+  return `${(parts[0] as string).charAt(0)}. ${parts[parts.length - 1] as string}`;
+}
 
 interface Dot {
   player: BenchmarkPlayer;
@@ -32,7 +41,7 @@ function layoutDots(rows: readonly BenchmarkPlayer[], metricId: string, min: num
   const laneEnds: number[] = [];
   for (const dot of dots) {
     let lane = 0;
-    while (laneEnds[lane] != null && dot.left - (laneEnds[lane] as number) < 5.5) lane += 1;
+    while (laneEnds[lane] != null && dot.left - (laneEnds[lane] as number) < LABEL_GAP) lane += 1;
     laneEnds[lane] = dot.left;
     dot.lane = lane;
   }
@@ -105,16 +114,26 @@ export function BenchmarkStrip({
                 const size = minutesSize(dot.player.minutes);
                 const selected = dot.player.id === selectedId;
                 const rank = metricRank(rows, metric.id, dot.player.id);
+                const align = dot.left > 82 ? "items-end" : dot.left < 18 ? "items-start" : "items-center";
+                const shift = dot.left > 82 ? "-translate-x-full" : dot.left < 18 ? "translate-x-0" : "-translate-x-1/2";
                 return (
                   <button
                     key={dot.player.id}
                     type="button"
                     onClick={() => onSelect(dot.player.id)}
-                    className={`absolute -translate-x-1/2 rounded-full transition-transform hover:scale-125 ${band ? BAND_CLASS[band.tone] : "bg-muted-foreground"} ${selected ? "ring-2 ring-offset-1 ring-foreground ring-offset-background z-10" : ""}`}
-                    style={{ left: `${dot.left}%`, top: `${dot.lane * LANE_HEIGHT + 2}px`, width: `${size}px`, height: `${size}px`, opacity: selectedId && !selected ? 0.55 : 1 }}
+                    className={`absolute flex flex-col ${align} ${shift} gap-0.5 transition-transform hover:z-20 hover:scale-105 ${selected ? "z-10" : ""}`}
+                    style={{ left: `${dot.left}%`, top: `${dot.lane * LANE_HEIGHT + 1}px`, opacity: selectedId && !selected ? 0.5 : 1 }}
                     title={`${dot.player.name} — ${formatValue(dot.value, metric.kind ?? "value", value?.unit)}${metric.kind === "count" ? " per 90" : ""} · ${Math.round(dot.player.minutes)} min${rank ? ` · rank ${rank} of ${stats.count}` : ""}${band ? ` · ${band.label}` : ""}`}
                     aria-label={`${dot.player.name} ${metric.label}`}
-                  />
+                  >
+                    <span
+                      className={`rounded-full ${band ? BAND_CLASS[band.tone] : "bg-muted-foreground"} ${selected ? "ring-2 ring-offset-1 ring-foreground ring-offset-background" : ""}`}
+                      style={{ width: `${size}px`, height: `${size}px` }}
+                    />
+                    <span className={`whitespace-nowrap text-[9px] leading-none ${selected ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                      {shortName(dot.player.name)} {formatValue(dot.value, metric.kind ?? "value", value?.unit)}
+                    </span>
+                  </button>
                 );
               })}
               <div className="absolute bottom-0 left-0 text-[10px] tabular-nums text-muted-foreground">
@@ -125,6 +144,7 @@ export function BenchmarkStrip({
               </div>
               <div className="absolute bottom-0 left-1/2 h-1 w-px" style={{ backgroundColor: color }} aria-hidden />
             </div>
+
           </div>
         );
       })}
