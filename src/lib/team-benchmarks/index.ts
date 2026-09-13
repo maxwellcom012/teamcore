@@ -70,6 +70,7 @@ const metric = (id: string, label?: string): BenchmarkMetric => ({
   label: label ?? getMetric(id)?.label ?? id,
   kind: getMetric(id)?.kind,
   lowerIsBetter: getMetric(id)?.lowerIsBetter,
+  section: getMetric(id)?.section,
 });
 
 export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
@@ -78,35 +79,30 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
     label: "Goalkeepers",
     templates: ["goalkeeper"],
     metrics: ["saves", "goals_conceded", "pass_accuracy", "long_balls", "long_ball_accuracy", "clearances"].map((id) => metric(id)),
-    scatter: { x: "pass_accuracy", y: "saves", xLabel: "Pass accuracy", yLabel: "Saves / 90" },
   },
   {
     id: "center_back",
     label: "Centre Backs",
     templates: ["center_back"],
     metrics: ["clearances", "blocks", "interceptions", "aerial_duel_success", "duel_success", "pass_accuracy", "progressive_passes"].map((id) => metric(id)),
-    scatter: { x: "pass_accuracy", y: "interceptions", xLabel: "Pass accuracy", yLabel: "Interceptions / 90" },
   },
   {
     id: "full_back",
     label: "Full Backs",
     templates: ["full_back"],
     metrics: ["crosses", "cross_accuracy", "progressive_passes", "tackles", "interceptions", "duel_success", "final_third_passes"].map((id) => metric(id)),
-    scatter: { x: "progressive_passes", y: "interceptions", xLabel: "Progressive passes / 90", yLabel: "Interceptions / 90" },
   },
   {
     id: "midfielder",
     label: "Central & Defensive Midfielders",
     templates: ["defensive_midfielder", "central_midfielder"],
     metrics: ["pass_accuracy", "progressive_passes", "forward_passes", "final_third_passes", "possession_won", "duel_success", "turnover_balance"].map((id) => metric(id)),
-    scatter: { x: "progressive_passes", y: "possession_won", xLabel: "Progressive passes / 90", yLabel: "Possession won / 90" },
   },
   {
     id: "attacking_midfielder",
     label: "Attacking Midfielders & Wingers",
     templates: ["attacking_midfielder", "winger"],
     metrics: ["key_passes", "chances_created", "through_balls", "crosses", "cross_accuracy", "successful_dribbles", "dribble_success", "final_third_passes", "assists"].map((id) => metric(id)),
-    scatter: { x: "chances_created", y: "successful_dribbles", xLabel: "Chances created / 90", yLabel: "Successful dribbles / 90" },
   },
   {
     id: "striker",
@@ -117,13 +113,12 @@ export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
       metric("shots"),
       metric("shots_on_target"),
       metric("shot_accuracy"),
-      { id: "xg", label: "xG", kind: "count" },
-      { id: "xg_per_shot", label: "xG / Shot", kind: "value" },
+      { id: "xg", label: "xG", kind: "count", section: "attacking" },
+      { id: "xg_per_shot", label: "xG / Shot", kind: "value", section: "attacking" },
       metric("box_touches"),
       metric("assists"),
       metric("defensive_actions"),
     ],
-    scatter: { x: "xg", y: "goals", xLabel: "xG / 90", yLabel: "Goals / 90" },
   },
 ];
 
