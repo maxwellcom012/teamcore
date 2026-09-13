@@ -40,6 +40,15 @@ registerTeamStatistic({
 });
 
 registerTeamStatistic({
+  id: "goals_conceded_tagged",
+  label: "Goals Conceded (tagged)",
+  category: "defensive",
+  description:
+    "Conceded-goal actions recorded during tagging. The official Goals Against comes from the match score.",
+  compute: (ctx) => countType(ctx.events.filter((e) => e.event_type === "conceded_goal")),
+});
+
+registerTeamStatistic({
   id: "goalkeeper_claims",
   label: "Goalkeeper Claims",
   category: "goalkeeping",

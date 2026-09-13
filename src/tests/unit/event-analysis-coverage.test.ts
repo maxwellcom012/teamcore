@@ -74,7 +74,8 @@ function eventOf(type: string): TeamStatisticEventRow {
     player_id: "p1",
     event_type: type,
     outcome: "successful",
-    side: type === "conceded_goal" || type === "corner_conceded" ? "opponent" : "own",
+    // conceded_goal is tagged as a situation against us; everything else is ours.
+    side: type === "conceded_goal" ? "opponent" : "own",
     x_start: 50,
     y_start: 50,
     x_end: 70,

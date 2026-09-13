@@ -31,7 +31,7 @@ registerTeamStatistic({
   label: "Corners Conceded",
   category: "set_piece",
   compute: (ctx) =>
-    countType(ownEvents(ctx.events), "corner_conceded") +
+    countType(ctx.events.filter((e) => e.event_type === "corner_conceded")) +
     countType(opponentEvents(ctx.events), "corner_won"),
 });
 
