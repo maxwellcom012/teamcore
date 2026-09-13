@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { LayoutGrid, List } from "lucide-react";
+import { ArrowRightLeft, LayoutGrid, List } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { getFormation } from "./formations";
 import { cn } from "@/lib/utils";
 import type { SquadRow } from "@/lib/matches.functions";
@@ -26,6 +27,7 @@ export function PlayerSelector({
   playerStats,
   activeSlots,
   availableSubstituteIds,
+  onSubstitution,
 }: {
   squad: SquadRow[];
   roster: RosterPlayer[];
@@ -37,6 +39,7 @@ export function PlayerSelector({
   playerStats?: Map<string, PlayerStats>;
   activeSlots?: Map<string, string>;
   availableSubstituteIds?: Set<string>;
+  onSubstitution?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -98,7 +101,13 @@ export function PlayerSelector({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-2 border-b p-2">
         <div className="text-xs font-semibold uppercase text-muted-foreground">Player</div>
-        <div className="inline-flex rounded-md border p-0.5">
+        <div className="flex items-center gap-1">
+          {onSubstitution ? (
+            <Button size="sm" variant="outline" className="h-7 gap-1 px-2 text-[10px]" onClick={onSubstitution}>
+              <ArrowRightLeft className="h-3 w-3" /> Sub
+            </Button>
+          ) : null}
+          <div className="inline-flex rounded-md border p-0.5">
           <button
             type="button"
             className={cn(
@@ -119,6 +128,7 @@ export function PlayerSelector({
           >
             <List className="h-3.5 w-3.5" />
           </button>
+          </div>
         </div>
       </div>
 

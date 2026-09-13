@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, Filter } from "lucide-react";
+import { Eye, EyeOff, Filter, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/common/page-header";
@@ -94,6 +94,9 @@ import { LayoutToolbar } from "./layout/layout-toolbar";
 import { useEventSelection } from "./use-event-selection";
 import { usePitchDisplayState } from "./use-pitch-display-state";
 import { useSequenceChain } from "./use-sequence-chain";
+import { SequenceChoiceDialog } from "./sequence-choice-dialog";
+import { SubstitutionDialog } from "./substitution-dialog";
+import { deriveOnPitchLineup } from "@/lib/matches/on-pitch-lineup";
 
 
 interface TaggingWorkspaceProps {
@@ -152,6 +155,8 @@ function TaggingWorkspaceInner({
   const cached = readLocal(matchId);
   const clips = useClipPlayer();
   const [queuedCount, setQueuedCount] = useState(() => readOutbox(matchId).length);
+  const [sequenceChoiceType, setSequenceChoiceType] = useState<string | null>(null);
+  const [substitutionOpen, setSubstitutionOpen] = useState(false);
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
@@ -180,6 +185,7 @@ function TaggingWorkspaceInner({
   });
 
   const events = (eventsQ.data ?? []) as OverlayEvent[];
+  const onPitch = useMemo(() => deriveOnPitchLineup(squad, events), [squad, events]);
   const possessions = (possQ.data ?? []) as Array<{
     id: string;
     team: string;
