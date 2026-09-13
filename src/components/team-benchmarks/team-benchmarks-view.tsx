@@ -15,14 +15,17 @@ import { getPlayerAnalysisDataset } from "@/lib/player-analysis.functions";
 import { createPlayerAnalysisEngine, type AnalysisFilters } from "@/lib/player-analysis";
 import { useTeamFilters } from "@/lib/team-filters";
 import { BENCHMARK_GROUPS, PERCENTILE_BANDS, buildBenchmarkRows, sortBenchmarkRows } from "@/lib/team-benchmarks";
+import { BenchmarkBars } from "./benchmark-bars";
 import { BenchmarkTopFive } from "./benchmark-charts";
 import { BenchmarkDevelopment } from "./benchmark-development";
 import { BenchmarkRadar } from "./benchmark-radar";
+import { BenchmarkScorecard } from "./benchmark-scorecard";
 import { BenchmarkStrip } from "./benchmark-strip";
 import { BAND_CLASS, BAND_TEXT_CLASS, bandOf, formatBenchmarkValue, percentileSentence } from "./format";
 
 const MINUTES = [90, 180, 450, 900];
 const SMALL_COHORT = 5;
+const MODE_KEY = "shabana_benchmark_mode";
 
 function analysisFilters(filters: ReturnType<typeof useTeamFilters>["filters"]): AnalysisFilters {
   const first = <T,>(value: T | T[] | undefined) => Array.isArray(value) ? value[0] : value;
