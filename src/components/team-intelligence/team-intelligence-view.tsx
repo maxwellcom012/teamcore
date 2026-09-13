@@ -210,17 +210,27 @@ export function TeamIntelligenceView({
   }
   if (!report) return null;
 
+  const effectiveQuality = compact ? "reliable" : quality;
+  let remaining = maxPatterns ?? Number.POSITIVE_INFINITY;
   const groups = report.groups
     .map((g) => ({
       ...g,
-      patterns: quality === ALL ? g.patterns : g.patterns.filter((p) => p.quality === quality),
+      patterns:
+        effectiveQuality === ALL
+          ? g.patterns
+          : g.patterns.filter((p) => p.quality === effectiveQuality),
     }))
+    .filter((g) => g.patterns.length > 0)
+    .map((g) => {
+      const take = Math.max(0, Math.min(g.patterns.length, remaining));
+      remaining -= take;
+      return { ...g, patterns: g.patterns.slice(0, take) };
+    })
     .filter((g) => g.patterns.length > 0);
 
   return (
     <div className="flex flex-col gap-4">
-      <TeamGlobalFilterBar />
-
+      {showFilterBar && <TeamGlobalFilterBar />}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Matches in scope" value={String(report.matches)} />
