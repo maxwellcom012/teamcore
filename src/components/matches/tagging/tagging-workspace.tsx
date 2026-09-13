@@ -336,6 +336,17 @@ function TaggingWorkspaceInner({
     ],
   );
 
+  const requestEvent = useCallback(
+    (type: string) => {
+      if (type === "pass" && !seqMode && !chain) {
+        setSequenceChoiceType(type);
+        return;
+      }
+      beginEvent(type);
+    },
+    [beginEvent, chain, seqMode],
+  );
+
   /** Explicit marks — always the live media position, never a derived value. */
   const markVideoStart = useCallback(() => {
     const ms = video.readCurrentMs();
@@ -529,6 +540,52 @@ function TaggingWorkspaceInner({
     retry: 2,
     onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
     onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
+  });
+  const substitutionM = useMutation({
+    mutationFn: async ({ outgoingId, incomingId }: { outgoingId: string; incomingId: string }) => {
+      const time = currentTaggingTime();
+      const live = videoDriven ? video.readCurrentMs() : null;
+      const videoMs = live == null ? null : Math.max(0, Math.round(live));
+      const pairId = crypto.randomUUID();
+      const common = {
+        match_id: matchId,
+        outcome: "neutral",
+        side: "own" as const,
+        period: time.period,
+        minute: time.minute,
+        second: time.second,
+        clock_ms: absoluteClockMs(time.period, time.elapsedMs),
+        video_source_id: time.videoSourceId,
+        video_start_ms: videoMs,
+        video_end_ms: videoMs,
+        video_duration_ms: time.videoDurationMs,
+        possession_id: state.currentPossessionId,
+        tags: [],
+        metadata: { substitution_pair_id: pairId },
+      };
+      const payloads = [
+        { ...common, event_type: "substitution_out", player_id: outgoingId, related_player_id: incomingId },
+        { ...common, event_type: "substitution_in", player_id: incomingId, related_player_id: outgoingId },
+      ];
+      for (const payload of payloads) {
+        try {
+          await createEvent({ data: payload });
+        } catch (error) {
+          enqueueEvent(matchId, payload);
+          throw error;
+        }
+      }
+    },
+    retry: 2,
+    onSuccess: () => {
+      setSubstitutionOpen(false);
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      toast.success("Substitution saved — participation minutes updated");
+    },
+    onError: (error: Error) => {
+      setQueuedCount(readOutbox(matchId).length);
+      toast.warning("Substitution queued offline", { description: error.message });
+    },
   });
 
   // Aggregate per-player stats for hover cards / list badges.
