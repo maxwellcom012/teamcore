@@ -8,6 +8,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
 import type {
   TeamStatisticEventRow,
   TeamStatisticMatchRow,
@@ -51,16 +52,20 @@ export const getTeamStatisticsDataset = createServerFn({ method: "GET" })
     if (pErr) throw new Error(pErr.message);
     const participations = (pRows ?? []) as TeamStatisticParticipationRow[];
 
-    // 3) Events on those matches.
-    const { data: eRows, error: eErr } = await supabase
-      .from("match_events")
-      .select(
-        "id,match_id,player_id,related_player_id,possession_id,event_type,outcome,side,tags,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece,metadata",
-      )
-      .in("match_id", matchIds)
-      .is("deleted_at", null);
-    if (eErr) throw new Error(eErr.message);
-    const events = (eRows ?? []) as TeamStatisticEventRow[];
+    // 3) Events on those matches — paged, because the Data API caps a single
+    //    response at 1,000 rows and a partial history silently understates
+    //    every team metric (shots, xG, passes…).
+    const events = await fetchAllRows<TeamStatisticEventRow>((from, to) =>
+      supabase
+        .from("match_events")
+        .select(
+          "id,match_id,player_id,related_player_id,possession_id,event_type,outcome,side,tags,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece,metadata",
+        )
+        .in("match_id", matchIds)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
 
     return { matches, participations, events };
   });
