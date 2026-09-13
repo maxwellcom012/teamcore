@@ -28,6 +28,7 @@ const TAGGED_TYPES = [
   "duel",
   "foul_committed",
   "foul_won",
+  "free_kick",
   "goal",
   "goal_kick",
   "interception",
@@ -36,6 +37,8 @@ const TAGGED_TYPES = [
   "pass",
   "pass_key",
   "penalty",
+  "penalty_save",
+  "red_card",
   "save",
   "shot",
   "tackle",
@@ -43,6 +46,8 @@ const TAGGED_TYPES = [
   "throw_in",
   "turnover_lost",
   "turnover_won",
+  "second_yellow",
+  "yellow_card",
 ] as const;
 
 /** Recorded for the timeline, deliberately not counted as a football action. */
