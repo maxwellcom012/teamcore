@@ -7,19 +7,29 @@ import { useMemo, useState } from "react";
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildScope, getMetric, type AnalysisMatch, type PlayerAnalysisDataset } from "@/lib/player-analysis";
-import { metricRank, type BenchmarkGroup, type BenchmarkPlayer } from "@/lib/team-benchmarks";
-import { coachText, placingText } from "./format";
+import { type BenchmarkGroup, type BenchmarkPlayer } from "@/lib/team-benchmarks";
+import { coachNumber, coachText, placingText } from "./format";
 
+/**
+ * Orders the player's metrics by how he compares with the rest of the group,
+ * using the same real figures the bars show (share of the group best, plus his
+ * placing). This works even in a two-player group, where a percentile does not.
+ */
 function ranked(rows: BenchmarkPlayer[], group: BenchmarkGroup, player: BenchmarkPlayer) {
   return group.metrics
     .filter((metric) => metric.id !== "goals_minus_xg" && metric.id !== "xg_per_shot")
-    .map((metric) => ({
-      metric,
-      value: player.metrics[metric.id],
-      percentile: player.metrics[metric.id]?.percentile ?? null,
-      rank: metricRank(rows, metric.id, player.id),
-    }))
-    .filter((entry) => entry.percentile != null);
+    .map((metric) => {
+      const value = player.metrics[metric.id];
+      const own = coachNumber(value);
+      const numbers = rows
+        .map((row) => coachNumber(row.metrics[metric.id]))
+        .filter((number): number is number => number != null);
+      const best = numbers.length ? Math.max(...numbers) : 0;
+      const rank = own == null ? null : numbers.filter((number) => number > own).length + 1;
+      return { metric, value, score: own == null || best <= 0 ? null : own / best, rank };
+    })
+    .filter((entry): entry is { metric: BenchmarkGroup["metrics"][number]; value: BenchmarkPlayer["metrics"][string]; score: number; rank: number } =>
+      entry.score != null && entry.rank != null);
 }
 
 export function BenchmarkScorecard({
