@@ -13,6 +13,8 @@ import type {
   StatisticParticipationRow,
 } from "@/lib/player-statistics";
 import { matchPassesFilters } from "@/lib/player-statistics";
+import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 
 // ---------- Match history rows ----------
 
@@ -46,6 +48,25 @@ function countPerMatch(
 }
 
 /**
+ * Goals through the canonical shot resolver, exactly like the Player
+ * Statistics Engine: a goal is the RESULT of a shot, so a shot row tagged
+ * "Goal", a converted penalty and a paired standalone `goal` row are the SAME
+ * goal counted once.
+ */
+function goalsPerMatch(
+  events: StatisticEventRow[] | undefined,
+  playerId: string,
+  matchId: string,
+): number {
+  if (!events) return 0;
+  const rows = events.filter(
+    (e) => e.match_id === matchId && e.player_id === playerId && isShotAttempt(e),
+  );
+  return resolveShotAttempts(rows).filter(isGoalEvent).length;
+}
+
+
+/**
  * Build the Match History rows for one player, applying the same filter set
  * the Player Statistics Engine uses (via `matchPassesFilters`).
  * Rows are sorted newest → oldest.
@@ -74,7 +95,7 @@ export function buildMatchHistory(
       position: p.position,
       is_starter: p.is_starter,
       minutes: p.minutes_played,
-      goals: countPerMatch(playerEvents, playerId, m.id, ["goal"]),
+      goals: goalsPerMatch(playerEvents, playerId, m.id),
       assists: countPerMatch(playerEvents, playerId, m.id, ["assist"]),
     });
   }

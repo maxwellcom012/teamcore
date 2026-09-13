@@ -14,6 +14,7 @@
 // Nothing is deleted or re-tagged: resolution happens at read time only.
 
 import {
+  classifyOutcome,
   isShotAttempt,
   shotTotals,
   type ClassifiableEvent,
@@ -74,6 +75,13 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
   const promoted = new Set<T>();
   const foldedGoals = new Set<T>();
 
+  // A row whose own recorded result ALREADY means a goal (a converted penalty,
+  // or a shot tagged "Goal") is the attempt the goal row describes. It must
+  // absorb that goal row, otherwise the goal is counted twice: once on the
+  // scoring row itself and once on a plain shot that claimed the goal row.
+  const alreadyScored = (e: T): boolean =>
+    classifyOutcome(e.event_type, e.outcome).countsAsGoal;
+
   const candidates = (goal: T): T[] =>
     rows
       .filter(
@@ -85,8 +93,14 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
           sameActor(o, goal) &&
           Math.abs(clock(o) - clock(goal)) <= SHOT_PAIR_WINDOW_SECONDS,
       )
-      // Closest in time first, so real timing always wins over an arbitrary row.
-      .sort((a, b) => Math.abs(clock(a) - clock(goal)) - Math.abs(clock(b) - clock(goal)));
+      // Scoring rows first, then closest in time, so real timing always wins
+      // over an arbitrary row.
+      .sort((a, b) => {
+        const scored = Number(alreadyScored(b)) - Number(alreadyScored(a));
+        if (scored !== 0) return scored;
+        return Math.abs(clock(a) - clock(goal)) - Math.abs(clock(b) - clock(goal));
+      });
+
 
   for (const e of rows) {
     if (e.event_type !== "goal") continue;
@@ -97,10 +111,35 @@ export function resolveShotAttempts<T extends ResolvableShotEvent>(
     foldedGoals.add(e);
   }
 
+  const goalRows = rows.filter((e) => e.event_type === "goal");
+
+  /**
+   * A converted penalty (or a shot tagged "Goal") that could not be paired,
+   * while a dedicated `goal` row for the same team already exists inside the
+   * pairing window, is the SAME goal tagged twice by a different name. The
+   * official score uses exactly this rule, so the attempt stays a shot on
+   * target and the goal is counted once, through the goal row.
+   */
+  const duplicateScorer = (e: T): boolean =>
+    !promoted.has(e) &&
+    e.event_type !== "goal" &&
+    alreadyScored(e) &&
+    goalRows.some(
+      (g) =>
+        (g.match_id ?? null) === (e.match_id ?? null) &&
+        (g.side ?? null) === (e.side ?? null) &&
+        Math.abs(clock(g) - clock(e)) <= SHOT_PAIR_WINDOW_SECONDS,
+    );
+
   return rows
     .filter((e) => !foldedGoals.has(e))
-    .map((e) => (promoted.has(e) ? { ...e, outcome: "goal" } : e));
+    .map((e) => {
+      if (promoted.has(e)) return { ...e, outcome: "goal" };
+      if (duplicateScorer(e)) return { ...e, outcome: "on_target" };
+      return e;
+    });
 }
+
 
 
 /** Rows removed by resolution — reported by the data-quality checks. */

@@ -102,3 +102,47 @@ describe("event validation", () => {
     expect(report.missingVideoTimestamp).toBe(2);
   });
 });
+
+describe("penalty and shot tagged at the same clock", () => {
+  // Real historical shape: a goal row, a shot row and a converted penalty row
+  // all tagged for the same player at 45:00. That is ONE goal, not two.
+  it("folds the goal row onto the converted penalty, not onto a plain shot", () => {
+    const rows = [
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", minute: 45 }),
+      ev({ id: "s1", event_type: "shot", outcome: "successful", minute: 45 }),
+      ev({ id: "p1", event_type: "penalty", outcome: "successful", minute: 45 }),
+    ];
+    const resolved = resolveShotAttempts(rows);
+    expect(resolved.map((e) => e.id).sort()).toEqual(["p1", "s1"]);
+    expect(shotTotals(resolved).goals).toBe(1);
+  });
+
+  it("still folds onto a shot when no scoring row is available", () => {
+    const rows = [
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", minute: 45 }),
+      ev({ id: "s1", event_type: "shot", outcome: "successful", minute: 45 }),
+    ];
+    const resolved = resolveShotAttempts(rows);
+    expect(resolved).toHaveLength(1);
+    expect(shotTotals(resolved).goals).toBe(1);
+  });
+});
+
+describe("duplicate scorer rows", () => {
+  it("does not add a goal for a converted penalty when a goal row already covers it", () => {
+    const rows = [
+      ev({ id: "s1", event_type: "shot", outcome: "goal" }),
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", second: 2 }),
+      ev({ id: "p1", event_type: "penalty", outcome: "successful", player_id: "p9", second: 4 }),
+    ];
+    const totals = shotTotals(resolveShotAttempts(rows));
+    expect(totals.goals).toBe(1);
+    expect(totals.attempts).toBe(2);
+    expect(totals.onTarget).toBe(2);
+  });
+
+  it("keeps a converted penalty as a goal when no goal row exists", () => {
+    const rows = [ev({ id: "p1", event_type: "penalty", outcome: "successful" })];
+    expect(shotTotals(resolveShotAttempts(rows)).goals).toBe(1);
+  });
+});
