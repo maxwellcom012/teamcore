@@ -59,6 +59,16 @@ export function TeamBenchmarksView() {
     if (rows.length > 0 && !rows.some((row) => row.id === selectedPlayerId)) setSelectedPlayerId(rows[0].id);
   }, [rows, selectedPlayerId]);
 
+  // Coach view keeps plain figures only; analyst view opens the statistical detail.
+  const [analyst, setAnalyst] = useState(false);
+  useEffect(() => {
+    if (typeof localStorage !== "undefined" && localStorage.getItem(MODE_KEY) === "analyst") setAnalyst(true);
+  }, []);
+  const chooseMode = (value: boolean) => {
+    setAnalyst(value);
+    if (typeof localStorage !== "undefined") localStorage.setItem(MODE_KEY, value ? "analyst" : "coach");
+  };
+
   if (datasetQ.isPending) return <LoadingRows rows={7} />;
   if (datasetQ.isError) return <ErrorState message={datasetQ.error instanceof Error ? datasetQ.error.message : "Could not load player data."} reset={() => datasetQ.refetch()} />;
 
