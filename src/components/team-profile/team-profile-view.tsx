@@ -30,6 +30,29 @@ import { Badge } from "@/components/ui/badge";
 import { SortableHead, useTableSort } from "@/components/common/sortable-table";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { TeamStatisticsTab } from "@/components/team-statistics";
+import { TeamIntelligenceView } from "@/components/team-intelligence";
+
+// The 15 figures the Overview shows outright. Everything else stays in the
+// full statistics table behind "Analyst details". Estimated metrics are
+// deliberately excluded here.
+const KEY_NUMBERS: { id: string; label: string; suffix?: "%"; digits?: number }[] = [
+  { id: "matches", label: "Matches" },
+  { id: "wins", label: "Wins" },
+  { id: "draws", label: "Draws" },
+  { id: "losses", label: "Losses" },
+  { id: "win_percentage", label: "Win %", suffix: "%" },
+  { id: "goals_for", label: "Goals for" },
+  { id: "goals_against", label: "Goals against" },
+  { id: "shots", label: "Shots" },
+  { id: "shots_on_target", label: "Shots on target" },
+  { id: "xg_for", label: "xG", digits: 2 },
+  { id: "total_passes", label: "Passes" },
+  { id: "pass_accuracy", label: "Pass accuracy", suffix: "%" },
+  { id: "ball_recoveries", label: "Ball recoveries" },
+  { id: "interceptions", label: "Interceptions" },
+  { id: "clearances", label: "Clearances" },
+];
 
 function fmt(n: number | null, digits = 0) {
   if (n === null || Number.isNaN(n)) return "—";
