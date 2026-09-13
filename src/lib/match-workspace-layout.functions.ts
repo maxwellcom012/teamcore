@@ -15,10 +15,31 @@ const widgetBoxSchema = z.object({
   hidden: z.boolean(),
 });
 
+// Overlay ("floating window") mode: pixel geometry plus per-window opacity.
+const floatWindowSchema = z.object({
+  id: z.string().min(1).max(64),
+  x: z.number().min(0).max(20000),
+  y: z.number().min(0).max(20000),
+  w: z.number().min(40).max(20000),
+  h: z.number().min(24).max(20000),
+  opacity: z.number().min(0.2).max(1),
+  z: z.number().int().min(0).max(10000),
+  collapsed: z.boolean(),
+  hidden: z.boolean(),
+});
+
+const floatLayoutSchema = z.object({
+  version: z.number().int().min(1).max(100),
+  dock: z.enum(["left", "right"]),
+  windows: z.array(floatWindowSchema).max(40),
+});
+
 const layoutSchema = z.object({
   version: z.number().int().min(1).max(100),
   columns: z.number().int().min(1).max(12),
   widgets: z.array(widgetBoxSchema).max(40),
+  mode: z.enum(["grid", "float"]).optional(),
+  float: floatLayoutSchema.optional(),
 });
 
 export const getWorkspaceLayout = createServerFn({ method: "POST" })
