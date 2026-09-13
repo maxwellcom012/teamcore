@@ -6,9 +6,10 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { label: "Profile", to: "/team/profile" as const },
   { label: "Statistics", to: "/team" as const },
-  { label: "Sequences", to: "/team/sequences" as const },
-  { label: "Passing", to: "/team/passing" as const },
+  { label: "Benchmarks", to: "/team/benchmarks" as const },
   { label: "Attacking", to: "/team/attacking" as const },
+  { label: "Passing", to: "/team/passing" as const },
+  { label: "Sequences", to: "/team/sequences" as const },
   { label: "Defending", to: "/team/defending" as const },
   { label: "Transitions", to: "/team/transitions" as const },
   { label: "Set Pieces & GK", to: "/team/set-pieces" as const },
@@ -23,7 +24,7 @@ export function TeamNav() {
     <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-border/60 px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
       {TABS.map((t) => {
         const active =
-          t.to === "/team" ? pathname === "/team" : pathname.startsWith(t.to);
+          t.to === "/team" ? pathname === "/team" || pathname === "/team/" : pathname.startsWith(t.to);
         return (
           <Link
             key={t.to}
