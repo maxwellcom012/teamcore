@@ -25,7 +25,7 @@ function layoutDots(rows: readonly BenchmarkPlayer[], metricId: string, min: num
     .sort((a, b) => a.value - b.value)
     .map((entry) => ({
       ...entry,
-      left: span > 0 ? ((entry.value - min) / span) * 100 : 50,
+      left: span > 0 ? 3 + ((entry.value - min) / span) * 94 : 50,
       lane: 0,
     }));
   // Stack near-identical values into extra lanes so no dot hides another.
@@ -71,7 +71,7 @@ export function BenchmarkStrip({
           );
         }
         const span = stats.max - stats.min;
-        const pct = (value: number) => (span > 0 ? ((value - stats.min!) / span) * 100 : 50);
+        const pct = (value: number) => (span > 0 ? 3 + ((value - stats.min!) / span) * 94 : 50);
         const dots = layoutDots(rows, metric.id, stats.min, stats.max);
         const lanes = Math.max(...dots.map((dot) => dot.lane)) + 1;
         return (
