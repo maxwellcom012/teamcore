@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cohortPercentile } from "@/lib/team-benchmarks";
+import { BENCHMARK_GROUPS, cohortPercentile, percentileBand } from "@/lib/team-benchmarks";
 
 describe("team benchmark percentile ranks", () => {
   it("uses cohort rank rather than min-max distance", () => {
@@ -16,5 +16,35 @@ describe("team benchmark percentile ranks", () => {
 
   it("withholds ranks for cohorts smaller than three", () => {
     expect(cohortPercentile(10, [10, 20])).toBeNull();
+  });
+});
+
+describe("percentile bands", () => {
+  it("maps each range onto a readable label", () => {
+    expect(percentileBand(95)?.label).toBe("Elite");
+    expect(percentileBand(80)?.label).toBe("Elite");
+    expect(percentileBand(65)?.label).toBe("Above average");
+    expect(percentileBand(50)?.label).toBe("Average");
+    expect(percentileBand(25)?.label).toBe("Below average");
+    expect(percentileBand(4)?.label).toBe("Low");
+    expect(percentileBand(0)?.label).toBe("Low");
+  });
+
+  it("returns nothing for unranked metrics", () => {
+    expect(percentileBand(null)).toBeNull();
+    expect(percentileBand(undefined)).toBeNull();
+    expect(percentileBand(Number.NaN)).toBeNull();
+  });
+});
+
+describe("benchmark groups", () => {
+  it("keeps every metric labelled and sectioned for the radar colouring", () => {
+    for (const group of BENCHMARK_GROUPS) {
+      expect(group.metrics.length).toBeGreaterThanOrEqual(5);
+      for (const metric of group.metrics) {
+        expect(metric.label.length).toBeGreaterThan(0);
+        expect(metric.section).toBeTruthy();
+      }
+    }
   });
 });
