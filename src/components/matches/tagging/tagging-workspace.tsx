@@ -91,6 +91,10 @@ import {
 import { useLayoutStore } from "./layout/use-layout-store";
 import { GridCanvas } from "./layout/grid-canvas";
 import { LayoutToolbar } from "./layout/layout-toolbar";
+import { useEventSelection } from "./use-event-selection";
+import { usePitchDisplayState } from "./use-pitch-display-state";
+import { useSequenceChain } from "./use-sequence-chain";
+
 
 interface TaggingWorkspaceProps {
   matchId: string;
@@ -154,11 +158,16 @@ function TaggingWorkspaceInner({
   // Visualization selection state — hovered/selected event id shared between
   // the pitch overlay and the timeline. Editing id tracks whether the current
   // `pending` form is editing an existing event instead of creating one.
-  const [hoveredEventId, setHoveredEventId] = useState<string | null>(null);
-  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
-  const [editingEventId, setEditingEventId] = useState<string | null>(null);
-  const editingEventIdRef = useRef<string | null>(null);
-  editingEventIdRef.current = editingEventId;
+  const {
+    hoveredEventId,
+    setHoveredEventId,
+    selectedEventId,
+    setSelectedEventId,
+    editingEventId,
+    setEditingEventId,
+    editingEventIdRef,
+  } = useEventSelection();
+
 
 
   const eventsQ = useQuery({
@@ -234,45 +243,23 @@ function TaggingWorkspaceInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [videoDriven, state.clock.running]);
 
-  // Timestamp snapshot taken the instant a tag STARTS. Time spent completing
-  // the tag must never advance the stored video/match timestamps, so every
-  // commit reads this snapshot instead of the live clocks.
+  // Timestamp snapshot taken the instant a tag STARTS, the guided sequence
+  // chain and the shirt-number buffer all live in one hook.
   // Sequence mode (Phase 7.10): a guided chain of connected own actions. It adds
   // NO new data model — every action is saved by the normal commit path. The
   // mode only decides which tag opens next and prefills the receiver as the
   // next actor, so a build-up of several passes is tagged without re-selecting
   // the event type and player every time.
-  const [seqMode, setSeqMode] = useState(false);
-  const [chain, setChain] = useState<{
-    count: number;
-    closed: boolean;
-    lastPlayerId: string | null;
-    previousVideoEndMs: number | null;
-    /** Display-only trail of the actions already saved in this chain. */
-    trail: Array<{ x1: number; y1: number; x2: number; y2: number }>;
-    /** Where the ball was received — the start of the next action. */
-    lastPoint: { x: number; y: number } | null;
-    /** Saved actions of this chain, for the review card when it closes. */
-    actions: ReviewedEvent[];
-    startMs: number | null;
-  } | null>(null);
+  const {
+    seqMode,
+    setSeqMode,
+    chain,
+    setChain,
+    videoGuardMs,
+    tagStampRef,
+    jerseyRef,
+  } = useSequenceChain();
 
-
-  const tagStampRef = useRef<{
-    stamp: VideoStamp | null;
-    period: string;
-    elapsedMs: number;
-    minute: number;
-    second: number;
-  } | null>(null);
-
-  // Only the immediately preceding action in the active guided sequence is a
-  // valid timing boundary. Historical events later in the same video must not
-  // prevent an analyst from returning to an earlier position to tag new work.
-  const videoGuardMs = seqMode && chain ? chain.previousVideoEndMs : null;
-
-  /** Digits typed for "receiver by shirt number" and when they were typed. */
-  const jerseyRef = useRef<{ text: string; at: number }>({ text: "", at: 0 });
 
 
 
@@ -368,7 +355,17 @@ function TaggingWorkspaceInner({
 
   // Period isolation: while tagging the second half the analyst must not see
   // first-half events overlapping the pitch or the timeline. On by default.
-  const [periodLock, setPeriodLock] = useState(true);
+  const {
+    periodLock,
+    setPeriodLock,
+    tagsVisible,
+    setTagsVisible,
+    dimOld,
+    setDimOld,
+    directionOverride,
+    setDirectionOverride,
+  } = usePitchDisplayState();
+
   const periodEvents = useMemo(
     () => (periodLock ? events.filter((e) => e.period === state.clock.period) : events),
     [events, periodLock, state.clock.period],
@@ -419,7 +416,7 @@ function TaggingWorkspaceInner({
   const storedDirection = ((matchQ.data as unknown as Record<string, unknown> | undefined)?.[
     "attack_direction"
   ] ?? null) as AttackDirectionMap | null;
-  const [directionOverride, setDirectionOverride] = useState<AttackDirectionMap | null>(null);
+  
   const direction = directionOverride ?? storedDirection ?? {};
   const resolvedDirection = useMemo(() => {
     const mirrored = resolveOrientation(events, direction);
@@ -438,8 +435,8 @@ function TaggingWorkspaceInner({
 
   // Pitch clutter controls (display only): hide all markers or dim them so
   // the pitch stays readable while tagging.
-  const [tagsVisible, setTagsVisible] = useState(true);
-  const [dimOld, setDimOld] = useState(false);
+
+
   const overlayEvents = useMemo(
     // While a guided chain is open the tagged actions stay visible even if the
     // analyst hid markers, so the build-up on the pitch is never lost.
