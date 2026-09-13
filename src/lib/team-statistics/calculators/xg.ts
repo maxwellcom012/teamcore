@@ -14,15 +14,18 @@ import type { TeamStatisticContext } from "../core/statistic-types";
 function teamXg(ctx: TeamStatisticContext) {
   const shots = ctx.events.filter(isShotAttempt) as unknown as XgEvent[];
   // Deduplicate first: a goal tagged beside its shot is ONE shot, so the
-  // denominator here matches the shot count shown everywhere else.
-  const located = dedupeShotEvents(
-    shots.filter((s) => (s.side ?? "own") === "own"),
-  ).filter((s) => s.x_start != null && s.y_start != null);
+  // denominator here matches the shot count shown everywhere else. "Valued"
+  // shots are the ones the model could price — a located shot or a penalty,
+  // which is the SAME denominator the Attacking page uses.
+  const own = dedupeShotEvents(shots.filter((s) => (s.side ?? "own") === "own"));
+  const valuedShots = own.filter(
+    (s) => (s.x_start != null && s.y_start != null) || s.event_type === "penalty",
+  ).length;
   const summary = summariseTeamXG(shots, {
     matches: ctx.totalMatches,
     minutes: ctx.totalMinutes,
   });
-  return { summary, locatedShots: located.length };
+  return { summary, valuedShots };
 }
 
 registerTeamStatistic({
@@ -32,8 +35,8 @@ registerTeamStatistic({
   description:
     "Expected goals from our shots, summed from the shared per-shot model. Shots without a location contribute nothing and are reported instead of guessed.",
   compute: (ctx) => {
-    const { summary, locatedShots } = teamXg(ctx);
-    return locatedShots === 0 ? null : summary.xgFor;
+    const { summary, valuedShots } = teamXg(ctx);
+    return valuedShots === 0 ? null : summary.xgFor;
   },
 });
 
@@ -53,11 +56,12 @@ registerTeamStatistic({
   label: "xG per Shot",
   category: "attacking",
   perMatch: false,
-  description: "Average chance quality: xG divided by the shots that produced it.",
+  description:
+    "Average chance quality: xG divided by the shots the model could value (located shots and penalties).",
   compute: (ctx) => {
-    const { summary, locatedShots } = teamXg(ctx);
-    if (locatedShots === 0) return null;
-    return summary.xgFor / locatedShots;
+    const { summary, valuedShots } = teamXg(ctx);
+    if (valuedShots === 0) return null;
+    return summary.xgFor / valuedShots;
   },
 });
 
@@ -68,7 +72,7 @@ registerTeamStatistic({
   perMatch: false,
   description: "Finishing versus chance quality. Positive = out-performing xG.",
   compute: (ctx) => {
-    const { summary, locatedShots } = teamXg(ctx);
-    return locatedShots === 0 ? null : summary.goals - summary.xgFor;
+    const { summary, valuedShots } = teamXg(ctx);
+    return valuedShots === 0 ? null : summary.goals - summary.xgFor;
   },
 });

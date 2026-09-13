@@ -106,7 +106,9 @@ describe("sequence reconstruction — terminations", () => {
     [{ event_type: "corner_conceded", outcome: "neutral" }, "corner_conceded"],
     [{ event_type: "shot", outcome: "on_target" }, "shot"],
     [{ event_type: "shot", outcome: "goal" }, "goal"],
-    [{ event_type: "penalty", outcome: "successful" }, "penalty"],
+    // A converted penalty IS a goal, so the sequence ends for that reason.
+    [{ event_type: "penalty", outcome: "successful" }, "goal"],
+    [{ event_type: "penalty", outcome: "unsuccessful" }, "penalty"],
   ];
 
   it.each(cases)("ends on %o", (last, expected) => {

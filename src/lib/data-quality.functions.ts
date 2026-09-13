@@ -6,6 +6,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
 import type {
   DataQualityDataset,
   QualityEventRow,
@@ -31,17 +32,20 @@ export const getDataQualityDataset = createServerFn({ method: "GET" })
     const matches = (mRows ?? []) as QualityMatchRow[];
     if (matches.length === 0) return { matches: [], events: [] };
 
-    const { data: eRows, error: eErr } = await supabase
-      .from("match_events")
-      .select(
-        "id,match_id,event_type,outcome,side,player_id,period,minute,second,x_start,y_start,x_end,y_end,video_start_ms",
-      )
-      .in(
-        "match_id",
-        matches.map((m) => m.id),
-      )
-      .is("deleted_at", null);
-    if (eErr) throw new Error(eErr.message);
+    // Paged read: one Data API response is capped at 1,000 rows, and an audit
+    // computed on a partial history would hide the very gaps it looks for.
+    const matchIds = matches.map((m) => m.id);
+    const events = await fetchAllRows<QualityEventRow>((from, to) =>
+      supabase
+        .from("match_events")
+        .select(
+          "id,match_id,event_type,outcome,side,player_id,period,minute,second,x_start,y_start,x_end,y_end,video_start_ms",
+        )
+        .in("match_id", matchIds)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
 
-    return { matches, events: (eRows ?? []) as QualityEventRow[] };
+    return { matches, events };
   });

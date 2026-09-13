@@ -82,6 +82,19 @@ const LEGACY: Record<string, Record<string, OutcomeClassification>> = {
     unsuccessful: makeClassification({ countsAsFailure: true, legacy: true }),
     neutral: { ...UNKNOWN_CLASSIFICATION, legacy: true },
   },
+  // A converted penalty is a scored shot: `successful` on a penalty has always
+  // meant the ball went in, so it counts as a goal and as on target. A missed
+  // penalty is a failed attempt; `neutral` stays unknown and is never guessed.
+  penalty: {
+    successful: makeClassification({
+      countsAsSuccess: true,
+      countsAsGoal: true,
+      countsAsOnTarget: true,
+      legacy: true,
+    }),
+    unsuccessful: makeClassification({ countsAsFailure: true, legacy: true }),
+    neutral: { ...UNKNOWN_CLASSIFICATION, legacy: true },
+  },
 };
 
 export function classifyOutcome(
