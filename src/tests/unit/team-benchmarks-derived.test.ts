@@ -39,9 +39,12 @@ describe("benchmark derived attacking metrics", () => {
   const rows = buildBenchmarkRows(cohort, winger, 90);
 
   it("exposes goals and the derived attacking metrics for wingers", () => {
-    for (const id of ["goals", ...DERIVED_METRIC_IDS]) {
+    for (const id of ["goals", "xg", "goals_minus_xg", "goal_contributions", "shots", "box_touches"]) {
       expect(winger.metrics.some((metric) => metric.id === id)).toBe(true);
     }
+    // xG per shot stays a strikers-only metric.
+    expect(winger.metrics.some((metric) => metric.id === "xg_per_shot")).toBe(false);
+    expect(DERIVED_METRIC_IDS).toContain("goals_minus_xg");
   });
 
   it("computes G + A per 90 from the same goals and assists counts", () => {
