@@ -29,6 +29,7 @@ import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/pa
 import { ShotChannelMap, ShotMapLegend, ShotZoneMap, TeamShotMap } from "./attacking-maps";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { buildMatchLabels } from "@/components/team-profile/match-label";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
   Array.isArray(v) ? v[0] : v;
