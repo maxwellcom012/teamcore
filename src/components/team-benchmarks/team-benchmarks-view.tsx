@@ -172,7 +172,7 @@ export function TeamBenchmarksView() {
                     <TableHead className="sticky left-0 bg-card" />
                     <TableHead />
                     {blockSpans.map((span) => (
-                      <TableHead key={span.label} colSpan={span.count} className="border-l border-border/40 text-center text-[10px] uppercase tracking-wider">
+                      <TableHead key={`${span.label}-${span.count}`} colSpan={span.count} className="border-l border-border/40 text-center text-[10px] uppercase tracking-wider">
                         {span.label}
                       </TableHead>
                     ))}
