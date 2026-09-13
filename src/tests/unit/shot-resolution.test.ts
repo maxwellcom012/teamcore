@@ -127,3 +127,22 @@ describe("penalty and shot tagged at the same clock", () => {
     expect(shotTotals(resolved).goals).toBe(1);
   });
 });
+
+describe("duplicate scorer rows", () => {
+  it("does not add a goal for a converted penalty when a goal row already covers it", () => {
+    const rows = [
+      ev({ id: "s1", event_type: "shot", outcome: "goal" }),
+      ev({ id: "g1", event_type: "goal", outcome: "neutral", second: 2 }),
+      ev({ id: "p1", event_type: "penalty", outcome: "successful", player_id: "p9", second: 4 }),
+    ];
+    const totals = shotTotals(resolveShotAttempts(rows));
+    expect(totals.goals).toBe(1);
+    expect(totals.attempts).toBe(2);
+    expect(totals.onTarget).toBe(2);
+  });
+
+  it("keeps a converted penalty as a goal when no goal row exists", () => {
+    const rows = [ev({ id: "p1", event_type: "penalty", outcome: "successful" })];
+    expect(shotTotals(resolveShotAttempts(rows)).goals).toBe(1);
+  });
+});
