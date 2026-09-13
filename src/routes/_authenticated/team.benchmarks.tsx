@@ -18,5 +18,5 @@ export const Route = createFileRoute("/_authenticated/team/benchmarks")({
 });
 
 function TeamBenchmarksPage() {
-  return <div className="flex flex-col gap-6"><PageHeader eyebrow="Squad" title="Squad Benchmarks" description="Position-specific percentiles, rankings, and role comparisons from tagged match data." /><TeamNav /><TeamBenchmarksView /></div>;
+  return <div className="flex flex-col gap-6"><PageHeader eyebrow="Squad" title="Squad Benchmarks" description="Compare the players of one position group using the real figures from tagged matches." /><TeamNav /><TeamBenchmarksView /></div>;
 }
