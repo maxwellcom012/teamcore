@@ -67,62 +67,104 @@ export interface BenchmarkPlayer {
   metrics: Record<string, BenchmarkValue>;
 }
 
-const metric = (id: string, label?: string): BenchmarkMetric => ({
+const metric = (id: string, block?: string, label?: string): BenchmarkMetric => ({
   id,
   label: label ?? getMetric(id)?.label ?? id,
   kind: getMetric(id)?.kind,
   lowerIsBetter: getMetric(id)?.lowerIsBetter,
   section: getMetric(id)?.section,
+  block,
 });
+
+const block = (name: string, ids: string[]): BenchmarkMetric[] => ids.map((id) => metric(id, name));
+
+/** Metrics derived at read time from the xG model plus existing counting metrics. */
+export const DERIVED_METRIC_IDS = ["xg", "xg_per_shot", "goals_minus_xg", "goal_contributions"] as const;
+type DerivedMetricId = (typeof DERIVED_METRIC_IDS)[number];
+
+const derived = (id: DerivedMetricId, label: string, kind: "count" | "value", blockName: string): BenchmarkMetric => ({
+  id,
+  label,
+  kind,
+  section: "attacking",
+  block: blockName,
+});
+
+const OUTPUT = "Attacking output";
+const CREATION = "Creation";
+const CARRY = "Carrying & crosses";
 
 export const BENCHMARK_GROUPS: BenchmarkGroup[] = [
   {
     id: "goalkeeper",
     label: "Goalkeepers",
     templates: ["goalkeeper"],
-    metrics: ["saves", "goals_conceded", "pass_accuracy", "long_balls", "long_ball_accuracy", "clearances"].map((id) => metric(id)),
+    metrics: [
+      ...block("Shot stopping", ["saves", "goals_conceded"]),
+      ...block("Distribution", ["pass_accuracy", "long_balls", "long_ball_accuracy", "clearances"]),
+    ],
   },
   {
     id: "center_back",
     label: "Centre Backs",
     templates: ["center_back"],
-    metrics: ["clearances", "blocks", "interceptions", "aerial_duel_success", "duel_success", "pass_accuracy", "progressive_passes"].map((id) => metric(id)),
+    metrics: [
+      ...block("Defending", ["clearances", "blocks", "interceptions"]),
+      ...block("Duels", ["aerial_duel_success", "duel_success"]),
+      ...block("Passing", ["pass_accuracy", "progressive_passes"]),
+    ],
   },
   {
     id: "full_back",
     label: "Full Backs",
     templates: ["full_back"],
-    metrics: ["crosses", "cross_accuracy", "progressive_passes", "tackles", "interceptions", "duel_success", "final_third_passes"].map((id) => metric(id)),
+    metrics: [
+      ...block("Attacking contribution", ["crosses", "cross_accuracy", "progressive_passes", "final_third_passes"]),
+      ...block("Defending", ["tackles", "interceptions", "duel_success"]),
+    ],
   },
   {
     id: "midfielder",
     label: "Central & Defensive Midfielders",
     templates: ["defensive_midfielder", "central_midfielder"],
-    metrics: ["pass_accuracy", "progressive_passes", "forward_passes", "final_third_passes", "possession_won", "duel_success", "turnover_balance"].map((id) => metric(id)),
+    metrics: [
+      ...block("Passing", ["pass_accuracy", "progressive_passes", "forward_passes", "final_third_passes"]),
+      ...block("Defending & security", ["possession_won", "duel_success", "turnover_balance"]),
+      ...block(OUTPUT, ["goals"]),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+    ],
   },
   {
     id: "attacking_midfielder",
     label: "Attacking Midfielders & Wingers",
     templates: ["attacking_midfielder", "winger"],
-    metrics: ["key_passes", "chances_created", "through_balls", "crosses", "cross_accuracy", "successful_dribbles", "dribble_success", "final_third_passes", "assists"].map((id) => metric(id)),
+    metrics: [
+      ...block(OUTPUT, ["goals"]),
+      derived("xg", "xG", "count", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG", "value", OUTPUT),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+      ...block(OUTPUT, ["shots", "shots_on_target", "box_touches"]),
+      ...block(CREATION, ["key_passes", "chances_created", "through_balls", "assists", "final_third_passes"]),
+      ...block(CARRY, ["successful_dribbles", "dribble_success", "crosses", "cross_accuracy"]),
+    ],
   },
   {
     id: "striker",
     label: "Strikers",
     templates: ["striker"],
     metrics: [
-      metric("goals"),
-      metric("shots"),
-      metric("shots_on_target"),
-      metric("shot_accuracy"),
-      { id: "xg", label: "xG", kind: "count", section: "attacking" },
-      { id: "xg_per_shot", label: "xG / Shot", kind: "value", section: "attacking" },
-      metric("box_touches"),
-      metric("assists"),
-      metric("defensive_actions"),
+      ...block(OUTPUT, ["goals"]),
+      derived("xg", "xG", "count", OUTPUT),
+      derived("goals_minus_xg", "Goals − xG", "value", OUTPUT),
+      derived("xg_per_shot", "xG / Shot", "value", OUTPUT),
+      derived("goal_contributions", "G + A", "count", OUTPUT),
+      ...block(OUTPUT, ["shots", "shots_on_target", "shot_accuracy", "box_touches"]),
+      ...block(CREATION, ["assists"]),
+      ...block("Defending", ["defensive_actions"]),
     ],
   },
 ];
+
 
 function xgValues(player: PlayerAnalysis) {
   const summary = summariseXG(player.events as unknown as XgEvent[], player.minutes);
