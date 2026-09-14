@@ -51,15 +51,36 @@ export function readableClipUrl(url: string): string {
   return url;
 }
 
+const CLIP_TIMEOUT_MS = 90_000;
+
+const timeoutError = (): Error =>
+  new Error("Video download timed out. Check the connection and try this clip again.");
+
 async function cutOne(req: ClipCutRequest, onProgress: (p: number) => void): Promise<Uint8Array> {
   const { Input, Output, Conversion, UrlSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } =
     await import("mediabunny");
 
-  const input = new Input({ formats: ALL_FORMATS, source: new UrlSource(readableClipUrl(req.url)) });
+  const input = new Input({
+    formats: ALL_FORMATS,
+    source: new UrlSource(readableClipUrl(req.url), {
+      // A failed range must fail this clip instead of retrying forever.
+      getRetryDelay: (attempt) => (attempt < 3 ? 1 : null),
+      // One sequential reader avoids duplicate large transfers on mobile.
+      parallelism: 1,
+      maxCacheSize: 32 * 1024 * 1024,
+    }),
+  });
 
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
+  let conversion: Awaited<ReturnType<typeof Conversion.init>> | null = null;
+  let timedOut = false;
+  const timer = window.setTimeout(() => {
+    timedOut = true;
+    if (conversion) void conversion.cancel();
+    else void input.dispose();
+  }, CLIP_TIMEOUT_MS);
   try {
-    const conversion = await Conversion.init({
+    conversion = await Conversion.init({
       input,
       output,
       trim: {
@@ -73,7 +94,11 @@ async function cutOne(req: ClipCutRequest, onProgress: (p: number) => void): Pro
     const buffer = output.target.buffer;
     if (!buffer) throw new Error("The cut produced no data");
     return new Uint8Array(buffer);
+  } catch (error) {
+    if (timedOut) throw timeoutError();
+    throw error;
   } finally {
+    window.clearTimeout(timer);
     try {
       await input.dispose();
     } catch {
