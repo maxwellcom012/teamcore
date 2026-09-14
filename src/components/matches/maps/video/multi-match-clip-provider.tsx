@@ -50,9 +50,18 @@ export function useMultiMatchClip(): MultiMatchClipCtx | null {
 export function MultiMatchClipProvider({
   roster,
   children,
+  /**
+   * Optional source reader. Staff surfaces use the default staff server fn;
+   * the player self-view passes its own participation-verified reader so a
+   * player can play their own moments without staff permissions.
+   */
+  sourceKey = "match-video-sources",
+  readSources,
 }: {
   roster: Map<string, RosterPlayer>;
   children: ReactNode;
+  sourceKey?: string;
+  readSources?: (matchId: string) => Promise<VideoSourceRow[]>;
 }) {
   const qc = useQueryClient();
   const fetchSources = useServerFn(listVideoSources);
@@ -74,8 +83,13 @@ export function MultiMatchClipProvider({
         let sources: VideoSourceRow[] = [];
         try {
           sources = (await qc.fetchQuery({
-            queryKey: ["match-video-sources", matchId] as const,
-            queryFn: () => fetchSources({ data: { matchId } }),
+            queryKey: [sourceKey, matchId] as const,
+            queryFn: () =>
+              readSources
+                ? readSources(matchId)
+                : (fetchSources({ data: { matchId } }) as unknown as Promise<
+                    VideoSourceRow[]
+                  >),
             staleTime: 60_000,
           })) as unknown as VideoSourceRow[];
         } catch {
@@ -84,8 +98,9 @@ export function MultiMatchClipProvider({
         setClip(resolveClip({ event, sources, sessionUrl, roll }));
       })();
     },
-    [qc, fetchSources, sessionUrl, roll],
+    [qc, fetchSources, readSources, sourceKey, sessionUrl, roll],
   );
+
 
   const value = useMemo<MultiMatchClipCtx>(
     () => ({ openClip, closeClip: () => setClip(null), openEventId: clip?.event.id ?? null, roll }),

@@ -698,6 +698,16 @@ export const METRICS: MetricDefinition[] = [
     compute: (ctx) => count(ctx, (e) => isType(e, "throw_in")),
   },
   {
+    id: "free_kicks",
+    label: "Free Kicks Taken",
+    section: "other",
+    kind: "count",
+    referenceMax: 6,
+    description: "Tagged free-kick restarts taken by this player.",
+    compute: (ctx) => count(ctx, (e) => isType(e, "free_kick")),
+  },
+
+  {
     id: "penalties",
     label: "Penalties",
     section: "other",
