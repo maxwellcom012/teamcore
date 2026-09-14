@@ -56,7 +56,8 @@ const CLIP_TIMEOUT_MS = 90_000;
 const timeoutError = (): Error =>
   new Error("Video download timed out. Check the connection and try this clip again.");
 
-async function cutOne(req: ClipCutRequest, onProgress: (p: number) => void): Promise<Uint8Array> {
+/** Cuts one clip out of a match video. Exported for the resumable export queue. */
+export async function cutClip(req: ClipCutRequest, onProgress: (p: number) => void): Promise<Uint8Array> {
   const { Input, Output, Conversion, UrlSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } =
     await import("mediabunny");
 
@@ -142,7 +143,7 @@ export async function exportClipsAsZip({
     const name = uniqueFileName(taken, clipFileName(clip));
     onProgress?.({ index, total: clips.length, clipProgress: 0, fileName: name, phase: "cutting" });
     try {
-      const bytes = await cutOne(clip, (p) =>
+      const bytes = await cutClip(clip, (p) =>
         onProgress?.({
           index,
           total: clips.length,
