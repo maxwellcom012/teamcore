@@ -19,6 +19,8 @@ export type SessionTimer = {
   elapsed_seconds: number;
   /** Server clock, so the client can drift-correct its local ticker. */
   server_now: string;
+  /** True when at least one attendance record exists for the session. */
+  attendance_recorded?: boolean;
 };
 
 const TIMER_COLUMNS =
@@ -96,7 +98,22 @@ export const listStartableSessions = createServerFn({ method: "GET" })
       .limit(5);
     if (error) throw new Error(error.message);
     const now = Date.now();
-    return ((data ?? []) as TimerRow[]).map((r) => toTimer(r, now));
+    const rows = (data ?? []) as TimerRow[];
+    if (rows.length === 0) return [];
+
+    // Attendance must be recorded before a session can be started, so the dock
+    // needs to know which candidates already have marks.
+    const { data: recs, error: recErr } = await supabase
+      .from("attendance_records")
+      .select("session_id")
+      .in(
+        "session_id",
+        rows.map((r) => r.id),
+      );
+    if (recErr) throw new Error(recErr.message);
+    const marked = new Set(((recs ?? []) as Array<{ session_id: string }>).map((r) => r.session_id));
+
+    return rows.map((r) => ({ ...toTimer(r, now), attendance_recorded: marked.has(r.id) }));
   });
 
 export const getSessionTimer = createServerFn({ method: "GET" })
