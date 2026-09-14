@@ -8,6 +8,13 @@
       "when": 1789326179925,
       "tag": "0000_add_missing_core_event_types",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1789404196961,
+      "tag": "0001_create_clip_playlists",
+      "breakpoints": true
     }
   ]
 }
