@@ -301,7 +301,7 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
       ? ((
           await context.supabase
             .from("players")
-            .select("id, full_name, jersey_number, position")
+            .select("id, full_name, jersey_number")
             .in("id", playerIds)
         ).data ?? [])
       : [];
