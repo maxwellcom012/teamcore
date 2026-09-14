@@ -1,49 +1,81 @@
-# My Stats — a full personal analysis page for every player
+# Video Library — Playlists across matches + clip downloads (ZIP)
 
-Goal: each player (and each goalkeeper) opens **My Stats** and sees only their own numbers, their own radar, their own maps, and can play the video of any moment — with nobody else's data visible.
+A new main section, **Video Library**, that collects every playlist an analyst
+builds and every download they prepared. Playlists are no longer tied to one
+match: one playlist can mix moments from different matches, different players,
+team situations and whole sequences.
 
-## What the player will see
+## What the user gets
 
-Three tabs on the page:
+**1. "Add to playlist" everywhere video already works**
+- Match Visualization (event maps, clip lists, sequences)
+- Team Profile pages
+- Player Analysis and the player's own My Stats
+- One shared button/menu: pick an existing playlist or create a new named one.
+  It appears on single events, on multi-selected events, and on whole sequences.
 
-**1. My Statistics**
-Numbers grouped the way coaches speak, instead of the current flat list:
-- **In Possession** — passing, progression, crosses, dribbles, box touches, shots, goals, assists, chances created, ball losses.
-- **Out of Possession** — tackles, interceptions, clearances, blocks, duels, aerial duels, balls won, fouls.
-- **Set Pieces** — corners, free kicks, throw-ins, goal kicks, penalties.
-- **Goalkeeping** — shown only for goalkeepers: saves, goals conceded, goal kicks, distribution and long-ball accuracy. A goalkeeper sees the Goalkeeping group as their main group; outfield players never see it.
-Each group keeps Total / Per-90 switching, participation summary and match history as today.
+**2. Video Library page** (new item in the main navigation)
+- **Playlists tab**: all playlists with name, number of moments, how many have
+  video, which matches they cover, last updated. Open one to watch it clip by
+  clip (same player used today), reorder, rename, remove moments, duplicate,
+  delete. Each playlist is private to its creator, with a **Share with staff**
+  toggle that makes it visible to other staff (players only ever see their own).
+- **Downloads tab**: history of prepared downloads — playlist name, number of
+  clips, size, date, and a re-download button while the file is still available
+  in the browser session, plus honest status for failed or partial ones.
 
-**2. My Individual Analysis**
-The same individual card the coaching staff uses, but locked to the signed-in player:
-- position radar (goalkeeper radar for keepers),
-- strengths and development areas,
-- key statistics, expected-goals block, touch heatmap, form across matches.
-No player picker and no comparison with teammates.
-Radar scores are still measured against the squad group for that position, but only the player's own score is sent to their device — teammates' values never leave the server.
+**3. Preparing a download**
+- Inside a playlist, tick the moments you want (or "select all with video").
+- "Prepare download" cuts each selected moment out of that match's video using
+  the timing stored during tagging (with the same pre/post-roll padding the
+  player uses), shows per-clip progress, then packs everything into one ZIP.
+- Inside the ZIP: one folder, files named
+  `01_Collins-Okumu_TEST-vs-SHABANA-FC_Pass.mp4` (order number, player, match,
+  event type), plus a small `clips.txt` listing each clip with match time,
+  video time, period and outcome.
+- Only moments that have a video timestamp from tagging can be cut. Anything
+  else is listed clearly as "no video timing" and is skipped instead of being
+  faked. If a match video cannot be read by the browser, that clip is reported
+  as failed with the reason and the rest of the ZIP still completes.
 
-**3. My Maps & Video**
-- The existing personal match maps, per match and per map type.
-- Clicking any point on a map opens the video of that exact moment.
-- A new **My video clips** list: every own tagged action that has a video moment, grouped by match, playable in one click; actions without a video moment are listed honestly as "no video moment".
+**4. Groundwork for the next stage (Video Editor)**
+Playlists, playlist items and clip windows are stored as data (match, event,
+start/end, label, order), so the coming highlights/analysis editor can open a
+playlist directly, adjust in/out points and add drawings without any rebuild.
 
-## Technical section
+## Technical notes
 
-**Data access (no schema changes)**
-- New `src/lib/my-analysis.functions.ts`:
-  - `getMyAnalysis()` — resolves the caller's `players` row via `profile_id`, then builds the squad-wide analysis dataset server-side (privileged read inside the handler) purely to compute cohort normalization, runs the existing pure engine (`createPlayerAnalysisEngine`, `templateForPosition`, `radar`), and returns **only** the caller's `PlayerAnalysis`, their radar scores, their template, their own events, and match metadata.
-  - `listMyVideoSources({ matchId })` — verifies the caller participated in that match, then returns that match's video source rows. Needed because `match_video_sources` has no player self-read policy; verification happens in the handler.
-- No new tables, no policy widening, no data edits.
+- New tables: `clip_playlists` (name, description, owner, `is_shared`,
+  timestamps) and `clip_playlist_items` (playlist, order index, kind
+  `event|sequence`, match id, event id, sequence id, label, optional in/out
+  override). Both with grants + RLS: owner full access, staff read when
+  `is_shared`, players restricted to their own playlists containing their own
+  events. A `clip_exports` table records download history (playlist, clip
+  count, status, created_at).
+- Existing per-match localStorage playlists (`src/lib/matches/clip-playlists.ts`)
+  become the pure ordering/label helpers; persistence moves to server functions
+  in `src/lib/clip-playlists.functions.ts` (list/create/rename/share/delete,
+  add/remove/reorder items). One-time silent import of local playlists on first
+  visit so nothing is lost.
+- Clip resolution stays the single existing engine (`resolveClip`,
+  `video-clip.ts`, session URL registry). No second timing system.
+- Cutting and zipping happen in the browser (the app runs on a serverless edge
+  runtime with no video tooling, and local files only exist in the browser):
+  WebCodecs-based cutting via `mediabunny` plus `fflate` for the ZIP, run in a
+  worker with progress reporting and a hard cap on concurrent clips. Sources
+  that the browser cannot fetch (CORS) or local files not attached this session
+  are reported per clip.
+- New route `src/routes/_authenticated/video-library.tsx` with the two tabs, and
+  a compact "Add to playlist" component reused by visualization, team profile,
+  player analysis and my-stats — no duplicated playlist UI.
+- Mobile/PWA verified with Playwright at phone width before delivery; download
+  preparation is offered on mobile with a clear warning about size.
+- English-only UI. No schema-breaking changes, no edits to tagged data.
 
-**Frontend**
-- `MultiMatchClipProvider` gains an optional source-fetcher prop so the player page can pass `listMyVideoSources` while staff pages keep `listVideoSources`. Clip resolution, overlay and session URL registry stay shared.
-- `src/components/player-profile/my-stats-groups.tsx` — presentation mapping from existing metric sections to In/Out of Possession, Set Pieces, Goalkeeping (GK-only gating by `primary_position === "GK"` / goalkeeper template).
-- `src/components/player-profile/my-individual-analysis.tsx` — reuses `AnalysisRadar`, `ProfileSummary`, `KeyStats`, `XgBlock`, `TouchHeatmap`, `MatchTrend`, `PlayerEventMap` on the self-scoped payload.
-- `src/components/player-profile/my-clip-list.tsx` — own events with video timing, grouped by match, opening the shared clip player.
-- `src/routes/_authenticated/my-stats.tsx` — three tabs, page wrapped once in the clip provider; existing permission and non-player redirect behaviour unchanged.
-- Add a `free_kicks` metric to the player metric registry so the Set Pieces group is complete (event type already exists).
+## Order of work
 
-**Tests**
-- Unit test: the self payload contains exactly one player and no other player's events.
-- Unit test: goalkeeper grouping shows Goalkeeping and outfield grouping does not.
-- Unit test: set-piece group covers corners, free kicks, throw-ins, goal kicks, penalties.
+1. Tables + server functions + RLS, local-playlist import.
+2. Shared "Add to playlist" control wired into all video surfaces.
+3. Video Library page: playlists tab (watch, reorder, share).
+4. Clip cutting + ZIP pipeline with progress and honest per-clip status.
+5. Downloads tab history, mobile pass, tests.
