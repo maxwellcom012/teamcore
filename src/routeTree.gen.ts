@@ -56,6 +56,7 @@ import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authen
 import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
 import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedAnnouncementsIndexRouteImport } from './routes/_authenticated/announcements.index'
+import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
 import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
 import { Route as AuthenticatedWellnessSettingsRouteImport } from './routes/_authenticated/wellness.settings'
 import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
@@ -405,6 +406,11 @@ const AuthenticatedAnnouncementsIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedAnnouncementsRoute,
   } as any)
+const ApiPublicVideoProxyRoute = ApiPublicVideoProxyRouteImport.update({
+  id: '/api/public/video-proxy',
+  path: '/api/public/video-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedWellnessTodayRoute =
   AuthenticatedWellnessTodayRouteImport.update({
     id: '/today',
@@ -1010,6 +1016,7 @@ export interface FileRoutesByFullPath {
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
@@ -1128,6 +1135,7 @@ export interface FileRoutesByTo {
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/announcements': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
   '/corrective-programs': typeof AuthenticatedCorrectiveProgramsIndexRoute
@@ -1266,6 +1274,7 @@ export interface FileRoutesById {
   '/_authenticated/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/_authenticated/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/_authenticated/wellness/today': typeof AuthenticatedWellnessTodayRoute
+  '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/_authenticated/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
   '/_authenticated/corrective-programs/': typeof AuthenticatedCorrectiveProgramsIndexRoute
@@ -1404,6 +1413,7 @@ export interface FileRouteTypes {
     | '/wellness/questions'
     | '/wellness/settings'
     | '/wellness/today'
+    | '/api/public/video-proxy'
     | '/announcements/'
     | '/attendance/'
     | '/corrective-programs/'
@@ -1522,6 +1532,7 @@ export interface FileRouteTypes {
     | '/wellness/questions'
     | '/wellness/settings'
     | '/wellness/today'
+    | '/api/public/video-proxy'
     | '/announcements'
     | '/attendance'
     | '/corrective-programs'
@@ -1659,6 +1670,7 @@ export interface FileRouteTypes {
     | '/_authenticated/wellness/questions'
     | '/_authenticated/wellness/settings'
     | '/_authenticated/wellness/today'
+    | '/api/public/video-proxy'
     | '/_authenticated/announcements/'
     | '/_authenticated/attendance/'
     | '/_authenticated/corrective-programs/'
@@ -1721,6 +1733,7 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
+  ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
   ApiPublicHooksAiScanRoute: typeof ApiPublicHooksAiScanRoute
   ApiPublicHooksAnnouncementDispatchRoute: typeof ApiPublicHooksAnnouncementDispatchRoute
   ApiPublicHooksCorrectiveAssignedRoute: typeof ApiPublicHooksCorrectiveAssignedRoute
@@ -2062,6 +2075,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/announcements/'
       preLoaderRoute: typeof AuthenticatedAnnouncementsIndexRouteImport
       parentRoute: typeof AuthenticatedAnnouncementsRoute
+    }
+    '/api/public/video-proxy': {
+      id: '/api/public/video-proxy'
+      path: '/api/public/video-proxy'
+      fullPath: '/api/public/video-proxy'
+      preLoaderRoute: typeof ApiPublicVideoProxyRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/wellness/today': {
       id: '/_authenticated/wellness/today'
@@ -3209,6 +3229,7 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
+  ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
   ApiPublicHooksAiScanRoute: ApiPublicHooksAiScanRoute,
   ApiPublicHooksAnnouncementDispatchRoute:
     ApiPublicHooksAnnouncementDispatchRoute,
