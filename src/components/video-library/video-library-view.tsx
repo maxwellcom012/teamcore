@@ -267,7 +267,7 @@ export function VideoLibraryView() {
 
                 {exportRows.map((e) => {
                   const job = jobs[e.id];
-                  const readyCount = job?.readyCount ?? e.ready_count ?? e.ok_count;
+                  const readyCount = job?.readyCount ?? e.ready_count ?? 0 ?: 0;
                   const preparing = (job?.status ?? e.status) === "preparing";
                   const onThisDevice = !!job;
                   const total = job?.total ?? e.clip_count;
