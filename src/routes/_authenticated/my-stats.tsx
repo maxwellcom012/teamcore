@@ -35,16 +35,15 @@ function MyStatsPage() {
     [readSourcesFn],
   );
 
-  // The clip overlay only needs names/numbers for its caption.
+  // The clip overlay only needs a caption; personal clips are all mine.
   const roster = useMemo<Map<string, RosterPlayer>>(() => {
     const map = new Map<string, RosterPlayer>();
     if (player?.id) {
       map.set(player.id, {
         id: player.id,
-        full_name: player.display_name ?? "Me",
-        jersey_number: player.jersey_number ?? null,
-        primary_position: player.primary_position ?? null,
-        photo_path: null,
+        full_name: "Me",
+        jersey_number: null,
+        primary_position: null,
       } as RosterPlayer);
     }
     return map;
