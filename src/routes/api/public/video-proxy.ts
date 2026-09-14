@@ -20,11 +20,11 @@ const corsHeaders = {
     "accept-ranges, content-length, content-range, content-type, etag, last-modified",
 } as const;
 
-const response = (body: BodyInit | null, init: ResponseInit): Response =>
-  new Response(body, {
-    ...init,
-    headers: { ...corsHeaders, ...init.headers },
-  });
+const response = (body: BodyInit | null, init: ResponseInit): Response => {
+  const headers = new Headers(init.headers);
+  for (const [key, value] of Object.entries(corsHeaders)) headers.set(key, value);
+  return new Response(body, { ...init, headers });
+};
 
 const isHttpUrl = (raw: string): boolean => {
   try {
