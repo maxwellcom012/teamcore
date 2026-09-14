@@ -423,37 +423,49 @@ export type Database = {
           clip_count: number
           created_at: string
           created_by: string
+          device_id: string | null
           failed_count: number
           id: string
+          items: Json | null
           name: string
           ok_count: number
           playlist_id: string | null
+          ready_count: number
           size_bytes: number | null
           status: string
+          updated_at: string
         }
         Insert: {
           clip_count?: number
           created_at?: string
           created_by: string
+          device_id?: string | null
           failed_count?: number
           id?: string
+          items?: Json | null
           name: string
           ok_count?: number
           playlist_id?: string | null
+          ready_count?: number
           size_bytes?: number | null
           status?: string
+          updated_at?: string
         }
         Update: {
           clip_count?: number
           created_at?: string
           created_by?: string
+          device_id?: string | null
           failed_count?: number
           id?: string
+          items?: Json | null
           name?: string
           ok_count?: number
           playlist_id?: string | null
+          ready_count?: number
           size_bytes?: number | null
           status?: string
+          updated_at?: string
         }
         Relationships: [
           {
