@@ -119,6 +119,7 @@ export function ClipPlayerProvider({
         clip={clip}
         roster={roster}
         roll={roll}
+        matchId={matchId}
         onRollChange={setRoll}
         onUpdateEventTime={onUpdateEventTime}
         onClose={() => setClip(null)}

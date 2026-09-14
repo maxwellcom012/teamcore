@@ -67,6 +67,7 @@ export function MultiMatchClipProvider({
   const fetchSources = useServerFn(listVideoSources);
   const [roll, setRoll] = useState<ClipRoll>(DEFAULT_CLIP_ROLL);
   const [clip, setClip] = useState<ResolvedClip | null>(null);
+  const [clipMatchId, setClipMatchId] = useState<string | null>(null);
 
   const sessionUrl = useCallback(
     (source: VideoSourceRow) => getSessionVideoUrl(source.match_id, source.period),
@@ -75,6 +76,7 @@ export function MultiMatchClipProvider({
 
   const openClip = useCallback(
     (matchId: string, event: OverlayEvent) => {
+      setClipMatchId(matchId);
       if (!hasVideoTiming(event)) {
         setClip(resolveClip({ event, sources: [], sessionUrl, roll }));
         return;
@@ -114,6 +116,7 @@ export function MultiMatchClipProvider({
         clip={clip}
         roster={roster}
         roll={roll}
+        matchId={clipMatchId}
         onRollChange={setRoll}
         onClose={() => setClip(null)}
       />

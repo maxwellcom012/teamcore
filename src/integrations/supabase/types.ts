@@ -418,6 +418,147 @@ export type Database = {
         }
         Relationships: []
       }
+      clip_exports: {
+        Row: {
+          clip_count: number
+          created_at: string
+          created_by: string
+          failed_count: number
+          id: string
+          name: string
+          ok_count: number
+          playlist_id: string | null
+          size_bytes: number | null
+          status: string
+        }
+        Insert: {
+          clip_count?: number
+          created_at?: string
+          created_by: string
+          failed_count?: number
+          id?: string
+          name: string
+          ok_count?: number
+          playlist_id?: string | null
+          size_bytes?: number | null
+          status?: string
+        }
+        Update: {
+          clip_count?: number
+          created_at?: string
+          created_by?: string
+          failed_count?: number
+          id?: string
+          name?: string
+          ok_count?: number
+          playlist_id?: string | null
+          size_bytes?: number | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clip_exports_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "clip_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clip_playlist_items: {
+        Row: {
+          created_at: string
+          event_id: string | null
+          id: string
+          in_offset_ms: number | null
+          kind: string
+          label: string | null
+          match_id: string | null
+          order_index: number
+          out_offset_ms: number | null
+          playlist_id: string
+          sequence_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          in_offset_ms?: number | null
+          kind?: string
+          label?: string | null
+          match_id?: string | null
+          order_index?: number
+          out_offset_ms?: number | null
+          playlist_id: string
+          sequence_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_id?: string | null
+          id?: string
+          in_offset_ms?: number | null
+          kind?: string
+          label?: string | null
+          match_id?: string | null
+          order_index?: number
+          out_offset_ms?: number | null
+          playlist_id?: string
+          sequence_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clip_playlist_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "match_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clip_playlist_items_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clip_playlist_items_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "clip_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clip_playlists: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          id: string
+          is_shared: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          id?: string
+          is_shared?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          id?: string
+          is_shared?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       competitions: {
         Row: {
           archived_at: string | null

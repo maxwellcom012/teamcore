@@ -20,6 +20,7 @@ import {
   type ResolvedClip,
 } from "@/lib/matches/video-clip";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
+import { AddToPlaylistButton } from "@/components/video-library/add-to-playlist";
 
 const PERIOD_LABEL: Record<string, string> = {
   first_half: "1st half",
@@ -35,6 +36,7 @@ export function ClipPlayerOverlay({
   onRollChange,
   onClose,
   onUpdateEventTime,
+  matchId,
 }: {
   clip: ResolvedClip | null;
   roster: Map<string, RosterPlayer>;
@@ -43,6 +45,8 @@ export function ClipPlayerOverlay({
   onClose: () => void;
   /** Correct a mis-timed event using the current video position. */
   onUpdateEventTime?: (eventId: string, patch: Record<string, unknown>) => void;
+  /** Enables "Add to playlist" for the moment being watched. */
+  matchId?: string | null;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -150,7 +154,21 @@ export function ClipPlayerOverlay({
               </>
             )}
           </p>
+          {matchId && event && (
+            <div className="pt-1">
+              <AddToPlaylistButton
+                items={[
+                  {
+                    matchId,
+                    eventId: event.id,
+                    label: `${def?.label ?? event.event_type}${playerName ? ` — ${playerName}` : ""}`,
+                  },
+                ]}
+              />
+            </div>
+          )}
         </DialogHeader>
+
 
         {clip && clip.status === "ready" && clip.url ? (
           <>

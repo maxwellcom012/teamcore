@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedWellnessRouteImport } from './routes/_authenticated/wellness'
+import { Route as AuthenticatedVideoLibraryRouteImport } from './routes/_authenticated/video-library'
 import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
 import { Route as AuthenticatedTrainingLoadRouteImport } from './routes/_authenticated/training-load'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
@@ -178,6 +179,12 @@ const AuthenticatedWellnessRoute = AuthenticatedWellnessRouteImport.update({
   path: '/wellness',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedVideoLibraryRoute =
+  AuthenticatedVideoLibraryRouteImport.update({
+    id: '/video-library',
+    path: '/video-library',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -952,6 +959,7 @@ export interface FileRoutesByFullPath {
   '/team': typeof AuthenticatedTeamRouteWithChildren
   '/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/users': typeof AuthenticatedUsersRoute
+  '/video-library': typeof AuthenticatedVideoLibraryRoute
   '/wellness': typeof AuthenticatedWellnessRouteWithChildren
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
@@ -1076,6 +1084,7 @@ export interface FileRoutesByTo {
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
   '/users': typeof AuthenticatedUsersRoute
+  '/video-library': typeof AuthenticatedVideoLibraryRoute
   '/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
   '/attendance/archive': typeof AuthenticatedAttendanceArchiveRoute
@@ -1206,6 +1215,7 @@ export interface FileRoutesById {
   '/_authenticated/team': typeof AuthenticatedTeamRouteWithChildren
   '/_authenticated/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
   '/_authenticated/users': typeof AuthenticatedUsersRoute
+  '/_authenticated/video-library': typeof AuthenticatedVideoLibraryRoute
   '/_authenticated/wellness': typeof AuthenticatedWellnessRouteWithChildren
   '/_authenticated/announcements/$id': typeof AuthenticatedAnnouncementsIdRoute
   '/_authenticated/announcements/new': typeof AuthenticatedAnnouncementsNewRoute
@@ -1343,6 +1353,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/training-load'
     | '/users'
+    | '/video-library'
     | '/wellness'
     | '/announcements/$id'
     | '/announcements/new'
@@ -1467,6 +1478,7 @@ export interface FileRouteTypes {
     | '/site-settings'
     | '/squad-intelligence'
     | '/users'
+    | '/video-library'
     | '/announcements/$id'
     | '/announcements/new'
     | '/attendance/archive'
@@ -1596,6 +1608,7 @@ export interface FileRouteTypes {
     | '/_authenticated/team'
     | '/_authenticated/training-load'
     | '/_authenticated/users'
+    | '/_authenticated/video-library'
     | '/_authenticated/wellness'
     | '/_authenticated/announcements/$id'
     | '/_authenticated/announcements/new'
@@ -1768,6 +1781,13 @@ declare module '@tanstack/react-router' {
       path: '/wellness'
       fullPath: '/wellness'
       preLoaderRoute: typeof AuthenticatedWellnessRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/video-library': {
+      id: '/_authenticated/video-library'
+      path: '/video-library'
+      fullPath: '/video-library'
+      preLoaderRoute: typeof AuthenticatedVideoLibraryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/users': {
@@ -3129,6 +3149,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRouteWithChildren
   AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRouteWithChildren
   AuthenticatedUsersRoute: typeof AuthenticatedUsersRoute
+  AuthenticatedVideoLibraryRoute: typeof AuthenticatedVideoLibraryRoute
   AuthenticatedWellnessRoute: typeof AuthenticatedWellnessRouteWithChildren
   AuthenticatedLiveAnalysisSessionIdRoute: typeof AuthenticatedLiveAnalysisSessionIdRoute
   AuthenticatedSettingsMatchAnalysisRoute: typeof AuthenticatedSettingsMatchAnalysisRoute
@@ -3166,6 +3187,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedTeamRoute: AuthenticatedTeamRouteWithChildren,
   AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRouteWithChildren,
   AuthenticatedUsersRoute: AuthenticatedUsersRoute,
+  AuthenticatedVideoLibraryRoute: AuthenticatedVideoLibraryRoute,
   AuthenticatedWellnessRoute: AuthenticatedWellnessRouteWithChildren,
   AuthenticatedLiveAnalysisSessionIdRoute:
     AuthenticatedLiveAnalysisSessionIdRoute,
