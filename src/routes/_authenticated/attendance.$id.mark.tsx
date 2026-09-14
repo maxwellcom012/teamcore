@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  bulkMarkAttendance,
   getAttendanceSession,
   getMarkingBoard,
   type AttendanceStatus,
