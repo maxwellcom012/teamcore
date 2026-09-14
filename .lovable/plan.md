@@ -1,98 +1,49 @@
-# تحسين Overlay والتشكيل والتسلسل والتبديلات في Tagging Workspace
+# My Stats — a full personal analysis page for every player
 
-## ما تأكد من المراجعة
+Goal: each player (and each goalkeeper) opens **My Stats** and sees only their own numbers, their own radar, their own maps, and can play the video of any moment — with nobody else's data visible.
 
-- بيانات مباراة **TEST** سليمة: يوجد 11 لاعباً أساسياً بتشكيل 4-4-2 ومراكز مطابقة، إضافة إلى 10 بدلاء. اختفاء التشكيل في الصورة مشكلة عرض داخل النافذة العائمة، وليس نقصاً في بيانات المباراة.
-- عرض التشكيل الحالي يربط اللاعب بمكانه الصحيح، لكن مساحة الملعب المصغّر وبطاقات اللاعبين لا تتكيف جيداً مع ارتفاع وعرض نافذة Players الصغيرة.
-- صفحة الوسم محصورة حالياً داخل عرض أقصى عام، لذلك لا تستفيد نافذة Overlay من المساحتين اليمنى واليسرى.
-- الحد الأدنى الحالي للشفافية هو 20%.
-- ملعب الوسم نفسه يحتوي حالياً على تعليمات Start/End، قراءة الموضع، اتجاه اللعب، تقسيم المناطق، Zoom وReset داخل مساحة النقر.
-- التبديل موجود حالياً كحدثي **Sub In** و**Sub Out** منفصلين؛ لا توجد شاشة تربط اللاعب الداخل بالخارج. محرك دقائق المشاركة الحالي يستطيع بالفعل فهم التبديل المرتبط وحساب وقت الدخول والخروج، لكنه لا يتلقى هذا الربط من شاشة الوسم.
+## What the player will see
 
-## 1) Overlay بعرض الشاشة الكامل
+Three tabs on the page:
 
-- جعل صفحة Tagging فقط تمتد بعرض المساحة المتاحة كاملة، دون تغيير عرض بقية صفحات النظام.
-- إزالة الحد الأقصى العام والهوامش الكبيرة من صفحة الوسم، مع إبقاء شريط النظام الجانبي والعلوي كما هما.
-- توسيع سطح Overlay حتى الحافتين المتاحتين، ثم وضع الإعدادات الافتراضية للنوافذ التشغيلية على الأطراف:
-  - Event Palette في الطرف الأيسر.
-  - Players / Event Details في الطرف الأيمن.
-  - Match & Clock في شريط علوي صغير.
-  - Pitch كنافذة مستقلة قابلة للتحريك، وليس كلوحة تملأ الشاشة.
-- إبقاء الفيديو كخلفية العمل الكبيرة، مع ضمان ألا يغطي Dock النوافذ عند وضعه يميناً أو يساراً.
-- حفظ أماكن وأحجام النوافذ الجديدة لكل محلل ولكل مباراة كما يحدث الآن.
+**1. My Statistics**
+Numbers grouped the way coaches speak, instead of the current flat list:
+- **In Possession** — passing, progression, crosses, dribbles, box touches, shots, goals, assists, chances created, ball losses.
+- **Out of Possession** — tackles, interceptions, clearances, blocks, duels, aerial duels, balls won, fouls.
+- **Set Pieces** — corners, free kicks, throw-ins, goal kicks, penalties.
+- **Goalkeeping** — shown only for goalkeepers: saves, goals conceded, goal kicks, distribution and long-ball accuracy. A goalkeeper sees the Goalkeeping group as their main group; outfield players never see it.
+Each group keeps Total / Per-90 switching, participation summary and match history as today.
 
-## 2) إصلاح Player Widget والتشكيل الأساسي
+**2. My Individual Analysis**
+The same individual card the coaching staff uses, but locked to the signed-in player:
+- position radar (goalkeeper radar for keepers),
+- strengths and development areas,
+- key statistics, expected-goals block, touch heatmap, form across matches.
+No player picker and no comparison with teammates.
+Radar scores are still measured against the squad group for that position, but only the player's own score is sent to their device — teammates' values never leave the server.
 
-- تثبيت مساحة واضحة للتشكيل الأساسي داخل نافذة Players حتى لا يضغطها قسم Bench أو Possession إلى ارتفاع شبه صفري.
-- تصغير ملعب التشكيل الداخلي وبطاقات اللاعبين مع الحفاظ على وضوح الاسم:
-  - رقم القميص في دائرة/شارة صغيرة.
-  - اسم العائلة أو الاسم المختصر أسفلها بسطر واحد واضح.
-  - المركز في تلميح عند المرور بدلاً من سطر ثالث مزدحم.
-- جعل الحجم يتكيف مع حجم النافذة: توزيع 11 لاعباً داخل الملعب دون تداخل، مع حد أدنى مقروء للاسم.
-- إبقاء البدلاء أسفل التشكيل فقط في قائمة مدمجة قابلة للتمرير، وعدم إظهارهم فوق ملعب التشكيل.
-- إظهار **التشكيل الموجود فعلياً على الملعب في اللحظة الحالية** بعد التبديلات: الخارج يغادر موضعه، والداخل يحل مكانه، بينما يبقى تعريف Starting XI الأصلي محفوظاً.
+**3. My Maps & Video**
+- The existing personal match maps, per match and per map type.
+- Clicking any point on a map opens the video of that exact moment.
+- A new **My video clips** list: every own tagged action that has a video moment, grouped by match, playable in one click; actions without a video moment are listed honestly as "no video moment".
 
-## 3) تنظيف ملعب الوسم
+## Technical section
 
-- إزالة Zoom In وZoom Out وReset/Maximize من ملعب الوسم، وإلغاء التكبير بعجلة الفأرة والسحب المخصص لتحريك الملعب.
-- إزالة شريط Start / End / Click again / We attack من داخل الملعب، وإزالة قراءة المنطقة والإحداثيات من أسفله.
-- نقل حالة Start وEnd واتجاه اللعب والمعلومات اللازمة إلى Event Details خارج مساحة الملعب.
-- إبقاء الملعب مخصصاً للنقر والرسم ومسار التسلسل وعلامات الأحداث فقط، دون تغيير الإحداثيات أو اتجاه التخزين أو أي حساب تحليلي.
+**Data access (no schema changes)**
+- New `src/lib/my-analysis.functions.ts`:
+  - `getMyAnalysis()` — resolves the caller's `players` row via `profile_id`, then builds the squad-wide analysis dataset server-side (privileged read inside the handler) purely to compute cohort normalization, runs the existing pure engine (`createPlayerAnalysisEngine`, `templateForPosition`, `radar`), and returns **only** the caller's `PlayerAnalysis`, their radar scores, their template, their own events, and match metadata.
+  - `listMyVideoSources({ matchId })` — verifies the caller participated in that match, then returns that match's video source rows. Needed because `match_video_sources` has no player self-read policy; verification happens in the handler.
+- No new tables, no policy widening, no data edits.
 
-## 4) شفافية حتى 10%
+**Frontend**
+- `MultiMatchClipProvider` gains an optional source-fetcher prop so the player page can pass `listMyVideoSources` while staff pages keep `listVideoSources`. Clip resolution, overlay and session URL registry stay shared.
+- `src/components/player-profile/my-stats-groups.tsx` — presentation mapping from existing metric sections to In/Out of Possession, Set Pieces, Goalkeeping (GK-only gating by `primary_position === "GK"` / goalkeeper template).
+- `src/components/player-profile/my-individual-analysis.tsx` — reuses `AnalysisRadar`, `ProfileSummary`, `KeyStats`, `XgBlock`, `TouchHeatmap`, `MatchTrend`, `PlayerEventMap` on the self-scoped payload.
+- `src/components/player-profile/my-clip-list.tsx` — own events with video timing, grouped by match, opening the shared clip player.
+- `src/routes/_authenticated/my-stats.tsx` — three tabs, page wrapped once in the clip provider; existing permission and non-player redirect behaviour unchanged.
+- Add a `free_kicks` metric to the player metric registry so the Set Pieces group is complete (event type already exists).
 
-- خفض الحد الأدنى للشفافية من 20% إلى 10% لكل النوافذ العائمة.
-- تحديث المنزلق والتحقق والحفظ والاختبارات لقبول المجال 10%–100%.
-- إبقاء سلوك الوضوح المؤقت عند مرور الفأرة حتى تظل الأسماء والأرقام قابلة للقراءة.
-
-## 5) قرار Sequence إلزامي وملفت
-
-نعم، التمريرة أو الحدث المرتبط ببناء اللعب أو التحول يمكن أن يكون جزءاً من Sequence، لكنه قد يكون أيضاً حدثاً منفرداً. لذلك لن يتم افتراض أحد الخيارين بصمت.
-
-- عند اختيار حدث يستطيع بدء Sequence وفق تعريفات محرك التسلسل الحالي، وعدم وجود Sequence مفتوح، تظهر نافذة قرار واضحة وإلزامية:
-  - **Start sequence** — يبدأ سلسلة مترابطة.
-  - **Single event** — يسجل الحدث منفرداً.
-  - **Cancel** — يرجع دون فتح الحدث.
-- أثناء وجود Sequence مفتوح لا تتكرر النافذة؛ تستمر الأحداث المترابطة بالطريقة الحالية حتى نهاية التسلسل.
-- الأحداث النهائية أو فقدان الاستحواذ تغلق التسلسل وفق قواعد المحرك الحالية، دون اختراع تصنيفات جديدة.
-- يظهر مؤشر ثابت وواضح خارج الملعب يبين أن Sequence نشط، عدد الأحداث، اللاعب التالي، وزر Finish.
-- ينطبق القرار على الاختيار بالماوس واختصارات لوحة المفاتيح بنفس السلوك.
-
-## 6) تبديل ذكي من داخل Workspace
-
-- استبدال تجربة Sub In / Sub Out المنفصلة بإجراء واحد واضح باسم **Substitution** داخل Event Palette.
-- فتح نافذة تبديل مدمجة تعرض:
-  - اللاعبين الموجودين حالياً في الملعب فقط كخيارات للخروج.
-  - البدلاء المتاحين الذين لم يدخلوا بعد فقط كخيارات للدخول.
-  - توقيت التبديل مأخوذاً تلقائياً من الفيديو، مع عرض الدقيقة والثانية للتأكيد.
-  - موضع اللاعب الداخل، افتراضياً نفس موضع الخارج مع إمكانية تغييره قبل الحفظ.
-- عند التأكيد، حفظ حدثي الخروج والدخول في نفس التوقيت وربط كل لاعب بالآخر عبر الحقول الموجودة حالياً؛ لا حاجة إلى جدول أو أعمدة جديدة.
-- تحديث التشكيل المرئي فوراً بعد الحفظ، ومنع الأخطاء الواضحة: لاعب خرج سابقاً، بديل دخل سابقاً، اختيار اللاعب نفسه، أو تبديل غير مكتمل.
-- دعم التعديل والحذف من سجل الأحداث بحيث يعاد بناء “من في الملعب الآن” ودقائق المشاركة من الأحداث الصحيحة.
-- دمج التبديل مع الحفظ دون اتصال: يُعامل الزوج كوحدة واحدة في قائمة المزامنة حتى لا يبقى Sub In بلا Sub Out أو العكس.
-
-## 7) دقائق ومشاركات اللاعبين
-
-- استخدام محرك المشاركة الموجود: الأساسي يبدأ من الدقيقة 0، الخارج ينتهي عند توقيت التبديل، الداخل يبدأ في التوقيت نفسه، والبطاقة الحمراء تنهي المشاركة.
-- مزامنة دقائق اللاعبين المتأثرين تلقائياً بعد حفظ/تعديل/حذف التبديل، مع إعادة استخدام مدة المباراة المشتقة من الفيديو ثم آخر حدث ثم الإعداد الافتراضي الحالي.
-- عدم مسح أي تعديل يدوي سابق على لاعب غير داخل في التبديل.
-- إبقاء صفحة Participation للمراجعة النهائية، مع عرض التبديلات كأزواج واضحة: اللاعب الخارج ← اللاعب الداخل والتوقيت، وإبراز أي تعارض يحتاج قراراً يدوياً.
-- كل الصفحات التي تعتمد على دقائق المشاركة تستمر في قراءة نفس بيانات المشاركة الحالية؛ لا تغيير في صيغ Per 90 أو محرك الإحصاءات.
-
-## التفاصيل التقنية
-
-- تعديل غلاف الصفحة ليقبل وضع full-width لمسار Tagging فقط.
-- تحديث مكونات Overlay ومحرك النوافذ والإعدادات الجاهزة والشفافية دون تغيير وضع Docked.
-- جعل PlayerSelector يستقبل قائمة اللاعبين النشطين المشتقة زمنياً من أحداث التبديل، مع تخطيط تشكيل مدمج ومتجاوب.
-- تبسيط PitchCanvas إلى سطح وسم بلا أدوات عرض داخلية، ونقل حالة الرسم إلى Event Details.
-- إضافة مكوّن قرار Sequence ومكوّن Substitution مخصصين، وربطهما بمسار الحفظ والمراجعات والمزامنة الحالي.
-- إعادة استخدام `related_player_id` وبيانات الحدث و`deriveParticipation` الحالية؛ **لا تغيير في بنية قاعدة البيانات ولا ترحيل للبيانات التاريخية**.
-
-## التحقق قبل التسليم
-
-- اختبار مباراة TEST بصرياً على المقاس الظاهر في الصورة وعلى شاشة عريضة: ظهور 11 لاعباً، وضوح الأسماء، عدم تداخل Bench، واستغلال الطرفين.
-- اختبار تصغير وتكبير نوافذ Overlay وتحريكها والشفافية عند 10% واستعادة التخطيط المحفوظ.
-- التأكد من خلو ملعب الوسم من Zoom/Maximize وتعليمات Start/End مع بقاء النقر والرسم صحيحين.
-- اختبار قرار Sequence لكل مسار: Start sequence، Single event، Cancel، الاختصار، واستمرار/إنهاء السلسلة.
-- اختبار تبديل كامل في الدقيقة 60 مثلاً: خروج أساسي، دخول بديل، تحديث التشكيل، 60 دقيقة للخارج، 30 للداخل في مباراة 90 دقيقة، ثم اختبار التعديل والحذف والمزامنة دون اتصال.
-- إضافة اختبارات انحدار للتشكيل النشط، ازدواج التبديل، حساب الدقائق، ومنع التبديلات غير الصالحة، ثم تشغيل اختبارات المشروع وفحص الصفحة فعلياً.
+**Tests**
+- Unit test: the self payload contains exactly one player and no other player's events.
+- Unit test: goalkeeper grouping shows Goalkeeping and outfield grouping does not.
+- Unit test: set-piece group covers corners, free kicks, throw-ins, goal kicks, penalties.
