@@ -15,6 +15,13 @@
       "when": 1789404196961,
       "tag": "0001_create_clip_playlists",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1789410521707,
+      "tag": "0002_clip_exports_resumable_jobs",
+      "breakpoints": true
     }
   ]
 }

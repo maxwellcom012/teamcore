@@ -1,5 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
+
+import { ErrorState } from "@/components/common/error-state";
+import { LoadingRows } from "@/components/common/loading-state";
 import { VideoLibraryView } from "@/components/video-library/video-library-view";
+import { usePermissions } from "@/hooks/use-permissions";
 
 export const Route = createFileRoute("/_authenticated/video-library")({
   head: () => ({
@@ -24,5 +28,15 @@ export const Route = createFileRoute("/_authenticated/video-library")({
 });
 
 function VideoLibraryPage() {
+  const { hasPermission, isLoading } = usePermissions();
+  if (isLoading) return <LoadingRows rows={6} />;
+  if (!hasPermission("video_library.view")) {
+    return (
+      <ErrorState
+        message="You do not have permission to open the Video Library."
+        reset={() => window.history.back()}
+      />
+    );
+  }
   return <VideoLibraryView />;
 }

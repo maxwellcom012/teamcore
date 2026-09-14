@@ -21,7 +21,6 @@ import {
   Megaphone,
   Smartphone,
   ClipboardList,
-  Film,
 } from "lucide-react";
 
 import {
@@ -56,7 +55,6 @@ const squad: NavItem[] = [
   
   { title: "Team Profile", url: "/team/profile", icon: Trophy, permission: "players.view" },
   { title: "My Stats", url: "/my-stats", icon: Activity, permission: "stats.view" },
-  { title: "Video Library", url: "/video-library", icon: Film, permission: "stats.view" },
   
   
   {

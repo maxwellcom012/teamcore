@@ -1,17 +1,41 @@
 // Video Library — playlists built across matches, plus the download history.
 
-import { useState } from "react";
-import { Film, Folder, ListVideo, Loader2, Plus, Share2, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import {
+  Download,
+  Film,
+  Folder,
+  ListVideo,
+  Loader2,
+  Plus,
+  Share2,
+  Trash2,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { usePermissions } from "@/hooks/use-permissions";
 import { cn } from "@/lib/utils";
+import { triggerDownload } from "@/lib/video-library/clip-cutter";
+import {
+  buildExportZip,
+  cancelExportJob,
+  deleteExportJob,
+} from "@/lib/video-library/export-queue";
 import { PlaylistDetail } from "./playlist-detail";
-import { useClipExports, usePlaylistMutations, usePlaylists } from "./use-playlists";
+import {
+  useClipExports,
+  useExportQueue,
+  usePlaylistMutations,
+  usePlaylists,
+} from "./use-playlists";
 
 const size = (bytes: number | null | undefined): string => {
   if (bytes == null || bytes <= 0) return "—";
@@ -29,12 +53,19 @@ const when = (iso: string): string => {
 export function VideoLibraryView() {
   const listsQ = usePlaylists();
   const exportsQ = useClipExports();
-  const { create, remove } = usePlaylistMutations();
+  const jobs = useExportQueue();
+  const { create, remove, deleteExports } = usePlaylistMutations();
+  const { hasPermission } = usePermissions();
+  const canDownload = hasPermission("video_library.download");
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<string | null>(null);
 
   const lists = listsQ.data ?? [];
   const active = openId ?? lists[0]?.id ?? null;
+  const exportRows = useMemo(() => exportsQ.data ?? [], [exportsQ.data]);
+  const allPicked = picked.size > 0 && picked.size === exportRows.length;
 
   const createList = async () => {
     const trimmed = name.trim();
@@ -45,6 +76,43 @@ export function VideoLibraryView() {
       setOpenId(created.id);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not create the playlist");
+    }
+  };
+
+  const togglePick = (id: string) =>
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const deletePicked = async () => {
+    const ids = [...picked];
+    if (ids.length === 0) return;
+    try {
+      for (const id of ids) await deleteExportJob(id);
+      await deleteExports.mutateAsync({ ids });
+      setPicked(new Set());
+      toast.success(`${ids.length} download${ids.length === 1 ? "" : "s"} removed`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not remove these downloads");
+    }
+  };
+
+  const download = async (id: string) => {
+    setBusy(id);
+    try {
+      const out = await buildExportZip(id);
+      if (!out) {
+        toast.error("The clips for this download are not on this device any more");
+        return;
+      }
+      triggerDownload(out.blob, out.fileName);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not pack this folder");
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -63,9 +131,11 @@ export function VideoLibraryView() {
           <TabsTrigger value="playlists">
             <ListVideo className="mr-1 h-4 w-4" /> Playlists
           </TabsTrigger>
-          <TabsTrigger value="downloads">
-            <Folder className="mr-1 h-4 w-4" /> Downloads
-          </TabsTrigger>
+          {canDownload && (
+            <TabsTrigger value="downloads">
+              <Folder className="mr-1 h-4 w-4" /> Downloads
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="playlists" className="mt-4">
@@ -160,50 +230,135 @@ export function VideoLibraryView() {
           </div>
         </TabsContent>
 
-        <TabsContent value="downloads" className="mt-4">
-          <Card>
-            <CardContent className="space-y-2 p-3">
-              {exportsQ.isLoading && (
-                <p className="p-2 text-sm text-muted-foreground">Loading downloads…</p>
-              )}
-              {!exportsQ.isLoading && (exportsQ.data ?? []).length === 0 && (
-                <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-                  Nothing downloaded yet. Open a playlist and choose “Prepare download”.
-                </p>
-              )}
-              {(exportsQ.data ?? []).map((e) => (
-                <div
-                  key={e.id}
-                  className="flex flex-wrap items-center gap-2 rounded-md border bg-card p-3 text-sm"
-                >
-                  <Film className="h-4 w-4 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span>
-                  <Badge
-                    variant={e.status === "completed" ? "secondary" : "outline"}
-                    className="capitalize"
-                  >
-                    {e.status}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">
-                    {e.ok_count} of {e.clip_count} clips · {size(e.size_bytes)} · {when(e.created_at)}
-                  </span>
+        {canDownload && (
+          <TabsContent value="downloads" className="mt-4">
+            <Card>
+              <CardContent className="space-y-2 p-3">
+                <div className="flex flex-wrap items-center gap-2 border-b pb-2">
+                  <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <Checkbox
+                      checked={allPicked}
+                      onCheckedChange={(v) =>
+                        setPicked(v ? new Set(exportRows.map((e) => e.id)) : new Set<string>())
+                      }
+                    />
+                    Select all
+                  </label>
+                  <span className="text-xs text-muted-foreground">{picked.size} selected</span>
+                  <div className="flex-1" />
                   <Button
                     size="sm"
-                    variant="ghost"
-                    onClick={() => setOpenId(e.playlist_id ?? null)}
-                    disabled={!e.playlist_id}
+                    variant="destructive"
+                    disabled={picked.size === 0 || deleteExports.isPending}
+                    onClick={() => void deletePicked()}
                   >
-                    Open playlist
+                    <Trash2 className="mr-1 h-4 w-4" /> Delete selected
                   </Button>
                 </div>
-              ))}
-              <p className="px-1 pt-1 text-xs text-muted-foreground">
-                Clips are cut in your browser, so the ZIP file itself is saved to your device — this
-                list is the record of what was exported and when.
-              </p>
-            </CardContent>
-          </Card>
-        </TabsContent>
+
+                {exportsQ.isLoading && (
+                  <p className="p-2 text-sm text-muted-foreground">Loading downloads…</p>
+                )}
+                {!exportsQ.isLoading && exportRows.length === 0 && (
+                  <p className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
+                    Nothing prepared yet. Open a playlist and choose “Prepare download”.
+                  </p>
+                )}
+
+                {exportRows.map((e) => {
+                  const job = jobs[e.id];
+                  const readyCount = job?.readyCount ?? (e.ready_count || e.ok_count);
+                  const preparing = (job?.status ?? e.status) === "preparing";
+                  const onThisDevice = !!job;
+                  const total = job?.total ?? e.clip_count;
+                  const percent = total > 0 ? Math.round((readyCount / total) * 100) : 0;
+                  const status = preparing
+                    ? "preparing"
+                    : onThisDevice
+                      ? (job?.status ?? e.status)
+                      : e.status;
+                  return (
+                    <div key={e.id} className="rounded-md border bg-card p-3 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Checkbox
+                          checked={picked.has(e.id)}
+                          onCheckedChange={() => togglePick(e.id)}
+                        />
+                        <Film className="h-4 w-4 text-muted-foreground" />
+                        <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span>
+                        <Badge
+                          variant={
+                            status === "completed" || status === "ready" ? "secondary" : "outline"
+                          }
+                          className="capitalize"
+                        >
+                          {status === "ready" ? "completed" : status}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">
+                          {readyCount} of {total} clips ·{" "}
+                          {size(job?.sizeBytes ?? e.size_bytes) } · {when(e.created_at)}
+                        </span>
+                        {preparing ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => void cancelExportJob(e.id)}
+                          >
+                            <X className="mr-1 h-4 w-4" /> Cancel
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            disabled={!onThisDevice || readyCount === 0 || busy === e.id}
+                            onClick={() => void download(e.id)}
+                          >
+                            {busy === e.id ? (
+                              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                            ) : (
+                              <Download className="mr-1 h-4 w-4" />
+                            )}
+                            Download folder
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setOpenId(e.playlist_id ?? null)}
+                          disabled={!e.playlist_id}
+                        >
+                          Open playlist
+                        </Button>
+                      </div>
+                      {preparing && (
+                        <div className="mt-2 space-y-1">
+                          <Progress value={percent} />
+                          <p className="text-xs text-muted-foreground">
+                            {job?.activeFileName
+                              ? `Cutting ${job.activeFileName}…`
+                              : "Waiting for its turn…"}{" "}
+                            You can leave this page or close the app — it continues where it stopped.
+                          </p>
+                        </div>
+                      )}
+                      {!preparing && !onThisDevice && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Prepared on another device or browser, so the folder cannot be saved from
+                          here. Prepare it again to download it on this device.
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <p className="px-1 pt-1 text-xs text-muted-foreground">
+                  Clips are cut and kept on this device, so nothing is uploaded anywhere — this list
+                  is the record of what was prepared and when.
+                </p>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

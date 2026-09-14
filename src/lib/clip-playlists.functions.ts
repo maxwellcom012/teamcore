@@ -323,7 +323,9 @@ export const listClipExports = createServerFn({ method: "GET" })
   .handler(async ({ context }) => {
     const { data, error } = await context.supabase
       .from("clip_exports")
-      .select("id, playlist_id, name, clip_count, ok_count, failed_count, size_bytes, status, created_at")
+      .select(
+        "id, playlist_id, name, clip_count, ok_count, failed_count, ready_count, size_bytes, status, created_at, updated_at",
+      )
       .order("created_at", { ascending: false })
       .limit(100);
     if (error) throw new Error(error.message);
@@ -340,8 +342,9 @@ export const recordClipExport = createServerFn({ method: "POST" })
         clip_count: z.number().int().min(0).max(1000),
         ok_count: z.number().int().min(0).max(1000),
         failed_count: z.number().int().min(0).max(1000),
+        ready_count: z.number().int().min(0).max(1000).optional(),
         size_bytes: z.number().int().min(0).nullable().optional(),
-        status: z.enum(["completed", "partial", "failed"]),
+        status: z.enum(["preparing", "completed", "partial", "failed", "cancelled"]),
       })
       .parse(input),
   )
@@ -354,6 +357,7 @@ export const recordClipExport = createServerFn({ method: "POST" })
         clip_count: data.clip_count,
         ok_count: data.ok_count,
         failed_count: data.failed_count,
+        ready_count: data.ready_count ?? 0,
         size_bytes: data.size_bytes ?? null,
         status: data.status,
         created_by: context.userId,
@@ -362,6 +366,49 @@ export const recordClipExport = createServerFn({ method: "POST" })
       .single();
     if (error) throw new Error(error.message);
     return row;
+  });
+
+/** Progress and final state of a prepared folder, written by the export queue. */
+export const updateClipExport = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        status: z.enum(["preparing", "completed", "partial", "failed", "cancelled"]).optional(),
+        ready_count: z.number().int().min(0).max(1000).optional(),
+        ok_count: z.number().int().min(0).max(1000).optional(),
+        failed_count: z.number().int().min(0).max(1000).optional(),
+        size_bytes: z.number().int().min(0).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { id, ...patch } = data;
+    if (Object.keys(patch).length === 0) return { ok: true };
+    const { error } = await context.supabase
+      .from("clip_exports")
+      .update(patch)
+      .eq("id", id)
+      .eq("created_by", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
+/** Clears selected rows from the Downloads tab. */
+export const deleteClipExports = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ ids: z.array(z.string().uuid()).min(1).max(200) }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("clip_exports")
+      .delete()
+      .in("id", data.ids)
+      .eq("created_by", context.userId);
+    if (error) throw new Error(error.message);
+    return { ok: true };
   });
 
 export const deleteClipExport = createServerFn({ method: "POST" })

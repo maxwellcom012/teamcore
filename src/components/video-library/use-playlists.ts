@@ -1,6 +1,7 @@
 // Shared data access for the Video Library. One query key family so the
 // "Add to playlist" control and the library page can never disagree.
 
+import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -14,8 +15,17 @@ import {
   recordClipExport,
   removePlaylistItems,
   reorderPlaylistItems,
+  updateClipExport,
   updatePlaylist,
 } from "@/lib/clip-playlists.functions";
+import { deleteClipExports } from "@/lib/clip-playlists.functions";
+import {
+  exportJobSnapshots,
+  resumeExportJobs,
+  setExportReporter,
+  subscribeExportJobs,
+  type JobSnapshot,
+} from "@/lib/video-library/export-queue";
 
 export const playlistKeys = {
   all: ["clip-playlists"] as const,
@@ -40,7 +50,62 @@ export function usePlaylistClips(id: string | null) {
 }
 
 export function useClipExports() {
-  return useQuery({ queryKey: playlistKeys.exports, queryFn: () => listClipExports() });
+  return useQuery({
+    queryKey: playlistKeys.exports,
+    queryFn: () => listClipExports(),
+    refetchInterval: 15_000,
+  });
+}
+
+/**
+ * Live state of the on-device export queue. Mounting this also resumes any job
+ * left unfinished when the app was last closed and keeps the server-side
+ * Downloads row in step with what has actually been cut.
+ */
+export function useExportQueue() {
+  const qc = useQueryClient();
+  const [jobs, setJobs] = useState<Record<string, JobSnapshot>>(() => exportJobSnapshots());
+
+  useEffect(() => {
+    const unsubscribe = subscribeExportJobs(setJobs);
+    let last = 0;
+    setExportReporter((update) => {
+      const finished = update.status !== "preparing";
+      const now = Date.now();
+      if (!finished && now - last < 5_000) return;
+      last = now;
+      void updateClipExport({
+        data: {
+          id: update.id,
+          status:
+            update.status === "ready"
+              ? update.failed_count > 0
+                ? "partial"
+                : "completed"
+              : update.status === "preparing"
+                ? "preparing"
+                : update.status,
+          ready_count: update.ready_count,
+          ok_count: update.ready_count,
+          failed_count: update.failed_count,
+          size_bytes: update.size_bytes,
+        },
+      })
+        .then(() => {
+          if (finished) void qc.invalidateQueries({ queryKey: playlistKeys.exports });
+        })
+        .catch(() => {
+          /* progress reporting is best-effort */
+        });
+    });
+    void resumeExportJobs();
+    return () => {
+      unsubscribe();
+      setExportReporter(null);
+    };
+  }, [qc]);
+
+  return jobs;
 }
 
 export function usePlaylistMutations(playlistId?: string) {
@@ -98,13 +163,18 @@ export function usePlaylistMutations(playlistId?: string) {
         clip_count: number;
         ok_count: number;
         failed_count: number;
+        ready_count?: number;
         size_bytes?: number | null;
-        status: "completed" | "partial" | "failed";
+        status: "preparing" | "completed" | "partial" | "failed" | "cancelled";
       }) => recordClipExport({ data: vars }),
       onSuccess: () => void qc.invalidateQueries({ queryKey: playlistKeys.exports }),
     }),
     deleteExport: useMutation({
       mutationFn: (vars: { id: string }) => deleteClipExport({ data: vars }),
+      onSuccess: () => void qc.invalidateQueries({ queryKey: playlistKeys.exports }),
+    }),
+    deleteExports: useMutation({
+      mutationFn: (vars: { ids: string[] }) => deleteClipExports({ data: vars }),
       onSuccess: () => void qc.invalidateQueries({ queryKey: playlistKeys.exports }),
     }),
   };
