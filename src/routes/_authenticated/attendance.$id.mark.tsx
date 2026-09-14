@@ -161,6 +161,8 @@ function MarkAttendancePage() {
       });
     },
     networkMode: "always",
+    refetchOnMount: "always",
+    staleTime: 0,
   });
 
   const [entries, setEntries] = useState<Record<string, Entry>>({});
