@@ -204,21 +204,35 @@ export function SessionTimerDock() {
             </PopoverTrigger>
             <PopoverContent align="center" side="top" className="w-[min(22rem,90vw)]">
               <p className="mb-2 text-xs text-muted-foreground">
-                Pick the session that is starting now. The clock records real elapsed minutes.
+                Pick the session that is starting now. Attendance must be recorded first — the clock
+                then records real elapsed minutes.
               </p>
               <div className="flex flex-col gap-1.5">
-                {startable.map((s) => (
-                  <Button
-                    key={s.id}
-                    variant="outline"
-                    className="h-11 justify-start"
-                    disabled={busy}
-                    onClick={() => start.mutate(s.id)}
-                  >
-                    <span className="truncate">{s.title}</span>
-                    <span className="ml-auto text-xs text-muted-foreground">{s.session_date}</span>
-                  </Button>
-                ))}
+                {startable.map((s) => {
+                  const needsAttendance = s.attendance_recorded === false;
+                  return (
+                    <Button
+                      key={s.id}
+                      variant="outline"
+                      className="h-11 justify-start"
+                      disabled={busy}
+                      onClick={() => {
+                        if (needsAttendance) {
+                          setOpen(false);
+                          toast.info("Take attendance first, then start the session.");
+                          navigate({ to: "/attendance/$id/mark", params: { id: s.id } });
+                          return;
+                        }
+                        start.mutate(s.id);
+                      }}
+                    >
+                      <span className="truncate">{s.title}</span>
+                      <span className="ml-auto text-xs text-muted-foreground">
+                        {needsAttendance ? "Take attendance" : s.session_date}
+                      </span>
+                    </Button>
+                  );
+                })}
               </div>
             </PopoverContent>
           </Popover>
