@@ -1,5 +1,5 @@
 import { Link, useMatches, useNavigate } from "@tanstack/react-router";
-import { LogOut, User as UserIcon, Bell } from "lucide-react";
+import { LogOut, User as UserIcon, Bell, Film } from "lucide-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
@@ -24,6 +24,7 @@ import { sendReloginPush } from "@/lib/push.functions";
 import { SyncStatusBadge } from "./sync-status-badge";
 import { PullToRefresh } from "./pull-to-refresh";
 import { SessionTimerDock } from "@/components/attendance/session-timer-dock";
+import { useExportQueue } from "@/components/video-library/use-playlists";
 import { cn } from "@/lib/utils";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -57,7 +58,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 function TopBar() {
   const navigate = useNavigate();
   const qc = useQueryClient();
-  const { profile, roleKeys } = usePermissions();
+  const { profile, roleKeys, hasPermission } = usePermissions();
+  // Mounted app-wide so a clip export keeps running while the analyst works
+  // elsewhere, and resumes by itself after the app is reopened.
+  useExportQueue();
 
   const { data: signed } = useQuery({
     queryKey: qk.avatar(profile?.avatar_url ?? null),
@@ -110,6 +114,14 @@ function TopBar() {
 
       <CurrentSeasonBadge />
       <SyncStatusBadge />
+
+      {hasPermission("video_library.view") && (
+        <Button asChild variant="ghost" size="icon" aria-label="Video Library" title="Video Library">
+          <Link to="/video-library">
+            <Film className="h-5 w-5" />
+          </Link>
+        </Button>
+      )}
 
       <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
         <Link to="/notifications">

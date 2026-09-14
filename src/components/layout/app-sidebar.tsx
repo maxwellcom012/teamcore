@@ -21,7 +21,6 @@ import {
   Megaphone,
   Smartphone,
   ClipboardList,
-  Film,
 } from "lucide-react";
 
 import {
