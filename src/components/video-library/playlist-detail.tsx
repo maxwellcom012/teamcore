@@ -37,7 +37,9 @@ import { ClipPlayerOverlay } from "@/components/matches/maps/video/clip-player-o
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
-import { exportClipsAsZip, triggerDownload, type ClipCutRequest } from "@/lib/video-library/clip-cutter";
+import type { ClipCutRequest } from "@/lib/video-library/clip-cutter";
+import { enqueueExportJob } from "@/lib/video-library/export-queue";
+import { usePermissions } from "@/hooks/use-permissions";
 import type { ClipExportRow } from "@/lib/video-library/clip-export";
 import { usePlaylistClips, usePlaylistMutations } from "./use-playlists";
 
@@ -65,11 +67,13 @@ const matchLabelOf = (m: { opponent_name: string | null; kickoff_at: string | nu
 export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const q = usePlaylistClips(playlistId);
   const { update, removeItems, reorder, recordExport } = usePlaylistMutations(playlistId);
+  const { hasPermission } = usePermissions();
+  const canDownload = hasPermission("video_library.download");
   const [roll, setRoll] = useState<ClipRoll>(DEFAULT_CLIP_ROLL);
   const [openClip, setOpenClip] = useState<ResolvedClip | null>(null);
   const [openMatchId, setOpenMatchId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [progress, setProgress] = useState<{ text: string; value: number } | null>(null);
+  const [queueing, setQueueing] = useState(false);
 
   const data = q.data;
 
@@ -177,44 +181,34 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         reason: r.clip ? clipStatusMessage(r.clip.status) : "This moment has no tagged event",
       }));
 
-    setProgress({ text: "Preparing…", value: 0 });
+    setQueueing(true);
     try {
-      const out = await exportClipsAsZip({
-        playlistName: name,
-        clips,
-        skipped,
-        onProgress: (p) =>
-          setProgress({
-            text:
-              p.phase === "packing"
-                ? "Packing the folder…"
-                : p.phase === "done"
-                  ? "Finishing…"
-                  : `Cutting ${p.index + 1} of ${p.total}: ${p.fileName}`,
-            value: Math.round(((p.index + p.clipProgress) / Math.max(1, p.total)) * 100),
-          }),
-      });
-      triggerDownload(out.blob, out.fileName);
-      await recordExport.mutateAsync({
+      // The job is recorded first so it shows in Downloads straight away, then
+      // the on-device queue cuts the clips one by one and survives reloads.
+      const row = await recordExport.mutateAsync({
         playlist_id: playlistId,
         name,
         clip_count: clips.length + skipped.length,
-        ok_count: out.okCount,
-        failed_count: out.failedCount + skipped.length,
-        size_bytes: out.sizeBytes,
-        status: out.okCount === 0 ? "failed" : out.failedCount + skipped.length > 0 ? "partial" : "completed",
+        ok_count: 0,
+        ready_count: 0,
+        failed_count: skipped.length,
+        size_bytes: 0,
+        status: "preparing",
+      });
+      await enqueueExportJob({
+        id: row.id,
+        playlistId,
+        playlistName: name,
+        clips,
+        skipped,
       });
       toast.success(
-        `${out.okCount} clip${out.okCount === 1 ? "" : "s"} downloaded${
-          out.failedCount + skipped.length > 0
-            ? ` · ${out.failedCount + skipped.length} skipped (see clips.txt)`
-            : ""
-        }`,
+        `Preparing ${clips.length} clip${clips.length === 1 ? "" : "s"} — follow it in Downloads. You can leave the app and come back.`,
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "The download could not be prepared");
+      toast.error(err instanceof Error ? err.message : "The download could not be started");
     } finally {
-      setProgress(null);
+      setQueueing(false);
     }
   };
 
@@ -245,25 +239,17 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         <Button size="sm" variant="outline" onClick={() => playAt(playable[0] ?? rows[0]!)} disabled={rows.length === 0}>
           <Play className="mr-1 h-4 w-4" /> Play first
         </Button>
-        <Button size="sm" onClick={() => void prepareDownload()} disabled={!!progress}>
-          {progress ? (
-            <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-          ) : (
-            <Download className="mr-1 h-4 w-4" />
-          )}
-          Prepare download
-        </Button>
+        {canDownload && (
+          <Button size="sm" onClick={() => void prepareDownload()} disabled={queueing}>
+            {queueing ? (
+              <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="mr-1 h-4 w-4" />
+            )}
+            Prepare download
+          </Button>
+        )}
       </div>
-
-      {progress && (
-        <div className="rounded-md border bg-muted/30 p-3">
-          <p className="mb-2 text-xs text-muted-foreground">{progress.text}</p>
-          <Progress value={progress.value} />
-          <p className="mt-2 text-xs text-muted-foreground">
-            Clips are cut in this browser tab — keep it open until the file is saved.
-          </p>
-        </div>
-      )}
 
       <div className="flex items-center gap-2 text-xs text-muted-foreground">
         <Checkbox
