@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  bulkMarkAttendance,
   getAttendanceSession,
   getMarkingBoard,
   type AttendanceStatus,
@@ -160,14 +161,25 @@ function MarkAttendancePage() {
       });
     },
     networkMode: "always",
+    refetchOnMount: "always",
+    staleTime: 0,
   });
 
   const [entries, setEntries] = useState<Record<string, Entry>>({});
-  const [initialised, setInitialised] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [signature, setSignature] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // Re-seed from the freshest board whenever the saved statuses change and the
+  // coach has no unsaved edits, so returning to this screen always shows what
+  // is actually stored.
   useEffect(() => {
-    if (!boardQuery.data || initialised) return;
+    if (!boardQuery.data) return;
+    const sig = boardQuery.data
+      .map((r) => `${r.player_id}:${r.existingStatus ?? ""}:${r.existingNotes ?? ""}`)
+      .join("|");
+    if (sig === signature) return;
+    if (signature !== null && dirty) return;
     const next: Record<string, Entry> = {};
     for (const row of boardQuery.data) {
       next[row.player_id] = {
@@ -176,8 +188,8 @@ function MarkAttendancePage() {
       };
     }
     setEntries(next);
-    setInitialised(true);
-  }, [boardQuery.data, initialised]);
+    setSignature(sig);
+  }, [boardQuery.data, signature, dirty]);
 
   async function save() {
     if (!boardQuery.data) return;
@@ -191,15 +203,24 @@ function MarkAttendancePage() {
           notes: e?.notes?.trim() ? e.notes.trim() : null,
         };
       });
-      await enqueueBulkMark(id, entriesArr);
+
+      if (online && !isLocal) {
+        // Write straight to the server and wait for confirmation, so a failure
+        // is reported instead of silently sitting in the offline queue.
+        await bulkMarkAttendance({ data: { sessionId: id, entries: entriesArr } });
+      } else {
+        await enqueueBulkMark(id, entriesArr);
+      }
+      setDirty(false);
       qc.invalidateQueries({ queryKey: qk.attendance.all });
       qc.invalidateQueries({ queryKey: qk.attendance.detail(id) });
       qc.invalidateQueries({ queryKey: qk.attendance.marking(id) });
+      qc.invalidateQueries({ queryKey: qk.attendance.activeTimer });
+      qc.invalidateQueries({ queryKey: qk.attendance.startable });
       qc.invalidateQueries({ queryKey: ["attendance", "local-sessions"] });
 
       if (online && !isLocal) {
         toast.success(`Saved ${entriesArr.length} record${entriesArr.length === 1 ? "" : "s"}`);
-        void drainOnce();
       } else if (online && isLocal) {
         toast.success("Saved locally — syncing session first");
         void drainOnce();

@@ -19,6 +19,8 @@ export type SessionTimer = {
   elapsed_seconds: number;
   /** Server clock, so the client can drift-correct its local ticker. */
   server_now: string;
+  /** True when at least one attendance record exists for the session. */
+  attendance_recorded?: boolean;
 };
 
 const TIMER_COLUMNS =
@@ -96,7 +98,22 @@ export const listStartableSessions = createServerFn({ method: "GET" })
       .limit(5);
     if (error) throw new Error(error.message);
     const now = Date.now();
-    return ((data ?? []) as TimerRow[]).map((r) => toTimer(r, now));
+    const rows = (data ?? []) as TimerRow[];
+    if (rows.length === 0) return [];
+
+    // Attendance must be recorded before a session can be started, so the dock
+    // needs to know which candidates already have marks.
+    const { data: recs, error: recErr } = await supabase
+      .from("attendance_records")
+      .select("session_id")
+      .in(
+        "session_id",
+        rows.map((r) => r.id),
+      );
+    if (recErr) throw new Error(recErr.message);
+    const marked = new Set(((recs ?? []) as Array<{ session_id: string }>).map((r) => r.session_id));
+
+    return rows.map((r) => ({ ...toTimer(r, now), attendance_recorded: marked.has(r.id) }));
   });
 
 export const getSessionTimer = createServerFn({ method: "GET" })
@@ -136,6 +153,19 @@ export const startSessionTimer = createServerFn({ method: "POST" })
     const row = await loadRow(supabase, data.id);
     if (row.live_state === "running") return toTimer(row, Date.now());
     if (row.live_state === "ended") throw new Error("This session has already been completed.");
+
+    // Attendance is mandatory before the clock starts.
+    if (row.live_state === "not_started") {
+      const { count, error: recErr } = await supabase
+        .from("attendance_records")
+        .select("id", { count: "exact", head: true })
+        .eq("session_id", data.id);
+      if (recErr) throw new Error(recErr.message);
+      if (!count) {
+        throw new Error("Mark attendance for this session before starting it.");
+      }
+    }
+
 
     const { data: other, error: otherErr } = await supabase
       .from("attendance_sessions")
