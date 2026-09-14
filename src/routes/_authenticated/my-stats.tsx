@@ -1,18 +1,54 @@
 import { createFileRoute, Navigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
 
 import { PageHeader } from "@/components/common/page-header";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { PlayerProfileStatisticsView } from "@/components/player-profile";
 import { MyMatchMaps } from "@/components/player-profile/my-match-maps";
+import { MyStatGroupsView } from "@/components/player-profile/my-stat-groups-view";
+import { MyIndividualAnalysis } from "@/components/player-profile/my-individual-analysis";
+import { MyClipList } from "@/components/player-profile/my-clip-list";
+import { MultiMatchClipProvider } from "@/components/matches/maps/video/multi-match-clip-provider";
+import { listMyVideoSources } from "@/lib/my-analysis.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import type { RosterPlayer } from "@/components/matches/squad-picker";
+import type { VideoSourceRow } from "@/lib/matches/video-sync";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
   component: MyStatsPage,
 });
 
+type TabKey = "numbers" | "analysis" | "maps";
+
 function MyStatsPage() {
   const { player, hasPermission, isLoading } = usePermissions();
+  const [tab, setTab] = useState<TabKey>("numbers");
+  const readSourcesFn = useServerFn(listMyVideoSources);
+
+  const readSources = useMemo(
+    () =>
+      (matchId: string): Promise<VideoSourceRow[]> =>
+        readSourcesFn({ data: { matchId } }) as unknown as Promise<VideoSourceRow[]>,
+    [readSourcesFn],
+  );
+
+  // The clip overlay only needs names/numbers for its caption.
+  const roster = useMemo<Map<string, RosterPlayer>>(() => {
+    const map = new Map<string, RosterPlayer>();
+    if (player?.id) {
+      map.set(player.id, {
+        id: player.id,
+        full_name: player.display_name ?? "Me",
+        jersey_number: player.jersey_number ?? null,
+        primary_position: player.primary_position ?? null,
+        photo_path: null,
+      } as RosterPlayer);
+    }
+    return map;
+  }, [player]);
 
   if (isLoading) return <LoadingRows rows={6} />;
 
@@ -32,14 +68,46 @@ function MyStatsPage() {
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="My Statistics"
-        title="My Stats"
-        description="Your appearances, output, and per-90 metrics across all competitions."
-      />
-      <PlayerProfileStatisticsView playerId={player.id} />
-      <MyMatchMaps />
-    </div>
+    <MultiMatchClipProvider
+      roster={roster}
+      sourceKey="my-video-sources"
+      readSources={readSources}
+    >
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          eyebrow="My Statistics"
+          title="My Stats"
+          description="Your own numbers, your own radar, your own maps and video moments."
+        />
+
+        <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="numbers" className="text-xs sm:text-sm">
+              My Numbers
+            </TabsTrigger>
+            <TabsTrigger value="analysis" className="text-xs sm:text-sm">
+              Individual Analysis
+            </TabsTrigger>
+            <TabsTrigger value="maps" className="text-xs sm:text-sm">
+              Maps &amp; Video
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="numbers" className="mt-4 flex min-w-0 flex-col gap-6">
+            <MyStatGroupsView />
+            <PlayerProfileStatisticsView playerId={player.id} />
+          </TabsContent>
+
+          <TabsContent value="analysis" className="mt-4 min-w-0">
+            <MyIndividualAnalysis />
+          </TabsContent>
+
+          <TabsContent value="maps" className="mt-4 flex min-w-0 flex-col gap-6">
+            <MyMatchMaps />
+            <MyClipList />
+          </TabsContent>
+        </Tabs>
+      </div>
+    </MultiMatchClipProvider>
   );
 }
