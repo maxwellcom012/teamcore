@@ -92,8 +92,15 @@ export function usePlaylistMutations(playlistId?: string) {
       onSuccess: invalidate,
     }),
     recordExport: useMutation({
-      mutationFn: (vars: Parameters<typeof recordClipExport>[0]["data"]) =>
-        recordClipExport({ data: vars }),
+      mutationFn: (vars: {
+        playlist_id?: string | null;
+        name: string;
+        clip_count: number;
+        ok_count: number;
+        failed_count: number;
+        size_bytes?: number | null;
+        status: "completed" | "partial" | "failed";
+      }) => recordClipExport({ data: vars }),
       onSuccess: () => void qc.invalidateQueries({ queryKey: playlistKeys.exports }),
     }),
     deleteExport: useMutation({
