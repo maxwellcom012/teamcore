@@ -38,11 +38,25 @@ export interface ExportProgress {
   phase: "cutting" | "packing" | "done";
 }
 
+/**
+ * Club video hosts usually serve MP4 files without CORS headers: the media
+ * element can play them, but fetch (which the cutter needs) is blocked. Remote
+ * files are therefore read through our own streaming route; blob/object URLs
+ * from local files are already same-origin.
+ */
+export function readableClipUrl(url: string): string {
+  if (/^https?:/i.test(url)) {
+    return `/api/public/video-proxy?src=${encodeURIComponent(url)}`;
+  }
+  return url;
+}
+
 async function cutOne(req: ClipCutRequest, onProgress: (p: number) => void): Promise<Uint8Array> {
   const { Input, Output, Conversion, UrlSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } =
     await import("mediabunny");
 
-  const input = new Input({ formats: ALL_FORMATS, source: new UrlSource(req.url) });
+  const input = new Input({ formats: ALL_FORMATS, source: new UrlSource(readableClipUrl(req.url)) });
+
   const output = new Output({ format: new Mp4OutputFormat(), target: new BufferTarget() });
   try {
     const conversion = await Conversion.init({
