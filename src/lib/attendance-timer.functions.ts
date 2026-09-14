@@ -154,6 +154,19 @@ export const startSessionTimer = createServerFn({ method: "POST" })
     if (row.live_state === "running") return toTimer(row, Date.now());
     if (row.live_state === "ended") throw new Error("This session has already been completed.");
 
+    // Attendance is mandatory before the clock starts.
+    if (row.live_state === "not_started") {
+      const { count, error: recErr } = await supabase
+        .from("attendance_records")
+        .select("id", { count: "exact", head: true })
+        .eq("session_id", data.id);
+      if (recErr) throw new Error(recErr.message);
+      if (!count) {
+        throw new Error("Mark attendance for this session before starting it.");
+      }
+    }
+
+
     const { data: other, error: otherErr } = await supabase
       .from("attendance_sessions")
       .select("id,title")
