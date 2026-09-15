@@ -25,6 +25,10 @@ export interface PendingEvent {
   yStart?: number | null;
   xEnd?: number | null;
   yEnd?: number | null;
+  /** Body part used for a shooting action (required for new attempts). */
+  bodyPart?: string | null;
+  /** How the ball came into play for a shooting action. */
+  setPiece?: string | null;
   /** Structured context for verbs with a guided form (conceded goal). */
   conceded?: ConcededGoalMeta;
   /** Free-text note, stored in metadata.note. Used by events configured with
