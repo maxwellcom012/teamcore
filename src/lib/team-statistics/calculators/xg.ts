@@ -41,6 +41,58 @@ registerTeamStatistic({
 });
 
 registerTeamStatistic({
+  id: "npxg_for",
+  label: "Open-play xG (npxG)",
+  category: "attacking",
+  description:
+    "Expected goals from every shot EXCEPT penalties. Penalties carry a fixed model value from the same spot, so removing them shows the real quality of the chances we created ourselves.",
+  compute: (ctx) => {
+    const { summary, valuedShots } = teamXg(ctx);
+    return valuedShots === 0 ? null : summary.nonPenaltyXgFor;
+  },
+});
+
+registerTeamStatistic({
+  id: "penalty_xg_for",
+  label: "Penalty xG",
+  category: "attacking",
+  description:
+    "The part of our xG that comes from penalties only (fixed value per penalty). xG = Penalty xG + Open-play xG (npxG).",
+  compute: (ctx) => {
+    const { summary, valuedShots } = teamXg(ctx);
+    return valuedShots === 0 ? null : summary.penaltyXgFor;
+  },
+});
+
+registerTeamStatistic({
+  id: "penalties_taken",
+  label: "Penalties Taken",
+  category: "attacking",
+  description:
+    "Penalties we took (scored, saved or missed). A missed penalty still counts as an attempt with xG but no goal.",
+  compute: (ctx) => {
+    const { summary } = teamXg(ctx);
+    return summary.penaltyAttempts;
+  },
+});
+
+registerTeamStatistic({
+  id: "npxg_per_shot",
+  label: "npxG per Shot",
+  category: "attacking",
+  perMatch: false,
+  description:
+    "Average quality of our non-penalty chances: npxG divided by the valued non-penalty shots.",
+  compute: (ctx) => {
+    const { summary, valuedShots } = teamXg(ctx);
+    const nonPenaltyValued = valuedShots - summary.penaltyAttempts;
+    if (nonPenaltyValued <= 0) return null;
+    return summary.nonPenaltyXgFor / nonPenaltyValued;
+  },
+});
+
+
+registerTeamStatistic({
   id: "xg_against",
   label: "xG Against",
   category: "defensive",
