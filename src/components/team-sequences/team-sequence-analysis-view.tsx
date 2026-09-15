@@ -341,6 +341,14 @@ export function TeamSequenceAnalysisView() {
               </Panel>
             </div>
 
+            <SequenceShapePanel aggregate={agg} />
+
+            <FinalThirdQualityPanel rows={agg.finalThirdQuality} />
+
+            <TeamStylePanel fingerprint={fingerprint} />
+
+            <SequenceInvolvementPanel aggregate={agg} nameOf={nameOf} />
+
             <Panel
               title="Sequences by start zone"
               source="derived"
