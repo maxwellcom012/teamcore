@@ -596,7 +596,12 @@ export function aggregateSequences(
         transitionStartPoints.push({ ...meta, point: s.metrics.startPoint });
       }
     }
-    if (s.metrics.endPoint) endPoints.push({ ...meta, point: s.metrics.endPoint });
+    if (s.metrics.endPoint) {
+      endPoints.push({ ...meta, point: s.metrics.endPoint });
+      if (LOSS_END_REASONS.has(s.end_reason)) {
+        lossPoints.push({ ...meta, point: s.metrics.endPoint });
+      }
+    }
     if (buildUpSet.has(s.sequence_type) && s.metrics.startPoint && s.metrics.endPoint) {
       buildUpPaths.push({
         sequenceId: s.sequence_id,
