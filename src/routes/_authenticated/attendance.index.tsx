@@ -52,6 +52,16 @@ import { replacePlayersCache } from "@/lib/offline/attendance-outbox";
 import { useSyncStatus } from "@/hooks/use-sync-status";
 
 export const Route = createFileRoute("/_authenticated/attendance/")({
+  head: () => ({
+    meta: [
+      { title: "Attendance — SHABANA FC" },
+      { name: "description", content: "Record and review player attendance for training sessions and matches." },
+      { property: "og:title", content: "Attendance — SHABANA FC" },
+      { property: "og:description", content: "Record and review player attendance for training sessions and matches." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AttendanceIndex,
 });
 

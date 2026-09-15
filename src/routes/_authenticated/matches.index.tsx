@@ -35,6 +35,10 @@ export const Route = createFileRoute("/_authenticated/matches/")({
     meta: [
       { title: "Matches — SHABANA FC" },
       { name: "description", content: "Match analysis workspace for tagging and review." },
+      { property: "og:title", content: "Matches — SHABANA FC" },
+      { property: "og:description", content: "Match analysis workspace for tagging and review." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

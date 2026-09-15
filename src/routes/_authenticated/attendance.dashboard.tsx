@@ -31,6 +31,16 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { downloadXlsx } from "@/lib/xlsx-export";
 
 export const Route = createFileRoute("/_authenticated/attendance/dashboard")({
+  head: () => ({
+    meta: [
+      { title: "Attendance Dashboard — SHABANA FC" },
+      { name: "description", content: "Review team attendance trends, absences and player availability." },
+      { property: "og:title", content: "Attendance Dashboard — SHABANA FC" },
+      { property: "og:description", content: "Review team attendance trends, absences and player availability." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AttendanceDashboardPage,
 });
 
