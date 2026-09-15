@@ -165,7 +165,7 @@ export function buildTeamStyleFingerprint(agg: SequenceAggregate): TeamStyleFing
       "Forward progress ÷ total ball path across the possession.",
       "forward ÷ path",
       d.avgVerticality.value,
-      d.avgVerticality.sample,
+      d.avgVerticality.measurable,
       (r) => r * 100,
     ),
     axis(
@@ -176,7 +176,7 @@ export function buildTeamStyleFingerprint(agg: SequenceAggregate): TeamStyleFing
       "Average ground gained toward goal per possession, as a share of pitch length.",
       "share of pitch length",
       d.avgProgressionDistance.value,
-      d.avgProgressionDistance.sample,
+      d.avgProgressionDistance.measurable,
       (r) => r,
     ),
     axis(
