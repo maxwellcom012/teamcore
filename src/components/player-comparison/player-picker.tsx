@@ -35,13 +35,13 @@ export function PlayerPicker({
 }: PlayerPickerProps) {
   const excludeSet = new Set(excludeIds ?? []);
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <label className="text-xs uppercase tracking-wider text-muted-foreground">{label}</label>
       <Select
         value={value ?? ""}
         onValueChange={(v) => onChange(v || null)}
       >
-        <SelectTrigger className="w-[240px]">
+        <SelectTrigger className="w-full sm:w-[240px]">
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>

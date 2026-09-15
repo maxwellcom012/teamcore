@@ -180,7 +180,7 @@ export function MultiComparisonTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[200px]">
+              <TableHead className="sticky left-0 z-10 min-w-[150px] bg-card sm:min-w-[200px]">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -193,7 +193,7 @@ export function MultiComparisonTable({
                 </Button>
               </TableHead>
               {playerLabels.map((label, i) => (
-                <TableHead key={i} className="min-w-[150px]">
+                <TableHead key={i} className="min-w-[120px] sm:min-w-[150px]">
                   <div className="flex flex-col gap-0.5">
                     <span className="text-xs font-semibold text-foreground">
                       {label}

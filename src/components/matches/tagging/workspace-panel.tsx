@@ -29,16 +29,16 @@ export function WorkspacePanel({
   const { state, actions } = store;
   return (
     <Sheet open={state.panelOpen} onOpenChange={actions.setPanelOpen}>
-      <SheetContent side="right" className="w-[420px] p-0 sm:max-w-[420px]">
+      <SheetContent side="right" className="w-[92vw] max-w-[420px] p-0">
         <SheetHeader className="border-b px-4 py-3">
           <SheetTitle className="text-sm">Analysis workspace</SheetTitle>
         </SheetHeader>
         <Tabs defaultValue="filters" className="flex h-[calc(100%-3rem)] flex-col">
-          <TabsList className="mx-3 mt-2 grid grid-cols-4">
-            <TabsTrigger value="filters">Filters</TabsTrigger>
-            <TabsTrigger value="layers">Layers</TabsTrigger>
-            <TabsTrigger value="presets">Presets</TabsTrigger>
-            <TabsTrigger value="selection">Selection</TabsTrigger>
+          <TabsList className="mx-3 mt-2 grid h-auto grid-cols-2 gap-1 sm:grid-cols-4">
+            <TabsTrigger className="text-xs" value="filters">Filters</TabsTrigger>
+            <TabsTrigger className="text-xs" value="layers">Layers</TabsTrigger>
+            <TabsTrigger className="text-xs" value="presets">Presets</TabsTrigger>
+            <TabsTrigger className="text-xs" value="selection">Selection</TabsTrigger>
           </TabsList>
           <ScrollArea className="flex-1">
             <div className="p-3">

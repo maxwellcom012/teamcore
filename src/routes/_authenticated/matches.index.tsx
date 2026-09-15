@@ -35,6 +35,10 @@ export const Route = createFileRoute("/_authenticated/matches/")({
     meta: [
       { title: "Matches — SHABANA FC" },
       { name: "description", content: "Match analysis workspace for tagging and review." },
+      { property: "og:title", content: "Matches — SHABANA FC" },
+      { property: "og:description", content: "Match analysis workspace for tagging and review." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });
@@ -79,7 +83,42 @@ function MatchesIndex() {
         }
       />
       <MatchesTabs />
-      <div className="rounded-md border">
+      <div className="grid gap-3 sm:hidden">
+        {isLoading && <p className="rounded-md border p-4 text-sm text-muted-foreground">Loading…</p>}
+        {!isLoading && data.length === 0 && <p className="rounded-md border p-4 text-center text-sm text-muted-foreground">No matches yet.</p>}
+        {data.map((m) => (
+          <article key={m.id} className="rounded-lg border bg-card p-3">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+              <div className="min-w-0">
+                <h2 className="font-semibold">vs {m.opponent_name}</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {m.competition_name ?? m.competition_type} · <span className="capitalize">{m.venue_type}</span>
+                </p>
+                <p className="mt-1 text-sm">{new Date(m.kickoff_at).toLocaleString()}</p>
+              </div>
+              <div className="flex flex-col items-end gap-2">
+                <MatchStatusBadge status={m.status} />
+                {m.score_own != null && m.score_opponent != null && (
+                  <span className="rounded-md border bg-muted px-2 py-0.5 text-sm font-semibold tabular-nums">
+                    {m.score_own} – {m.score_opponent}
+                  </span>
+                )}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-end gap-2 border-t pt-2">
+              <Button asChild size="sm" variant="outline">
+                <Link to="/matches/$id" params={{ id: m.id }}>Open</Link>
+              </Button>
+              {canManage && (
+                <Button size="icon" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setPending({ id: m.id, label: `vs ${m.opponent_name}` })} aria-label={`Delete match vs ${m.opponent_name}`}>
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="hidden rounded-md border sm:block">
         <Table>
           <TableHeader>
             <TableRow>

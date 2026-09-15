@@ -87,8 +87,8 @@ export function AnalysisFilterBar({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="secondary" className="gap-1">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <Badge variant="secondary" className="w-fit gap-1">
           <Filter className="h-3 w-3" />
           Filters
           {activeCount > 0 && <span className="text-xs">({activeCount})</span>}
@@ -99,7 +99,7 @@ export function AnalysisFilterBar({
           value={filters.season_id ?? "all"}
           onValueChange={(v) => set({ season_id: v === "all" ? undefined : v })}
         >
-          <SelectTrigger className="h-8 w-[150px] text-xs">
+          <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
             <SelectValue placeholder="Season" />
           </SelectTrigger>
           <SelectContent>
@@ -115,7 +115,7 @@ export function AnalysisFilterBar({
         {/* Matches (multi) */}
         <Popover open={matchOpen} onOpenChange={setMatchOpen}>
           <PopoverTrigger asChild>
-            <Button variant="outline" className="h-8 justify-between text-xs sm:w-[220px]">
+            <Button variant="outline" className="h-8 w-full justify-between text-xs sm:w-[220px]">
               <span className="truncate">
                 {matchCount === 0 ? "All matches" : `${matchCount} selected`}
               </span>
@@ -177,7 +177,7 @@ export function AnalysisFilterBar({
             set({ venue_type: v === "all" ? undefined : (v as AnalysisFilters["venue_type"]) })
           }
         >
-          <SelectTrigger className="h-8 w-[120px] text-xs">
+          <SelectTrigger className="h-8 w-full text-xs sm:w-[120px]">
             <SelectValue placeholder="Venue" />
           </SelectTrigger>
           <SelectContent>
@@ -214,13 +214,13 @@ export function AnalysisFilterBar({
       </div>
 
       {showMore && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+        <div className="grid grid-cols-2 items-center gap-2 rounded-md border bg-muted/30 p-2 sm:flex sm:flex-wrap">
           {/* Competition */}
           <Select
             value={filters.competition_type ?? "all"}
             onValueChange={(v) => set({ competition_type: v === "all" ? undefined : v })}
           >
-            <SelectTrigger className="h-8 w-[150px] text-xs">
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[150px]">
               <SelectValue placeholder="Competition" />
             </SelectTrigger>
             <SelectContent>
@@ -238,7 +238,7 @@ export function AnalysisFilterBar({
             value={filters.official_only ? "official" : "all"}
             onValueChange={(v) => set({ official_only: v === "official" ? true : undefined })}
           >
-            <SelectTrigger className="h-8 w-[140px] text-xs">
+            <SelectTrigger className="h-8 w-full text-xs sm:w-[140px]">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -248,21 +248,21 @@ export function AnalysisFilterBar({
           </Select>
 
           {/* Date range */}
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <span>From</span>
+          <div className="col-span-2 grid grid-cols-2 gap-2 text-xs text-muted-foreground sm:flex sm:items-center">
+            <label className="grid gap-1"><span>From</span>
             <Input
               type="date"
-              className="h-8 w-[130px] text-xs"
+              className="h-8 w-full text-xs sm:w-[130px]"
               value={filters.date_from ?? ""}
               onChange={(e) => set({ date_from: e.target.value || undefined })}
-            />
-            <span>To</span>
+            /></label>
+            <label className="grid gap-1"><span>To</span>
             <Input
               type="date"
-              className="h-8 w-[130px] text-xs"
+              className="h-8 w-full text-xs sm:w-[130px]"
               value={filters.date_to ?? ""}
               onChange={(e) => set({ date_to: e.target.value || undefined })}
-            />
+            /></label>
           </div>
         </div>
       )}

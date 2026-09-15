@@ -26,7 +26,7 @@ export function TimelineTable({ columns, rows, emptyMessage, className }: Timeli
   }
   return (
     <div className={"w-full overflow-x-auto " + (className ?? "")}>
-      <table className="w-full min-w-[420px] text-sm">
+      <table className="w-full min-w-[360px] text-sm sm:min-w-[420px]">
         <thead>
           <tr className="border-b border-border/60 text-left text-xs uppercase tracking-wider text-muted-foreground">
             {columns.map((c) => (

@@ -117,7 +117,7 @@ export function VideoLibraryView() {
   };
 
   return (
-    <div className="space-y-4 p-4 md:p-6">
+    <div className="min-w-0 space-y-4 sm:p-1 md:p-3">
       <header>
         <h1 className="text-xl font-semibold">Video Library</h1>
         <p className="text-sm text-muted-foreground">
@@ -139,8 +139,8 @@ export function VideoLibraryView() {
         </TabsList>
 
         <TabsContent value="playlists" className="mt-4">
-          <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-            <Card>
+          <div className="grid min-w-0 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+            <Card className="min-w-0">
               <CardContent className="space-y-2 p-3">
                 <div className="flex gap-1">
                   <Input
@@ -216,7 +216,7 @@ export function VideoLibraryView() {
               </CardContent>
             </Card>
 
-            <Card>
+            <Card className="min-w-0">
               <CardContent className="p-3">
                 {active ? (
                   <PlaylistDetail playlistId={active} />
@@ -234,7 +234,7 @@ export function VideoLibraryView() {
           <TabsContent value="downloads" className="mt-4">
             <Card>
               <CardContent className="space-y-2 p-3">
-                <div className="flex flex-wrap items-center gap-2 border-b pb-2">
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b pb-2 sm:flex sm:flex-wrap">
                   <label className="flex items-center gap-2 text-xs text-muted-foreground">
                     <Checkbox
                       checked={allPicked}
@@ -245,7 +245,7 @@ export function VideoLibraryView() {
                     Select all
                   </label>
                   <span className="text-xs text-muted-foreground">{picked.size} selected</span>
-                  <div className="flex-1" />
+                  <div className="hidden flex-1 sm:block" />
                   <Button
                     size="sm"
                     variant="destructive"
@@ -279,7 +279,7 @@ export function VideoLibraryView() {
                       : e.status;
                   return (
                     <div key={e.id} className="rounded-md border bg-card p-3 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
                         <Checkbox
                           checked={picked.has(e.id)}
                           onCheckedChange={() => togglePick(e.id)}
@@ -294,13 +294,14 @@ export function VideoLibraryView() {
                         >
                           {status === "ready" ? "completed" : status}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">
+                        <span className="col-span-3 text-xs text-muted-foreground sm:col-span-1">
                           {readyCount} of {total} clips ·{" "}
                           {size(job?.sizeBytes ?? e.size_bytes) } · {when(e.created_at)}
                         </span>
                         {preparing ? (
                           <Button
                             size="sm"
+                            className="col-span-3 w-full sm:col-span-1 sm:w-auto"
                             variant="ghost"
                             onClick={() => void cancelExportJob(e.id)}
                           >
@@ -309,6 +310,7 @@ export function VideoLibraryView() {
                         ) : (
                           <Button
                             size="sm"
+                            className="col-span-3 w-full sm:col-span-1 sm:w-auto"
                             variant="ghost"
                             disabled={!onThisDevice || readyCount === 0 || busy === e.id}
                             onClick={() => void download(e.id)}
@@ -323,6 +325,7 @@ export function VideoLibraryView() {
                         )}
                         <Button
                           size="sm"
+                          className="col-span-3 w-full sm:col-span-1 sm:w-auto"
                           variant="ghost"
                           onClick={() => setOpenId(e.playlist_id ?? null)}
                           disabled={!e.playlist_id}

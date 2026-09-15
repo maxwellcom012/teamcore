@@ -108,7 +108,7 @@ export function TeamStatisticsTable({
             setDir(d);
           }}
         >
-          <SelectTrigger className="h-8 w-[200px] text-xs">
+          <SelectTrigger className="h-8 w-full text-xs sm:w-[200px]">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -127,7 +127,7 @@ export function TeamStatisticsTable({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="min-w-[220px]">
+              <TableHead className="sticky left-0 z-10 min-w-[160px] bg-card sm:min-w-[220px]">
                 <Button
                   variant="ghost"
                   size="sm"
@@ -176,7 +176,7 @@ export function TeamStatisticsTable({
           <TableBody>
             {rows.map((r) => (
               <TableRow key={r.id}>
-                <TableCell className="font-medium">{r.label}</TableCell>
+                <TableCell className="sticky left-0 z-10 bg-card font-medium">{r.label}</TableCell>
                 <TableCell className="text-right tabular-nums">
                   {formatNumber(r.raw, r.unit)}
                 </TableCell>

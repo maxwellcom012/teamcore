@@ -394,7 +394,7 @@ export function PlayerComparisonView({
               value={sortOption}
               onValueChange={(v) => setSortOption(v as SortOption)}
             >
-              <SelectTrigger className="w-[240px]">
+              <SelectTrigger className="w-full sm:w-[240px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

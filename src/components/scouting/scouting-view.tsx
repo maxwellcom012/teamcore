@@ -223,8 +223,8 @@ export function ScoutingView() {
       />
 
       {/* Non-statistic scouting filters */}
-      <div className="flex flex-wrap items-end gap-3 rounded-md border border-border/60 bg-background p-3">
-        <div className="flex flex-col gap-1">
+      <div className="grid grid-cols-2 items-end gap-3 rounded-md border border-border/60 bg-background p-3 sm:flex sm:flex-wrap">
+        <div className="col-span-2 flex min-w-0 flex-col gap-1">
           <label className="text-xs uppercase tracking-wider text-muted-foreground">
             Search
           </label>
@@ -234,7 +234,7 @@ export function ScoutingView() {
               value={uiFilters.search}
               onChange={(e) => setUiFilters((f) => ({ ...f, search: e.target.value }))}
               placeholder="Name, position, team, nationality"
-              className="w-[260px] pl-8"
+              className="w-full pl-8 sm:w-[260px]"
             />
           </div>
         </div>

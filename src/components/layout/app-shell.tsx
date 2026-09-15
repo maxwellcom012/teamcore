@@ -41,7 +41,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div
                 className={cn(
                   "mx-auto w-full pb-28",
-                  tagging ? "max-w-none p-2 md:p-3" : "max-w-7xl p-4 md:p-6 lg:p-8",
+                  tagging ? "max-w-none p-2 md:p-3" : "max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8",
                 )}
               >
                 {children}

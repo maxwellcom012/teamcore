@@ -127,7 +127,7 @@ export function VideoPlayerWidget({
               value={urlDraft}
               onChange={(e) => setUrlDraft(e.target.value)}
               placeholder="https://…/second-half.mp4"
-              className="h-8 w-[220px]"
+              className="h-8 w-full min-w-0 sm:w-[220px]"
             />
             <Button
               size="sm"
@@ -162,7 +162,7 @@ export function VideoPlayerWidget({
               value={reattachUrl}
               onChange={(e) => setReattachUrl(e.target.value)}
               placeholder="https://server.com/matches/first-half.mp4"
-              className="h-8 w-[240px]"
+              className="h-8 w-full min-w-0 sm:w-[240px]"
             />
             <Button
               size="sm"

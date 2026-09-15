@@ -85,15 +85,15 @@ export function TeamBenchmarksView() {
   return (
     <div className="flex flex-col gap-4">
       <TeamGlobalFilterBar />
-      <div className="flex flex-wrap items-end gap-3 rounded-md border border-border/60 bg-muted/30 p-3">
-        <div className="min-w-[220px] flex-1">
+      <div className="grid grid-cols-2 items-end gap-3 rounded-md border border-border/60 bg-muted/30 p-3 sm:flex sm:flex-wrap">
+        <div className="col-span-2 min-w-0 flex-1 sm:min-w-[220px]">
           <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">Position group</label>
           <Select value={group.id} onValueChange={(value) => setGroupId(value as typeof groupId)}>
             <SelectTrigger><SelectValue /></SelectTrigger>
             <SelectContent>{BENCHMARK_GROUPS.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
-        <div className="w-[170px]">
+        <div className="w-full sm:w-[170px]">
           <label className="mb-1 block text-xs uppercase tracking-wider text-muted-foreground">Minimum minutes</label>
           <Select value={String(minimumMinutes)} onValueChange={(value) => setMinimumMinutes(Number(value))}>
             <SelectTrigger><SelectValue /></SelectTrigger>
@@ -105,18 +105,18 @@ export function TeamBenchmarksView() {
         {rows.length > 0 && rows.length < SMALL_COHORT && (
           <Badge variant="secondary">{analyst ? "Small sample — ranks indicative only" : "Few players — figures are a guide"}</Badge>
         )}
-        <div className="ml-auto inline-flex overflow-hidden rounded-md border border-border">
+        <div className="col-span-2 inline-flex w-full overflow-hidden rounded-md border border-border sm:ml-auto sm:w-auto">
           <button
             type="button"
             onClick={() => chooseMode(false)}
-            className={`px-3 py-1.5 text-xs ${analyst ? "text-muted-foreground hover:bg-muted/60" : "bg-primary text-primary-foreground"}`}
+            className={`flex-1 px-3 py-1.5 text-xs sm:flex-none ${analyst ? "text-muted-foreground hover:bg-muted/60" : "bg-primary text-primary-foreground"}`}
           >
             Coach view
           </button>
           <button
             type="button"
             onClick={() => chooseMode(true)}
-            className={`px-3 py-1.5 text-xs ${analyst ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60"}`}
+            className={`flex-1 px-3 py-1.5 text-xs sm:flex-none ${analyst ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted/60"}`}
           >
             Analyst details
           </button>
