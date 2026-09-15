@@ -76,6 +76,8 @@ export function calculateSequenceMetrics(
   let finalThirdEntry = false;
   let boxEntry = false;
   let entryChannel: PitchChannel | null = null;
+  let finalThirdChannel: PitchChannel | null = null;
+  let actionsToFinalThird: number | null = null;
 
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
@@ -92,6 +94,13 @@ export function calculateSequenceMetrics(
     if (ctx.end) points.push(ctx.end);
     if (!ctx.start) missingSpatialData = true;
     if (ctx.enteredFinalThird || (ctx.startThird !== "attacking" && ctx.endThird === "attacking")) {
+      if (!finalThirdEntry) {
+        // Actions used to get there = own on-ball actions counted so far,
+        // including the entering action itself.
+        actionsToFinalThird = onBallActions > 0 ? onBallActions : 1;
+        if (ctx.end) finalThirdChannel = channelOf(ctx.end);
+        else if (ctx.start) finalThirdChannel = channelOf(ctx.start);
+      }
       finalThirdEntry = true;
     }
     if (ctx.enteredPenaltyArea || (!ctx.inOpponentBoxStart && ctx.inOpponentBoxEnd)) {
