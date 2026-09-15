@@ -25,9 +25,22 @@ function TagPage() {
     queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
   });
 
+  const notFound = matchQ.isError || (matchQ.isSuccess && !matchQ.data);
+  if (notFound) {
+    return (
+      <div className="p-6 text-sm text-muted-foreground">
+        This match could not be found. It may have been deleted, or the link is incorrect.{" "}
+        <Link to="/matches" className="text-primary underline">
+          Back to matches
+        </Link>
+      </div>
+    );
+  }
+
   if (!matchQ.data || !squadQ.data || !rosterQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading tagging workspace…</div>;
   }
+
   const match = matchQ.data as {
     opponent_name: string;
     status: string;
