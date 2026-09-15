@@ -1,18 +1,19 @@
 // Off-screen capture for Player Analysis PDFs: mounts the real AnalysisRadar
-// and a plain pitch + HeatmapLayer per player, rasterizes each SVG, and
-// hands back data URLs for the pdfmake report.
+// and the real DensityHeatmap (same KDE engine as the Player Analysis page) per
+// player, rasterizes each SVG, and hands back data URLs for the pdfmake report.
 
 import { useEffect, useRef, type CSSProperties } from "react";
 
 import type { AnalysisEvent, RadarScore } from "@/lib/player-analysis";
-import { rasterizeStage, type RasterizedStage } from "@/components/matches/maps/map-engine/rasterize-stage";
+import {
+  matchCountOf,
+  selectHeatmapPoints,
+} from "@/lib/player-analysis/core/heatmap";
+import type { RasterizedStage } from "@/components/matches/maps/map-engine/rasterize-stage";
 import { rasterizeSvg } from "@/components/matches/maps/map-engine/rasterize-svg";
-import { HeatmapLayer, type HeatmapCell } from "@/components/dashboard/football/HeatmapLayer";
+import { DensityHeatmap } from "@/components/analysis/heatmap/density-heatmap";
 import { AnalysisRadar } from "./analysis-radar";
-
-const COLS = 24;
-const ROWS = 16;
-const KERNEL = 2;
+import { seriesColors } from "@/components/radar/colors";
 
 export interface PlayerCaptureInput {
   playerId: string;
@@ -33,40 +34,6 @@ export interface CaptureResult {
   combinedRadar: RasterizedStage | null;
 }
 
-function heatmapCells(events: AnalysisEvent[]): HeatmapCell[] {
-  const grid = new Float32Array(COLS * ROWS);
-  for (const e of events) {
-    if (e.x_start == null || e.y_start == null) continue;
-    const cx = Math.min(COLS - 1, Math.max(0, Math.floor((e.x_start / 100) * COLS)));
-    const cy = Math.min(ROWS - 1, Math.max(0, Math.floor((e.y_start / 100) * ROWS)));
-    for (let dx = -KERNEL; dx <= KERNEL; dx++) {
-      for (let dy = -KERNEL; dy <= KERNEL; dy++) {
-        const gx = cx + dx;
-        const gy = cy + dy;
-        if (gx < 0 || gy < 0 || gx >= COLS || gy >= ROWS) continue;
-        grid[gy * COLS + gx]! += Math.exp(-(dx * dx + dy * dy) / 2);
-      }
-    }
-  }
-  let max = 0;
-  for (const v of grid) if (v > max) max = v;
-  if (max === 0) return [];
-  const out: HeatmapCell[] = [];
-  for (let gy = 0; gy < ROWS; gy++) {
-    for (let gx = 0; gx < COLS; gx++) {
-      const v = grid[gy * COLS + gx]!;
-      if (v <= max * 0.08) continue;
-      out.push({
-        x: (gx + 0.5) / COLS,
-        y: (gy + 0.5) / ROWS,
-        width: 1 / COLS,
-        height: 1 / ROWS,
-        intensity: v / max,
-      });
-    }
-  }
-  return out;
-}
 
 export function AnalysisReportCapture({
   players,
