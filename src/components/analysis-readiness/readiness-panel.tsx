@@ -65,8 +65,10 @@ export function ReadinessPanel({
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <span className="font-mono text-2xl font-semibold">{score.overallPct}%</span>
-          <ConfidenceBadge level={score.confidence} reason={score.confidenceReason} />
+          <span className="font-mono text-2xl font-semibold">
+            {score.overallPct == null ? "n/a" : `${Math.round(score.overallPct)}%`}
+          </span>
+          <ConfidenceBadge level={score.confidence} />
           <Badge variant="secondary">{BAND_LABEL[band]}</Badge>
         </div>
       </CardHeader>
@@ -77,14 +79,14 @@ export function ReadinessPanel({
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-xs font-medium">{d.label}</span>
                 <span className="font-mono text-sm">
-                  {d.applicable === 0 ? "n/a" : `${d.pct}%`}
+                  {d.expected === 0 || d.pct == null ? "n/a" : `${Math.round(d.pct)}%`}
                 </span>
               </div>
-              <Progress value={d.applicable === 0 ? 0 : d.pct} className="h-1.5" />
-              <p className="text-[11px] text-muted-foreground">
-                {d.applicable === 0
+              <Progress value={d.pct ?? 0} className="h-1.5" />
+              <p className="text-[11px] text-muted-foreground" title={d.reason}>
+                {d.expected === 0
                   ? "No events require this yet."
-                  : `${d.present} of ${d.applicable} events · ${CONFIDENCE_LABEL[d.confidence]} confidence`}
+                  : `${d.present} of ${d.expected} events · ${CONFIDENCE_LABEL[d.confidence]} confidence`}
               </p>
             </div>
           ))}
