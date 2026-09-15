@@ -354,6 +354,9 @@ export const createEvent = createServerFn({ method: "POST" })
       y_start?: number | null;
       x_end?: number | null;
       y_end?: number | null;
+      /** Shooting context: body part used, and how the ball came into play. */
+      body_part?: string | null;
+      set_piece?: string | null;
       possession_id?: string | null;
       tags?: string[];
       metadata?: Record<string, unknown>;
@@ -386,6 +389,8 @@ export const createEvent = createServerFn({ method: "POST" })
         y_start: data.y_start ?? null,
         x_end: data.x_end ?? null,
         y_end: data.y_end ?? null,
+        body_part: data.body_part ?? null,
+        set_piece: data.set_piece ?? null,
         possession_id: data.possession_id ?? null,
         tags: data.tags ?? [],
         metadata: (data.metadata ?? {}) as never,
