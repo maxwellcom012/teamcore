@@ -12,7 +12,7 @@
 
 import { useState } from "react";
 import { radarAxisMax, radarNormalize, type RadarInput } from "@/lib/radar";
-import { seriesColor } from "./colors";
+import { seriesColors } from "./colors";
 
 export interface RadarChartProps {
   input: RadarInput;
@@ -178,7 +178,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
       >
         <defs>
           {input.series.map((s) => {
-            const color = seriesColor(s.id);
+            const color = s.color ?? palette[s.id]!;
             return (
               <linearGradient
                 key={`grad-${s.id}`}
@@ -282,7 +282,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
           const pts = seriesPoints(idx);
           const d = seriesPath(pts);
           if (!d) return null;
-          const color = seriesColor(s.id);
+          const color = s.color ?? palette[s.id]!;
           return (
             <g key={s.id}>
               <path
@@ -345,7 +345,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
           <span key={s.id} className="inline-flex items-center gap-1.5">
             <span
               className="inline-block h-2.5 w-4 rounded-sm"
-              style={{ background: seriesColor(s.id) }}
+              style={{ background: s.color ?? palette[s.id]! }}
             />
             {s.label}
           </span>

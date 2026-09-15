@@ -7,13 +7,15 @@
 
 import { useState } from "react";
 import type { RadarScore } from "@/lib/player-analysis";
-import { seriesColor } from "@/components/radar/colors";
+import { seriesColors } from "@/components/radar/colors";
 import { fmt } from "./metric-format";
 
 export interface RadarSeriesInput {
   id: string;
   label: string;
   scores: RadarScore[];
+  /** Explicit colour, used when the caller shares one palette across charts. */
+  color?: string;
 }
 
 export interface AnalysisRadarProps {
@@ -163,7 +165,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
 
         {/* series */}
         {series.map((s) => {
-          const color = seriesColor(s.id);
+          const color = s.color ?? palette[s.id]!;
           const points = s.scores.map((sc, i) => {
             const angle = start + i * step;
             const value = sc.score ?? 0;
@@ -217,7 +219,7 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
             <span key={s.id} className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span
                 className="inline-block h-2.5 w-2.5 rounded-sm"
-                style={{ background: seriesColor(s.id) }}
+                style={{ background: s.color ?? palette[s.id]! }}
               />
               {s.label}
             </span>
