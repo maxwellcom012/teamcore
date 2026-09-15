@@ -28,7 +28,9 @@ export function XgBlock({
   const rows: Array<[string, string]> = [
     ["Goals", String(summary.goals)],
     ["xG", fmt2(summary.totalXg)],
-    ["xG / 90", fmt2(summary.xgPer90)],
+    ["Penalty xG", fmt2(summary.penaltyXg)],
+    ["Open-play xG (npxG)", fmt2(summary.nonPenaltyXg)],
+    ["npxG / 90", fmt2(summary.nonPenaltyXgPer90)],
     ["Goals − xG", signed2(summary.goalsMinusXg)],
     ["xG / Shot", fmt2(summary.xgPerShot)],
   ];
@@ -41,9 +43,12 @@ export function XgBlock({
         </p>
         <span className="text-[10px] tabular-nums text-muted-foreground">
           {summary.shots} shots · {summary.shotsWithValue} with xG
+          {summary.penaltyAttempts > 0
+            ? ` · ${summary.penaltyAttempts} penalt${summary.penaltyAttempts === 1 ? "y" : "ies"} (${summary.penaltyGoals} scored)`
+            : ""}
         </span>
       </div>
-      <dl className="grid grid-cols-2 text-center sm:grid-cols-5 sm:divide-x">
+      <dl className="grid grid-cols-2 text-center sm:grid-cols-4 lg:grid-cols-7 sm:divide-x">
         {rows.map(([label, value]) => (
           <div key={label} className="border-b px-1 py-2 last:border-b-0 sm:border-b-0">
             <dt className="text-[10px] text-muted-foreground">{label}</dt>
@@ -55,8 +60,10 @@ export function XgBlock({
         {summary.modelName} ({summary.modelVersion}).
         {summary.locationOnlyShare != null &&
           ` ${Math.round(summary.locationOnlyShare * 100)}% of valued shots are location-only.`}{" "}
-        Goals − xG = Goals minus total xG.
+        Goals − xG = Goals minus total xG. Penalties are included in xG at a fixed
+        model value and separated out as Penalty xG, so xG = Penalty xG + npxG.
       </p>
+
     </div>
   );
 }
