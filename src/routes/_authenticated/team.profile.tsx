@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/page-header";
 import { TeamNav, TeamProfileView } from "@/components/team-profile";
+import { TeamReadinessPanel } from "@/components/analysis-readiness/team-readiness";
 
 export const Route = createFileRoute("/_authenticated/team/profile")({
   component: TeamProfilePage,
@@ -30,6 +31,7 @@ function TeamProfilePage() {
         description="Team identity across all competitions and seasons."
       />
       <TeamNav />
+      <TeamReadinessPanel />
       <TeamProfileView />
     </div>
   );
