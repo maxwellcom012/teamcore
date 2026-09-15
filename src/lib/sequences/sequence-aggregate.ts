@@ -157,14 +157,68 @@ export interface SequenceSpatialTrends {
   endPoints: SequenceSpatialPoint[];
   buildUpPaths: SequenceSpatialPath[];
   transitionStartPoints: SequenceSpatialPoint[];
+  /**
+   * Where possession actually died: the last tagged point of sequences that
+   * ended in a loss (turnover, unsuccessful action, offside, foul against us).
+   * Retained / period-end / gap endings are excluded — they are not losses.
+   */
+  lossPoints: SequenceSpatialPoint[];
   /** Sequences with at least one untagged coordinate — reported, not hidden. */
   sequencesMissingSpatialData: number;
   spatialCoverage: Measure;
 }
 
+/** Count of sequences falling in a bucket, with the bucket's own label. */
+export interface SequenceBucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface SequenceDistributions {
+  /** Tagged pass attempts per sequence: 1–2 / 3–4 / 5–6 / 7+ (0 kept apart). */
+  passesPerSequence: SequenceBucket[];
+  /**
+   * Own on-ball actions used to reach the final third: 1–3 / 4–6 / 7+.
+   * Sequences that never entered it are reported separately, never as "many".
+   */
+  actionsToFinalThird: SequenceBucket[];
+  sequencesReachingFinalThird: Measure;
+  /** Average ground gained toward goal, in normalized pitch-length units. */
+  avgProgressionDistance: Measure;
+  /** Average forward progress ÷ travelled path (0..1). */
+  avgVerticality: Measure;
+}
+
+/**
+ * What actually happened AFTER a final-third entry. One definition, used by
+ * every page: the population is sequences that entered the final third.
+ */
+export interface FinalThirdEntryQuality {
+  channel: ChannelKey;
+  entries: number;
+  reachedBox: number;
+  shots: number;
+  goals: number;
+  /** Entries whose sequence ended in a loss without reaching the box. */
+  lostBeforeBox: number;
+  boxRate: Measure;
+  shotRate: Measure;
+  goalRate: Measure;
+  lossRate: Measure;
+}
+
 export interface SequencePlayerCount {
   playerId: string;
   count: number;
+}
+
+/** How much of the team's sequence play a player is actually part of. */
+export interface SequenceInvolvement {
+  playerId: string;
+  sequences: number;
+  progressiveSequences: number;
+  shotProducingSequences: number;
 }
 
 export interface SequenceMatchTrendRow extends SequenceMatchContext {
