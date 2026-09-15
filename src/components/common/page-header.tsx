@@ -15,14 +15,16 @@ export function PageHeader({ eyebrow, title, description, actions }: PageHeaderP
           {eyebrow}
         </span>
       )}
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+      <div className="flex flex-col items-stretch gap-3 sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
         <div className="min-w-0">
           <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">{title}</h1>
           {description && (
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>
           )}
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+        {actions && (
+          <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0">{actions}</div>
+        )}
       </div>
     </div>
   );
