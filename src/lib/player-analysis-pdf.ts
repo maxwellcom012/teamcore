@@ -1,154 +1,198 @@
-// Player Analysis PDF reports — client-side pdfmake renderer (lazy-loaded).
+// Player Analysis PDF reports — client-side pdfmake renderer (lazy-loaded),
+// built entirely on the shared TeamCore PDF design system (@/lib/pdf-design).
 //
-// Three layouts:
-//  - Individual: A4 portrait — profile, key stats, radar, heatmap, sections.
-//  - Comparison: A4 portrait — one table per section, leader in bold.
-//  - Squad cards: A4 landscape, 2×2 player cards per page.
+// Three report types:
+//  - Individual Player Report  — exactly one player (A4 portrait).
+//  - Player Comparison Report  — two or more players (portrait up to 3
+//    players, landscape from 4 so wide tables are never squeezed).
+//  - Squad Analysis Cards      — A4 landscape contact sheet.
 //
-// Numbers come straight from the analysis engine; charts are rasterized
-// from the real components (see analysis-report-capture.tsx).
+// This module renders only. Every number comes from the player-analysis
+// engine, reliability rules come from the shared display formatter, and
+// strengths / development areas come from buildPlayerProfile — nothing is
+// recomputed, estimated or invented here.
 
-import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
+import type { Content } from "pdfmake/interfaces";
 
 import type {
+  MetricDefinition,
   MetricValue,
   PlayerAnalysis,
   PositionTemplate,
   RadarScore,
 } from "@/lib/player-analysis";
-import { METRICS, templateForPosition } from "@/lib/player-analysis";
+import { buildPlayerProfile, METRICS, templateForPosition } from "@/lib/player-analysis";
 import type { DisplayMode } from "@/components/player-analysis/metric-format";
-import { fmt } from "@/components/player-analysis/metric-format";
+import { displayText, displayValue, fmt, fmtInt } from "@/components/player-analysis/metric-format";
 import { playerSections, SECTION_ORDER } from "@/components/player-analysis/analysis-sections";
+import {
+  buildDocument,
+  bullets,
+  contentWidth,
+  coverBlock,
+  dataTable,
+  figure,
+  generatedLabel,
+  keyValues,
+  kpiGrid,
+  loadPdfMake,
+  notAvailable,
+  paragraph,
+  section,
+  subheading,
+  type DataCell,
+  type Kpi,
+  type PdfBranding,
+  type PdfIdentity,
+  type RasterImage,
+} from "@/lib/pdf-design";
 
-export interface AnalysisPdfBranding {
-  clubName: string;
-  logoDataUrl: string | null;
+export type AnalysisPdfBranding = PdfBranding;
+
+/** Scope shown on the cover of every player report. */
+export interface AnalysisReportScope {
+  label: string;
+  /** Human-readable active filters, already resolved by the UI. */
+  filters: string[];
+  matchCount: number;
 }
 
-interface RasterImage {
-  dataUrl: string;
-  width: number;
-  height: number;
-}
+const MODE_LABEL: Record<DisplayMode, string> = {
+  per90: "Per 90 minutes",
+  total: "Totals",
+};
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e2e8f0";
-const HEAD_BG = "#f1f5f9";
-const GREEN = "#16a34a";
-
-/** Display-mode aware numeric value (per90 falls back to raw). */
-function modeValue(m: MetricValue | undefined, mode: DisplayMode): number | null {
-  if (!m) return null;
-  return mode === "per90" ? (m.per90 ?? m.raw) : m.raw;
-}
-
-function modeLabel(v: number | null, m: MetricValue): string {
-  if (v == null) return "—";
-  return `${fmt(v, m.kind === "percent" ? 0 : 1)}${m.kind === "percent" ? "%" : ""}`;
-}
-
-type PdfMake = typeof import("pdfmake/build/pdfmake");
-
-async function loadPdfMake(): Promise<PdfMake> {
-  const pdfMakeModule = await import("pdfmake/build/pdfmake");
-  const vfsFonts = await import("pdfmake/build/vfs_fonts");
-  const pdfMake = (pdfMakeModule as unknown as { default: PdfMake }).default;
-  const vfs = (
-    vfsFonts as unknown as {
-      pdfMake?: { vfs?: unknown };
-      default?: { pdfMake?: { vfs?: unknown } };
-    }
-  ).pdfMake?.vfs;
-  if (vfs) (pdfMake as unknown as { vfs: unknown }).vfs = vfs;
-  return pdfMake;
-}
-
-function headerBlock(branding: AnalysisPdfBranding, title: string, subtitle: string): Content {
-  return {
-    columns: [
-      branding.logoDataUrl
-        ? { image: branding.logoDataUrl, width: 40, height: 40 }
-        : { text: "", width: 40 },
-      {
-        width: "*",
-        stack: [
-          { text: branding.clubName, fontSize: 9, bold: true, color: MUTED },
-          { text: title, fontSize: 17, bold: true, color: INK, margin: [0, 1, 0, 1] },
-          { text: subtitle, fontSize: 9, color: MUTED },
-        ],
-        margin: [8, 0, 0, 0],
-      },
-    ],
-    columnGap: 4,
-    margin: [0, 0, 0, 10],
-  };
-}
-
-function footer(clubName: string) {
-  return (currentPage: number, pageCount: number): Content => ({
-    columns: [
-      { text: `${clubName} · Player Analysis`, fontSize: 7, color: MUTED },
-      { text: `${currentPage} / ${pageCount}`, fontSize: 7, color: MUTED, alignment: "right" },
-    ],
-    margin: [28, 4, 28, 0],
-  });
-}
-
-function kvTable(rows: [string, string][]): Content {
-  return {
-    table: {
-      widths: ["*", "auto"],
-      body: rows.map(([k, v]) => [
-        { text: k, fontSize: 8, color: MUTED, margin: [0, 2, 0, 2] },
-        { text: v, fontSize: 9, bold: true, color: INK, alignment: "right", margin: [0, 2, 0, 2] },
-      ]),
-    },
-    layout: "noBorders",
-  };
-}
-
-function statsTable(label: string, rows: { label: string; value: string }[]): Content {
-  return {
-    stack: [
-      { text: label.toUpperCase(), fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
-      {
-        table: {
-          widths: ["*", "auto"],
-          body: rows.map((r) => [
-            { text: r.label, fontSize: 8.5, color: INK },
-            { text: r.value, fontSize: 8.5, bold: true, alignment: "right", color: INK },
-          ]),
-        },
-        layout: {
-          fillColor: (i: number) => (i % 2 === 0 ? HEAD_BG : null),
-          hLineWidth: () => 0,
-          vLineWidth: () => 0,
-          paddingTop: () => 2.5,
-          paddingBottom: () => 2.5,
-          paddingLeft: () => 5,
-          paddingRight: () => 5,
-        },
-      },
-    ],
-    margin: [0, 0, 0, 8],
-  };
-}
-
-function modeSuffix(mode: DisplayMode): string {
+function modeSuffix(mode: DisplayMode, m: MetricValue | undefined): string {
+  if (!m) return "";
+  if (m.kind === "percent") return " %";
+  if (m.kind === "value") return m.unit ? ` ${m.unit}` : "";
   return mode === "per90" ? " /90" : "";
 }
 
+function safeFileName(text: string): string {
+  return text.replace(/[^\w\-]+/g, "_").replace(/^_+|_+$/g, "") || "report";
+}
+
+function identityOf(branding: AnalysisPdfBranding, reportType: string, subject: string): PdfIdentity {
+  return { branding, reportType, subject };
+}
+
+function scopeMeta(
+  scope: AnalysisReportScope,
+  mode: DisplayMode,
+  extra: [string, string][] = [],
+): [string, string][] {
+  return [
+    ["Scope", scope.label],
+    ["Matches in scope", String(scope.matchCount)],
+    ["Value basis", MODE_LABEL[mode]],
+    ...extra,
+  ];
+}
+
+const RELIABILITY_NOTE =
+  "Values marked “—” are not measurable in this scope: the metric has no attempts, or outcome tagging for that event family is incomplete across the dataset. A “*” marks a percentage below the documented minimum sample.";
+
 // ---------------------------------------------------------------------------
-// Individual report
+// Shared blocks
+// ---------------------------------------------------------------------------
+
+function profileBlock(player: PlayerAnalysis, template: PositionTemplate, scores: RadarScore[]): Content {
+  const scored = scores.filter((s) => s.score != null);
+  const avg = scored.length > 0 ? scored.reduce((s, r) => s + (r.score ?? 0), 0) / scored.length : null;
+  return keyValues([
+    ["Position", player.position ?? "Not recorded"],
+    ["Interpretation template", template.label],
+    ["Shirt number", player.jerseyNumber == null ? "—" : String(player.jerseyNumber)],
+    ["Matches / starts", `${player.matches} / ${player.starts}`],
+    ["Minutes played", fmtInt(player.minutes)],
+    ["Minutes per match", player.minutesPerMatch == null ? "—" : fmt(player.minutesPerMatch, 0)],
+    ["Average radar score", avg == null ? "—" : fmt(avg, 0)],
+  ]);
+}
+
+function kpisFor(player: PlayerAnalysis, template: PositionTemplate, mode: DisplayMode): Kpi[] {
+  return template.key.slice(0, 8).map((id) => {
+    const m = player.metrics[id];
+    return {
+      label: `${m?.label ?? id}${modeSuffix(mode, m)}`,
+      value: displayText(m, mode),
+      hint: null,
+    };
+  });
+}
+
+function findingsBlock(
+  player: PlayerAnalysis,
+  template: PositionTemplate,
+  scores: RadarScore[],
+  width: number,
+): Content {
+  const profile = buildPlayerProfile(player, template, scores);
+  const body: Content[] = [paragraph(profile.summary)];
+
+  if (profile.strengths.length > 0) {
+    body.push(subheading("Strengths"));
+    body.push(bullets(profile.strengths.map((i) => `${i.metricLabel} — ${i.text} (${i.evidence})`)));
+  }
+  if (profile.developments.length > 0) {
+    body.push(subheading("Development areas"));
+    body.push(
+      bullets(profile.developments.map((i) => `${i.metricLabel} — ${i.text} (${i.evidence})`)),
+    );
+  }
+  if (profile.strengths.length === 0 && profile.developments.length === 0) {
+    body.push(
+      notAvailable(
+        "No axis separates far enough from the position cohort in this scope to support a strength or development claim.",
+      ),
+    );
+  }
+  body.push({ text: profile.confidenceNote, style: "small", margin: [0, 2, 0, 0] });
+
+  return section({ title: "Executive summary", body, width });
+}
+
+function radarTable(scores: RadarScore[]): Content {
+  const rows: DataCell[][] = scores.map((s) => [
+    { text: s.label },
+    { text: s.score == null ? "—" : fmt(s.score, 0), align: undefined, emphasis: true } as DataCell,
+    { text: s.score == null ? "Not benchmarked" : `${s.basis === "cohort" ? "Squad cohort" : "Reference ceiling"}${s.lowSample ? " · low sample" : ""}`, tone: "muted" },
+  ]);
+  return dataTable({
+    columns: [
+      { header: "Radar axis", width: "*" },
+      { header: "Score (0–100)", width: "auto", align: "right" },
+      { header: "Basis", width: "auto" },
+    ],
+    rows,
+  });
+}
+
+function sectionTables(player: PlayerAnalysis, mode: DisplayMode): Content[] {
+  return playerSections(player).map((sec) =>
+    dataTable({
+      columns: [
+        { header: sec.label, width: "*" },
+        { header: mode === "per90" ? "Per 90" : "Total", width: 70, align: "right" },
+      ],
+      rows: sec.values.map((v): DataCell[] => [
+        { text: v.label },
+        { text: displayText(v, mode), emphasis: true },
+      ]),
+    }),
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Individual Player Report — exactly one player
 // ---------------------------------------------------------------------------
 
 export interface IndividualReportInput {
   player: PlayerAnalysis;
   radar: RadarScore[];
   mode: DisplayMode;
-  scopeLabel: string;
+  scope: AnalysisReportScope;
   radarImage: RasterImage | null;
   heatmapImage: RasterImage | null;
   branding: AnalysisPdfBranding;
@@ -156,322 +200,483 @@ export interface IndividualReportInput {
 
 export async function downloadIndividualAnalysisPdf(input: IndividualReportInput) {
   const pdfMake = await loadPdfMake();
-  const { player, radar, mode, branding } = input;
-  const template: PositionTemplate = templateForPosition(player.position);
-  const scored = radar.filter((r) => r.score != null);
-  const avg =
-    scored.length > 0 ? scored.reduce((s, r) => s + (r.score ?? 0), 0) / scored.length : 0;
-  const mv = (id: string) => player.metrics[id];
-
-  const profile = kvTable([
-    ["Position", player.position ?? "—"],
-    ["Template", template.label],
-    ["Matches", String(player.matches)],
-    ["Minutes", String(player.minutes)],
-    ["Average Radar Score", fmt(avg, 0)],
-  ]);
-
-  const keyStats = kvTable([
-    ["Goals", String(mv("goals")?.raw ?? 0)],
-    ["Assists", String(mv("assists")?.raw ?? 0)],
-    [`Shots${modeSuffix(mode)}`, modeLabel(modeValue(mv("shots"), mode), mv("shots")!)],
-    [
-      `Total Passes${modeSuffix(mode)}`,
-      modeLabel(modeValue(mv("total_passes"), mode), mv("total_passes")!),
-    ],
-    ["Pass Accuracy", modeLabel(mv("pass_accuracy")?.raw ?? null, mv("pass_accuracy")!)],
-    [
-      `Defensive Actions${modeSuffix(mode)}`,
-      modeLabel(modeValue(mv("defensive_actions"), mode), mv("defensive_actions")!),
-    ],
-    ["Duels Won", modeLabel(mv("duels_won_pct")?.raw ?? null, mv("duels_won_pct")!)],
-    [
-      `Ball Security${modeSuffix(mode)}`,
-      modeLabel(modeValue(mv("ball_security"), mode), mv("ball_security")!),
-    ],
-  ]);
+  const { player, radar, mode, scope, branding } = input;
+  const template = templateForPosition(player.position);
+  const width = contentWidth("portrait");
+  const identity = identityOf(branding, "Individual Player Report", player.name);
 
   const content: Content[] = [
-    headerBlock(
-      branding,
-      player.name,
-      `${input.scopeLabel} · Individual analysis · ${mode === "per90" ? "per 90" : "totals"}`,
-    ),
-    {
-      columns: [
+    coverBlock({
+      identity,
+      title: player.name,
+      meta: scopeMeta(scope, mode, [
+        ["Position", player.position ?? "Not recorded"],
+        ["Minutes", fmtInt(player.minutes)],
+      ]),
+      filters: scope.filters,
+      width,
+    }),
+    findingsBlock(player, template, radar, width),
+    section({
+      title: "Player profile & key indicators",
+      body: [
         {
-          width: "*",
-          stack: [
-            { text: "PROFILE", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
-            profile,
+          columns: [
+            { width: 200, stack: [subheading("Profile"), profileBlock(player, template, radar)] },
+            {
+              width: "*",
+              stack: [subheading("Key indicators"), kpiGrid(kpisFor(player, template, mode), 3)],
+            },
           ],
-        },
-        {
-          width: "*",
-          stack: [
-            { text: "KEY STATS", fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
-            keyStats,
-          ],
-        },
-        {
-          width: 170,
-          stack: input.radarImage
-            ? [
-                {
-                  text: `${template.label.toUpperCase()} RADAR`,
-                  fontSize: 8,
-                  bold: true,
-                  color: MUTED,
-                  margin: [0, 0, 0, 3],
-                },
-                { image: input.radarImage.dataUrl, fit: [170, 150], alignment: "center" as const },
-              ]
-            : [],
+          columnGap: 16,
         },
       ],
-      columnGap: 14,
-      margin: [0, 0, 0, 12],
-    },
+      width,
+    }),
+    section({
+      title: `${template.label} radar`,
+      note: "Normalized 0–100 against the squad cohort under the active filters.",
+      body: [
+        {
+          columns: [
+            {
+              width: 250,
+              stack: [
+                figure({
+                  image: input.radarImage,
+                  maxWidth: 240,
+                  maxHeight: 230,
+                  unavailable: "Radar could not be rendered for this selection.",
+                }),
+              ],
+            },
+            { width: "*", stack: [radarTable(radar)] },
+          ],
+          columnGap: 14,
+        },
+      ],
+      width,
+    }),
+    section({
+      title: "Detailed statistics",
+      note: RELIABILITY_NOTE,
+      body: sectionTables(player, mode),
+      width,
+      pageBreakBefore: true,
+    }),
+    section({
+      title: "Touch distribution",
+      note: "Own-team direction normalized: the player attacks left → right.",
+      body: [
+        figure({
+          image: input.heatmapImage,
+          maxWidth: width,
+          maxHeight: 300,
+          caption:
+            input.heatmapImage && player.events.length > 0
+              ? `${player.events.length} located actions in scope.`
+              : null,
+          unavailable:
+            "No located actions in this scope — a touch map would show nothing measurable.",
+        }),
+      ],
+      width,
+    }),
   ];
 
-  content.push(
-    statsTable(
-      "Radar Scores (0–100)",
-      radar.map((r) => ({ label: r.label, value: r.score == null ? "—" : fmt(r.score, 0) })),
-    ),
-  );
-
-  const sections = playerSections(player);
-  for (let i = 0; i < sections.length; i += 2) {
-    const pair = sections.slice(i, i + 2);
-    content.push({
-      columns: pair.map((sec) => ({
-        width: "*",
-        stack: [
-          statsTable(
-            sec.label,
-            sec.values.map((v) => ({
-              label: v.label,
-              value: modeLabel(modeValue(v as unknown as MetricValue, mode), v as unknown as MetricValue),
-            })),
-          ),
-        ],
-      })),
-      columnGap: 14,
-    });
-  }
-
-  if (input.heatmapImage) {
-    content.push({
-      stack: [
-        { text: "TOUCH HEATMAP", fontSize: 8, bold: true, color: MUTED, margin: [0, 4, 0, 3] },
-        { image: input.heatmapImage.dataUrl, fit: [400, 260], alignment: "center" as const },
-      ],
-    });
-  }
-
-  const dd: TDocumentDefinitions = {
-    pageSize: "A4",
-    pageMargins: [28, 24, 28, 30],
-    footer: footer(branding.clubName),
+  const doc = buildDocument({
+    identity,
+    orientation: "portrait",
     content,
-    info: { title: `${player.name} — Player Analysis`, author: branding.clubName },
-  };
-
-  pdfMake.createPdf(dd).download(`${player.name.replace(/\s+/g, "_")}_analysis.pdf`);
+    generatedLabel: generatedLabel(),
+    title: `${player.name} — Individual Player Report`,
+  });
+  pdfMake.createPdf(doc).download(`${safeFileName(player.name)}_individual_report.pdf`);
 }
 
 // ---------------------------------------------------------------------------
-// Comparison report
+// Player Comparison Report — two or more players
 // ---------------------------------------------------------------------------
 
 export interface ComparisonReportInput {
   players: PlayerAnalysis[];
   mode: DisplayMode;
-  scopeLabel: string;
+  scope: AnalysisReportScope;
   branding: AnalysisPdfBranding;
+  /** Shared-template radar scores per player id (from the on-screen radar). */
+  radarScores: Map<string, RadarScore[]>;
+  /** Rasterized multi-series comparison radar, when available. */
+  radarImage: RasterImage | null;
+  /** Per-player touch maps, keyed by player id. */
+  heatmapImages: Map<string, RasterImage>;
+  /** Label of the shared radar template used on screen. */
+  templateLabel: string;
+}
+
+interface ComparisonRow {
+  def: MetricDefinition;
+  cells: DataCell[];
+  bestIndex: number;
+  worstIndex: number;
+}
+
+/** Rank one metric across players using only already-displayed values. */
+function compareRow(
+  def: MetricDefinition,
+  players: PlayerAnalysis[],
+  mode: DisplayMode,
+): ComparisonRow | null {
+  const texts = players.map((p) => displayText(p.metrics[def.id], mode));
+  const values = players.map((p, i) => {
+    if (texts[i] === "—") return null;
+    const m = p.metrics[def.id];
+    return m ? displayValue(m, mode) : null;
+  });
+  if (values.every((v) => v == null)) return null;
+
+  const nums = values.filter((v): v is number => v != null);
+  const comparable = nums.length >= 2;
+  const best = comparable ? (def.lowerIsBetter ? Math.min(...nums) : Math.max(...nums)) : null;
+  const worst = comparable ? (def.lowerIsBetter ? Math.max(...nums) : Math.min(...nums)) : null;
+  const bestIndex = best != null && best !== worst ? values.findIndex((v) => v === best) : -1;
+  const worstIndex = worst != null && best !== worst ? values.findIndex((v) => v === worst) : -1;
+
+  const cells: DataCell[] = players.map((_, i) => ({
+    text: texts[i]!,
+    emphasis: i === bestIndex,
+    tone: i === bestIndex ? "positive" : texts[i] === "—" ? "muted" : "default",
+  }));
+
+  return { def, cells, bestIndex, worstIndex };
 }
 
 export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput) {
   const pdfMake = await loadPdfMake();
-  const { players, mode, branding } = input;
+  const { players, mode, scope, branding } = input;
+  const orientation: "portrait" | "landscape" = players.length >= 4 ? "landscape" : "portrait";
+  const width = contentWidth(orientation);
+  const names = players.map((p) => p.name);
+  const identity = identityOf(branding, "Player Comparison Report", names.join(" · "));
 
-  const content: Content[] = [
-    headerBlock(
-      branding,
-      "Player Comparison",
-      `${input.scopeLabel} · ${players.map((p) => p.name).join(" vs ")} · ${mode === "per90" ? "per 90" : "totals"}`,
+  // ---- comparison rows per section (ranking of displayed values only) ----
+  const sections = SECTION_ORDER.map((sec) => {
+    const defs = METRICS.filter((m) => m.section === sec.key);
+    const rows = defs
+      .map((def) => compareRow(def, players, mode))
+      .filter((r): r is ComparisonRow => r !== null);
+    return { ...sec, rows };
+  }).filter((s) => s.rows.length > 0);
+
+  const leadCount = new Map<string, number>();
+  let rankedMetrics = 0;
+  for (const sec of sections) {
+    for (const r of sec.rows) {
+      if (r.bestIndex < 0) continue;
+      rankedMetrics++;
+      const id = players[r.bestIndex]!.playerId;
+      leadCount.set(id, (leadCount.get(id) ?? 0) + 1);
+    }
+  }
+
+  // ---- executive summary (existing analytics only) ----
+  const summaryBody: Content[] = [
+    paragraph(
+      `Comparison of ${players.length} players across ${scope.matchCount} match${scope.matchCount === 1 ? "" : "es"} in scope, on a ${MODE_LABEL[mode].toLowerCase()} basis. ` +
+        `${rankedMetrics} metric${rankedMetrics === 1 ? "" : "s"} had at least two measurable values and could be ranked; metrics that are unavailable or unreliably tagged for a player are left unranked rather than filled with a zero.`,
     ),
+    dataTable({
+      columns: [
+        { header: "Player", width: "*" },
+        { header: "Position", width: "auto" },
+        { header: "Matches", width: "auto", align: "right" },
+        { header: "Minutes", width: "auto", align: "right" },
+        { header: "Metrics led", width: "auto", align: "right" },
+        { header: "Sample", width: "auto" },
+      ],
+      rows: players.map((p): DataCell[] => {
+        const lows = Object.values(p.metrics).filter((m) => m.lowSample === true).length;
+        return [
+          { text: p.name, emphasis: true },
+          { text: p.position ?? "Not recorded", tone: "muted" },
+          { text: String(p.matches) },
+          { text: fmtInt(p.minutes) },
+          { text: String(leadCount.get(p.playerId) ?? 0) },
+          {
+            text:
+              p.minutes < 180
+                ? "Limited minutes"
+                : lows > 0
+                  ? `${lows} low-sample rate${lows === 1 ? "" : "s"}`
+                  : "Sufficient",
+            tone: p.minutes < 180 ? "negative" : lows > 0 ? "muted" : "default",
+          },
+        ];
+      }),
+    }),
   ];
 
-  for (const sec of SECTION_ORDER) {
-    const defs = METRICS.filter(
-      (m) => m.section === sec.key && players.some((p) => p.metrics[m.id]?.raw != null),
-    );
-    if (defs.length === 0) continue;
-
-    const rows = defs.map((def) => {
-      const values = players.map((p) => modeValue(p.metrics[def.id], mode));
-      const nums = values.filter((v): v is number => v != null);
-      const leader = nums.length > 0 ? Math.max(...nums) : null;
-      const leaderIdx = leader != null ? values.findIndex((v) => v === leader) : -1;
-      return { def, values, leader, leaderName: leaderIdx >= 0 ? players[leaderIdx]!.name : "—" };
-    });
-
-    const body: TableCell[][] = [
-      [
-        { text: "METRIC", fontSize: 7.5, bold: true, color: MUTED },
-        ...players.map(
-          (p): TableCell => ({
-            text: p.name,
-            fontSize: 7.5,
-            bold: true,
-            color: MUTED,
-            alignment: "center",
-          }),
-        ),
-        { text: "LEADER", fontSize: 7.5, bold: true, color: MUTED, alignment: "center" },
-      ],
-      ...rows.map((r): TableCell[] => [
-        { text: r.def.label, fontSize: 8.5, color: INK },
-        ...r.values.map((v, i): TableCell => {
-          const m = players[i]!.metrics[r.def.id];
-          const isLeader = v != null && v === r.leader;
-          return {
-            text: m ? modeLabel(v, m) : "—",
-            fontSize: 8.5,
-            bold: isLeader,
-            color: isLeader ? GREEN : INK,
-            alignment: "center",
-          };
-        }),
-        { text: r.leaderName, fontSize: 8, color: GREEN, alignment: "center" },
-      ]),
+  // Per-player supported strengths / development areas.
+  const perPlayerFindings: Content[] = [];
+  for (const p of players) {
+    const tpl = templateForPosition(p.position);
+    const prof = buildPlayerProfile(p, tpl, input.radarScores.get(p.playerId) ?? []);
+    const items: string[] = [
+      ...prof.strengths.map((i) => `Strength — ${i.metricLabel}: ${i.evidence}`),
+      ...prof.developments.map((i) => `Development — ${i.metricLabel}: ${i.evidence}`),
     ];
-
-    content.push({
+    perPlayerFindings.push({
       stack: [
-        { text: sec.label.toUpperCase(), fontSize: 8, bold: true, color: MUTED, margin: [0, 0, 0, 3] },
-        {
-          table: {
-            headerRows: 1,
-            widths: ["*", ...players.map(() => "auto" as const), "auto"],
-            body,
-          },
-          layout: {
-            fillColor: (i: number) => (i === 0 ? LINE : i % 2 === 1 ? HEAD_BG : null),
-            hLineWidth: () => 0,
-            vLineWidth: () => 0,
-            paddingTop: () => 2.5,
-            paddingBottom: () => 2.5,
-            paddingLeft: () => 5,
-            paddingRight: () => 5,
-          },
-        },
+        subheading(`${p.name} · ${tpl.label}`),
+        items.length > 0
+          ? bullets(items)
+          : notAvailable("No cohort-supported strength or development claim in this scope."),
       ],
-      margin: [0, 0, 0, 10],
+      unbreakable: true,
+      margin: [0, 0, 0, 4],
     });
   }
 
-  const dd: TDocumentDefinitions = {
-    pageSize: "A4",
-    pageMargins: [28, 24, 28, 30],
-    footer: footer(branding.clubName),
-    content,
-    info: { title: "Player Comparison", author: branding.clubName },
-  };
+  const content: Content[] = [
+    coverBlock({
+      identity,
+      title: "Player Comparison",
+      meta: scopeMeta(scope, mode, [
+        ["Players compared", String(players.length)],
+        ["Radar template", input.templateLabel],
+      ]),
+      filters: scope.filters,
+      width,
+    }),
+    { text: names.join("  ·  "), style: "body", bold: true, margin: [0, 0, 0, 10] },
+    section({ title: "Executive summary", body: summaryBody, width }),
+    section({
+      title: "Comparison radar",
+      note: `${input.templateLabel} template · normalized 0–100 against the squad cohort.`,
+      body: [
+        figure({
+          image: input.radarImage,
+          maxWidth: orientation === "landscape" ? 420 : 330,
+          maxHeight: 300,
+          caption: "One coloured series per selected player.",
+          unavailable: "Comparison radar could not be rendered for this selection.",
+        }),
+        dataTable({
+          columns: [
+            { header: "Radar axis", width: "*" },
+            ...players.map((p) => ({ header: p.name, width: "auto", align: "right" as const })),
+          ],
+          rows: (() => {
+            const axes = input.radarScores.get(players[0]!.playerId) ?? [];
+            return axes.map((axis, idx): DataCell[] => {
+              const vals = players.map(
+                (p) => input.radarScores.get(p.playerId)?.[idx]?.score ?? null,
+              );
+              const nums = vals.filter((v): v is number => v != null);
+              const best = nums.length >= 2 ? Math.max(...nums) : null;
+              return [
+                { text: axis.label },
+                ...vals.map((v, i): DataCell => ({
+                  text: v == null ? "—" : fmt(v, 0),
+                  emphasis: v != null && v === best,
+                  tone: v == null ? "muted" : v === best ? "positive" : "default",
+                })),
+              ];
+            });
+          })(),
+        }),
+      ],
+      width,
+    }),
+    ...sections.map((sec, i) =>
+      section({
+        title: sec.label,
+        note: i === 0 ? RELIABILITY_NOTE : null,
+        body: [
+          dataTable({
+            columns: [
+              { header: "Metric", width: "*" },
+              ...players.map((p) => ({ header: p.name, width: "auto", align: "right" as const })),
+            ],
+            rows: sec.rows.map((r) => [{ text: r.def.label }, ...r.cells]),
+          }),
+        ],
+        width,
+        pageBreakBefore: i === 0,
+      }),
+    ),
+    section({
+      title: "Supported strengths & development areas",
+      note: "Derived from the shared player profile engine — only cohort-benchmarked, reliably tagged axes qualify.",
+      body: perPlayerFindings,
+      width,
+      pageBreakBefore: true,
+    }),
+    section({
+      title: "Touch distribution",
+      note: "Own-team direction normalized: every player attacks left → right.",
+      body: (() => {
+        const cards = players.map((p) => ({
+          width: "*" as const,
+          stack: [
+            figure({
+              title: p.name,
+              image: input.heatmapImages.get(p.playerId) ?? null,
+              maxWidth: orientation === "landscape" ? 250 : 250,
+              maxHeight: 170,
+              caption: `${p.events.length} located actions`,
+              unavailable: "No located actions in this scope.",
+            }),
+          ],
+        }));
+        const rows: Content[] = [];
+        const perRow = orientation === "landscape" ? 3 : 2;
+        for (let i = 0; i < cards.length; i += perRow) {
+          const chunk = cards.slice(i, i + perRow);
+          while (chunk.length < perRow) chunk.push({ width: "*", stack: [] });
+          rows.push({ columns: chunk, columnGap: 12, margin: [0, 0, 0, 6] });
+        }
+        return rows;
+      })(),
+      width,
+      pageBreakBefore: true,
+    }),
+  ];
 
-  pdfMake.createPdf(dd).download("player_comparison.pdf");
+  const doc = buildDocument({
+    identity,
+    orientation,
+    content,
+    generatedLabel: generatedLabel(),
+    title: `Player Comparison Report — ${names.join(", ")}`,
+  });
+  pdfMake
+    .createPdf(doc)
+    .download(`player_comparison_${players.length}_${safeFileName(names.join("-")).slice(0, 60)}.pdf`);
 }
 
 // ---------------------------------------------------------------------------
-// Squad cards — 2×2 landscape grid
+// Squad Analysis Cards — landscape contact sheet
 // ---------------------------------------------------------------------------
 
 export interface SquadCardsReportInput {
   players: PlayerAnalysis[];
   mode: DisplayMode;
-  scopeLabel: string;
+  scope: AnalysisReportScope;
   radarImages: Map<string, RasterImage>;
   branding: AnalysisPdfBranding;
 }
 
 export async function downloadSquadCardsPdf(input: SquadCardsReportInput) {
   const pdfMake = await loadPdfMake();
-  const { players, mode, branding } = input;
+  const { players, mode, scope, branding } = input;
+  const width = contentWidth("landscape");
+  const identity = identityOf(branding, "Squad Analysis Cards", `${players.length} players`);
 
   const card = (p: PlayerAnalysis): Content => {
-    const img = input.radarImages.get(p.playerId);
-    const mv = (id: string) => p.metrics[id];
+    const tpl = templateForPosition(p.position);
+    const img = input.radarImages.get(p.playerId) ?? null;
     return {
-      stack: [
-        { text: p.name, fontSize: 12, bold: true, color: INK },
-        {
-          text: `${p.position ?? "—"} · ${p.matches} matches · ${p.minutes} min`,
-          fontSize: 8,
-          color: MUTED,
-          margin: [0, 0, 0, 4],
-        },
-        {
-          columns: [
-            img ? { image: img.dataUrl, fit: [150, 130], width: 150 } : { text: "", width: 150 },
+      table: {
+        widths: ["*"],
+        body: [
+          [
             {
-              width: "*",
               stack: [
-                kvTable([
-                  ["Goals / Assists", `${mv("goals")?.raw ?? 0} / ${mv("assists")?.raw ?? 0}`],
-                  [`Shots${modeSuffix(mode)}`, modeLabel(modeValue(mv("shots"), mode), mv("shots")!)],
-                  [
-                    `Passes${modeSuffix(mode)}`,
-                    modeLabel(modeValue(mv("total_passes"), mode), mv("total_passes")!),
+                {
+                  columns: [
+                    {
+                      width: "*",
+                      stack: [
+                        { text: p.name, fontSize: 11, bold: true },
+                        {
+                          text: `${p.position ?? "Not recorded"} · ${tpl.label}`,
+                          style: "small",
+                        },
+                      ],
+                    },
+                    {
+                      width: "auto",
+                      stack: [
+                        { text: `${p.matches} matches`, style: "small", alignment: "right" },
+                        {
+                          text: `${fmtInt(p.minutes)} minutes`,
+                          style: "small",
+                          alignment: "right",
+                        },
+                      ],
+                    },
                   ],
-                  ["Pass Acc.", modeLabel(mv("pass_accuracy")?.raw ?? null, mv("pass_accuracy")!)],
-                  [
-                    `Def. Actions${modeSuffix(mode)}`,
-                    modeLabel(modeValue(mv("defensive_actions"), mode), mv("defensive_actions")!),
+                  margin: [0, 0, 0, 4],
+                },
+                {
+                  columns: [
+                    img
+                      ? { image: img.dataUrl, fit: [140, 125], width: 145 }
+                      : { width: 145, stack: [notAvailable("No radar")] },
+                    {
+                      width: "*",
+                      stack: [
+                        keyValues(
+                          tpl.key.slice(0, 6).map((id): [string, string] => {
+                            const m = p.metrics[id];
+                            return [
+                              `${m?.label ?? id}${modeSuffix(mode, m)}`,
+                              displayText(m, mode),
+                            ];
+                          }),
+                        ),
+                      ],
+                    },
                   ],
-                  ["Duels Won", modeLabel(mv("duels_won_pct")?.raw ?? null, mv("duels_won_pct")!)],
-                ]),
+                  columnGap: 10,
+                },
               ],
-              margin: [10, 0, 0, 0],
+              margin: [8, 8, 8, 4],
             },
           ],
-        },
-      ],
-      margin: [6, 6, 6, 6],
+        ],
+      },
+      layout: {
+        hLineWidth: () => 0.6,
+        vLineWidth: () => 0.6,
+        hLineColor: () => "#e2e8f0",
+        vLineColor: () => "#e2e8f0",
+      },
     };
   };
 
-  const pages: Content[] = [];
+  const content: Content[] = [
+    coverBlock({
+      identity,
+      title: "Squad Analysis Cards",
+      meta: scopeMeta(scope, mode, [["Players", String(players.length)]]),
+      filters: scope.filters,
+      width,
+    }),
+  ];
+
   for (let i = 0; i < players.length; i += 4) {
     const chunk = players.slice(i, i + 4);
     const rows: Content[] = [];
     for (let r = 0; r < 2; r++) {
       const pair = chunk.slice(r * 2, r * 2 + 2);
       if (pair.length === 0) break;
-      rows.push({
-        columns: pair.map((p) => ({ width: "*", stack: [card(p)] })),
-        columnGap: 10,
-        margin: [0, 0, 0, 10],
-      });
+      const cols = pair.map((p) => ({ width: "*", stack: [card(p)] }));
+      if (cols.length === 1) cols.push({ width: "*", stack: [] });
+      rows.push({ columns: cols, columnGap: 12, margin: [0, 0, 0, 12] });
     }
-    pages.push({
-      stack: [
-        headerBlock(branding, "Squad Analysis Cards", `${input.scopeLabel} · 2×2 player cards`),
-        ...rows,
-      ],
-      pageBreak: i + 4 < players.length ? ("after" as const) : undefined,
+    content.push({
+      stack: rows,
+      ...(i > 0 ? { pageBreak: "before" as const } : {}),
     });
   }
 
-  const dd: TDocumentDefinitions = {
-    pageSize: "A4",
-    pageOrientation: "landscape",
-    pageMargins: [24, 20, 24, 26],
-    footer: footer(branding.clubName),
-    content: pages,
-    info: { title: "Squad Analysis Cards", author: branding.clubName },
-  };
-
-  pdfMake.createPdf(dd).download("squad_analysis_cards.pdf");
+  const doc = buildDocument({
+    identity,
+    orientation: "landscape",
+    content,
+    generatedLabel: generatedLabel(),
+    title: "Squad Analysis Cards",
+  });
+  pdfMake.createPdf(doc).download("squad_analysis_cards.pdf");
 }

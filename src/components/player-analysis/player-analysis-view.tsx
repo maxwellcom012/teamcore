@@ -109,8 +109,36 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
     scores: radarData?.series[i]?.scores ?? [],
   }));
 
-  const scopeLabel = "Filtered scope";
-  const exporter = useAnalysisExport({ selected, radarSeries, display, scopeLabel });
+  // Cover-page scope: the real active filters, resolved to readable labels.
+  const reportScope = useMemo(() => {
+    const seasonName = (seasonsQuery.data ?? []).find(
+      (s: { id: string; name: string }) => s.id === filters.season_id,
+    )?.name;
+    const chips: string[] = [];
+    if (seasonName) chips.push(`Season: ${seasonName}`);
+    if (filters.competition_type) chips.push(`Competition: ${filters.competition_type}`);
+    if (filters.official_only) chips.push("Official matches only");
+    if (filters.venue_type) chips.push(filters.venue_type === "home" ? "Home only" : "Away only");
+    if (filters.date_from) chips.push(`From ${filters.date_from}`);
+    if (filters.date_to) chips.push(`To ${filters.date_to}`);
+    if (filters.match_ids && filters.match_ids.length > 0)
+      chips.push(`${filters.match_ids.length} selected match(es)`);
+    if (filters.half && filters.half !== "all")
+      chips.push(filters.half === "first_half" ? "First half only" : "Second half only");
+    return {
+      label: chips.length === 0 ? "All recorded matches" : "Filtered scope",
+      filters: chips,
+      matchCount: engine?.scope.matches.length ?? 0,
+    };
+  }, [filters, seasonsQuery.data, engine]);
+
+  const exporter = useAnalysisExport({
+    selected,
+    radarSeries,
+    display,
+    scope: reportScope,
+    templateLabel: comparisonTemplate.label,
+  });
 
   if (datasetQuery.isPending) return <LoadingRows />;
   if (datasetQuery.isError)
@@ -218,10 +246,19 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
               size="sm"
               variant="outline"
               disabled={selected.length === 0 || exporter.busy !== null}
-              onClick={() => exporter.startExport(view === "individual" ? "individual" : "comparison")}
+              onClick={() => exporter.startExport("auto")}
+              title={
+                selected.length > 1
+                  ? "Comparison report for all selected players"
+                  : "Individual player report"
+              }
             >
               <FileDown className="mr-1 h-3.5 w-3.5" />
-              {exporter.busy ? "Exporting…" : view === "individual" ? "PDF Report" : "Comparison PDF"}
+              {exporter.busy
+                ? "Exporting…"
+                : selected.length > 1
+                  ? `Comparison PDF (${selected.length})`
+                  : "Player PDF Report"}
             </Button>
             {view === "comparison" && (
               <Button
@@ -334,7 +371,11 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
 
       {/* Off-screen capture pass for PDF exports */}
       {exporter.job && (
-        <AnalysisReportCapture players={exporter.job.players} onDone={exporter.finishCapture} />
+        <AnalysisReportCapture
+          players={exporter.job.players}
+          combined={exporter.job.combined}
+          onDone={exporter.finishCapture}
+        />
       )}
     </div>
     </MultiMatchClipProvider>

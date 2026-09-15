@@ -26,6 +26,12 @@ export interface PlayerCaptureOutput {
   heatmap: RasterizedStage | null;
 }
 
+export interface CaptureResult {
+  players: PlayerCaptureOutput[];
+  /** Multi-series comparison radar, rendered only when `combined` is given. */
+  combinedRadar: RasterizedStage | null;
+}
+
 function heatmapCells(events: AnalysisEvent[]): HeatmapCell[] {
   const grid = new Float32Array(COLS * ROWS);
   for (const e of events) {
@@ -63,10 +69,13 @@ function heatmapCells(events: AnalysisEvent[]): HeatmapCell[] {
 
 export function AnalysisReportCapture({
   players,
+  combined,
   onDone,
 }: {
   players: PlayerCaptureInput[];
-  onDone: (out: PlayerCaptureOutput[]) => void;
+  /** Series for the shared comparison radar (comparison reports only). */
+  combined?: { id: string; label: string; scores: RadarScore[] }[];
+  onDone: (out: CaptureResult) => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fired = useRef(false);
@@ -105,9 +114,16 @@ export function AnalysisReportCapture({
         }
         out.push({ playerId: p.playerId, radar, heatmap });
       }
+      let combinedRadar: RasterizedStage | null = null;
+      const combinedSvg = root?.querySelector<SVGSVGElement>(`[data-capture-combined] svg`);
+      try {
+        if (combinedSvg) combinedRadar = await rasterizeStage(combinedSvg, { scale: 2 });
+      } catch {
+        /* a broken comparison radar must not sink the report */
+      }
       if (!cancelled && !fired.current) {
         fired.current = true;
-        onDoneRef.current(out);
+        onDoneRef.current({ players: out, combinedRadar });
       }
     })();
     return () => {
@@ -149,6 +165,11 @@ export function AnalysisReportCapture({
           </svg>
         </div>
       ))}
+      {combined && combined.length > 0 && (
+        <div data-capture-combined="1">
+          <AnalysisRadar series={combined} size={420} />
+        </div>
+      )}
     </div>
   );
 }
