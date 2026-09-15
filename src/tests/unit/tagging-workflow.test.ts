@@ -250,12 +250,30 @@ describe("guided sequence action hand-off", () => {
   it("treats a shot as the terminal action of the same sequence", () => {
     expect(needsSequenceReceiver("shot", true)).toBe(false);
     expect(continuesSequence("shot", "on_target", null)).toBe(false);
+    expect(nextBallCarrier("shot", "on_target", "p1", null)).toBeNull();
+  });
+
+  it("keeps the chain alive through a successful carry, with the same player", () => {
+    expect(needsSequenceReceiver("dribble", true)).toBe(false);
+    expect(continuesSequence("dribble", "successful", null)).toBe(true);
+    expect(nextBallCarrier("dribble", "successful", "p2", null)).toBe("p2");
+  });
+
+  it("ends the chain when the carry was lost", () => {
+    expect(continuesSequence("dribble", "unsuccessful", null)).toBe(false);
+    expect(nextBallCarrier("dribble", "unsuccessful", "p2", null)).toBeNull();
+  });
+
+  it("hands the ball to the tagged receiver after a pass", () => {
+    expect(nextBallCarrier("pass", "successful", "p1", "p2")).toBe("p2");
+    expect(nextBallCarrier("pass", "successful", "p1", null)).toBeNull();
   });
 
   it("does not add sequence-only receiver requirements outside sequence mode", () => {
     expect(needsSequenceReceiver("cross", false)).toBe(false);
     expect(needsSequenceReceiver("long_ball", false)).toBe(false);
   });
+
 });
 
 describe("historical compatibility — phases stay derived", () => {
