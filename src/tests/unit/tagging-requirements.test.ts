@@ -18,8 +18,12 @@ describe("receiver requirement", () => {
     expect(receiverRequired("through_ball", false, "successful")).toBe(true);
   });
 
-  it("does not ask who received a pass that failed", () => {
-    expect(receiverRequired("pass", false, "unsuccessful")).toBe(false);
+  it("leaves a failed pass to the event configuration", () => {
+    // `pass` is configured to always name a receiver, so nothing here relaxes
+    // it. A pass-family action that is NOT configured that way is only asked
+    // for a receiver when it actually reached someone.
+    expect(receiverRequired("long_ball", false, "unsuccessful")).toBe(false);
+    expect(receiverRequired("long_ball", false, "successful")).toBe(true);
   });
 
   it("still requires it while a guided sequence is being built", () => {
