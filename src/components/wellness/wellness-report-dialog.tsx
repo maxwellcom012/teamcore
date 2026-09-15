@@ -82,7 +82,7 @@ export function WellnessReportDialog({
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1.5">
             <Label className="text-xs">Period</Label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-3">
               {MODES.map((m) => (
                 <button
                   key={m.id}

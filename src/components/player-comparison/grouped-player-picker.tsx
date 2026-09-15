@@ -89,7 +89,7 @@ export function GroupedPlayerPicker({
     });
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
@@ -99,7 +99,7 @@ export function GroupedPlayerPicker({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-[260px] justify-between text-left"
+            className="w-full justify-between text-left sm:w-[260px]"
           >
             {selected ? (
               <span className="flex min-w-0 flex-col leading-tight">
@@ -118,7 +118,7 @@ export function GroupedPlayerPicker({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[300px] p-0" align="start">
+        <PopoverContent className="w-[min(300px,calc(100vw-1.5rem))] p-0" align="start">
           <Command
             filter={(itemValue, search) =>
               itemValue.toLowerCase().includes(search.toLowerCase()) ? 1 : 0
