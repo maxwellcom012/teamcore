@@ -206,10 +206,10 @@ export function SequenceFilters({
     });
 
   return (
-    <div className="flex flex-col gap-3" data-testid="sequence-filters">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-          Filters
+    <div className="flex flex-col gap-4" data-testid="sequence-filters">
+      <div className="flex items-center justify-between border-b border-border/60 pb-3">
+        <span className="font-display text-lg uppercase tracking-wide text-foreground">
+          Filter parameters
         </span>
         {isFilterActive(state) && (
           <Button
@@ -223,7 +223,7 @@ export function SequenceFilters({
         )}
       </div>
 
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-3.5">
         <label className="flex flex-col gap-1">
           <span className="text-[11px] text-muted-foreground">Period</span>
           <Select value={state.period} onValueChange={(v) => set({ period: v })}>

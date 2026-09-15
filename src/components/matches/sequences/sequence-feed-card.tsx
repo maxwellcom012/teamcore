@@ -62,11 +62,12 @@ export function SequenceFeedCard({
 
   return (
     <article
-      className="overflow-hidden rounded-lg border bg-card text-[13px]"
+      className="group overflow-hidden rounded-lg border bg-card text-[13px] shadow-card transition-colors hover:border-primary/50"
       data-testid="sequence-feed-card"
     >
-      <header className="space-y-1.5 border-b px-3 py-2">
-        <div className="flex items-center gap-1.5">
+      <header className="space-y-2 border-b bg-muted/20 px-4 py-3">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold tabular-nums">#{sequence.index}</span>
           <Badge variant="secondary" className="h-5 px-1.5 text-[10px]">
             {SEQUENCE_TYPE_LABEL[sequence.sequence_type]}
@@ -77,17 +78,18 @@ export function SequenceFeedCard({
           <span className="text-[11px] text-muted-foreground tabular-nums">
             {PERIOD_LABEL[sequence.period] ?? sequence.period} · {clock(sequence.start_time.minute, sequence.start_time.second)}–{clock(sequence.end_time.minute, sequence.end_time.second)}
           </span>
+          </div>
           <Button
             size="sm"
             variant="outline"
-            className="ml-auto h-6 px-2 text-[11px]"
+            className="h-7 shrink-0 px-2.5 text-[11px]"
             disabled={!firstPlayable}
             onClick={() => firstPlayable && openClip(firstPlayable)}
           >
             <Play className="mr-1 h-3 w-3" /> Play
           </Button>
         </div>
-        <p className="text-xs font-medium leading-snug">{sequenceBrief(sequence)}</p>
+        <p className="text-sm font-semibold leading-snug">{sequenceBrief(sequence)}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
           <span className="truncate">
             {sequence.players_involved.length > 0
@@ -107,7 +109,7 @@ export function SequenceFeedCard({
           ))}
         </div>
       </header>
-      <div className="p-2">
+      <div className="p-3">
         <SequencePitchMap
           sequence={sequence}
           events={events}

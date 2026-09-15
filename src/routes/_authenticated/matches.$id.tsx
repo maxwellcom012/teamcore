@@ -167,46 +167,46 @@ function MatchLayout() {
         ))}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <Button asChild variant={inVideoView ? "default" : "outline"} size="sm">
+      <div className="-mx-1 flex max-w-full flex-nowrap gap-2 overflow-x-auto px-1 pb-1">
+        <Button className="shrink-0" asChild variant={inVideoView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/video" params={{ id }}>
             Video
           </Link>
         </Button>
-        <Button asChild variant={inSquadView ? "default" : "outline"} size="sm">
+        <Button className="shrink-0" asChild variant={inSquadView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/squad" params={{ id }}>
             Squad
           </Link>
         </Button>
-        <Button asChild variant={inParticipationView ? "default" : "outline"} size="sm">
+        <Button className="shrink-0" asChild variant={inParticipationView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/participation" params={{ id }}>
             Participation
           </Link>
         </Button>
         {canTag && (
-          <Button asChild variant="outline" size="sm">
+          <Button className="shrink-0" asChild variant="outline" size="sm">
             <Link to="/matches/$id/tag" params={{ id }}>
               Open tagging workspace
             </Link>
           </Button>
         )}
-        <Button asChild variant={inVizView ? "default" : "outline"} size="sm">
+        <Button className="shrink-0" asChild variant={inVizView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/visualization" params={{ id }}>
             Visualization
           </Link>
         </Button>
-        <Button asChild variant={inSequencesView ? "default" : "outline"} size="sm">
+        <Button className="shrink-0" asChild variant={inSequencesView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/sequences" params={{ id }}>
             Sequences
           </Link>
         </Button>
-        <Button asChild variant={inAnalysisView ? "default" : "outline"} size="sm">
+        <Button className="shrink-0" asChild variant={inAnalysisView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/analysis" params={{ id }}>
             Analysis
           </Link>
         </Button>
         {timeBreakdownOn && (
-          <Button asChild variant={inTimeBreakdownView ? "default" : "outline"} size="sm">
+          <Button className="shrink-0" asChild variant={inTimeBreakdownView ? "default" : "outline"} size="sm">
             <Link to="/matches/$id/time-breakdown" params={{ id }}>
               Time Breakdown
             </Link>
