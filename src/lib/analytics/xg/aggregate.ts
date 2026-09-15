@@ -196,8 +196,17 @@ export function summariseTeamXG(
     goalsMinusXg: forSummary.goalsMinusXg,
     xgFor: forSummary.totalXg,
     xgAgainst: againstSummary.totalXg,
+    penaltyXgFor: forSummary.penaltyXg,
+    nonPenaltyXgFor: forSummary.nonPenaltyXg,
+    penaltyAttempts: forSummary.penaltyAttempts,
+    penaltyGoals: forSummary.penaltyGoals,
+    nonPenaltyGoals: forSummary.nonPenaltyGoals,
+    nonPenaltyXgPerMatch:
+      opts.matches > 0 ? round3(forSummary.nonPenaltyXg / opts.matches) : null,
+    nonPenaltyGoalsMinusXg: forSummary.nonPenaltyGoalsMinusXg,
     shots: forSummary.shots,
     shotsAgainst: againstSummary.shots,
+
     modelVersion: XG_MODEL_VERSION,
     modelName: XG_MODEL_NAME,
     byMatch: [...matchIds].map((id) => ({
