@@ -724,11 +724,31 @@ export function aggregateSequences(
     spatial: {
       startPoints,
       endPoints,
+      lossPoints,
       buildUpPaths,
       transitionStartPoints,
       sequencesMissingSpatialData: missingSpatial,
       spatialCoverage: measure(total - missingSpatial, total),
     },
+    distributions: {
+      passesPerSequence: [
+        { key: "0", label: "No pass tagged", count: passBuckets.b0 },
+        { key: "1-2", label: "1–2 passes", count: passBuckets.b1_2 },
+        { key: "3-4", label: "3–4 passes", count: passBuckets.b3_4 },
+        { key: "5-6", label: "5–6 passes", count: passBuckets.b5_6 },
+        { key: "7+", label: "7+ passes", count: passBuckets.b7 },
+      ],
+      actionsToFinalThird: [
+        { key: "1-3", label: "1–3 actions", count: ftaBuckets.b1_3 },
+        { key: "4-6", label: "4–6 actions", count: ftaBuckets.b4_6 },
+        { key: "7+", label: "7+ actions", count: ftaBuckets.b7 },
+        { key: "none", label: "Never reached", count: ftaBuckets.notReached },
+      ],
+      sequencesReachingFinalThird: measure(finalThirdEntries, measurableFinalThird, total),
+      avgProgressionDistance: average(progressionTotal, progressionMeasurable, total),
+      avgVerticality: average(verticalityTotal, verticalityMeasurable, total),
+    },
+    finalThirdQuality: buildFinalThirdQuality(ftQuality),
     players: {
       starters: playerCounts(complete, (s) => s.players_involved[0] ?? null, playerLimit),
       finishers: playerCounts(
@@ -736,6 +756,7 @@ export function aggregateSequences(
         (s) => s.players_involved[s.players_involved.length - 1] ?? null,
         playerLimit,
       ),
+      involvement: [...involvement.values()].sort((a, b) => b.sequences - a.sequences),
     },
     trends: {
       perMatch: perMatchRows,
