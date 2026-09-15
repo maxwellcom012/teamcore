@@ -22,6 +22,7 @@ import type {
   RadarScore,
 } from "@/lib/player-analysis";
 import { buildPlayerProfile, METRICS, templateForPosition } from "@/lib/player-analysis";
+import { seriesColor } from "@/components/radar/colors";
 import type { DisplayMode } from "@/components/player-analysis/metric-format";
 import { displayText, displayValue, fmt, fmtInt } from "@/components/player-analysis/metric-format";
 import { playerSections, SECTION_ORDER } from "@/components/player-analysis/analysis-sections";
@@ -92,6 +93,52 @@ function scopeMeta(
 
 const RELIABILITY_NOTE =
   "Values marked “—” are not measurable in this scope: the metric has no attempts, or outcome tagging for that event family is incomplete across the dataset. A “*” marks a percentage below the documented minimum sample.";
+
+
+/** pdfmake needs hex; the on-screen radar palette is authored in HSL. */
+function hslToHex(hsl: string): string {
+  const m = /hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)/i.exec(hsl);
+  if (!m) return hsl;
+  const h = Number(m[1]) / 360;
+  const sat = Number(m[2]) / 100;
+  const l = Number(m[3]) / 100;
+  const f = (n: number) => {
+    const k = (n + h * 12) % 12;
+    const a = sat * Math.min(l, 1 - l);
+    const v = l - a * Math.max(-1, Math.min(k - 3, Math.min(9 - k, 1)));
+    return Math.round(v * 255)
+      .toString(16)
+      .padStart(2, "0");
+  };
+  return `#${f(0)}${f(8)}${f(4)}`;
+}
+
+/** Colour key matching the captured radar series. */
+function radarLegend(players: PlayerAnalysis[]): Content {
+  return {
+    columns: players.map((p) => ({
+      width: "auto",
+      columns: [
+        {
+          width: 10,
+          canvas: [
+            {
+              type: "rect",
+              x: 0,
+              y: 2,
+              w: 7,
+              h: 7,
+              color: hslToHex(seriesColor(p.playerId)),
+            },
+          ],
+        },
+        { width: "auto", text: p.name, style: "small", margin: [0, 0, 10, 0] },
+      ],
+    })),
+    alignment: "center",
+    margin: [0, 0, 0, 6],
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Shared blocks
@@ -457,9 +504,9 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
           image: input.radarImage,
           maxWidth: orientation === "landscape" ? 420 : 330,
           maxHeight: 300,
-          caption: "One coloured series per selected player.",
           unavailable: "Comparison radar could not be rendered for this selection.",
         }),
+        radarLegend(players),
         dataTable({
           columns: [
             { header: "Radar axis", width: "*" },
