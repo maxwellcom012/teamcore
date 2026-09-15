@@ -27,7 +27,6 @@ const context: SequenceMatchContext[] = [
     competition: "league",
     venue: "home",
     kickoffAt: "2026-04-01T15:00:00Z",
-    seasonId: "s1",
   },
 ];
 
