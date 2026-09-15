@@ -130,14 +130,15 @@ export interface SequenceMetrics {
   /** Channel the FINAL-THIRD entry travelled through. */
   finalThirdChannel: PitchChannel | null;
   /**
-   * Furthest attacking x reached inside the sequence (0..100, own goal = 0).
-   * Spatial only — no timing assumption. null without usable coordinates.
+   * Furthest point reached along the attacking direction (0..100, own goal = 0).
+   * In the engine's oriented frame the attacking axis is `y`, so this is the
+   * maximum oriented `y` of the sequence. Spatial only — no timing assumption.
    */
-  maxAttackingX: number | null;
+  maxAttackingProgress: number | null;
   /**
-   * Ground gained toward the opponent goal: `maxAttackingX - startX`, clamped
-   * at 0. Pitch-length units (0..100), never metres — the coordinate space is
-   * normalized, so this is a comparable share of the pitch, not a distance.
+   * Ground gained toward the opponent goal: `maxAttackingProgress - startY`,
+   * clamped at 0. Normalized pitch-length units (0..100), never metres — a
+   * comparable share of the pitch, not a physical distance.
    */
   progressionDistance: number | null;
   /**
