@@ -98,11 +98,11 @@ function MatchLayout() {
         title={match ? `vs ${match.opponent_name}` : "Match"}
         description={match ? undefined : "Loading…"}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             {hasScore ? (
               <Badge
                 variant="secondary"
-                className="px-2.5 py-1 text-sm font-semibold tabular-nums"
+                className="shrink-0 whitespace-nowrap px-2.5 py-1 text-sm font-semibold tabular-nums"
                 title="Score — syncs automatically from tagged goals"
               >
                 {match.score_own} – {match.score_opponent}
