@@ -30,6 +30,19 @@ import { cn } from "@/lib/utils";
 export function AppShell({ children }: { children: React.ReactNode }) {
   const matches = useMatches();
   const tagging = matches.some((match) => match.routeId.endsWith("matches/$id/tag"));
+  const analysisWorkspace = matches.some((match) =>
+    [
+      "matches/$id/visualization",
+      "matches/$id/sequences",
+      "matches/$id/analysis",
+      "matches/$id/time-breakdown",
+      "matches/statistics",
+      "matches/data-quality",
+      "/team/",
+      "player-analysis",
+      "players/compare",
+    ].some((segment) => match.routeId.includes(segment)),
+  );
   return (
     <SidebarProvider>
       <div className="flex h-[100dvh] min-h-screen w-full overflow-hidden bg-background">
@@ -41,7 +54,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <div
                 className={cn(
                   "mx-auto w-full pb-28",
-                  tagging ? "max-w-none p-2 md:p-3" : "max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8",
+                  tagging
+                    ? "max-w-none p-2 md:p-3"
+                    : analysisWorkspace
+                      ? "max-w-[1800px] p-3 sm:p-4 md:p-5 lg:p-6"
+                      : "max-w-7xl p-3 sm:p-4 md:p-6 lg:p-8",
                 )}
               >
                 {children}

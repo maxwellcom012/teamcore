@@ -9,9 +9,9 @@ import { SEQUENCE_OUTCOME_LABEL, SEQUENCE_TYPE_LABEL } from "./sequence-labels";
 
 function Stat({ label, value, hint }: { label: string; value: string | number; hint?: string }) {
   return (
-    <div className="rounded-lg border bg-card px-3 py-2" title={hint}>
-      <div className="text-lg font-semibold tabular-nums leading-tight">{value}</div>
-      <div className="text-[11px] text-muted-foreground">{label}</div>
+    <div className="border-l-2 border-l-primary border-y border-r bg-card px-4 py-3 shadow-card" title={hint}>
+      <div className="font-display text-2xl tabular-nums leading-none">{value}</div>
+      <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</div>
     </div>
   );
 }
@@ -24,8 +24,8 @@ export function SequenceSummaryStrip({ summary }: { summary: SequenceSummary }) 
     goals;
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <section className="flex flex-col gap-2" aria-label="Sequence summary">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
         <Stat label="Sequences" value={summary.total} hint="Complete + partial possessions" />
         <Stat
           label="Complete"
@@ -45,7 +45,7 @@ export function SequenceSummaryStrip({ summary }: { summary: SequenceSummary }) 
           hint="Sequences whose events all carry usable video timing"
         />
       </div>
-      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-border/60 pt-2 text-[11px]">
         <span className="text-muted-foreground mr-1">Event order:</span>
         {Object.entries(summary.byOrderConfidence)
           .sort((a, b) => b[1] - a[1])
@@ -86,6 +86,6 @@ export function SequenceSummaryStrip({ summary }: { summary: SequenceSummary }) 
           {summary.total} sequences — duration is shown only where the tagged clock is reliable.
         </p>
       )}
-    </div>
+    </section>
   );
 }

@@ -78,7 +78,7 @@ export function SequenceWorkspace({
 
   return (
     <ClipPlayerProvider matchId={matchId} roster={rosterMap}>
-      <div className="flex h-full min-h-0 flex-col gap-3 p-4">
+      <div className="flex h-full min-h-0 flex-col gap-4 rounded-lg bg-background p-1 sm:p-2 lg:p-3">
         <SequenceSummaryStrip summary={summary} />
 
         {sequences.length === 0 ? (
@@ -89,21 +89,21 @@ export function SequenceWorkspace({
             </p>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:gap-5">
             {/* Left sidebar — all filters in one compact column. */}
-            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card/40 p-3">
+            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-4 shadow-card">
               <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
             </aside>
 
             {/* Right — sequence maps. */}
-            <div className="min-h-0 overflow-y-auto pr-1">
+            <section className="min-h-0 overflow-y-auto pr-1" aria-label="Sequence results">
               {filtered.length === 0 ? (
                 <div className="flex min-h-[240px] items-center justify-center rounded-lg border border-dashed p-8 text-sm text-muted-foreground">
                   No sequences match the current filters.
                 </div>
               ) : filterState.type === "all" ? (
                 <div
-                  className="grid grid-cols-1 gap-4 pb-4 md:grid-cols-2 2xl:grid-cols-3"
+                  className="grid grid-cols-1 gap-4 pb-4 xl:grid-cols-2 xl:gap-5"
                   data-testid="sequence-map-feed"
                 >
                   {filtered.map((sequence) => (
@@ -145,7 +145,7 @@ export function SequenceWorkspace({
                   </div>
                 </div>
               )}
-            </div>
+            </section>
           </div>
         )}
       </div>

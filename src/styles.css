@@ -59,34 +59,34 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
   --radius: 0.75rem;
 
-  /* Deep charcoal-blue base (pitch at night) */
-  --background: oklch(0.17 0.02 250);
-  --foreground: oklch(0.97 0.005 250);
+  /* Charcoal & Ember — approved analysis-terminal palette. */
+  --background: oklch(0.145 0.004 35);
+  --foreground: oklch(0.94 0.008 45);
 
-  --card: oklch(0.21 0.022 250);
-  --card-foreground: oklch(0.97 0.005 250);
-  --popover: oklch(0.21 0.022 250);
-  --popover-foreground: oklch(0.97 0.005 250);
+  --card: oklch(0.205 0.006 35);
+  --card-foreground: oklch(0.94 0.008 45);
+  --popover: oklch(0.205 0.006 35);
+  --popover-foreground: oklch(0.94 0.008 45);
 
-  /* Pitch green primary */
-  --primary: oklch(0.72 0.19 148);
-  --primary-foreground: oklch(0.16 0.03 250);
+  /* Ember primary */
+  --primary: oklch(0.67 0.18 35);
+  --primary-foreground: oklch(0.15 0.004 35);
 
-  --secondary: oklch(0.27 0.025 250);
-  --secondary-foreground: oklch(0.97 0.005 250);
+  --secondary: oklch(0.29 0.007 35);
+  --secondary-foreground: oklch(0.94 0.008 45);
 
-  --muted: oklch(0.25 0.02 250);
-  --muted-foreground: oklch(0.68 0.02 250);
+  --muted: oklch(0.255 0.006 35);
+  --muted-foreground: oklch(0.68 0.012 45);
 
-  --accent: oklch(0.3 0.05 155);
-  --accent-foreground: oklch(0.97 0.005 250);
+  --accent: oklch(0.31 0.035 35);
+  --accent-foreground: oklch(0.96 0.008 45);
 
   --destructive: oklch(0.62 0.24 25);
   --destructive-foreground: oklch(0.98 0.005 250);
@@ -99,9 +99,9 @@
   --pitch: oklch(0.72 0.19 148);
   --pitch-foreground: oklch(0.16 0.03 250);
 
-  --border: oklch(0.3 0.02 250);
-  --input: oklch(0.27 0.02 250);
-  --ring: oklch(0.72 0.19 148);
+  --border: oklch(0.34 0.008 35);
+  --input: oklch(0.29 0.007 35);
+  --ring: oklch(0.67 0.18 35);
 
   --chart-1: oklch(0.72 0.19 148);
   --chart-2: oklch(0.7 0.15 200);
@@ -109,14 +109,14 @@
   --chart-4: oklch(0.65 0.22 300);
   --chart-5: oklch(0.62 0.24 25);
 
-  --sidebar: oklch(0.19 0.022 250);
-  --sidebar-foreground: oklch(0.92 0.01 250);
-  --sidebar-primary: oklch(0.72 0.19 148);
-  --sidebar-primary-foreground: oklch(0.16 0.03 250);
-  --sidebar-accent: oklch(0.26 0.025 250);
-  --sidebar-accent-foreground: oklch(0.97 0.005 250);
-  --sidebar-border: oklch(0.28 0.02 250);
-  --sidebar-ring: oklch(0.72 0.19 148);
+  --sidebar: oklch(0.165 0.004 35);
+  --sidebar-foreground: oklch(0.9 0.01 45);
+  --sidebar-primary: oklch(0.67 0.18 35);
+  --sidebar-primary-foreground: oklch(0.15 0.004 35);
+  --sidebar-accent: oklch(0.255 0.006 35);
+  --sidebar-accent-foreground: oklch(0.96 0.008 45);
+  --sidebar-border: oklch(0.3 0.007 35);
+  --sidebar-ring: oklch(0.67 0.18 35);
 
   --brand-red: oklch(0.62 0.22 25);
   --brand-red-foreground: oklch(0.98 0.005 25);
@@ -129,11 +129,11 @@
 
   /* Visualization pitch canvas — dark, app-native analysis surface.
      Used by the Match Visualization Center (pitch background + line work). */
-  --pitch-surface: oklch(0.15 0.018 250);
-  --pitch-surface-2: oklch(0.19 0.022 250);
-  --pitch-line: oklch(0.97 0.005 250 / 0.42);
-  --pitch-line-soft: oklch(0.97 0.005 250 / 0.16);
-  --pitch-accent: oklch(0.72 0.19 148 / 0.35);
+  --pitch-surface: oklch(0.12 0.005 35);
+  --pitch-surface-2: oklch(0.18 0.008 35);
+  --pitch-line: oklch(0.9 0.01 45 / 0.42);
+  --pitch-line-soft: oklch(0.9 0.01 45 / 0.16);
+  --pitch-accent: oklch(0.67 0.18 35 / 0.35);
 
 
   /* Statistic-category palette — used by Radar wedges and Comparison
