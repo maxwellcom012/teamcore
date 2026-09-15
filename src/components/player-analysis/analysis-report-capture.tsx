@@ -69,7 +69,7 @@ export function AnalysisReportCapture({
         let radar: RasterizedStage | null = null;
         let heatmap: RasterizedStage | null = null;
         const radarSvg = root?.querySelector<SVGSVGElement>(`[data-capture-radar="${p.playerId}"] svg`);
-        const heatSvg = root?.querySelector<SVGSVGElement>(`[data-capture-heat="${p.playerId}"]`);
+        const heatSvg = root?.querySelector<SVGSVGElement>(`[data-capture-heat="${p.playerId}"] svg`);
         try {
           // Charts print on paper: flat white background, ink-on-white tokens.
           if (radarSvg)
@@ -78,10 +78,13 @@ export function AnalysisReportCapture({
           /* broken radar must not sink the report */
         }
         try {
-          if (heatSvg) heatmap = await rasterizeStage(heatSvg, { scale: 2, format: "jpeg", quality: 0.92 });
+          // Same KDE heatmap the page shows, rasterized for white paper.
+          if (heatSvg)
+            heatmap = await rasterizeSvg(heatSvg, { scale: 2, background: "#ffffff", minWidth: 900 });
         } catch {
           /* same */
         }
+
         out.push({ playerId: p.playerId, radar, heatmap });
       }
       let combinedRadar: RasterizedStage | null = null;
