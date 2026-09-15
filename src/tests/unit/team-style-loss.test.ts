@@ -16,6 +16,8 @@ import {
 import { analysePossessionLoss } from "@/lib/team-possession-loss";
 import { buildTeamStyleFingerprint, MIN_AXIS_SAMPLE } from "@/lib/team-style";
 
+// In the stored frame `x` runs along the pitch length and `y` across its
+// width; the engine maps them into its own oriented frame.
 const orientation = { firstHalf: "btt", secondHalf: "ttb" } as const;
 
 const context: SequenceMatchContext[] = [
@@ -64,8 +66,8 @@ function build(events: readonly SequenceInputEvent[]) {
 describe("spatial sequence metrics", () => {
   it("measures progression and verticality from coordinates only", () => {
     const events = [
-      ev({ x_start: 50, y_start: 10, x_end: 50, y_end: 40 }),
-      ev({ x_start: 50, y_start: 40, x_end: 50, y_end: 70, player_id: "p2" }),
+      ev({ x_start: 10, y_start: 50, x_end: 40, y_end: 50 }),
+      ev({ x_start: 40, y_start: 50, x_end: 70, y_end: 50, player_id: "p2" }),
     ];
     const { sequences } = build(events);
     const m = sequences[0]!.metrics;
@@ -87,7 +89,7 @@ describe("spatial sequence metrics", () => {
   });
 
   it("reports 'never reached' as null, not as a large action count", () => {
-    const { sequences } = build([ev({ x_start: 10, y_start: 10, x_end: 20, y_end: 20 })]);
+    const { sequences } = build([ev({ x_start: 10, y_start: 50, x_end: 20, y_end: 50 })]);
     expect(sequences[0]!.metrics.finalThirdEntry).toBe(false);
     expect(sequences[0]!.metrics.actionsToFinalThird).toBeNull();
   });
@@ -95,8 +97,8 @@ describe("spatial sequence metrics", () => {
 
 describe("aggregate distributions and final-third quality", () => {
   const { sequences } = build([
-    ev({ x_start: 20, y_start: 20, x_end: 40, y_end: 75 }),
-    ev({ x_start: 40, y_start: 75, x_end: 45, y_end: 95, player_id: "p2", event_type: "shot", outcome: "successful" }),
+    ev({ x_start: 20, y_start: 40, x_end: 75, y_end: 45 }),
+    ev({ x_start: 75, y_start: 45, x_end: 95, y_end: 48, player_id: "p2", event_type: "shot", outcome: "successful" }),
   ]);
   const agg = aggregateSequences(sequences, context);
 
@@ -122,9 +124,9 @@ describe("aggregate distributions and final-third quality", () => {
 describe("possession loss → regain", () => {
   it("pairs a loss with the next own regain and counts tagged actions", () => {
     const events = [
-      ev({ id: "L1", x_start: 40, y_start: 50, x_end: 50, y_end: 55, outcome: "unsuccessful" }),
-      ev({ id: "R1", event_type: "interception", outcome: "successful", x_start: 45, y_start: 52, x_end: 45, y_end: 52 }),
-      ev({ id: "R2", x_start: 45, y_start: 52, x_end: 60, y_end: 80 }),
+      ev({ id: "L1", x_start: 50, y_start: 40, x_end: 55, y_end: 50, outcome: "unsuccessful" }),
+      ev({ id: "R1", event_type: "interception", outcome: "successful", x_start: 52, y_start: 45, x_end: 52, y_end: 45 }),
+      ev({ id: "R2", x_start: 52, y_start: 45, x_end: 80, y_end: 60 }),
     ];
     const { sequences } = build(events);
     const result = analysePossessionLoss({
@@ -141,7 +143,7 @@ describe("possession loss → regain", () => {
   });
 
   it("normalizes loss risk by our own tagged actions, never by an invented total", () => {
-    const events = [ev({ outcome: "unsuccessful", x_start: 20, y_start: 20, x_end: 25, y_end: 22 })];
+    const events = [ev({ outcome: "unsuccessful", x_start: 20, y_start: 50, x_end: 25, y_end: 52 })];
     const { sequences } = build(events);
     const result = analysePossessionLoss({
       sequences,
@@ -155,7 +157,7 @@ describe("possession loss → regain", () => {
   });
 
   it("does not treat a period end as a ball loss", () => {
-    const events = [ev({ outcome: "successful", x_start: 20, y_start: 20, x_end: 30, y_end: 40 })];
+    const events = [ev({ outcome: "successful", x_start: 20, y_start: 50, x_end: 40, y_end: 52 })];
     const { sequences } = build(events);
     const result = analysePossessionLoss({
       sequences,
@@ -168,7 +170,7 @@ describe("possession loss → regain", () => {
 
 describe("team style fingerprint", () => {
   it("marks axes unavailable below the minimum sample instead of showing zero", () => {
-    const { sequences } = build([ev({ x_start: 20, y_start: 20, x_end: 30, y_end: 45 })]);
+    const { sequences } = build([ev({ x_start: 20, y_start: 50, x_end: 45, y_end: 52 })]);
     const fp = buildTeamStyleFingerprint(aggregateSequences(sequences, context));
     expect(fp.sequences).toBeLessThan(MIN_AXIS_SAMPLE);
     for (const axis of fp.axes) {
@@ -180,7 +182,7 @@ describe("team style fingerprint", () => {
   });
 
   it("gives no consistency verdict below three matches", () => {
-    const { sequences } = build([ev({ x_start: 20, y_start: 20, x_end: 30, y_end: 45 })]);
+    const { sequences } = build([ev({ x_start: 20, y_start: 50, x_end: 45, y_end: 52 })]);
     const fp = buildTeamStyleFingerprint(aggregateSequences(sequences, context));
     for (const metric of fp.consistency) {
       if (metric.matches < 3) expect(metric.verdict).toBe("unavailable");
@@ -190,8 +192,8 @@ describe("team style fingerprint", () => {
   it("keeps every axis value inside 0..100 when available", () => {
     const many: SequenceInputEvent[] = [];
     for (let i = 0; i < 60; i++) {
-      many.push(ev({ x_start: 20, y_start: 15, x_end: 40, y_end: 80 }));
-      many.push(ev({ outcome: "unsuccessful", x_start: 40, y_start: 80, x_end: 45, y_end: 82 }));
+      many.push(ev({ x_start: 15, y_start: 20, x_end: 80, y_end: 40 }));
+      many.push(ev({ outcome: "unsuccessful", x_start: 80, y_start: 40, x_end: 82, y_end: 45 }));
     }
     const { sequences } = build(many);
     const fp = buildTeamStyleFingerprint(aggregateSequences(sequences, context));
