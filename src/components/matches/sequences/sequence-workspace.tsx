@@ -90,9 +90,17 @@ export function SequenceWorkspace({
           </div>
         ) : (
           <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(220px,clamp(220px,20vw,300px))_minmax(0,1fr)] xl:gap-5">
-            {/* Left sidebar — all filters in one compact column. */}
-            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-4 shadow-card">
-              <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
+            {/* Left sidebar — collapsed into a disclosure on narrow layouts so the
+                pitch maps stay the first thing on screen, expanded from lg up. */}
+            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-3 shadow-card sm:p-4">
+              <details className="lg:open" open={filtersOpen} onToggle={(e) => setFiltersOpen((e.currentTarget as HTMLDetailsElement).open)}>
+                <summary className="cursor-pointer list-none text-[10px] font-semibold uppercase tracking-widest text-muted-foreground lg:hidden">
+                  {filtersOpen ? "Hide filters" : "Show filters"}
+                </summary>
+                <div className="mt-3 lg:mt-0">
+                  <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
+                </div>
+              </details>
             </aside>
 
             {/* Right — sequence maps. */}
