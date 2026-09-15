@@ -803,7 +803,7 @@ function TaggingWorkspaceInner({
       y_start: p.yStart ?? null,
       x_end: p.xEnd ?? null,
       y_end: p.yEnd ?? null,
-      body_part: p.bodyPart ?? defaultSetPiece(p.eventType) === null ? (p.bodyPart ?? null) : (p.bodyPart ?? null),
+      body_part: p.bodyPart ?? null,
       set_piece: p.setPiece ?? defaultSetPiece(p.eventType),
       possession_id: possId ?? null,
       tags: [],
