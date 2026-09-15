@@ -150,6 +150,15 @@ export interface TeamXgSummary {
   goalsMinusXg: number;
   xgFor: number;
   xgAgainst: number;
+  /** Penalty xG inside `xgFor` (fixed model value per penalty). */
+  penaltyXgFor: number;
+  /** Non-penalty xG For (npxG): xgFor − penaltyXgFor. */
+  nonPenaltyXgFor: number;
+  penaltyAttempts: number;
+  penaltyGoals: number;
+  nonPenaltyGoals: number;
+  nonPenaltyXgPerMatch: number | null;
+  nonPenaltyGoalsMinusXg: number;
   shots: number;
   shotsAgainst: number;
   modelVersion: string;
@@ -157,6 +166,7 @@ export interface TeamXgSummary {
   /** xG For / xG Against per match, ready for team trend charts. */
   byMatch: Array<{ matchId: string; xgFor: number; xgAgainst: number }>;
 }
+
 
 /**
  * Team xG. `events` may contain both sides: own-side shots make up xG For and
