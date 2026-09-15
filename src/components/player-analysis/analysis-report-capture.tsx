@@ -45,6 +45,12 @@ export function AnalysisReportCapture({
   combined?: { id: string; label: string; scores: RadarScore[] }[];
   onDone: (out: CaptureResult) => void;
 }) {
+  // Shared palette so a player keeps the same colour in the comparison radar
+  // and in their own radar/legend inside the same report.
+  const palette = seriesColors([
+    ...players.map((p) => p.playerId),
+    ...(combined ?? []).map((c) => c.id),
+  ]);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fired = useRef(false);
   const onDoneRef = useRef(onDone);
@@ -131,30 +137,32 @@ export function AnalysisReportCapture({
         <div key={p.playerId}>
           <div data-capture-radar={p.playerId}>
             <AnalysisRadar
-              series={[{ id: p.playerId, label: p.label, scores: p.scores }]}
+              series={[
+                {
+                  id: p.playerId,
+                  label: p.label,
+                  scores: p.scores,
+                  color: palette[p.playerId],
+                },
+              ]}
               size={320}
             />
           </div>
-          <svg
-            data-capture-heat={p.playerId}
-            viewBox="0 0 105 68"
-            width={520}
-            height={336}
-            style={{ background: "#14532d", display: "block" }}
-          >
-            <rect x={0} y={0} width={105} height={68} fill="#14532d" />
-            <rect x={1} y={1} width={103} height={66} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={0.35} />
-            <line x1={52.5} y1={1} x2={52.5} y2={67} stroke="rgba(255,255,255,0.7)" strokeWidth={0.35} />
-            <circle cx={52.5} cy={34} r={9.15} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={0.35} />
-            <rect x={89.5} y={14.8} width={14.5} height={38.4} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={0.35} />
-            <rect x={1} y={14.8} width={14.5} height={38.4} fill="none" stroke="rgba(255,255,255,0.7)" strokeWidth={0.35} />
-            <HeatmapLayer cells={heatmapCells(p.events)} opacity={0.8} />
-          </svg>
+          <div data-capture-heat={p.playerId} style={{ width: 640 }}>
+            <DensityHeatmap
+              points={selectHeatmapPoints(p.events, "all", "all")}
+              mode="relative"
+              matchCount={matchCountOf(selectHeatmapPoints(p.events, "all", "all"))}
+            />
+          </div>
         </div>
       ))}
       {combined && combined.length > 0 && (
         <div data-capture-combined="1">
-          <AnalysisRadar series={combined} size={420} />
+          <AnalysisRadar
+            series={combined.map((s) => ({ ...s, color: palette[s.id] }))}
+            size={420}
+          />
         </div>
       )}
     </div>
