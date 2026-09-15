@@ -43,9 +43,9 @@ export function XgBlock({
           {summary.shots} shots · {summary.shotsWithValue} with xG
         </span>
       </div>
-      <dl className="grid grid-cols-5 divide-x text-center">
+      <dl className="grid grid-cols-2 text-center sm:grid-cols-5 sm:divide-x">
         {rows.map(([label, value]) => (
-          <div key={label} className="px-1 py-2">
+          <div key={label} className="border-b px-1 py-2 last:border-b-0 sm:border-b-0">
             <dt className="text-[10px] text-muted-foreground">{label}</dt>
             <dd className="text-sm font-semibold tabular-nums">{value}</dd>
           </div>

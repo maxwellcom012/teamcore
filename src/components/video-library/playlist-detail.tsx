@@ -216,7 +216,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:flex-wrap">
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-base font-semibold">{data.playlist.name}</h2>
           <p className="text-xs text-muted-foreground">
@@ -226,7 +226,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
           </p>
         </div>
         {data.playlist.owned && (
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <label className="flex items-center justify-end gap-2 text-xs text-muted-foreground sm:justify-start">
             <Share2 className="h-4 w-4" />
             Share with staff
             <Switch
@@ -235,11 +235,14 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
             />
           </label>
         )}
-        <Button size="sm" variant="outline" onClick={() => playAt(playable[0] ?? rows[0]!)} disabled={rows.length === 0}>
+        <Button className="w-full sm:w-auto" size="sm" variant="outline" onClick={() => {
+          const first = playable[0] ?? rows[0];
+          if (first) playAt(first);
+        }} disabled={rows.length === 0}>
           <Play className="mr-1 h-4 w-4" /> Play first
         </Button>
         {canDownload && (
-          <Button size="sm" onClick={() => void prepareDownload()} disabled={queueing}>
+          <Button className="w-full sm:w-auto" size="sm" onClick={() => void prepareDownload()} disabled={queueing}>
             {queueing ? (
               <Loader2 className="mr-1 h-4 w-4 animate-spin" />
             ) : (
@@ -250,14 +253,14 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         )}
       </div>
 
-      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="flex min-w-0 items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <Checkbox
           checked={allSelected}
           onCheckedChange={(v) =>
             setSelected(v ? new Set(rows.map((r) => r.itemId)) : new Set<string>())
           }
         />
-        Select all · {selected.size} selected (nothing selected downloads the whole playlist)
+        <span>Select all · {selected.size} selected <span className="block sm:inline">(nothing selected downloads the whole playlist)</span></span>
       </div>
 
       <ScrollArea className="max-h-[60vh]">
@@ -265,7 +268,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
           {rows.map((row, index) => (
             <div
               key={row.itemId}
-              className="flex items-start gap-2 rounded-md border bg-card p-2 text-sm"
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-md border bg-card p-2 text-sm sm:grid-cols-[auto_minmax(0,1fr)_auto]"
             >
               <Checkbox
                 className="mt-1"
@@ -305,7 +308,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                   </p>
                 )}
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="col-start-2 flex min-w-0 items-center justify-end gap-1 sm:col-start-3 sm:row-start-1">
                 <Button size="icon" variant="ghost" onClick={() => playAt(row)} title="Play">
                   <Play className="h-4 w-4" />
                 </Button>
