@@ -243,9 +243,9 @@ export function TeamDefendingView() {
             source="tagged"
             note="Pick the family to draw. Only actions with a tagged location appear."
           >
-            <div className="mb-3 flex items-center gap-2">
+            <div className="mb-3 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
               <Select value={mapKey} onValueChange={setMapKey}>
-                <SelectTrigger className="h-8 w-[220px] text-xs">
+                <SelectTrigger className="h-8 w-full text-xs sm:w-[220px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

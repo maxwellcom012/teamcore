@@ -78,7 +78,7 @@ export function GroupedTeamPicker({
     });
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <span className="text-xs uppercase tracking-wider text-muted-foreground">
         {label}
       </span>
@@ -88,7 +88,7 @@ export function GroupedTeamPicker({
             variant="outline"
             role="combobox"
             aria-expanded={open}
-            className="w-[260px] justify-between font-normal"
+            className="w-full justify-between font-normal sm:w-[260px]"
           >
             <span className="truncate">
               {selected ? selected.label : placeholder}
@@ -96,7 +96,7 @@ export function GroupedTeamPicker({
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-[300px] p-0" align="start">
+        <PopoverContent className="w-[min(300px,calc(100vw-1.5rem))] p-0" align="start">
           <Command>
             <CommandInput placeholder="Search teams…" />
             <CommandList>

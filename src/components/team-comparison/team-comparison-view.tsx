@@ -283,8 +283,8 @@ export function TeamComparisonView({
       />
 
       {activeIds.length >= MIN_TEAMS && comparison ? (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+          <div className="flex min-w-0 flex-col gap-1">
             <span className="text-xs uppercase tracking-wider text-muted-foreground">
               Sort by
             </span>
@@ -292,7 +292,7 @@ export function TeamComparisonView({
               value={sortOption}
               onValueChange={(v) => setSortOption(v as SortOption)}
             >
-              <SelectTrigger className="w-[260px]">
+              <SelectTrigger className="w-full sm:w-[260px]">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

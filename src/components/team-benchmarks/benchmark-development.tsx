@@ -93,16 +93,16 @@ export function BenchmarkDevelopment({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
         <Select value={metric?.id ?? ""} onValueChange={setMetricId}>
-          <SelectTrigger className="h-8 w-[220px] text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="col-span-2 h-8 w-full text-xs sm:w-[220px]"><SelectValue /></SelectTrigger>
           <SelectContent>{options.map((item) => <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={String(window)} onValueChange={(value) => setWindow(Number(value))}>
-          <SelectTrigger className="h-8 w-[170px] text-xs"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-8 w-full text-xs sm:w-[170px]"><SelectValue /></SelectTrigger>
           <SelectContent>{WINDOWS.map((value) => <SelectItem key={value} value={String(value)}>Last {value} matches</SelectItem>)}</SelectContent>
         </Select>
-        <span className="text-xs text-muted-foreground">
+        <span className="col-span-2 text-xs text-muted-foreground">
           Compares the last {window} matches against everything before them{kind === "count" ? ", per 90 minutes" : ""}.
         </span>
       </div>
