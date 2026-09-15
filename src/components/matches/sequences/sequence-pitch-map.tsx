@@ -11,6 +11,8 @@ import { useState } from "react";
 
 import { MapPitch } from "@/components/matches/maps/map-engine/map-pitch";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
+import { isCarryEvent } from "@/lib/matches/sequence-tagging-chain";
+
 import { END_REASON_LABEL } from "./sequence-labels";
 import {
   buildSequencePath,
