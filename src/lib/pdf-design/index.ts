@@ -149,7 +149,7 @@ export function coverBlock(input: {
             body:
               col.length > 0
                 ? col.map(([k, v]) => [
-                    { text: k, style: "small", margin: [0, 1.5, 0, 1.5] },
+                    { text: k, style: "small", margin: [0, 1.5, 12, 1.5] },
                     {
                       text: v,
                       fontSize: 8,

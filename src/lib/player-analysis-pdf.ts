@@ -266,7 +266,7 @@ export async function downloadIndividualAnalysisPdf(input: IndividualReportInput
     }),
     section({
       title: "Touch distribution",
-      note: "Own-team direction normalized: the player attacks left → right.",
+      note: "Own-team direction normalized: the player attacks left to right.",
       body: [
         figure({
           image: input.heatmapImage,
@@ -513,7 +513,7 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
     }),
     section({
       title: "Touch distribution",
-      note: "Own-team direction normalized: every player attacks left → right.",
+      note: "Own-team direction normalized: every player attacks left to right.",
       body: (() => {
         const cards = players.map((p) => ({
           width: "*" as const,

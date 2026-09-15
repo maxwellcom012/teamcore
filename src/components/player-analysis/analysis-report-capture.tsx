@@ -2,10 +2,11 @@
 // and a plain pitch + HeatmapLayer per player, rasterizes each SVG, and
 // hands back data URLs for the pdfmake report.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import type { AnalysisEvent, RadarScore } from "@/lib/player-analysis";
 import { rasterizeStage, type RasterizedStage } from "@/components/matches/maps/map-engine/rasterize-stage";
+import { rasterizeSvg } from "@/components/matches/maps/map-engine/rasterize-svg";
 import { HeatmapLayer, type HeatmapCell } from "@/components/dashboard/football/HeatmapLayer";
 import { AnalysisRadar } from "./analysis-radar";
 
@@ -103,7 +104,9 @@ export function AnalysisReportCapture({
         const radarSvg = root?.querySelector<SVGSVGElement>(`[data-capture-radar="${p.playerId}"] svg`);
         const heatSvg = root?.querySelector<SVGSVGElement>(`[data-capture-heat="${p.playerId}"]`);
         try {
-          if (radarSvg) radar = await rasterizeStage(radarSvg, { scale: 2 });
+          // Charts print on paper: flat white background, ink-on-white tokens.
+          if (radarSvg)
+            radar = await rasterizeSvg(radarSvg, { scale: 2, background: "#ffffff", minWidth: 760 });
         } catch {
           /* broken radar must not sink the report */
         }
@@ -117,7 +120,12 @@ export function AnalysisReportCapture({
       let combinedRadar: RasterizedStage | null = null;
       const combinedSvg = root?.querySelector<SVGSVGElement>(`[data-capture-combined] svg`);
       try {
-        if (combinedSvg) combinedRadar = await rasterizeStage(combinedSvg, { scale: 2 });
+        if (combinedSvg)
+          combinedRadar = await rasterizeSvg(combinedSvg, {
+            scale: 2,
+            background: "#ffffff",
+            minWidth: 900,
+          });
       } catch {
         /* a broken comparison radar must not sink the report */
       }
@@ -138,7 +146,16 @@ export function AnalysisReportCapture({
       ref={rootRef}
       aria-hidden
       className="pointer-events-none fixed top-0 -z-10"
-      style={{ left: -20000 }}
+      style={
+        {
+          left: -20000,
+          // Print tokens: charts are rasterized for white paper, not the dark UI.
+          "--border": "#cbd5e1",
+          "--muted-foreground": "#475569",
+          "--foreground": "#111827",
+          color: "#111827",
+        } as CSSProperties
+      }
     >
       {players.map((p) => (
         <div key={p.playerId}>
