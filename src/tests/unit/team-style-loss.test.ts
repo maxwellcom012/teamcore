@@ -58,7 +58,7 @@ function ev(patch: Partial<SequenceInputEvent> = {}): SequenceInputEvent {
 }
 
 function build(events: readonly SequenceInputEvent[]) {
-  return reconstructSequences(events, { orientation });
+  return reconstructSequences({ events, orientation });
 }
 
 describe("spatial sequence metrics", () => {
