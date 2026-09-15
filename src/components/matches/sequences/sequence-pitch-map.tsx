@@ -139,7 +139,7 @@ export function SequencePitchMap({
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
       }}
     >
-      <div className="lg:grid lg:grid-cols-[90px_minmax(0,1fr)_90px] lg:items-center lg:gap-2">
+      <div className="lg:grid lg:grid-cols-[82px_minmax(0,1fr)_82px] lg:items-center lg:gap-2">
         <aside className="hidden min-w-0 border-r px-2 lg:block" aria-label="Sequence start details">
           <p className="text-[9px] font-semibold uppercase text-muted-foreground">Start</p>
           <p className="mt-1 truncate text-[11px] font-semibold text-foreground">
@@ -153,7 +153,7 @@ export function SequencePitchMap({
 
         <svg
           viewBox="-3 -3 156 112"
-          className="mx-auto block w-full lg:h-[205px] lg:w-auto lg:max-w-full"
+          className="mx-auto block w-full lg:max-h-[220px] lg:max-w-full"
           role="img"
           aria-label="Continuous sequence path"
           data-testid="sequence-path-map"
