@@ -137,7 +137,7 @@ export function SequencePitchMap({
     >
       <svg
         viewBox="-3 -3 156 112"
-        className="mx-auto block w-full max-w-[460px]"
+        className="mx-auto block w-full lg:h-[150px] lg:w-auto lg:max-w-full"
         role="img"
         aria-label="Continuous sequence path"
         data-testid="sequence-path-map"
