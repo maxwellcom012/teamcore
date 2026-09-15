@@ -65,7 +65,7 @@ import {
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
 import {
-  continuesSequence,
+  nextBallCarrier,
   needsSequenceReceiver,
   preserveSequenceStart,
 } from "@/lib/matches/sequence-tagging-chain";
