@@ -4,6 +4,7 @@
 
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { notifyPermission } from "@/lib/push-triggers.server";
+import { loadActiveDedupeKeys, runAiAlertLifecycle } from "@/lib/ai-alerts/lifecycle.server";
 import type {
   AiAlertCategory,
   AiAlertSeverity,
@@ -50,6 +51,8 @@ async function loadSettings(): Promise<AiAssistantSettings> {
       "corrective_lag",
     ],
     push_min_severity: "critical",
+    stale_alert_days: 14,
+    dedupe_window_days: 7,
   }) as unknown as AiAssistantSettings;
 }
 
@@ -366,6 +369,8 @@ export type ScanResult = {
   created: number;
   skipped: number;
   pushed: number;
+  /** Housekeeping applied before this scan. */
+  lifecycle: { reviewed: number; expired: number; superseded: number; stillOpen: number };
 };
 
 const SEV_RANK: Record<AiAlertSeverity, number> = { info: 0, warning: 1, critical: 2 };
@@ -381,19 +386,21 @@ export async function runAiAssistantScan(): Promise<ScanResult> {
   if (enabled.has("wellness_drop")) findings.push(...(await detectWellnessDrop(s)));
   if (enabled.has("corrective_lag")) findings.push(...(await detectCorrectiveLag(s)));
 
-  // Dedupe: skip if an OPEN alert with the same evidence.dedupe_key already exists.
-  const { data: openAlerts } = await supabaseAdmin
-    .from("ai_alerts")
-    .select("id, evidence")
-    .eq("status", "open");
-  const openKeys = new Set(
-    ((openAlerts ?? []) as Array<{ evidence: Record<string, unknown> }>)
-      .map((r) => (r.evidence?.dedupe_key as string) ?? "")
-      .filter(Boolean),
-  );
+  // Lifecycle first: expire aged-out alerts and collapse duplicates, so the
+  // dedupe below compares against a queue that reflects today.
+  const lifecycle = await runAiAlertLifecycle();
+
+  // Dedupe on two levels: the detector's own key, and one situation per
+  // player + category. An alert that is still open, acknowledged or snoozed
+  // blocks a new copy of the same situation.
+  const activeKeys = await loadActiveDedupeKeys();
 
   const toInsert = findings
-    .filter((f) => !openKeys.has(f.dedupe_key))
+    .filter(
+      (f) =>
+        !activeKeys.has(f.dedupe_key) &&
+        !activeKeys.has(`${f.category}:${f.player_id ?? "team"}`),
+    )
     .map((f) => ({
       severity: f.severity,
       category: f.category,
@@ -445,5 +452,6 @@ export async function runAiAssistantScan(): Promise<ScanResult> {
     created: toInsert.length,
     skipped: findings.length - toInsert.length,
     pushed,
+    lifecycle,
   };
 }
