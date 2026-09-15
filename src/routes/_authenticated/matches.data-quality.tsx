@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { PageHeader } from "@/components/common/page-header";
 import { StatisticsNav } from "@/components/matches/statistics-nav";
 import { DataQualityReport } from "@/components/data-quality/data-quality-report";
+import { ReadinessOverviewSection } from "@/components/analysis-readiness/readiness-overview";
 
 export const Route = createFileRoute("/_authenticated/matches/data-quality")({
   component: DataQualityRoute,
@@ -34,6 +35,7 @@ function DataQualityRoute() {
         description="Diagnosis only — this page reads the tagged data and never changes it."
       />
       <StatisticsNav active="data-quality" />
+      <ReadinessOverviewSection />
       <DataQualityReport />
     </div>
   );
