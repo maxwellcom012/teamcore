@@ -17,3 +17,6 @@
 - [x] Redesign desktop Sequences page using the approved Obsidian Data Terminal direction.
 - [x] Extend the desktop analysis layout system to other dense analysis pages without changing calculations.
 - [x] Verify desktop and mobile layouts, tests, and preview build.
+
+## Sequences layout
+- [x] Fluid, container-query based sequence cards that adapt to every screen size (no per-device tuning)

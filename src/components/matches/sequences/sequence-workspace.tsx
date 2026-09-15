@@ -55,6 +55,7 @@ export function SequenceWorkspace({
     [events, orientation],
   );
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterState, setFilterState] = useState<SequenceFilterState>(EMPTY_FILTER_STATE);
   const filtered = useMemo(
     () => filterSequences(sequences, toSequenceFilter(filterState)),
@@ -89,10 +90,21 @@ export function SequenceWorkspace({
             </p>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[280px_minmax(0,1fr)] xl:gap-5">
-            {/* Left sidebar — all filters in one compact column. */}
-            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-4 shadow-card">
-              <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
+          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(220px,clamp(220px,20vw,300px))_minmax(0,1fr)] xl:gap-5">
+            {/* Left sidebar — collapsed into a disclosure on narrow layouts so the
+                pitch maps stay the first thing on screen, expanded from lg up. */}
+            <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-3 shadow-card sm:p-4">
+              <button
+                type="button"
+                className="mb-2 w-full text-left text-[10px] font-semibold uppercase tracking-widest text-muted-foreground lg:hidden"
+                onClick={() => setFiltersOpen((v) => !v)}
+                aria-expanded={filtersOpen}
+              >
+                {filtersOpen ? "Hide filters" : "Show filters"}
+              </button>
+              <div className={filtersOpen ? "block" : "hidden lg:block"}>
+                <SequenceFilters state={filterState} onChange={setFilterState} players={players} />
+              </div>
             </aside>
 
             {/* Right — sequence maps. */}
@@ -103,7 +115,7 @@ export function SequenceWorkspace({
                 </div>
               ) : filterState.type === "all" ? (
                 <div
-                  className="grid grid-cols-1 gap-3 pb-4 xl:grid-cols-2 xl:gap-4"
+                  className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,32rem),1fr))] gap-3 pb-4 xl:gap-4"
                   data-testid="sequence-map-feed"
                 >
                   {filtered.map((sequence) => (

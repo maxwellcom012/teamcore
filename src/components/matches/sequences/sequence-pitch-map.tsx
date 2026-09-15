@@ -133,14 +133,14 @@ export function SequencePitchMap({
 
   return (
     <div
-      className="relative w-full rounded-lg border p-1"
+      className="@container relative w-full rounded-lg border p-1"
       style={{
         background:
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
       }}
     >
-      <div className="lg:grid lg:grid-cols-[82px_minmax(0,1fr)_82px] lg:items-center lg:gap-2">
-        <aside className="hidden min-w-0 border-r px-2 lg:block" aria-label="Sequence start details">
+      <div className="@md:grid @md:grid-cols-[minmax(74px,0.17fr)_minmax(0,1fr)_minmax(78px,0.18fr)] @md:items-center @md:gap-2">
+        <aside className="hidden min-w-0 border-r px-2 @md:block" aria-label="Sequence start details">
           <p className="text-[9px] font-semibold uppercase text-muted-foreground">Start</p>
           <p className="mt-1 truncate text-[11px] font-semibold text-foreground">
             {firstDescription?.label ?? "Unknown action"}
@@ -153,7 +153,7 @@ export function SequencePitchMap({
 
         <svg
           viewBox="-3 -3 156 112"
-          className="mx-auto block w-full lg:max-h-[220px] lg:max-w-full"
+          className="mx-auto block max-h-[min(40vh,300px)] w-full"
           role="img"
           aria-label="Continuous sequence path"
           data-testid="sequence-path-map"
@@ -291,7 +291,7 @@ export function SequencePitchMap({
         )}
         </svg>
 
-        <aside className="hidden min-w-0 border-l px-2 lg:block" aria-label="Sequence outcome details">
+        <aside className="hidden min-w-0 border-l px-2 @md:block" aria-label="Sequence outcome details">
           <p className="text-[9px] font-semibold uppercase text-muted-foreground">Outcome</p>
           <p className="mt-1 line-clamp-2 text-[11px] font-semibold leading-4 text-foreground">
             {endLabel}
@@ -377,7 +377,7 @@ export function SequencePitchMap({
         >
           {ORDER_CONFIDENCE_LABEL[sequence.order.confidence]}
         </span>
-        <span className="hidden 2xl:inline">
+        <span className="hidden @2xl:inline">
           Positions join when within {joinTolerance} units (~{joinTolerance}% of pitch length)
           {path.gapCount > 0 ? ` · ${path.gapCount} tagged gap${path.gapCount > 1 ? "s" : ""}` : ""}
           {path.eventsWithoutPosition > 0

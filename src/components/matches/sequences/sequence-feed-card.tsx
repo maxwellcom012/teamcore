@@ -62,7 +62,7 @@ export function SequenceFeedCard({
 
   return (
     <article
-      className="group overflow-hidden rounded-lg border bg-card text-[13px] shadow-card transition-colors hover:border-primary/50"
+      className="@container group overflow-hidden rounded-lg border bg-card text-[13px] shadow-card transition-colors hover:border-primary/50"
       data-testid="sequence-feed-card"
     >
       <header className="space-y-1.5 border-b bg-muted/20 px-3 py-2.5">
@@ -100,7 +100,7 @@ export function SequenceFeedCard({
           <span>{sequence.event_count} actions</span>
           <span>{sequence.video.eventsWithTiming}/{sequence.video.totalEvents} video</span>
         </div>
-        <div className="line-clamp-2 text-[10px] leading-4 text-muted-foreground/80">
+        <div className="hidden line-clamp-2 text-[10px] leading-4 text-muted-foreground/80 @2xl:block">
           {events.map((event, index) => (
             <span key={event.id}>
               {index > 0 ? " → " : ""}
