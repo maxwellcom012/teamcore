@@ -90,4 +90,55 @@ describe("aggregation", () => {
     expect(team.xgAgainst).toBeGreaterThan(0);
     expect(team.xgPerMatch).toBeCloseTo(team.xgFor, 3);
   });
+
+  it("separates penalty xG from open-play xG (npxG) without changing the total", () => {
+    const s = summariseXG(
+      [
+        shot({ id: "p1", event_type: "penalty", player_id: "pa", minute: 5 }),
+        shot({ id: "p2", event_type: "penalty", player_id: "pb", minute: 30 }),
+        shot({ id: "o1", player_id: "pc", x_start: 88, y_start: 46, minute: 60 }),
+      ],
+      90,
+    );
+    expect(s.penaltyAttempts).toBe(2);
+    expect(s.penaltyXg).toBeCloseTo(2 * PENALTY_XG, 3);
+    expect(s.totalXg).toBeCloseTo(s.nonPenaltyXg + 2 * PENALTY_XG, 3);
+    expect(s.nonPenaltyXg).toBeGreaterThan(0);
+  });
+
+  it("keeps a scored penalty as a goal while leaving npxG at zero", () => {
+    const s = summariseXG(
+      [shot({ id: "p1", event_type: "penalty", outcome: "goal", minute: 5 })],
+      90,
+    );
+    expect(s.goals).toBe(1);
+    expect(s.penaltyGoals).toBe(1);
+    expect(s.nonPenaltyGoals).toBe(0);
+    expect(s.totalXg).toBeCloseTo(PENALTY_XG, 3);
+    expect(s.nonPenaltyXg).toBe(0);
+    expect(s.nonPenaltyXgPer90).toBe(0);
+  });
+
+  it("counts a saved penalty as an attempt with xG but no goal", () => {
+    const s = summariseXG(
+      [shot({ id: "p1", event_type: "penalty", outcome: "saved", minute: 5 })],
+      90,
+    );
+    expect(s.goals).toBe(0);
+    expect(s.penaltyAttempts).toBe(1);
+    expect(s.totalXg).toBeCloseTo(PENALTY_XG, 3);
+  });
+
+  it("exposes the team penalty split alongside xG For", () => {
+    const team = summariseTeamXG(
+      [
+        shot({ id: "p1", side: "own", event_type: "penalty", minute: 5 }),
+        shot({ id: "o1", side: "own", player_id: "pc", minute: 60 }),
+      ],
+      { matches: 1 },
+    );
+    expect(team.penaltyXgFor).toBeCloseTo(PENALTY_XG, 3);
+    expect(team.xgFor).toBeCloseTo(team.penaltyXgFor + team.nonPenaltyXgFor, 3);
+  });
 });
+
