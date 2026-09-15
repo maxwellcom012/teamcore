@@ -113,10 +113,6 @@ export function SequencePitchMap({
   const sx = (v: number) => v * SCALE;
   const endLabel = END_REASON_LABEL[sequence.end_reason] ?? sequence.end_reason;
   const endColor = endTone(sequence.end_reason);
-  const firstEvent = events[0] ?? null;
-  const lastEvent = events.at(-1) ?? null;
-  const firstDescription = firstEvent ? describe(firstEvent) : null;
-  const lastDescription = lastEvent ? describe(lastEvent) : null;
 
   const hovered = hoveredKey ? path.nodes.find((n) => n.key === hoveredKey) : null;
   const hoveredEvent = hovered ? eventById.get(hovered.eventId) : null;
@@ -130,6 +126,10 @@ export function SequencePitchMap({
     who: e.player_id ? (playerNameOf?.(e.player_id) ?? null) : null,
     time: e.minute == null ? "—" : `${e.minute}'`,
   });
+  const firstEvent = events[0] ?? null;
+  const lastEvent = events.at(-1) ?? null;
+  const firstDescription = firstEvent ? describe(firstEvent) : null;
+  const lastDescription = lastEvent ? describe(lastEvent) : null;
 
   return (
     <div
