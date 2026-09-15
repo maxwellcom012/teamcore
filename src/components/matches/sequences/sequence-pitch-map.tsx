@@ -318,8 +318,12 @@ export function SequencePitchMap({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-1 pt-1 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Tagged path
+          <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Pass
         </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-0 w-3 border-t-2 border-dotted border-primary" /> Carry
+        </span>
+
         <span className="flex items-center gap-1">
           <span className="inline-block h-0 w-3 border-t border-dashed border-current" /> Tagged gap
         </span>
