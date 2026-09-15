@@ -65,18 +65,6 @@ registerTeamStatistic({
 });
 
 registerTeamStatistic({
-  id: "penalties_taken",
-  label: "Penalties Taken",
-  category: "attacking",
-  description:
-    "Penalties we took (scored, saved or missed). A missed penalty still counts as an attempt with xG but no goal.",
-  compute: (ctx) => {
-    const { summary } = teamXg(ctx);
-    return summary.penaltyAttempts;
-  },
-});
-
-registerTeamStatistic({
   id: "npxg_per_shot",
   label: "npxG per Shot",
   category: "attacking",
