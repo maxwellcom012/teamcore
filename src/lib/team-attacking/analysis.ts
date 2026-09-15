@@ -241,10 +241,16 @@ export function analyseTeamAttacking(
     if (xg.xg != null) {
       valued++;
       totalXg += xg.xg;
+      if (xg.isPenalty) {
+        penaltyAttempts++;
+        penaltyXg += xg.xg;
+        if (goal) penaltyGoals++;
+      }
       if (xg.completeness === "location_only") locationOnly++;
       const bucket = XG_BUCKETS.find((b) => xg.xg! < b.max) ?? XG_BUCKETS[XG_BUCKETS.length - 1]!;
       buckets.set(bucket.key, (buckets.get(bucket.key) ?? 0) + 1);
     }
+
 
     if (e.x_start == null || e.y_start == null) continue;
     withLocation++;
