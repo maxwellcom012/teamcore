@@ -51,10 +51,27 @@ export interface XgSummary {
   shotsWithValue: number;
   goals: number;
   totalXg: number;
+  /**
+   * xG contributed by penalties only (fixed model value per penalty).
+   * Penalties stay inside `totalXg` — this simply makes them separable.
+   */
+  penaltyXg: number;
+  /** Non-penalty xG (npxG): open play + non-penalty set pieces. */
+  nonPenaltyXg: number;
+  /** Penalty attempts the model valued. */
+  penaltyAttempts: number;
+  /** Penalties that were scored. */
+  penaltyGoals: number;
+  /** Goals excluding penalties — the counterpart of npxG. */
+  nonPenaltyGoals: number;
   /** Goals − xG. Never expressed as Goals / xG. */
   goalsMinusXg: number;
+  /** Non-penalty goals − npxG. */
+  nonPenaltyGoalsMinusXg: number;
   xgPerShot: number | null;
   xgPer90: number | null;
+  /** npxG per 90 — the rate coaches should read for open-play chance quality. */
+  nonPenaltyXgPer90: number | null;
   minutes: number;
   modelVersion: string;
   modelName: string;
@@ -69,22 +86,37 @@ export function summariseXG(events: readonly XgEvent[], minutes: number): XgSumm
   const shots = shotsWithXG(events);
   const valued = shots.filter((s) => s.xg.xg != null);
   const totalXg = valued.reduce((a, s) => a + (s.xg.xg ?? 0), 0);
-  const goals = shots.filter((s) => isGoalEvent(s.event)).length;
+  const penaltyValued = valued.filter((s) => s.xg.isPenalty);
+  const penaltyXg = penaltyValued.reduce((a, s) => a + (s.xg.xg ?? 0), 0);
+  const nonPenaltyXg = totalXg - penaltyXg;
+  const goalShots = shots.filter((s) => isGoalEvent(s.event));
+  const goals = goalShots.length;
+  // A scored penalty is a goal AND a penalty: it counts in goals, and is
+  // excluded from non-penalty goals so npxG has a matching goal count.
+  const penaltyGoals = goalShots.filter((s) => s.xg.isPenalty).length;
   const locOnly = valued.filter((s) => s.xg.completeness === "location_only").length;
   return {
     shots: shots.length,
     shotsWithValue: valued.length,
     goals,
     totalXg: round3(totalXg),
+    penaltyXg: round3(penaltyXg),
+    nonPenaltyXg: round3(nonPenaltyXg),
+    penaltyAttempts: penaltyValued.length,
+    penaltyGoals,
+    nonPenaltyGoals: goals - penaltyGoals,
     goalsMinusXg: round3(goals - totalXg),
+    nonPenaltyGoalsMinusXg: round3(goals - penaltyGoals - nonPenaltyXg),
     xgPerShot: valued.length > 0 ? round3(totalXg / valued.length) : null,
     xgPer90: minutes > 0 ? round3((totalXg / minutes) * 90) : null,
+    nonPenaltyXgPer90: minutes > 0 ? round3((nonPenaltyXg / minutes) * 90) : null,
     minutes,
     modelVersion: XG_MODEL_VERSION,
     modelName: XG_MODEL_NAME,
     locationOnlyShare: valued.length > 0 ? locOnly / valued.length : null,
   };
 }
+
 
 export interface MatchXgPoint {
   matchId: string;
