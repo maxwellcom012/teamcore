@@ -202,8 +202,8 @@ function AttendanceIndex() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative w-full max-w-xs">
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+        <div className="relative col-span-2 w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search by title…"
@@ -213,7 +213,7 @@ function AttendanceIndex() {
           />
         </div>
         <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-full sm:w-40">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
@@ -224,14 +224,14 @@ function AttendanceIndex() {
         </Select>
         <Input
           type="date"
-          className="w-40"
+          className="w-full sm:w-40"
           value={fromDate}
           onChange={(e) => setFromDate(e.target.value)}
           aria-label="From date"
         />
         <Input
           type="date"
-          className="w-40"
+          className="w-full sm:w-40"
           value={toDate}
           onChange={(e) => setToDate(e.target.value)}
           aria-label="To date"
@@ -256,7 +256,55 @@ function AttendanceIndex() {
           }
         />
       ) : (
-        <div className="rounded-lg border border-border bg-card">
+        <>
+        <div className="grid gap-3 sm:hidden">
+          {merged.map((s) => (
+            <article key={s.id} className="rounded-lg border border-border bg-card p-3">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
+                <div className="min-w-0">
+                  <Link
+                    to="/attendance/$id"
+                    params={{ id: s.id }}
+                    className="block truncate font-semibold hover:underline"
+                  >
+                    {s.title}
+                  </Link>
+                  <p className="mt-1 text-xs text-muted-foreground">{s.session_date} · {s.records_count} records</p>
+                </div>
+                <SessionTypeBadge type={s.session_type} />
+              </div>
+              <div className="mt-3 flex items-center gap-2 border-t pt-2">
+                <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
+                  Created by {s.created_by_name ?? "—"}
+                </p>
+                {(s.is_local || s.is_pending) && (
+                  <span className={s.is_failed ? "text-xs font-semibold text-destructive" : "text-xs font-semibold text-warning"}>
+                    {s.is_failed ? "Failed" : s.is_local ? "Offline" : "Pending"}
+                  </span>
+                )}
+                <Button asChild size="icon" variant="ghost" aria-label={`Open ${s.title}`}>
+                  <Link to="/attendance/$id" params={{ id: s.id }}><Eye className="h-4 w-4" /></Link>
+                </Button>
+                {canManage && (
+                  <Button asChild size="icon" variant="ghost" aria-label={`Mark attendance for ${s.title}`}>
+                    <Link to="/attendance/$id/mark" params={{ id: s.id }}><ClipboardCheck className="h-4 w-4" /></Link>
+                  </Button>
+                )}
+              </div>
+              {canManage && (
+                <div className="mt-1 flex justify-end gap-1">
+                  <Button asChild size="icon" variant="ghost" aria-label={`Edit ${s.title}`}>
+                    <Link to="/attendance/$id/edit" params={{ id: s.id }}><Pencil className="h-4 w-4" /></Link>
+                  </Button>
+                  <Button size="icon" variant="ghost" aria-label={`Archive ${s.title}`} onClick={() => {
+                    if (confirm(`Archive "${s.title}"?`)) archive.mutate(s);
+                  }}><Archive className="h-4 w-4" /></Button>
+                </div>
+              )}
+            </article>
+          ))}
+        </div>
+        <div className="hidden rounded-lg border border-border bg-card sm:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -339,6 +387,7 @@ function AttendanceIndex() {
             </TableBody>
           </Table>
         </div>
+        </>
       )}
     </div>
   );
