@@ -55,6 +55,7 @@ export function SequenceWorkspace({
     [events, orientation],
   );
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filterState, setFilterState] = useState<SequenceFilterState>(EMPTY_FILTER_STATE);
   const filtered = useMemo(
     () => filterSequences(sequences, toSequenceFilter(filterState)),
