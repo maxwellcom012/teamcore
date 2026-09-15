@@ -570,11 +570,14 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
             figure({
               title: p.name,
               image: input.heatmapImages.get(p.playerId) ?? null,
-              maxWidth: orientation === "landscape" ? 250 : 250,
+              // Must stay inside the column (page width / perRow minus the gap),
+              // otherwise the pitch bleeds off the right page edge.
+              maxWidth: orientation === "landscape" ? 220 : 228,
               maxHeight: 170,
               caption: `${p.events.length} located actions`,
               unavailable: "No located actions in this scope.",
             }),
+
           ],
         }));
         const rows: Content[] = [];
