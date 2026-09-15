@@ -88,6 +88,12 @@ export interface XgReport {
   valued: number;
   unvalued: number;
   total: number;
+  /** Penalty xG inside `total` — fixed model value per penalty. */
+  penalty: number;
+  /** Non-penalty xG (npxG) = total − penalty. */
+  nonPenalty: number;
+  penaltyAttempts: number;
+  penaltyGoals: number;
   perShot: number | null;
   goals: number;
   /** Goals − xG. Never expressed as a ratio. */
@@ -97,6 +103,7 @@ export interface XgReport {
   /** Share (0-100) of valued shots whose xG came from location alone. */
   locationOnlyShare: number | null;
 }
+
 
 export interface ShotZoneCell {
   zone: number;
