@@ -65,7 +65,7 @@ import {
 import { getMatch } from "@/lib/matches.functions";
 import { useVideoStore } from "./video/use-video-store";
 import {
-  continuesSequence,
+  nextBallCarrier,
   needsSequenceReceiver,
   preserveSequenceStart,
 } from "@/lib/matches/sequence-tagging-chain";
@@ -827,25 +827,30 @@ function TaggingWorkspaceInner({
           ]
         : (chain?.actions ?? []);
       const chainStartMs = chain?.startMs ?? videoStartMs ?? null;
-      const carriesOn = continuesSequence(
+      // Who holds the ball next: the tagged receiver after a pass, the same
+      // player after a successful carry, nobody when the chain ends.
+      const nextPlayerId = nextBallCarrier(
         chainedType,
         (p.outcome ?? def.outcomes[0]) as string,
+        p.playerId,
         p.relatedPlayerId,
       );
+      const carriesOn = nextPlayerId != null;
       const count = (chain?.count ?? 0) + 1;
       const segment =
         p.xStart != null && p.yStart != null && p.xEnd != null && p.yEnd != null
           ? { x1: p.xStart, y1: p.yStart, x2: p.xEnd, y2: p.yEnd }
           : null;
       if (carriesOn) {
-        // Where the receiver got the ball. Falls back to the action's start when
-        // no end point was tagged — nothing is invented beyond what was tagged.
+        // Where the ball ended up — the receipt point of a pass, or where the
+        // carry finished. Falls back to the action's start when no end point was
+        // tagged — nothing is invented beyond what was tagged.
         const receiveX = p.xEnd ?? p.xStart ?? null;
         const receiveY = p.yEnd ?? p.yStart ?? null;
         setChain({
           count,
           closed: false,
-          lastPlayerId: p.relatedPlayerId ?? null,
+          lastPlayerId: nextPlayerId,
           previousVideoEndMs: videoEndMs,
           trail: [...(chain?.trail ?? []), ...(segment ? [segment] : [])],
           lastPoint:
@@ -860,8 +865,8 @@ function TaggingWorkspaceInner({
             ? Math.max(Math.round(liveNow), videoEndMs)
             : (videoEndMs ?? (liveNow != null ? Math.round(liveNow) : null));
         store.updatePending({
-          playerId: p.relatedPlayerId ?? null,
-          // Prefilled from the pass end — visible on the pitch and editable.
+          playerId: nextPlayerId,
+          // Prefilled from where the ball ended — visible on the pitch, editable.
           xStart: receiveX,
           yStart: receiveY,
           // Receipt is the earliest possible start; if the analyst has already
@@ -871,7 +876,8 @@ function TaggingWorkspaceInner({
         });
 
 
-        store.selectPlayer(p.relatedPlayerId ?? null);
+        store.selectPlayer(nextPlayerId);
+
       } else {
         const terminalX = p.xEnd ?? p.xStart ?? chain?.lastPoint?.x ?? null;
         const terminalY = p.yEnd ?? p.yStart ?? chain?.lastPoint?.y ?? null;

@@ -159,7 +159,7 @@ export const EVENT_DEFS: EventDef[] = [
   // Attacking
   {
     type: "dribble",
-    label: "Dribble",
+    label: "Carry / Dribble",
     category: "attacking",
     hotkey: "d",
     needsStart: true,

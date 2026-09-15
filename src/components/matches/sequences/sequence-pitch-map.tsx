@@ -11,6 +11,8 @@ import { useState } from "react";
 
 import { MapPitch } from "@/components/matches/maps/map-engine/map-pitch";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
+import { isCarryEvent } from "@/lib/matches/sequence-tagging-chain";
+
 import { END_REASON_LABEL } from "./sequence-labels";
 import {
   buildSequencePath,
@@ -65,15 +67,19 @@ function markerLook(emphasis: NodeEmphasis[], endColor: string) {
   return { r: 1.45, ring: null as string | null };
 }
 
-function segmentStyle(kind: SequencePathSegment["kind"]) {
+function segmentStyle(kind: SequencePathSegment["kind"], carry = false) {
   if (kind === "gap") {
     return { width: 0.3, dash: "1.2 1.6", opacity: 0.4 };
   }
   if (kind === "join") {
     return { width: 0.55, dash: undefined, opacity: 0.75 };
   }
+  // A carry is the ball travelling at one player's feet — drawn dotted so it
+  // reads differently from a pass, exactly like the printed tactical charts.
+  if (carry) return { width: 0.7, dash: "0.9 1.1", opacity: 0.95 };
   return { width: 0.8, dash: undefined, opacity: 0.95 };
 }
+
 
 export function SequencePitchMap({
   sequence,
@@ -153,8 +159,11 @@ export function SequencePitchMap({
 
         {/* One continuous path, drawn segment by segment so tagged gaps stay honest. */}
         {path.segments.map((s) => {
-          const st = segmentStyle(s.kind);
+          const carry =
+            s.kind === "action" && isCarryEvent(eventById.get(s.eventId)?.event_type ?? "");
+          const st = segmentStyle(s.kind, carry);
           const dim = selectedEventId != null && selectedEventId !== s.eventId;
+
           return (
             <g key={s.key}>
               <line
@@ -309,8 +318,12 @@ export function SequencePitchMap({
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-1 pt-1 text-[10px] text-muted-foreground">
         <span className="flex items-center gap-1">
-          <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Tagged path
+          <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Pass
         </span>
+        <span className="flex items-center gap-1">
+          <span className="inline-block h-0 w-3 border-t-2 border-dotted border-primary" /> Carry
+        </span>
+
         <span className="flex items-center gap-1">
           <span className="inline-block h-0 w-3 border-t border-dashed border-current" /> Tagged gap
         </span>

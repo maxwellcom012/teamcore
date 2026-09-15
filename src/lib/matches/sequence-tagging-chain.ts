@@ -8,22 +8,47 @@ export interface SequenceContinuationSeed {
   videoStartMs?: number | null;
 }
 
+/** Carrying the ball (running with it) — the same player keeps possession. */
+export const CARRY_EVENT_TYPES = ["dribble"] as const;
+const CARRY_SET = new Set<string>(CARRY_EVENT_TYPES);
+
+export function isCarryEvent(eventType: string): boolean {
+  return CARRY_SET.has(eventType);
+}
+
 /** Passing actions need a confirmed receiver while they are part of a guided chain. */
 export function needsSequenceReceiver(eventType: string, sequenceMode: boolean): boolean {
   return sequenceMode && isPassEvent({ event_type: eventType, outcome: null });
 }
 
-/** A successful pass-family action can hand the ball to its confirmed receiver. */
+/**
+ * A successful pass-family action hands the ball to its confirmed receiver, and
+ * a successful carry keeps it at the same player's feet — both continue the
+ * guided chain. Anything else (failure, shot, loss) ends it.
+ */
 export function continuesSequence(
   eventType: string,
   outcome: string | null | undefined,
   receiverId: string | null | undefined,
 ): boolean {
-  return (
-    !!receiverId &&
-    isPassEvent({ event_type: eventType, outcome: null }) &&
-    isSuccessOutcome({ event_type: eventType, outcome: outcome ?? null })
-  );
+  const succeeded = isSuccessOutcome({ event_type: eventType, outcome: outcome ?? null });
+  if (!succeeded) return false;
+  if (isCarryEvent(eventType)) return true;
+  return !!receiverId && isPassEvent({ event_type: eventType, outcome: null });
+}
+
+/**
+ * Who holds the ball for the NEXT action of the chain: the tagged receiver
+ * after a pass, the same player after a carry, nobody when the chain ends.
+ */
+export function nextBallCarrier(
+  eventType: string,
+  outcome: string | null | undefined,
+  playerId: string | null | undefined,
+  receiverId: string | null | undefined,
+): string | null {
+  if (!continuesSequence(eventType, outcome, receiverId)) return null;
+  return (isCarryEvent(eventType) ? playerId : receiverId) ?? null;
 }
 
 /** Keep the shared receive/start boundary when the analyst changes action type. */
