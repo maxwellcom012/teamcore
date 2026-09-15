@@ -527,8 +527,54 @@ export function aggregateSequences(
       measurableFinalThird++;
       if (s.metrics.finalThirdEntry) {
         finalThirdEntries++;
-        finalThirdChannels[channelKey(s.metrics.entryChannel)]++;
+        finalThirdChannels[channelKey(s.metrics.finalThirdChannel ?? s.metrics.entryChannel)]++;
       }
+    }
+
+    // -- Distributions ------------------------------------------------------
+    const p = s.metrics.passes;
+    if (p === 0) passBuckets.b0++;
+    else if (p <= 2) passBuckets.b1_2++;
+    else if (p <= 4) passBuckets.b3_4++;
+    else if (p <= 6) passBuckets.b5_6++;
+    else passBuckets.b7++;
+
+    const a = s.metrics.actionsToFinalThird;
+    if (a === null) ftaBuckets.notReached++;
+    else if (a <= 3) ftaBuckets.b1_3++;
+    else if (a <= 6) ftaBuckets.b4_6++;
+    else ftaBuckets.b7++;
+
+    if (s.metrics.progressionDistance !== null) {
+      progressionMeasurable++;
+      progressionTotal += s.metrics.progressionDistance;
+    }
+    if (s.metrics.verticality !== null) {
+      verticalityMeasurable++;
+      verticalityTotal += s.metrics.verticality;
+    }
+
+    // -- Final-third entry quality -----------------------------------------
+    if (s.metrics.finalThirdEntry === true) {
+      const key = channelKey(s.metrics.finalThirdChannel ?? s.metrics.entryChannel);
+      const row = ftQuality.get(key) ?? { entries: 0, box: 0, shots: 0, goals: 0, lost: 0 };
+      row.entries++;
+      if (s.metrics.boxEntry === true) row.box++;
+      if (s.metrics.shots > 0) row.shots++;
+      if (s.metrics.goals > 0) row.goals++;
+      if (s.metrics.boxEntry !== true && LOSS_END_REASONS.has(s.end_reason)) row.lost++;
+      ftQuality.set(key, row);
+    }
+
+    // -- Player involvement -------------------------------------------------
+    for (const playerId of new Set(s.players_involved)) {
+      const row =
+        involvement.get(playerId) ??
+        { playerId, sequences: 0, progressiveSequences: 0, shotProducingSequences: 0 };
+      row.sequences++;
+      if (s.metrics.progressiveActions > 0) row.progressiveSequences++;
+      if (s.metrics.shots > 0) row.shotProducingSequences++;
+      involvement.set(playerId, row);
     }
     if (s.metrics.boxEntry !== null) {
       measurableBox++;
