@@ -32,6 +32,8 @@ export interface RadarSeries {
   label: string;
   /** Values keyed by statistic id. Missing ids render as gaps on the axis. */
   values: Record<string, RadarEntityValues>;
+  /** Explicit colour, when the caller shares one palette across charts. */
+  color?: string;
 }
 
 /** Fully-projected radar input, ready for the renderer. */
