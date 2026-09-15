@@ -90,6 +90,9 @@ export function AnalysisRadar({ series, size = 380, compact = false }: AnalysisR
     );
   }
 
+  // One shared palette for this chart: every series gets a distinct colour.
+  const palette = seriesColors(series.map((s) => s.id));
+
   const cx = size / 2;
   const cy = size / 2;
   // Wider gutter so wrapped axis labels never clip at small widths.

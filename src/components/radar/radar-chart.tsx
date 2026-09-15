@@ -131,6 +131,9 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
     display: string;
   }
 
+  // One shared palette for this chart: every series gets a distinct colour.
+  const palette = seriesColors(input.series.map((s) => s.id));
+
   const seriesPoints = (seriesIdx: number): SeriesPoint[] => {
     const s = input.series[seriesIdx];
     const pts: SeriesPoint[] = [];
