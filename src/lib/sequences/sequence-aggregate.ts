@@ -287,7 +287,14 @@ export interface SequenceAggregate {
   byEndReason: Partial<Record<SequenceEndReason, number>>;
   byType: Partial<Record<SequenceType, number>>;
   spatial: SequenceSpatialTrends;
-  players: { starters: SequencePlayerCount[]; finishers: SequencePlayerCount[] };
+  distributions: SequenceDistributions;
+  /** Final-third entry quality, per channel plus an "all" row first. */
+  finalThirdQuality: FinalThirdEntryQuality[];
+  players: {
+    starters: SequencePlayerCount[];
+    finishers: SequencePlayerCount[];
+    involvement: SequenceInvolvement[];
+  };
   trends: SequenceTrends;
   timing: SequenceTimingReliability;
   /** How many sequences carried a video window good enough for review. */
