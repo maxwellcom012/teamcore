@@ -386,6 +386,50 @@ export function groupProfile(
   };
 }
 
+const FT_CHANNEL_ORDER: readonly ChannelKey[] = ["left", "central", "right", "unknown"];
+
+/**
+ * Final-third entry quality rows: an "all" row first, then one per channel that
+ * actually has entries. Rates are measured over ENTRIES, never over sequences.
+ */
+function buildFinalThirdQuality(
+  raw: ReadonlyMap<
+    ChannelKey,
+    { entries: number; box: number; shots: number; goals: number; lost: number }
+  >,
+): FinalThirdEntryQuality[] {
+  const row = (channel: ChannelKey, v: { entries: number; box: number; shots: number; goals: number; lost: number }) => ({
+    channel,
+    entries: v.entries,
+    reachedBox: v.box,
+    shots: v.shots,
+    goals: v.goals,
+    lostBeforeBox: v.lost,
+    boxRate: measure(v.box, v.entries),
+    shotRate: measure(v.shots, v.entries),
+    goalRate: measure(v.goals, v.entries),
+    lossRate: measure(v.lost, v.entries),
+  });
+
+  const all = { entries: 0, box: 0, shots: 0, goals: 0, lost: 0 };
+  for (const v of raw.values()) {
+    all.entries += v.entries;
+    all.box += v.box;
+    all.shots += v.shots;
+    all.goals += v.goals;
+    all.lost += v.lost;
+  }
+
+  const rows: FinalThirdEntryQuality[] = [{ ...row("unknown", all), channel: "unknown" }];
+  // The "all" row keeps channel "unknown" only as a placeholder key; consumers
+  // read it positionally as the total. Channel rows follow in pitch order.
+  for (const channel of FT_CHANNEL_ORDER) {
+    const v = raw.get(channel);
+    if (v && v.entries > 0) rows.push(row(channel, v));
+  }
+  return rows;
+}
+
 function playerCounts(
   sequences: readonly MatchSequence[],
   pick: (s: MatchSequence) => string | null,
