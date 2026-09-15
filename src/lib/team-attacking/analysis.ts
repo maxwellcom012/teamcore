@@ -382,6 +382,11 @@ export function analyseTeamAttacking(
       valued,
       unvalued: attempts - valued,
       total: round2(totalXg),
+      penalty: round2(penaltyXg),
+      nonPenalty: round2(totalXg - penaltyXg),
+      penaltyAttempts,
+      penaltyGoals,
+
       perShot: valued > 0 ? Math.round((totalXg / valued) * 1000) / 1000 : null,
       goals,
       goalsMinusXg: valued > 0 ? round2(goals - totalXg) : null,
