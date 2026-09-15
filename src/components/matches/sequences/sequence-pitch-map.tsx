@@ -126,6 +126,10 @@ export function SequencePitchMap({
     who: e.player_id ? (playerNameOf?.(e.player_id) ?? null) : null,
     time: e.minute == null ? "—" : `${e.minute}'`,
   });
+  const firstEvent = events[0] ?? null;
+  const lastEvent = events.at(-1) ?? null;
+  const firstDescription = firstEvent ? describe(firstEvent) : null;
+  const lastDescription = lastEvent ? describe(lastEvent) : null;
 
   return (
     <div
@@ -135,13 +139,25 @@ export function SequencePitchMap({
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
       }}
     >
-      <svg
-        viewBox="-3 -3 156 112"
-        className="mx-auto block w-full lg:h-[150px] lg:w-auto lg:max-w-full"
-        role="img"
-        aria-label="Continuous sequence path"
-        data-testid="sequence-path-map"
-      >
+      <div className="lg:grid lg:grid-cols-[82px_minmax(0,1fr)_82px] lg:items-center lg:gap-2">
+        <aside className="hidden min-w-0 border-r px-2 lg:block" aria-label="Sequence start details">
+          <p className="text-[9px] font-semibold uppercase text-muted-foreground">Start</p>
+          <p className="mt-1 truncate text-[11px] font-semibold text-foreground">
+            {firstDescription?.label ?? "Unknown action"}
+          </p>
+          <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted-foreground">
+            {firstDescription?.who ?? "Player not tagged"}
+          </p>
+          <p className="mt-2 font-mono text-[10px] text-primary">{firstDescription?.time ?? "—"}</p>
+        </aside>
+
+        <svg
+          viewBox="-3 -3 156 112"
+          className="mx-auto block w-full lg:max-h-[220px] lg:max-w-full"
+          role="img"
+          aria-label="Continuous sequence path"
+          data-testid="sequence-path-map"
+        >
         <defs>
           <marker
             id="seq-dir"
@@ -273,7 +289,23 @@ export function SequencePitchMap({
             {endLabel}
           </text>
         )}
-      </svg>
+        </svg>
+
+        <aside className="hidden min-w-0 border-l px-2 lg:block" aria-label="Sequence outcome details">
+          <p className="text-[9px] font-semibold uppercase text-muted-foreground">Outcome</p>
+          <p className="mt-1 line-clamp-2 text-[11px] font-semibold leading-4 text-foreground">
+            {endLabel}
+          </p>
+          <p className="mt-1 truncate text-[10px] text-muted-foreground">
+            {lastDescription?.label ?? "Unknown action"}
+          </p>
+          <dl className="mt-2 space-y-1 font-mono text-[9px] text-muted-foreground">
+            <div className="flex justify-between gap-1"><dt>Actions</dt><dd>{sequence.event_count}</dd></div>
+            <div className="flex justify-between gap-1"><dt>Passes</dt><dd>{sequence.metrics.completedPasses}/{sequence.metrics.passes}</dd></div>
+            <div className="flex justify-between gap-1"><dt>Video</dt><dd>{sequence.video.eventsWithTiming}/{sequence.video.totalEvents}</dd></div>
+          </dl>
+        </aside>
+      </div>
 
       {path.nodes.length < 2 && (
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 px-4 text-center text-[11px] text-muted-foreground">

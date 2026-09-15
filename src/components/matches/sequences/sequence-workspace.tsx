@@ -103,7 +103,7 @@ export function SequenceWorkspace({
                 </div>
               ) : filterState.type === "all" ? (
                 <div
-                  className="grid grid-cols-1 gap-3 pb-4 lg:grid-cols-2 xl:gap-4"
+                  className="grid grid-cols-1 gap-3 pb-4 xl:grid-cols-2 xl:gap-4"
                   data-testid="sequence-map-feed"
                 >
                   {filtered.map((sequence) => (
