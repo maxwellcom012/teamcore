@@ -483,12 +483,26 @@ export function aggregateSequences(
 
   const startPoints: SequenceSpatialPoint[] = [];
   const endPoints: SequenceSpatialPoint[] = [];
+  const lossPoints: SequenceSpatialPoint[] = [];
   const buildUpPaths: SequenceSpatialPath[] = [];
   const transitionStartPoints: SequenceSpatialPoint[] = [];
   const perMatch = new Map<string, SequenceMatchTrendRow & { _seqs: MatchSequence[] }>();
 
   const buildUpSet = new Set(BUILD_UP_TYPES);
   const transitionSet = new Set(TRANSITION_TYPES);
+
+  // Distributions and final-third quality: same population, one pass.
+  const passBuckets = { b0: 0, b1_2: 0, b3_4: 0, b5_6: 0, b7: 0 };
+  const ftaBuckets = { b1_3: 0, b4_6: 0, b7: 0, notReached: 0 };
+  let progressionTotal = 0;
+  let progressionMeasurable = 0;
+  let verticalityTotal = 0;
+  let verticalityMeasurable = 0;
+  const ftQuality = new Map<
+    ChannelKey,
+    { entries: number; box: number; shots: number; goals: number; lost: number }
+  >();
+  const involvement = new Map<string, SequenceInvolvement>();
 
   for (const s of sequences) {
     outcomes[s.outcome] = (outcomes[s.outcome] ?? 0) + 1;
