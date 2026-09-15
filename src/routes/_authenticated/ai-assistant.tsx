@@ -10,11 +10,14 @@ import {
   ShieldAlert,
   AlertTriangle,
   Info,
+  Trash2,
 } from "lucide-react";
 
 import {
   listAiAlerts,
   updateAiAlertStatus,
+  bulkUpdateAiAlertStatus,
+  runAiAlertCleanupNow,
   runAiAssistantScanNow,
 } from "@/lib/ai-assistant.functions";
 import {
@@ -30,6 +33,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -75,15 +79,18 @@ function AiAssistantPage() {
   const canManage = hasPermission("ai.manage");
   const active = isModuleActive("ai_assistant");
   const [tab, setTab] = useState<AiAlertStatus | "all">("open");
+  const [selected, setSelected] = useState<string[]>([]);
   const qc = useQueryClient();
 
   const list = useServerFn(listAiAlerts);
   const update = useServerFn(updateAiAlertStatus);
+  const bulkUpdate = useServerFn(bulkUpdateAiAlertStatus);
+  const runCleanup = useServerFn(runAiAlertCleanupNow);
   const runScan = useServerFn(runAiAssistantScanNow);
 
   const { data: alerts, isLoading } = useQuery({
     queryKey: ["ai-assistant", "alerts", tab],
-    queryFn: () => list({ data: { status: tab } }),
+    queryFn: () => list({ data: { status: tab, limit: 500 } }),
     enabled: active,
     staleTime: 30_000,
   });
@@ -94,6 +101,29 @@ function AiAssistantPage() {
       toast.success(
         `Scan complete · ${r.created} new alert${r.created === 1 ? "" : "s"}${r.pushed ? `, ${r.pushed} pushed` : ""}`,
       );
+      qc.invalidateQueries({ queryKey: ["ai-assistant"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const bulkMut = useMutation({
+    mutationFn: (action: "acknowledge" | "resolve") =>
+      bulkUpdate({ data: { ids: selected, action } }),
+    onSuccess: (r) => {
+      toast.success(`${r.updated} alert${r.updated === 1 ? "" : "s"} updated`);
+      setSelected([]);
+      qc.invalidateQueries({ queryKey: ["ai-assistant"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const cleanupMut = useMutation({
+    mutationFn: () => runCleanup({}),
+    onSuccess: (r) => {
+      toast.success(
+        `Cleanup done · ${r.expired} expired, ${r.superseded} duplicate${r.superseded === 1 ? "" : "s"} closed, ${r.stillOpen} still open`,
+      );
+      setSelected([]);
       qc.invalidateQueries({ queryKey: ["ai-assistant"] });
     },
     onError: (e: Error) => toast.error(e.message),
@@ -122,6 +152,10 @@ function AiAssistantPage() {
   }
 
   const rows = alerts ?? [];
+  const selectable = rows.filter((a) => a.status !== "resolved").map((a) => a.id);
+  const allSelected = selectable.length > 0 && selected.length === selectable.length;
+  const toggleOne = (id: string) =>
+    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-4 sm:p-6">
@@ -139,19 +173,37 @@ function AiAssistantPage() {
           </div>
         </div>
         {canManage && (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => scanMut.mutate()}
-            disabled={scanMut.isPending}
-          >
-            <RefreshCw className={`h-4 w-4 ${scanMut.isPending ? "animate-spin" : ""}`} />
-            <span className="ml-2">Run scan now</span>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => cleanupMut.mutate()}
+              disabled={cleanupMut.isPending}
+              title="Close alerts that aged out of the review window and collapse duplicates of the same player and category"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span className="ml-2">Clean up queue</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => scanMut.mutate()}
+              disabled={scanMut.isPending}
+            >
+              <RefreshCw className={`h-4 w-4 ${scanMut.isPending ? "animate-spin" : ""}`} />
+              <span className="ml-2">Run scan now</span>
+            </Button>
+          </div>
         )}
       </div>
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as AiAlertStatus | "all")}>
+      <Tabs
+        value={tab}
+        onValueChange={(v) => {
+          setSelected([]);
+          setTab(v as AiAlertStatus | "all");
+        }}
+      >
         <TabsList>
           <TabsTrigger value="open">Open</TabsTrigger>
           <TabsTrigger value="acknowledged">Acknowledged</TabsTrigger>
@@ -175,11 +227,43 @@ function AiAssistantPage() {
         </Card>
       ) : (
         <div className="space-y-3">
+          {canManage && selectable.length > 0 && (
+            <div className="flex flex-wrap items-center gap-3 rounded-md border bg-card px-3 py-2">
+              <label className="flex items-center gap-2 text-xs font-medium">
+                <Checkbox
+                  checked={allSelected}
+                  onCheckedChange={(v) => setSelected(v ? selectable : [])}
+                />
+                Select all ({selectable.length})
+              </label>
+              <span className="text-xs text-muted-foreground">{selected.length} selected</span>
+              <div className="ml-auto flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={selected.length === 0 || bulkMut.isPending}
+                  onClick={() => bulkMut.mutate("acknowledge")}
+                >
+                  Acknowledge selected
+                </Button>
+                <Button
+                  size="sm"
+                  disabled={selected.length === 0 || bulkMut.isPending}
+                  onClick={() => bulkMut.mutate("resolve")}
+                >
+                  Resolve selected
+                </Button>
+              </div>
+            </div>
+          )}
           {rows.map((a) => (
             <AlertCard
               key={a.id}
               a={a}
               canManage={canManage}
+              selected={selected.includes(a.id)}
+              selectable={canManage && a.status !== "resolved"}
+              onSelect={() => toggleOne(a.id)}
               onAction={(action) => statusMut.mutate({ id: a.id, action })}
             />
           ))}
@@ -192,10 +276,16 @@ function AiAssistantPage() {
 function AlertCard({
   a,
   canManage,
+  selected,
+  selectable,
+  onSelect,
   onAction,
 }: {
   a: AiAlert;
   canManage: boolean;
+  selected?: boolean;
+  selectable?: boolean;
+  onSelect?: () => void;
   onAction: (action: "acknowledge" | "resolve" | "snooze") => void;
 }) {
   const meta = severityMeta[a.severity];
@@ -205,6 +295,14 @@ function AlertCard({
       <CardContent className="space-y-3 p-4">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="flex items-start gap-3">
+            {selectable && (
+              <Checkbox
+                className="mt-2"
+                checked={!!selected}
+                onCheckedChange={() => onSelect?.()}
+                aria-label="Select alert"
+              />
+            )}
             <div className={`rounded-md border p-2 ${meta.className}`}>
               <Icon className="h-4 w-4" />
             </div>

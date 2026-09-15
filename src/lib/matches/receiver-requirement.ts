@@ -14,12 +14,20 @@ export const SEQUENCE_PASS_FAMILY = [
   "long_ball",
 ] as const;
 
-export function receiverRequired(eventType: string, sequenceMode?: boolean): boolean {
+export function receiverRequired(
+  eventType: string,
+  sequenceMode?: boolean,
+  outcome?: string | null,
+): boolean {
   const def = EVENT_DEF_MAP[eventType];
   if (def?.needsReceiver) return true;
-  return (
-    !!sequenceMode && (SEQUENCE_PASS_FAMILY as readonly string[]).includes(eventType)
-  );
+  const isPassFamily = (SEQUENCE_PASS_FAMILY as readonly string[]).includes(eventType);
+  if (!isPassFamily) return false;
+  // A completed pass reached someone. Without that name the pass network, the
+  // pass matrix and every chain built on it lose the link, so the receiver is
+  // required for a successful pass whether or not a sequence is being built.
+  if (outcome === "successful") return true;
+  return !!sequenceMode;
 }
 
 /** Squad member matching a typed shirt number, excluding the actor. */

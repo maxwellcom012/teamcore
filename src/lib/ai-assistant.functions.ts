@@ -121,6 +121,50 @@ export const updateAiAssistantSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Acknowledge or resolve many alerts at once. Guarded by ai.manage. */
+export const bulkUpdateAiAlertStatus = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { ids: string[]; action: "acknowledge" | "resolve" }) => {
+    if (!Array.isArray(input.ids) || input.ids.length === 0) throw new Error("No alerts selected");
+    if (input.ids.length > 1000) throw new Error("Too many alerts selected at once");
+    return input;
+  })
+  .handler(async ({ data, context }) => {
+    const { supabase, userId } = context;
+    await requireModule(supabase, "ai_assistant");
+    await requirePermission(supabase, userId, "ai.manage");
+    const now = new Date().toISOString();
+    const patch =
+      data.action === "acknowledge"
+        ? { status: "acknowledged" as AiAlertStatus, acknowledged_by: userId, acknowledged_at: now }
+        : { status: "resolved" as AiAlertStatus, resolved_by: userId, resolved_at: now };
+
+    let updated = 0;
+    const CHUNK = 200;
+    for (let i = 0; i < data.ids.length; i += CHUNK) {
+      const slice = data.ids.slice(i, i + CHUNK);
+      const { error } = await supabase.from("ai_alerts").update(patch).in("id", slice);
+      if (error) throw new Error(error.message);
+      updated += slice.length;
+    }
+    return { ok: true, updated };
+  });
+
+/**
+ * Alert housekeeping: close open alerts that aged out of the review window and
+ * collapse duplicates of the same player + category to the newest one. The
+ * detection rules are untouched — only the lifecycle of stored alerts changes.
+ */
+export const runAiAlertCleanupNow = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { supabase, userId } = context;
+    await requireModule(supabase, "ai_assistant");
+    await requirePermission(supabase, userId, "ai.manage");
+    const { runAiAlertLifecycle } = await import("@/lib/ai-alerts/lifecycle.server");
+    return await runAiAlertLifecycle();
+  });
+
 /** Manually trigger a scan from the UI. Guarded by ai.manage. */
 export const runAiAssistantScanNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

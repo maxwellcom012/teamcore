@@ -44,6 +44,10 @@ export type AiAssistantSettings = {
   corrective_lag_pct: number;
   categories_enabled: AiAlertCategory[];
   push_min_severity: AiAlertSeverity;
+  /** Open alerts older than this are closed automatically as expired. */
+  stale_alert_days: number;
+  /** Same player + category inside this window collapses to the newest alert. */
+  dedupe_window_days: number;
 };
 
 export const CATEGORY_LABELS: Record<AiAlertCategory, string> = {

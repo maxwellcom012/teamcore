@@ -16,6 +16,8 @@ export interface TaggingIssue {
     | "end"
     | "outcome"
     | "receiver"
+    | "bodyPart"
+    | "setPiece"
     | "notes"
     | "video"
     | "videoEnd";
@@ -28,6 +30,8 @@ export interface TaggingRequirements {
   needsStart?: boolean;
   needsEnd?: boolean;
   needsReceiver?: boolean;
+  needsBodyPart?: boolean;
+  needsSetPiece?: boolean;
   needsNotes?: boolean;
   outcomeRequired?: boolean;
   outcomeChoices?: number;
@@ -39,6 +43,8 @@ export interface TaggingCandidate {
   xEnd?: number | null;
   relatedPlayerId?: string | null;
   outcome?: string | null;
+  bodyPart?: string | null;
+  setPiece?: string | null;
   note?: string | null;
   /** True when a video is attached to the current period. */
   videoAttached?: boolean;
@@ -72,6 +78,20 @@ export function validateTagging(
   }
   if (requirements.needsReceiver && !candidate.relatedPlayerId) {
     issues.push({ field: "receiver", level: "blocking", message: "Confirm the receiver" });
+  }
+  if (requirements.needsBodyPart && !candidate.bodyPart) {
+    issues.push({
+      field: "bodyPart",
+      level: "blocking",
+      message: "Pick the body part used for the attempt",
+    });
+  }
+  if (requirements.needsSetPiece && !candidate.setPiece) {
+    issues.push({
+      field: "setPiece",
+      level: "blocking",
+      message: "Say how the ball came into play (open play or which set piece)",
+    });
   }
   if (
     requirements.outcomeRequired &&

@@ -38,6 +38,7 @@ import {
 } from "@/lib/export-manager";
 
 import { AnalysisWorkspaceView } from "@/components/integration";
+import { MatchReadinessPanel } from "@/components/analysis-readiness/match-readiness";
 import { TacticalReportView } from "@/components/integration/tactical-report/tactical-report-view";
 import type { SummaryMatchInfo } from "@/lib/tactical-report/summary";
 
@@ -254,7 +255,10 @@ function AnalysisPage() {
       title="Match Analysis"
       eyebrow="Match"
       hero={
-        <TacticalReportView workspace={workspace} match={matchInfo} playerNames={playerNames} />
+        <div className="space-y-4">
+          <MatchReadinessPanel matchId={id} />
+          <TacticalReportView workspace={workspace} match={matchInfo} playerNames={playerNames} />
+        </div>
       }
       exportView={{
         exporters,

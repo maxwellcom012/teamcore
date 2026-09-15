@@ -89,11 +89,13 @@ export type Database = {
           corrective_lag_day: number
           corrective_lag_pct: number
           created_at: string
+          dedupe_window_days: number
           id: boolean
           late_count_14d: number
           push_min_severity: Database["public"]["Enums"]["ai_alert_severity"]
           srpe_monotony_threshold: number
           srpe_spike_ratio: number
+          stale_alert_days: number
           updated_at: string
           wellness_absolute_floor: number
           wellness_drop_points: number
@@ -104,11 +106,13 @@ export type Database = {
           corrective_lag_day?: number
           corrective_lag_pct?: number
           created_at?: string
+          dedupe_window_days?: number
           id?: boolean
           late_count_14d?: number
           push_min_severity?: Database["public"]["Enums"]["ai_alert_severity"]
           srpe_monotony_threshold?: number
           srpe_spike_ratio?: number
+          stale_alert_days?: number
           updated_at?: string
           wellness_absolute_floor?: number
           wellness_drop_points?: number
@@ -119,11 +123,13 @@ export type Database = {
           corrective_lag_day?: number
           corrective_lag_pct?: number
           created_at?: string
+          dedupe_window_days?: number
           id?: boolean
           late_count_14d?: number
           push_min_severity?: Database["public"]["Enums"]["ai_alert_severity"]
           srpe_monotony_threshold?: number
           srpe_spike_ratio?: number
+          stale_alert_days?: number
           updated_at?: string
           wellness_absolute_floor?: number
           wellness_drop_points?: number

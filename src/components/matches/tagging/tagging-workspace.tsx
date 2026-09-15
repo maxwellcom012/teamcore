@@ -13,6 +13,11 @@ import { EventDetailsForm, defaultOutcome } from "./event-details-form";
 import { SequenceReview, type ReviewedEvent } from "./sequence-review";
 import { HalfQualityChecklist } from "./half-quality-checklist";
 import { receiverRequired, findByJersey } from "@/lib/matches/receiver-requirement";
+import {
+  bodyPartRequired,
+  defaultSetPiece,
+  setPieceRequired,
+} from "@/lib/matches/shot-context-requirement";
 import { PossessionPanel } from "./possession-panel";
 import { blockingIssues, validateTagging } from "@/lib/matches/tagging-validation";
 import { isTypingTarget } from "@/lib/matches/tagging-shortcuts";
@@ -661,6 +666,8 @@ function TaggingWorkspaceInner({
         xEnd: p.xEnd,
         relatedPlayerId: p.relatedPlayerId,
         outcome: p.outcome ?? null,
+        bodyPart: p.bodyPart ?? null,
+        setPiece: p.setPiece ?? null,
         note: p.note ?? null,
         videoAttached: videoDriven,
         videoStartMs: p.videoStartMs ?? null,
@@ -673,7 +680,12 @@ function TaggingWorkspaceInner({
         needsPlayer: def.needsPlayer,
         needsStart: def.needsStart,
         needsEnd: def.needsEnd,
-        needsReceiver: def.needsReceiver || needsSequenceReceiver(p.eventType, seqMode),
+        needsReceiver: receiverRequired(p.eventType, seqMode, p.outcome ?? null),
+        // New tags must carry the context the shooting analysis needs. Editing an
+        // existing (historical) event never adds a requirement that was not
+        // asked for when it was tagged.
+        needsBodyPart: !editingEventId && bodyPartRequired(p.eventType),
+        needsSetPiece: !editingEventId && setPieceRequired(p.eventType),
         needsNotes: def.needsNotes,
         outcomeRequired: def.outcomeRequired,
         outcomeChoices: def.outcomes.length,
@@ -701,6 +713,8 @@ function TaggingWorkspaceInner({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
+          ...(p.bodyPart ? { body_part: p.bodyPart } : {}),
+          ...(p.setPiece ? { set_piece: p.setPiece } : {}),
           ...(videoDriven && p.videoStartMs != null
             ? (() => {
                 const el = videoMsToElapsedMs(
@@ -789,6 +803,8 @@ function TaggingWorkspaceInner({
       y_start: p.yStart ?? null,
       x_end: p.xEnd ?? null,
       y_end: p.yEnd ?? null,
+      body_part: p.bodyPart ?? null,
+      set_piece: p.setPiece ?? defaultSetPiece(p.eventType),
       possession_id: possId ?? null,
       tags: [],
       metadata: {
@@ -1003,7 +1019,7 @@ function TaggingWorkspaceInner({
         !e.ctrlKey &&
         !e.metaKey &&
         !e.altKey &&
-        receiverRequired(state.pending.eventType, seqMode)
+        receiverRequired(state.pending.eventType, seqMode, state.pending.outcome ?? null)
       ) {
         e.preventDefault();
         const now = Date.now();
