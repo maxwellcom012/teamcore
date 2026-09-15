@@ -35,6 +35,8 @@ import {
   TransitionStartMap,
 } from "./transition-maps";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
+import { analysePossessionLoss } from "@/lib/team-possession-loss";
+import { PossessionLossPanel } from "./possession-loss-panel";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 interface RosterPlayer {
@@ -91,6 +93,28 @@ export function TeamTransitionsView() {
     const matchCount = engine ? engine.getContext(filters).totalMatches : scopedMatchIds.size;
     return analyseTeamTransitions(sequences, events, matchCount);
   }, [built, sequenceQ.data, scopedMatchIds, engine, filters]);
+
+  // Loss → regain reuses the SAME scoped sequences and the same persisted
+  // events and orientation the Sequence Engine already read.
+  const lossAnalysis = useMemo(() => {
+    if (!built || !sequenceQ.data || !scopedMatchIds) return null;
+    const sequences = built.sequences.filter((s) => !!s.match_id && scopedMatchIds.has(s.match_id));
+    const eventsByMatch = new Map<string, typeof sequenceQ.data.events>();
+    for (const e of sequenceQ.data.events) {
+      if (!e.match_id || !scopedMatchIds.has(e.match_id)) continue;
+      const list = eventsByMatch.get(e.match_id);
+      if (list) list.push(e);
+      else eventsByMatch.set(e.match_id, [e]);
+    }
+    const orientationByMatch = new Map(
+      [...built.orientationByMatch].map(([id, o]) => [id, o.config] as const),
+    );
+    return analysePossessionLoss({
+      sequences,
+      eventsByMatch: eventsByMatch as never,
+      orientationByMatch,
+    });
+  }, [built, sequenceQ.data, scopedMatchIds]);
 
   const matchLabel = useMemo(() => {
     const m = new Map<string, string>();
@@ -206,6 +230,8 @@ export function TeamTransitionsView() {
             </div>
           ) : null}
         </Panel>
+
+        {lossAnalysis ? <PossessionLossPanel analysis={lossAnalysis} /> : null}
 
         {/* maps */}
         <div className="grid gap-4 xl:grid-cols-2">

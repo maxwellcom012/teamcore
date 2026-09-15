@@ -125,7 +125,33 @@ export interface SequenceMetrics {
   thirdsEntered: number | null;
   finalThirdEntry: boolean | null;
   boxEntry: boolean | null;
+  /** Channel the BOX entry travelled through. */
   entryChannel: PitchChannel | null;
+  /** Channel the FINAL-THIRD entry travelled through. */
+  finalThirdChannel: PitchChannel | null;
+  /**
+   * Furthest point reached along the attacking direction (0..100, own goal = 0).
+   * In the engine's oriented frame the attacking axis is `y`, so this is the
+   * maximum oriented `y` of the sequence. Spatial only — no timing assumption.
+   */
+  maxAttackingProgress: number | null;
+  /**
+   * Ground gained toward the opponent goal: `maxAttackingProgress - startY`,
+   * clamped at 0. Normalized pitch-length units (0..100), never metres — a
+   * comparable share of the pitch, not a physical distance.
+   */
+  progressionDistance: number | null;
+  /**
+   * Forward progress ÷ total travelled path (0..1). 1 = every action moved the
+   * ball straight up the pitch, 0 = no net forward movement. Coordinates only.
+   */
+  verticality: number | null;
+  /**
+   * Own on-ball actions used to reach the final third for the first time.
+   * null when the sequence never entered the final third (or has no spatial
+   * data) — never reported as a large number to mean "did not get there".
+   */
+  actionsToFinalThird: number | null;
   /** Canonical shot attempts (a scored shot stays ONE attempt). */
   shots: number;
   shotsOnTarget: number;

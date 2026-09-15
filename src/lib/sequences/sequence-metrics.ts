@@ -76,6 +76,8 @@ export function calculateSequenceMetrics(
   let finalThirdEntry = false;
   let boxEntry = false;
   let entryChannel: PitchChannel | null = null;
+  let finalThirdChannel: PitchChannel | null = null;
+  let actionsToFinalThird: number | null = null;
 
   for (let i = 0; i < events.length; i++) {
     const e = events[i]!;
@@ -92,6 +94,13 @@ export function calculateSequenceMetrics(
     if (ctx.end) points.push(ctx.end);
     if (!ctx.start) missingSpatialData = true;
     if (ctx.enteredFinalThird || (ctx.startThird !== "attacking" && ctx.endThird === "attacking")) {
+      if (!finalThirdEntry) {
+        // Actions used to get there = own on-ball actions counted so far,
+        // including the entering action itself.
+        actionsToFinalThird = onBallActions > 0 ? onBallActions : 1;
+        if (ctx.end) finalThirdChannel = channelOf(ctx.end);
+        else if (ctx.start) finalThirdChannel = channelOf(ctx.start);
+      }
       finalThirdEntry = true;
     }
     if (ctx.enteredPenaltyArea || (!ctx.inOpponentBoxStart && ctx.inOpponentBoxEnd)) {
@@ -128,6 +137,31 @@ export function calculateSequenceMetrics(
       }
     }
     return crossings;
+  })();
+
+  // Spatial progression — coordinates only, no clock involved. In the oriented
+  // frame the attacking direction is +y, so forward progress is a y gain.
+  const maxAttackingProgress = hasSpatial
+    ? points.reduce((best, p) => (p.y > best ? p.y : best), points[0]!.y)
+    : null;
+  const progressionDistance =
+    hasSpatial && startPoint && maxAttackingProgress !== null
+      ? Math.max(0, maxAttackingProgress - startPoint.y)
+      : null;
+  const verticality = (() => {
+    if (points.length < 2) return null;
+    let forward = 0;
+    let travelled = 0;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!;
+      const b = points[i]!;
+      const dy = b.y - a.y;
+      const dx = b.x - a.x;
+      travelled += Math.sqrt(dx * dx + dy * dy);
+      if (dy > 0) forward += dy;
+    }
+    if (travelled <= 0) return null;
+    return Math.min(1, forward / travelled);
   })();
 
   // Shot volume through the canonical resolver — a goal is a shot RESULT.
@@ -170,6 +204,11 @@ export function calculateSequenceMetrics(
     finalThirdEntry: hasSpatial ? finalThirdEntry : null,
     boxEntry: hasSpatial ? boxEntry : null,
     entryChannel,
+    finalThirdChannel: hasSpatial ? finalThirdChannel : null,
+    maxAttackingProgress,
+    progressionDistance,
+    verticality,
+    actionsToFinalThird: hasSpatial && finalThirdEntry ? actionsToFinalThird : null,
     shots,
     shotsOnTarget,
     goals,

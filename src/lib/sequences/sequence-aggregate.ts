@@ -157,14 +157,69 @@ export interface SequenceSpatialTrends {
   endPoints: SequenceSpatialPoint[];
   buildUpPaths: SequenceSpatialPath[];
   transitionStartPoints: SequenceSpatialPoint[];
+  /**
+   * Where possession actually died: the last tagged point of sequences that
+   * ended in a loss (turnover, unsuccessful action, offside, foul against us).
+   * Retained / period-end / gap endings are excluded — they are not losses.
+   */
+  lossPoints: SequenceSpatialPoint[];
   /** Sequences with at least one untagged coordinate — reported, not hidden. */
   sequencesMissingSpatialData: number;
   spatialCoverage: Measure;
 }
 
+/** Count of sequences falling in a bucket, with the bucket's own label. */
+export interface SequenceBucket {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface SequenceDistributions {
+  /** Tagged pass attempts per sequence: 1–2 / 3–4 / 5–6 / 7+ (0 kept apart). */
+  passesPerSequence: SequenceBucket[];
+  /**
+   * Own on-ball actions used to reach the final third: 1–3 / 4–6 / 7+.
+   * Sequences that never entered it are reported separately, never as "many".
+   */
+  actionsToFinalThird: SequenceBucket[];
+  sequencesReachingFinalThird: Measure;
+  /** Average ground gained toward goal, in normalized pitch-length units. */
+  avgProgressionDistance: Measure;
+  /** Average forward progress ÷ travelled path (0..1). */
+  avgVerticality: Measure;
+}
+
+/**
+ * What actually happened AFTER a final-third entry. One definition, used by
+ * every page: the population is sequences that entered the final third.
+ */
+export interface FinalThirdEntryQuality {
+  /** "all" is the total row; the others are the entry channel. */
+  channel: ChannelKey | "all";
+  entries: number;
+  reachedBox: number;
+  shots: number;
+  goals: number;
+  /** Entries whose sequence ended in a loss without reaching the box. */
+  lostBeforeBox: number;
+  boxRate: Measure;
+  shotRate: Measure;
+  goalRate: Measure;
+  lossRate: Measure;
+}
+
 export interface SequencePlayerCount {
   playerId: string;
   count: number;
+}
+
+/** How much of the team's sequence play a player is actually part of. */
+export interface SequenceInvolvement {
+  playerId: string;
+  sequences: number;
+  progressiveSequences: number;
+  shotProducingSequences: number;
 }
 
 export interface SequenceMatchTrendRow extends SequenceMatchContext {
@@ -233,7 +288,14 @@ export interface SequenceAggregate {
   byEndReason: Partial<Record<SequenceEndReason, number>>;
   byType: Partial<Record<SequenceType, number>>;
   spatial: SequenceSpatialTrends;
-  players: { starters: SequencePlayerCount[]; finishers: SequencePlayerCount[] };
+  distributions: SequenceDistributions;
+  /** Final-third entry quality, per channel plus an "all" row first. */
+  finalThirdQuality: FinalThirdEntryQuality[];
+  players: {
+    starters: SequencePlayerCount[];
+    finishers: SequencePlayerCount[];
+    involvement: SequenceInvolvement[];
+  };
   trends: SequenceTrends;
   timing: SequenceTimingReliability;
   /** How many sequences carried a video window good enough for review. */
@@ -241,6 +303,18 @@ export interface SequenceAggregate {
 }
 
 // -- Group definitions (single source, no page-level variants) --------------
+
+/**
+ * End reasons that mean WE gave the ball away. `period_end`, `possession_gap`,
+ * `restart_by_us` and `ambiguous_transition` are NOT losses — they are the
+ * tagging running out, and counting them as losses would invent turnovers.
+ */
+export const LOSS_END_REASONS: ReadonlySet<SequenceEndReason> = new Set<SequenceEndReason>([
+  "turnover_lost",
+  "unsuccessful_action",
+  "offside",
+  "foul_committed",
+]);
 
 export const BUILD_UP_TYPES: readonly SequenceType[] = ["build_up", "gk_build_up"];
 export const TRANSITION_TYPES: readonly SequenceType[] = [
@@ -311,6 +385,48 @@ export function groupProfile(
     shotRate: measure(withShot, group.length),
     goalRate: measure(withGoal, group.length),
   };
+}
+
+const FT_CHANNEL_ORDER: readonly ChannelKey[] = ["left", "central", "right", "unknown"];
+
+/**
+ * Final-third entry quality rows: an "all" row first, then one per channel that
+ * actually has entries. Rates are measured over ENTRIES, never over sequences.
+ */
+function buildFinalThirdQuality(
+  raw: ReadonlyMap<
+    ChannelKey,
+    { entries: number; box: number; shots: number; goals: number; lost: number }
+  >,
+): FinalThirdEntryQuality[] {
+  const row = (channel: ChannelKey | "all", v: { entries: number; box: number; shots: number; goals: number; lost: number }) => ({
+    channel,
+    entries: v.entries,
+    reachedBox: v.box,
+    shots: v.shots,
+    goals: v.goals,
+    lostBeforeBox: v.lost,
+    boxRate: measure(v.box, v.entries),
+    shotRate: measure(v.shots, v.entries),
+    goalRate: measure(v.goals, v.entries),
+    lossRate: measure(v.lost, v.entries),
+  });
+
+  const all = { entries: 0, box: 0, shots: 0, goals: 0, lost: 0 };
+  for (const v of raw.values()) {
+    all.entries += v.entries;
+    all.box += v.box;
+    all.shots += v.shots;
+    all.goals += v.goals;
+    all.lost += v.lost;
+  }
+
+  const rows: FinalThirdEntryQuality[] = [row("all", all)];
+  for (const channel of FT_CHANNEL_ORDER) {
+    const v = raw.get(channel);
+    if (v && v.entries > 0) rows.push(row(channel, v));
+  }
+  return rows;
 }
 
 function playerCounts(
@@ -422,12 +538,26 @@ export function aggregateSequences(
 
   const startPoints: SequenceSpatialPoint[] = [];
   const endPoints: SequenceSpatialPoint[] = [];
+  const lossPoints: SequenceSpatialPoint[] = [];
   const buildUpPaths: SequenceSpatialPath[] = [];
   const transitionStartPoints: SequenceSpatialPoint[] = [];
   const perMatch = new Map<string, SequenceMatchTrendRow & { _seqs: MatchSequence[] }>();
 
   const buildUpSet = new Set(BUILD_UP_TYPES);
   const transitionSet = new Set(TRANSITION_TYPES);
+
+  // Distributions and final-third quality: same population, one pass.
+  const passBuckets = { b0: 0, b1_2: 0, b3_4: 0, b5_6: 0, b7: 0 };
+  const ftaBuckets = { b1_3: 0, b4_6: 0, b7: 0, notReached: 0 };
+  let progressionTotal = 0;
+  let progressionMeasurable = 0;
+  let verticalityTotal = 0;
+  let verticalityMeasurable = 0;
+  const ftQuality = new Map<
+    ChannelKey,
+    { entries: number; box: number; shots: number; goals: number; lost: number }
+  >();
+  const involvement = new Map<string, SequenceInvolvement>();
 
   for (const s of sequences) {
     outcomes[s.outcome] = (outcomes[s.outcome] ?? 0) + 1;
@@ -452,8 +582,54 @@ export function aggregateSequences(
       measurableFinalThird++;
       if (s.metrics.finalThirdEntry) {
         finalThirdEntries++;
-        finalThirdChannels[channelKey(s.metrics.entryChannel)]++;
+        finalThirdChannels[channelKey(s.metrics.finalThirdChannel ?? s.metrics.entryChannel)]++;
       }
+    }
+
+    // -- Distributions ------------------------------------------------------
+    const p = s.metrics.passes;
+    if (p === 0) passBuckets.b0++;
+    else if (p <= 2) passBuckets.b1_2++;
+    else if (p <= 4) passBuckets.b3_4++;
+    else if (p <= 6) passBuckets.b5_6++;
+    else passBuckets.b7++;
+
+    const a = s.metrics.actionsToFinalThird;
+    if (a === null) ftaBuckets.notReached++;
+    else if (a <= 3) ftaBuckets.b1_3++;
+    else if (a <= 6) ftaBuckets.b4_6++;
+    else ftaBuckets.b7++;
+
+    if (s.metrics.progressionDistance !== null) {
+      progressionMeasurable++;
+      progressionTotal += s.metrics.progressionDistance;
+    }
+    if (s.metrics.verticality !== null) {
+      verticalityMeasurable++;
+      verticalityTotal += s.metrics.verticality;
+    }
+
+    // -- Final-third entry quality -----------------------------------------
+    if (s.metrics.finalThirdEntry === true) {
+      const key = channelKey(s.metrics.finalThirdChannel ?? s.metrics.entryChannel);
+      const row = ftQuality.get(key) ?? { entries: 0, box: 0, shots: 0, goals: 0, lost: 0 };
+      row.entries++;
+      if (s.metrics.boxEntry === true) row.box++;
+      if (s.metrics.shots > 0) row.shots++;
+      if (s.metrics.goals > 0) row.goals++;
+      if (s.metrics.boxEntry !== true && LOSS_END_REASONS.has(s.end_reason)) row.lost++;
+      ftQuality.set(key, row);
+    }
+
+    // -- Player involvement -------------------------------------------------
+    for (const playerId of new Set(s.players_involved)) {
+      const row =
+        involvement.get(playerId) ??
+        { playerId, sequences: 0, progressiveSequences: 0, shotProducingSequences: 0 };
+      row.sequences++;
+      if (s.metrics.progressiveActions > 0) row.progressiveSequences++;
+      if (s.metrics.shots > 0) row.shotProducingSequences++;
+      involvement.set(playerId, row);
     }
     if (s.metrics.boxEntry !== null) {
       measurableBox++;
@@ -475,7 +651,12 @@ export function aggregateSequences(
         transitionStartPoints.push({ ...meta, point: s.metrics.startPoint });
       }
     }
-    if (s.metrics.endPoint) endPoints.push({ ...meta, point: s.metrics.endPoint });
+    if (s.metrics.endPoint) {
+      endPoints.push({ ...meta, point: s.metrics.endPoint });
+      if (LOSS_END_REASONS.has(s.end_reason)) {
+        lossPoints.push({ ...meta, point: s.metrics.endPoint });
+      }
+    }
     if (buildUpSet.has(s.sequence_type) && s.metrics.startPoint && s.metrics.endPoint) {
       buildUpPaths.push({
         sequenceId: s.sequence_id,
@@ -586,11 +767,31 @@ export function aggregateSequences(
     spatial: {
       startPoints,
       endPoints,
+      lossPoints,
       buildUpPaths,
       transitionStartPoints,
       sequencesMissingSpatialData: missingSpatial,
       spatialCoverage: measure(total - missingSpatial, total),
     },
+    distributions: {
+      passesPerSequence: [
+        { key: "0", label: "No pass tagged", count: passBuckets.b0 },
+        { key: "1-2", label: "1–2 passes", count: passBuckets.b1_2 },
+        { key: "3-4", label: "3–4 passes", count: passBuckets.b3_4 },
+        { key: "5-6", label: "5–6 passes", count: passBuckets.b5_6 },
+        { key: "7+", label: "7+ passes", count: passBuckets.b7 },
+      ],
+      actionsToFinalThird: [
+        { key: "1-3", label: "1–3 actions", count: ftaBuckets.b1_3 },
+        { key: "4-6", label: "4–6 actions", count: ftaBuckets.b4_6 },
+        { key: "7+", label: "7+ actions", count: ftaBuckets.b7 },
+        { key: "none", label: "Never reached", count: ftaBuckets.notReached },
+      ],
+      sequencesReachingFinalThird: measure(finalThirdEntries, measurableFinalThird, total),
+      avgProgressionDistance: average(progressionTotal, progressionMeasurable, total),
+      avgVerticality: average(verticalityTotal, verticalityMeasurable, total),
+    },
+    finalThirdQuality: buildFinalThirdQuality(ftQuality),
     players: {
       starters: playerCounts(complete, (s) => s.players_involved[0] ?? null, playerLimit),
       finishers: playerCounts(
@@ -598,6 +799,7 @@ export function aggregateSequences(
         (s) => s.players_involved[s.players_involved.length - 1] ?? null,
         playerLimit,
       ),
+      involvement: [...involvement.values()].sort((a, b) => b.sequences - a.sequences),
     },
     trends: {
       perMatch: perMatchRows,
