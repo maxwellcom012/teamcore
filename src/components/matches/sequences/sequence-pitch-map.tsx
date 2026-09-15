@@ -157,8 +157,11 @@ export function SequencePitchMap({
 
         {/* One continuous path, drawn segment by segment so tagged gaps stay honest. */}
         {path.segments.map((s) => {
-          const st = segmentStyle(s.kind);
+          const carry =
+            s.kind === "action" && isCarryEvent(eventById.get(s.eventId)?.event_type ?? "");
+          const st = segmentStyle(s.kind, carry);
           const dim = selectedEventId != null && selectedEventId !== s.eventId;
+
           return (
             <g key={s.key}>
               <line
