@@ -1,5 +1,5 @@
 import { isPassEvent } from "./action-taxonomy";
-import { isSuccessOutcome } from "./outcome-classification";
+import { isFailureOutcome, isSuccessOutcome } from "./outcome-classification";
 
 export interface SequenceContinuationSeed {
   playerId?: string | null;
@@ -31,9 +31,15 @@ export function continuesSequence(
   outcome: string | null | undefined,
   receiverId: string | null | undefined,
 ): boolean {
+  // A carry keeps the same player on the ball unless it was explicitly tagged
+  // as lost/unsuccessful. This also keeps configured neutral carry outcomes in
+  // the open chain instead of closing it merely because they are not pass-style
+  // "successful" values.
+  if (isCarryEvent(eventType)) {
+    return !isFailureOutcome({ event_type: eventType, outcome: outcome ?? null });
+  }
   const succeeded = isSuccessOutcome({ event_type: eventType, outcome: outcome ?? null });
   if (!succeeded) return false;
-  if (isCarryEvent(eventType)) return true;
   return !!receiverId && isPassEvent({ event_type: eventType, outcome: null });
 }
 

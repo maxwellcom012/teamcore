@@ -261,6 +261,11 @@ describe("guided sequence action hand-off", () => {
     expect(nextBallCarrier("dribble", "successful", "p2", null)).toBe("p2");
   });
 
+  it("keeps a carry with a configured neutral result in the open chain", () => {
+    expect(continuesSequence("dribble", "neutral", null)).toBe(true);
+    expect(nextBallCarrier("dribble", "neutral", "p2", null)).toBe("p2");
+  });
+
   it("ends the chain when the carry was lost", () => {
     expect(continuesSequence("dribble", "unsuccessful", null)).toBe(false);
     expect(nextBallCarrier("dribble", "unsuccessful", "p2", null)).toBeNull();
