@@ -17,6 +17,12 @@ import { cn } from "@/lib/utils";
 import { ReceiverPickerDialog } from "./receiver-picker-dialog";
 import { getFormation } from "./formations";
 import { suggestReceiver } from "@/lib/matches/receiver-suggestion";
+import {
+  BODY_PART_OPTIONS,
+  SET_PIECE_OPTIONS,
+  bodyPartRequired,
+  setPieceRequired,
+} from "@/lib/matches/shot-context-requirement";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
 import { receiverRequired } from "@/lib/matches/receiver-requirement";
 import { directionWarning } from "@/lib/matches/tagging-direction";
@@ -93,7 +99,9 @@ export function EventDetailsForm({
   const outcomeChoices = def.outcomes.length > 1 ? def.outcomes : [];
   const needsOutcome = !!def.outcomeRequired && outcomeChoices.length > 0;
   const needsNotes = !!def.needsNotes;
-  const needsReceiver = receiverRequired(pending.eventType, sequenceMode);
+  const needsReceiver = receiverRequired(pending.eventType, sequenceMode, pending.outcome ?? null);
+  const needsBodyPart = bodyPartRequired(pending.eventType);
+  const needsSetPiece = setPieceRequired(pending.eventType);
   const noteValue = pending.note ?? "";
 
   // Phase 7.7 — the arrival point of the drag proposes the receiver, so a pass
@@ -118,6 +126,8 @@ export function EventDetailsForm({
       xEnd: pending.xEnd,
       relatedPlayerId: pending.relatedPlayerId,
       outcome: pending.outcome ?? null,
+      bodyPart: pending.bodyPart ?? null,
+      setPiece: pending.setPiece ?? null,
       note: noteValue,
       videoAttached,
       videoStartMs: pending.videoStartMs ?? null,
@@ -130,6 +140,8 @@ export function EventDetailsForm({
       needsStart: def.needsStart,
       needsEnd: def.needsEnd,
       needsReceiver,
+      needsBodyPart,
+      needsSetPiece,
       needsNotes,
       outcomeRequired: needsOutcome,
       outcomeChoices: outcomeChoices.length,
@@ -173,6 +185,20 @@ export function EventDetailsForm({
     });
   if (needsOutcome)
     steps.push({ key: "outcome", label: "Result", done: !!pending.outcome, required: true });
+  if (needsBodyPart)
+    steps.push({
+      key: "bodyPart",
+      label: "Body part",
+      done: !!pending.bodyPart,
+      required: true,
+    });
+  if (needsSetPiece)
+    steps.push({
+      key: "setPiece",
+      label: "From",
+      done: !!pending.setPiece,
+      required: true,
+    });
   if (needsNotes)
     steps.push({
       key: "notes",
@@ -332,6 +358,53 @@ export function EventDetailsForm({
                 </button>
               ))}
             </div>
+          </div>
+        )}
+
+        {(needsBodyPart || needsSetPiece) && (
+          <div className="grid gap-2 sm:grid-cols-2">
+            {needsBodyPart && (
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Body part *</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {BODY_PART_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      onClick={() => onChange({ bodyPart: o.value })}
+                      className={`rounded-md border px-2 py-1 text-xs ${
+                        pending.bodyPart === o.value
+                          ? "border-primary bg-primary/15 text-primary"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {needsSetPiece && (
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Ball came from *</label>
+                <div className="flex flex-wrap gap-1.5">
+                  {SET_PIECE_OPTIONS.map((o) => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      onClick={() => onChange({ setPiece: o.value })}
+                      className={`rounded-md border px-2 py-1 text-xs ${
+                        pending.setPiece === o.value
+                          ? "border-primary bg-primary/15 text-primary"
+                          : "hover:bg-muted"
+                      }`}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 
