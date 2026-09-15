@@ -163,10 +163,20 @@ export function TeamAttackingView() {
           <Panel
             title="Efficiency (xG)"
             source="derived"
-            note="Chance quality from location, angle and distance. One value per shot."
+            note="Chance quality from location, angle and distance. One value per shot. Penalties are valued at a fixed rate and shown separately, so xG = Penalty xG + Open-play xG (npxG)."
           >
             <div className="grid gap-2 sm:grid-cols-2">
               <Stat label="Total xG" value={fmt(a.xg.total, 2)} />
+              <Stat
+                label="Penalty xG"
+                value={fmt(a.xg.penalty, 2)}
+                hint={`${a.xg.penaltyAttempts} penalty attempt${a.xg.penaltyAttempts === 1 ? "" : "s"}, ${a.xg.penaltyGoals} scored`}
+              />
+              <Stat
+                label="Open-play xG (npxG)"
+                value={fmt(a.xg.nonPenalty, 2)}
+                hint="Every shot except penalties — the chances we created ourselves"
+              />
               <Stat label="xG per shot" value={fmt(a.xg.perShot, 3)} />
               <Stat
                 label="Goals − xG"
@@ -179,6 +189,7 @@ export function TeamAttackingView() {
                 hint="No body part or assist context tagged"
               />
             </div>
+
             <div className="mt-3">
               <Bars
                 rows={a.xg.buckets.map((b) => ({ key: b.key, label: b.label, count: b.count }))}

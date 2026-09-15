@@ -88,6 +88,12 @@ export interface XgReport {
   valued: number;
   unvalued: number;
   total: number;
+  /** Penalty xG inside `total` — fixed model value per penalty. */
+  penalty: number;
+  /** Non-penalty xG (npxG) = total − penalty. */
+  nonPenalty: number;
+  penaltyAttempts: number;
+  penaltyGoals: number;
   perShot: number | null;
   goals: number;
   /** Goals − xG. Never expressed as a ratio. */
@@ -97,6 +103,7 @@ export interface XgReport {
   /** Share (0-100) of valued shots whose xG came from location alone. */
   locationOnlyShare: number | null;
 }
+
 
 export interface ShotZoneCell {
   zone: number;
@@ -219,20 +226,31 @@ export function analyseTeamAttacking(
   let totalXg = 0;
   let locationOnly = 0;
 
+  let penaltyXg = 0;
+  let penaltyAttempts = 0;
+  let penaltyGoals = 0;
+
   for (const { event, xg } of shots) {
     const e = event as unknown as AttackEvent;
     const goal = isGoalEvent(e);
     if (goal) goals++;
+
     if (isShotOnTarget(e)) onTarget++;
     if (isShotBlocked(e)) blocked++;
 
     if (xg.xg != null) {
       valued++;
       totalXg += xg.xg;
+      if (xg.isPenalty) {
+        penaltyAttempts++;
+        penaltyXg += xg.xg;
+        if (goal) penaltyGoals++;
+      }
       if (xg.completeness === "location_only") locationOnly++;
       const bucket = XG_BUCKETS.find((b) => xg.xg! < b.max) ?? XG_BUCKETS[XG_BUCKETS.length - 1]!;
       buckets.set(bucket.key, (buckets.get(bucket.key) ?? 0) + 1);
     }
+
 
     if (e.x_start == null || e.y_start == null) continue;
     withLocation++;
@@ -364,6 +382,11 @@ export function analyseTeamAttacking(
       valued,
       unvalued: attempts - valued,
       total: round2(totalXg),
+      penalty: round2(penaltyXg),
+      nonPenalty: round2(totalXg - penaltyXg),
+      penaltyAttempts,
+      penaltyGoals,
+
       perShot: valued > 0 ? Math.round((totalXg / valued) * 1000) / 1000 : null,
       goals,
       goalsMinusXg: valued > 0 ? round2(goals - totalXg) : null,
