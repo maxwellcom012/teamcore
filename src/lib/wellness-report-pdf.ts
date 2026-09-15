@@ -2,6 +2,8 @@
 // main bundle stays lean). Consumes the pure view model from
 // wellness-report.shared.ts and triggers a browser download.
 
+import { PDF } from "@/lib/pdf-design";
+
 import type {
   Content,
   CustomTableLayout,
@@ -21,11 +23,12 @@ export interface WellnessReportBranding {
   logoDataUrl: string | null;
 }
 
+// Shared print accent (see @/lib/pdf-design) — one palette across reports.
 const ACCENT_BY_THEME: Record<string, string> = {
-  pitch: "#16a34a",
-  midnight: "#7c3aed",
-  sunset: "#ea580c",
-  ocean: "#0284c7",
+  pitch: PDF.accent,
+  midnight: PDF.accent,
+  sunset: PDF.accent,
+  ocean: PDF.accent,
 };
 
 const BAND_STYLE: Record<WellnessBand, { fill: string; text: string; label: string }> = {
@@ -34,10 +37,10 @@ const BAND_STYLE: Record<WellnessBand, { fill: string; text: string; label: stri
   red: { fill: "#fee2e2", text: "#991b1b", label: "Red" },
 };
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e2e8f0";
-const HEADER_FILL = "#f1f5f9";
+const INK = PDF.ink;
+const MUTED = PDF.muted;
+const LINE = PDF.line;
+const HEADER_FILL = PDF.head;
 
 /**
  * Load an image URL and convert it to a PNG data URL. pdfmake only embeds

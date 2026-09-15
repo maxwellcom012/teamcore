@@ -2,10 +2,11 @@
 // and a plain pitch + HeatmapLayer per player, rasterizes each SVG, and
 // hands back data URLs for the pdfmake report.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import type { AnalysisEvent, RadarScore } from "@/lib/player-analysis";
 import { rasterizeStage, type RasterizedStage } from "@/components/matches/maps/map-engine/rasterize-stage";
+import { rasterizeSvg } from "@/components/matches/maps/map-engine/rasterize-svg";
 import { HeatmapLayer, type HeatmapCell } from "@/components/dashboard/football/HeatmapLayer";
 import { AnalysisRadar } from "./analysis-radar";
 
@@ -24,6 +25,12 @@ export interface PlayerCaptureOutput {
   playerId: string;
   radar: RasterizedStage | null;
   heatmap: RasterizedStage | null;
+}
+
+export interface CaptureResult {
+  players: PlayerCaptureOutput[];
+  /** Multi-series comparison radar, rendered only when `combined` is given. */
+  combinedRadar: RasterizedStage | null;
 }
 
 function heatmapCells(events: AnalysisEvent[]): HeatmapCell[] {
@@ -63,10 +70,13 @@ function heatmapCells(events: AnalysisEvent[]): HeatmapCell[] {
 
 export function AnalysisReportCapture({
   players,
+  combined,
   onDone,
 }: {
   players: PlayerCaptureInput[];
-  onDone: (out: PlayerCaptureOutput[]) => void;
+  /** Series for the shared comparison radar (comparison reports only). */
+  combined?: { id: string; label: string; scores: RadarScore[] }[];
+  onDone: (out: CaptureResult) => void;
 }) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const fired = useRef(false);
@@ -94,7 +104,9 @@ export function AnalysisReportCapture({
         const radarSvg = root?.querySelector<SVGSVGElement>(`[data-capture-radar="${p.playerId}"] svg`);
         const heatSvg = root?.querySelector<SVGSVGElement>(`[data-capture-heat="${p.playerId}"]`);
         try {
-          if (radarSvg) radar = await rasterizeStage(radarSvg, { scale: 2 });
+          // Charts print on paper: flat white background, ink-on-white tokens.
+          if (radarSvg)
+            radar = await rasterizeSvg(radarSvg, { scale: 2, background: "#ffffff", minWidth: 760 });
         } catch {
           /* broken radar must not sink the report */
         }
@@ -105,9 +117,21 @@ export function AnalysisReportCapture({
         }
         out.push({ playerId: p.playerId, radar, heatmap });
       }
+      let combinedRadar: RasterizedStage | null = null;
+      const combinedSvg = root?.querySelector<SVGSVGElement>(`[data-capture-combined] svg`);
+      try {
+        if (combinedSvg)
+          combinedRadar = await rasterizeSvg(combinedSvg, {
+            scale: 2,
+            background: "#ffffff",
+            minWidth: 900,
+          });
+      } catch {
+        /* a broken comparison radar must not sink the report */
+      }
       if (!cancelled && !fired.current) {
         fired.current = true;
-        onDoneRef.current(out);
+        onDoneRef.current({ players: out, combinedRadar });
       }
     })();
     return () => {
@@ -122,7 +146,16 @@ export function AnalysisReportCapture({
       ref={rootRef}
       aria-hidden
       className="pointer-events-none fixed top-0 -z-10"
-      style={{ left: -20000 }}
+      style={
+        {
+          left: -20000,
+          // Print tokens: charts are rasterized for white paper, not the dark UI.
+          "--border": "#cbd5e1",
+          "--muted-foreground": "#475569",
+          "--foreground": "#111827",
+          color: "#111827",
+        } as CSSProperties
+      }
     >
       {players.map((p) => (
         <div key={p.playerId}>
@@ -149,6 +182,11 @@ export function AnalysisReportCapture({
           </svg>
         </div>
       ))}
+      {combined && combined.length > 0 && (
+        <div data-capture-combined="1">
+          <AnalysisRadar series={combined} size={420} />
+        </div>
+      )}
     </div>
   );
 }

@@ -7,6 +7,8 @@
 // the app pixel-for-pixel — and the same analysis numbers the on-screen
 // Analysis Panel shows.
 
+import { loadPdfMake, PDF } from "@/lib/pdf-design";
+
 import type {
   Column,
   Content,
@@ -93,31 +95,20 @@ export interface MatchReportBranding {
   logoDataUrl: string | null;
 }
 
+// One restrained print palette for every TeamCore report — the club theme
+// colours stay in the app; paper gets the shared design system.
 const ACCENT_BY_THEME: Record<string, string> = {
-  pitch: "#16a34a",
-  midnight: "#7c3aed",
-  sunset: "#ea580c",
-  ocean: "#0284c7",
+  pitch: PDF.accent,
+  midnight: PDF.accent,
+  sunset: PDF.accent,
+  ocean: PDF.accent,
 };
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e2e8f0";
-const HEADER_FILL = "#f1f5f9";
-const WHITE = "#ffffff";
-
-type PdfMakeApi = typeof import("pdfmake/build/pdfmake");
-
-async function loadPdfMake(): Promise<PdfMakeApi> {
-  const mod = await import("pdfmake/build/pdfmake");
-  const api = ((mod as unknown as { default?: PdfMakeApi }).default ?? mod) as PdfMakeApi;
-  const fontsMod = await import("pdfmake/build/vfs_fonts");
-  const vfs = (
-    (fontsMod as unknown as { default?: TVirtualFileSystem }).default ?? fontsMod
-  ) as TVirtualFileSystem;
-  api.addVirtualFileSystem(vfs);
-  return api;
-}
+const INK = PDF.ink;
+const MUTED = PDF.muted;
+const LINE = PDF.line;
+const HEADER_FILL = PDF.head;
+const WHITE = PDF.paper;
 
 // -- Text sanitization -------------------------------------------------------
 
