@@ -137,7 +137,7 @@ export function SequencePitchMap({
     >
       <svg
         viewBox="-3 -3 156 112"
-        className="w-full"
+        className="mx-auto block w-full max-w-[460px]"
         role="img"
         aria-label="Continuous sequence path"
         data-testid="sequence-path-map"
@@ -316,7 +316,7 @@ export function SequencePitchMap({
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2 pb-1 pt-1 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 px-2 pb-1 pt-0.5 text-[9px] leading-4 text-muted-foreground">
         <span className="flex items-center gap-1">
           <span className="inline-block h-0 w-3 border-t-2 border-primary" /> Pass
         </span>
@@ -345,7 +345,7 @@ export function SequencePitchMap({
         >
           {ORDER_CONFIDENCE_LABEL[sequence.order.confidence]}
         </span>
-        <span>
+        <span className="hidden 2xl:inline">
           Positions join when within {joinTolerance} units (~{joinTolerance}% of pitch length)
           {path.gapCount > 0 ? ` · ${path.gapCount} tagged gap${path.gapCount > 1 ? "s" : ""}` : ""}
           {path.eventsWithoutPosition > 0
