@@ -22,7 +22,7 @@ import type {
   RadarScore,
 } from "@/lib/player-analysis";
 import { buildPlayerProfile, METRICS, templateForPosition } from "@/lib/player-analysis";
-import { seriesColor } from "@/components/radar/colors";
+import { seriesColors } from "@/components/radar/colors";
 import type { DisplayMode } from "@/components/player-analysis/metric-format";
 import { displayText, displayValue, fmt, fmtInt } from "@/components/player-analysis/metric-format";
 import { playerSections, SECTION_ORDER } from "@/components/player-analysis/analysis-sections";
@@ -115,6 +115,8 @@ function hslToHex(hsl: string): string {
 
 /** Colour key matching the captured radar series. */
 function radarLegend(players: PlayerAnalysis[]): Content {
+  // Same distinct-colour assignment the captured radar used.
+  const palette = seriesColors(players.map((p) => p.playerId));
   return {
     columns: players.map((p) => ({
       width: "auto",
@@ -128,7 +130,7 @@ function radarLegend(players: PlayerAnalysis[]): Content {
               y: 2,
               w: 7,
               h: 7,
-              color: hslToHex(seriesColor(p.playerId)),
+              color: hslToHex(palette[p.playerId] ?? "hsl(210, 90%, 55%)"),
             },
           ],
         },
