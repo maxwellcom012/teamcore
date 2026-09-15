@@ -303,6 +303,18 @@ export interface SequenceAggregate {
 
 // -- Group definitions (single source, no page-level variants) --------------
 
+/**
+ * End reasons that mean WE gave the ball away. `period_end`, `possession_gap`,
+ * `restart_by_us` and `ambiguous_transition` are NOT losses — they are the
+ * tagging running out, and counting them as losses would invent turnovers.
+ */
+export const LOSS_END_REASONS: ReadonlySet<SequenceEndReason> = new Set<SequenceEndReason>([
+  "turnover_lost",
+  "unsuccessful_action",
+  "offside",
+  "foul_committed",
+]);
+
 export const BUILD_UP_TYPES: readonly SequenceType[] = ["build_up", "gk_build_up"];
 export const TRANSITION_TYPES: readonly SequenceType[] = [
   "transition_to_attack",
