@@ -195,7 +195,8 @@ export interface SequenceDistributions {
  * every page: the population is sequences that entered the final third.
  */
 export interface FinalThirdEntryQuality {
-  channel: ChannelKey;
+  /** "all" is the total row; the others are the entry channel. */
+  channel: ChannelKey | "all";
   entries: number;
   reachedBox: number;
   shots: number;
@@ -398,7 +399,7 @@ function buildFinalThirdQuality(
     { entries: number; box: number; shots: number; goals: number; lost: number }
   >,
 ): FinalThirdEntryQuality[] {
-  const row = (channel: ChannelKey, v: { entries: number; box: number; shots: number; goals: number; lost: number }) => ({
+  const row = (channel: ChannelKey | "all", v: { entries: number; box: number; shots: number; goals: number; lost: number }) => ({
     channel,
     entries: v.entries,
     reachedBox: v.box,
@@ -420,9 +421,7 @@ function buildFinalThirdQuality(
     all.lost += v.lost;
   }
 
-  const rows: FinalThirdEntryQuality[] = [{ ...row("unknown", all), channel: "unknown" }];
-  // The "all" row keeps channel "unknown" only as a placeholder key; consumers
-  // read it positionally as the total. Channel rows follow in pitch order.
+  const rows: FinalThirdEntryQuality[] = [row("all", all)];
   for (const channel of FT_CHANNEL_ORDER) {
     const v = raw.get(channel);
     if (v && v.entries > 0) rows.push(row(channel, v));
