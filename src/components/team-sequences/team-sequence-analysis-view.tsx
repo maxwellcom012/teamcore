@@ -46,6 +46,13 @@ import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/pa
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { EntryChannelMap, SequenceProgressionMap, SequenceStartMap } from "./sequence-maps";
+import {
+  FinalThirdQualityPanel,
+  SequenceInvolvementPanel,
+  SequenceShapePanel,
+  TeamStylePanel,
+} from "./sequence-shape-panels";
+import { buildTeamStyleFingerprint } from "@/lib/team-style";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 
@@ -142,6 +149,12 @@ export function TeamSequenceAnalysisView() {
       filter,
     });
   }, [built, datasetQ.data, scope, filter]);
+
+  // Style fingerprint reads the SAME aggregate the page already shows.
+  const fingerprint = useMemo(
+    () => (analysis ? buildTeamStyleFingerprint(analysis.aggregate) : null),
+    [analysis],
+  );
 
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),
@@ -345,7 +358,7 @@ export function TeamSequenceAnalysisView() {
 
             <FinalThirdQualityPanel rows={agg.finalThirdQuality} />
 
-            <TeamStylePanel fingerprint={fingerprint} />
+            {fingerprint ? <TeamStylePanel fingerprint={fingerprint} /> : null}
 
             <SequenceInvolvementPanel aggregate={agg} nameOf={nameOf} />
 
