@@ -65,7 +65,7 @@ export function SequenceFeedCard({
       className="group overflow-hidden rounded-lg border bg-card text-[13px] shadow-card transition-colors hover:border-primary/50"
       data-testid="sequence-feed-card"
     >
-      <header className="space-y-2 border-b bg-muted/20 px-4 py-3">
+      <header className="space-y-1.5 border-b bg-muted/20 px-3 py-2.5">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
           <span className="text-xs font-semibold tabular-nums">#{sequence.index}</span>
@@ -89,7 +89,7 @@ export function SequenceFeedCard({
             <Play className="mr-1 h-3 w-3" /> Play
           </Button>
         </div>
-        <p className="text-sm font-semibold leading-snug">{sequenceBrief(sequence)}</p>
+        <p className="text-xs font-semibold leading-snug">{sequenceBrief(sequence)}</p>
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
           <span className="truncate">
             {sequence.players_involved.length > 0
@@ -100,7 +100,7 @@ export function SequenceFeedCard({
           <span>{sequence.event_count} actions</span>
           <span>{sequence.video.eventsWithTiming}/{sequence.video.totalEvents} video</span>
         </div>
-        <div className="flex flex-wrap gap-x-1 text-[10px] text-muted-foreground/80">
+        <div className="line-clamp-2 text-[10px] leading-4 text-muted-foreground/80">
           {events.map((event, index) => (
             <span key={event.id}>
               {index > 0 ? " → " : ""}
@@ -109,7 +109,7 @@ export function SequenceFeedCard({
           ))}
         </div>
       </header>
-      <div className="p-3">
+      <div className="p-2">
         <SequencePitchMap
           sequence={sequence}
           events={events}
