@@ -327,8 +327,8 @@ function AttendanceDashboardPage() {
             <CardTitle className="text-sm">Export detailed report</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap items-end gap-3">
-              <div>
+            <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap">
+              <div className="min-w-0">
                 <Label htmlFor="from-date" className="text-xs">
                   From
                 </Label>
@@ -337,10 +337,10 @@ function AttendanceDashboardPage() {
                   type="date"
                   value={fromDate}
                   onChange={(e) => setFromDate(e.target.value)}
-                  className="w-40"
+                  className="w-full sm:w-40"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="to-date" className="text-xs">
                   To
                 </Label>
@@ -349,10 +349,10 @@ function AttendanceDashboardPage() {
                   type="date"
                   value={toDate}
                   onChange={(e) => setToDate(e.target.value)}
-                  className="w-40"
+                  className="w-full sm:w-40"
                 />
               </div>
-              <Button size="sm" onClick={handleExport} disabled={exporting}>
+              <Button className="col-span-2 w-full sm:w-auto" size="sm" onClick={handleExport} disabled={exporting}>
                 <Download className="mr-1.5 h-4 w-4" />
                 {exporting ? "Preparing…" : "Export Excel"}
               </Button>
@@ -434,7 +434,7 @@ function AttendanceDashboardPage() {
                     description="Nobody has been marked absent in this window."
                   />
                 ) : (
-                  <Table>
+                  <Table className="min-w-[340px]">
                     <TableHeader>
                       <TableRow>
                         <TableHead>Player</TableHead>
@@ -524,7 +524,7 @@ function AttendanceDashboardPage() {
                   description="Assign primary positions to see this breakdown."
                 />
               ) : (
-                <Table>
+                <Table className="min-w-[380px]">
                   <TableHeader>
                     <TableRow>
                       <TableHead>Position</TableHead>
@@ -557,7 +557,7 @@ function AttendanceDashboardPage() {
               <CardTitle className="text-sm">Player ranking</CardTitle>
             </CardHeader>
             <CardContent>
-              <Table>
+              <Table className="min-w-[440px]">
                 <TableHeader>
                   <TableRow>
                     <TableHead>Player</TableHead>
