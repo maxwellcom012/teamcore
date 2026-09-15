@@ -226,10 +226,15 @@ export function analyseTeamAttacking(
   let totalXg = 0;
   let locationOnly = 0;
 
+  let penaltyXg = 0;
+  let penaltyAttempts = 0;
+  let penaltyGoals = 0;
+
   for (const { event, xg } of shots) {
     const e = event as unknown as AttackEvent;
     const goal = isGoalEvent(e);
     if (goal) goals++;
+
     if (isShotOnTarget(e)) onTarget++;
     if (isShotBlocked(e)) blocked++;
 
