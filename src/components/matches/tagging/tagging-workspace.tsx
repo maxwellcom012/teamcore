@@ -455,10 +455,11 @@ function TaggingWorkspaceInner({
 
 
   const overlayEvents = useMemo(
-    // While a guided chain is open the tagged actions stay visible even if the
-    // analyst hid markers, so the build-up on the pitch is never lost.
-    () => (tagsVisible || chain ? filteredEvents : []),
-    [tagsVisible, filteredEvents, chain],
+    // Hiding tags must remain available during a guided chain. The live chain
+    // trail is rendered separately, so the analyst keeps its path and next
+    // point without old markers blocking a new pitch selection.
+    () => (tagsVisible ? filteredEvents : []),
+    [tagsVisible, filteredEvents],
   );
 
   const bookmarksSet = useMemo(() => new Set(ws.state.bookmarks), [ws.state.bookmarks]);
@@ -1328,9 +1329,8 @@ function TaggingWorkspaceInner({
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}
                 attackDirection={resolvedDirection.get(state.clock.period) ?? "right"}
               >
-                {/* Live sequence trail — display only, always visible while a
-                    chain is open so the analyst never loses the build-up or the
-                    point where the ball was received. */}
+                {/* Live sequence trail stays visible independently of saved-tag
+                    visibility, preserving the active path and next point. */}
                 {seqMode && chain && (chain.trail.length > 0 || chain.lastPoint) ? (
                   (() => {
                     const flip =
