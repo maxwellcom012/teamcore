@@ -65,15 +65,19 @@ function markerLook(emphasis: NodeEmphasis[], endColor: string) {
   return { r: 1.45, ring: null as string | null };
 }
 
-function segmentStyle(kind: SequencePathSegment["kind"]) {
+function segmentStyle(kind: SequencePathSegment["kind"], carry = false) {
   if (kind === "gap") {
     return { width: 0.3, dash: "1.2 1.6", opacity: 0.4 };
   }
   if (kind === "join") {
     return { width: 0.55, dash: undefined, opacity: 0.75 };
   }
+  // A carry is the ball travelling at one player's feet — drawn dotted so it
+  // reads differently from a pass, exactly like the printed tactical charts.
+  if (carry) return { width: 0.7, dash: "0.9 1.1", opacity: 0.95 };
   return { width: 0.8, dash: undefined, opacity: 0.95 };
 }
+
 
 export function SequencePitchMap({
   sequence,
