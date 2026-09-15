@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { TaggingWorkspace } from "@/components/matches/tagging/tagging-workspace";
 import { getMatch, getMatchSquad, type SquadRow } from "@/lib/matches.functions";
