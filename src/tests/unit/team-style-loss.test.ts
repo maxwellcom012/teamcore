@@ -16,7 +16,7 @@ import {
 import { analysePossessionLoss } from "@/lib/team-possession-loss";
 import { buildTeamStyleFingerprint, MIN_AXIS_SAMPLE } from "@/lib/team-style";
 
-const orientation = { first_half: "right", second_half: "left" } as const;
+const orientation = { firstHalf: "btt", secondHalf: "ttb" } as const;
 
 const context: SequenceMatchContext[] = [
   {
