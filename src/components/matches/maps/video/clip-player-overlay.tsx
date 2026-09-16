@@ -13,6 +13,7 @@ import { formatVideoTime } from "@/lib/matches/video-sync";
 import { floorToMinuteSecond, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
 import { absoluteClockMs } from "@/lib/matches/video-sync";
 import type { MatchPeriod } from "@/lib/matches/clock";
+import { requestVideoPlayback, seekVideo } from "@/lib/matches/video-playback";
 import {
   clipStatusMessage,
   computeClipWindow,
@@ -68,10 +69,21 @@ export function ClipPlayerOverlay({
   const seekToStart = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
-    el.currentTime = window_.playStartMs / 1000;
-    setCurrentMs(window_.playStartMs);
-    void el.play().catch(() => setError("Playback was blocked by the browser"));
+    setCurrentMs(seekVideo(el, window_.playStartMs));
   }, [window_.playStartMs]);
+
+  const play = useCallback(async () => {
+    const el = videoRef.current;
+    if (!el) return;
+    setError(null);
+    const failure = await requestVideoPlayback(el);
+    if (failure) setError(failure.message);
+  }, []);
+
+  const replay = useCallback(() => {
+    seekToStart();
+    void play();
+  }, [play, seekToStart]);
 
   /** ±5 second seeking inside the loaded media (playback only). */
   const nudge = useCallback((deltaSec: number) => {
@@ -182,7 +194,10 @@ export function ClipPlayerOverlay({
               preload="metadata"
               onLoadedMetadata={seekToStart}
               onTimeUpdate={onTimeUpdate}
-              onPlay={() => setPlaying(true)}
+              onPlay={() => {
+                setPlaying(true);
+                setError(null);
+              }}
               onPause={() => setPlaying(false)}
               onError={() => setError("This video could not be loaded — check the file or the URL")}
             />
@@ -193,14 +208,14 @@ export function ClipPlayerOverlay({
                 onClick={() => {
                   const el = videoRef.current;
                   if (!el) return;
-                  if (el.paused) void el.play().catch(() => {});
+                  if (el.paused) void play();
                   else el.pause();
                 }}
               >
                 {playing ? <Pause className="mr-1 h-4 w-4" /> : <Play className="mr-1 h-4 w-4" />}
                 {playing ? "Pause" : "Play"}
               </Button>
-              <Button size="sm" variant="outline" onClick={seekToStart}>
+              <Button size="sm" variant="outline" onClick={replay}>
                 <RotateCcw className="mr-1 h-4 w-4" /> Replay event
               </Button>
               <Button size="sm" variant="outline" onClick={() => nudge(-5)}>

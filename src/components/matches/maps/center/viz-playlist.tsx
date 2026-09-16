@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import { formatVideoTime } from "@/lib/matches/video-sync";
 import { clipStatusMessage, hasVideoTiming, type ResolvedClip } from "@/lib/matches/video-clip";
+import { requestVideoPlayback, seekVideo } from "@/lib/matches/video-playback";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { useClipPlayer } from "../video/clip-player-provider";
@@ -164,10 +165,21 @@ export function VizPlaylist({
   const seekToStart = useCallback(() => {
     const el = videoRef.current;
     if (!el || !clip || clip.status !== "ready") return;
-    el.currentTime = clip.playStartMs / 1000;
-    setCurrentMs(clip.playStartMs);
-    void el.play().catch(() => setError("Playback was blocked by the browser"));
+    setCurrentMs(seekVideo(el, clip.playStartMs));
   }, [clip]);
+
+  const play = useCallback(async () => {
+    const el = videoRef.current;
+    if (!el) return;
+    setError(null);
+    const failure = await requestVideoPlayback(el);
+    if (failure) setError(failure.message);
+  }, []);
+
+  const replay = useCallback(() => {
+    seekToStart();
+    void play();
+  }, [play, seekToStart]);
 
   useEffect(() => {
     setError(null);
@@ -271,7 +283,7 @@ export function VizPlaylist({
             variant="outline"
             className="h-7 px-2 text-xs"
             disabled={!active}
-            onClick={seekToStart}
+            onClick={replay}
           >
             <Play className="mr-1 h-3.5 w-3.5" /> Play selected
           </Button>
@@ -385,7 +397,10 @@ export function VizPlaylist({
             preload="metadata"
             onLoadedMetadata={seekToStart}
             onTimeUpdate={onTimeUpdate}
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true);
+              setError(null);
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => autoAdvance && step(1)}
             onError={() => setError("This video could not be loaded — check the file or the URL")}
@@ -413,7 +428,7 @@ export function VizPlaylist({
             onClick={() => {
               const el = videoRef.current;
               if (!el) return;
-              if (el.paused) void el.play().catch(() => {});
+              if (el.paused) void play();
               else el.pause();
             }}
           >

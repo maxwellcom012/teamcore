@@ -34,6 +34,7 @@ import {
 } from "@/lib/matches/video-clip";
 import { formatVideoTime } from "@/lib/matches/video-sync";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
+import { requestVideoPlayback, seekVideo } from "@/lib/matches/video-playback";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { AnalysisEvent } from "@/lib/player-analysis";
 import { eventAttributes } from "@/lib/player-analysis";
@@ -120,9 +121,21 @@ export function ClipPlaylist({
   const seekToStart = useCallback(() => {
     const el = videoRef.current;
     if (!el || !clip || clip.status !== "ready") return;
-    el.currentTime = clip.playStartMs / 1000;
-    void el.play().catch(() => setError("Playback was blocked by the browser"));
+    seekVideo(el, clip.playStartMs);
   }, [clip]);
+
+  const play = useCallback(async () => {
+    const el = videoRef.current;
+    if (!el) return;
+    setError(null);
+    const failure = await requestVideoPlayback(el);
+    if (failure) setError(failure.message);
+  }, []);
+
+  const replay = useCallback(() => {
+    seekToStart();
+    void play();
+  }, [play, seekToStart]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -189,7 +202,10 @@ export function ClipPlaylist({
             preload="metadata"
             onLoadedMetadata={seekToStart}
             onTimeUpdate={onTimeUpdate}
-            onPlay={() => setPlaying(true)}
+            onPlay={() => {
+              setPlaying(true);
+              setError(null);
+            }}
             onPause={() => setPlaying(false)}
             onEnded={() => autoNext && playNext()}
             onError={() => setError("This video could not be loaded — check the file or the URL")}
@@ -218,7 +234,7 @@ export function ClipPlaylist({
             onClick={() => {
               const el = videoRef.current;
               if (!el) return;
-              if (el.paused) void el.play().catch(() => {});
+              if (el.paused) void play();
               else el.pause();
             }}
           >
@@ -230,7 +246,7 @@ export function ClipPlaylist({
             variant="outline"
             className="h-7 px-2 text-xs"
             disabled={!clip || clip.status !== "ready"}
-            onClick={seekToStart}
+            onClick={replay}
           >
             <RotateCcw className="mr-1 h-3.5 w-3.5" /> Replay
           </Button>
