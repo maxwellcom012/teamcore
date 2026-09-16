@@ -44,10 +44,10 @@ export function isProviderPageUrl(raw: string): boolean {
   }
 }
 
-export async function probeVideoUrl(raw: string, timeoutMs = 12_000): Promise<VideoProbeResult> {
-  const url = raw.trim();
+export async function probeVideoUrl(raw: string, timeoutMs = 20_000): Promise<VideoProbeResult> {
+  const url = normalizeVideoUrl(raw);
   if (!isSafeVideoUrl(url)) {
-    return { ok: false, durationMs: null, reason: "Enter a valid http(s) video URL." };
+    return { ok: false, durationMs: null, reason: "Enter a valid http(s) video URL.", url, warning: null };
   }
   if (isProviderPageUrl(url)) {
     return {
@@ -55,9 +55,13 @@ export async function probeVideoUrl(raw: string, timeoutMs = 12_000): Promise<Vi
       durationMs: null,
       reason:
         "This is a hosting page, not a direct video file. Use a direct MP4 URL — YouTube/Vimeo playback is not supported yet.",
+      url,
+      warning: null,
     };
   }
-  if (typeof document === "undefined") return { ok: true, durationMs: null, reason: null };
+  if (typeof document === "undefined") {
+    return { ok: true, durationMs: null, reason: null, url, warning: null };
+  }
 
   return new Promise<VideoProbeResult>((resolve) => {
     const el = document.createElement("video");
@@ -72,12 +76,17 @@ export async function probeVideoUrl(raw: string, timeoutMs = 12_000): Promise<Vi
       el.load();
       resolve(r);
     };
+    // Large files whose metadata sits at the end of the file can take a long
+    // time to report duration. That is not a reason to refuse the link: accept
+    // it and let the player read the length when it opens.
     const timer = window.setTimeout(
       () =>
         done({
-          ok: false,
+          ok: true,
           durationMs: null,
-          reason: "The video did not start loading in time — check the URL or CORS settings.",
+          reason: null,
+          url,
+          warning: "Attached, but the video length could not be read yet — it will be read on first playback.",
         }),
       timeoutMs,
     );
@@ -86,12 +95,16 @@ export async function probeVideoUrl(raw: string, timeoutMs = 12_000): Promise<Vi
         ok: true,
         durationMs: Number.isFinite(el.duration) ? Math.round(el.duration * 1000) : null,
         reason: null,
+        url,
+        warning: null,
       });
     el.onerror = () =>
       done({
         ok: false,
         durationMs: null,
         reason: "The browser could not play this URL. A direct MP4 (H.264) link is required.",
+        url,
+        warning: null,
       });
     el.src = url;
   });
