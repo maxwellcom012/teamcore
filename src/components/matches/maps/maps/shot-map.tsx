@@ -1,4 +1,9 @@
-import { isGoalEvent, isShotOnTarget } from "@/lib/matches/outcome-classification";
+import {
+  isGoalEvent,
+  isShotBlocked,
+  isShotOnTarget,
+} from "@/lib/matches/outcome-classification";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { registerMap } from "../map-engine/map-registry";
 import {
   ShotArrowsLayer,
@@ -6,36 +11,49 @@ import {
   SelectionLayer,
   BookmarksLayer,
   ShotPointsLayer,
-  EndPointsLayer,
 } from "../map-engine/layers";
 import { OUTCOME_COLOR, EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
+const isShotEvent = (e: OverlayEvent) => e.event_type === "shot";
 
 registerMap({
   id: "shot-map",
   title: "Shot Map",
   description: "Shots, goals, penalties and own goals with on/off target direction.",
   category: "attacking",
-  frame: "half",
+  // Full pitch: attempts tagged outside the attacking half must stay visible,
+  // otherwise the panel counts shots the pitch silently crops away.
+  frame: "full",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
+  // One marker per attempt — the same resolution the Shooting panel uses, so a
+  // goal tagged alongside its shot is drawn once, not twice.
+  dedupe: (events) => resolveShotAttempts(events),
 
   legend: [
     {
       label: "Goal",
       color: EVENT_COLOR_OVERRIDE.goal,
       shape: "dot",
-      match: (e) => isGoalEvent(e),
+      match: (e) => isGoalEvent(e) && e.event_type !== "own_goal",
     },
     {
       label: "On target",
       color: OUTCOME_COLOR.successful,
-      shape: "arrow",
-      match: (e) => e.event_type === "shot" && !isGoalEvent(e) && isShotOnTarget(e),
+      shape: "dot",
+      match: (e) => isShotEvent(e) && !isGoalEvent(e) && !isShotBlocked(e) && isShotOnTarget(e),
     },
     {
       label: "Off target",
       color: OUTCOME_COLOR.unsuccessful,
       shape: "arrow",
-      match: (e) => e.event_type === "shot" && !isGoalEvent(e) && !isShotOnTarget(e),
+      match: (e) => isShotEvent(e) && !isGoalEvent(e) && !isShotBlocked(e) && !isShotOnTarget(e),
+    },
+    {
+      label: "Blocked",
+      color: OUTCOME_COLOR.unsuccessful,
+      shape: "x",
+      match: (e) => isShotEvent(e) && !isGoalEvent(e) && isShotBlocked(e),
     },
     {
       label: "Penalty",
@@ -55,7 +73,6 @@ registerMap({
       <DirectionLayer />
       <ShotArrowsLayer />
       <ShotPointsLayer />
-      <EndPointsLayer />
       <BookmarksLayer />
       <SelectionLayer />
     </>

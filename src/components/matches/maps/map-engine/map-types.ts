@@ -54,6 +54,10 @@ export interface MapDefinition {
    *  (progressive passes, touches in box, final third entries…) so they can
    *  reuse the exact same tagged events without any new analytics. */
   filter?: (e: OverlayEvent) => boolean;
+  /** Optional set-level narrowing applied after `filter`. Used by the shot
+   *  map so the pitch draws exactly the attempts the Shooting panel counts
+   *  (a goal row folded onto its shot is one attempt, drawn once). */
+  dedupe?: (events: OverlayEvent[]) => OverlayEvent[];
   /** Preferred pitch framing (see ./pitch-frames.ts). Presentation only —
    *  it changes how much of the pitch the stage shows, never the data.
    *  Shot / box maps default to "box", GK maps to "half". */

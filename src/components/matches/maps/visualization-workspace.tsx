@@ -159,7 +159,13 @@ function VisualizationWorkspaceInner({
 
   const filteredEvents = useMemo(
     () =>
-      map ? selectMapEvents(scope.events, { eventTypes: map.eventTypes }, extraFilter) : [],
+      map
+        ? selectMapEvents(
+            scope.events,
+            { eventTypes: map.eventTypes, dedupe: map.dedupe },
+            extraFilter,
+          )
+        : [],
     [scope.events, map, extraFilter],
   );
 

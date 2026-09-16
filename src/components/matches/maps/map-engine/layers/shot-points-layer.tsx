@@ -52,9 +52,15 @@ function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string }
 export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
   const d = densityScale(events.length);
+  // Goals are painted last so a goal is never hidden under a nearby attempt.
+  const ordered = [...events].sort(
+    (a, b) =>
+      Number(glyphOf(a.event_type, a.outcome).glyph === "goal") -
+      Number(glyphOf(b.event_type, b.outcome).glyph === "goal"),
+  );
   return (
     <g>
-      {events.map((e) => {
+      {ordered.map((e) => {
         if (e.x_start == null || e.y_start == null) return null;
         const x = e.x_start * 1.5;
         const y = e.y_start;
@@ -64,7 +70,9 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
         // Marker size carries chance quality: bigger dot = higher xG.
         const xg = shotXg(e);
         const quality = xg == null ? 1 : 0.8 + Math.min(1, xg / 0.5) * 0.9;
-        const r = active ? radius * 1.5 : radius * d * quality;
+        // Never shrink a marker below a readable size — a low-xG goal from
+        // distance must still be visible on the pitch.
+        const r = active ? radius * 1.5 : Math.max(radius * 0.75, radius * d * quality);
         const handlers = {
           onMouseEnter: () => onHover(e.id),
           onMouseLeave: () => onHover(null),
