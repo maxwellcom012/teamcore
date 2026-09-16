@@ -128,8 +128,11 @@ export function TaggingWorkspace(props: TaggingWorkspaceProps) {
     retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(props.matchId) });
+      // Score is trigger-owned: refresh the match row so the header follows.
+      qc.invalidateQueries({ queryKey: qk.matches.detail(props.matchId) });
       toast.success("Event timestamp corrected", { duration: 1500 });
     },
+
     onError: (e: Error) => toast.error(e.message ?? "Could not update the event timestamp"),
   });
   return (
@@ -514,6 +517,8 @@ function TaggingWorkspaceInner({
     retryDelay: (attempt) => Math.min(2000, 400 * 2 ** attempt),
     onSuccess: (row, vars) => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+
       store.pushUndo((row as { id: string }).id);
       const def = EVENT_DEF_MAP[vars.event_type];
       toast.success(`${def?.label ?? vars.event_type} saved`, { duration: 1500 });
@@ -537,6 +542,7 @@ function TaggingWorkspaceInner({
     retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
       toast.success("Event updated", { duration: 1200 });
     },
     onError: (e: Error) => toast.error(e.message ?? "Failed to update event"),
@@ -544,7 +550,11 @@ function TaggingWorkspaceInner({
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
     retry: 2,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+    },
+
     onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
   });
   const substitutionM = useMutation({
@@ -975,6 +985,8 @@ function TaggingWorkspaceInner({
       setQueuedCount(readOutbox(matchId).length);
       if (res.sent > 0) {
         qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+        qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+
         toast.success(`${res.sent} offline tag${res.sent === 1 ? "" : "s"} synced`);
       }
     };

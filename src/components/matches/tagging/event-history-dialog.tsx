@@ -81,7 +81,9 @@ export function EventHistoryDialog({
   const refresh = async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) }),
       qc.invalidateQueries({ queryKey: ["match-event-revisions", matchId] }),
+
     ]);
   };
 

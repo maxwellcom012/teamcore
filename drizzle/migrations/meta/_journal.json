@@ -29,6 +29,13 @@
       "when": 1789478943632,
       "tag": "0003_ai_alert_lifecycle_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1789572677684,
+      "tag": "0004_sync_score_include_shot_goals",
+      "breakpoints": true
     }
   ]
 }
