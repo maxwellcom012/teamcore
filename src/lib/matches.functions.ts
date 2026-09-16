@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
 import { fetchAllRows } from "@/lib/supabase-paging";
+import type { Database } from "@/integrations/supabase/types";
 
 // Status mapping used in the UI:
 //   scheduled = draft (editable, pre-tagging)
@@ -329,7 +330,7 @@ export const listEvents = createServerFn({ method: "GET" })
     // Paged read: one Data API response is capped at 1,000 rows, so a heavily
     // tagged match silently lost its last events (and every number built on
     // them) before this.
-    const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
+    const rows = await fetchAllRows<Database["public"]["Tables"]["match_events"]["Row"]>((from, to) =>
       supabase
         .from("match_events")
         .select("*")
