@@ -10,6 +10,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { fetchAllRows } from "@/lib/supabase-paging";
 
 export interface MyMapMatchListItem {
   id: string;
@@ -218,7 +219,7 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
 
     return {
       match: matchRes.data as unknown as MyMatchMapInfo,
-      events: (eventsRes.data ?? []) as unknown as MyMatchMapEvent[],
+      events: eventsRes,
       roster,
     };
   });
