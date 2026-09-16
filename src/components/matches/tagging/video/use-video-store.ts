@@ -24,6 +24,7 @@ import {
   type VideoStamp,
 } from "@/lib/matches/video-sync";
 import { probeVideoUrl } from "@/lib/matches/video-probe";
+import { requestVideoPlayback } from "@/lib/matches/video-playback";
 import {
   deleteVideoSource,
   listVideoSources,
@@ -295,8 +296,11 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
 
   // --- playback controls (all act on the real media element) ---
   const play = useCallback(() => {
-    void videoRef.current?.play().catch(() => {
-      setPlayback((p) => ({ ...p, error: "Playback was blocked by the browser" }));
+    const el = videoRef.current;
+    if (!el) return;
+    setPlayback((p) => ({ ...p, error: null }));
+    void requestVideoPlayback(el).then((failure) => {
+      if (failure) setPlayback((p) => ({ ...p, error: failure.message }));
     });
   }, []);
   const pause = useCallback(() => videoRef.current?.pause(), []);
@@ -415,7 +419,8 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
           currentMs: el ? Math.round(el.currentTime * 1000) : p.currentMs,
         }));
       },
-      onPlay: () => setPlayback((p) => ({ ...p, playing: true, loading: false })),
+      onPlay: () =>
+        setPlayback((p) => ({ ...p, playing: true, loading: false, error: null })),
       onPause: () => {
         const el = videoRef.current;
         if (el) writeSavedPosition(matchId, period, Math.round(el.currentTime * 1000));
