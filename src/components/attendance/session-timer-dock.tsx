@@ -402,6 +402,7 @@ export function SessionTimerDock() {
             </PopoverContent>
           </Popover>
         )}
+        </div>
       </div>
     </div>
   );
