@@ -283,11 +283,12 @@ export const EVENT_DEFS: EventDef[] = [
     label: "Clearance",
     category: "defensive",
     needsStart: true,
-    needsEnd: false,
+    needsEnd: true,
     needsReceiver: false,
     needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
+    outcomes: BOTH,
     colorClass: "bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border-cyan-500/30",
+
   },
   {
     type: "block",
@@ -361,14 +362,18 @@ export const EVENT_DEFS: EventDef[] = [
 
   // Set pieces
   {
+    // Restarts carry a start point (where the ball was played from), an end
+    // point (where it arrived) and a result, so the set-piece and GK maps can
+    // draw direction and compute completion. Legacy rows keep "neutral".
     type: "goal_kick",
     label: "Goal Kick",
     category: "set_pieces",
-    needsStart: false,
-    needsEnd: false,
+    needsStart: true,
+    needsEnd: true,
     needsReceiver: false,
     needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
+    outcomes: BOTH,
+    outcomeRequired: true,
     colorClass: "bg-lime-500/15 text-lime-700 dark:text-lime-300 border-lime-500/30",
   },
   {
@@ -376,34 +381,38 @@ export const EVENT_DEFS: EventDef[] = [
     label: "Throw In",
     category: "set_pieces",
     needsStart: true,
-    needsEnd: false,
+    needsEnd: true,
     needsReceiver: false,
     needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
+    outcomes: BOTH,
+    outcomeRequired: true,
     colorClass: "bg-lime-500/15 text-lime-700 dark:text-lime-300 border-lime-500/30",
   },
   {
     type: "corner_won",
     label: "Corner Won",
     category: "set_pieces",
-    needsStart: false,
-    needsEnd: false,
+    needsStart: true,
+    needsEnd: true,
     needsReceiver: false,
     needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
+    outcomes: BOTH,
+    outcomeRequired: true,
     colorClass: "bg-lime-500/15 text-lime-700 dark:text-lime-300 border-lime-500/30",
   },
   {
     type: "corner_conceded",
     label: "Corner Conceded",
     category: "set_pieces",
-    needsStart: false,
-    needsEnd: false,
+    needsStart: true,
+    needsEnd: true,
     needsReceiver: false,
     needsPlayer: true,
-    outcomes: NEUTRAL_ONLY,
+    outcomes: BOTH,
+    outcomeRequired: true,
     colorClass: "bg-lime-500/15 text-lime-700 dark:text-lime-300 border-lime-500/30",
   },
+
   {
     type: "foul_committed",
     label: "Foul Committed",
