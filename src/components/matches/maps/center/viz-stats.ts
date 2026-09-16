@@ -210,8 +210,10 @@ function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
   const shots = events.filter((e) => SHOT_EVENTS.includes(e.event_type));
 
   // Shot-based view: shooting only, all rows measured from the shot origin.
+  // Zones are counted on the RESOLVED attempts, so the zone total can never
+  // disagree with the "Shots" row above it.
   if (mapId && SHOT_MAP_IDS.has(mapId)) {
-    return [shootingBlock(shots), thirds(shots)];
+    return [shootingBlock(shots), thirds(resolveShotAttempts(shots))];
   }
 
   // Touch-volume view: the drawn points are touches, not shots.
@@ -229,7 +231,12 @@ function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
 
 function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
-  const won = events.filter((e) => isSuccessOutcome(e)).length;
+  // Interceptions, clearances, blocks and recoveries are "recorded" actions:
+  // the taxonomy gives them no won/lost result. Counting them in the
+  // denominator turned a real success rate into a meaningless fraction, so the
+  // rate is measured only over contested actions whose result was recorded.
+  const contested = events.filter((e) => isSuccessOutcome(e) || isFailureOutcome(e));
+  const won = contested.filter((e) => isSuccessOutcome(e)).length;
   return [
     {
       title: "Defensive Actions",
@@ -241,7 +248,15 @@ function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
         { label: "Blocks", value: String(count("block")) },
         { label: "Clearances", value: String(count("clearance")) },
         { label: "Duels", value: String(count("duel") + count("aerial_duel")) },
-        { label: "Success rate", value: pct(won, events.length), emphasis: true },
+        {
+          label: "Contested actions",
+          value: String(contested.length),
+        },
+        {
+          label: "Success rate (contested)",
+          value: pct(won, contested.length),
+          emphasis: true,
+        },
       ],
     },
     thirds(events),
@@ -251,7 +266,11 @@ function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
 function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
   const distribution = events.filter((e) => e.event_type === "goal_kick");
-  const completed = distribution.filter((e) => isSuccessOutcome(e)).length;
+  // Goal kicks are frequently tagged without a result. Only the ones that
+  // carry a recorded result form the completion denominator; with none, the
+  // row reports that instead of showing a false 0%.
+  const rated = distribution.filter((e) => isSuccessOutcome(e) || isFailureOutcome(e));
+  const completed = rated.filter((e) => isSuccessOutcome(e)).length;
   let lenSum = 0;
   let lenN = 0;
   for (const e of distribution) {
@@ -268,14 +287,18 @@ function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
         { label: "Total actions", value: String(events.length), emphasis: true },
         { label: "Saves", value: String(count("save")) },
         { label: "Goal kicks", value: String(distribution.length) },
+        {
+          label: "Distribution completed",
+          value: rated.length ? `${completed} · ${pct(completed, rated.length)}` : "Not recorded",
+        },
         { label: "Clearances", value: String(count("clearance")) },
-        { label: "Distribution completed", value: pct(completed, distribution.length) },
         { label: "Avg. distribution", value: lenN ? `${one(lenSum / lenN)} u` : "—" },
       ],
     },
     thirds(events),
   ];
 }
+
 
 function setPieceBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
