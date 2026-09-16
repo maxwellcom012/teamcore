@@ -27,8 +27,14 @@ registerMap({
   frame: "full",
   eventTypes: ["shot", "goal", "penalty", "own_goal"],
   // One marker per attempt — the same resolution the Shooting panel uses, so a
-  // goal tagged alongside its shot is drawn once, not twice.
-  dedupe: (events) => resolveShotAttempts(events),
+  // goal tagged alongside its shot is drawn once, not twice. Own goals are not
+  // shooting attempts, so resolution ignores them: they are re-attached here so
+  // the map still draws every event its legend advertises.
+  dedupe: (events) => [
+    ...resolveShotAttempts(events),
+    ...events.filter((e) => e.event_type === "own_goal"),
+  ],
+
 
   legend: [
     {
