@@ -10,6 +10,7 @@
 
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { fetchAllRows } from "@/lib/supabase-paging";
 
 export interface MyMapMatchListItem {
   id: string;
@@ -171,18 +172,22 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
         .eq("id", data.matchId)
         .is("deleted_at", null)
         .maybeSingle(),
-      supabase
-        .from("match_events")
-        .select(
-          "id,event_type,outcome,minute,second,period,side,player_id,related_player_id,possession_id,x_start,y_start,x_end,y_end,tags",
-        )
-        .eq("match_id", data.matchId)
-        .is("deleted_at", null)
-        .or(`player_id.eq.${playerId},related_player_id.eq.${playerId}`),
+      // Paged: a Data API response is capped at 1,000 rows.
+      fetchAllRows<MyMatchMapEvent>((from, to) =>
+        supabase
+          .from("match_events")
+          .select(
+            "id,event_type,outcome,minute,second,period,side,player_id,related_player_id,possession_id,x_start,y_start,x_end,y_end,tags",
+          )
+          .eq("match_id", data.matchId)
+          .is("deleted_at", null)
+          .or(`player_id.eq.${playerId},related_player_id.eq.${playerId}`)
+          .order("id", { ascending: true })
+          .range(from, to),
+      ),
     ]);
     if (matchRes.error) throw new Error(matchRes.error.message);
     if (!matchRes.data) throw new Error("Match not found.");
-    if (eventsRes.error) throw new Error(eventsRes.error.message);
 
     // Squad directory for map labels — privileged read, names/numbers only,
     // no event or performance data of teammates.
@@ -214,7 +219,7 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
 
     return {
       match: matchRes.data as unknown as MyMatchMapInfo,
-      events: (eventsRes.data ?? []) as unknown as MyMatchMapEvent[],
+      events: eventsRes,
       roster,
     };
   });

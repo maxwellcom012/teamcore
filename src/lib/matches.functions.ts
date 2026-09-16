@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
+import type { Database } from "@/integrations/supabase/types";
 
 // Status mapping used in the UI:
 //   scheduled = draft (editable, pre-tagging)
@@ -325,16 +327,22 @@ export const listEvents = createServerFn({ method: "GET" })
   .inputValidator((input: { matchId: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await supabase
-      .from("match_events")
-      .select("*")
-      .eq("match_id", data.matchId)
-      .is("deleted_at", null)
-      .order("minute", { ascending: true })
-      .order("second", { ascending: true })
-      .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
-    return rows ?? [];
+    // Paged read: one Data API response is capped at 1,000 rows, so a heavily
+    // tagged match silently lost its last events (and every number built on
+    // them) before this.
+    const rows = await fetchAllRows<Database["public"]["Tables"]["match_events"]["Row"]>((from, to) =>
+      supabase
+        .from("match_events")
+        .select("*")
+        .eq("match_id", data.matchId)
+        .is("deleted_at", null)
+        .order("minute", { ascending: true })
+        .order("second", { ascending: true })
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    return rows;
   });
 
 export const createEvent = createServerFn({ method: "POST" })

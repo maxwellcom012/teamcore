@@ -320,19 +320,37 @@ export function deriveTeamIdentity(
   const gfPer = goalsFor / matches;
   const gaPer = goalsAgainst / matches;
   const shotsPer = shots / matches;
-  const shotAccuracy = shots === 0 ? 0 : shotsOnTarget / shots;
-  const passesPer = totalPasses / matches;
-  const passAccuracy = totalPasses === 0 ? 0 : successfulPasses / totalPasses;
   const csRate = cleanSheets / matches;
+  const passesPer = totalPasses / matches;
+
+  // Accuracy comes from the engine's canonical statistics, whose denominators
+  // only include actions with a verified result. Recomputing them from the raw
+  // counters here divided by every attempt, which understated both rates.
+  const shotAccuracyStat = statOf(stats, "shot_accuracy")?.raw;
+  const passAccuracyStat = statOf(stats, "pass_accuracy")?.raw;
+  const shotAccuracy =
+    typeof shotAccuracyStat === "number" && shots > 0
+      ? shotAccuracyStat / 100
+      : shots === 0
+        ? null
+        : shotsOnTarget / shots;
+  const passAccuracy =
+    typeof passAccuracyStat === "number" && totalPasses > 0
+      ? passAccuracyStat / 100
+      : totalPasses === 0
+        ? null
+        : successfulPasses / totalPasses;
 
   const attacking =
     gfPer >= 2 && shotsPer >= 12
       ? "High-volume attacking"
       : gfPer >= 1.5
         ? "Balanced attacking"
-        : shotAccuracy >= 0.4
+        : shotAccuracy !== null && shotAccuracy >= 0.4
           ? "Efficient, low-volume"
-          : "Conservative attacking";
+          : shots === 0
+            ? "Insufficient data"
+            : "Conservative attacking";
 
   const defensive =
     csRate >= 0.4
@@ -344,18 +362,22 @@ export function deriveTeamIdentity(
           : "Open defensive";
 
   const possession =
-    passesPer >= 400
+    totalPasses === 0
+      ? "Insufficient data"
+      : passesPer >= 400
       ? "High possession"
       : passesPer >= 250
         ? "Balanced possession"
         : "Direct, low possession";
 
   const buildUp =
-    passAccuracy >= 0.85
-      ? "Patient short build-up"
-      : passAccuracy >= 0.75
-        ? "Progressive build-up"
-        : "Direct long build-up";
+    passAccuracy === null
+      ? "Insufficient data"
+      : passAccuracy >= 0.85
+        ? "Patient short build-up"
+        : passAccuracy >= 0.75
+          ? "Progressive build-up"
+          : "Direct long build-up";
 
   return {
     attackingStyle: attacking,

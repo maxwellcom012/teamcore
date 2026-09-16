@@ -22,6 +22,7 @@
 //   receiver, free-kick type, and wall behaviour.
 
 import {
+  isGoalEvent,
   isShotAttempt,
   isSuccessOutcome,
   type ClassifiableEvent,
@@ -333,7 +334,7 @@ export function analyseTeamSetPieces(
   const phases = [...new Set(tagged.map((e) => e.set_piece as string))].sort();
   const shots: SetPieceShotSummary = {
     taggedShots: tagged.length,
-    taggedGoals: tagged.filter((e) => e.outcome === "goal").length,
+    taggedGoals: tagged.filter(isGoalEvent).length,
     shotsWithoutTag: ownShots.length - tagged.length,
     byPhase: phases.map((p) => ({
       key: p,
@@ -384,7 +385,7 @@ export function analyseTeamSetPieces(
       throwIns: inMatch(spec("throw_in_for")),
       goalKicks: inMatch(spec("goal_kick")),
       setPieceShots: tagged.filter((e) => e.match_id === matchId).length,
-      setPieceGoals: tagged.filter((e) => e.match_id === matchId && e.outcome === "goal").length,
+      setPieceGoals: tagged.filter((e) => e.match_id === matchId && isGoalEvent(e)).length,
     };
   });
 
