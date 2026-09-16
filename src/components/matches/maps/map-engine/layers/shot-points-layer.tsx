@@ -10,7 +10,10 @@ import {
 } from "@/lib/matches/outcome-classification";
 import { calculateShotXG } from "@/lib/analytics/xg";
 import { densityScale } from "../density";
+import { useMapViewport } from "../map-viewport";
+import { isPortraitRect } from "../pitch-frames";
 import { useLayerContext } from "./layer-context";
+
 
 /** Baseline xG for a drawn shot, or null when the model has no usable input. */
 function shotXg(e: {
@@ -61,7 +64,12 @@ export function ShotPointsLayer({
   xgLabel?: boolean;
 }) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
+  const { base } = useMapViewport();
+  // Upright framings rotate the whole stage, so numbers must be turned back
+  // to stay readable on screen.
+  const upright = isPortraitRect(base) ? true : false;
   const d = densityScale(events.length);
+
   // Goals are painted last so a goal is never hidden under a nearby attempt.
   const ordered = [...events].sort(
     (a, b) =>
@@ -117,11 +125,13 @@ export function ShotPointsLayer({
               <text
                 x={x}
                 y={y + 0.85}
+                transform={upright ? `rotate(90 ${x} ${y})` : undefined}
                 textAnchor="middle"
                 fontSize={2.4}
                 fontWeight={700}
                 fill={color}
                 pointerEvents="none"
+
               >
                 {xg == null ? "—" : xg.toFixed(2).replace(/^0/, "")}
               </text>
