@@ -128,8 +128,11 @@ export function TaggingWorkspace(props: TaggingWorkspaceProps) {
     retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(props.matchId) });
+      // Score is trigger-owned: refresh the match row so the header follows.
+      qc.invalidateQueries({ queryKey: qk.matches.detail(props.matchId) });
       toast.success("Event timestamp corrected", { duration: 1500 });
     },
+
     onError: (e: Error) => toast.error(e.message ?? "Could not update the event timestamp"),
   });
   return (
