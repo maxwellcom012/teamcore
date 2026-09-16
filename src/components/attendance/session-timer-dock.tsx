@@ -61,12 +61,113 @@ function useLiveElapsed(timer: SessionTimer | null | undefined): number {
   return anchor.elapsed + Math.floor((Date.now() - anchor.at) / 1000);
 }
 
+const POS_KEY = "session-dock-pos";
+const COLLAPSED_KEY = "session-dock-collapsed";
+
+type DockPos = { x: number; y: number };
+
+function readPos(): DockPos | null {
+  try {
+    const raw = localStorage.getItem(POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as DockPos;
+    return typeof p.x === "number" && typeof p.y === "number" ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function clampPos(p: DockPos, w: number, h: number): DockPos {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  return {
+    x: Math.min(Math.max(p.x, 0), Math.max(0, vw - w)),
+    y: Math.min(Math.max(p.y, 0), Math.max(0, vh - h)),
+  };
+}
+
 export function SessionTimerDock() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("attendance.manage");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [pos, setPos] = useState<DockPos | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ offsetX: number; offsetY: number; pointerId: number } | null>(null);
+
+  // Restore + clamp the saved position once mounted (and on resize).
+  useEffect(() => {
+    const saved = readPos();
+    if (saved && boxRef.current) {
+      setPos(clampPos(saved, boxRef.current.offsetWidth, boxRef.current.offsetHeight));
+    }
+    const onResize = () => {
+      setPos((p) =>
+        p && boxRef.current
+          ? clampPos(p, boxRef.current.offsetWidth, boxRef.current.offsetHeight)
+          : p,
+      );
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const onGripDown = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      const box = boxRef.current;
+      if (!box) return;
+      e.preventDefault();
+      const rect = box.getBoundingClientRect();
+      dragRef.current = { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top, pointerId: e.pointerId };
+      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    },
+    [],
+  );
+  const onGripMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const d = dragRef.current;
+    const box = boxRef.current;
+    if (!d || !box) return;
+    const next = clampPos(
+      { x: e.clientX - d.offsetX, y: e.clientY - d.offsetY },
+      box.offsetWidth,
+      box.offsetHeight,
+    );
+    setPos(next);
+  }, []);
+  const onGripUp = useCallback(() => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setPos((p) => {
+      if (p) {
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify(p));
+        } catch {
+          /* ignore */
+        }
+      }
+      return p;
+    });
+  }, []);
 
   const activeQ = useQuery({
     queryKey: qk.attendance.activeTimer,
