@@ -252,7 +252,7 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         match_id: matchId,
         period: period as "first_half",
         kind: "url",
-        source_url: url.trim(),
+        source_url: probe.url,
         file_name: null,
         file_size: null,
         mime_type: null,
@@ -260,6 +260,7 @@ export function useVideoStore(matchId: string, period: MatchPeriod): VideoStoreA
         clock_offset_ms: source?.clock_offset_ms ?? defaultClockOffsetMs(period),
         label: null,
       });
+      if (probe.warning) toast.warning(probe.warning);
     },
     [matchId, period, supported, upsertM, source],
   );
