@@ -25,7 +25,7 @@ export function selectMapEvents(
     if (extra && !extra(e)) continue;
     out.push(e);
   }
-  return out;
+  return def.dedupe ? def.dedupe(out) : out;
 }
 
 /** Per-map counts for pickers/toolbars, computed from one shared scope. */
