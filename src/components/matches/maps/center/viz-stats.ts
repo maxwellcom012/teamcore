@@ -276,9 +276,12 @@ function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
   // row reports that instead of showing a false 0%.
   const rated = distribution.filter((e) => isSuccessOutcome(e) || isFailureOutcome(e));
   const completed = rated.filter((e) => isSuccessOutcome(e)).length;
+  // Average distribution length spans every distributing action that carries
+  // both a start and an end point (goal kicks and clearances).
   let lenSum = 0;
   let lenN = 0;
-  for (const e of distribution) {
+  for (const e of events) {
+    if (e.event_type !== "goal_kick" && e.event_type !== "clearance") continue;
     const l = eventLength(e);
     if (l != null) {
       lenSum += l;
@@ -298,6 +301,7 @@ function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
         },
         { label: "Clearances", value: String(count("clearance")) },
         { label: "Avg. distribution", value: lenN ? `${one(lenSum / lenN)} u` : "—" },
+
       ],
     },
     thirds(events),

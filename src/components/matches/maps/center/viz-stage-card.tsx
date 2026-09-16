@@ -134,6 +134,19 @@ export function VizStageCard({
               </p>
             </div>
           </div>
+        ) : events.every((e) => e.x_start == null || e.y_start == null) ? (
+          // The events exist but were tagged without a pitch position, so there
+          // is nothing to draw. Say so instead of showing an empty pitch.
+          <div className="grid min-h-[240px] place-items-center rounded-xl border border-dashed bg-muted/20 p-8 text-center">
+            <div>
+              <p className="text-sm font-medium">No location tagged</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {events.length} matching event{events.length === 1 ? "" : "s"} were tagged without a
+                pitch position, so nothing can be drawn. Add the start and end points from the
+                tagging screen and this map fills in.
+              </p>
+            </div>
+          </div>
         ) : (
         <MapStage
           ref={svgRef}
@@ -148,6 +161,7 @@ export function VizStageCard({
         />
         )}
       </div>
+
 
       {map.legend && map.legend.length > 0 && (
         <VizLegend
