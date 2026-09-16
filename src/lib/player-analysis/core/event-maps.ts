@@ -28,6 +28,7 @@ import {
   PROGRESSIVE_GAIN,
   canonicalId,
 } from "./metrics";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import type { AnalysisEvent } from "./types";
 
 const PASS_TYPES = new Set(["pass", "pass_key", "cross", "through_ball", "long_ball"]);
