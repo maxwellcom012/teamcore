@@ -52,9 +52,15 @@ function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string }
 export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
   const d = densityScale(events.length);
+  // Goals are painted last so a goal is never hidden under a nearby attempt.
+  const ordered = [...events].sort(
+    (a, b) =>
+      Number(glyphOf(a.event_type, a.outcome).glyph === "goal") -
+      Number(glyphOf(b.event_type, b.outcome).glyph === "goal"),
+  );
   return (
     <g>
-      {events.map((e) => {
+      {ordered.map((e) => {
         if (e.x_start == null || e.y_start == null) return null;
         const x = e.x_start * 1.5;
         const y = e.y_start;
