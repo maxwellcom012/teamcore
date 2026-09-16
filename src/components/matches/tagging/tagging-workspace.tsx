@@ -985,6 +985,8 @@ function TaggingWorkspaceInner({
       setQueuedCount(readOutbox(matchId).length);
       if (res.sent > 0) {
         qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+        qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+
         toast.success(`${res.sent} offline tag${res.sent === 1 ? "" : "s"} synced`);
       }
     };
