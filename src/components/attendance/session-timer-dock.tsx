@@ -3,10 +3,10 @@
 // clock, pause it for rain breaks, and end it — which writes the measured
 // duration used by sRPE session load, ACWR, monotony and strain.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pause, Play, Square, Timer } from "lucide-react";
+import { ChevronDown, ChevronUp, GripHorizontal, Pause, Play, Square, Timer } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
