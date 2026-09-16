@@ -136,12 +136,13 @@ export function MatchVideoStep({ matchId }: { matchId: string }) {
     try {
       const probe = await probeVideoUrl(raw);
       if (!probe.ok) throw new Error(probe.reason ?? "This video URL cannot be played.");
+      const finalUrl = probe.url;
       await upsertVideoSource({
         data: {
           match_id: matchId,
           period: period as "first_half",
           kind: "url",
-          source_url: raw,
+          source_url: finalUrl,
           duration_ms: probe.durationMs,
           clock_offset_ms: defaultClockOffsetMs(period as "first_half"),
         },
@@ -152,7 +153,8 @@ export function MatchVideoStep({ matchId }: { matchId: string }) {
         .map((s) => s.duration_ms)
         .concat(probe.durationMs);
       await refresh(deriveMatchLength({ videoDurationsMs: next }).minutes);
-      toast.success("Video link attached");
+      if (probe.warning) toast.warning(probe.warning);
+      else toast.success("Video link attached");
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
