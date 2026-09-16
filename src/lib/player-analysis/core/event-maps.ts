@@ -70,6 +70,11 @@ export interface EventMapDefinition {
   filters: EventMapFilter[];
   /** Passes fold onto the canonical action so attributes never double count. */
   dedupe?: boolean;
+  /** Shot-family rows collapse to one row per attempt (canonical resolution),
+   *  so a goal tagged alongside its shot is one shot, exactly like the match
+   *  Visualization Center and the shooting metrics. */
+  resolveShots?: boolean;
+
   description?: string;
 }
 
