@@ -3,10 +3,10 @@
 // clock, pause it for rain breaks, and end it — which writes the measured
 // duration used by sRPE session load, ACWR, monotony and strain.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Pause, Play, Square, Timer } from "lucide-react";
+import { ChevronDown, ChevronUp, GripHorizontal, Pause, Play, Square, Timer } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -61,12 +61,113 @@ function useLiveElapsed(timer: SessionTimer | null | undefined): number {
   return anchor.elapsed + Math.floor((Date.now() - anchor.at) / 1000);
 }
 
+const POS_KEY = "session-dock-pos";
+const COLLAPSED_KEY = "session-dock-collapsed";
+
+type DockPos = { x: number; y: number };
+
+function readPos(): DockPos | null {
+  try {
+    const raw = localStorage.getItem(POS_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw) as DockPos;
+    return typeof p.x === "number" && typeof p.y === "number" ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+function clampPos(p: DockPos, w: number, h: number): DockPos {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  return {
+    x: Math.min(Math.max(p.x, 0), Math.max(0, vw - w)),
+    y: Math.min(Math.max(p.y, 0), Math.max(0, vh - h)),
+  };
+}
+
 export function SessionTimerDock() {
   const { hasPermission } = usePermissions();
   const canManage = hasPermission("attendance.manage");
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(COLLAPSED_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [pos, setPos] = useState<DockPos | null>(null);
+  const boxRef = useRef<HTMLDivElement | null>(null);
+  const dragRef = useRef<{ offsetX: number; offsetY: number; pointerId: number } | null>(null);
+
+  // Restore + clamp the saved position once mounted (and on resize).
+  useEffect(() => {
+    const saved = readPos();
+    if (saved && boxRef.current) {
+      setPos(clampPos(saved, boxRef.current.offsetWidth, boxRef.current.offsetHeight));
+    }
+    const onResize = () => {
+      setPos((p) =>
+        p && boxRef.current
+          ? clampPos(p, boxRef.current.offsetWidth, boxRef.current.offsetHeight)
+          : p,
+      );
+    };
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((c) => {
+      const next = !c;
+      try {
+        localStorage.setItem(COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+
+  const onGripDown = useCallback(
+    (e: React.PointerEvent<HTMLElement>) => {
+      const box = boxRef.current;
+      if (!box) return;
+      e.preventDefault();
+      const rect = box.getBoundingClientRect();
+      dragRef.current = { offsetX: e.clientX - rect.left, offsetY: e.clientY - rect.top, pointerId: e.pointerId };
+      (e.target as HTMLElement).setPointerCapture?.(e.pointerId);
+    },
+    [],
+  );
+  const onGripMove = useCallback((e: React.PointerEvent<HTMLElement>) => {
+    const d = dragRef.current;
+    const box = boxRef.current;
+    if (!d || !box) return;
+    const next = clampPos(
+      { x: e.clientX - d.offsetX, y: e.clientY - d.offsetY },
+      box.offsetWidth,
+      box.offsetHeight,
+    );
+    setPos(next);
+  }, []);
+  const onGripUp = useCallback(() => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setPos((p) => {
+      if (p) {
+        try {
+          localStorage.setItem(POS_KEY, JSON.stringify(p));
+        } catch {
+          /* ignore */
+        }
+      }
+      return p;
+    });
+  }, []);
 
   const activeQ = useQuery({
     queryKey: qk.attendance.activeTimer,
@@ -133,12 +234,76 @@ export function SessionTimerDock() {
 
   const busy = start.isPending || pause.isPending || resume.isPending || end.isPending;
 
+  const floating = pos !== null;
+
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3"
-      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      className={
+        floating
+          ? "pointer-events-none fixed z-40"
+          : "pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3"
+      }
+      style={
+        floating
+          ? { left: pos.x, top: pos.y }
+          : { bottom: "max(0.75rem, env(safe-area-inset-bottom))" }
+      }
     >
-      <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur">
+      <div
+        ref={boxRef}
+        className="pointer-events-auto w-[min(28rem,calc(100vw-1.5rem))] max-w-md rounded-2xl border border-border bg-card/95 shadow-lg backdrop-blur"
+      >
+        <div className="flex items-center gap-1 border-b border-border/60 px-2 py-1">
+          <button
+            type="button"
+            aria-label="Drag the session timer anywhere on the screen"
+            className="flex cursor-grab touch-none items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground active:cursor-grabbing"
+            onPointerDown={onGripDown}
+            onPointerMove={onGripMove}
+            onPointerUp={onGripUp}
+            onPointerCancel={onGripUp}
+          >
+            <GripHorizontal className="h-4 w-4" />
+            <span className="hidden sm:inline">Drag me</span>
+          </button>
+          <button
+            type="button"
+            aria-label={collapsed ? "Expand the session timer" : "Collapse the session timer"}
+            className="ml-auto flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground"
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? (
+              <>
+                <ChevronUp className="h-4 w-4" /> Expand
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" /> Collapse
+              </>
+            )}
+          </button>
+        </div>
+        {collapsed ? (
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <Timer className="h-4 w-4 shrink-0" />
+              <span className="truncate font-medium">
+                {active ? active.title : "Session timer"}
+              </span>
+              {active && (
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {formatElapsed(elapsed)}
+                </span>
+              )}
+            </div>
+            {active && (
+              <Badge variant={active.live_state === "running" ? "default" : "secondary"}>
+                {active.live_state === "running" ? "Live" : "Paused"}
+              </Badge>
+            )}
+          </div>
+        ) : null}
+        <div className={collapsed ? "hidden" : "p-3"}>
         {active ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
@@ -237,6 +402,7 @@ export function SessionTimerDock() {
             </PopoverContent>
           </Popover>
         )}
+        </div>
       </div>
     </div>
   );
