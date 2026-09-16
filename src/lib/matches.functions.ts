@@ -325,16 +325,22 @@ export const listEvents = createServerFn({ method: "GET" })
   .inputValidator((input: { matchId: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabase } = context;
-    const { data: rows, error } = await supabase
-      .from("match_events")
-      .select("*")
-      .eq("match_id", data.matchId)
-      .is("deleted_at", null)
-      .order("minute", { ascending: true })
-      .order("second", { ascending: true })
-      .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
-    return rows ?? [];
+    // Paged read: one Data API response is capped at 1,000 rows, so a heavily
+    // tagged match silently lost its last events (and every number built on
+    // them) before this.
+    const rows = await fetchAllRows<Record<string, unknown>>((from, to) =>
+      supabase
+        .from("match_events")
+        .select("*")
+        .eq("match_id", data.matchId)
+        .is("deleted_at", null)
+        .order("minute", { ascending: true })
+        .order("second", { ascending: true })
+        .order("created_at", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    );
+    return rows;
   });
 
 export const createEvent = createServerFn({ method: "POST" })
