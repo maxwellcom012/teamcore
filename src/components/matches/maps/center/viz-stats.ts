@@ -4,7 +4,12 @@
 // beyond the geometry helpers the maps themselves use.
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
-import { isSuccessOutcome, shotTotals } from "@/lib/matches/outcome-classification";
+import {
+  isFailureOutcome,
+  isSuccessOutcome,
+  shotTotals,
+} from "@/lib/matches/outcome-classification";
+
 import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { shotsWithXG } from "@/lib/analytics/xg";
 import type { MapCategory } from "../map-engine/map-types";
