@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
+import { fetchAllRows } from "@/lib/supabase-paging";
 
 // Status mapping used in the UI:
 //   scheduled = draft (editable, pre-tagging)
