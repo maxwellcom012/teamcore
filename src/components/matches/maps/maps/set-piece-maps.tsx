@@ -127,7 +127,20 @@ registerMap({
       shape: "arrow",
       match: (e) => e.event_type === "corner_conceded",
     },
+    {
+      label: "Positive result",
+      color: "#22c55e",
+      shape: "dot",
+      match: (e) => e.outcome === "successful",
+    },
+    {
+      label: "Negative result",
+      color: "#ef4444",
+      shape: "dot",
+      match: (e) => e.outcome === "unsuccessful",
+    },
   ],
+
   render: () => (
     <>
       <DirectionLayer />
