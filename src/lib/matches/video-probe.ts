@@ -8,6 +8,23 @@ export interface VideoProbeResult {
   ok: boolean;
   durationMs: number | null;
   reason: string | null;
+  /** The URL that should actually be stored (http is upgraded to https on secure pages). */
+  url: string;
+  /** Set when the link is accepted but metadata could not be read in time. */
+  warning: string | null;
+}
+
+/**
+ * A page served over https cannot load an http media URL (mixed content is
+ * blocked silently by the browser), so store the https form instead.
+ */
+export function normalizeVideoUrl(raw: string): string {
+  const url = raw.trim();
+  if (typeof window === "undefined") return url;
+  if (window.location.protocol === "https:" && url.toLowerCase().startsWith("http://")) {
+    return `https://${url.slice("http://".length)}`;
+  }
+  return url;
 }
 
 /** Known provider page URLs that are NOT direct media files. */
