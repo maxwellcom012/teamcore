@@ -70,7 +70,9 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
         // Marker size carries chance quality: bigger dot = higher xG.
         const xg = shotXg(e);
         const quality = xg == null ? 1 : 0.8 + Math.min(1, xg / 0.5) * 0.9;
-        const r = active ? radius * 1.5 : radius * d * quality;
+        // Never shrink a marker below a readable size — a low-xG goal from
+        // distance must still be visible on the pitch.
+        const r = active ? radius * 1.5 : Math.max(radius * 0.75, radius * d * quality);
         const handlers = {
           onMouseEnter: () => onHover(e.id),
           onMouseLeave: () => onHover(null),
