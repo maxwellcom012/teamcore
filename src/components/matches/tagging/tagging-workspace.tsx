@@ -517,6 +517,8 @@ function TaggingWorkspaceInner({
     retryDelay: (attempt) => Math.min(2000, 400 * 2 ** attempt),
     onSuccess: (row, vars) => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+
       store.pushUndo((row as { id: string }).id);
       const def = EVENT_DEF_MAP[vars.event_type];
       toast.success(`${def?.label ?? vars.event_type} saved`, { duration: 1500 });
