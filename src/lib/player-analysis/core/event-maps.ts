@@ -238,9 +238,15 @@ export function selectMapEvents(
   filterId: string,
 ): AnalysisEvent[] {
   const filter = def.filters.find((f) => f.id === filterId) ?? def.filters[0]!;
-  const matched = events.filter((e) => def.base(e) && filter.match(e));
+  // Shot resolution happens BEFORE the active filter, so folding a goal row
+  // onto its shot cannot depend on which chip is selected.
+  const source = def.resolveShots
+    ? resolveShotAttempts(events.filter((e) => def.base(e)))
+    : events;
+  const matched = source.filter((e) => def.base(e) && filter.match(e));
   const positioned = matched.filter((e) => e.x_start != null && e.y_start != null);
   if (!def.dedupe) return positioned;
+
   const byId = new Map<string, AnalysisEvent>();
   for (const e of positioned) {
     const key = canonicalId(e);
