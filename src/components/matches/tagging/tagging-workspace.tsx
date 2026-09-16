@@ -542,6 +542,7 @@ function TaggingWorkspaceInner({
     retry: 2,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
       toast.success("Event updated", { duration: 1200 });
     },
     onError: (e: Error) => toast.error(e.message ?? "Failed to update event"),
@@ -549,7 +550,11 @@ function TaggingWorkspaceInner({
   const deleteM = useMutation({
     mutationFn: (id: string) => deleteEvent({ data: { id } }),
     retry: 2,
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.matches.events(matchId) }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: qk.matches.events(matchId) });
+      qc.invalidateQueries({ queryKey: qk.matches.detail(matchId) });
+    },
+
     onError: (e: Error) => toast.error(e.message ?? "Failed to delete event"),
   });
   const substitutionM = useMutation({
