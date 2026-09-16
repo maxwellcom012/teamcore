@@ -234,12 +234,76 @@ export function SessionTimerDock() {
 
   const busy = start.isPending || pause.isPending || resume.isPending || end.isPending;
 
+  const floating = pos !== null;
+
   return (
     <div
-      className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3"
-      style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+      className={
+        floating
+          ? "pointer-events-none fixed z-40"
+          : "pointer-events-none fixed inset-x-0 z-40 flex justify-center px-3"
+      }
+      style={
+        floating
+          ? { left: pos.x, top: pos.y }
+          : { bottom: "max(0.75rem, env(safe-area-inset-bottom))" }
+      }
     >
-      <div className="pointer-events-auto w-full max-w-md rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur">
+      <div
+        ref={boxRef}
+        className="pointer-events-auto w-[min(28rem,calc(100vw-1.5rem))] max-w-md rounded-2xl border border-border bg-card/95 shadow-lg backdrop-blur"
+      >
+        <div className="flex items-center gap-1 border-b border-border/60 px-2 py-1">
+          <button
+            type="button"
+            aria-label="Drag the session timer anywhere on the screen"
+            className="flex cursor-grab touch-none items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground active:cursor-grabbing"
+            onPointerDown={onGripDown}
+            onPointerMove={onGripMove}
+            onPointerUp={onGripUp}
+            onPointerCancel={onGripUp}
+          >
+            <GripHorizontal className="h-4 w-4" />
+            <span className="hidden sm:inline">Drag me</span>
+          </button>
+          <button
+            type="button"
+            aria-label={collapsed ? "Expand the session timer" : "Collapse the session timer"}
+            className="ml-auto flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground"
+            onClick={toggleCollapsed}
+          >
+            {collapsed ? (
+              <>
+                <ChevronUp className="h-4 w-4" /> Expand
+              </>
+            ) : (
+              <>
+                <ChevronDown className="h-4 w-4" /> Collapse
+              </>
+            )}
+          </button>
+        </div>
+        {collapsed ? (
+          <div className="flex items-center justify-between gap-2 px-3 py-2">
+            <div className="flex min-w-0 items-center gap-2 text-sm">
+              <Timer className="h-4 w-4 shrink-0" />
+              <span className="truncate font-medium">
+                {active ? active.title : "Session timer"}
+              </span>
+              {active && (
+                <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                  {formatElapsed(elapsed)}
+                </span>
+              )}
+            </div>
+            {active && (
+              <Badge variant={active.live_state === "running" ? "default" : "secondary"}>
+                {active.live_state === "running" ? "Live" : "Paused"}
+              </Badge>
+            )}
+          </div>
+        ) : null}
+        <div className={collapsed ? "hidden" : "p-3"}>
         {active ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between gap-2">
