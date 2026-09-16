@@ -7,7 +7,8 @@
 
 import { recoveryTotals } from "@/lib/matches/action-taxonomy";
 import { registerTeamStatistic } from "../registry/statistic-registry";
-import { countSuccessful, countType, ofType, ownEvents, ratio } from "./_helpers";
+import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import { countSuccessful, countType, decidedOf, ofType, ownEvents, ratio } from "./_helpers";
 
 registerTeamStatistic({
   id: "defensive_actions",
@@ -72,13 +73,8 @@ registerTeamStatistic({
   unit: "%",
   perMatch: false,
   compute: (ctx) => {
-    const decided = ofType(ownEvents(ctx.events), "duel").filter(
-      (e) => e.outcome === "successful" || e.outcome === "unsuccessful",
-    );
-    return ratio(
-      decided.filter((e) => e.outcome === "successful").length,
-      decided.length,
-    );
+    const decided = decidedOf(ownEvents(ctx.events), "duel");
+    return ratio(decided.filter(isSuccessOutcome).length, decided.length);
   },
 });
 
@@ -103,13 +99,8 @@ registerTeamStatistic({
   unit: "%",
   perMatch: false,
   compute: (ctx) => {
-    const decided = ofType(ownEvents(ctx.events), "aerial_duel").filter(
-      (e) => e.outcome === "successful" || e.outcome === "unsuccessful",
-    );
-    return ratio(
-      decided.filter((e) => e.outcome === "successful").length,
-      decided.length,
-    );
+    const decided = decidedOf(ownEvents(ctx.events), "aerial_duel");
+    return ratio(decided.filter(isSuccessOutcome).length, decided.length);
   },
 });
 

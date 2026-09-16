@@ -2,7 +2,7 @@
 // imported from the canonical shared modules — nothing is re-defined locally,
 // so Team, Player, Match and Visualization always agree.
 
-import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import { isFailureOutcome, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import type { TeamStatisticEventRow } from "../core/statistic-types";
 
 /** Our own actions only. Opponent-side rows describe situations against us. */
@@ -29,6 +29,16 @@ export const countSuccessful = (
   events: readonly TeamStatisticEventRow[],
   ...types: string[]
 ) => ofType(events, ...types).filter(isSuccessOutcome).length;
+
+/**
+ * Rows whose recorded result carries a decided football meaning (win or loss)
+ * through the canonical taxonomy. Reading the raw string missed configured
+ * values such as `won` / `lost`, which silently shrank rate denominators.
+ */
+export const decidedOf = (
+  events: readonly TeamStatisticEventRow[],
+  ...types: string[]
+) => ofType(events, ...types).filter((e) => isSuccessOutcome(e) || isFailureOutcome(e));
 
 /** Percentage over a decided denominator; null when nothing is measurable. */
 export function ratio(part: number, whole: number): number | null {

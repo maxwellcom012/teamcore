@@ -16,7 +16,7 @@ import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { PROGRESSIVE_GAIN } from "@/lib/player-analysis/core/metrics";
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import type { TeamStatisticEventRow } from "../core/statistic-types";
-import { countSuccessful, countType, ofType, ownEvents, ratio } from "./_helpers";
+import { countSuccessful, countType, decidedOf, ofType, ownEvents, ratio } from "./_helpers";
 
 const hasBothEnds = (e: TeamStatisticEventRow) =>
   e.x_start != null && e.x_end != null;
@@ -129,10 +129,7 @@ registerTeamStatistic({
   unit: "%",
   perMatch: false,
   compute: (ctx) => {
-    const dribbles = ofType(ownEvents(ctx.events), "dribble");
-    const decided = dribbles.filter(
-      (e) => e.outcome === "successful" || e.outcome === "unsuccessful",
-    );
+    const decided = decidedOf(ownEvents(ctx.events), "dribble");
     return ratio(decided.filter(isSuccessOutcome).length, decided.length);
   },
 });
