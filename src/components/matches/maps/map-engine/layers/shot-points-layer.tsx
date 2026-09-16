@@ -49,7 +49,17 @@ function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string }
   return { glyph: "off", color: OUTCOME_COLOR.unsuccessful };
 }
 
-export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
+export function ShotPointsLayer({
+  radius = 1.15,
+  xgLabel = false,
+}: {
+  radius?: number;
+  /**
+   * Draw each attempt as a bubble at the arrow origin with its xG printed
+   * inside, the professional shot-map convention. Presentation only.
+   */
+  xgLabel?: boolean;
+}) {
   const { events, hoveredId, selectedIds, onHover, onSelect } = useLayerContext();
   const d = densityScale(events.length);
   // Goals are painted last so a goal is never hidden under a nearby attempt.
@@ -82,6 +92,43 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
           },
           style: { cursor: "pointer" as const },
         };
+
+        if (xgLabel) {
+          // One readable bubble per attempt: the circle must fit the number, so
+          // its radius is fixed rather than scaled by chance quality.
+          const br = active ? 3.4 : 3;
+          const dashed = glyph === "cross";
+          return (
+            <g key={e.id} opacity={faded ? 0.22 : 1}>
+              {(glyph === "goal" || active) && (
+                <circle cx={x} cy={y} r={br * 1.5} fill={color} opacity={0.18} pointerEvents="none" />
+              )}
+              <circle
+                cx={x}
+                cy={y}
+                r={br}
+                fill="var(--pitch-surface)"
+                fillOpacity={0.92}
+                stroke={color}
+                strokeWidth={glyph === "goal" ? 0.7 : 0.42}
+                strokeDasharray={dashed ? "0.9 0.7" : undefined}
+                {...handlers}
+              />
+              <text
+                x={x}
+                y={y + 0.85}
+                textAnchor="middle"
+                fontSize={2.4}
+                fontWeight={700}
+                fill={color}
+                pointerEvents="none"
+              >
+                {xg == null ? "—" : xg.toFixed(2).replace(/^0/, "")}
+              </text>
+            </g>
+          );
+        }
+
         return (
           <g key={e.id} opacity={faded ? 0.22 : 1}>
             {(glyph === "goal" || active) && (
@@ -141,3 +188,4 @@ export function ShotPointsLayer({ radius = 1.15 }: { radius?: number }) {
     </g>
   );
 }
+
