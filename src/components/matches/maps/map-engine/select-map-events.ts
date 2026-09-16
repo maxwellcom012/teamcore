@@ -13,7 +13,7 @@ import type { MapDefinition } from "./map-types";
  *  the resulting array; the input array is never mutated. */
 export function selectMapEvents(
   events: readonly OverlayEvent[],
-  def: Pick<MapDefinition, "eventTypes" | "filter">,
+  def: Pick<MapDefinition, "eventTypes" | "filter" | "dedupe">,
   extra?: (e: OverlayEvent) => boolean,
 ): OverlayEvent[] {
   const allowed =
