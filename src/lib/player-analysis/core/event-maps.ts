@@ -109,7 +109,9 @@ export const EVENT_MAPS: EventMapDefinition[] = [
     group: "shooting",
     kind: "point",
     base: (e) => isShotAttempt(e),
+    resolveShots: true,
     description: "Shot locations by recorded result. xG-ready.",
+
     filters: [
       { id: "all", label: "All Shots", match: () => true },
       { id: "goals", label: "Goals", match: (e) => isGoalEvent(e) },
