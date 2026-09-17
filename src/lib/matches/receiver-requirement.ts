@@ -14,6 +14,22 @@ export const SEQUENCE_PASS_FAMILY = [
   "long_ball",
 ] as const;
 
+/**
+ * Restarts our own team plays: a delivery that reaches a teammate is a pass in
+ * football terms, so it must name who received it — otherwise the possession
+ * chain and the pass network silently break at every set piece.
+ */
+export const SET_PIECE_DELIVERY_TYPES = [
+  "free_kick",
+  "corner_won",
+  "throw_in",
+  "goal_kick",
+] as const;
+
+export function isSetPieceDelivery(eventType: string): boolean {
+  return (SET_PIECE_DELIVERY_TYPES as readonly string[]).includes(eventType);
+}
+
 export function receiverRequired(
   eventType: string,
   sequenceMode?: boolean,
@@ -21,7 +37,9 @@ export function receiverRequired(
 ): boolean {
   const def = EVENT_DEF_MAP[eventType];
   if (def?.needsReceiver) return true;
-  const isPassFamily = (SEQUENCE_PASS_FAMILY as readonly string[]).includes(eventType);
+  const isPassFamily =
+    (SEQUENCE_PASS_FAMILY as readonly string[]).includes(eventType) ||
+    isSetPieceDelivery(eventType);
   if (!isPassFamily) return false;
   // A completed pass reached someone. Without that name the pass network, the
   // pass matrix and every chain built on it lose the link, so the receiver is

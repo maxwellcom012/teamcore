@@ -1,5 +1,14 @@
 import { isPassEvent } from "./action-taxonomy";
 import { isFailureOutcome, isSuccessOutcome } from "./outcome-classification";
+import { isSetPieceDelivery } from "./receiver-requirement";
+
+/**
+ * Actions that hand the ball to a named teammate: open-play passes and the
+ * restarts our team plays (free kick, corner, throw-in, goal kick).
+ */
+function isDeliveryEvent(eventType: string): boolean {
+  return isPassEvent({ event_type: eventType, outcome: null }) || isSetPieceDelivery(eventType);
+}
 
 export interface SequenceContinuationSeed {
   playerId?: string | null;
@@ -16,9 +25,9 @@ export function isCarryEvent(eventType: string): boolean {
   return CARRY_SET.has(eventType);
 }
 
-/** Passing actions need a confirmed receiver while they are part of a guided chain. */
+/** Passing actions and played restarts need a confirmed receiver inside a chain. */
 export function needsSequenceReceiver(eventType: string, sequenceMode: boolean): boolean {
-  return sequenceMode && isPassEvent({ event_type: eventType, outcome: null });
+  return sequenceMode && isDeliveryEvent(eventType);
 }
 
 /**
@@ -40,7 +49,7 @@ export function continuesSequence(
   }
   const succeeded = isSuccessOutcome({ event_type: eventType, outcome: outcome ?? null });
   if (!succeeded) return false;
-  return !!receiverId && isPassEvent({ event_type: eventType, outcome: null });
+  return !!receiverId && isDeliveryEvent(eventType);
 }
 
 /**

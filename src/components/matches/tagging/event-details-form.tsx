@@ -24,7 +24,7 @@ import {
   setPieceRequired,
 } from "@/lib/matches/shot-context-requirement";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
-import { receiverRequired } from "@/lib/matches/receiver-requirement";
+import { isSetPieceDelivery, receiverRequired } from "@/lib/matches/receiver-requirement";
 import { directionWarning } from "@/lib/matches/tagging-direction";
 import { Rewind, FastForward, Gauge } from "lucide-react";
 import { VideoMomentMarker } from "./video-moment-marker";
@@ -100,6 +100,12 @@ export function EventDetailsForm({
   const needsOutcome = !!def.outcomeRequired && outcomeChoices.length > 0;
   const needsNotes = !!def.needsNotes;
   const needsReceiver = receiverRequired(pending.eventType, sequenceMode, pending.outcome ?? null);
+  // Name the role honestly: whoever plays a restart is its taker, not a passer.
+  const actorLabel = isSetPieceDelivery(pending.eventType)
+    ? "Taker"
+    : needsReceiver
+      ? "Passer"
+      : "Player";
   const needsBodyPart = bodyPartRequired(pending.eventType);
   const needsSetPiece = setPieceRequired(pending.eventType);
   const noteValue = pending.note ?? "";
@@ -289,7 +295,7 @@ export function EventDetailsForm({
             <span className="min-w-0 flex-1 truncate text-xs font-medium">
               {playerPending.full_name}
             </span>
-            <span className="text-[9px] uppercase text-muted-foreground">Passer</span>
+            <span className="text-[9px] uppercase text-muted-foreground">{actorLabel}</span>
           </div>
         )}
 
