@@ -1,5 +1,8 @@
 // Phase 6C.2 — Workspace state (layers, filters, focus, selection, bookmarks,
-// notes, presets). Persistent per-match in localStorage. Pure client state; no
+// notes, presets). Bookmarks, notes and explicit presets persist per match.
+// Temporary visibility/filter state starts clean whenever the workspace opens,
+// so a filter left by this analyst (or another analyst on the same device) can
+// never make a populated half look empty. Pure client state; no
 // server calls, no schema changes. Consumed by the tagging workspace to derive
 // a single `filteredEvents` array that both the pitch overlay and the timeline
 // render — that's what keeps the two surfaces synchronized under every filter.
@@ -103,19 +106,17 @@ function readLocal(matchId: string): WorkspaceState | null {
     const raw = window.localStorage.getItem(keyFor(matchId));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<WorkspaceState>;
-    // Migrate missing category/type keys after taxonomy changes.
-    const base = defaultLayers();
+    // Filters/layers/focus are working-session controls, not saved views.
+    // Deliberate reusable views already have an explicit home in `presets`.
+    // Reset transient controls on entry while preserving durable workspace
+    // content such as bookmarks, notes and presets.
     return {
       ...INITIAL_WORKSPACE,
       ...parsed,
-      layers: {
-        categories: { ...base.categories, ...(parsed.layers?.categories ?? {}) } as Record<
-          EventCategory,
-          boolean
-        >,
-        types: { ...base.types, ...(parsed.layers?.types ?? {}) } as Record<string, boolean>,
-      },
-      filters: { ...EMPTY_FILTERS, ...(parsed.filters ?? {}) },
+      layers: defaultLayers(),
+      filters: EMPTY_FILTERS,
+      focus: { kind: "none" },
+      selection: [],
       panelOpen: false,
     };
   } catch {
