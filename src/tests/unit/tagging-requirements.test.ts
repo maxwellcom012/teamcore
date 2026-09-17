@@ -5,6 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { receiverRequired } from "@/lib/matches/receiver-requirement";
 import {
+  continuesSequence,
+  nextBallCarrier,
+} from "@/lib/matches/sequence-tagging-chain";
+import {
   bodyPartRequired,
   defaultSetPiece,
   setPieceRequired,
@@ -80,5 +84,25 @@ describe("validateTagging", () => {
       { needsReceiver: true },
     );
     expect(blockingIssues(issues).map((i) => i.field)).toContain("receiver");
+  });
+});
+
+describe("played restarts", () => {
+  it("asks who received a successful free kick, corner or throw-in", () => {
+    expect(receiverRequired("free_kick", false, "successful")).toBe(true);
+    expect(receiverRequired("corner_won", false, "successful")).toBe(true);
+    expect(receiverRequired("throw_in", false, "successful")).toBe(true);
+    expect(receiverRequired("goal_kick", false, "successful")).toBe(true);
+  });
+
+  it("does not invent a receiver for a restart that did not reach anyone", () => {
+    expect(receiverRequired("free_kick", false, "unsuccessful")).toBe(false);
+  });
+
+  it("keeps the sequence alive through a played restart", () => {
+    expect(continuesSequence("free_kick", "successful", "p2")).toBe(true);
+    expect(nextBallCarrier("free_kick", "successful", "p1", "p2")).toBe("p2");
+    expect(continuesSequence("throw_in", "successful", null)).toBe(false);
+    expect(continuesSequence("corner_won", "unsuccessful", "p2")).toBe(false);
   });
 });
