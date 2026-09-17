@@ -1,5 +1,14 @@
 import { isPassEvent } from "./action-taxonomy";
 import { isFailureOutcome, isSuccessOutcome } from "./outcome-classification";
+import { isSetPieceDelivery } from "./receiver-requirement";
+
+/**
+ * Actions that hand the ball to a named teammate: open-play passes and the
+ * restarts our team plays (free kick, corner, throw-in, goal kick).
+ */
+function isDeliveryEvent(eventType: string): boolean {
+  return isPassEvent({ event_type: eventType, outcome: null }) || isSetPieceDelivery(eventType);
+}
 
 export interface SequenceContinuationSeed {
   playerId?: string | null;
