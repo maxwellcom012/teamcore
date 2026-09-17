@@ -25,9 +25,9 @@ export function isCarryEvent(eventType: string): boolean {
   return CARRY_SET.has(eventType);
 }
 
-/** Passing actions need a confirmed receiver while they are part of a guided chain. */
+/** Passing actions and played restarts need a confirmed receiver inside a chain. */
 export function needsSequenceReceiver(eventType: string, sequenceMode: boolean): boolean {
-  return sequenceMode && isPassEvent({ event_type: eventType, outcome: null });
+  return sequenceMode && isDeliveryEvent(eventType);
 }
 
 /**
@@ -49,7 +49,7 @@ export function continuesSequence(
   }
   const succeeded = isSuccessOutcome({ event_type: eventType, outcome: outcome ?? null });
   if (!succeeded) return false;
-  return !!receiverId && isPassEvent({ event_type: eventType, outcome: null });
+  return !!receiverId && isDeliveryEvent(eventType);
 }
 
 /**
