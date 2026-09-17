@@ -12,13 +12,15 @@
 2. **TAG THE MOMENT** — mobile Workspace Tagging capture.
 3. **SEE THE GAME** — MacBook-style Team Profile: In Possession attacking maps and statistics, then Out of Possession maps.
 4. **COMPARE PERFORMANCE** — two-player comparison with all player names masked.
-5. **MONITOR THE SQUAD** — Training Load and Wellness views.
-6. **ONE CONNECTED PLATFORM** — mobile app and Modules overview.
-7. **TEAM CORE** — clean closing lockup.
+5. **OWN YOUR PERFORMANCE** — My Stats from a player account, showing statistics and maps with all identity details masked.
+6. **MONITOR THE SQUAD** — Training Load and Wellness views.
+7. **ONE CONNECTED PLATFORM** — mobile app and Modules overview.
+8. **TEAM CORE** — clean closing lockup.
 
 ## Privacy and branding safeguards
 - Do not show the club logo anywhere.
 - Do not show player names, initials, avatars, or personally identifying labels.
+- The My Stats capture must show only anonymous performance statistics and maps.
 - Crop, mask, or replace those areas in every captured frame.
 - Use only the generic TEAM CORE app icon and TEAM CORE title.
 
