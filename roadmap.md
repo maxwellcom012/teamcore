@@ -20,4 +20,4 @@
 
 ## Sequences layout
 - [x] Fluid, container-query based sequence cards that adapt to every screen size (no per-device tuning)
-- [ ] Produce a ≤20-second vertical TEAM CORE promo with anonymized app footage, including My Stats maps and statistics.
+- [ ] Produce a ≤20-second vertical TEAM CORE promo with anonymized app footage, including My Stats and a blurred KCB event-video moment.

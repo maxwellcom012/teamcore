@@ -9,7 +9,7 @@
 
 ## Storyboard
 1. **TEAM CORE** — animated opening identity using the app icon only.
-2. **TAG THE MOMENT** — mobile Workspace Tagging capture.
+2. **TAG THE MOMENT** — mobile Workspace Tagging capture, followed by a blurred KCB clip demonstrating that every tagged event can open its match video.
 3. **SEE THE GAME** — MacBook-style Team Profile: In Possession attacking maps and statistics, then Out of Possession maps.
 4. **COMPARE PERFORMANCE** — two-player comparison with all player names masked.
 5. **OWN YOUR PERFORMANCE** — My Stats from a player account, showing statistics and maps with all identity details masked.
@@ -22,6 +22,7 @@
 - Do not show player names, initials, avatars, or personally identifying labels.
 - The My Stats capture must show only anonymous performance statistics and maps.
 - Crop, mask, or replace those areas in every captured frame.
+- Blur the KCB match footage itself while keeping the event-to-video relationship readable.
 - Use only the generic TEAM CORE app icon and TEAM CORE title.
 
 ## Production approach
