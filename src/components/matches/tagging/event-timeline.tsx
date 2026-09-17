@@ -39,6 +39,8 @@ export function EventTimeline({
   onToggleBookmark,
   onPlayClip,
   clipStatusOf,
+  hiddenEventCount = 0,
+  onShowAllEvents,
 }: {
   events: TimelineEvent[];
   possessions: TimelinePossession[];
@@ -57,6 +59,9 @@ export function EventTimeline({
   onPlayClip?: (id: string) => void;
   /** "ready" enables playback; anything else shows an unavailable hint. */
   clipStatusOf?: (id: string) => string;
+  /** Events hidden before the timeline search by workspace controls. */
+  hiddenEventCount?: number;
+  onShowAllEvents?: () => void;
 }) {
   const [query, setQuery] = useState("");
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
@@ -124,8 +129,21 @@ export function EventTimeline({
 
       <div className="flex-1 overflow-y-auto">
         {events.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted-foreground">
-            No events yet. Pick an event from the palette to start tagging.
+          <div className="flex flex-col items-center gap-2 p-4 text-center text-xs text-muted-foreground">
+            <span>
+              {hiddenEventCount > 0
+                ? `${hiddenEventCount} tagged events are hidden by workspace filters.`
+                : "No events yet. Pick an event from the palette to start tagging."}
+            </span>
+            {hiddenEventCount > 0 && onShowAllEvents && (
+              <button
+                type="button"
+                onClick={onShowAllEvents}
+                className="font-medium text-primary underline underline-offset-2"
+              >
+                Show all events
+              </button>
+            )}
           </div>
         ) : filtered.length === 0 ? (
           <div className="p-4 text-center text-xs text-muted-foreground">

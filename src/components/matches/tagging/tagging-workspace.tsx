@@ -431,6 +431,7 @@ function TaggingWorkspaceInner({
     () => applyWorkspace(periodEvents, ws.state, rosterMap),
     [periodEvents, ws.state, rosterMap],
   );
+  const hiddenByWorkspace = periodEvents.length - filteredEvents.length;
 
   // Attacking direction of the period on the clock. Tagging stays on raw video
   // coordinates; this only records which way we attacked so maps orient right.
@@ -1559,6 +1560,12 @@ function TaggingWorkspaceInner({
               clipStatusOf={(id) => {
                 const ev = events.find((e) => e.id === id);
                 return ev ? clips.clipStatus(ev) : "no-timing";
+              }}
+              hiddenEventCount={hiddenByWorkspace}
+              onShowAllEvents={() => {
+                ws.actions.resetFilters();
+                ws.actions.resetLayers();
+                ws.actions.clearFocus();
               }}
               hoveredId={hoveredEventId}
               selectedId={selectedEventId}
