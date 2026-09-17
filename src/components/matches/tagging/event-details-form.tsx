@@ -24,7 +24,7 @@ import {
   setPieceRequired,
 } from "@/lib/matches/shot-context-requirement";
 import { canSaveTag, validateTagging, type TaggingIssue } from "@/lib/matches/tagging-validation";
-import { receiverRequired } from "@/lib/matches/receiver-requirement";
+import { isSetPieceDelivery, receiverRequired } from "@/lib/matches/receiver-requirement";
 import { directionWarning } from "@/lib/matches/tagging-direction";
 import { Rewind, FastForward, Gauge } from "lucide-react";
 import { VideoMomentMarker } from "./video-moment-marker";
