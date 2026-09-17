@@ -10,7 +10,10 @@ describe("receiver requirement", () => {
   });
   it("never invents a receiver for non-passing actions", () => {
     expect(receiverRequired("shot", true)).toBe(false);
-    expect(receiverRequired("throw_in", true)).toBe(false);
+    // A played restart inside a sequence DOES hand the ball to a teammate, so
+    // it is asked for a receiver; a defensive clearance never is.
+    expect(receiverRequired("clearance", true)).toBe(false);
+    expect(receiverRequired("throw_in", true)).toBe(true);
   });
   it("finds a teammate by shirt number and skips the actor", () => {
     const roster = [
