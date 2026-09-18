@@ -57,6 +57,8 @@ function MatchSequencesPage() {
     queryFn: () => listMatchParticipation({ data: { matchId: id } }),
   });
 
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
+
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !squadQ.data || !partQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading sequences…</div>;
   }

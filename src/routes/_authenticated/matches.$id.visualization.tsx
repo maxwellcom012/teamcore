@@ -66,6 +66,8 @@ function VisualizationPage() {
     (partQ.data ?? []).map((r) => [r.player_id, r.minutes_played]),
   );
 
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
+
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !possQ.data || !squadQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading visualization…</div>;
   }
