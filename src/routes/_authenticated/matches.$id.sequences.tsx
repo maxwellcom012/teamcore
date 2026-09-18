@@ -9,6 +9,7 @@ import {
 } from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 

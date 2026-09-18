@@ -24,6 +24,7 @@ import {
   type DerivedSquadRow,
 } from "@/lib/matches/derived-participation";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/participation")({
   component: MatchParticipationPage,

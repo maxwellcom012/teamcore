@@ -5,6 +5,7 @@ import { SquadPicker, type RosterPlayer, type SquadEntry } from "@/components/ma
 import { getMatch, getMatchSquad, saveMatchSquad, updateMatchDraft } from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/squad")({
   component: MatchSquadPage,
