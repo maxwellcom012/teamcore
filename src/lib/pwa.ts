@@ -68,7 +68,13 @@ export async function registerAppServiceWorker(): Promise<void> {
       );
       return;
     }
-    await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+      updateViaCache: "none",
+    });
+    // Installed apps can stay open for days. Check the worker script on every
+    // launch rather than waiting for the browser's update interval.
+    await registration.update();
   } catch (err) {
     console.warn("[pwa] service worker registration skipped:", err);
   }
