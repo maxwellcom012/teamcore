@@ -198,6 +198,7 @@ function AnalysisPage() {
   // Pre-workspace: data fetching for match/events only. The analysis
   // workspace does not yet exist, so no workspace.status is available.
   if (!workspace) {
+    if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
     if (matchQ.error || eventsQ.error) {
       const msg = (matchQ.error ?? eventsQ.error) as Error;
       return <div className="p-6 text-sm text-destructive">{msg.message}</div>;
