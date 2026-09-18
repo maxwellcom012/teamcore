@@ -59,6 +59,7 @@ function MatchSquadPage() {
     is_captain: e.is_captain,
   }));
 
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
   if (!match) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
   return (
