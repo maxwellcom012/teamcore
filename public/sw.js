@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v11";
+const CACHE_VERSION = "club-shell-v12";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
@@ -99,7 +99,29 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets: cache-first with background refresh.
+  // JavaScript and CSS carry application behaviour. Always prefer the current
+  // deployed version so installed devices cannot keep an old tagging form
+  // after a release. The cached copy remains the offline fallback.
+  if (req.destination === "script" || req.destination === "style") {
+    event.respondWith(
+      (async () => {
+        const cache = await caches.open(CACHE_VERSION);
+        try {
+          const fresh = await fetch(req);
+          cacheCleanResponse(cache, req, fresh).catch(() => {});
+          return fresh;
+        } catch {
+          return (
+            (await cache.match(req)) ||
+            new Response("Offline", { status: 503, statusText: "Offline" })
+          );
+        }
+      })(),
+    );
+    return;
+  }
+
+  // Other same-origin static assets: cache-first with background refresh.
   event.respondWith(
     (async () => {
       const cache = await caches.open(CACHE_VERSION);
