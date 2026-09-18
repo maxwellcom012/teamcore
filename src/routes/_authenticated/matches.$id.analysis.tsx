@@ -39,6 +39,7 @@ import {
 
 import { AnalysisWorkspaceView } from "@/components/integration";
 import { MatchReadinessPanel } from "@/components/analysis-readiness/match-readiness";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import { TacticalReportView } from "@/components/integration/tactical-report/tactical-report-view";
 import type { SummaryMatchInfo } from "@/lib/tactical-report/summary";
 
