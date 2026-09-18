@@ -10,6 +10,7 @@ import {
 } from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
@@ -65,6 +66,8 @@ function VisualizationPage() {
   const minutes = new Map<string, number | null>(
     (partQ.data ?? []).map((r) => [r.player_id, r.minutes_played]),
   );
+
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
 
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !possQ.data || !squadQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading visualization…</div>;

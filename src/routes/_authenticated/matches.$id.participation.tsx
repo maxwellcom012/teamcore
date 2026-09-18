@@ -24,6 +24,7 @@ import {
   type DerivedSquadRow,
 } from "@/lib/matches/derived-participation";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/participation")({
   component: MatchParticipationPage,
@@ -107,6 +108,7 @@ function MatchParticipationPage() {
     [squad, events, length.minutes],
   );
 
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
   if (!match) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
   const roster = (rosterQ.data?.rows ?? []) as ParticipationRosterPlayer[];

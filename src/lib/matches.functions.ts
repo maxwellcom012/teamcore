@@ -72,8 +72,10 @@ export const getMatch = createServerFn({ method: "GET" })
       .is("deleted_at", null)
       .maybeSingle();
     if (error) throw new Error(error.message);
-    if (!row) throw new Error("Match not found");
-    return row;
+    // A deleted or unknown match is a normal outcome, not a crash: returning
+    // null lets each page show its own "match not found" message instead of
+    // throwing a runtime error that blanks the screen.
+    return row ?? null;
   });
 
 export const createMatch = createServerFn({ method: "POST" })

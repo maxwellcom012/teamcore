@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/common/page-header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MatchStatusBadge } from "@/components/matches/match-status-badge";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import { getMatch, setMatchStatus, updateMatchDraft } from "@/lib/matches.functions";
 import { listVideoSources } from "@/lib/match-video.functions";
 import { listEvents, getMatchSquad } from "@/lib/matches.functions";
@@ -90,6 +91,8 @@ function MatchLayout() {
   });
 
   if (inTagView) return <Outlet />;
+
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
 
   return (
     <div className="flex flex-col gap-6">

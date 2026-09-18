@@ -9,6 +9,7 @@ import {
 } from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
@@ -56,6 +57,8 @@ function MatchSequencesPage() {
     queryKey: [...qk.matches.detail(id), "participation"],
     queryFn: () => listMatchParticipation({ data: { matchId: id } }),
   });
+
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
 
   if (!matchQ.data || !eventsQ.data || !rosterQ.data || !squadQ.data || !partQ.data) {
     return <div className="p-6 text-sm text-muted-foreground">Loading sequences…</div>;

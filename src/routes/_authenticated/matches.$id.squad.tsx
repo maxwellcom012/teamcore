@@ -5,6 +5,7 @@ import { SquadPicker, type RosterPlayer, type SquadEntry } from "@/components/ma
 import { getMatch, getMatchSquad, saveMatchSquad, updateMatchDraft } from "@/lib/matches.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/squad")({
   component: MatchSquadPage,
@@ -59,6 +60,7 @@ function MatchSquadPage() {
     is_captain: e.is_captain,
   }));
 
+  if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
   if (!match) return <div className="text-sm text-muted-foreground">Loading…</div>;
 
   return (

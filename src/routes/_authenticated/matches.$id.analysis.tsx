@@ -39,6 +39,7 @@ import {
 
 import { AnalysisWorkspaceView } from "@/components/integration";
 import { MatchReadinessPanel } from "@/components/analysis-readiness/match-readiness";
+import { MatchNotFound } from "@/components/matches/match-not-found";
 import { TacticalReportView } from "@/components/integration/tactical-report/tactical-report-view";
 import type { SummaryMatchInfo } from "@/lib/tactical-report/summary";
 
@@ -198,6 +199,7 @@ function AnalysisPage() {
   // Pre-workspace: data fetching for match/events only. The analysis
   // workspace does not yet exist, so no workspace.status is available.
   if (!workspace) {
+    if (matchQ.isSuccess && !matchQ.data) return <MatchNotFound />;
     if (matchQ.error || eventsQ.error) {
       const msg = (matchQ.error ?? eventsQ.error) as Error;
       return <div className="p-6 text-sm text-destructive">{msg.message}</div>;
