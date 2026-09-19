@@ -336,11 +336,23 @@ export const getDeck = createServerFn({ method: "POST" })
         ).data ?? [])
       : [];
 
-    let sources: unknown[] = [];
+    type VideoSourceSummary = {
+      id: string;
+      match_id: string;
+      period: string;
+      kind: string;
+      source_url: string | null;
+      file_name: string | null;
+      mime_type: string | null;
+      duration_ms: number | null;
+      clock_offset_ms: number | null;
+      label: string | null;
+    };
+    let sources: VideoSourceSummary[] = [];
     if (matches.length > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
       sources =
-        (
+        ((
           await supabaseAdmin
             .from("match_video_sources")
             .select(
@@ -350,7 +362,7 @@ export const getDeck = createServerFn({ method: "POST" })
               "match_id",
               matches.map((m) => m.id),
             )
-        ).data ?? [];
+        ).data as VideoSourceSummary[] | null) ?? [];
     }
 
     return {
