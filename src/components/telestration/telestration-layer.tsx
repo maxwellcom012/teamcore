@@ -373,16 +373,31 @@ export function TelestrationLayer({
       />
       {canvasHost &&
         createPortal(
-          <TelestrationCanvas
-            shapes={state.shapes}
-            onChange={state.commit}
-            tool={tool}
-            color={color}
-            width={width}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            askText={askText}
-          />,
+          <>
+            <TelestrationCanvas
+              shapes={state.shapes}
+              onChange={state.commit}
+              tool={tool}
+              color={color}
+              width={width}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              askText={askText}
+              perspective={perspective.homography}
+              occlusion={occlusion}
+              videoRef={videoRef}
+            />
+            {calibrating && (
+              <CalibrationOverlay
+                onDone={(points) => {
+                  perspective.save(points);
+                  setCalibrating(false);
+                  toast.success("Pitch perspective set for this half");
+                }}
+                onCancel={() => setCalibrating(false)}
+              />
+            )}
+          </>,
           canvasHost,
         )}
     </div>
