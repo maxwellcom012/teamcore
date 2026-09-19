@@ -88,6 +88,7 @@ const SPEC_OVERRIDES: Record<string, Partial<VizSpec>> = {
   "set-pieces-map": { spatial: "start" },
   "corners-map": { spatial: "both" },
   "free-kicks-map": { spatial: "start" },
+
   "throw-ins-map": { spatial: "both" },
   "goal-kicks-map": { spatial: "both", outcome: "binary", metricKind: "percentage" },
 };
