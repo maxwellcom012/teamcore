@@ -12,10 +12,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { qk } from "@/lib/query-keys";
 import {
+  addDeckSlides as addDeckSlidesFn,
   deleteAnnotation as deleteAnnotationFn,
+  listDecks as listDecksFn,
   listAnnotations as listAnnotationsFn,
   saveAnnotation as saveAnnotationFn,
 } from "@/lib/telestration.functions";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
 import { shapesSchema, type Shape, type ToolKind } from "@/lib/telestration/shapes";
 import { TelestrationCanvas } from "./telestration-canvas";
@@ -100,6 +109,9 @@ export function TelestrationLayer({
   const listAnnotations = useServerFn(listAnnotationsFn);
   const saveAnnotation = useServerFn(saveAnnotationFn);
   const deleteAnnotation = useServerFn(deleteAnnotationFn);
+  const listDecks = useServerFn(listDecksFn);
+  const addDeckSlides = useServerFn(addDeckSlidesFn);
+  const [deckId, setDeckId] = useState<string>("");
 
   const annotationsQ = useQuery({
     queryKey: qk.telestration.annotations(matchId, eventId ?? null),
@@ -156,6 +168,36 @@ export function TelestrationLayer({
       setNote("");
       void queryClient.invalidateQueries({ queryKey: qk.telestration.all });
       toast.success("Drawing removed");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const decksQ = useQuery({ queryKey: qk.telestration.decks(), queryFn: () => listDecks() });
+
+  // Adding the moment to a meeting saves the drawing first, so the slide always
+  // presents what the analyst is looking at right now.
+  const addToMeeting = useMutation({
+    mutationFn: async () => {
+      if (!deckId) return;
+      const row = await save.mutateAsync();
+      await addDeckSlides({
+        data: {
+          deck_id: deckId,
+          slides: [
+            {
+              match_id: matchId,
+              event_id: eventId ?? null,
+              annotation_id: row?.id ?? null,
+              title: eventLabel ?? null,
+              note: note.trim() ? note.trim() : null,
+            },
+          ],
+        },
+      });
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: qk.telestration.all });
+      toast.success("Moment added to the meeting");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -248,6 +290,34 @@ export function TelestrationLayer({
           <Button size="sm" variant="ghost" onClick={() => remove.mutate()}>
             <Trash2 className="mr-1 h-4 w-4" /> Remove
           </Button>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Select value={deckId} onValueChange={setDeckId}>
+          <SelectTrigger className="h-9 w-56">
+            <SelectValue placeholder="Add to tactical meeting" />
+          </SelectTrigger>
+          <SelectContent>
+            {(decksQ.data ?? []).map((deck) => (
+              <SelectItem key={deck.id} value={deck.id}>
+                {deck.title}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!deckId || addToMeeting.isPending}
+          onClick={() => addToMeeting.mutate()}
+        >
+          {addToMeeting.isPending && <Loader2 className="mr-1 h-4 w-4 animate-spin" />}
+          Add this moment
+        </Button>
+        {(decksQ.data ?? []).length === 0 && (
+          <span className="text-xs text-muted-foreground">
+            No meetings yet — create one in Tactical Meetings first.
+          </span>
         )}
       </div>
       <Input
