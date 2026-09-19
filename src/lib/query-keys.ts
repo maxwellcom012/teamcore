@@ -189,5 +189,13 @@ export const qk = {
     all: ["notification-coverage"] as const,
     board: () => ["notification-coverage", "board"] as const,
   },
+  telestration: {
+    all: ["telestration"] as const,
+    annotations: (matchId: string, eventId?: string | null) =>
+      ["telestration", "annotations", matchId, eventId ?? null] as const,
+    decks: () => ["telestration", "decks"] as const,
+    deck: (id: string) => ["telestration", "deck", id] as const,
+  },
 
 };
+
