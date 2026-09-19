@@ -66,7 +66,6 @@ export function DeckPresenter({
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
 
   const slide = slides[index];
 
@@ -168,7 +167,6 @@ export function DeckPresenter({
               onPause={() => setPlaying(false)}
               onError={() => setMessage("This video could not be loaded — check the file or the URL")}
             />
-            <div ref={setCanvasHost} className="absolute inset-0" />
             <TelestrationCanvas
               shapes={slide.shapes}
               onChange={() => {}}
@@ -177,7 +175,6 @@ export function DeckPresenter({
               width={5}
               readOnly
             />
-            {canvasHost && null}
           </div>
         ) : (
           <div className="max-w-md rounded-lg border border-dashed border-white/20 p-8 text-center">
