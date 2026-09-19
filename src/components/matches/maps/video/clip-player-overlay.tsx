@@ -3,7 +3,18 @@
 // while consecutive clips come from the same source.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Crosshair, FastForward, Pause, Play, Rewind, RotateCcw, VideoOff } from "lucide-react";
+import {
+  Crosshair,
+  FastForward,
+  Pause,
+  PenTool,
+  Play,
+  Rewind,
+  RotateCcw,
+  VideoOff,
+} from "lucide-react";
+import { TelestrationLayer } from "@/components/telestration/telestration-layer";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -184,23 +195,64 @@ export function ClipPlayerOverlay({
 
         {clip && clip.status === "ready" && clip.url ? (
           <>
-            <video
-              key={clip.url}
-              ref={videoRef}
-              src={clip.url}
-              className="w-full rounded-lg bg-black"
-              controls
-              playsInline
-              preload="metadata"
-              onLoadedMetadata={seekToStart}
-              onTimeUpdate={onTimeUpdate}
-              onPlay={() => {
-                setPlaying(true);
-                setError(null);
-              }}
-              onPause={() => setPlaying(false)}
-              onError={() => setError("This video could not be loaded — check the file or the URL")}
-            />
+            <div className="relative w-full">
+              <video
+                key={clip.url}
+                ref={videoRef}
+                src={clip.url}
+                className="w-full rounded-lg bg-black"
+                controls
+                playsInline
+                preload="metadata"
+                crossOrigin="anonymous"
+                onLoadedMetadata={seekToStart}
+                onTimeUpdate={onTimeUpdate}
+                onPlay={() => {
+                  setPlaying(true);
+                  setError(null);
+                }}
+                onPause={() => setPlaying(false)}
+                onError={() =>
+                  setError("This video could not be loaded — check the file or the URL")
+                }
+              />
+              {drawing && (
+                <div
+                  ref={setCanvasHost}
+                  className="absolute inset-0 rounded-lg"
+                  // The browser's own controls stay reachable below the canvas.
+                  style={{ bottom: 44 }}
+                />
+              )}
+            </div>
+            {matchId && (
+              <div className="flex items-center gap-2">
+                <Button
+                  size="sm"
+                  variant={drawing ? "default" : "outline"}
+                  onClick={() => setDrawing((v) => !v)}
+                >
+                  <PenTool className="mr-1 h-4 w-4" />
+                  {drawing ? "Close drawing tools" : "Draw on video"}
+                </Button>
+                {drawing && (
+                  <span className="text-xs text-muted-foreground">
+                    Drawings are saved against this moment — the tagged event itself never changes.
+                  </span>
+                )}
+              </div>
+            )}
+            {drawing && matchId && (
+              <TelestrationLayer
+                videoRef={videoRef}
+                canvasHost={canvasHost}
+                matchId={matchId}
+                eventId={event?.id ?? null}
+                period={event?.period ?? null}
+                eventLabel={`${def?.label ?? event?.event_type ?? "moment"}-${event?.minute ?? 0}`}
+              />
+            )}
+
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 size="sm"
