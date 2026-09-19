@@ -3937,6 +3937,7 @@ export type Database = {
         | "player_state"
         | "match_analysis"
         | "time_breakdown"
+        | "telestration"
       notification_channel: "push" | "inapp" | "email" | "sms"
       notification_status:
         | "pending"
@@ -4291,6 +4292,7 @@ export const Constants = {
         "player_state",
         "match_analysis",
         "time_breakdown",
+        "telestration",
       ],
       notification_channel: ["push", "inapp", "email", "sms"],
       notification_status: [
