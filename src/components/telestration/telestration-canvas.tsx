@@ -3,7 +3,9 @@
 // editor, the meeting presenter and the exported image always match.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { renderShapes } from "@/lib/telestration/render";
+import { drawInto, renderShapes } from "@/lib/telestration/render";
+import { buildGrassMask, clipToGrass } from "@/lib/telestration/occlusion";
+import type { Homography } from "@/lib/telestration/homography";
 import { hitTest, moveShape } from "@/lib/telestration/hit-test";
 import {
   clamp01,
@@ -24,6 +26,9 @@ export function TelestrationCanvas({
   selectedId,
   onSelect,
   askText,
+  perspective,
+  occlusion = false,
+  videoRef,
 }: {
   shapes: Shape[];
   onChange: (next: Shape[]) => void;
@@ -35,11 +40,40 @@ export function TelestrationCanvas({
   onSelect?: (id: string | null) => void;
   /** Asks the user for the label of a text/counter shape. */
   askText?: () => string | null;
+  /** Pitch-plane calibration; ground shapes follow the camera angle when set. */
+  perspective?: Homography | null;
+  /** Keeps ground drawings on the grass so players stay in front of them. */
+  occlusion?: boolean;
+  /** The video under this canvas, needed to read the frame for grass keying. */
+  videoRef?: React.RefObject<HTMLVideoElement | null>;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const groundRef = useRef<HTMLCanvasElement | null>(null);
+  const maskRef = useRef<HTMLCanvasElement | null>(null);
+  const [maskTick, setMaskTick] = useState(0);
   const [draft, setDraft] = useState<Shape | null>(null);
   const dragRef = useRef<{ id: string; last: Point } | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
+
+  // Rebuild the grass key whenever the visible frame changes.
+  useEffect(() => {
+    const video = videoRef?.current;
+    if (!occlusion || !video) {
+      maskRef.current = null;
+      setMaskTick((t) => t + 1);
+      return;
+    }
+    const rebuild = () => {
+      maskRef.current = buildGrassMask(video);
+      setMaskTick((t) => t + 1);
+    };
+    rebuild();
+    const events = ["seeked", "pause", "loadeddata"] as const;
+    for (const name of events) video.addEventListener(name, rebuild);
+    return () => {
+      for (const name of events) video.removeEventListener(name, rebuild);
+    };
+  }, [occlusion, videoRef]);
 
   // Keep the backing store the same size as the displayed box.
   useEffect(() => {
@@ -62,7 +96,25 @@ export function TelestrationCanvas({
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    renderShapes(ctx, visible, canvas.width, canvas.height);
+    const opts = { perspective: perspective ?? null };
+    const mask = maskRef.current;
+    if (mask) {
+      // Two passes: ground drawings keyed to the grass, then everything above.
+      const ground = groundRef.current ?? document.createElement("canvas");
+      groundRef.current = ground;
+      ground.width = canvas.width;
+      ground.height = canvas.height;
+      const gctx = ground.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (gctx) {
+        drawInto(gctx, visible, canvas.width, canvas.height, { ...opts, layer: "ground" });
+        clipToGrass(gctx, mask, canvas.width, canvas.height);
+        ctx.drawImage(ground, 0, 0);
+      }
+      drawInto(ctx, visible, canvas.width, canvas.height, { ...opts, layer: "overlay" });
+    } else {
+      renderShapes(ctx, visible, canvas.width, canvas.height, opts);
+    }
     if (selectedId) {
       const shape = shapes.find((s) => s.id === selectedId);
       if (shape && shape.points[0]) {
@@ -82,7 +134,7 @@ export function TelestrationCanvas({
         ctx.restore();
       }
     }
-  }, [visible, size, selectedId, shapes]);
+  }, [visible, size, selectedId, shapes, perspective, maskTick]);
 
   const toPoint = useCallback((e: React.PointerEvent): Point => {
     const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
