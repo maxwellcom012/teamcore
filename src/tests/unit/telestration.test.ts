@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { distanceToShape, hitTest, moveShape } from "@/lib/telestration/hit-test";
+import {
+  groundCirclePath,
+  groundCrossLine,
+  groundQuad,
+  homographyFromPoints,
+  projectToGround,
+  projectToImage,
+  type CalibrationPoints,
+} from "@/lib/telestration/homography";
+import { GROUND_KINDS, isGroundShape } from "@/lib/telestration/render";
 import { isComplete, shapesSchema, type Shape } from "@/lib/telestration/shapes";
 
 const arrow: Shape = {
