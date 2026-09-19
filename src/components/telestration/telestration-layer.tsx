@@ -309,6 +309,35 @@ export function TelestrationLayer({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={occlusion ? "default" : "outline"}
+          onClick={() => setOcclusion((v) => !v)}
+          title="Keeps rings, zones and lines on the grass so players stay in front of them"
+        >
+          <Layers className="mr-1 h-4 w-4" />
+          {occlusion ? "Players in front: on" : "Players in front: off"}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setCalibrating(true)}>
+          <Grid3x3 className="mr-1 h-4 w-4" />
+          {perspective.hasCalibration ? "Re-set pitch perspective" : "Set pitch perspective"}
+        </Button>
+        {perspective.hasCalibration && (
+          <Button
+            size="sm"
+            variant={perspective.enabled ? "default" : "outline"}
+            onClick={() => perspective.setEnabled(!perspective.enabled)}
+          >
+            {perspective.enabled ? "Perspective: on" : "Perspective: off"}
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {perspective.hasCalibration
+            ? "Rings, zones and offside lines follow the camera angle."
+            : "Mark four pitch corners once per half for angled rings and offside lines."}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={deckId} onValueChange={setDeckId}>
           <SelectTrigger className="h-9 w-56">
             <SelectValue placeholder="Add to tactical meeting" />
