@@ -320,7 +320,9 @@ function setPieceBlocks(events: OverlayEvent[]): StatBlock[] {
         { label: "Corners conceded", value: String(count("corner_conceded")) },
         { label: "Throw-ins", value: String(count("throw_in")) },
         { label: "Goal kicks", value: String(count("goal_kick")) },
+        { label: "Free kicks played", value: String(count("free_kick")) },
         { label: "Free kicks won", value: String(count("foul_won")) },
+
         { label: "Penalties", value: String(count("penalty")) },
       ],
     },

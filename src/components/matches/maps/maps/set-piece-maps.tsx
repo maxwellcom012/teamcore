@@ -221,10 +221,28 @@ registerMap({
   id: "free-kicks-map",
   title: "Free Kicks",
   description:
-    "Free kick restarts: fouls we won (attacking) and fouls we conceded (defensive), with location and result.",
+    "Free kick restarts: deliveries we played, fouls we won (attacking) and fouls we conceded (defensive), with location and result.",
   category: "set_pieces",
-  eventTypes: ["foul_won", "foul_committed", "offside"],
+  eventTypes: ["free_kick", "foul_won", "foul_committed", "offside"],
   legend: [
+    {
+      label: "Free kick played",
+      color: CATEGORY_COLOR.set_pieces,
+      shape: "arrow",
+      match: (e) => e.event_type === "free_kick",
+    },
+    {
+      label: "Positive result",
+      color: "#22c55e",
+      shape: "dot",
+      match: (e) => e.event_type === "free_kick" && e.outcome === "successful",
+    },
+    {
+      label: "Negative result",
+      color: "#ef4444",
+      shape: "dot",
+      match: (e) => e.event_type === "free_kick" && e.outcome === "unsuccessful",
+    },
     {
       label: "Attacking (foul won)",
       color: CATEGORY_COLOR.set_pieces,
@@ -247,10 +265,13 @@ registerMap({
   render: () => (
     <>
       <DirectionLayer />
+      <ArrowsLayer />
       <StartPointsLayer />
+      <EndPointsLayer />
       <BookmarksLayer />
       <SelectionLayer />
       <EventDetailLayer anchor="start" />
     </>
   ),
 });
+

@@ -24,6 +24,7 @@ registerMap({
     "corner_won",
     "corner_conceded",
     "penalty",
+    "free_kick",
     "foul_won",
     "foul_committed",
   ],
@@ -34,6 +35,7 @@ registerMap({
       shape: "dot",
       match: (e) =>
         e.event_type === "corner_won" ||
+        e.event_type === "free_kick" ||
         e.event_type === "foul_won" ||
         e.event_type === "penalty" ||
         e.event_type === "throw_in",
@@ -44,6 +46,7 @@ registerMap({
       shape: "dot",
       match: (e) => e.event_type === "corner_conceded" || e.event_type === "foul_committed",
     },
+
     {
       label: "Restart / delivery",
       color: CATEGORY_COLOR.set_pieces,
