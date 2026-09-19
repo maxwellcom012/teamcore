@@ -3,6 +3,7 @@
 // exports drawings for the moment being watched.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Download, Loader2, Pause, Save, Snowflake, Trash2 } from "lucide-react";
@@ -73,12 +74,15 @@ export function useTelestrationState() {
 
 export function TelestrationLayer({
   videoRef,
+  canvasHost,
   matchId,
   eventId,
   period,
   eventLabel,
 }: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
+  /** The element stacked over the video that receives the drawing canvas. */
+  canvasHost: HTMLElement | null;
   matchId: string;
   eventId?: string | null;
   period?: string | null;
@@ -252,69 +256,20 @@ export function TelestrationLayer({
         placeholder="Coaching note for this moment (optional)"
         maxLength={600}
       />
-      <TelestrationPortal
-        shapes={state.shapes}
-        onChange={state.commit}
-        tool={tool}
-        color={color}
-        width={width}
-        selectedId={selectedId}
-        onSelect={setSelectedId}
-        askText={askText}
-      />
+      {canvasHost &&
+        createPortal(
+          <TelestrationCanvas
+            shapes={state.shapes}
+            onChange={state.commit}
+            tool={tool}
+            color={color}
+            width={width}
+            selectedId={selectedId}
+            onSelect={setSelectedId}
+            askText={askText}
+          />,
+          canvasHost,
+        )}
     </div>
   );
 }
-
-/**
- * The canvas itself is rendered by the parent inside the video frame; this
- * component only exists so the layer keeps a single source of drawing state.
- */
-function TelestrationPortal(props: {
-  shapes: Shape[];
-  onChange: (next: Shape[]) => void;
-  tool: ToolKind | "select";
-  color: string;
-  width: number;
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-  askText: () => string | null;
-}) {
-  const target = useCanvasSlot();
-  if (!target) return null;
-  return <CanvasInSlot target={target} {...props} />;
-}
-
-const SLOT_ID = "telestration-canvas-slot";
-
-function useCanvasSlot() {
-  const [el, setEl] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    setEl(document.getElementById(SLOT_ID));
-  }, []);
-  return el;
-}
-
-function CanvasInSlot({
-  target,
-  ...props
-}: {
-  target: HTMLElement;
-  shapes: Shape[];
-  onChange: (next: Shape[]) => void;
-  tool: ToolKind | "select";
-  color: string;
-  width: number;
-  selectedId: string | null;
-  onSelect: (id: string | null) => void;
-  askText: () => string | null;
-}) {
-  const [Portal, setPortal] = useState<typeof import("react-dom") | null>(null);
-  useEffect(() => {
-    void import("react-dom").then(setPortal);
-  }, []);
-  if (!Portal) return null;
-  return Portal.createPortal(<TelestrationCanvas {...props} />, target);
-}
-
-export const TELESTRATION_SLOT_ID = SLOT_ID;
