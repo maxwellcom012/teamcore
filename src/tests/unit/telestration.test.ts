@@ -77,3 +77,79 @@ describe("telestration selection", () => {
     expect(arrow.points[0]).toEqual({ x: 0.2, y: 0.5 });
   });
 });
+
+// A camera looking at the pitch from behind the goal: the far edge is narrower
+// than the near edge, which is what makes drawings need perspective.
+const marked = [
+  { x: 0.2, y: 0.9 },
+  { x: 0.8, y: 0.9 },
+  { x: 0.65, y: 0.55 },
+  { x: 0.35, y: 0.55 },
+] as unknown as CalibrationPoints;
+
+describe("telestration pitch perspective", () => {
+  it("maps the marked corners back to the ground rectangle", () => {
+    const h = homographyFromPoints(marked)!;
+    expect(h).not.toBeNull();
+    const corners = [
+      { x: 0, y: 0 },
+      { x: 1, y: 0 },
+      { x: 1, y: 1 },
+      { x: 0, y: 1 },
+    ];
+    corners.forEach((ground, i) => {
+      const image = projectToImage(h, ground);
+      expect(image.x).toBeCloseTo(marked[i]!.x, 6);
+      expect(image.y).toBeCloseTo(marked[i]!.y, 6);
+    });
+  });
+
+  it("round-trips an image point through the ground plane", () => {
+    const h = homographyFromPoints(marked)!;
+    const ground = projectToGround(h, { x: 0.5, y: 0.7 })!;
+    const back = projectToImage(h, ground);
+    expect(back.x).toBeCloseTo(0.5, 6);
+    expect(back.y).toBeCloseTo(0.7, 6);
+  });
+
+  it("refuses a degenerate calibration instead of drawing nonsense", () => {
+    const flat = [
+      { x: 0.2, y: 0.5 },
+      { x: 0.4, y: 0.5 },
+      { x: 0.6, y: 0.5 },
+      { x: 0.8, y: 0.5 },
+    ] as unknown as CalibrationPoints;
+    expect(homographyFromPoints(flat)).toBeNull();
+  });
+
+  it("draws a spotlight ring that is wider near the camera than far from it", () => {
+    const h = homographyFromPoints(marked)!;
+    const near = groundCirclePath(h, { x: 0.5, y: 0.88 }, 0.055)!;
+    const far = groundCirclePath(h, { x: 0.5, y: 0.57 }, 0.055)!;
+    const spanX = (pts: { x: number }[]) =>
+      Math.max(...pts.map((p) => p.x)) - Math.min(...pts.map((p) => p.x));
+    expect(spanX(near)).toBeGreaterThan(spanX(far));
+  });
+
+  it("extends an offside line across the pitch through the marked point", () => {
+    const h = homographyFromPoints(marked)!;
+    const [a, b] = groundCrossLine(h, { x: 0.5, y: 0.7 })!;
+    expect(a.x).toBeLessThan(0.5);
+    expect(b.x).toBeGreaterThan(0.5);
+  });
+
+  it("turns a zone into a pitch-aligned quad", () => {
+    const h = homographyFromPoints(marked)!;
+    const quad = groundQuad(h, { x: 0.4, y: 0.85 }, { x: 0.6, y: 0.6 })!;
+    expect(quad).toHaveLength(4);
+    expect(quad.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
+  });
+});
+
+describe("telestration layers", () => {
+  it("keeps zones and rings on the grass and arrows above the picture", () => {
+    expect(isGroundShape(zone)).toBe(true);
+    expect(isGroundShape(arrow)).toBe(false);
+    expect(GROUND_KINDS).toContain("offside_line");
+  });
+});
