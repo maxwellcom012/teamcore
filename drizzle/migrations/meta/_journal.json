@@ -43,6 +43,20 @@
       "when": 1789589046347,
       "tag": "0005_setpiece_events_require_points_and_result",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1789833914875,
+      "tag": "0006_add_telestration_module_key",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1789833969363,
+      "tag": "0007_create_telestration_annotations_and_decks",
+      "breakpoints": true
     }
   ]
 }

@@ -1447,6 +1447,66 @@ export type Database = {
         }
         Relationships: []
       }
+      match_annotations: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          event_id: string | null
+          freeze_ms: number
+          id: string
+          match_id: string
+          note: string | null
+          period: Database["public"]["Enums"]["match_period"]
+          shapes: Json
+          updated_at: string
+          video_time_ms: number
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          event_id?: string | null
+          freeze_ms?: number
+          id?: string
+          match_id: string
+          note?: string | null
+          period?: Database["public"]["Enums"]["match_period"]
+          shapes?: Json
+          updated_at?: string
+          video_time_ms?: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          event_id?: string | null
+          freeze_ms?: number
+          id?: string
+          match_id?: string
+          note?: string | null
+          period?: Database["public"]["Enums"]["match_period"]
+          shapes?: Json
+          updated_at?: string
+          video_time_ms?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_annotations_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "match_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_annotations_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_event_categories: {
         Row: {
           created_at: string
@@ -3439,6 +3499,110 @@ export type Database = {
         }
         Relationships: []
       }
+      tactical_deck_slides: {
+        Row: {
+          annotation_id: string | null
+          created_at: string
+          deck_id: string
+          event_id: string | null
+          freeze_ms: number
+          id: string
+          match_id: string | null
+          note: string | null
+          order_index: number
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          annotation_id?: string | null
+          created_at?: string
+          deck_id: string
+          event_id?: string | null
+          freeze_ms?: number
+          id?: string
+          match_id?: string | null
+          note?: string | null
+          order_index?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          annotation_id?: string | null
+          created_at?: string
+          deck_id?: string
+          event_id?: string | null
+          freeze_ms?: number
+          id?: string
+          match_id?: string | null
+          note?: string | null
+          order_index?: number
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tactical_deck_slides_annotation_id_fkey"
+            columns: ["annotation_id"]
+            isOneToOne: false
+            referencedRelation: "match_annotations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tactical_deck_slides_deck_id_fkey"
+            columns: ["deck_id"]
+            isOneToOne: false
+            referencedRelation: "tactical_decks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tactical_deck_slides_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "match_events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tactical_deck_slides_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tactical_decks: {
+        Row: {
+          created_at: string
+          created_by: string
+          deleted_at: string | null
+          description: string | null
+          id: string
+          is_shared: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_shared?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          deleted_at?: string | null
+          description?: string | null
+          id?: string
+          is_shared?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           created_at: string
@@ -3937,6 +4101,7 @@ export type Database = {
         | "player_state"
         | "match_analysis"
         | "time_breakdown"
+        | "telestration"
       notification_channel: "push" | "inapp" | "email" | "sms"
       notification_status:
         | "pending"
@@ -4291,6 +4456,7 @@ export const Constants = {
         "player_state",
         "match_analysis",
         "time_breakdown",
+        "telestration",
       ],
       notification_channel: ["push", "inapp", "email", "sms"],
       notification_status: [
