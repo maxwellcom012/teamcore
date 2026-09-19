@@ -33,6 +33,7 @@ import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedMyCorrectivesRouteImport } from './routes/_authenticated/my-correctives'
 import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authenticated/module-settings'
 import { Route as AuthenticatedMobileAppRouteImport } from './routes/_authenticated/mobile-app'
+import { Route as AuthenticatedMeetingsRouteImport } from './routes/_authenticated/meetings'
 import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
 import { Route as AuthenticatedInjuriesRouteImport } from './routes/_authenticated/injuries'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -273,6 +274,11 @@ const AuthenticatedModuleSettingsRoute =
 const AuthenticatedMobileAppRoute = AuthenticatedMobileAppRouteImport.update({
   id: '/mobile-app',
   path: '/mobile-app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMeetingsRoute = AuthenticatedMeetingsRouteImport.update({
+  id: '/meetings',
+  path: '/meetings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedMatchesRoute = AuthenticatedMatchesRouteImport.update({
@@ -949,6 +955,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/matches': typeof AuthenticatedMatchesRouteWithChildren
+  '/meetings': typeof AuthenticatedMeetingsRoute
   '/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -1081,6 +1088,7 @@ export interface FileRoutesByTo {
   '/audit-logs': typeof AuthenticatedAuditLogsRoute
   '/availability-dashboard': typeof AuthenticatedAvailabilityDashboardRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
+  '/meetings': typeof AuthenticatedMeetingsRoute
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/my-stats': typeof AuthenticatedMyStatsRoute
   '/player-presence': typeof AuthenticatedPlayerPresenceRoute
@@ -1207,6 +1215,7 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/_authenticated/matches': typeof AuthenticatedMatchesRouteWithChildren
+  '/_authenticated/meetings': typeof AuthenticatedMeetingsRoute
   '/_authenticated/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/_authenticated/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/_authenticated/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -1346,6 +1355,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/injuries'
     | '/matches'
+    | '/meetings'
     | '/mobile-app'
     | '/module-settings'
     | '/my-correctives'
@@ -1478,6 +1488,7 @@ export interface FileRouteTypes {
     | '/audit-logs'
     | '/availability-dashboard'
     | '/dashboard'
+    | '/meetings'
     | '/module-settings'
     | '/my-stats'
     | '/player-presence'
@@ -1603,6 +1614,7 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/injuries'
     | '/_authenticated/matches'
+    | '/_authenticated/meetings'
     | '/_authenticated/mobile-app'
     | '/_authenticated/module-settings'
     | '/_authenticated/my-correctives'
@@ -1913,6 +1925,13 @@ declare module '@tanstack/react-router' {
       path: '/mobile-app'
       fullPath: '/mobile-app'
       preLoaderRoute: typeof AuthenticatedMobileAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/meetings': {
+      id: '/_authenticated/meetings'
+      path: '/meetings'
+      fullPath: '/meetings'
+      preLoaderRoute: typeof AuthenticatedMeetingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/matches': {
@@ -3153,6 +3172,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInjuriesRoute: typeof AuthenticatedInjuriesRouteWithChildren
   AuthenticatedMatchesRoute: typeof AuthenticatedMatchesRouteWithChildren
+  AuthenticatedMeetingsRoute: typeof AuthenticatedMeetingsRoute
   AuthenticatedMobileAppRoute: typeof AuthenticatedMobileAppRouteWithChildren
   AuthenticatedModuleSettingsRoute: typeof AuthenticatedModuleSettingsRoute
   AuthenticatedMyCorrectivesRoute: typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -3191,6 +3211,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInjuriesRoute: AuthenticatedInjuriesRouteWithChildren,
   AuthenticatedMatchesRoute: AuthenticatedMatchesRouteWithChildren,
+  AuthenticatedMeetingsRoute: AuthenticatedMeetingsRoute,
   AuthenticatedMobileAppRoute: AuthenticatedMobileAppRouteWithChildren,
   AuthenticatedModuleSettingsRoute: AuthenticatedModuleSettingsRoute,
   AuthenticatedMyCorrectivesRoute: AuthenticatedMyCorrectivesRouteWithChildren,
