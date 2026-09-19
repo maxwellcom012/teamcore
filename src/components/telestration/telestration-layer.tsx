@@ -6,7 +6,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Download, Loader2, Pause, Save, Snowflake, Trash2 } from "lucide-react";
+import {
+  Download,
+  Grid3x3,
+  Layers,
+  Loader2,
+  Pause,
+  Save,
+  Snowflake,
+  Trash2,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +38,7 @@ import { snapshotFrame } from "@/lib/telestration/render";
 import { shapesSchema, type Shape, type ToolKind } from "@/lib/telestration/shapes";
 import { TelestrationCanvas } from "./telestration-canvas";
 import { ToolPalette } from "./tool-palette";
+import { CalibrationOverlay, usePerspective } from "./perspective-calibrator";
 
 export function useTelestrationState() {
   const [shapes, setShapes] = useState<Shape[]>([]);
@@ -104,7 +114,10 @@ export function TelestrationLayer({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [occlusion, setOcclusion] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
+  const perspective = usePerspective(matchId, period ?? "first_half");
 
   const listAnnotations = useServerFn(listAnnotationsFn);
   const saveAnnotation = useServerFn(saveAnnotationFn);
@@ -219,7 +232,10 @@ export function TelestrationLayer({
   const exportImage = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
-    const url = snapshotFrame(el, state.shapes);
+    const url = snapshotFrame(el, state.shapes, 1920, {
+      perspective: perspective.homography,
+      occlusion,
+    });
     if (!url) {
       toast.error("This frame could not be exported — the video file does not allow copying it");
       return;
@@ -228,7 +244,7 @@ export function TelestrationLayer({
     link.href = url;
     link.download = `${(eventLabel ?? "moment").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
     link.click();
-  }, [eventLabel, state.shapes, videoRef]);
+  }, [eventLabel, occlusion, perspective.homography, state.shapes, videoRef]);
 
   const askText = useCallback(() => window.prompt("Text to show on the video"), []);
 
@@ -293,6 +309,35 @@ export function TelestrationLayer({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        <Button
+          size="sm"
+          variant={occlusion ? "default" : "outline"}
+          onClick={() => setOcclusion((v) => !v)}
+          title="Keeps rings, zones and lines on the grass so players stay in front of them"
+        >
+          <Layers className="mr-1 h-4 w-4" />
+          {occlusion ? "Players in front: on" : "Players in front: off"}
+        </Button>
+        <Button size="sm" variant="outline" onClick={() => setCalibrating(true)}>
+          <Grid3x3 className="mr-1 h-4 w-4" />
+          {perspective.hasCalibration ? "Re-set pitch perspective" : "Set pitch perspective"}
+        </Button>
+        {perspective.hasCalibration && (
+          <Button
+            size="sm"
+            variant={perspective.enabled ? "default" : "outline"}
+            onClick={() => perspective.setEnabled(!perspective.enabled)}
+          >
+            {perspective.enabled ? "Perspective: on" : "Perspective: off"}
+          </Button>
+        )}
+        <span className="text-xs text-muted-foreground">
+          {perspective.hasCalibration
+            ? "Rings, zones and offside lines follow the camera angle."
+            : "Mark four pitch corners once per half for angled rings and offside lines."}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
         <Select value={deckId} onValueChange={setDeckId}>
           <SelectTrigger className="h-9 w-56">
             <SelectValue placeholder="Add to tactical meeting" />
@@ -328,16 +373,31 @@ export function TelestrationLayer({
       />
       {canvasHost &&
         createPortal(
-          <TelestrationCanvas
-            shapes={state.shapes}
-            onChange={state.commit}
-            tool={tool}
-            color={color}
-            width={width}
-            selectedId={selectedId}
-            onSelect={setSelectedId}
-            askText={askText}
-          />,
+          <>
+            <TelestrationCanvas
+              shapes={state.shapes}
+              onChange={state.commit}
+              tool={tool}
+              color={color}
+              width={width}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              askText={askText}
+              perspective={perspective.homography}
+              occlusion={occlusion}
+              videoRef={videoRef}
+            />
+            {calibrating && (
+              <CalibrationOverlay
+                onDone={(points) => {
+                  perspective.save(points);
+                  setCalibrating(false);
+                  toast.success("Pitch perspective set for this half");
+                }}
+                onCancel={() => setCalibrating(false)}
+              />
+            )}
+          </>,
           canvasHost,
         )}
     </div>

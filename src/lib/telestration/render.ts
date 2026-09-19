@@ -1,8 +1,39 @@
 // The one renderer for telestration drawings. Used by the live editor, the
 // meeting presenter and the snapshot export, so a drawing always looks the same
 // wherever it is shown.
+//
+// Shapes that lie on the grass (spotlight, zones, tactical lines, offside line)
+// can be drawn through a pitch-plane calibration so they follow the camera
+// perspective, and can be clipped to the grass so players stay in front of them.
 
-import type { Point, Shape } from "./shapes";
+import {
+  groundCirclePath,
+  groundCrossLine,
+  groundQuad,
+  type Homography,
+} from "./homography";
+import { buildGrassMask, clipToGrass } from "./occlusion";
+import type { Point, Shape, ToolKind } from "./shapes";
+
+/** Shapes that belong on the grass; everything else floats above the picture. */
+export const GROUND_KINDS: readonly ToolKind[] = [
+  "spotlight",
+  "rect",
+  "polygon",
+  "line_group",
+  "offside_line",
+];
+
+export interface RenderOptions {
+  /** Pitch-plane calibration for the current camera, when the analyst set one. */
+  perspective?: Homography | null;
+  /** Draw only ground shapes, only floating shapes, or both. */
+  layer?: "ground" | "overlay" | "all";
+}
+
+export function isGroundShape(shape: Shape): boolean {
+  return GROUND_KINDS.includes(shape.kind);
+}
 
 function px(p: Point, w: number, h: number): [number, number] {
   return [p.x * w, p.y * h];
@@ -29,7 +60,29 @@ function drawArrowHead(
   ctx.fill();
 }
 
-function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: number) {
+function tracePath(
+  ctx: CanvasRenderingContext2D,
+  points: Point[],
+  w: number,
+  h: number,
+  close: boolean,
+) {
+  ctx.beginPath();
+  points.forEach((p, i) => {
+    const [x, y] = px(p, w, h);
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  });
+  if (close) ctx.closePath();
+}
+
+function drawOne(
+  ctx: CanvasRenderingContext2D,
+  shape: Shape,
+  w: number,
+  h: number,
+  perspective?: Homography | null,
+) {
   const lw = strokeWidth(shape, h);
   ctx.save();
   ctx.strokeStyle = shape.color;
@@ -43,6 +96,20 @@ function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
 
   switch (shape.kind) {
     case "spotlight": {
+      const ring = perspective
+        ? groundCirclePath(perspective, shape.points[0]!, 0.055)
+        : null;
+      if (ring) {
+        // Perspective ring: a real circle on the grass under the player.
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = lw * 1.4;
+        tracePath(ctx, ring, w, h, true);
+        ctx.stroke();
+        ctx.globalAlpha = 0.18;
+        tracePath(ctx, ring, w, h, true);
+        ctx.fill();
+        break;
+      }
       const [cx, cy] = pts[0]!;
       const r = Math.max(10, h * 0.055);
       ctx.globalAlpha = 0.85;
@@ -80,6 +147,19 @@ function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
       break;
     }
     case "rect": {
+      const quad =
+        perspective && shape.points.length >= 2
+          ? groundQuad(perspective, shape.points[0]!, shape.points[shape.points.length - 1]!)
+          : null;
+      if (quad) {
+        ctx.globalAlpha = shape.fill ?? 0.2;
+        tracePath(ctx, quad, w, h, true);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        tracePath(ctx, quad, w, h, true);
+        ctx.stroke();
+        break;
+      }
       const [a, b] = [pts[0]!, pts[pts.length - 1]!];
       const x = Math.min(a[0], b[0]);
       const y = Math.min(a[1], b[1]);
@@ -115,6 +195,15 @@ function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
       break;
     }
     case "offside_line": {
+      const line = perspective ? groundCrossLine(perspective, shape.points[0]!) : null;
+      ctx.setLineDash([lw * 5, lw * 3]);
+      if (line) {
+        // Perspective offside line: a true across-the-pitch line on the grass.
+        tracePath(ctx, line, w, h, false);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        break;
+      }
       const a = pts[0]!;
       const b = pts[pts.length - 1]!;
       // Extend the tagged segment across the whole frame, keeping its slope.
@@ -123,7 +212,6 @@ function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
       const len = Math.hypot(dx, dy) || 1;
       const ux = (dx / len) * w * 2;
       const uy = (dy / len) * w * 2;
-      ctx.setLineDash([lw * 5, lw * 3]);
       ctx.beginPath();
       ctx.moveTo(a[0] - ux, a[1] - uy);
       ctx.lineTo(a[0] + ux, a[1] + uy);
@@ -160,17 +248,34 @@ function drawOne(ctx: CanvasRenderingContext2D, shape: Shape, w: number, h: numb
   ctx.restore();
 }
 
+function selectLayer(shapes: Shape[], layer: RenderOptions["layer"]): Shape[] {
+  if (!layer || layer === "all") return shapes;
+  return shapes.filter((s) => (layer === "ground" ? isGroundShape(s) : !isGroundShape(s)));
+}
+
 /** Clears the canvas and draws every shape in order. */
 export function renderShapes(
   ctx: CanvasRenderingContext2D,
   shapes: Shape[],
   width: number,
   height: number,
+  options: RenderOptions = {},
 ) {
   ctx.clearRect(0, 0, width, height);
-  for (const shape of shapes) {
+  drawInto(ctx, shapes, width, height, options);
+}
+
+/** Draws shapes without clearing, for compositing passes. */
+export function drawInto(
+  ctx: CanvasRenderingContext2D,
+  shapes: Shape[],
+  width: number,
+  height: number,
+  options: RenderOptions = {},
+) {
+  for (const shape of selectLayer(shapes, options.layer)) {
     if (shape.points.length === 0) continue;
-    drawOne(ctx, shape, width, height);
+    drawOne(ctx, shape, width, height, options.perspective ?? null);
   }
 }
 
@@ -183,6 +288,7 @@ export function snapshotFrame(
   video: HTMLVideoElement,
   shapes: Shape[],
   maxWidth = 1920,
+  options: RenderOptions & { occlusion?: boolean } = {},
 ): string | null {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
@@ -197,21 +303,24 @@ export function snapshotFrame(
   if (!ctx) return null;
   try {
     ctx.drawImage(video, 0, 0, width, height);
-    renderOnTop(ctx, shapes, width, height);
+    const mask = options.occlusion ? buildGrassMask(video) : null;
+    if (mask) {
+      // Ground drawings are keyed to the grass so players stay in front of them.
+      const ground = document.createElement("canvas");
+      ground.width = width;
+      ground.height = height;
+      const gctx = ground.getContext("2d");
+      if (gctx) {
+        drawInto(gctx, shapes, width, height, { ...options, layer: "ground" });
+        clipToGrass(gctx, mask, width, height);
+        ctx.drawImage(ground, 0, 0);
+      }
+      drawInto(ctx, shapes, width, height, { ...options, layer: "overlay" });
+    } else {
+      drawInto(ctx, shapes, width, height, { ...options, layer: "all" });
+    }
     return canvas.toDataURL("image/png");
   } catch {
     return null;
-  }
-}
-
-function renderOnTop(
-  ctx: CanvasRenderingContext2D,
-  shapes: Shape[],
-  width: number,
-  height: number,
-) {
-  for (const shape of shapes) {
-    if (shape.points.length === 0) continue;
-    drawOne(ctx, shape, width, height);
   }
 }
