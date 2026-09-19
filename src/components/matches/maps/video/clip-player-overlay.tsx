@@ -64,6 +64,9 @@ export function ClipPlayerOverlay({
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [drawing, setDrawing] = useState(false);
+  const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
+
 
   // Padding is a playback setting; recompute the window live without ever
   // touching the stored event timestamps.
