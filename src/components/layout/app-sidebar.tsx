@@ -95,7 +95,15 @@ const squad: NavItem[] = [
     ],
     module: "match_analysis",
   },
+  {
+    title: "Tactical Meetings",
+    url: "/meetings",
+    icon: PenTool,
+    permission: ["telestration.view", "telestration.manage"],
+    module: "telestration",
+  },
 ];
+
 
 const wellbeing: NavItem[] = [
   {
