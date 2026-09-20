@@ -428,8 +428,8 @@ export function TelestrationLayer({
               onSelect={setSelectedId}
               askText={askText}
               perspective={perspective.homography}
-              occlusion={occlusion}
-              videoRef={videoRef}
+              playerMask={playerMask.mask}
+
             />
             {calibrating && (
               <CalibrationOverlay
