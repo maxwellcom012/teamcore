@@ -9,15 +9,19 @@ import {
   Hash,
   MousePointer2,
   Move3d,
+  MoveHorizontal,
   Pencil,
   Redo2,
   Ruler,
+  Scissors,
   Square,
   Timer,
   Type,
   Undo2,
+  Users,
   Hexagon,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -39,10 +43,14 @@ const ICONS: Record<ToolKind, typeof Pencil> = {
   pen: Pencil,
   text: Type,
   counter: Hash,
+  marker: Users,
+  measure: MoveHorizontal,
+  player_mask: Scissors,
 };
 
 const ORDER: ToolKind[] = [
   "spotlight",
+  "marker",
   "arrow",
   "curved_arrow",
   "dashed_arrow",
@@ -50,10 +58,12 @@ const ORDER: ToolKind[] = [
   "polygon",
   "line_group",
   "offside_line",
+  "measure",
   "pen",
   "text",
   "counter",
 ];
+
 
 export function ToolPalette({
   tool,

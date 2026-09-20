@@ -35,10 +35,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
+import {
+  QUALITY_LABEL,
+  type SegmentationQuality,
+} from "@/lib/telestration/segmentation";
 import { shapesSchema, type Shape, type ToolKind } from "@/lib/telestration/shapes";
 import { TelestrationCanvas } from "./telestration-canvas";
 import { ToolPalette } from "./tool-palette";
+import { usePlayerMask } from "./use-player-mask";
 import { CalibrationOverlay, usePerspective } from "./perspective-calibrator";
+
 
 export function useTelestrationState() {
   const [shapes, setShapes] = useState<Shape[]>([]);
@@ -115,9 +121,12 @@ export function TelestrationLayer({
   const [note, setNote] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
   const [occlusion, setOcclusion] = useState(false);
+  const [quality, setQuality] = useState<SegmentationQuality>("balanced");
   const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
   const perspective = usePerspective(matchId, period ?? "first_half");
+  const playerMask = usePlayerMask(videoRef, occlusion, quality);
+
 
   const listAnnotations = useServerFn(listAnnotationsFn);
   const saveAnnotation = useServerFn(saveAnnotationFn);
@@ -232,9 +241,11 @@ export function TelestrationLayer({
   const exportImage = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
+    // The export uses the same mask as the screen, so the picture an analyst
+    // shares matches exactly what they saw.
     const url = snapshotFrame(el, state.shapes, 1920, {
       perspective: perspective.homography,
-      occlusion,
+      mask: playerMask.mask,
     });
     if (!url) {
       toast.error("This frame could not be exported — the video file does not allow copying it");
@@ -244,7 +255,8 @@ export function TelestrationLayer({
     link.href = url;
     link.download = `${(eventLabel ?? "moment").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
     link.click();
-  }, [eventLabel, occlusion, perspective.homography, state.shapes, videoRef]);
+  }, [eventLabel, playerMask.mask, perspective.homography, state.shapes, videoRef]);
+
 
   const askText = useCallback(() => window.prompt("Text to show on the video"), []);
 
@@ -313,11 +325,35 @@ export function TelestrationLayer({
           size="sm"
           variant={occlusion ? "default" : "outline"}
           onClick={() => setOcclusion((v) => !v)}
-          title="Keeps rings, zones and lines on the grass so players stay in front of them"
+          title="Reads the people in the frame so pitch drawings pass behind them"
         >
           <Layers className="mr-1 h-4 w-4" />
           {occlusion ? "Players in front: on" : "Players in front: off"}
         </Button>
+        {occlusion && (
+          <Select value={quality} onValueChange={(v) => setQuality(v as SegmentationQuality)}>
+            <SelectTrigger className="h-9 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["performance", "balanced", "high"] as SegmentationQuality[]).map((q) => (
+                <SelectItem key={q} value={q}>
+                  {QUALITY_LABEL[q]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {occlusion && (
+          <Button
+            size="sm"
+            variant={tool === "player_mask" ? "default" : "outline"}
+            onClick={() => setTool(tool === "player_mask" ? "select" : "player_mask")}
+            title="Click around a player to mark them by hand, then press Enter"
+          >
+            Manual mask
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={() => setCalibrating(true)}>
           <Grid3x3 className="mr-1 h-4 w-4" />
           {perspective.hasCalibration ? "Re-set pitch perspective" : "Set pitch perspective"}
@@ -337,6 +373,14 @@ export function TelestrationLayer({
             : "Mark four pitch corners once per half for angled rings and offside lines."}
         </span>
       </div>
+      {occlusion && (playerMask.unreadable || playerMask.unreliable) && (
+        <p className="text-xs text-amber-500">
+          {playerMask.unreadable
+            ? "Player isolation unavailable for this frame — the video file does not allow reading it. Use Manual mask."
+            : "Player isolation unavailable for this frame — mark the players by hand with Manual mask."}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <Select value={deckId} onValueChange={setDeckId}>
           <SelectTrigger className="h-9 w-56">
@@ -384,8 +428,8 @@ export function TelestrationLayer({
               onSelect={setSelectedId}
               askText={askText}
               perspective={perspective.homography}
-              occlusion={occlusion}
-              videoRef={videoRef}
+              playerMask={playerMask.mask}
+
             />
             {calibrating && (
               <CalibrationOverlay

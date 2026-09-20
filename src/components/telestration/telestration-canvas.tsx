@@ -1,16 +1,19 @@
 // Drawing surface placed exactly over a video element. Pointer input builds
 // shapes in normalized frame coordinates; the shared renderer draws them, so the
 // editor, the meeting presenter and the exported image always match.
+//
+// Ground shapes are composed through the player mask, which is what keeps the
+// people in the frame in front of the drawing.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { drawInto, renderShapes } from "@/lib/telestration/render";
-import { buildGrassMask, clipToGrass } from "@/lib/telestration/occlusion";
+import { compositeLayers, drawManualMasks } from "@/lib/telestration/render";
 import type { Homography } from "@/lib/telestration/homography";
 import { hitTest, moveShape } from "@/lib/telestration/hit-test";
 import {
   clamp01,
   isComplete,
   newShapeId,
+  DEFAULT_LAYER,
   type Point,
   type Shape,
   type ToolKind,
@@ -27,8 +30,8 @@ export function TelestrationCanvas({
   onSelect,
   askText,
   perspective,
-  occlusion = false,
-  videoRef,
+  playerMask,
+  timeMs,
 }: {
   shapes: Shape[];
   onChange: (next: Shape[]) => void;
@@ -38,42 +41,21 @@ export function TelestrationCanvas({
   readOnly?: boolean;
   selectedId?: string | null;
   onSelect?: (id: string | null) => void;
-  /** Asks the user for the label of a text/counter shape. */
+  /** Asks the user for the label of a text/counter/marker shape. */
   askText?: () => string | null;
   /** Pitch-plane calibration; ground shapes follow the camera angle when set. */
   perspective?: Homography | null;
-  /** Keeps ground drawings on the grass so players stay in front of them. */
-  occlusion?: boolean;
-  /** The video under this canvas, needed to read the frame for grass keying. */
-  videoRef?: React.RefObject<HTMLVideoElement | null>;
+  /** Person silhouette for the current frame; null draws flat. */
+  playerMask?: CanvasImageSource | null;
+  /** Clip time in ms for animated shapes. */
+  timeMs?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const groundRef = useRef<HTMLCanvasElement | null>(null);
   const maskRef = useRef<HTMLCanvasElement | null>(null);
-  const [maskTick, setMaskTick] = useState(0);
   const [draft, setDraft] = useState<Shape | null>(null);
   const dragRef = useRef<{ id: string; last: Point } | null>(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
-
-  // Rebuild the grass key whenever the visible frame changes.
-  useEffect(() => {
-    const video = videoRef?.current;
-    if (!occlusion || !video) {
-      maskRef.current = null;
-      setMaskTick((t) => t + 1);
-      return;
-    }
-    const rebuild = () => {
-      maskRef.current = buildGrassMask(video);
-      setMaskTick((t) => t + 1);
-    };
-    rebuild();
-    const events = ["seeked", "pause", "loadeddata"] as const;
-    for (const name of events) video.addEventListener(name, rebuild);
-    return () => {
-      for (const name of events) video.removeEventListener(name, rebuild);
-    };
-  }, [occlusion, videoRef]);
 
   // Keep the backing store the same size as the displayed box.
   useEffect(() => {
@@ -91,30 +73,58 @@ export function TelestrationCanvas({
   }, []);
 
   const visible = useMemo(() => (draft ? [...shapes, draft] : shapes), [shapes, draft]);
+  const manualMasks = useMemo(() => visible.some((s) => s.kind === "player_mask"), [visible]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
-    const opts = { perspective: perspective ?? null };
-    const mask = maskRef.current;
-    if (mask) {
-      // Two passes: ground drawings keyed to the grass, then everything above.
-      const ground = groundRef.current ?? document.createElement("canvas");
-      groundRef.current = ground;
-      ground.width = canvas.width;
-      ground.height = canvas.height;
-      const gctx = ground.getContext("2d");
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (gctx) {
-        drawInto(gctx, visible, canvas.width, canvas.height, { ...opts, layer: "ground" });
-        clipToGrass(gctx, mask, canvas.width, canvas.height);
-        ctx.drawImage(ground, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Segmented players plus any manual mask polygons form one mask.
+    let mask: CanvasImageSource | null = playerMask ?? null;
+    if (playerMask || manualMasks) {
+      const combined = maskRef.current ?? document.createElement("canvas");
+      maskRef.current = combined;
+      combined.width = canvas.width;
+      combined.height = canvas.height;
+      const mctx = combined.getContext("2d");
+      if (mctx) {
+        mctx.clearRect(0, 0, combined.width, combined.height);
+        if (playerMask) mctx.drawImage(playerMask, 0, 0, combined.width, combined.height);
+        drawManualMasks(mctx, visible, combined.width, combined.height);
+        mask = combined;
       }
-      drawInto(ctx, visible, canvas.width, canvas.height, { ...opts, layer: "overlay" });
-    } else {
-      renderShapes(ctx, visible, canvas.width, canvas.height, opts);
     }
+
+    compositeLayers(ctx, visible, canvas.width, canvas.height, {
+      perspective: perspective ?? null,
+      timeMs,
+      mask,
+      scratch: groundRef.current ?? undefined,
+    });
+    if (!groundRef.current) groundRef.current = document.createElement("canvas");
+
+    // Manual masks are invisible in the composite, so their outline is shown
+    // while editing to make them selectable and obvious.
+    for (const shape of visible) {
+      if (shape.kind !== "player_mask" || shape.hidden || readOnly) continue;
+      ctx.save();
+      ctx.strokeStyle = "#a78bfa";
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      shape.points.forEach((p, i) => {
+        const x = p.x * canvas.width;
+        const y = p.y * canvas.height;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (selectedId) {
       const shape = shapes.find((s) => s.id === selectedId);
       if (shape && shape.points[0]) {
@@ -134,7 +144,18 @@ export function TelestrationCanvas({
         ctx.restore();
       }
     }
-  }, [visible, size, selectedId, shapes, perspective, maskTick]);
+  }, [
+    visible,
+    size,
+    selectedId,
+    shapes,
+    perspective,
+    playerMask,
+    manualMasks,
+    readOnly,
+    timeMs,
+  ]);
+
 
   const toPoint = useCallback((e: React.PointerEvent): Point => {
     const rect = (e.target as HTMLCanvasElement).getBoundingClientRect();
@@ -151,28 +172,47 @@ export function TelestrationCanvas({
       const point = toPoint(e);
 
       if (tool === "select") {
-        const hit = hitTest(point, shapes);
+        const hit = hitTest(
+          point,
+          shapes.filter((s) => !s.locked && !s.hidden),
+        );
         onSelect?.(hit?.id ?? null);
         if (hit) dragRef.current = { id: hit.id, last: point };
         return;
       }
 
-      if (tool === "text" || tool === "counter") {
+      if (tool === "text" || tool === "counter" || tool === "marker") {
         const label = askText?.() ?? null;
         if (!label) return;
         onChange([
           ...shapes,
-          { id: newShapeId(), kind: tool, points: [point], color, width, label },
+          {
+            id: newShapeId(),
+            kind: tool,
+            points: [point],
+            color,
+            width,
+            label,
+            renderLayer: DEFAULT_LAYER[tool],
+          },
         ]);
         return;
       }
 
-      if (tool === "polygon" || tool === "line_group") {
+      if (tool === "polygon" || tool === "line_group" || tool === "player_mask") {
         // Click-by-click shapes: each click extends the open draft.
         setDraft((prev) =>
           prev && prev.kind === tool
             ? { ...prev, points: [...prev.points, point] }
-            : { id: newShapeId(), kind: tool, points: [point], color, width, fill: 0.2 },
+            : {
+                id: newShapeId(),
+                kind: tool,
+                points: [point],
+                color,
+                width,
+                fill: tool === "polygon" ? 0.2 : undefined,
+                renderLayer: DEFAULT_LAYER[tool],
+              },
         );
         return;
       }
@@ -184,7 +224,9 @@ export function TelestrationCanvas({
         color,
         width,
         fill: tool === "rect" ? 0.2 : undefined,
+        renderLayer: DEFAULT_LAYER[tool],
       });
+
     },
     [askText, color, onChange, onSelect, readOnly, shapes, tool, toPoint, width],
   );
@@ -205,7 +247,9 @@ export function TelestrationCanvas({
 
       setDraft((prev) => {
         if (!prev) return prev;
-        if (prev.kind === "polygon" || prev.kind === "line_group") return prev;
+        if (prev.kind === "polygon" || prev.kind === "line_group" || prev.kind === "player_mask")
+          return prev;
+
         if (prev.kind === "pen") return { ...prev, points: [...prev.points, point] };
         if (prev.kind === "curved_arrow") {
           const start = prev.points[0]!;
@@ -226,7 +270,9 @@ export function TelestrationCanvas({
     dragRef.current = null;
     setDraft((prev) => {
       if (!prev) return null;
-      if (prev.kind === "polygon" || prev.kind === "line_group") return prev;
+      if (prev.kind === "polygon" || prev.kind === "line_group" || prev.kind === "player_mask")
+        return prev;
+
       if (isComplete(prev.kind, prev.points.length)) onChange([...shapes, prev]);
       return null;
     });
