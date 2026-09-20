@@ -96,7 +96,8 @@ export function buildBackgroundModel(
     }
   }
 
-  const models: BandModel[] = [];
+  const bestBin = new Int32Array(BANDS).fill(-1);
+  const dominance = new Float64Array(BANDS);
   for (let band = 0; band < BANDS; band++) {
     let best = -1;
     let bestCount = 0;
@@ -109,27 +110,58 @@ export function buildBackgroundModel(
         best = bin;
       }
     }
-    if (best < 0 || total === 0) {
-      models.push({ cr: 0.33, cg: 0.33, luma: 128, spread: 1 });
+    bestBin[band] = total === 0 ? -1 : best;
+    dominance[band] = total === 0 ? 0 : bestCount / total;
+  }
+
+  // Second pass: average the pixels that fall in each band's dominant cell.
+  // Using the true average instead of the bin centre removes the rounding error
+  // that would otherwise make plain turf look different from its own model.
+  const sumCr = new Float64Array(BANDS);
+  const sumCg = new Float64Array(BANDS);
+  const sumLuma = new Float64Array(BANDS);
+  const count = new Float64Array(BANDS);
+  for (let y = 0; y < height; y++) {
+    const band = bandOf(y, height);
+    if (bestBin[band] === -1) continue;
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const r = pixels[i]!;
+      const g = pixels[i + 1]!;
+      const b = pixels[i + 2]!;
+      const cr = Math.min(CHROMA_BINS - 1, Math.floor(crOf(r, g, b) * CHROMA_BINS));
+      const cg = Math.min(CHROMA_BINS - 1, Math.floor(cgOf(r, g, b) * CHROMA_BINS));
+      const luma = (r * 299 + g * 587 + b * 114) / 1000;
+      const lb = Math.min(LUMA_BINS - 1, Math.floor((luma / 256) * LUMA_BINS));
+      if ((cr * CHROMA_BINS + cg) * LUMA_BINS + lb !== bestBin[band]) continue;
+      sumCr[band]! += r / Math.max(1, r + g + b);
+      sumCg[band]! += g / Math.max(1, r + g + b);
+      sumLuma[band]! += luma;
+      count[band]! += 1;
+    }
+  }
+
+  const models: BandModel[] = [];
+  for (let band = 0; band < BANDS; band++) {
+    const n = count[band]!;
+    if (n === 0) {
+      models.push({ cr: 0.33, cg: 0.33, luma: 128, spread: 1.9 });
       continue;
     }
-    const lb = best % LUMA_BINS;
-    const chroma = Math.floor(best / LUMA_BINS);
-    const cg = chroma % CHROMA_BINS;
-    const cr = Math.floor(chroma / CHROMA_BINS);
     // A band where the dominant colour covers little of the band (a crowded
     // final third, a busy stand) gets a wider tolerance so we do not mark half
     // the band as person.
-    const dominance = bestCount / total;
+    const dom = dominance[band]!;
     models.push({
-      cr: (cr + 0.5) / CHROMA_BINS,
-      cg: (cg + 0.5) / CHROMA_BINS,
-      luma: ((lb + 0.5) / LUMA_BINS) * 256,
-      spread: dominance > 0.25 ? 1 : dominance > 0.12 ? 1.35 : 1.9,
+      cr: sumCr[band]! / n,
+      cg: sumCg[band]! / n,
+      luma: sumLuma[band]! / n,
+      spread: dom > 0.25 ? 1 : dom > 0.12 ? 1.35 : 1.9,
     });
   }
   return models;
 }
+
 
 /** Raw per-pixel person score before any cleanup. */
 function scoreFrame(
