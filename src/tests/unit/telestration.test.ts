@@ -147,9 +147,14 @@ describe("telestration pitch perspective", () => {
 });
 
 describe("telestration layers", () => {
-  it("keeps zones and rings on the grass and arrows above the picture", () => {
+  it("keeps zones, rings and pitch arrows behind the players", () => {
     expect(isGroundShape(zone)).toBe(true);
-    expect(isGroundShape(arrow)).toBe(false);
+    expect(isGroundShape(arrow)).toBe(true);
     expect(GROUND_KINDS).toContain("offside_line");
   });
+
+  it("lifts a shape above the players when the analyst asks for it", () => {
+    expect(isGroundShape({ ...arrow, renderLayer: "above_players" })).toBe(false);
+  });
 });
+
