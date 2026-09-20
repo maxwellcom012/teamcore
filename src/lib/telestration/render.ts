@@ -2,37 +2,55 @@
 // meeting presenter and the snapshot export, so a drawing always looks the same
 // wherever it is shown.
 //
-// Shapes that lie on the grass (spotlight, zones, tactical lines, offside line)
-// can be drawn through a pitch-plane calibration so they follow the camera
-// perspective, and can be clipped to the grass so players stay in front of them.
+// Rendering happens in layers:
+//   ground   — pitch shapes, projected through the pitch calibration and cut by
+//              the player mask so people stay in front of them
+//   overlay  — shapes that float above the picture (free hand, markers)
+//   screen   — labels and counters, never projected
+//
+// The player mask itself is produced elsewhere (segmentation + manual masks);
+// here it is only applied.
 
+import { groundCirclePath, groundCrossLine, groundQuad, type Homography } from "./homography";
 import {
-  groundCirclePath,
-  groundCrossLine,
-  groundQuad,
-  type Homography,
-} from "./homography";
-import { buildGrassMask, clipToGrass } from "./occlusion";
-import type { Point, Shape, ToolKind } from "./shapes";
+  animationAt,
+  layerOf,
+  type Point,
+  type RenderLayer,
+  type Shape,
+  type ToolKind,
+} from "./shapes";
 
-/** Shapes that belong on the grass; everything else floats above the picture. */
+/** Kinds that lie on the grass unless the analyst says otherwise. */
 export const GROUND_KINDS: readonly ToolKind[] = [
   "spotlight",
   "rect",
   "polygon",
   "line_group",
   "offside_line",
+  "arrow",
+  "curved_arrow",
+  "dashed_arrow",
+  "measure",
 ];
+
+export type RenderPass = "ground" | "overlay" | "screen" | "all";
 
 export interface RenderOptions {
   /** Pitch-plane calibration for the current camera, when the analyst set one. */
   perspective?: Homography | null;
-  /** Draw only ground shapes, only floating shapes, or both. */
-  layer?: "ground" | "overlay" | "all";
+  /** Which layer to draw. */
+  layer?: RenderPass;
+  /** Clip time in ms, used by animated shapes. */
+  timeMs?: number;
 }
 
 export function isGroundShape(shape: Shape): boolean {
-  return GROUND_KINDS.includes(shape.kind);
+  return layerOf(shape) === "behind_players";
+}
+
+function passOf(layer: RenderLayer): RenderPass {
+  return layer === "behind_players" ? "ground" : layer === "above_players" ? "overlay" : "screen";
 }
 
 function px(p: Point, w: number, h: number): [number, number] {
@@ -90,34 +108,34 @@ function drawOne(
   ctx.lineWidth = lw;
   ctx.lineJoin = "round";
   ctx.lineCap = "round";
-  ctx.setLineDash([]);
+  ctx.setLineDash(shape.dashed ? [lw * 3, lw * 3] : []);
+  const baseAlpha = shape.opacity ?? 1;
+  ctx.globalAlpha = baseAlpha;
 
   const pts = shape.points.map((p) => px(p, w, h));
 
   switch (shape.kind) {
     case "spotlight": {
-      const ring = perspective
-        ? groundCirclePath(perspective, shape.points[0]!, 0.055)
-        : null;
+      const ring = perspective ? groundCirclePath(perspective, shape.points[0]!, 0.055) : null;
       if (ring) {
         // Perspective ring: a real circle on the grass under the player.
-        ctx.globalAlpha = 0.85;
+        ctx.globalAlpha = baseAlpha * 0.85;
         ctx.lineWidth = lw * 1.4;
         tracePath(ctx, ring, w, h, true);
         ctx.stroke();
-        ctx.globalAlpha = 0.18;
+        ctx.globalAlpha = baseAlpha * 0.18;
         tracePath(ctx, ring, w, h, true);
         ctx.fill();
         break;
       }
       const [cx, cy] = pts[0]!;
       const r = Math.max(10, h * 0.055);
-      ctx.globalAlpha = 0.85;
+      ctx.globalAlpha = baseAlpha * 0.85;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2);
       ctx.lineWidth = lw * 1.4;
       ctx.stroke();
-      ctx.globalAlpha = 0.18;
+      ctx.globalAlpha = baseAlpha * 0.18;
       ctx.beginPath();
       ctx.ellipse(cx, cy, r, r * 0.42, 0, 0, Math.PI * 2);
       ctx.fill();
@@ -152,10 +170,10 @@ function drawOne(
           ? groundQuad(perspective, shape.points[0]!, shape.points[shape.points.length - 1]!)
           : null;
       if (quad) {
-        ctx.globalAlpha = shape.fill ?? 0.2;
+        ctx.globalAlpha = baseAlpha * (shape.fill ?? 0.2);
         tracePath(ctx, quad, w, h, true);
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.globalAlpha = baseAlpha;
         tracePath(ctx, quad, w, h, true);
         ctx.stroke();
         break;
@@ -165,20 +183,24 @@ function drawOne(
       const y = Math.min(a[1], b[1]);
       const rw = Math.abs(b[0] - a[0]);
       const rh = Math.abs(b[1] - a[1]);
-      ctx.globalAlpha = shape.fill ?? 0.2;
+      ctx.globalAlpha = baseAlpha * (shape.fill ?? 0.2);
       ctx.fillRect(x, y, rw, rh);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = baseAlpha;
       ctx.strokeRect(x, y, rw, rh);
       break;
     }
-    case "polygon": {
+    case "polygon":
+    case "player_mask": {
+      // A manual mask is never drawn as a visible shape: it only feeds the
+      // player mask, so nothing is painted here for it.
+      if (shape.kind === "player_mask") break;
       ctx.beginPath();
       ctx.moveTo(pts[0]![0], pts[0]![1]);
       for (const p of pts.slice(1)) ctx.lineTo(p[0], p[1]);
       ctx.closePath();
-      ctx.globalAlpha = shape.fill ?? 0.2;
+      ctx.globalAlpha = baseAlpha * (shape.fill ?? 0.2);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = baseAlpha;
       ctx.stroke();
       break;
     }
@@ -219,6 +241,49 @@ function drawOne(
       ctx.setLineDash([]);
       break;
     }
+    case "measure": {
+      const a = pts[0]!;
+      const b = pts[pts.length - 1]!;
+      ctx.setLineDash([lw * 2, lw * 2]);
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const p of [a, b]) {
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], lw * 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (shape.label) {
+        const size = Math.max(11, h * 0.03);
+        ctx.font = `600 ${size}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textBaseline = "middle";
+        ctx.fillText(shape.label, (a[0] + b[0]) / 2 + size * 0.3, (a[1] + b[1]) / 2 - size * 0.4);
+      }
+      break;
+    }
+    case "marker": {
+      const [x, y] = pts[0]!;
+      const r = Math.max(10, h * 0.026);
+      ctx.globalAlpha = baseAlpha;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#0b1220";
+      ctx.lineWidth = Math.max(1.5, lw * 0.5);
+      ctx.stroke();
+      const label = shape.label ?? "";
+      if (label) {
+        const size = r * 1.2;
+        ctx.font = `800 ${size}px ui-sans-serif, system-ui, sans-serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#0b1220";
+        ctx.fillText(label, x, y + size * 0.05);
+      }
+      break;
+    }
     case "pen": {
       ctx.beginPath();
       ctx.moveTo(pts[0]![0], pts[0]![1]);
@@ -236,10 +301,10 @@ function drawOne(
       const metrics = ctx.measureText(text);
       const padX = size * 0.4;
       const padY = size * 0.32;
-      ctx.globalAlpha = 0.55;
+      ctx.globalAlpha = baseAlpha * 0.55;
       ctx.fillStyle = "#000000";
       ctx.fillRect(x - padX, y - size / 2 - padY, metrics.width + padX * 2, size + padY * 2);
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = baseAlpha;
       ctx.fillStyle = shape.color;
       ctx.fillText(text, x, y);
       break;
@@ -249,8 +314,21 @@ function drawOne(
 }
 
 function selectLayer(shapes: Shape[], layer: RenderOptions["layer"]): Shape[] {
-  if (!layer || layer === "all") return shapes;
-  return shapes.filter((s) => (layer === "ground" ? isGroundShape(s) : !isGroundShape(s)));
+  const visible = shapes.filter((s) => !s.hidden && s.kind !== "player_mask");
+  if (!layer || layer === "all") return visible;
+  return visible.filter((s) => passOf(layerOf(s)) === layer);
+}
+
+/** Applies a shape's animation offset for the given clip time. */
+function atTime(shape: Shape, timeMs: number | undefined): Shape {
+  if (!shape.keyframes || shape.keyframes.length === 0 || timeMs === undefined) return shape;
+  const { dx, dy, opacity } = animationAt(shape, timeMs);
+  if (dx === 0 && dy === 0 && opacity === 1) return shape;
+  return {
+    ...shape,
+    points: shape.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+    opacity: (shape.opacity ?? 1) * opacity,
+  };
 }
 
 /** Clears the canvas and draws every shape in order. */
@@ -275,8 +353,84 @@ export function drawInto(
 ) {
   for (const shape of selectLayer(shapes, options.layer)) {
     if (shape.points.length === 0) continue;
-    drawOne(ctx, shape, width, height, options.perspective ?? null);
+    drawOne(ctx, atTime(shape, options.timeMs), width, height, options.perspective ?? null);
   }
+}
+
+/** Paints manual mask polygons into a mask canvas as extra foreground. */
+export function drawManualMasks(
+  ctx: CanvasRenderingContext2D,
+  shapes: Shape[],
+  width: number,
+  height: number,
+) {
+  const masks = shapes.filter((s) => s.kind === "player_mask" && !s.hidden && s.points.length >= 3);
+  if (masks.length === 0) return;
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.filter = "blur(1px)";
+  for (const mask of masks) {
+    ctx.beginPath();
+    mask.points.forEach((p, i) => {
+      const x = p.x * width;
+      const y = p.y * height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+/**
+ * Removes the player silhouette from a ground-layer canvas, so people in the
+ * frame appear in front of the drawing.
+ */
+export function cutOutPlayers(
+  ctx: CanvasRenderingContext2D,
+  mask: CanvasImageSource,
+  width: number,
+  height: number,
+) {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  ctx.drawImage(mask, 0, 0, width, height);
+  ctx.restore();
+}
+
+/**
+ * Composes ground shapes (cut by the player mask), floating shapes and labels
+ * onto a destination context in the right order.
+ */
+export function compositeLayers(
+  ctx: CanvasRenderingContext2D,
+  shapes: Shape[],
+  width: number,
+  height: number,
+  options: RenderOptions & { mask?: CanvasImageSource | null; scratch?: HTMLCanvasElement } = {},
+) {
+  const mask = options.mask ?? null;
+  const base = { perspective: options.perspective ?? null, timeMs: options.timeMs };
+  if (mask) {
+    const ground =
+      options.scratch ?? (typeof document !== "undefined" ? document.createElement("canvas") : null);
+    if (ground) {
+      ground.width = width;
+      ground.height = height;
+      const gctx = ground.getContext("2d");
+      if (gctx) {
+        gctx.clearRect(0, 0, width, height);
+        drawInto(gctx, shapes, width, height, { ...base, layer: "ground" });
+        cutOutPlayers(gctx, mask, width, height);
+        ctx.drawImage(ground, 0, 0, width, height);
+      }
+    }
+  } else {
+    drawInto(ctx, shapes, width, height, { ...base, layer: "ground" });
+  }
+  drawInto(ctx, shapes, width, height, { ...base, layer: "overlay" });
+  drawInto(ctx, shapes, width, height, { ...base, layer: "screen" });
 }
 
 /**
@@ -288,7 +442,7 @@ export function snapshotFrame(
   video: HTMLVideoElement,
   shapes: Shape[],
   maxWidth = 1920,
-  options: RenderOptions & { occlusion?: boolean } = {},
+  options: RenderOptions & { mask?: CanvasImageSource | null; type?: "png" | "jpeg" } = {},
 ): string | null {
   const vw = video.videoWidth;
   const vh = video.videoHeight;
@@ -303,23 +457,25 @@ export function snapshotFrame(
   if (!ctx) return null;
   try {
     ctx.drawImage(video, 0, 0, width, height);
-    const mask = options.occlusion ? buildGrassMask(video) : null;
-    if (mask) {
-      // Ground drawings are keyed to the grass so players stay in front of them.
-      const ground = document.createElement("canvas");
-      ground.width = width;
-      ground.height = height;
-      const gctx = ground.getContext("2d");
-      if (gctx) {
-        drawInto(gctx, shapes, width, height, { ...options, layer: "ground" });
-        clipToGrass(gctx, mask, width, height);
-        ctx.drawImage(ground, 0, 0);
+    let mask = options.mask ?? null;
+    // Manual masks are authored in frame coordinates, so they are added to the
+    // exported mask at export resolution.
+    const manual = shapes.some((s) => s.kind === "player_mask");
+    if (mask || manual) {
+      const combined = document.createElement("canvas");
+      combined.width = width;
+      combined.height = height;
+      const mctx = combined.getContext("2d");
+      if (mctx) {
+        if (mask) mctx.drawImage(mask, 0, 0, width, height);
+        drawManualMasks(mctx, shapes, width, height);
+        mask = combined;
       }
-      drawInto(ctx, shapes, width, height, { ...options, layer: "overlay" });
-    } else {
-      drawInto(ctx, shapes, width, height, { ...options, layer: "all" });
     }
-    return canvas.toDataURL("image/png");
+    compositeLayers(ctx, shapes, width, height, { ...options, mask });
+    return options.type === "jpeg"
+      ? canvas.toDataURL("image/jpeg", 0.92)
+      : canvas.toDataURL("image/png");
   } catch {
     return null;
   }
