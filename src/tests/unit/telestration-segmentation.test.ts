@@ -54,8 +54,6 @@ describe("player segmentation", () => {
     expect(models.length).toBeGreaterThan(0);
     const result = segmentForeground(pixels, W, H);
     // The player area is found as foreground.
-    const idx = (24 + 2) * 0; // keep tslint quiet about unused maths
-    expect(idx).toBe(0);
     expect(result.alpha[(24 * W + 22) as number]).toBeGreaterThan(120);
     // Plain turf away from the player stays background.
     expect(result.alpha[(6 * W + 80) as number]).toBeLessThan(60);
