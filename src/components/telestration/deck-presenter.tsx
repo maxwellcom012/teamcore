@@ -153,7 +153,8 @@ export function DeckPresenter({
               className="w-full rounded-lg bg-black"
               playsInline
               preload="metadata"
-              crossOrigin="anonymous"
+              // No crossOrigin: club video hosts send no CORS headers, and
+              // asking for it makes the browser refuse to load the file.
               onLoadedMetadata={() => {
                 const el = videoRef.current;
                 if (el) seekVideo(el, clip.playStartMs);
