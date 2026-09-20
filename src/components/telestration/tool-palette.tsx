@@ -9,15 +9,19 @@ import {
   Hash,
   MousePointer2,
   Move3d,
+  MoveHorizontal,
   Pencil,
   Redo2,
   Ruler,
+  Scissors,
   Square,
   Timer,
   Type,
   Undo2,
+  Users,
   Hexagon,
 } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
