@@ -162,43 +162,90 @@ export function buildBackgroundModel(
   return models;
 }
 
-
-/** Raw per-pixel person score before any cleanup. */
-function scoreFrame(
+/**
+ * Builds a "what does the surface around this pixel look like" estimate using
+ * integral images, then scores each pixel against its own neighbourhood.
+ *
+ * This is what makes mown stripes, worn patches, shadows, the running track and
+ * the stands all read as background: each of them is its own local surface. A
+ * player is small compared with the window, so they barely move their own
+ * reference and stand out strongly from it.
+ */
+function localScore(
   pixels: Uint8ClampedArray,
   width: number,
   height: number,
   models: BandModel[],
   sensitivity: number,
+  radius: number,
 ): Uint8ClampedArray {
-  const out = new Uint8ClampedArray(width * height);
-  // Distances are expressed in 0–255 chroma units so the thresholds read
-  // like pixel differences rather than ratios.
-  const near = 9 / sensitivity;
-  const far = 26 / sensitivity;
+  const n = width * height;
+  const cr = new Float32Array(n);
+  const cg = new Float32Array(n);
+  const lum = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = pixels[i * 4]!;
+    const g = pixels[i * 4 + 1]!;
+    const b = pixels[i * 4 + 2]!;
+    const sum = Math.max(1, r + g + b);
+    cr[i] = (r / sum) * 255;
+    cg[i] = (g / sum) * 255;
+    lum[i] = (r * 299 + g * 587 + b * 114) / 1000;
+  }
+
+  const integral = (src: Float32Array, square: boolean) => {
+    const w = width + 1;
+    const out = new Float64Array(w * (height + 1));
+    for (let y = 0; y < height; y++) {
+      let rowSum = 0;
+      for (let x = 0; x < width; x++) {
+        const v = src[y * width + x]!;
+        rowSum += square ? v * v : v;
+        out[(y + 1) * w + (x + 1)] = out[y * w + (x + 1)]! + rowSum;
+      }
+    }
+    return out;
+  };
+
+  const sums = [integral(cr, false), integral(cg, false), integral(lum, false)];
+  const squares = [integral(cr, true), integral(cg, true), integral(lum, true)];
+  const w1 = width + 1;
+  const boxSum = (table: Float64Array, x0: number, y0: number, x1: number, y1: number) =>
+    table[y1 * w1 + x1]! - table[y0 * w1 + x1]! - table[y1 * w1 + x0]! + table[y0 * w1 + x0]!;
+
+  const out = new Uint8ClampedArray(n);
   for (let y = 0; y < height; y++) {
-    const model = models[bandOf(y, height)]!;
-    const nearB = near * model.spread;
-    const farB = far * model.spread;
+    const spread = models[bandOf(y, height)]!.spread;
+    const y0 = Math.max(0, y - radius);
+    const y1 = Math.min(height, y + radius + 1);
     for (let x = 0; x < width; x++) {
-      const i = (y * width + x) * 4;
-      const r = pixels[i]!;
-      const g = pixels[i + 1]!;
-      const b = pixels[i + 2]!;
-      const sum = Math.max(1, r + g + b);
-      const dcr = Math.abs(r / sum - model.cr) * 255;
-      const dcg = Math.abs(g / sum - model.cg) * 255;
-      const luma = (r * 299 + g * 587 + b * 114) / 1000;
-      // Brightness counts much less than colour, so a player's shadow or a
-      // sunlit patch of grass is not mistaken for a person.
-      const dl = Math.abs(luma - model.luma) * 0.18;
-      const d = Math.max(dcr, dcg) * 1.6 + (dcr + dcg) * 0.5 + dl;
-      const t = (d - nearB) / Math.max(1, farB - nearB);
-      out[y * width + x] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
+      const x0 = Math.max(0, x - radius);
+      const x1 = Math.min(width, x + radius + 1);
+      const area = (x1 - x0) * (y1 - y0);
+      const i = y * width + x;
+
+      let d = 0;
+      let tol = 0;
+      for (let c = 0; c < 3; c++) {
+        const mean = boxSum(sums[c]!, x0, y0, x1, y1) / area;
+        const meanSq = boxSum(squares[c]!, x0, y0, x1, y1) / area;
+        const sd = Math.sqrt(Math.max(0, meanSq - mean * mean));
+        const value = c === 0 ? cr[i]! : c === 1 ? cg[i]! : lum[i]!;
+        // Colour carries the decision; brightness counts a quarter, so shade
+        // and sunlight on the same turf do not become players.
+        const weight = c === 2 ? 0.25 : 1;
+        d += Math.abs(value - mean) * weight;
+        tol += (4 + sd * 2.2) * weight;
+      }
+      const near = (tol / sensitivity) * spread;
+      const far = near * 1.9;
+      const t = (d - near) / Math.max(1, far - near);
+      out[i] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
     }
   }
   return out;
 }
+
 
 function threshold(src: Uint8ClampedArray, level: number): Uint8Array {
   const out = new Uint8Array(src.length);
