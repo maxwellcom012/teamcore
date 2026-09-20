@@ -235,9 +235,9 @@ function localScore(
         // and sunlight on the same turf do not become players.
         const weight = c === 2 ? 0.25 : 1;
         d += Math.abs(value - mean) * weight;
-        tol += (4 + sd * 2.2) * weight;
+        tol += (1.4 + sd * 0.85) * weight;
       }
-      const near = (tol / sensitivity) * spread;
+      const near = (tol / sensitivity) * Math.min(1, spread);
       const far = near * 1.9;
       const t = (d - near) / Math.max(1, far - near);
       out[i] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
@@ -391,9 +391,167 @@ export function feather(
 }
 
 /**
+ * Mask of the dominant playing surface: the single most common chroma cluster
+ * in the frame. On a football frame that is the turf, whatever its wear or
+ * shade, so it works where a fixed "is green" test does not.
+ */
+export function buildSurfaceMask(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  tolerance = 18,
+): Uint8Array {
+  const n = width * height;
+  const bins = 24;
+  const hist = new Int32Array(bins * bins);
+  const cr = new Float32Array(n);
+  const cg = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    const r = pixels[i * 4]!;
+    const g = pixels[i * 4 + 1]!;
+    const b = pixels[i * 4 + 2]!;
+    const sum = Math.max(1, r + g + b);
+    cr[i] = (r / sum) * 255;
+    cg[i] = (g / sum) * 255;
+    const a = Math.min(bins - 1, Math.floor((cr[i]! / 256) * bins));
+    const c = Math.min(bins - 1, Math.floor((cg[i]! / 256) * bins));
+    hist[a * bins + c]!++;
+  }
+  let best = -1;
+  let bestBin = 0;
+  for (let i = 0; i < hist.length; i++) {
+    if (hist[i]! > best) {
+      best = hist[i]!;
+      bestBin = i;
+    }
+  }
+  let sumCr = 0;
+  let sumCg = 0;
+  let count = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Math.min(bins - 1, Math.floor((cr[i]! / 256) * bins));
+    const c = Math.min(bins - 1, Math.floor((cg[i]! / 256) * bins));
+    if (a * bins + c === bestBin) {
+      sumCr += cr[i]!;
+      sumCg += cg[i]!;
+      count++;
+    }
+  }
+  const mask = new Uint8Array(n);
+  if (count === 0) return mask;
+  const refCr = sumCr / count;
+  const refCg = sumCg / count;
+  for (let i = 0; i < n; i++) {
+    mask[i] = Math.hypot(cr[i]! - refCr, cg[i]! - refCg) < tolerance ? 1 : 0;
+  }
+  return mask;
+}
+
+/**
+ * Keeps only person-shaped regions standing on the playing surface. Pitch
+ * lines are wide and flat, stands and hoardings are huge and off-surface, so
+ * both are dropped while upright player silhouettes survive.
+ */
+export function keepPersonBlobs(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  surface: Uint8Array,
+  minArea: number,
+  maxArea: number,
+): Uint8Array {
+  const out = new Uint8Array(src.length);
+  const visited = new Uint8Array(src.length);
+  const stack: number[] = [];
+  const maxHeight = Math.max(4, Math.round(height * 0.35));
+  for (let start = 0; start < src.length; start++) {
+    if (visited[start] || !src[start]) continue;
+    stack.length = 0;
+    stack.push(start);
+    visited[start] = 1;
+    const blob: number[] = [];
+    let x0 = width;
+    let x1 = 0;
+    let y0 = height;
+    let y1 = 0;
+    let onSurface = 0;
+    while (stack.length > 0) {
+      const idx = stack.pop()!;
+      blob.push(idx);
+      const x = idx % width;
+      const y = (idx - x) / width;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      const below = Math.min(height - 1, y + 3) * width + x;
+      const above = Math.max(0, y - 3) * width + x;
+      if (surface[below] || surface[above]) onSurface++;
+      const push = (n: number) => {
+        if (visited[n] || !src[n]) return;
+        visited[n] = 1;
+        stack.push(n);
+      };
+      if (x > 0) push(idx - 1);
+      if (x < width - 1) push(idx + 1);
+      if (y > 0) push(idx - width);
+      if (y < height - 1) push(idx + width);
+    }
+    const bw = x1 - x0 + 1;
+    const bh = y1 - y0 + 1;
+    const personLike =
+      blob.length >= minArea &&
+      blob.length <= maxArea &&
+      bh <= maxHeight &&
+      bh >= bw * 0.7 &&
+      blob.length / (bw * bh) >= 0.3 &&
+      onSurface / blob.length > 0.25;
+    if (personLike) for (const idx of blob) out[idx] = 1;
+  }
+  return out;
+}
+
+/** Removes connected regions larger than `maxArea` — surfaces, not people. */
+export function dropOversizedBlobs(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  maxArea: number,
+): Uint8Array {
+  const out = src.slice();
+  const visited = new Uint8Array(src.length);
+  const stack: number[] = [];
+  for (let start = 0; start < out.length; start++) {
+    if (visited[start] || !out[start]) continue;
+    stack.length = 0;
+    stack.push(start);
+    visited[start] = 1;
+    const blob: number[] = [];
+    while (stack.length > 0) {
+      const idx = stack.pop()!;
+      blob.push(idx);
+      const x = idx % width;
+      const y = (idx - x) / width;
+      const push = (n: number) => {
+        if (visited[n] || !out[n]) return;
+        visited[n] = 1;
+        stack.push(n);
+      };
+      if (x > 0) push(idx - 1);
+      if (x < width - 1) push(idx + 1);
+      if (y > 0) push(idx - width);
+      if (y < height - 1) push(idx + width);
+    }
+    if (blob.length > maxArea) for (const idx of blob) out[idx] = 0;
+  }
+  return out;
+}
+
+/**
  * Full pipeline: background model, person score, morphological cleanup,
  * feathering and a confidence estimate.
  */
+
 export function segmentForeground(
   pixels: Uint8ClampedArray,
   width: number,
@@ -403,15 +561,31 @@ export function segmentForeground(
   const quality = options.quality ?? "balanced";
   const sensitivity = options.sensitivity ?? 1;
   const models = buildBackgroundModel(pixels, width, height);
-  const score = scoreFrame(pixels, width, height, models, sensitivity);
+  // The window is roughly two player-widths, so a person never becomes their
+  // own background while a stripe or a worn patch does.
+  const radius = Math.max(8, Math.round(width / 26));
+  const score = localScore(pixels, width, height, models, sensitivity, radius);
 
-  let binary = threshold(score, 110);
+  let binary = threshold(score, 120);
   // Close first (fill kit detail and thin gaps), then open (drop specks).
   binary = erode(dilate(binary, width, height, 1), width, height, 1);
   const scale = width / 320;
-  const minArea = Math.max(2, Math.round(6 * scale * scale));
+  const minArea = Math.max(3, Math.round(2.5 * scale * scale));
   const maxHole = Math.max(6, Math.round(90 * scale * scale));
   binary = cleanBlobs(binary, width, height, minArea, maxHole);
+  // Anything far bigger than a player is a surface, not a person: a stand, a
+  // hoarding or the sky. Dropping those keeps the mask about people.
+  // Keep only upright, player-sized regions standing on the playing surface:
+  // that drops pitch lines, stands, hoardings, sky and dugout furniture.
+  const surface = buildSurfaceMask(pixels, width, height);
+  binary = keepPersonBlobs(
+    binary,
+    width,
+    height,
+    surface,
+    minArea,
+    Math.max(300, Math.round(0.02 * width * height)),
+  );
   // A single dilation grows the silhouette just past the player outline so the
   // drawing never bleeds onto a boot or shoulder.
   binary = dilate(binary, width, height, quality === "performance" ? 1 : 2);
@@ -428,13 +602,14 @@ export function segmentForeground(
   const confidence =
     foregroundRatio < 0.0015
       ? 0
-      : foregroundRatio > 0.45
+      : foregroundRatio > 0.35
         ? 0
-        : foregroundRatio > 0.3
+        : foregroundRatio > 0.22
           ? 0.4
-          : foregroundRatio > 0.02 && foregroundRatio < 0.22
+          : foregroundRatio < 0.16
             ? 1
             : 0.7;
+
 
   return { alpha, width, height, confidence, foregroundRatio };
 }
