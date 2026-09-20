@@ -584,7 +584,7 @@ export function segmentForeground(
     height,
     surface,
     minArea,
-    Math.round(0.01 * width * height),
+    Math.max(300, Math.round(0.02 * width * height)),
   );
   // A single dilation grows the silhouette just past the player outline so the
   // drawing never bleeds onto a boot or shoulder.
