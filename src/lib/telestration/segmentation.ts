@@ -570,7 +570,7 @@ export function segmentForeground(
   // Close first (fill kit detail and thin gaps), then open (drop specks).
   binary = erode(dilate(binary, width, height, 1), width, height, 1);
   const scale = width / 320;
-  const minArea = Math.max(3, Math.round(10 * scale * scale));
+  const minArea = Math.max(3, Math.round(2.5 * scale * scale));
   const maxHole = Math.max(6, Math.round(90 * scale * scale));
   binary = cleanBlobs(binary, width, height, minArea, maxHole);
   // Anything far bigger than a player is a surface, not a person: a stand, a
