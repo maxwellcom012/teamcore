@@ -390,10 +390,47 @@ export function feather(
   return out;
 }
 
+/** Removes connected regions larger than `maxArea` — surfaces, not people. */
+export function dropOversizedBlobs(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  maxArea: number,
+): Uint8Array {
+  const out = src.slice();
+  const visited = new Uint8Array(src.length);
+  const stack: number[] = [];
+  for (let start = 0; start < out.length; start++) {
+    if (visited[start] || !out[start]) continue;
+    stack.length = 0;
+    stack.push(start);
+    visited[start] = 1;
+    const blob: number[] = [];
+    while (stack.length > 0) {
+      const idx = stack.pop()!;
+      blob.push(idx);
+      const x = idx % width;
+      const y = (idx - x) / width;
+      const push = (n: number) => {
+        if (visited[n] || !out[n]) return;
+        visited[n] = 1;
+        stack.push(n);
+      };
+      if (x > 0) push(idx - 1);
+      if (x < width - 1) push(idx + 1);
+      if (y > 0) push(idx - width);
+      if (y < height - 1) push(idx + width);
+    }
+    if (blob.length > maxArea) for (const idx of blob) out[idx] = 0;
+  }
+  return out;
+}
+
 /**
  * Full pipeline: background model, person score, morphological cleanup,
  * feathering and a confidence estimate.
  */
+
 export function segmentForeground(
   pixels: Uint8ClampedArray,
   width: number,
