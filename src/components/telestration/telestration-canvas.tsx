@@ -271,7 +271,9 @@ export function TelestrationCanvas({
     dragRef.current = null;
     setDraft((prev) => {
       if (!prev) return null;
-      if (prev.kind === "polygon" || prev.kind === "line_group") return prev;
+      if (prev.kind === "polygon" || prev.kind === "line_group" || prev.kind === "player_mask")
+        return prev;
+
       if (isComplete(prev.kind, prev.points.length)) onChange([...shapes, prev]);
       return null;
     });
