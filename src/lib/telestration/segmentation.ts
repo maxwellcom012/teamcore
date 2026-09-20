@@ -237,7 +237,7 @@ function localScore(
         d += Math.abs(value - mean) * weight;
         tol += (1.4 + sd * 0.85) * weight;
       }
-      const near = (tol / sensitivity) * Math.min(1.4, spread);
+      const near = (tol / sensitivity) * Math.min(1, spread);
       const far = near * 1.9;
       const t = (d - near) / Math.max(1, far - near);
       out[i] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
