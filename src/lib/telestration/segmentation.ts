@@ -235,9 +235,9 @@ function localScore(
         // and sunlight on the same turf do not become players.
         const weight = c === 2 ? 0.25 : 1;
         d += Math.abs(value - mean) * weight;
-        tol += (4 + sd * 2.2) * weight;
+        tol += (1.4 + sd * 0.85) * weight;
       }
-      const near = (tol / sensitivity) * spread;
+      const near = (tol / sensitivity) * Math.min(1.4, spread);
       const far = near * 1.9;
       const t = (d - near) / Math.max(1, far - near);
       out[i] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
