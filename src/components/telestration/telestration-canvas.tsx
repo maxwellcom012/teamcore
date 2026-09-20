@@ -173,28 +173,47 @@ export function TelestrationCanvas({
       const point = toPoint(e);
 
       if (tool === "select") {
-        const hit = hitTest(point, shapes);
+        const hit = hitTest(
+          point,
+          shapes.filter((s) => !s.locked && !s.hidden),
+        );
         onSelect?.(hit?.id ?? null);
         if (hit) dragRef.current = { id: hit.id, last: point };
         return;
       }
 
-      if (tool === "text" || tool === "counter") {
+      if (tool === "text" || tool === "counter" || tool === "marker") {
         const label = askText?.() ?? null;
         if (!label) return;
         onChange([
           ...shapes,
-          { id: newShapeId(), kind: tool, points: [point], color, width, label },
+          {
+            id: newShapeId(),
+            kind: tool,
+            points: [point],
+            color,
+            width,
+            label,
+            renderLayer: DEFAULT_LAYER[tool],
+          },
         ]);
         return;
       }
 
-      if (tool === "polygon" || tool === "line_group") {
+      if (tool === "polygon" || tool === "line_group" || tool === "player_mask") {
         // Click-by-click shapes: each click extends the open draft.
         setDraft((prev) =>
           prev && prev.kind === tool
             ? { ...prev, points: [...prev.points, point] }
-            : { id: newShapeId(), kind: tool, points: [point], color, width, fill: 0.2 },
+            : {
+                id: newShapeId(),
+                kind: tool,
+                points: [point],
+                color,
+                width,
+                fill: tool === "polygon" ? 0.2 : undefined,
+                renderLayer: DEFAULT_LAYER[tool],
+              },
         );
         return;
       }
@@ -206,7 +225,9 @@ export function TelestrationCanvas({
         color,
         width,
         fill: tool === "rect" ? 0.2 : undefined,
+        renderLayer: DEFAULT_LAYER[tool],
       });
+
     },
     [askText, color, onChange, onSelect, readOnly, shapes, tool, toPoint, width],
   );
