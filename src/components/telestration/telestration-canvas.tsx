@@ -248,7 +248,9 @@ export function TelestrationCanvas({
 
       setDraft((prev) => {
         if (!prev) return prev;
-        if (prev.kind === "polygon" || prev.kind === "line_group") return prev;
+        if (prev.kind === "polygon" || prev.kind === "line_group" || prev.kind === "player_mask")
+          return prev;
+
         if (prev.kind === "pen") return { ...prev, points: [...prev.points, point] };
         if (prev.kind === "curved_arrow") {
           const start = prev.points[0]!;
