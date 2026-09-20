@@ -39,10 +39,14 @@ const ICONS: Record<ToolKind, typeof Pencil> = {
   pen: Pencil,
   text: Type,
   counter: Hash,
+  marker: Users,
+  measure: MoveHorizontal,
+  player_mask: Scissors,
 };
 
 const ORDER: ToolKind[] = [
   "spotlight",
+  "marker",
   "arrow",
   "curved_arrow",
   "dashed_arrow",
@@ -50,10 +54,12 @@ const ORDER: ToolKind[] = [
   "polygon",
   "line_group",
   "offside_line",
+  "measure",
   "pen",
   "text",
   "counter",
 ];
+
 
 export function ToolPalette({
   tool,
