@@ -207,7 +207,8 @@ export function ClipPlayerOverlay({
                 controls
                 playsInline
                 preload="metadata"
-                crossOrigin="anonymous"
+                // No crossOrigin: most club video hosts send no CORS headers,
+                // and requesting it makes the browser refuse the file entirely.
                 onLoadedMetadata={seekToStart}
                 onTimeUpdate={onTimeUpdate}
                 onPlay={() => {
