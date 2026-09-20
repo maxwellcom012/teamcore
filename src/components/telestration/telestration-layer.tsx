@@ -115,9 +115,12 @@ export function TelestrationLayer({
   const [note, setNote] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
   const [occlusion, setOcclusion] = useState(false);
+  const [quality, setQuality] = useState<SegmentationQuality>("balanced");
   const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
   const perspective = usePerspective(matchId, period ?? "first_half");
+  const playerMask = usePlayerMask(videoRef, occlusion, quality);
+
 
   const listAnnotations = useServerFn(listAnnotationsFn);
   const saveAnnotation = useServerFn(saveAnnotationFn);
