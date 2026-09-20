@@ -403,15 +403,21 @@ export function segmentForeground(
   const quality = options.quality ?? "balanced";
   const sensitivity = options.sensitivity ?? 1;
   const models = buildBackgroundModel(pixels, width, height);
-  const score = scoreFrame(pixels, width, height, models, sensitivity);
+  // The window is roughly two player-widths, so a person never becomes their
+  // own background while a stripe or a worn patch does.
+  const radius = Math.max(4, Math.round(width / 26));
+  const score = localScore(pixels, width, height, models, sensitivity, radius);
 
-  let binary = threshold(score, 110);
+  let binary = threshold(score, 120);
   // Close first (fill kit detail and thin gaps), then open (drop specks).
   binary = erode(dilate(binary, width, height, 1), width, height, 1);
   const scale = width / 320;
-  const minArea = Math.max(2, Math.round(6 * scale * scale));
+  const minArea = Math.max(3, Math.round(10 * scale * scale));
   const maxHole = Math.max(6, Math.round(90 * scale * scale));
   binary = cleanBlobs(binary, width, height, minArea, maxHole);
+  // Anything far bigger than a player is a surface, not a person: a stand, a
+  // hoarding or the sky. Dropping those keeps the mask about people.
+  binary = dropOversizedBlobs(binary, width, height, Math.round(0.06 * width * height));
   // A single dilation grows the silhouette just past the player outline so the
   // drawing never bleeds onto a boot or shoulder.
   binary = dilate(binary, width, height, quality === "performance" ? 1 : 2);
@@ -428,13 +434,14 @@ export function segmentForeground(
   const confidence =
     foregroundRatio < 0.0015
       ? 0
-      : foregroundRatio > 0.45
+      : foregroundRatio > 0.35
         ? 0
-        : foregroundRatio > 0.3
+        : foregroundRatio > 0.22
           ? 0.4
-          : foregroundRatio > 0.02 && foregroundRatio < 0.22
+          : foregroundRatio < 0.16
             ? 1
             : 0.7;
+
 
   return { alpha, width, height, confidence, foregroundRatio };
 }
