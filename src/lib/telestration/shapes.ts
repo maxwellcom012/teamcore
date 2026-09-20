@@ -17,11 +17,32 @@ export type ToolKind =
   | "offside_line"
   | "pen"
   | "text"
-  | "counter";
+  | "counter"
+  | "marker"
+  | "measure"
+  | "player_mask";
+
+/**
+ * Where a shape sits in the picture.
+ * - behind_players: on the pitch, people stay in front of it
+ * - above_players: floats over everything in the frame
+ * - screen_space: interface-style label, never projected to the pitch
+ */
+export type RenderLayer = "behind_players" | "above_players" | "screen_space";
 
 export interface Point {
   x: number;
   y: number;
+}
+
+/** One animation step: where the shape is at a moment of the clip. */
+export interface Keyframe {
+  /** Milliseconds from the start of the drawing's moment. */
+  t: number;
+  /** Offset applied to every point of the shape at this time. */
+  dx: number;
+  dy: number;
+  opacity?: number;
 }
 
 export interface Shape {
@@ -30,10 +51,24 @@ export interface Shape {
   points: Point[];
   color: string;
   width: number;
-  /** Text label for text / counter shapes. */
+  /** Text label for text / counter / marker shapes. */
   label?: string;
   /** Fill opacity for zones (0–1). */
   fill?: number;
+  /** Overall opacity (0–1); defaults to fully opaque. */
+  opacity?: number;
+  /** Explicit layer; when absent the tool's default is used. */
+  renderLayer?: RenderLayer;
+  /** Dashed outline for shapes that are solid by default. */
+  dashed?: boolean;
+  /** Optional link to a squad player for markers. */
+  playerId?: string;
+  /** Simple movement/fade animation for tactical explanations. */
+  keyframes?: Keyframe[];
+  /** Locked shapes cannot be moved or selected. */
+  locked?: boolean;
+  /** Hidden shapes stay saved but are not drawn. */
+  hidden?: boolean;
 }
 
 const pointSchema = z.object({ x: z.number().min(-0.5).max(1.5), y: z.number().min(-0.5).max(1.5) });
@@ -52,15 +87,35 @@ export const shapeSchema = z.object({
     "pen",
     "text",
     "counter",
+    "marker",
+    "measure",
+    "player_mask",
   ]),
   points: z.array(pointSchema).min(1).max(400),
   color: z.string().regex(/^#[0-9a-fA-F]{3,8}$/),
   width: z.number().min(1).max(20),
   label: z.string().max(80).optional(),
   fill: z.number().min(0).max(1).optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  renderLayer: z.enum(["behind_players", "above_players", "screen_space"]).optional(),
+  dashed: z.boolean().optional(),
+  playerId: z.string().max(64).optional(),
+  keyframes: z
+    .array(
+      z.object({
+        t: z.number().min(0).max(600000),
+        dx: z.number().min(-1.5).max(1.5),
+        dy: z.number().min(-1.5).max(1.5),
+        opacity: z.number().min(0).max(1).optional(),
+      }),
+    )
+    .max(20)
+    .optional(),
+  locked: z.boolean().optional(),
+  hidden: z.boolean().optional(),
 });
 
-export const shapesSchema = z.array(shapeSchema).max(120);
+export const shapesSchema = z.array(shapeSchema).max(160);
 
 /** Drawing colours available in the palette (kept few and high-contrast). */
 export const TELESTRATION_COLORS = [
@@ -85,6 +140,9 @@ export const POINTS_NEEDED: Record<ToolKind, number | "many"> = {
   pen: "many",
   text: 1,
   counter: 1,
+  marker: 1,
+  measure: 2,
+  player_mask: "many",
 };
 
 export const TOOL_LABEL: Record<ToolKind, string> = {
@@ -99,6 +157,9 @@ export const TOOL_LABEL: Record<ToolKind, string> = {
   pen: "Free hand",
   text: "Text",
   counter: "Counter",
+  marker: "Player marker",
+  measure: "Distance",
+  player_mask: "Manual player mask",
 };
 
 /** Single-key shortcut per tool, shown in the palette. */
@@ -114,7 +175,35 @@ export const TOOL_SHORTCUT: Record<ToolKind, string> = {
   pen: "p",
   text: "t",
   counter: "n",
+  marker: "m",
+  measure: "r",
+  player_mask: "k",
 };
+
+/**
+ * Default layer per tool. Pitch shapes sit behind people; labels float above,
+ * which is the behaviour analysts expect from broadcast telestration.
+ */
+export const DEFAULT_LAYER: Record<ToolKind, RenderLayer> = {
+  spotlight: "behind_players",
+  arrow: "behind_players",
+  curved_arrow: "behind_players",
+  dashed_arrow: "behind_players",
+  rect: "behind_players",
+  polygon: "behind_players",
+  line_group: "behind_players",
+  offside_line: "behind_players",
+  measure: "behind_players",
+  pen: "above_players",
+  marker: "above_players",
+  text: "screen_space",
+  counter: "screen_space",
+  player_mask: "screen_space",
+};
+
+export function layerOf(shape: Shape): RenderLayer {
+  return shape.renderLayer ?? DEFAULT_LAYER[shape.kind];
+}
 
 export function isComplete(kind: ToolKind, count: number): boolean {
   const need = POINTS_NEEDED[kind];
@@ -128,4 +217,31 @@ export function newShapeId(): string {
 
 export function clamp01(v: number): number {
   return v < 0 ? 0 : v > 1 ? 1 : v;
+}
+
+/**
+ * Position offset of an animated shape at a moment of the clip. Between two
+ * keyframes the movement is linear, which is enough to show a run or a pass.
+ */
+export function animationAt(shape: Shape, timeMs: number): { dx: number; dy: number; opacity: number } {
+  const frames = shape.keyframes;
+  if (!frames || frames.length === 0) return { dx: 0, dy: 0, opacity: 1 };
+  const sorted = [...frames].sort((a, b) => a.t - b.t);
+  const first = sorted[0]!;
+  if (timeMs <= first.t) return { dx: first.dx, dy: first.dy, opacity: first.opacity ?? 1 };
+  const last = sorted[sorted.length - 1]!;
+  if (timeMs >= last.t) return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1 };
+  for (let i = 1; i < sorted.length; i++) {
+    const a = sorted[i - 1]!;
+    const b = sorted[i]!;
+    if (timeMs > b.t) continue;
+    const span = Math.max(1, b.t - a.t);
+    const k = (timeMs - a.t) / span;
+    return {
+      dx: a.dx + (b.dx - a.dx) * k,
+      dy: a.dy + (b.dy - a.dy) * k,
+      opacity: (a.opacity ?? 1) + ((b.opacity ?? 1) - (a.opacity ?? 1)) * k,
+    };
+  }
+  return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1 };
 }

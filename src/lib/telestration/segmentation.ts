@@ -1,0 +1,361 @@
+// Foreground (player) segmentation for telestration.
+//
+// Broadcast telestration puts ground drawings on the pitch and keeps every
+// person in front of them. The old implementation keyed on "is this pixel
+// green", which fails on worn turf, shadows, blue running tracks and green
+// goalkeeper kits. This pipeline instead learns the background of the frame
+// itself and calls everything that does not belong to it foreground:
+//
+//   1. the frame is split into horizontal bands (stands, track, pitch),
+//   2. each band's dominant colour becomes that band's background reference,
+//   3. a pixel far from its band reference in chroma/brightness is foreground,
+//   4. the raw score is cleaned up morphologically and feathered to a soft
+//      alpha so players have no halo and kits have no holes.
+//
+// Nothing here touches the DOM, so it runs inside a Web Worker. The functions
+// are pure: same pixels in, same mask out.
+
+export type SegmentationQuality = "performance" | "balanced" | "high";
+
+export interface SegmentationResult {
+  /** Soft alpha (0–255) per pixel: 255 = person, 0 = background. */
+  alpha: Uint8ClampedArray;
+  width: number;
+  height: number;
+  /** 0–1. Low values mean the mask should not be trusted for occlusion. */
+  confidence: number;
+  /** Share of the frame classified as person. */
+  foregroundRatio: number;
+}
+
+export interface SegmentationOptions {
+  quality?: SegmentationQuality;
+  /** Raises/lowers how different from the background a person must be. */
+  sensitivity?: number;
+}
+
+/** Sampling width used for each quality step. */
+export const QUALITY_WIDTH: Record<SegmentationQuality, number> = {
+  performance: 192,
+  balanced: 320,
+  high: 512,
+};
+
+export const QUALITY_LABEL: Record<SegmentationQuality, string> = {
+  performance: "Performance",
+  balanced: "Balanced",
+  high: "High",
+};
+
+/** Number of horizontal bands the background model is built from. */
+const BANDS = 14;
+const CHROMA_BINS = 16;
+const LUMA_BINS = 8;
+
+interface BandModel {
+  cr: number;
+  cg: number;
+  luma: number;
+  /** Spread of the dominant cluster, used as a per-band tolerance. */
+  spread: number;
+}
+
+function bandOf(y: number, height: number): number {
+  const band = Math.floor((y / Math.max(1, height)) * BANDS);
+  return band < 0 ? 0 : band >= BANDS ? BANDS - 1 : band;
+}
+
+/**
+ * Learns one background colour per horizontal band by taking the most common
+ * (chroma, brightness) cell in that band. The pitch, the track and the stands
+ * each get their own reference, so the model never assumes green grass.
+ */
+export function buildBackgroundModel(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+): BandModel[] {
+  const binCount = CHROMA_BINS * CHROMA_BINS * LUMA_BINS;
+  const hist = new Int32Array(BANDS * binCount);
+
+  const crOf = (r: number, g: number, b: number) => r / Math.max(1, r + g + b);
+  const cgOf = (r: number, g: number, b: number) => g / Math.max(1, r + g + b);
+
+  for (let y = 0; y < height; y++) {
+    const band = bandOf(y, height);
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const r = pixels[i]!;
+      const g = pixels[i + 1]!;
+      const b = pixels[i + 2]!;
+      const cr = Math.min(CHROMA_BINS - 1, Math.floor(crOf(r, g, b) * CHROMA_BINS));
+      const cg = Math.min(CHROMA_BINS - 1, Math.floor(cgOf(r, g, b) * CHROMA_BINS));
+      const luma = (r * 299 + g * 587 + b * 114) / 1000;
+      const lb = Math.min(LUMA_BINS - 1, Math.floor((luma / 256) * LUMA_BINS));
+      hist[band * binCount + (cr * CHROMA_BINS + cg) * LUMA_BINS + lb]! += 1;
+    }
+  }
+
+  const models: BandModel[] = [];
+  for (let band = 0; band < BANDS; band++) {
+    let best = -1;
+    let bestCount = 0;
+    let total = 0;
+    for (let bin = 0; bin < binCount; bin++) {
+      const count = hist[band * binCount + bin]!;
+      total += count;
+      if (count > bestCount) {
+        bestCount = count;
+        best = bin;
+      }
+    }
+    if (best < 0 || total === 0) {
+      models.push({ cr: 0.33, cg: 0.33, luma: 128, spread: 1 });
+      continue;
+    }
+    const lb = best % LUMA_BINS;
+    const chroma = Math.floor(best / LUMA_BINS);
+    const cg = chroma % CHROMA_BINS;
+    const cr = Math.floor(chroma / CHROMA_BINS);
+    // A band where the dominant colour covers little of the band (a crowded
+    // final third, a busy stand) gets a wider tolerance so we do not mark half
+    // the band as person.
+    const dominance = bestCount / total;
+    models.push({
+      cr: (cr + 0.5) / CHROMA_BINS,
+      cg: (cg + 0.5) / CHROMA_BINS,
+      luma: ((lb + 0.5) / LUMA_BINS) * 256,
+      spread: dominance > 0.25 ? 1 : dominance > 0.12 ? 1.35 : 1.9,
+    });
+  }
+  return models;
+}
+
+/** Raw per-pixel person score before any cleanup. */
+function scoreFrame(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  models: BandModel[],
+  sensitivity: number,
+): Uint8ClampedArray {
+  const out = new Uint8ClampedArray(width * height);
+  // Distances are expressed in 0–255 chroma units so the thresholds read
+  // like pixel differences rather than ratios.
+  const near = 9 / sensitivity;
+  const far = 26 / sensitivity;
+  for (let y = 0; y < height; y++) {
+    const model = models[bandOf(y, height)]!;
+    const nearB = near * model.spread;
+    const farB = far * model.spread;
+    for (let x = 0; x < width; x++) {
+      const i = (y * width + x) * 4;
+      const r = pixels[i]!;
+      const g = pixels[i + 1]!;
+      const b = pixels[i + 2]!;
+      const sum = Math.max(1, r + g + b);
+      const dcr = Math.abs(r / sum - model.cr) * 255;
+      const dcg = Math.abs(g / sum - model.cg) * 255;
+      const luma = (r * 299 + g * 587 + b * 114) / 1000;
+      // Brightness counts much less than colour, so a player's shadow or a
+      // sunlit patch of grass is not mistaken for a person.
+      const dl = Math.abs(luma - model.luma) * 0.18;
+      const d = Math.max(dcr, dcg) * 1.6 + (dcr + dcg) * 0.5 + dl;
+      const t = (d - nearB) / Math.max(1, farB - nearB);
+      out[y * width + x] = t <= 0 ? 0 : t >= 1 ? 255 : Math.round(t * 255);
+    }
+  }
+  return out;
+}
+
+function threshold(src: Uint8ClampedArray, level: number): Uint8Array {
+  const out = new Uint8Array(src.length);
+  for (let i = 0; i < src.length; i++) out[i] = src[i]! >= level ? 1 : 0;
+  return out;
+}
+
+function dilate(src: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let on = 0;
+      for (let dy = -radius; dy <= radius && !on; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          if (src[yy * width + xx]) {
+            on = 1;
+            break;
+          }
+        }
+      }
+      out[y * width + x] = on;
+    }
+  }
+  return out;
+}
+
+function erode(src: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+  const out = new Uint8Array(src.length);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let all = 1;
+      for (let dy = -radius; dy <= radius && all; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= height) continue;
+        for (let dx = -radius; dx <= radius; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= width) continue;
+          if (!src[yy * width + xx]) {
+            all = 0;
+            break;
+          }
+        }
+      }
+      out[y * width + x] = all;
+    }
+  }
+  return out;
+}
+
+/**
+ * Drops specks smaller than `minArea` (noise on the grass) and fills holes
+ * smaller than `maxHole` (a green goalkeeper shirt inside a player blob).
+ */
+export function cleanBlobs(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  minArea: number,
+  maxHole: number,
+): Uint8Array {
+  const out = src.slice();
+  const visited = new Uint8Array(src.length);
+  const stack: number[] = [];
+
+  const sweep = (target: 0 | 1, limit: number, replaceWith: 0 | 1) => {
+    visited.fill(0);
+    for (let start = 0; start < out.length; start++) {
+      if (visited[start] || out[start] !== target) continue;
+      stack.length = 0;
+      stack.push(start);
+      visited[start] = 1;
+      const blob: number[] = [];
+      let touchesEdge = false;
+      while (stack.length > 0) {
+        const idx = stack.pop()!;
+        blob.push(idx);
+        const x = idx % width;
+        const y = (idx - x) / width;
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesEdge = true;
+        const push = (n: number) => {
+          if (visited[n] || out[n] !== target) return;
+          visited[n] = 1;
+          stack.push(n);
+        };
+        if (x > 0) push(idx - 1);
+        if (x < width - 1) push(idx + 1);
+        if (y > 0) push(idx - width);
+        if (y < height - 1) push(idx + width);
+      }
+      // Background regions that reach the frame edge are the real background;
+      // only enclosed pockets count as holes worth filling.
+      const fillable = target === 1 ? true : !touchesEdge;
+      if (fillable && blob.length <= limit) {
+        for (const idx of blob) out[idx] = replaceWith;
+      }
+    }
+  };
+
+  sweep(1, minArea, 0);
+  sweep(0, maxHole, 1);
+  return out;
+}
+
+
+/** Separable box blur used to feather the mask edge. */
+export function feather(
+  src: Uint8Array,
+  width: number,
+  height: number,
+  radius: number,
+): Uint8ClampedArray {
+  const tmp = new Float32Array(src.length);
+  const out = new Uint8ClampedArray(src.length);
+  const span = radius * 2 + 1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const xx = Math.min(width - 1, Math.max(0, x + dx));
+        sum += src[y * width + xx]!;
+      }
+      tmp[y * width + x] = sum / span;
+    }
+  }
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      let sum = 0;
+      for (let dy = -radius; dy <= radius; dy++) {
+        const yy = Math.min(height - 1, Math.max(0, y + dy));
+        sum += tmp[yy * width + x]!;
+      }
+      // Bias the curve upward so the body stays fully opaque and only the
+      // outline fades — that is what stops halos appearing around players.
+      const v = Math.min(1, (sum / span) * 1.45);
+      out[y * width + x] = Math.round(v * 255);
+    }
+  }
+  return out;
+}
+
+/**
+ * Full pipeline: background model, person score, morphological cleanup,
+ * feathering and a confidence estimate.
+ */
+export function segmentForeground(
+  pixels: Uint8ClampedArray,
+  width: number,
+  height: number,
+  options: SegmentationOptions = {},
+): SegmentationResult {
+  const quality = options.quality ?? "balanced";
+  const sensitivity = options.sensitivity ?? 1;
+  const models = buildBackgroundModel(pixels, width, height);
+  const score = scoreFrame(pixels, width, height, models, sensitivity);
+
+  let binary = threshold(score, 110);
+  // Close first (fill kit detail and thin gaps), then open (drop specks).
+  binary = erode(dilate(binary, width, height, 1), width, height, 1);
+  const scale = width / 320;
+  const minArea = Math.max(2, Math.round(6 * scale * scale));
+  const maxHole = Math.max(6, Math.round(90 * scale * scale));
+  binary = cleanBlobs(binary, width, height, minArea, maxHole);
+  // A single dilation grows the silhouette just past the player outline so the
+  // drawing never bleeds onto a boot or shoulder.
+  binary = dilate(binary, width, height, quality === "performance" ? 1 : 2);
+
+  let fg = 0;
+  for (let i = 0; i < binary.length; i++) fg += binary[i]!;
+  const foregroundRatio = fg / binary.length;
+
+  const alpha = feather(binary, width, height, quality === "high" ? 2 : 1);
+
+  // A football frame has a few percent of people in it. Far outside that range
+  // the model has latched onto something else (a cut, a replay graphic, a
+  // close-up) and callers should fall back instead of showing wrong occlusion.
+  const confidence =
+    foregroundRatio < 0.0015
+      ? 0
+      : foregroundRatio > 0.45
+        ? 0
+        : foregroundRatio > 0.3
+          ? 0.4
+          : foregroundRatio > 0.02 && foregroundRatio < 0.22
+            ? 1
+            : 0.7;
+
+  return { alpha, width, height, confidence, foregroundRatio };
+}
