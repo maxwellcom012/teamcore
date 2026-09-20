@@ -241,9 +241,11 @@ export function TelestrationLayer({
   const exportImage = useCallback(() => {
     const el = videoRef.current;
     if (!el) return;
+    // The export uses the same mask as the screen, so the picture an analyst
+    // shares matches exactly what they saw.
     const url = snapshotFrame(el, state.shapes, 1920, {
       perspective: perspective.homography,
-      occlusion,
+      mask: playerMask.mask,
     });
     if (!url) {
       toast.error("This frame could not be exported — the video file does not allow copying it");
@@ -253,7 +255,8 @@ export function TelestrationLayer({
     link.href = url;
     link.download = `${(eventLabel ?? "moment").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
     link.click();
-  }, [eventLabel, occlusion, perspective.homography, state.shapes, videoRef]);
+  }, [eventLabel, playerMask.mask, perspective.homography, state.shapes, videoRef]);
+
 
   const askText = useCallback(() => window.prompt("Text to show on the video"), []);
 
