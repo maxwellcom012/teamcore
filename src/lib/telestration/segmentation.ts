@@ -575,7 +575,17 @@ export function segmentForeground(
   binary = cleanBlobs(binary, width, height, minArea, maxHole);
   // Anything far bigger than a player is a surface, not a person: a stand, a
   // hoarding or the sky. Dropping those keeps the mask about people.
-  binary = dropOversizedBlobs(binary, width, height, Math.round(0.06 * width * height));
+  // Keep only upright, player-sized regions standing on the playing surface:
+  // that drops pitch lines, stands, hoardings, sky and dugout furniture.
+  const surface = buildSurfaceMask(pixels, width, height);
+  binary = keepPersonBlobs(
+    binary,
+    width,
+    height,
+    surface,
+    minArea,
+    Math.round(0.01 * width * height),
+  );
   // A single dilation grows the silhouette just past the player outline so the
   // drawing never bleeds onto a boot or shoulder.
   binary = dilate(binary, width, height, quality === "performance" ? 1 : 2);
