@@ -563,7 +563,7 @@ export function segmentForeground(
   const models = buildBackgroundModel(pixels, width, height);
   // The window is roughly two player-widths, so a person never becomes their
   // own background while a stripe or a worn patch does.
-  const radius = Math.max(4, Math.round(width / 26));
+  const radius = Math.max(8, Math.round(width / 26));
   const score = localScore(pixels, width, height, models, sensitivity, radius);
 
   let binary = threshold(score, 120);
