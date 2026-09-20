@@ -250,13 +250,18 @@ export function cleanBlobs(
         const x = idx % width;
         const y = (idx - x) / width;
         if (x === 0 || y === 0 || x === width - 1 || y === height - 1) touchesEdge = true;
-        if (x > 0) pushIf(idx - 1);
-        if (x < width - 1) pushIf(idx + 1);
-        if (y > 0) pushIf(idx - width);
-        if (y < height - 1) pushIf(idx + width);
+        const push = (n: number) => {
+          if (visited[n] || out[n] !== target) return;
+          visited[n] = 1;
+          stack.push(n);
+        };
+        if (x > 0) push(idx - 1);
+        if (x < width - 1) push(idx + 1);
+        if (y > 0) push(idx - width);
+        if (y < height - 1) push(idx + width);
       }
       // Background regions that reach the frame edge are the real background;
-      // only enclosed pockets count as holes.
+      // only enclosed pockets count as holes worth filling.
       const fillable = target === 1 ? true : !touchesEdge;
       if (fillable && blob.length <= limit) {
         for (const idx of blob) out[idx] = replaceWith;
@@ -264,18 +269,11 @@ export function cleanBlobs(
     }
   };
 
-  function pushIf(idx: number) {
-    if (visited[idx] || out[idx] !== currentTarget) return;
-    visited[idx] = 1;
-    stack.push(idx);
-  }
-
-  let currentTarget: 0 | 1 = 1;
   sweep(1, minArea, 0);
-  currentTarget = 0;
   sweep(0, maxHole, 1);
   return out;
 }
+
 
 /** Separable box blur used to feather the mask edge. */
 export function feather(
