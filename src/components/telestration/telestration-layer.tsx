@@ -325,11 +325,35 @@ export function TelestrationLayer({
           size="sm"
           variant={occlusion ? "default" : "outline"}
           onClick={() => setOcclusion((v) => !v)}
-          title="Keeps rings, zones and lines on the grass so players stay in front of them"
+          title="Reads the people in the frame so pitch drawings pass behind them"
         >
           <Layers className="mr-1 h-4 w-4" />
           {occlusion ? "Players in front: on" : "Players in front: off"}
         </Button>
+        {occlusion && (
+          <Select value={quality} onValueChange={(v) => setQuality(v as SegmentationQuality)}>
+            <SelectTrigger className="h-9 w-40">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {(["performance", "balanced", "high"] as SegmentationQuality[]).map((q) => (
+                <SelectItem key={q} value={q}>
+                  {QUALITY_LABEL[q]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+        {occlusion && (
+          <Button
+            size="sm"
+            variant={tool === "player_mask" ? "default" : "outline"}
+            onClick={() => setTool(tool === "player_mask" ? "select" : "player_mask")}
+            title="Click around a player to mark them by hand, then press Enter"
+          >
+            Manual mask
+          </Button>
+        )}
         <Button size="sm" variant="outline" onClick={() => setCalibrating(true)}>
           <Grid3x3 className="mr-1 h-4 w-4" />
           {perspective.hasCalibration ? "Re-set pitch perspective" : "Set pitch perspective"}
@@ -349,6 +373,14 @@ export function TelestrationLayer({
             : "Mark four pitch corners once per half for angled rings and offside lines."}
         </span>
       </div>
+      {occlusion && (playerMask.unreadable || playerMask.unreliable) && (
+        <p className="text-xs text-amber-500">
+          {playerMask.unreadable
+            ? "Player isolation unavailable for this frame — the video file does not allow reading it. Use Manual mask."
+            : "Player isolation unavailable for this frame — mark the players by hand with Manual mask."}
+        </p>
+      )}
+
       <div className="flex flex-wrap items-center gap-2">
         <Select value={deckId} onValueChange={setDeckId}>
           <SelectTrigger className="h-9 w-56">
