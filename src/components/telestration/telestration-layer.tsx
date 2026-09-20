@@ -35,10 +35,16 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
+import {
+  QUALITY_LABEL,
+  type SegmentationQuality,
+} from "@/lib/telestration/segmentation";
 import { shapesSchema, type Shape, type ToolKind } from "@/lib/telestration/shapes";
 import { TelestrationCanvas } from "./telestration-canvas";
 import { ToolPalette } from "./tool-palette";
+import { usePlayerMask } from "./use-player-mask";
 import { CalibrationOverlay, usePerspective } from "./perspective-calibrator";
+
 
 export function useTelestrationState() {
   const [shapes, setShapes] = useState<Shape[]>([]);
