@@ -12,7 +12,6 @@ import { hitTest, moveShape } from "@/lib/telestration/hit-test";
 import {
   clamp01,
   isComplete,
-  layerOf,
   newShapeId,
   DEFAULT_LAYER,
   type Point,
