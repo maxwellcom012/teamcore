@@ -121,6 +121,8 @@ export function TelestrationLayer({
   const [maskFeather, setMaskFeather] = useState(2);
   const [maskExpand, setMaskExpand] = useState(1);
   const [freezeMs, setFreezeMs] = useState(3000);
+  // Formation chains: numbered rings joined into a defensive or midfield line.
+  const [chainId, setChainId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
