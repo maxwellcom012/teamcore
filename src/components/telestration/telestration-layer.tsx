@@ -11,8 +11,11 @@ import {
   Grid3x3,
   Layers,
   Loader2,
+  Minus,
   Pause,
+  Plus,
   Save,
+  Scissors,
   Snowflake,
   Trash2,
 } from "lucide-react";
@@ -36,13 +39,13 @@ import {
 } from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
 import {
-  QUALITY_LABEL,
-  type SegmentationQuality,
-} from "@/lib/telestration/segmentation";
-import { shapesSchema, type Shape, type ToolKind } from "@/lib/telestration/shapes";
+  shapesSchema,
+  type RenderLayer,
+  type Shape,
+  type ToolKind,
+} from "@/lib/telestration/shapes";
 import { TelestrationCanvas } from "./telestration-canvas";
 import { ToolPalette } from "./tool-palette";
-import { usePlayerMask } from "./use-player-mask";
 import { CalibrationOverlay, usePerspective } from "./perspective-calibrator";
 
 
@@ -120,12 +123,32 @@ export function TelestrationLayer({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
-  const [occlusion, setOcclusion] = useState(false);
-  const [quality, setQuality] = useState<SegmentationQuality>("balanced");
+  const [occlusion, setOcclusion] = useState(true);
+  const [maskOperation, setMaskOperation] = useState<"add" | "subtract">("add");
+  const [maskFeather, setMaskFeather] = useState(2);
+  const [maskExpand, setMaskExpand] = useState(1);
+  const [freezeMs, setFreezeMs] = useState(3000);
+  const [currentMs, setCurrentMs] = useState(0);
   const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
   const perspective = usePerspective(matchId, period ?? "first_half");
-  const playerMask = usePlayerMask(videoRef, occlusion, quality);
+  const selectedShape = useMemo(
+    () => state.shapes.find((shape) => shape.id === selectedId) ?? null,
+    [selectedId, state.shapes],
+  );
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const sync = () => setCurrentMs(Math.round((video.currentTime || 0) * 1000));
+    sync();
+    video.addEventListener("timeupdate", sync);
+    video.addEventListener("seeked", sync);
+    return () => {
+      video.removeEventListener("timeupdate", sync);
+      video.removeEventListener("seeked", sync);
+    };
+  }, [videoRef]);
 
 
   const listAnnotations = useServerFn(listAnnotationsFn);
@@ -167,7 +190,7 @@ export function TelestrationLayer({
           video_time_ms: Math.max(0, videoMs),
           shapes: state.shapes,
           note: note.trim() ? note.trim() : null,
-          freeze_ms: 3000,
+          freeze_ms: freezeMs,
         },
       });
     },
@@ -255,7 +278,7 @@ export function TelestrationLayer({
     link.href = url;
     link.download = `${(eventLabel ?? "moment").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
     link.click();
-  }, [eventLabel, playerMask.mask, perspective.homography, state.shapes, videoRef]);
+  }, [eventLabel, perspective.homography, state.shapes, videoRef]);
 
 
   const askText = useCallback(() => window.prompt("Text to show on the video"), []);
@@ -265,6 +288,25 @@ export function TelestrationLayer({
     state.commit(state.shapes.filter((s) => s.id !== selectedId));
     setSelectedId(null);
   }, [selectedId, state]);
+
+  const updateSelected = useCallback(
+    (patch: Partial<Shape>) => {
+      if (!selectedId) return;
+      state.commit(state.shapes.map((shape) => (shape.id === selectedId ? { ...shape, ...patch } : shape)));
+    },
+    [selectedId, state],
+  );
+
+  const trackSelectedMask = useCallback(() => {
+    if (!selectedShape || selectedShape.kind !== "player_mask") return;
+    updateSelected({
+      startTimeMs: Math.max(0, currentMs - 1000),
+      endTimeMs: currentMs + 1000,
+      maskSource: "propagated",
+      maskConfidence: 0.75,
+    });
+    toast.success("Mask propagated across the nearby two-second window");
+  }, [currentMs, selectedShape, updateSelected]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -289,14 +331,65 @@ export function TelestrationLayer({
         onWidthChange={setWidth}
         onUndo={state.undo}
         onRedo={state.redo}
-        onClear={() => state.commit([])}
+        onClear={() => {
+          state.commit([]);
+          setSelectedId(null);
+        }}
+        onDeleteSelected={removeSelected}
+        hasSelection={!!selectedId}
         canUndo={state.canUndo}
         canRedo={state.canRedo}
       />
+      {selectedShape && selectedShape.kind !== "player_mask" && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+          <span className="text-xs font-medium">Selected drawing</span>
+          <Select
+            value={selectedShape.renderLayer ?? "behind_players"}
+            onValueChange={(value) => updateSelected({ renderLayer: value as RenderLayer })}
+          >
+            <SelectTrigger className="h-8 w-44" aria-label="Drawing layer">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="behind_players">Behind players</SelectItem>
+              <SelectItem value="above_players">Above players</SelectItem>
+              <SelectItem value="screen_space">Screen space</SelectItem>
+            </SelectContent>
+          </Select>
+          <label className="flex items-center gap-2 text-xs">
+            Opacity
+            <input
+              aria-label="Drawing opacity"
+              type="range"
+              min="0.1"
+              max="1"
+              step="0.1"
+              value={selectedShape.opacity ?? 1}
+              onChange={(event) => updateSelected({ opacity: Number(event.target.value) })}
+            />
+          </label>
+          <Button size="sm" variant="outline" onClick={() => updateSelected({ dashed: !selectedShape.dashed })}>
+            {selectedShape.dashed ? "Solid line" : "Dashed line"}
+          </Button>
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" onClick={freeze}>
           <Snowflake className="mr-1 h-4 w-4" /> Freeze frame
         </Button>
+        <Select value={String(freezeMs)} onValueChange={(value) => setFreezeMs(Number(value))}>
+          <SelectTrigger className="h-9 w-32" aria-label="Freeze duration">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {[500, 1000, 2000, 3000, 5000].map((duration) => (
+              <SelectItem key={duration} value={String(duration)}>{duration / 1000}s freeze</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <span className="text-xs tabular-nums text-muted-foreground">
+          {(currentMs / 1000).toFixed(3)}s
+        </span>
         <Button size="sm" variant="outline" onClick={() => stepFrame(-1)}>
           <Pause className="mr-1 h-4 w-4" /> Frame back
         </Button>
@@ -325,34 +418,39 @@ export function TelestrationLayer({
           size="sm"
           variant={occlusion ? "default" : "outline"}
           onClick={() => setOcclusion((v) => !v)}
-          title="Reads the people in the frame so pitch drawings pass behind them"
+          title="Uses saved instance masks and manual corrections; no grass-colour fallback"
         >
           <Layers className="mr-1 h-4 w-4" />
           {occlusion ? "Players in front: on" : "Players in front: off"}
         </Button>
         {occlusion && (
-          <Select value={quality} onValueChange={(v) => setQuality(v as SegmentationQuality)}>
-            <SelectTrigger className="h-9 w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(["performance", "balanced", "high"] as SegmentationQuality[]).map((q) => (
-                <SelectItem key={q} value={q}>
-                  {QUALITY_LABEL[q]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {occlusion && (
           <Button
             size="sm"
             variant={tool === "player_mask" ? "default" : "outline"}
             onClick={() => setTool(tool === "player_mask" ? "select" : "player_mask")}
-            title="Click around a player to mark them by hand, then press Enter"
+            title="Click around a player's complete body, then press Enter"
           >
-            Manual mask
+            <Scissors className="mr-1 h-4 w-4" /> Manual mask
           </Button>
+        )}
+        {occlusion && tool === "player_mask" && (
+          <>
+            <Button size="sm" variant={maskOperation === "add" ? "default" : "outline"} onClick={() => setMaskOperation("add")}>
+              <Plus className="mr-1 h-4 w-4" /> Add mask
+            </Button>
+            <Button size="sm" variant={maskOperation === "subtract" ? "default" : "outline"} onClick={() => setMaskOperation("subtract")}>
+              <Minus className="mr-1 h-4 w-4" /> Subtract
+            </Button>
+          </>
+        )}
+        {selectedShape?.kind === "player_mask" && (
+          <>
+            <Button size="sm" variant="outline" onClick={() => updateSelected({ expand: Math.min(24, (selectedShape.expand ?? 0) + 1) })}>Expand</Button>
+            <Button size="sm" variant="outline" onClick={() => updateSelected({ expand: Math.max(-24, (selectedShape.expand ?? 0) - 1) })}>Shrink</Button>
+            <Button size="sm" variant="outline" onClick={() => updateSelected({ feather: ((selectedShape.feather ?? 2) + 1) % 7 })}>Feather {selectedShape.feather ?? 2}px</Button>
+            <Button size="sm" variant="outline" onClick={trackSelectedMask}>Track player</Button>
+            <span className="text-xs text-muted-foreground">Confidence {Math.round((selectedShape.maskConfidence ?? 1) * 100)}%</span>
+          </>
         )}
         <Button size="sm" variant="outline" onClick={() => setCalibrating(true)}>
           <Grid3x3 className="mr-1 h-4 w-4" />
@@ -373,11 +471,9 @@ export function TelestrationLayer({
             : "Mark four pitch corners once per half for angled rings and offside lines."}
         </span>
       </div>
-      {occlusion && (playerMask.unreadable || playerMask.unreliable) && (
+      {occlusion && !state.shapes.some((shape) => shape.kind === "player_mask") && (
         <p className="text-xs text-amber-500">
-          {playerMask.unreadable
-            ? "Player isolation unavailable for this frame — the video file does not allow reading it. Use Manual mask."
-            : "Player isolation unavailable for this frame — mark the players by hand with Manual mask."}
+          Automatic instance segmentation is not configured. Mark complete player bodies with Manual mask; grass-colour isolation is not used.
         </p>
       )}
 
@@ -428,8 +524,11 @@ export function TelestrationLayer({
               onSelect={setSelectedId}
               askText={askText}
               perspective={perspective.homography}
-              playerMask={playerMask.mask}
-
+              playerMask={null}
+              timeMs={currentMs}
+              maskOperation={maskOperation}
+              maskFeather={maskFeather}
+              maskExpand={maskExpand}
             />
             {calibrating && (
               <CalibrationOverlay
