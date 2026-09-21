@@ -284,7 +284,7 @@ export function TelestrationCanvas({
       });
 
     },
-    [askText, color, maskExpand, maskFeather, maskOperation, onChange, onSelect, readOnly, shapes, timeMs, tool, toPoint, width],
+    [askText, color, markerChainId, maskExpand, maskFeather, maskOperation, onChange, onSelect, readOnly, shapes, timeMs, tool, toPoint, width],
   );
 
   const onPointerMove = useCallback(
