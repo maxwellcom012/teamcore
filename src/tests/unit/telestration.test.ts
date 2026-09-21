@@ -75,6 +75,12 @@ describe("telestration selection", () => {
       ...zone,
       id: "mask",
       kind: "player_mask",
+      points: [
+        { x: 0.7, y: 0.1 },
+        { x: 0.9, y: 0.1 },
+        { x: 0.9, y: 0.4 },
+        { x: 0.7, y: 0.4 },
+      ],
       maskOperation: "add",
       trackingId: "player_01",
     };
