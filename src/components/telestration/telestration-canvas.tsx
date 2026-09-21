@@ -36,6 +36,7 @@ export function TelestrationCanvas({
   maskFeather = 2,
   maskExpand = 0,
   occlusionEnabled = true,
+  markerChainId = null,
 }: {
   shapes: Shape[];
   onChange: (next: Shape[]) => void;
@@ -57,6 +58,8 @@ export function TelestrationCanvas({
   maskFeather?: number;
   maskExpand?: number;
   occlusionEnabled?: boolean;
+  /** When set, player markers are numbered and joined into this tactical chain. */
+  markerChainId?: string | null;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const groundRef = useRef<HTMLCanvasElement | null>(null);
@@ -281,7 +284,7 @@ export function TelestrationCanvas({
       });
 
     },
-    [askText, color, maskExpand, maskFeather, maskOperation, onChange, onSelect, readOnly, shapes, timeMs, tool, toPoint, width],
+    [askText, color, markerChainId, maskExpand, maskFeather, maskOperation, onChange, onSelect, readOnly, shapes, timeMs, tool, toPoint, width],
   );
 
   const onPointerMove = useCallback(

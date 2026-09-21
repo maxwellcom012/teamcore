@@ -10,6 +10,7 @@ import {
   Download,
   Grid3x3,
   Layers,
+  Link2,
   Loader2,
   Minus,
   Pause,
@@ -18,6 +19,7 @@ import {
   Scissors,
   Snowflake,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -30,13 +32,6 @@ import {
   listAnnotations as listAnnotationsFn,
   saveAnnotation as saveAnnotationFn,
 } from "@/lib/telestration.functions";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
 import {
   shapesSchema,
@@ -128,6 +123,8 @@ export function TelestrationLayer({
   const [maskFeather, setMaskFeather] = useState(2);
   const [maskExpand, setMaskExpand] = useState(1);
   const [freezeMs, setFreezeMs] = useState(3000);
+  // Formation chains: numbered rings joined into a defensive or midfield line.
+  const [chainId, setChainId] = useState<string | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [calibrating, setCalibrating] = useState(false);
   const state = useTelestrationState();
@@ -340,22 +337,56 @@ export function TelestrationLayer({
         canUndo={state.canUndo}
         canRedo={state.canRedo}
       />
+      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+        <span className="text-xs font-medium">Formation</span>
+        <Button
+          size="sm"
+          variant={tool === "marker" && !chainId ? "default" : "outline"}
+          onClick={() => {
+            setTool("marker");
+            setChainId(null);
+          }}
+          title="Place a single numbered ring at a player's feet"
+        >
+          <Users className="mr-1 h-4 w-4" /> Player ring
+        </Button>
+        <Button
+          size="sm"
+          variant={tool === "marker" && chainId ? "default" : "outline"}
+          onClick={() => {
+            setTool("marker");
+            setChainId((current) => current ?? `c${Date.now().toString(36)}`);
+          }}
+          title="Click each player of a line: rings are numbered 1 → 2 → 3 and joined"
+        >
+          <Link2 className="mr-1 h-4 w-4" /> Connect chain (1 → 2 → 3)
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!chainId}
+          onClick={() => setChainId(null)}
+          title="Finish this line and start a new one on the next click"
+        >
+          Break chain
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          Rings sit on the grass at the players' feet, so bodies stay fully visible.
+        </span>
+      </div>
       {selectedShape && selectedShape.kind !== "player_mask" && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
           <span className="text-xs font-medium">Selected drawing</span>
-          <Select
+          <select
+            aria-label="Drawing layer"
+            className="h-8 w-44 rounded-md border bg-background px-2 text-xs"
             value={selectedShape.renderLayer ?? "behind_players"}
-            onValueChange={(value) => updateSelected({ renderLayer: value as RenderLayer })}
+            onChange={(event) => updateSelected({ renderLayer: event.target.value as RenderLayer })}
           >
-            <SelectTrigger className="h-8 w-44" aria-label="Drawing layer">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="behind_players">Behind players</SelectItem>
-              <SelectItem value="above_players">Above players</SelectItem>
-              <SelectItem value="screen_space">Screen space</SelectItem>
-            </SelectContent>
-          </Select>
+            <option value="behind_players">Behind players</option>
+            <option value="above_players">Above players</option>
+            <option value="screen_space">Screen space</option>
+          </select>
           <label className="flex items-center gap-2 text-xs">
             Opacity
             <input
@@ -377,16 +408,19 @@ export function TelestrationLayer({
         <Button size="sm" variant="outline" onClick={freeze}>
           <Snowflake className="mr-1 h-4 w-4" /> Freeze frame
         </Button>
-        <Select value={String(freezeMs)} onValueChange={(value) => setFreezeMs(Number(value))}>
-          <SelectTrigger className="h-9 w-32" aria-label="Freeze duration">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {[500, 1000, 2000, 3000, 5000].map((duration) => (
-              <SelectItem key={duration} value={String(duration)}>{duration / 1000}s freeze</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* Direct buttons: a dropdown inside this popup locked the browser. */}
+        <div className="flex items-center gap-1" role="group" aria-label="Freeze duration">
+          {[500, 1000, 2000, 3000, 5000].map((duration) => (
+            <Button
+              key={duration}
+              size="sm"
+              variant={freezeMs === duration ? "default" : "outline"}
+              onClick={() => setFreezeMs(duration)}
+            >
+              {duration / 1000}s
+            </Button>
+          ))}
+        </div>
         <span className="text-xs tabular-nums text-muted-foreground">
           {(currentMs / 1000).toFixed(3)}s
         </span>
@@ -478,18 +512,19 @@ export function TelestrationLayer({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={deckId} onValueChange={setDeckId}>
-          <SelectTrigger className="h-9 w-56">
-            <SelectValue placeholder="Add to tactical meeting" />
-          </SelectTrigger>
-          <SelectContent>
-            {(decksQ.data ?? []).map((deck) => (
-              <SelectItem key={deck.id} value={deck.id}>
-                {deck.title}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <select
+          aria-label="Add to tactical meeting"
+          className="h-9 w-56 rounded-md border bg-background px-2 text-sm"
+          value={deckId}
+          onChange={(event) => setDeckId(event.target.value)}
+        >
+          <option value="">Add to tactical meeting…</option>
+          {(decksQ.data ?? []).map((deck) => (
+            <option key={deck.id} value={deck.id}>
+              {deck.title}
+            </option>
+          ))}
+        </select>
         <Button
           size="sm"
           variant="outline"
@@ -530,6 +565,7 @@ export function TelestrationLayer({
               maskFeather={maskFeather}
               maskExpand={maskExpand}
               occlusionEnabled={occlusion}
+              markerChainId={chainId}
             />
             {calibrating && (
               <CalibrationOverlay

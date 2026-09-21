@@ -47,7 +47,9 @@ describe("render layers", () => {
     expect(layerOf(zone)).toBe("behind_players");
     expect(isGroundShape(zone)).toBe(true);
     expect(layerOf({ ...zone, kind: "text", label: "Press" })).toBe("screen_space");
-    expect(layerOf({ ...zone, kind: "marker", label: "9" })).toBe("above_players");
+    // Player rings sit on the grass at the feet, so bodies stay visible.
+    expect(layerOf({ ...zone, kind: "marker", label: "9" })).toBe("behind_players");
+    expect(layerOf({ ...zone, kind: "pen" })).toBe("above_players");
   });
 
   it("honours an explicit layer chosen by the analyst", () => {
