@@ -19,6 +19,7 @@ import {
   Scissors,
   Snowflake,
   Trash2,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -564,6 +565,7 @@ export function TelestrationLayer({
               maskFeather={maskFeather}
               maskExpand={maskExpand}
               occlusionEnabled={occlusion}
+              markerChainId={chainId}
             />
             {calibrating && (
               <CalibrationOverlay
