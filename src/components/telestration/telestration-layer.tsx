@@ -173,6 +173,7 @@ export function TelestrationLayer({
     state.reset(parsed.success ? parsed.data : []);
     setNote(existing.note ?? "");
     setSavedId(existing.id);
+    setFreezeMs(existing.freeze_ms ?? 3000);
     // Intentionally keyed on the loaded record only.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [existing?.id]);
@@ -186,7 +187,11 @@ export function TelestrationLayer({
           id: savedId,
           match_id: matchId,
           event_id: eventId ?? null,
-          period: (period ?? "first_half") as "first_half",
+          period: (period ?? "first_half") as
+            | "first_half"
+            | "second_half"
+            | "extra_time_first"
+            | "extra_time_second",
           video_time_ms: Math.max(0, videoMs),
           shapes: state.shapes,
           note: note.trim() ? note.trim() : null,
