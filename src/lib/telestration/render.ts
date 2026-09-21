@@ -372,8 +372,16 @@ export function drawManualMasks(
   shapes: Shape[],
   width: number,
   height: number,
+  timeMs?: number,
 ) {
-  const masks = shapes.filter((s) => s.kind === "player_mask" && !s.hidden && s.points.length >= 3);
+  const masks = shapes.filter(
+    (s) =>
+      s.kind === "player_mask" &&
+      !s.hidden &&
+      s.points.length >= 3 &&
+      (timeMs === undefined || s.startTimeMs === undefined || timeMs >= s.startTimeMs) &&
+      (timeMs === undefined || s.endTimeMs === undefined || timeMs <= s.endTimeMs),
+  );
   if (masks.length === 0) return;
   ctx.save();
   for (const mask of masks) {
@@ -489,7 +497,7 @@ export function snapshotFrame(
       const mctx = combined.getContext("2d");
       if (mctx) {
         if (mask) mctx.drawImage(mask, 0, 0, width, height);
-        drawManualMasks(mctx, shapes, width, height);
+        drawManualMasks(mctx, shapes, width, height, options.timeMs);
         mask = combined;
       }
     }

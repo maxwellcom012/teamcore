@@ -268,7 +268,7 @@ export function TelestrationLayer({
     // shares matches exactly what they saw.
     const url = snapshotFrame(el, state.shapes, 1920, {
       perspective: perspective.homography,
-      mask: playerMask.mask,
+      timeMs: currentMs,
     });
     if (!url) {
       toast.error("This frame could not be exported — the video file does not allow copying it");
@@ -278,7 +278,7 @@ export function TelestrationLayer({
     link.href = url;
     link.download = `${(eventLabel ?? "moment").replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.png`;
     link.click();
-  }, [eventLabel, perspective.homography, state.shapes, videoRef]);
+  }, [currentMs, eventLabel, perspective.homography, state.shapes, videoRef]);
 
 
   const askText = useCallback(() => window.prompt("Text to show on the video"), []);
@@ -299,13 +299,8 @@ export function TelestrationLayer({
 
   const trackSelectedMask = useCallback(() => {
     if (!selectedShape || selectedShape.kind !== "player_mask") return;
-    updateSelected({
-      startTimeMs: Math.max(0, currentMs - 1000),
-      endTimeMs: currentMs + 1000,
-      maskSource: "propagated",
-      maskConfidence: 0.75,
-    });
-    toast.success("Mask propagated across the nearby two-second window");
+    updateSelected({ maskSource: "manual", maskConfidence: 1 });
+    toast.info("Automatic tracking needs the instance-segmentation service. This correction remains on its exact frame.");
   }, [currentMs, selectedShape, updateSelected]);
 
   useEffect(() => {

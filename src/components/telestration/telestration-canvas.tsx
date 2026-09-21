@@ -100,13 +100,10 @@ export function TelestrationCanvas({
         if (playerMask) mctx.drawImage(playerMask, 0, 0, combined.width, combined.height);
         drawManualMasks(
           mctx,
-          visible.filter((s) => {
-            if (s.kind !== "player_mask" || timeMs === undefined) return true;
-            return (s.startTimeMs === undefined || timeMs >= s.startTimeMs) &&
-              (s.endTimeMs === undefined || timeMs <= s.endTimeMs);
-          }),
+          visible,
           combined.width,
           combined.height,
+          timeMs,
         );
         mask = combined;
       }
@@ -234,7 +231,7 @@ export function TelestrationCanvas({
                 feather: tool === "player_mask" ? maskFeather : undefined,
                 expand: tool === "player_mask" ? maskExpand : undefined,
                 startTimeMs: tool === "player_mask" ? timeMs : undefined,
-                endTimeMs: tool === "player_mask" ? timeMs : undefined,
+                endTimeMs: tool === "player_mask" && timeMs !== undefined ? timeMs + 80 : undefined,
               },
         );
         return;

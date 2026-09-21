@@ -6,6 +6,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Crosshair,
   FastForward,
+  Maximize2,
+  Minimize2,
   Pause,
   PenTool,
   Play,
@@ -61,11 +63,33 @@ export function ClipPlayerOverlay({
   matchId?: string | null;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [canvasHost, setCanvasHost] = useState<HTMLDivElement | null>(null);
+  const [fullWindow, setFullWindow] = useState(false);
+  const [browserFullscreen, setBrowserFullscreen] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setBrowserFullscreen(document.fullscreenElement === workspaceRef.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    const workspace = workspaceRef.current;
+    if (document.fullscreenElement) {
+      await document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    if (workspace?.requestFullscreen) {
+      const entered = await workspace.requestFullscreen().then(() => true).catch(() => false);
+      if (entered) return;
+    }
+    setFullWindow((value) => !value);
+  }, []);
 
 
   // Padding is a playback setting; recompute the window live without ever
@@ -148,7 +172,10 @@ export function ClipPlayerOverlay({
         }
       }}
     >
-      <DialogContent className="max-w-3xl gap-3 p-4">
+      <DialogContent
+        ref={workspaceRef}
+        className={fullWindow || browserFullscreen ? "inset-0 left-0 top-0 h-dvh max-h-dvh w-screen max-w-none translate-x-0 translate-y-0 gap-3 overflow-y-auto rounded-none p-4" : "max-w-3xl gap-3 p-4"}
+      >
         <DialogHeader className="space-y-1">
           <DialogTitle className="flex flex-wrap items-center gap-2 text-sm">
             <span>{def?.label ?? event?.event_type ?? "Event"}</span>
@@ -180,8 +207,12 @@ export function ClipPlayerOverlay({
               </>
             )}
           </p>
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Button size="sm" variant="outline" onClick={() => void toggleFullscreen()}>
+              {fullWindow || browserFullscreen ? <Minimize2 className="mr-1 h-4 w-4" /> : <Maximize2 className="mr-1 h-4 w-4" />}
+              {fullWindow || browserFullscreen ? "Exit full screen" : "Full screen"}
+            </Button>
           {matchId && event && (
-            <div className="pt-1">
               <AddToPlaylistButton
                 items={[
                   {
@@ -191,8 +222,8 @@ export function ClipPlayerOverlay({
                   },
                 ]}
               />
-            </div>
           )}
+          </div>
         </DialogHeader>
 
 
