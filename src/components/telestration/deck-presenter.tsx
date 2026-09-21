@@ -65,6 +65,7 @@ export function DeckPresenter({
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [currentMs, setCurrentMs] = useState(0);
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const slide = slides[index];
@@ -162,6 +163,7 @@ export function DeckPresenter({
               onTimeUpdate={() => {
                 const el = videoRef.current;
                 if (!el) return;
+                setCurrentMs(Math.round(el.currentTime * 1000));
                 if (clip.playEndMs > 0 && el.currentTime * 1000 >= clip.playEndMs) el.pause();
               }}
               onPlay={() => setPlaying(true)}
@@ -175,6 +177,7 @@ export function DeckPresenter({
               color="#facc15"
               width={5}
               readOnly
+              timeMs={currentMs}
             />
           </div>
         ) : (
