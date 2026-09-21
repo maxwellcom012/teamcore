@@ -23,6 +23,20 @@ function distToSegment(p: Point, a: Point, b: Point, aspect: number): number {
   return Math.hypot(pxx - (ax + t * dx), p.y - (a.y + t * dy));
 }
 
+function pointInPolygon(point: Point, points: Point[]): boolean {
+  let inside = false;
+  for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+    const a = points[i];
+    const b = points[j];
+    if (!a || !b) continue;
+    const crosses = a.y > point.y !== b.y > point.y;
+    if (crosses && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y || 1e-9) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
 /** Shortest distance from a point to a shape. */
 export function distanceToShape(point: Point, shape: Shape, aspect = 16 / 9): number {
   const pts = shape.points;
@@ -50,11 +64,14 @@ export function distanceToShape(point: Point, shape: Shape, aspect = 16 / 9): nu
       point.y <= Math.max(a.y, b.y);
     return inside ? 0 : best;
   }
+  if ((shape.kind === "polygon" || shape.kind === "player_mask") && pts.length > 2 && pointInPolygon(point, pts)) {
+    return 0;
+  }
   let best = Number.POSITIVE_INFINITY;
   for (let i = 0; i < pts.length - 1; i++) {
     best = Math.min(best, distToSegment(point, pts[i]!, pts[i + 1]!, aspect));
   }
-  if (shape.kind === "polygon" && pts.length > 2) {
+  if ((shape.kind === "polygon" || shape.kind === "player_mask") && pts.length > 2) {
     best = Math.min(best, distToSegment(point, pts[pts.length - 1]!, pts[0]!, aspect));
   }
   return best;

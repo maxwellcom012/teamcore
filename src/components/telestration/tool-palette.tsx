@@ -75,6 +75,8 @@ export function ToolPalette({
   onUndo,
   onRedo,
   onClear,
+  onDeleteSelected,
+  hasSelection,
   canUndo,
   canRedo,
 }: {
@@ -87,6 +89,8 @@ export function ToolPalette({
   onUndo: () => void;
   onRedo: () => void;
   onClear: () => void;
+  onDeleteSelected: () => void;
+  hasSelection: boolean;
   canUndo: boolean;
   canRedo: boolean;
 }) {
@@ -173,11 +177,18 @@ export function ToolPalette({
       <Button size="sm" variant="ghost" onClick={onRedo} disabled={!canRedo}>
         <Redo2 className="h-4 w-4" />
       </Button>
-      <Button size="sm" variant="ghost" onClick={onClear}>
-        <Eraser className="mr-1 h-4 w-4" /> Clear
+      <Button size="sm" variant="ghost" onClick={onDeleteSelected} disabled={!hasSelection} title="Delete the selected drawing or mask">
+        <Eraser className="mr-1 h-4 w-4" /> Selected
+      </Button>
+      <Button size="sm" variant="ghost" onClick={onClear} title="Clear every drawing and mask">
+        <Trash2Icon /> Clear all
       </Button>
     </div>
   );
+}
+
+function Trash2Icon() {
+  return <span aria-hidden="true" className="mr-1 text-base leading-none">×</span>;
 }
 
 function PaletteButton({

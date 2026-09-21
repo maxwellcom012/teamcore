@@ -32,6 +32,9 @@ export function TelestrationCanvas({
   perspective,
   playerMask,
   timeMs,
+  maskOperation = "add",
+  maskFeather = 2,
+  maskExpand = 0,
 }: {
   shapes: Shape[];
   onChange: (next: Shape[]) => void;
@@ -49,6 +52,9 @@ export function TelestrationCanvas({
   playerMask?: CanvasImageSource | null;
   /** Clip time in ms for animated shapes. */
   timeMs?: number;
+  maskOperation?: "add" | "subtract";
+  maskFeather?: number;
+  maskExpand?: number;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const groundRef = useRef<HTMLCanvasElement | null>(null);
@@ -92,7 +98,16 @@ export function TelestrationCanvas({
       if (mctx) {
         mctx.clearRect(0, 0, combined.width, combined.height);
         if (playerMask) mctx.drawImage(playerMask, 0, 0, combined.width, combined.height);
-        drawManualMasks(mctx, visible, combined.width, combined.height);
+        drawManualMasks(
+          mctx,
+          visible.filter((s) => {
+            if (s.kind !== "player_mask" || timeMs === undefined) return true;
+            return (s.startTimeMs === undefined || timeMs >= s.startTimeMs) &&
+              (s.endTimeMs === undefined || timeMs <= s.endTimeMs);
+          }),
+          combined.width,
+          combined.height,
+        );
         mask = combined;
       }
     }
@@ -110,7 +125,7 @@ export function TelestrationCanvas({
     for (const shape of visible) {
       if (shape.kind !== "player_mask" || shape.hidden || readOnly) continue;
       ctx.save();
-      ctx.strokeStyle = "#a78bfa";
+      ctx.strokeStyle = shape.maskOperation === "subtract" ? "#fb7185" : "#a78bfa";
       ctx.setLineDash([5, 4]);
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -212,6 +227,14 @@ export function TelestrationCanvas({
                 width,
                 fill: tool === "polygon" ? 0.2 : undefined,
                 renderLayer: DEFAULT_LAYER[tool],
+                maskOperation: tool === "player_mask" ? maskOperation : undefined,
+                maskSource: tool === "player_mask" ? "manual" : undefined,
+                maskConfidence: tool === "player_mask" ? 1 : undefined,
+                trackingId: tool === "player_mask" ? newShapeId() : undefined,
+                feather: tool === "player_mask" ? maskFeather : undefined,
+                expand: tool === "player_mask" ? maskExpand : undefined,
+                startTimeMs: tool === "player_mask" ? timeMs : undefined,
+                endTimeMs: tool === "player_mask" ? timeMs : undefined,
               },
         );
         return;
@@ -228,7 +251,7 @@ export function TelestrationCanvas({
       });
 
     },
-    [askText, color, onChange, onSelect, readOnly, shapes, tool, toPoint, width],
+    [askText, color, maskExpand, maskFeather, maskOperation, onChange, onSelect, readOnly, shapes, timeMs, tool, toPoint, width],
   );
 
   const onPointerMove = useCallback(

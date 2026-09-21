@@ -322,11 +322,20 @@ function selectLayer(shapes: Shape[], layer: RenderOptions["layer"]): Shape[] {
 /** Applies a shape's animation offset for the given clip time. */
 function atTime(shape: Shape, timeMs: number | undefined): Shape {
   if (!shape.keyframes || shape.keyframes.length === 0 || timeMs === undefined) return shape;
-  const { dx, dy, opacity } = animationAt(shape, timeMs);
-  if (dx === 0 && dy === 0 && opacity === 1) return shape;
+  const { dx, dy, opacity, scale, rotation } = animationAt(shape, timeMs);
+  if (dx === 0 && dy === 0 && opacity === 1 && scale === 1 && rotation === 0) return shape;
+  const cx = shape.points.reduce((sum, p) => sum + p.x, 0) / shape.points.length;
+  const cy = shape.points.reduce((sum, p) => sum + p.y, 0) / shape.points.length;
+  const radians = (rotation * Math.PI) / 180;
+  const cos = Math.cos(radians);
+  const sin = Math.sin(radians);
   return {
     ...shape,
-    points: shape.points.map((p) => ({ x: p.x + dx, y: p.y + dy })),
+    points: shape.points.map((p) => {
+      const x = (p.x - cx) * scale;
+      const y = (p.y - cy) * scale;
+      return { x: cx + x * cos - y * sin + dx, y: cy + x * sin + y * cos + dy };
+    }),
     opacity: (shape.opacity ?? 1) * opacity,
   };
 }
@@ -367,9 +376,12 @@ export function drawManualMasks(
   const masks = shapes.filter((s) => s.kind === "player_mask" && !s.hidden && s.points.length >= 3);
   if (masks.length === 0) return;
   ctx.save();
-  ctx.fillStyle = "#ffffff";
-  ctx.filter = "blur(1px)";
   for (const mask of masks) {
+    ctx.save();
+    ctx.globalCompositeOperation = mask.maskOperation === "subtract" ? "destination-out" : "source-over";
+    ctx.fillStyle = "#ffffff";
+    const feather = mask.feather ?? 2;
+    ctx.filter = feather > 0 ? `blur(${feather}px)` : "none";
     ctx.beginPath();
     mask.points.forEach((p, i) => {
       const x = p.x * width;
@@ -379,6 +391,15 @@ export function drawManualMasks(
     });
     ctx.closePath();
     ctx.fill();
+    const expand = mask.expand ?? 0;
+    if (expand !== 0) {
+      ctx.lineJoin = "round";
+      ctx.lineWidth = Math.abs(expand) * 2;
+      ctx.strokeStyle = "#ffffff";
+      ctx.globalCompositeOperation = expand > 0 ? "source-over" : "destination-out";
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   ctx.restore();
 }

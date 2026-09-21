@@ -43,7 +43,12 @@ export interface Keyframe {
   dx: number;
   dy: number;
   opacity?: number;
+  scale?: number;
+  rotation?: number;
 }
+
+export type MaskOperation = "add" | "subtract";
+export type MaskSource = "instance" | "propagated" | "manual";
 
 export interface Shape {
   id: string;
@@ -69,6 +74,15 @@ export interface Shape {
   locked?: boolean;
   /** Hidden shapes stay saved but are not drawn. */
   hidden?: boolean;
+  /** Manual player-mask metadata. Kept in the annotation JSON, never the video. */
+  trackingId?: string;
+  maskOperation?: MaskOperation;
+  maskSource?: MaskSource;
+  maskConfidence?: number;
+  feather?: number;
+  expand?: number;
+  startTimeMs?: number;
+  endTimeMs?: number;
 }
 
 const pointSchema = z.object({ x: z.number().min(-0.5).max(1.5), y: z.number().min(-0.5).max(1.5) });
@@ -107,12 +121,22 @@ export const shapeSchema = z.object({
         dx: z.number().min(-1.5).max(1.5),
         dy: z.number().min(-1.5).max(1.5),
         opacity: z.number().min(0).max(1).optional(),
+        scale: z.number().min(0.1).max(8).optional(),
+        rotation: z.number().min(-360).max(360).optional(),
       }),
     )
     .max(20)
     .optional(),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
+  trackingId: z.string().max(64).optional(),
+  maskOperation: z.enum(["add", "subtract"]).optional(),
+  maskSource: z.enum(["instance", "propagated", "manual"]).optional(),
+  maskConfidence: z.number().min(0).max(1).optional(),
+  feather: z.number().min(0).max(24).optional(),
+  expand: z.number().min(-24).max(24).optional(),
+  startTimeMs: z.number().min(0).max(86400000).optional(),
+  endTimeMs: z.number().min(0).max(86400000).optional(),
 });
 
 export const shapesSchema = z.array(shapeSchema).max(160);
@@ -223,14 +247,14 @@ export function clamp01(v: number): number {
  * Position offset of an animated shape at a moment of the clip. Between two
  * keyframes the movement is linear, which is enough to show a run or a pass.
  */
-export function animationAt(shape: Shape, timeMs: number): { dx: number; dy: number; opacity: number } {
+export function animationAt(shape: Shape, timeMs: number): { dx: number; dy: number; opacity: number; scale: number; rotation: number } {
   const frames = shape.keyframes;
-  if (!frames || frames.length === 0) return { dx: 0, dy: 0, opacity: 1 };
+  if (!frames || frames.length === 0) return { dx: 0, dy: 0, opacity: 1, scale: 1, rotation: 0 };
   const sorted = [...frames].sort((a, b) => a.t - b.t);
   const first = sorted[0]!;
-  if (timeMs <= first.t) return { dx: first.dx, dy: first.dy, opacity: first.opacity ?? 1 };
+  if (timeMs <= first.t) return { dx: first.dx, dy: first.dy, opacity: first.opacity ?? 1, scale: first.scale ?? 1, rotation: first.rotation ?? 0 };
   const last = sorted[sorted.length - 1]!;
-  if (timeMs >= last.t) return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1 };
+  if (timeMs >= last.t) return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1, scale: last.scale ?? 1, rotation: last.rotation ?? 0 };
   for (let i = 1; i < sorted.length; i++) {
     const a = sorted[i - 1]!;
     const b = sorted[i]!;
@@ -241,7 +265,9 @@ export function animationAt(shape: Shape, timeMs: number): { dx: number; dy: num
       dx: a.dx + (b.dx - a.dx) * k,
       dy: a.dy + (b.dy - a.dy) * k,
       opacity: (a.opacity ?? 1) + ((b.opacity ?? 1) - (a.opacity ?? 1)) * k,
+      scale: (a.scale ?? 1) + ((b.scale ?? 1) - (a.scale ?? 1)) * k,
+      rotation: (a.rotation ?? 0) + ((b.rotation ?? 0) - (a.rotation ?? 0)) * k,
     };
   }
-  return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1 };
+  return { dx: last.dx, dy: last.dy, opacity: last.opacity ?? 1, scale: last.scale ?? 1, rotation: last.rotation ?? 0 };
 }
