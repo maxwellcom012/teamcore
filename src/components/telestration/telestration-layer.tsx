@@ -30,13 +30,6 @@ import {
   listAnnotations as listAnnotationsFn,
   saveAnnotation as saveAnnotationFn,
 } from "@/lib/telestration.functions";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { snapshotFrame } from "@/lib/telestration/render";
 import {
   shapesSchema,
