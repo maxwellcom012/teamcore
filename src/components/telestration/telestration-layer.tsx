@@ -10,6 +10,7 @@ import {
   Download,
   Grid3x3,
   Layers,
+  Link2,
   Loader2,
   Minus,
   Pause,
