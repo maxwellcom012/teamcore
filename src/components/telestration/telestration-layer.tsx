@@ -529,6 +529,7 @@ export function TelestrationLayer({
               maskOperation={maskOperation}
               maskFeather={maskFeather}
               maskExpand={maskExpand}
+              occlusionEnabled={occlusion}
             />
             {calibrating && (
               <CalibrationOverlay

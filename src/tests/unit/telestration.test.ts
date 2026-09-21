@@ -70,6 +70,17 @@ describe("telestration selection", () => {
     expect(hitTest({ x: 0.4, y: 0.5 }, [arrow, overlap])?.id).toBe("a2");
   });
 
+  it("selects inside manual masks so they can always be deleted or refined", () => {
+    const mask: Shape = {
+      ...zone,
+      id: "mask",
+      kind: "player_mask",
+      maskOperation: "add",
+      trackingId: "player_01",
+    };
+    expect(hitTest({ x: 0.8, y: 0.2 }, [mask])?.id).toBe("mask");
+  });
+
   it("moves every point of a shape together", () => {
     const moved = moveShape(arrow, 0.1, -0.05);
     expect(moved.points[0]).toEqual({ x: 0.30000000000000004, y: 0.45 });

@@ -35,6 +35,7 @@ export function TelestrationCanvas({
   maskOperation = "add",
   maskFeather = 2,
   maskExpand = 0,
+  occlusionEnabled = true,
 }: {
   shapes: Shape[];
   onChange: (next: Shape[]) => void;
@@ -55,6 +56,7 @@ export function TelestrationCanvas({
   maskOperation?: "add" | "subtract";
   maskFeather?: number;
   maskExpand?: number;
+  occlusionEnabled?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const groundRef = useRef<HTMLCanvasElement | null>(null);
@@ -79,7 +81,10 @@ export function TelestrationCanvas({
   }, []);
 
   const visible = useMemo(() => (draft ? [...shapes, draft] : shapes), [shapes, draft]);
-  const manualMasks = useMemo(() => visible.some((s) => s.kind === "player_mask"), [visible]);
+  const manualMasks = useMemo(
+    () => occlusionEnabled && visible.some((s) => s.kind === "player_mask"),
+    [occlusionEnabled, visible],
+  );
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -88,8 +93,8 @@ export function TelestrationCanvas({
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     // Segmented players plus any manual mask polygons form one mask.
-    let mask: CanvasImageSource | null = playerMask ?? null;
-    if (playerMask || manualMasks) {
+    let mask: CanvasImageSource | null = occlusionEnabled ? (playerMask ?? null) : null;
+    if (occlusionEnabled && (playerMask || manualMasks)) {
       const combined = maskRef.current ?? document.createElement("canvas");
       maskRef.current = combined;
       combined.width = canvas.width;
@@ -166,6 +171,7 @@ export function TelestrationCanvas({
     manualMasks,
     readOnly,
     timeMs,
+    occlusionEnabled,
   ]);
 
 
