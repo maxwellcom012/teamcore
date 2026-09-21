@@ -265,23 +265,44 @@ function drawOne(
       break;
     }
     case "marker": {
+      // A ring on the grass at the player's feet: the body always stays visible
+      // above it, which is how broadcast telestration marks players.
+      const ring = perspective ? groundCirclePath(perspective, shape.points[0]!, 0.035) : null;
       const [x, y] = pts[0]!;
-      const r = Math.max(10, h * 0.026);
-      ctx.globalAlpha = baseAlpha;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0b1220";
-      ctx.lineWidth = Math.max(1.5, lw * 0.5);
-      ctx.stroke();
+      const fill = shape.fill ?? 0.2;
+      if (ring) {
+        ctx.globalAlpha = baseAlpha * fill;
+        tracePath(ctx, ring, w, h, true);
+        ctx.fill();
+        ctx.globalAlpha = baseAlpha;
+        ctx.lineWidth = lw * 1.2;
+        tracePath(ctx, ring, w, h, true);
+        ctx.stroke();
+      } else {
+        const r = Math.max(9, h * 0.032);
+        ctx.globalAlpha = baseAlpha * fill;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = baseAlpha;
+        ctx.lineWidth = lw * 1.2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const label = shape.label ?? "";
       if (label) {
-        const size = r * 1.2;
+        const size = Math.max(11, h * 0.03);
         ctx.font = `800 ${size}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#0b1220";
-        ctx.fillText(label, x, y + size * 0.05);
+        ctx.globalAlpha = baseAlpha * 0.55;
+        ctx.fillStyle = "#000000";
+        const tw = ctx.measureText(label).width + size * 0.6;
+        ctx.fillRect(x - tw / 2, y - size * 2.1, tw, size * 1.3);
+        ctx.globalAlpha = baseAlpha;
+        ctx.fillStyle = shape.color;
+        ctx.fillText(label, x, y - size * 1.45);
       }
       break;
     }
