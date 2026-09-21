@@ -335,6 +335,43 @@ export function TelestrationLayer({
         canUndo={state.canUndo}
         canRedo={state.canRedo}
       />
+      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+        <span className="text-xs font-medium">Formation</span>
+        <Button
+          size="sm"
+          variant={tool === "marker" && !chainId ? "default" : "outline"}
+          onClick={() => {
+            setTool("marker");
+            setChainId(null);
+          }}
+          title="Place a single numbered ring at a player's feet"
+        >
+          <Users className="mr-1 h-4 w-4" /> Player ring
+        </Button>
+        <Button
+          size="sm"
+          variant={tool === "marker" && chainId ? "default" : "outline"}
+          onClick={() => {
+            setTool("marker");
+            setChainId((current) => current ?? `c${Date.now().toString(36)}`);
+          }}
+          title="Click each player of a line: rings are numbered 1 → 2 → 3 and joined"
+        >
+          <Link2 className="mr-1 h-4 w-4" /> Connect chain (1 → 2 → 3)
+        </Button>
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={!chainId}
+          onClick={() => setChainId(null)}
+          title="Finish this line and start a new one on the next click"
+        >
+          Break chain
+        </Button>
+        <span className="text-xs text-muted-foreground">
+          Rings sit on the grass at the players' feet, so bodies stay fully visible.
+        </span>
+      </div>
       {selectedShape && selectedShape.kind !== "player_mask" && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
           <span className="text-xs font-medium">Selected drawing</span>
