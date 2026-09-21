@@ -374,6 +374,46 @@ export function renderShapes(
   drawInto(ctx, shapes, width, height, options);
 }
 
+/**
+ * Connects markers that belong to the same tactical chain, so a defensive line
+ * of four or a midfield three is drawn as one shape on the grass.
+ */
+export function drawChains(
+  ctx: CanvasRenderingContext2D,
+  markers: Shape[],
+  width: number,
+  height: number,
+) {
+  const chains = new Map<string, Shape[]>();
+  for (const marker of markers) {
+    if (marker.kind !== "marker" || !marker.chainId || !marker.points[0]) continue;
+    const list = chains.get(marker.chainId) ?? [];
+    list.push(marker);
+    chains.set(marker.chainId, list);
+  }
+  for (const list of chains.values()) {
+    if (list.length < 2) continue;
+    const sorted = [...list].sort((a, b) => (a.chainIndex ?? 0) - (b.chainIndex ?? 0));
+    const first = sorted[0]!;
+    ctx.save();
+    ctx.strokeStyle = first.color;
+    ctx.globalAlpha = (first.opacity ?? 1) * 0.85;
+    ctx.lineWidth = Math.max(1, (first.width * height) / 720);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    sorted.forEach((marker, i) => {
+      const p = marker.points[0]!;
+      const x = p.x * width;
+      const y = p.y * height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /** Draws shapes without clearing, for compositing passes. */
 export function drawInto(
   ctx: CanvasRenderingContext2D,
@@ -382,9 +422,13 @@ export function drawInto(
   height: number,
   options: RenderOptions = {},
 ) {
-  for (const shape of selectLayer(shapes, options.layer)) {
+  const selected = selectLayer(shapes, options.layer).map((shape) =>
+    atTime(shape, options.timeMs),
+  );
+  drawChains(ctx, selected, width, height);
+  for (const shape of selected) {
     if (shape.points.length === 0) continue;
-    drawOne(ctx, atTime(shape, options.timeMs), width, height, options.perspective ?? null);
+    drawOne(ctx, shape, width, height, options.perspective ?? null);
   }
 }
 
