@@ -83,6 +83,10 @@ export interface Shape {
   expand?: number;
   startTimeMs?: number;
   endTimeMs?: number;
+  /** Markers placed in the same tactical chain (defensive line, midfield line). */
+  chainId?: string;
+  /** Order of this marker inside its chain (1 → 2 → 3). */
+  chainIndex?: number;
 }
 
 const pointSchema = z.object({ x: z.number().min(-0.5).max(1.5), y: z.number().min(-0.5).max(1.5) });
@@ -137,6 +141,8 @@ export const shapeSchema = z.object({
   expand: z.number().min(-24).max(24).optional(),
   startTimeMs: z.number().min(0).max(86400000).optional(),
   endTimeMs: z.number().min(0).max(86400000).optional(),
+  chainId: z.string().max(64).optional(),
+  chainIndex: z.number().min(0).max(999).optional(),
 });
 
 export const shapesSchema = z.array(shapeSchema).max(160);
@@ -219,7 +225,9 @@ export const DEFAULT_LAYER: Record<ToolKind, RenderLayer> = {
   offside_line: "behind_players",
   measure: "behind_players",
   pen: "above_players",
-  marker: "above_players",
+  // Player markers are rings on the grass at the player's feet, so people in
+  // the frame stay fully visible above them.
+  marker: "behind_players",
   text: "screen_space",
   counter: "screen_space",
   player_mask: "screen_space",

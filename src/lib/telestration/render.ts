@@ -32,6 +32,7 @@ export const GROUND_KINDS: readonly ToolKind[] = [
   "curved_arrow",
   "dashed_arrow",
   "measure",
+  "marker",
 ];
 
 export type RenderPass = "ground" | "overlay" | "screen" | "all";
@@ -264,23 +265,44 @@ function drawOne(
       break;
     }
     case "marker": {
+      // A ring on the grass at the player's feet: the body always stays visible
+      // above it, which is how broadcast telestration marks players.
+      const ring = perspective ? groundCirclePath(perspective, shape.points[0]!, 0.035) : null;
       const [x, y] = pts[0]!;
-      const r = Math.max(10, h * 0.026);
-      ctx.globalAlpha = baseAlpha;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#0b1220";
-      ctx.lineWidth = Math.max(1.5, lw * 0.5);
-      ctx.stroke();
+      const fill = shape.fill ?? 0.2;
+      if (ring) {
+        ctx.globalAlpha = baseAlpha * fill;
+        tracePath(ctx, ring, w, h, true);
+        ctx.fill();
+        ctx.globalAlpha = baseAlpha;
+        ctx.lineWidth = lw * 1.2;
+        tracePath(ctx, ring, w, h, true);
+        ctx.stroke();
+      } else {
+        const r = Math.max(9, h * 0.032);
+        ctx.globalAlpha = baseAlpha * fill;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = baseAlpha;
+        ctx.lineWidth = lw * 1.2;
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.42, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       const label = shape.label ?? "";
       if (label) {
-        const size = r * 1.2;
+        const size = Math.max(11, h * 0.03);
         ctx.font = `800 ${size}px ui-sans-serif, system-ui, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        ctx.fillStyle = "#0b1220";
-        ctx.fillText(label, x, y + size * 0.05);
+        ctx.globalAlpha = baseAlpha * 0.55;
+        ctx.fillStyle = "#000000";
+        const tw = ctx.measureText(label).width + size * 0.6;
+        ctx.fillRect(x - tw / 2, y - size * 2.1, tw, size * 1.3);
+        ctx.globalAlpha = baseAlpha;
+        ctx.fillStyle = shape.color;
+        ctx.fillText(label, x, y - size * 1.45);
       }
       break;
     }
@@ -352,6 +374,46 @@ export function renderShapes(
   drawInto(ctx, shapes, width, height, options);
 }
 
+/**
+ * Connects markers that belong to the same tactical chain, so a defensive line
+ * of four or a midfield three is drawn as one shape on the grass.
+ */
+export function drawChains(
+  ctx: CanvasRenderingContext2D,
+  markers: Shape[],
+  width: number,
+  height: number,
+) {
+  const chains = new Map<string, Shape[]>();
+  for (const marker of markers) {
+    if (marker.kind !== "marker" || !marker.chainId || !marker.points[0]) continue;
+    const list = chains.get(marker.chainId) ?? [];
+    list.push(marker);
+    chains.set(marker.chainId, list);
+  }
+  for (const list of chains.values()) {
+    if (list.length < 2) continue;
+    const sorted = [...list].sort((a, b) => (a.chainIndex ?? 0) - (b.chainIndex ?? 0));
+    const first = sorted[0]!;
+    ctx.save();
+    ctx.strokeStyle = first.color;
+    ctx.globalAlpha = (first.opacity ?? 1) * 0.85;
+    ctx.lineWidth = Math.max(1, (first.width * height) / 720);
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    sorted.forEach((marker, i) => {
+      const p = marker.points[0]!;
+      const x = p.x * width;
+      const y = p.y * height;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /** Draws shapes without clearing, for compositing passes. */
 export function drawInto(
   ctx: CanvasRenderingContext2D,
@@ -360,9 +422,13 @@ export function drawInto(
   height: number,
   options: RenderOptions = {},
 ) {
-  for (const shape of selectLayer(shapes, options.layer)) {
+  const selected = selectLayer(shapes, options.layer).map((shape) =>
+    atTime(shape, options.timeMs),
+  );
+  drawChains(ctx, selected, width, height);
+  for (const shape of selected) {
     if (shape.points.length === 0) continue;
-    drawOne(ctx, atTime(shape, options.timeMs), width, height, options.perspective ?? null);
+    drawOne(ctx, shape, width, height, options.perspective ?? null);
   }
 }
 

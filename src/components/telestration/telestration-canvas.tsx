@@ -199,7 +199,34 @@ export function TelestrationCanvas({
         return;
       }
 
-      if (tool === "text" || tool === "counter" || tool === "marker") {
+      if (tool === "marker") {
+        // In chain mode each click drops the next numbered ring and joins it to
+        // the previous one, which is how a line of four is marked.
+        const inChain = markerChainId
+          ? shapes.filter((s) => s.kind === "marker" && s.chainId === markerChainId)
+          : [];
+        const label = markerChainId ? String(inChain.length + 1) : (askText?.() ?? null);
+        if (!label) return;
+        onChange([
+          ...shapes,
+          {
+            id: newShapeId(),
+            kind: "marker",
+            points: [point],
+            color,
+            width,
+            label,
+            fill: 0.2,
+            renderLayer: DEFAULT_LAYER.marker,
+            ...(markerChainId
+              ? { chainId: markerChainId, chainIndex: inChain.length + 1 }
+              : {}),
+          },
+        ]);
+        return;
+      }
+
+      if (tool === "text" || tool === "counter") {
         const label = askText?.() ?? null;
         if (!label) return;
         onChange([
