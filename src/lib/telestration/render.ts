@@ -32,6 +32,7 @@ export const GROUND_KINDS: readonly ToolKind[] = [
   "curved_arrow",
   "dashed_arrow",
   "measure",
+  "marker",
 ];
 
 export type RenderPass = "ground" | "overlay" | "screen" | "all";
