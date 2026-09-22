@@ -11,6 +11,8 @@ import {
   normalizeTacticalReport,
   type TacticalReport,
 } from "./report-types";
+import { extractJsonObject } from "./json-repair";
+
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL = "google/gemini-3.6-flash";
@@ -46,17 +48,7 @@ Include ALL 8 section ids exactly once: ${TACTICAL_SECTION_IDS.join(", ")}.
 Allowed visualization mapIds:
 ${TACTICAL_MAPS.map((m) => `- ${m.id} (${m.label})`).join("\n")}`;
 
-function extractJson(content: string): unknown {
-  // Tolerate code fences or leading/trailing prose around the JSON object.
-  const fenced = content.match(/```(?:json)?\s*([\s\S]*?)```/);
-  const text = fenced ? fenced[1] : content;
-  const start = text.indexOf("{");
-  const end = text.lastIndexOf("}");
-  if (start === -1 || end === -1 || end <= start) {
-    throw new Error("AI returned no JSON object");
-  }
-  return JSON.parse(text.slice(start, end + 1));
-}
+
 
 export async function generateTacticalReportWithAI(
   summary: MatchAnalysisSummary,
@@ -81,7 +73,7 @@ export async function generateTacticalReportWithAI(
       ],
       response_format: { type: "json_object" },
       temperature: 0.4,
-      max_tokens: 6000,
+      max_tokens: 16000,
     }),
   });
 
@@ -102,6 +94,6 @@ export async function generateTacticalReportWithAI(
   const content = json.choices?.[0]?.message?.content;
   if (!content) throw new Error("AI returned an empty response");
 
-  const raw = extractJson(content);
+  const raw = extractJsonObject(content);
   return normalizeTacticalReport(raw, new Date().toISOString());
 }
