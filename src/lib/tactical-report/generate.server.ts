@@ -11,6 +11,8 @@ import {
   normalizeTacticalReport,
   type TacticalReport,
 } from "./report-types";
+import { extractJsonObject } from "./json-repair";
+
 
 const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const MODEL = "google/gemini-3.6-flash";
