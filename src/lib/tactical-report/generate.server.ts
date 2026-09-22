@@ -48,7 +48,6 @@ Include ALL 8 section ids exactly once: ${TACTICAL_SECTION_IDS.join(", ")}.
 Allowed visualization mapIds:
 ${TACTICAL_MAPS.map((m) => `- ${m.id} (${m.label})`).join("\n")}`;
 
-import { extractJsonObject } from "./json-repair";
 
 
 export async function generateTacticalReportWithAI(
