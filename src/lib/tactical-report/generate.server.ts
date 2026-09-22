@@ -94,6 +94,6 @@ export async function generateTacticalReportWithAI(
   const content = json.choices?.[0]?.message?.content;
   if (!content) throw new Error("AI returned an empty response");
 
-  const raw = extractJson(content);
+  const raw = extractJsonObject(content);
   return normalizeTacticalReport(raw, new Date().toISOString());
 }
