@@ -68,19 +68,25 @@ export function repairTruncatedJson(text: string): string | null {
 
   if (stack.length === 0) return null;
 
-  let body = text.slice(0, safeEnd).replace(/[,:]\s*$/, "");
-  // A dangling object key ("title": with no value) must go too.
-  body = body.replace(/,?\s*"(?:[^"\\]|\\.)*"\s*$/, (match, offset: number) => {
-    // keep the string when it is a value inside an array or a completed pair
-    const before = body.slice(0, offset).trimEnd();
-    return before.endsWith(":") || before.endsWith(",") || /[[{]$/.test(before) ? match : match;
-  });
-  body = body.replace(/(:\s*)$/, "");
-  if (/"\s*$/.test(body)) {
-    const before = body.replace(/,?\s*"(?:[^"\\]|\\.)*"\s*$/, "").trimEnd();
-    if (before.endsWith(":")) body = before.slice(0, -1).replace(/,?\s*"(?:[^"\\]|\\.)*"\s*$/, "");
+  let body = text.slice(0, safeEnd);
+  // Drop a dangling comma, or an object key whose value never arrived.
+  for (;;) {
+    const trimmed = body.trimEnd();
+    if (trimmed.endsWith(",")) {
+      body = trimmed.slice(0, -1);
+      continue;
+    }
+    if (trimmed.endsWith(":")) {
+      const withoutColon = trimmed.slice(0, -1).trimEnd();
+      const withoutKey = withoutColon.replace(/"(?:[^"\\]|\\.)*"$/, "");
+      if (withoutKey === withoutColon) return null;
+      body = withoutKey;
+      continue;
+    }
+    body = trimmed;
+    break;
   }
-  body = body.replace(/[,]\s*$/, "");
+
 
   const closers = stack
     .reverse()
