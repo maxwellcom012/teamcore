@@ -17,7 +17,14 @@ function pointInPolygon(
   return inside;
 }
 
-function boxBlur(alpha: Uint8Array, width: number, height: number, radius: number): Uint8Array {
+type AlphaBuffer = Uint8Array<ArrayBuffer>;
+
+function boxBlur(
+  alpha: AlphaBuffer,
+  width: number,
+  height: number,
+  radius: number,
+): AlphaBuffer {
   if (radius <= 0) return alpha;
   const out = new Uint8Array(alpha.length);
   for (let y = 0; y < height; y += 1) {

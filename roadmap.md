@@ -22,3 +22,9 @@
 - [x] Fluid, container-query based sequence cards that adapt to every screen size (no per-device tuning)
 - [ ] Produce a ≤20-second vertical TEAM CORE promo with anonymized app footage, including My Stats and a blurred KCB event-video moment.
 - [ ] Replace telestration chroma/background masking with instance masks, tracking, manual refinement, reliable erasing, and full-window video drawing.
+
+## TeamCore Desktop Studio (Tauri + React, folder `desktop/`)
+- [x] Phase 1 foundation: desktop shell, video engine, telestration engine, segmentation contract, cloud sync, export engine, config, logging, error handling, tests.
+- [ ] Connect a real player instance-segmentation runtime (local GPU or service) with tracking between keyframes.
+- [ ] Add the FFmpeg media processor (proxies, clip cutting, video export) and local frame/mask caching.
+- [ ] Bring the full drawing toolset and Tactical Decks into the desktop studio.
