@@ -80,8 +80,19 @@ export type DirectionOrigin = "stored" | "auto";
 export interface PeriodOrientation {
   direction: AttackDirection;
   origin: DirectionOrigin;
+  /** Mirror along the length of the pitch (x -> 100 - x). */
   mirror: boolean;
+  /**
+   * Mirror across the width of the pitch (y -> 100 - y). Swapping ends between
+   * halves is a 180 degree rotation, so the flanks swap as well. The tagging
+   * pitch only mirrors the DISPLAY along x, which means a half tagged while we
+   * attacked left keeps its y in the video frame: left back and right back end
+   * up on opposite touchlines from the other half. Full-match maps must undo
+   * that, otherwise average positions read mirrored.
+   */
+  mirrorY: boolean;
 }
+
 
 /** Sibling period of a half (halves always swap sides). */
 export function siblingPeriod(period: string): string | undefined {
