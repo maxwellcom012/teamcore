@@ -1,6 +1,5 @@
 node_modules
 dist
 .env
-.env.development
 src-tauri/target
 src-tauri/gen
