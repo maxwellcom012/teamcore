@@ -1,6 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  PenTool,
   Radio,
 
   LayoutDashboard,
@@ -96,13 +95,6 @@ const squad: NavItem[] = [
       "match_analysis.review",
     ],
     module: "match_analysis",
-  },
-  {
-    title: "Tactical Meetings",
-    url: "/meetings",
-    icon: PenTool,
-    permission: ["telestration.view", "telestration.manage"],
-    module: "telestration",
   },
 ];
 
