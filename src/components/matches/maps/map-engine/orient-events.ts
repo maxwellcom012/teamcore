@@ -1,15 +1,17 @@
 // Attacking-direction normalization for the Visualization Center.
 //
-// Events are tagged on the raw video canvas, so the side our team attacks
-// depends on how the match was filmed and which half it is. Every map assumes
-// one convention ("we always attack to the right"), so periods where we
-// attacked left are mirrored here, at the presentation boundary only — the
-// stored event model never changes.
+// Events are rendered in one analysis convention: our team attacks right.
 //
-// Direction resolution order:
-//   1. the analyst's stored per-period setting on the match, when present
-//   2. auto-detection from the events of that period (shots, then passes)
-//   3. the opposite of the sibling half (halves always swap)
+// Newer tagging screens already save coordinates in that convention, even when
+// the DISPLAY is flipped for a left-attacking half. Older records can still be
+// raw video coordinates. The mirror decision therefore must come from the
+// coordinates themselves when they contain enough evidence; the analyst's stored
+// per-period direction remains the label/status fallback, not a blind transform.
+//
+// Mirror resolution order:
+//   1. coordinate evidence from the events of that period (shots, then passes)
+//   2. the opposite of the sibling half when the period itself has no evidence
+//   3. the analyst's stored per-period setting as a legacy fallback
 //   4. "right" (no mirroring) when genuinely undecidable
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
@@ -104,9 +106,15 @@ export function resolveOrientationDetail(
 
   const periods = new Set<string>([...ORIENTED_PERIODS, ...byPeriod.keys()]);
   const direction = new Map<string, AttackDirection | null>();
+  const coordinateDirection = new Map<string, AttackDirection | null>();
   const origin = new Map<string, DirectionOrigin>();
+  const mirror = new Map<string, boolean | null>();
 
   for (const p of periods) {
+    const detected = detectDirection(byPeriod.get(p) ?? []);
+    coordinateDirection.set(p, detected);
+    mirror.set(p, detected == null ? null : detected === "left");
+
     const fromStore = stored?.[p];
     if (fromStore === "left" || fromStore === "right") {
       direction.set(p, fromStore);
@@ -114,20 +122,39 @@ export function resolveOrientationDetail(
       continue;
     }
     origin.set(p, "auto");
-    direction.set(p, detectDirection(byPeriod.get(p) ?? []));
+    direction.set(p, detected);
   }
 
-  // Fall back to the sibling half — halves always swap sides.
+  // Display labels fall back to the sibling half — halves always swap sides.
   for (const p of periods) {
     if (direction.get(p)) continue;
     const sib = SIBLING[p] ? direction.get(SIBLING[p]!) : null;
     if (sib) direction.set(p, sib === "left" ? "right" : "left");
   }
 
+  // Coordinate normalization falls back separately. This is deliberately not a
+  // blind use of the stored setting: modern tags can have `stored.left` while
+  // their saved coordinates already point to x=100. That was the cause of full-
+  // match pass networks showing the two halves in opposite directions.
+  for (const p of periods) {
+    if (mirror.get(p) != null) continue;
+    const sib = SIBLING[p] ? mirror.get(SIBLING[p]!) : null;
+    if (sib != null) mirror.set(p, !sib);
+  }
+  for (const p of periods) {
+    if (mirror.get(p) != null) continue;
+    const fromStore = stored?.[p];
+    mirror.set(p, fromStore === "left" ? true : false);
+  }
+
   const out = new Map<string, PeriodOrientation>();
   for (const p of periods) {
     const dir = direction.get(p) ?? "right";
-    out.set(p, { direction: dir, origin: origin.get(p) ?? "auto", mirror: dir === "left" });
+    out.set(p, {
+      direction: dir,
+      origin: origin.get(p) ?? "auto",
+      mirror: mirror.get(p) ?? coordinateDirection.get(p) === "left",
+    });
   }
   return out;
 }
