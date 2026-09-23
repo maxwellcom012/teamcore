@@ -38,10 +38,16 @@ describe("resolveOrientation", () => {
     expect(m.get("second_half")).toBe(false);
   });
 
-  it("prefers the stored setting over detection", () => {
+  it("uses coordinate evidence over stored direction when deciding whether to mirror", () => {
     const events = [shot("first_half", 95), shot("first_half", 92)];
     const m = resolveOrientation(events, { first_half: "left" });
+    expect(m.get("first_half")).toBe(false);
+  });
+
+  it("uses stored direction as a fallback when coordinates cannot decide", () => {
+    const m = resolveOrientation([], { first_half: "left", second_half: "right" });
     expect(m.get("first_half")).toBe(true);
+    expect(m.get("second_half")).toBe(false);
   });
 
   it("resolves a period with no shots from its sibling half", () => {
@@ -60,6 +66,15 @@ describe("orientEvents", () => {
     expect(out[0]!.y_start).toBe(70);
     expect(out[1]!.x_start).toBe(80);
     expect(out[1]!.y_start).toBe(30);
+  });
+
+  it("keeps full-match maps unified when stored halves swap but saved coordinates are already normalized", () => {
+    const events = [shot("first_half", 97, 40), shot("second_half", 98, 60)];
+    const out = orientEvents(events, { first_half: "left", second_half: "right" });
+    expect(out[0]!.x_start).toBe(97);
+    expect(out[0]!.y_start).toBe(40);
+    expect(out[1]!.x_start).toBe(98);
+    expect(out[1]!.y_start).toBe(60);
   });
 });
 

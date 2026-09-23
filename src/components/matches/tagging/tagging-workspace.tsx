@@ -62,7 +62,7 @@ import { FocusModeBar } from "./focus-mode-bar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AttackDirectionToggle } from "@/components/matches/maps/center/attack-direction-toggle";
 import {
-  resolveOrientation,
+  resolveOrientationDetail,
   ORIENTED_PERIODS,
   type AttackDirection,
   type AttackDirectionMap,
@@ -445,9 +445,9 @@ function TaggingWorkspaceInner({
   
   const direction = directionOverride ?? storedDirection ?? {};
   const resolvedDirection = useMemo(() => {
-    const mirrored = resolveOrientation(events, direction);
+    const detail = resolveOrientationDetail(events, direction);
     const out = new Map<string, AttackDirection>();
-    for (const [p, m] of mirrored) out.set(p, m ? "left" : "right");
+    for (const [p, d] of detail) out.set(p, d.direction);
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [events, JSON.stringify(direction)]);
