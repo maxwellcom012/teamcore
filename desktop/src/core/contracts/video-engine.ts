@@ -1,5 +1,7 @@
 import type { Result } from "../errors";
 import type { LocalMediaFile } from "./desktop-shell";
+import type { FrameClock, FrameRateSource, VideoStore, ViewZoom } from "../video/video-store";
+import type { PeriodId, PlaybackScope } from "../video/periods";
 
 export interface VideoClipInfo {
   readonly durationSeconds: number;
@@ -9,40 +11,83 @@ export interface VideoClipInfo {
 }
 
 export interface FrameRequest {
-  readonly timeSeconds: number;
+  /** Omit to capture the frame currently on screen without seeking. */
+  readonly timeSeconds?: number;
   /** Optional downscale for fast previews or model input. */
   readonly maxWidth?: number;
 }
 
 export interface CapturedFrame {
   readonly timeSeconds: number;
+  readonly frame: number;
   readonly width: number;
   readonly height: number;
   /** RGBA pixels, row-major. */
   readonly pixels: Uint8ClampedArray;
 }
 
-/** Layer 2 — video engine: loading, playback control, frame-accurate access. */
+/**
+ * Layer 2 — video engine. Owns playback state in `store` (outside React) and
+ * guarantees frame-accurate positioning. Media is streamed from disk; the
+ * engine never reads a whole file into memory.
+ */
 export interface VideoEngine {
   readonly id: string;
+  readonly store: VideoStore;
   open(file: LocalMediaFile): Promise<Result<VideoClipInfo>>;
   close(): void;
   play(): Promise<Result<void>>;
   pause(): void;
+  togglePlay(): Promise<Result<void>>;
+  /** Exact seek; resolves once the frame at that time is decoded. */
   seek(timeSeconds: number): Promise<Result<void>>;
+  /** Non-blocking, coalesced seek for timeline dragging. */
+  scrub(timeSeconds: number): void;
+  /** Finish a drag with an exact seek and resume playback if it was running. */
+  endScrub(): Promise<Result<void>>;
+  seekFrame(frame: number): Promise<Result<number>>;
   stepFrames(count: number): Promise<Result<number>>;
+  stepSeconds(seconds: number): Promise<Result<void>>;
+  setRate(rate: number): void;
+  setFrameRate(fps: number, source: FrameRateSource): void;
+  /** Holds the current frame instantly; resumes playback after `ms` if it was playing. */
+  freeze(ms: number): void;
+  unfreeze(): void;
+  setZoom(zoom: ViewZoom): void;
+  setPeriodMark(period: PeriodId, timeSeconds: number | null): void;
+  selectScope(scope: PlaybackScope): Promise<Result<void>>;
   currentTime(): number;
-  captureFrame(request: FrameRequest): Promise<Result<CapturedFrame>>;
+  frameClock(): FrameClock;
+  captureFrame(request?: FrameRequest): Promise<Result<CapturedFrame>>;
+  /** Drawable source for compositing and export. */
+  frameSource(): CanvasImageSource | null;
 }
 
-/** Future FFmpeg-backed work (transcode, clip cut, proxy generation). */
+export interface MediaProbe {
+  readonly durationSeconds: number;
+  readonly frameRate: number;
+  readonly width: number;
+  readonly height: number;
+  readonly videoCodec: string;
+  readonly audioCodec: string | null;
+  readonly keyframeIntervalSeconds: number | null;
+}
+
+export interface MediaProcessorStatus {
+  readonly available: boolean;
+  readonly version: string | null;
+  readonly reason: string | null;
+}
+
+/**
+ * Future FFmpeg-backed work: exact frame rate probing, proxies for smooth
+ * scrubbing on long-GOP files, clip cutting and burned-in video export.
+ */
 export interface MediaProcessor {
   readonly id: string;
-  available(): boolean;
+  status(): Promise<MediaProcessorStatus>;
+  probe(file: LocalMediaFile): Promise<Result<MediaProbe>>;
   makeProxy(file: LocalMediaFile, height: number): Promise<Result<LocalMediaFile>>;
-  cutClip(
-    file: LocalMediaFile,
-    startSeconds: number,
-    endSeconds: number,
-  ): Promise<Result<LocalMediaFile>>;
+  cutClip(file: LocalMediaFile, startSeconds: number, endSeconds: number): Promise<Result<LocalMediaFile>>;
+  extractFrame(file: LocalMediaFile, frame: number, frameRate: number): Promise<Result<Uint8Array>>;
 }
