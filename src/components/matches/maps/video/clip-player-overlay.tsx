@@ -247,6 +247,8 @@ export function ClipPlayerOverlay({
                   setError("This video could not be loaded — check the file or the URL")
                 }
               />
+            </div>
+
 
             <div className="flex flex-wrap items-center gap-2">
               <Button
