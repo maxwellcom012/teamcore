@@ -33,7 +33,6 @@ import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedMyCorrectivesRouteImport } from './routes/_authenticated/my-correctives'
 import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authenticated/module-settings'
 import { Route as AuthenticatedMobileAppRouteImport } from './routes/_authenticated/mobile-app'
-import { Route as AuthenticatedMeetingsRouteImport } from './routes/_authenticated/meetings'
 import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
 import { Route as AuthenticatedInjuriesRouteImport } from './routes/_authenticated/injuries'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
@@ -51,7 +50,6 @@ import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
 import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
 import { Route as AuthenticatedMobileAppIndexRouteImport } from './routes/_authenticated/mobile-app.index'
-import { Route as AuthenticatedMeetingsIndexRouteImport } from './routes/_authenticated/meetings.index'
 import { Route as AuthenticatedMatchesIndexRouteImport } from './routes/_authenticated/matches.index'
 import { Route as AuthenticatedLiveAnalysisIndexRouteImport } from './routes/_authenticated/live-analysis.index'
 import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
@@ -59,7 +57,6 @@ import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './rout
 import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
 import { Route as AuthenticatedAnnouncementsIndexRouteImport } from './routes/_authenticated/announcements.index'
 import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
-import { Route as ApiPublicPlayerSegmentationRouteImport } from './routes/api/public/player-segmentation'
 import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
 import { Route as AuthenticatedWellnessSettingsRouteImport } from './routes/_authenticated/wellness.settings'
 import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
@@ -133,7 +130,6 @@ import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './ro
 import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
 import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
 import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
-import { Route as AuthenticatedMeetingsIdPresentRouteImport } from './routes/_authenticated/meetings.$id.present'
 import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
 import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
 import { Route as AuthenticatedMatchesIdVideoRouteImport } from './routes/_authenticated/matches.$id.video'
@@ -279,11 +275,6 @@ const AuthenticatedMobileAppRoute = AuthenticatedMobileAppRouteImport.update({
   path: '/mobile-app',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedMeetingsRoute = AuthenticatedMeetingsRouteImport.update({
-  id: '/meetings',
-  path: '/meetings',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
 const AuthenticatedMatchesRoute = AuthenticatedMatchesRouteImport.update({
   id: '/matches',
   path: '/matches',
@@ -379,12 +370,6 @@ const AuthenticatedMobileAppIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedMobileAppRoute,
   } as any)
-const AuthenticatedMeetingsIndexRoute =
-  AuthenticatedMeetingsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMeetingsRoute,
-  } as any)
 const AuthenticatedMatchesIndexRoute =
   AuthenticatedMatchesIndexRouteImport.update({
     id: '/',
@@ -426,12 +411,6 @@ const ApiPublicVideoProxyRoute = ApiPublicVideoProxyRouteImport.update({
   path: '/api/public/video-proxy',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiPublicPlayerSegmentationRoute =
-  ApiPublicPlayerSegmentationRouteImport.update({
-    id: '/api/public/player-segmentation',
-    path: '/api/public/player-segmentation',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const AuthenticatedWellnessTodayRoute =
   AuthenticatedWellnessTodayRouteImport.update({
     id: '/today',
@@ -864,12 +843,6 @@ const AuthenticatedNotificationsSchedulesIdRoute =
     path: '/$id',
     getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
   } as any)
-const AuthenticatedMeetingsIdPresentRoute =
-  AuthenticatedMeetingsIdPresentRouteImport.update({
-    id: '/$id/present',
-    path: '/$id/present',
-    getParentRoute: () => AuthenticatedMeetingsRoute,
-  } as any)
 const AuthenticatedMatchesStatisticsTeamRoute =
   AuthenticatedMatchesStatisticsTeamRouteImport.update({
     id: '/team',
@@ -976,7 +949,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/matches': typeof AuthenticatedMatchesRouteWithChildren
-  '/meetings': typeof AuthenticatedMeetingsRouteWithChildren
   '/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -1044,7 +1016,6 @@ export interface FileRoutesByFullPath {
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
-  '/api/public/player-segmentation': typeof ApiPublicPlayerSegmentationRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance/': typeof AuthenticatedAttendanceIndexRoute
@@ -1052,7 +1023,6 @@ export interface FileRoutesByFullPath {
   '/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/live-analysis/': typeof AuthenticatedLiveAnalysisIndexRoute
   '/matches/': typeof AuthenticatedMatchesIndexRoute
-  '/meetings/': typeof AuthenticatedMeetingsIndexRoute
   '/mobile-app/': typeof AuthenticatedMobileAppIndexRoute
   '/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
   '/notifications/': typeof AuthenticatedNotificationsIndexRoute
@@ -1076,7 +1046,6 @@ export interface FileRoutesByFullPath {
   '/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
-  '/meetings/$id/present': typeof AuthenticatedMeetingsIdPresentRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -1166,7 +1135,6 @@ export interface FileRoutesByTo {
   '/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/wellness/today': typeof AuthenticatedWellnessTodayRoute
-  '/api/public/player-segmentation': typeof ApiPublicPlayerSegmentationRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/announcements': typeof AuthenticatedAnnouncementsIndexRoute
   '/attendance': typeof AuthenticatedAttendanceIndexRoute
@@ -1174,7 +1142,6 @@ export interface FileRoutesByTo {
   '/injuries': typeof AuthenticatedInjuriesIndexRoute
   '/live-analysis': typeof AuthenticatedLiveAnalysisIndexRoute
   '/matches': typeof AuthenticatedMatchesIndexRoute
-  '/meetings': typeof AuthenticatedMeetingsIndexRoute
   '/mobile-app': typeof AuthenticatedMobileAppIndexRoute
   '/my-correctives': typeof AuthenticatedMyCorrectivesIndexRoute
   '/notifications': typeof AuthenticatedNotificationsIndexRoute
@@ -1198,7 +1165,6 @@ export interface FileRoutesByTo {
   '/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
-  '/meetings/$id/present': typeof AuthenticatedMeetingsIdPresentRoute
   '/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -1241,7 +1207,6 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/injuries': typeof AuthenticatedInjuriesRouteWithChildren
   '/_authenticated/matches': typeof AuthenticatedMatchesRouteWithChildren
-  '/_authenticated/meetings': typeof AuthenticatedMeetingsRouteWithChildren
   '/_authenticated/mobile-app': typeof AuthenticatedMobileAppRouteWithChildren
   '/_authenticated/module-settings': typeof AuthenticatedModuleSettingsRoute
   '/_authenticated/my-correctives': typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -1309,7 +1274,6 @@ export interface FileRoutesById {
   '/_authenticated/wellness/questions': typeof AuthenticatedWellnessQuestionsRoute
   '/_authenticated/wellness/settings': typeof AuthenticatedWellnessSettingsRoute
   '/_authenticated/wellness/today': typeof AuthenticatedWellnessTodayRoute
-  '/api/public/player-segmentation': typeof ApiPublicPlayerSegmentationRoute
   '/api/public/video-proxy': typeof ApiPublicVideoProxyRoute
   '/_authenticated/announcements/': typeof AuthenticatedAnnouncementsIndexRoute
   '/_authenticated/attendance/': typeof AuthenticatedAttendanceIndexRoute
@@ -1317,7 +1281,6 @@ export interface FileRoutesById {
   '/_authenticated/injuries/': typeof AuthenticatedInjuriesIndexRoute
   '/_authenticated/live-analysis/': typeof AuthenticatedLiveAnalysisIndexRoute
   '/_authenticated/matches/': typeof AuthenticatedMatchesIndexRoute
-  '/_authenticated/meetings/': typeof AuthenticatedMeetingsIndexRoute
   '/_authenticated/mobile-app/': typeof AuthenticatedMobileAppIndexRoute
   '/_authenticated/my-correctives/': typeof AuthenticatedMyCorrectivesIndexRoute
   '/_authenticated/notifications/': typeof AuthenticatedNotificationsIndexRoute
@@ -1341,7 +1304,6 @@ export interface FileRoutesById {
   '/_authenticated/matches/$id/video': typeof AuthenticatedMatchesIdVideoRoute
   '/_authenticated/matches/$id/visualization': typeof AuthenticatedMatchesIdVisualizationRoute
   '/_authenticated/matches/statistics/team': typeof AuthenticatedMatchesStatisticsTeamRoute
-  '/_authenticated/meetings/$id/present': typeof AuthenticatedMeetingsIdPresentRoute
   '/_authenticated/notifications/schedules/$id': typeof AuthenticatedNotificationsSchedulesIdRoute
   '/_authenticated/notifications/schedules/new': typeof AuthenticatedNotificationsSchedulesNewRoute
   '/_authenticated/notifications/templates/$id': typeof AuthenticatedNotificationsTemplatesIdRoute
@@ -1384,7 +1346,6 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/injuries'
     | '/matches'
-    | '/meetings'
     | '/mobile-app'
     | '/module-settings'
     | '/my-correctives'
@@ -1452,7 +1413,6 @@ export interface FileRouteTypes {
     | '/wellness/questions'
     | '/wellness/settings'
     | '/wellness/today'
-    | '/api/public/player-segmentation'
     | '/api/public/video-proxy'
     | '/announcements/'
     | '/attendance/'
@@ -1460,7 +1420,6 @@ export interface FileRouteTypes {
     | '/injuries/'
     | '/live-analysis/'
     | '/matches/'
-    | '/meetings/'
     | '/mobile-app/'
     | '/my-correctives/'
     | '/notifications/'
@@ -1484,7 +1443,6 @@ export interface FileRouteTypes {
     | '/matches/$id/video'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
-    | '/meetings/$id/present'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1574,7 +1532,6 @@ export interface FileRouteTypes {
     | '/wellness/questions'
     | '/wellness/settings'
     | '/wellness/today'
-    | '/api/public/player-segmentation'
     | '/api/public/video-proxy'
     | '/announcements'
     | '/attendance'
@@ -1582,7 +1539,6 @@ export interface FileRouteTypes {
     | '/injuries'
     | '/live-analysis'
     | '/matches'
-    | '/meetings'
     | '/mobile-app'
     | '/my-correctives'
     | '/notifications'
@@ -1606,7 +1562,6 @@ export interface FileRouteTypes {
     | '/matches/$id/video'
     | '/matches/$id/visualization'
     | '/matches/statistics/team'
-    | '/meetings/$id/present'
     | '/notifications/schedules/$id'
     | '/notifications/schedules/new'
     | '/notifications/templates/$id'
@@ -1648,7 +1603,6 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/injuries'
     | '/_authenticated/matches'
-    | '/_authenticated/meetings'
     | '/_authenticated/mobile-app'
     | '/_authenticated/module-settings'
     | '/_authenticated/my-correctives'
@@ -1716,7 +1670,6 @@ export interface FileRouteTypes {
     | '/_authenticated/wellness/questions'
     | '/_authenticated/wellness/settings'
     | '/_authenticated/wellness/today'
-    | '/api/public/player-segmentation'
     | '/api/public/video-proxy'
     | '/_authenticated/announcements/'
     | '/_authenticated/attendance/'
@@ -1724,7 +1677,6 @@ export interface FileRouteTypes {
     | '/_authenticated/injuries/'
     | '/_authenticated/live-analysis/'
     | '/_authenticated/matches/'
-    | '/_authenticated/meetings/'
     | '/_authenticated/mobile-app/'
     | '/_authenticated/my-correctives/'
     | '/_authenticated/notifications/'
@@ -1748,7 +1700,6 @@ export interface FileRouteTypes {
     | '/_authenticated/matches/$id/video'
     | '/_authenticated/matches/$id/visualization'
     | '/_authenticated/matches/statistics/team'
-    | '/_authenticated/meetings/$id/present'
     | '/_authenticated/notifications/schedules/$id'
     | '/_authenticated/notifications/schedules/new'
     | '/_authenticated/notifications/templates/$id'
@@ -1782,7 +1733,6 @@ export interface RootRouteChildren {
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SignUpRoute: typeof SignUpRoute
-  ApiPublicPlayerSegmentationRoute: typeof ApiPublicPlayerSegmentationRoute
   ApiPublicVideoProxyRoute: typeof ApiPublicVideoProxyRoute
   ApiPublicHooksAiScanRoute: typeof ApiPublicHooksAiScanRoute
   ApiPublicHooksAnnouncementDispatchRoute: typeof ApiPublicHooksAnnouncementDispatchRoute
@@ -1965,13 +1915,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMobileAppRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/meetings': {
-      id: '/_authenticated/meetings'
-      path: '/meetings'
-      fullPath: '/meetings'
-      preLoaderRoute: typeof AuthenticatedMeetingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
     '/_authenticated/matches': {
       id: '/_authenticated/matches'
       path: '/matches'
@@ -2091,13 +2034,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMobileAppIndexRouteImport
       parentRoute: typeof AuthenticatedMobileAppRoute
     }
-    '/_authenticated/meetings/': {
-      id: '/_authenticated/meetings/'
-      path: '/'
-      fullPath: '/meetings/'
-      preLoaderRoute: typeof AuthenticatedMeetingsIndexRouteImport
-      parentRoute: typeof AuthenticatedMeetingsRoute
-    }
     '/_authenticated/matches/': {
       id: '/_authenticated/matches/'
       path: '/'
@@ -2145,13 +2081,6 @@ declare module '@tanstack/react-router' {
       path: '/api/public/video-proxy'
       fullPath: '/api/public/video-proxy'
       preLoaderRoute: typeof ApiPublicVideoProxyRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/player-segmentation': {
-      id: '/api/public/player-segmentation'
-      path: '/api/public/player-segmentation'
-      fullPath: '/api/public/player-segmentation'
-      preLoaderRoute: typeof ApiPublicPlayerSegmentationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/wellness/today': {
@@ -2665,13 +2594,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
       parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
     }
-    '/_authenticated/meetings/$id/present': {
-      id: '/_authenticated/meetings/$id/present'
-      path: '/$id/present'
-      fullPath: '/meetings/$id/present'
-      preLoaderRoute: typeof AuthenticatedMeetingsIdPresentRouteImport
-      parentRoute: typeof AuthenticatedMeetingsRoute
-    }
     '/_authenticated/matches/statistics/team': {
       id: '/_authenticated/matches/statistics/team'
       path: '/team'
@@ -3004,21 +2926,6 @@ const AuthenticatedMatchesRouteChildren: AuthenticatedMatchesRouteChildren = {
 const AuthenticatedMatchesRouteWithChildren =
   AuthenticatedMatchesRoute._addFileChildren(AuthenticatedMatchesRouteChildren)
 
-interface AuthenticatedMeetingsRouteChildren {
-  AuthenticatedMeetingsIndexRoute: typeof AuthenticatedMeetingsIndexRoute
-  AuthenticatedMeetingsIdPresentRoute: typeof AuthenticatedMeetingsIdPresentRoute
-}
-
-const AuthenticatedMeetingsRouteChildren: AuthenticatedMeetingsRouteChildren = {
-  AuthenticatedMeetingsIndexRoute: AuthenticatedMeetingsIndexRoute,
-  AuthenticatedMeetingsIdPresentRoute: AuthenticatedMeetingsIdPresentRoute,
-}
-
-const AuthenticatedMeetingsRouteWithChildren =
-  AuthenticatedMeetingsRoute._addFileChildren(
-    AuthenticatedMeetingsRouteChildren,
-  )
-
 interface AuthenticatedMobileAppRouteChildren {
   AuthenticatedMobileAppCoverageRoute: typeof AuthenticatedMobileAppCoverageRoute
   AuthenticatedMobileAppDevicesRoute: typeof AuthenticatedMobileAppDevicesRoute
@@ -3246,7 +3153,6 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedInjuriesRoute: typeof AuthenticatedInjuriesRouteWithChildren
   AuthenticatedMatchesRoute: typeof AuthenticatedMatchesRouteWithChildren
-  AuthenticatedMeetingsRoute: typeof AuthenticatedMeetingsRouteWithChildren
   AuthenticatedMobileAppRoute: typeof AuthenticatedMobileAppRouteWithChildren
   AuthenticatedModuleSettingsRoute: typeof AuthenticatedModuleSettingsRoute
   AuthenticatedMyCorrectivesRoute: typeof AuthenticatedMyCorrectivesRouteWithChildren
@@ -3285,7 +3191,6 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedInjuriesRoute: AuthenticatedInjuriesRouteWithChildren,
   AuthenticatedMatchesRoute: AuthenticatedMatchesRouteWithChildren,
-  AuthenticatedMeetingsRoute: AuthenticatedMeetingsRouteWithChildren,
   AuthenticatedMobileAppRoute: AuthenticatedMobileAppRouteWithChildren,
   AuthenticatedModuleSettingsRoute: AuthenticatedModuleSettingsRoute,
   AuthenticatedMyCorrectivesRoute: AuthenticatedMyCorrectivesRouteWithChildren,
@@ -3324,7 +3229,6 @@ const rootRouteChildren: RootRouteChildren = {
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SignUpRoute: SignUpRoute,
-  ApiPublicPlayerSegmentationRoute: ApiPublicPlayerSegmentationRoute,
   ApiPublicVideoProxyRoute: ApiPublicVideoProxyRoute,
   ApiPublicHooksAiScanRoute: ApiPublicHooksAiScanRoute,
   ApiPublicHooksAnnouncementDispatchRoute:
