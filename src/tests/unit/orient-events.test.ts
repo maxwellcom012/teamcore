@@ -68,14 +68,18 @@ describe("orientEvents", () => {
     expect(out[1]!.y_start).toBe(30);
   });
 
-  it("keeps full-match maps unified when stored halves swap but saved coordinates are already normalized", () => {
+  it("keeps the attacking end and swaps the flanks when stored halves swap but x is already normalized", () => {
+    // Swapping ends is a 180 degree rotation: x is already stored in the
+    // "attack right" frame, so only the touchlines still have to be swapped,
+    // otherwise full-match average positions read mirrored.
     const events = [shot("first_half", 97, 40), shot("second_half", 98, 60)];
     const out = orientEvents(events, { first_half: "left", second_half: "right" });
     expect(out[0]!.x_start).toBe(97);
-    expect(out[0]!.y_start).toBe(40);
+    expect(out[0]!.y_start).toBe(60);
     expect(out[1]!.x_start).toBe(98);
     expect(out[1]!.y_start).toBe(60);
   });
+
 });
 
 describe("resolveOrientationDetail", () => {
