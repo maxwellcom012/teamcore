@@ -168,7 +168,7 @@ export function resolveOrientationDetail(
       // Ends swapped in this half -> the flanks swapped too, so y must come
       // back into the "we attack right" frame even when x is already stored
       // normalized by the tagging pitch.
-      mirrorY: dir === "left",
+      mirrorY: (mirror.get(p) ?? false) || dir === "left",
     });
   }
   return out;
