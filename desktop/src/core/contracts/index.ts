@@ -4,3 +4,6 @@ export type * from "./telestration-engine";
 export type * from "./segmentation-engine";
 export type * from "./cloud-sync";
 export type * from "./export-engine";
+export type * from "./compute";
+export type * from "../video/video-store";
+export type * from "../video/periods";

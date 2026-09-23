@@ -7,6 +7,8 @@ export interface LocalMediaFile {
   /** URL the video element can load (Tauri asset URL or blob URL in the browser). */
   readonly sourceUrl: string;
   readonly sizeBytes?: number;
+  /** Last modified time (ms since epoch) — part of the cache key. */
+  readonly modifiedAt?: number;
 }
 
 export interface ShellCapabilities {
@@ -25,4 +27,12 @@ export interface DesktopShell {
   /** Directory used for local caches (frames, masks, exports). */
   cacheDirectory(): Promise<Result<string>>;
   writeBinary(relativePath: string, data: Uint8Array): Promise<Result<string>>;
+  /** Small text files in the app cache (indexes, settings). `null` when missing. */
+  readText(relativePath: string): Promise<Result<string | null>>;
+  writeText(relativePath: string, text: string): Promise<Result<string>>;
+  /** Re-open a file that was opened before (native shell only). */
+  openPath(path: string): Promise<Result<LocalMediaFile>>;
+  canReopenByPath(): boolean;
+  /** Whole-window full screen (native) or element full screen (browser). */
+  setFullscreen(element: HTMLElement | null, on: boolean): Promise<Result<void>>;
 }

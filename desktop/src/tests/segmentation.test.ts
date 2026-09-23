@@ -7,6 +7,7 @@ import type { CapturedFrame } from "../core/contracts";
 const logger = createLogger({ scope: "test", level: "error", sinks: [new MemorySink()] });
 
 const frame: CapturedFrame = {
+  frame: 0,
   timeSeconds: 12,
   width: 4,
   height: 4,
