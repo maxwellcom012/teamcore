@@ -80,8 +80,19 @@ export type DirectionOrigin = "stored" | "auto";
 export interface PeriodOrientation {
   direction: AttackDirection;
   origin: DirectionOrigin;
+  /** Mirror along the length of the pitch (x -> 100 - x). */
   mirror: boolean;
+  /**
+   * Mirror across the width of the pitch (y -> 100 - y). Swapping ends between
+   * halves is a 180 degree rotation, so the flanks swap as well. The tagging
+   * pitch only mirrors the DISPLAY along x, which means a half tagged while we
+   * attacked left keeps its y in the video frame: left back and right back end
+   * up on opposite touchlines from the other half. Full-match maps must undo
+   * that, otherwise average positions read mirrored.
+   */
+  mirrorY: boolean;
 }
+
 
 /** Sibling period of a half (halves always swap sides). */
 export function siblingPeriod(period: string): string | undefined {
@@ -154,6 +165,10 @@ export function resolveOrientationDetail(
       direction: dir,
       origin: origin.get(p) ?? "auto",
       mirror: mirror.get(p) ?? coordinateDirection.get(p) === "left",
+      // Ends swapped in this half -> the flanks swapped too, so y must come
+      // back into the "we attack right" frame even when x is already stored
+      // normalized by the tagging pitch.
+      mirrorY: (mirror.get(p) ?? false) || dir === "left",
     });
   }
   return out;
@@ -173,24 +188,46 @@ export function resolveOrientation(
   return out;
 }
 
+export interface PeriodFlip {
+  x: boolean;
+  y: boolean;
+}
+
+/** Per-period axis flips that bring every event into one attacking frame. */
+export function resolveFlips(
+  events: readonly OverlayEvent[],
+  stored?: AttackDirectionMap | null,
+): Map<string, PeriodFlip> {
+  const detail = resolveOrientationDetail(events, stored);
+  const out = new Map<string, PeriodFlip>();
+  for (const [p, d] of detail) out.set(p, { x: d.mirror, y: d.mirrorY });
+  return out;
+}
 
 function mirror(v: number | null | undefined): number | null | undefined {
   return v == null ? v : 100 - v;
 }
 
-function flip(e: OverlayEvent): OverlayEvent {
+function flip(e: OverlayEvent, axes: PeriodFlip): OverlayEvent {
   return {
     ...e,
-    x_start: mirror(e.x_start),
-    y_start: mirror(e.y_start),
-    x_end: mirror(e.x_end),
-    y_end: mirror(e.y_end),
+    x_start: axes.x ? mirror(e.x_start) : e.x_start,
+    y_start: axes.y ? mirror(e.y_start) : e.y_start,
+    x_end: axes.x ? mirror(e.x_end) : e.x_end,
+    y_end: axes.y ? mirror(e.y_end) : e.y_end,
   };
 }
 
-export function orientEvent(e: OverlayEvent, mirrored: ReadonlyMap<string, boolean>): OverlayEvent {
-  if (!e.period || !mirrored.get(e.period)) return e;
-  return flip(e);
+export function orientEvent(
+  e: OverlayEvent,
+  mirrored: ReadonlyMap<string, boolean | PeriodFlip>,
+): OverlayEvent {
+  if (!e.period) return e;
+  const entry = mirrored.get(e.period);
+  if (entry == null) return e;
+  const axes: PeriodFlip = typeof entry === "boolean" ? { x: entry, y: entry } : entry;
+  if (!axes.x && !axes.y) return e;
+  return flip(e, axes);
 }
 
 /** Same events, all in the "attacking to the right" frame. */
@@ -198,6 +235,7 @@ export function orientEvents(
   events: readonly OverlayEvent[],
   stored?: AttackDirectionMap | null,
 ): OverlayEvent[] {
-  const mirrored = resolveOrientation(events, stored);
-  return events.map((e) => orientEvent(e, mirrored));
+  const flips = resolveFlips(events, stored);
+  return events.map((e) => orientEvent(e, flips));
 }
+
