@@ -62,7 +62,7 @@ export function createTauriShell(logger: Logger): DesktopShell {
       return result;
     },
     setFullscreen(_element, on) {
-      return attempt("shell", "Full screen is not available.", async () => {
+      return attempt("filesystem", "Full screen is not available.", async () => {
         const { getCurrentWindow } = await import("@tauri-apps/api/window");
         await getCurrentWindow().setFullscreen(on);
       });
@@ -145,7 +145,7 @@ export function createBrowserShell(logger: Logger): DesktopShell {
     },
     canReopenByPath: () => false,
     setFullscreen(element, on) {
-      return attempt("shell", "Full screen is not available.", async () => {
+      return attempt("filesystem", "Full screen is not available.", async () => {
         if (on && element && !document.fullscreenElement) await element.requestFullscreen();
         else if (!on && document.fullscreenElement) await document.exitFullscreen();
       });

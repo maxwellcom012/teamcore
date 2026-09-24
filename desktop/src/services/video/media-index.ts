@@ -76,8 +76,12 @@ export function createMediaIndex(
   const listeners = new Set<() => void>();
   let timer: ReturnType<typeof setTimeout> | null = null;
   let dirty = false;
+  let sorted: MediaIndexEntry[] | null = null;
 
-  const notify = () => listeners.forEach((l) => l());
+  const notify = () => {
+    sorted = null;
+    listeners.forEach((l) => l());
+  };
   const schedule = () => {
     dirty = true;
     notify();
@@ -97,17 +101,19 @@ export function createMediaIndex(
         }
         entries.clear();
         for (const entry of parsed.data.entries) entries.set(entry.key, entry as MediaIndexEntry);
+        sorted = null;
         notify();
       } catch (cause) {
         log.warn("Media index could not be loaded", cause);
       }
     },
     get: (key) => entries.get(key) ?? null,
-    list: () => [...entries.values()].sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt)),
+    // Stable reference between changes so React can subscribe to it.
+    list: () => (sorted ??= [...entries.values()].sort((a, b) => b.lastOpenedAt.localeCompare(a.lastOpenedAt))),
     upsert(entry) {
       entries.set(entry.key, entry);
-      const sorted = index.list();
-      for (const stale of sorted.slice(MAX_ENTRIES)) entries.delete(stale.key);
+      sorted = null;
+      for (const stale of index.list().slice(MAX_ENTRIES)) entries.delete(stale.key);
       schedule();
     },
     patch(key, patch) {

@@ -327,7 +327,7 @@ function ClipCard({ engine }: { engine: VideoEngine }) {
           {state.file.name}
           <br />
           {state.width}×{state.height} · {formatClock(state.durationSeconds)}
-          {state.file.sizeBytes ? ` · ${(state.file.sizeBytes / 1024 ** 3).toFixed(2)} GB` : ""}
+          {state.file.sizeBytes ? ` · ${state.file.sizeBytes >= 1024 ** 3 ? `${(state.file.sizeBytes / 1024 ** 3).toFixed(2)} GB` : `${Math.round(state.file.sizeBytes / 1024 ** 2)} MB`}` : ""}
         </p>
       ) : (
         <p className="hint">{state.status === "loading" ? "Reading video…" : "No video open yet."}</p>
