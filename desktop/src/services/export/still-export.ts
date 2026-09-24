@@ -5,7 +5,6 @@ import type {
   ExportEngine,
   ExportedArtifact,
   JobQueue,
-  TelestrationEngine,
 } from "../../core/contracts";
 
 export function createJobQueue(): JobQueue {
@@ -27,12 +26,12 @@ export function createJobQueue(): JobQueue {
 }
 
 /**
- * Stills are composited with the same engine the viewer uses, so exported
- * frames keep player occlusion exactly as seen on screen.
+ * Stills are the video frame plus the same annotation layers the viewer shows.
  */
 export function createStillExportEngine(
-  telestration: TelestrationEngine,
   getVideoFrameSource: () => CanvasImageSource | null,
+  /** Annotation layers already composited in order (ground → players → above → screen). */
+  getOverlay: (size: { width: number; height: number }) => CanvasImageSource | null,
 ): ExportEngine {
   return {
     id: "still-export",
@@ -46,8 +45,8 @@ export function createStillExportEngine(
       }
       const source = getVideoFrameSource();
       if (source) ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-      const drawn = telestration.draw(ctx, request);
-      if (!drawn.ok) return fail(drawn.error);
+      const overlay = getOverlay(request.size);
+      if (overlay) ctx.drawImage(overlay, 0, 0, canvas.width, canvas.height);
 
       const blob = await new Promise<Blob | null>((resolve) =>
         canvas.toBlob((value) => resolve(value), "image/png"),

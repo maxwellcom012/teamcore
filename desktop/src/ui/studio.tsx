@@ -5,11 +5,10 @@ import type {
   MediaProcessorStatus,
   SegmentationAvailability,
   StudioSession,
-  TelestrationScene,
   VideoEngine,
 } from "../core/contracts";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
-import { mediaKey } from "../services/video/media-index";
+import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
 import { FrameRatePanel, PeriodPanel, Timeline, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
@@ -24,7 +23,6 @@ export function Studio({
   onSignOut: () => void;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const sizeRef = useRef({ width: 0, height: 0 });
   const [engine, setEngine] = useState<VideoEngine | null>(null);
@@ -49,53 +47,39 @@ export function Studio({
     return () => created.close();
   }, [runtime]);
 
-  const file = engine ? engine.store.get().file : null;
-  const scene = useMemo<TelestrationScene>(
-    () => ({ id: "scene-draft", clipPath: file?.path ?? "", shapes: [], updatedAt: new Date().toISOString() }),
-    [file],
-  );
+  const video = useVideoState(engine?.store ?? PLACEHOLDER.store);
+  const file = video.file;
 
-  // Telestration redraws from the engine's exact frame clock, once per animation frame.
-  const redraw = useCallback(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    if (!engine || !canvas || !ctx) return;
-    const { width, height } = sizeRef.current;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-    }
-    const result = runtime.telestration.draw(ctx, {
-      scene,
-      timeSeconds: engine.frameClock().timeSeconds,
-      masks: [],
-      occlusionEnabled: true,
-      size: { width, height },
-    });
-    if (!result.ok) setError(result.error.userMessage);
-  }, [engine, runtime, scene]);
+  // Annotation editor: its document lives in a store outside React.
+  const editor = useMemo(() => createEditorStore(), []);
+  const [tool, setTool] = useState<ToolId>("select");
+  const [drawStyle, setDrawStyle] = useState<AnnotationStyle>(DEFAULT_STYLE);
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  const stageRef = useRef<Konva.Stage | null>(null);
+  const textRef = useRef<HTMLInputElement | null>(null);
+  const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
+  const clipKey = file && video.status === "ready" ? mediaKey(file) : null;
 
   useEffect(() => {
-    if (!engine) return;
-    let raf: number | null = null;
-    const schedule = () => {
-      if (raf == null) raf = requestAnimationFrame(() => ((raf = null), redraw()));
-    };
-    schedule();
-    const unsubscribe = engine.store.subscribe(schedule);
+    if (!clipKey) {
+      editor.load(emptyScene("none"));
+      return;
+    }
+    let stop: (() => void) | null = null;
+    let cancelled = false;
+    void loadScene(kv, clipKey, runtime.logger).then((scene) => {
+      if (cancelled) return;
+      editor.load(scene);
+      stop = autosaveScene(editor, kv, runtime.logger);
+    });
     return () => {
-      unsubscribe();
-      if (raf != null) cancelAnimationFrame(raf);
+      cancelled = true;
+      stop?.();
     };
-  }, [engine, redraw]);
+  }, [clipKey, editor, kv, runtime]);
 
-  const onSize = useCallback(
-    (size: { width: number; height: number }) => {
-      sizeRef.current = size;
-      redraw();
-    },
-    [redraw],
-  );
+  useEditorShortcuts(editor, setTool);
+  const onSize = useCallback((size: { width: number; height: number }) => setBox(size), []);
 
   // Keep the local index in step with the engine (marks, fps, last position).
   useEffect(() => {
@@ -190,7 +174,19 @@ export function Studio({
   usePlayerShortcuts(engine, freezeMs, () => void toggleFullscreen());
 
   const exporter = useMemo(
-    () => createStillExportEngine(runtime.telestration, () => engine?.frameSource() ?? null),
+    () =>
+      createStillExportEngine(
+        () => engine?.frameSource() ?? null,
+        (size) => {
+          const stage = stageRef.current;
+          if (!stage || stage.width() === 0) return null;
+          const ui = stage.findOne(".ui");
+          ui?.hide();
+          const canvas = stage.toCanvas({ pixelRatio: size.width / stage.width() });
+          ui?.show();
+          return canvas;
+        },
+      ),
     [runtime, engine],
   );
 
@@ -198,7 +194,7 @@ export function Studio({
     if (!engine) return;
     const size = { width: engine.store.get().width, height: engine.store.get().height };
     const clock = engine.frameClock();
-    const result = await exporter.exportStill({ scene, timeSeconds: clock.timeSeconds, masks: [], occlusionEnabled: true, size });
+    const result = await exporter.exportStill({ timeSeconds: clock.timeSeconds, size });
     if (!result.ok) return setError(result.error.userMessage);
     const saved = await runtime.shell.writeBinary(`exports/frame-${clock.frame}.png`, result.value.bytes ?? new Uint8Array());
     if (!saved.ok) setError(saved.error.userMessage);
@@ -224,6 +220,8 @@ export function Studio({
       <div className="body">
         <aside className="sidebar">
           {engine && <ClipCard engine={engine} />}
+          {engine && file && <PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} />}
+          {engine && file && <LayersPanel store={editor} engine={engine} />}
           {engine && <PeriodPanel engine={engine} />}
           {engine && <FrameRatePanel engine={engine} />}
 
@@ -280,7 +278,28 @@ export function Studio({
         </aside>
 
         <main className="stage">
-          <Viewer engine={engine ?? PLACEHOLDER} videoRef={videoRef} canvasRef={canvasRef} onSize={onSize}>
+          {engine && file && <ToolBar tool={tool} onTool={setTool} store={editor} />}
+          <Viewer
+            engine={engine ?? PLACEHOLDER}
+            videoRef={videoRef}
+            onSize={onSize}
+            overlay={
+              engine && file && box.width > 0 ? (
+                <EditorStage
+                  store={editor}
+                  engine={engine}
+                  width={box.width}
+                  height={box.height}
+                  tool={tool}
+                  onToolChange={setTool}
+                  style={drawStyle}
+                  foreground={runtime.foreground}
+                  stageRef={stageRef}
+                  onEditText={() => textRef.current?.focus()}
+                />
+              ) : null
+            }
+          >
             {!file && (
               <div className="empty">
                 <div>Open a match video from this computer to start.</div>
@@ -349,3 +368,10 @@ const PLACEHOLDER: VideoEngine = (() => {
   });
 })();
 import { INITIAL_VIDEO_STATE as INERT } from "../core/video/video-store";
+import type Konva from "konva";
+import type { AnnotationStyle } from "../core/contracts/telestration-engine";
+import { createEditorStore, emptyScene } from "../editor/document";
+import { EditorStage } from "../editor/editor-stage";
+import { LayersPanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
+import { autosaveScene, loadScene } from "../editor/scene-persistence";
+import { DEFAULT_STYLE, type ToolId } from "../editor/tools";

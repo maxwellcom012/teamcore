@@ -513,6 +513,7 @@ export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, dra
   }
 
   // Box objects: a rotated group positioned at the box corner; the transformer edits it.
+  if (!("box" in a)) return null;
   const w = a.box.width * W;
   const h = a.box.height * H;
   const boxProps = { ...common, x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation };

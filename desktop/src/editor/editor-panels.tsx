@@ -1,0 +1,249 @@
+import { useEffect, useRef, type RefObject } from "react";
+import type { Annotation, AnnotationLayer, AnnotationStyle } from "../core/contracts/telestration-engine";
+import type { VideoEngine } from "../core/contracts";
+import { useVideoState } from "../ui/player";
+import { duplicate, remove, reorder, setLayerVisible, update, type EditorStore } from "./document";
+import { useEditorState } from "./editor-stage";
+import { PALETTE, TOOLS, type ToolId } from "./tools";
+
+const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
+
+export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore }) {
+  const { canUndo, canRedo, selection } = useEditorState(store);
+  return (
+    <div className="toolbar" role="toolbar" aria-label="Drawing tools">
+      {TOOLS.map((t) => (
+        <button key={t.id} type="button" className={tool === t.id ? "active" : ""} onClick={() => onTool(t.id)} title={`${t.label} (${t.key.toUpperCase()})`}>
+          {t.label}
+        </button>
+      ))}
+      <span className="sep" />
+      <button type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)">Undo</button>
+      <button type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)">Redo</button>
+      <button type="button" disabled={selection.length === 0} onClick={() => dup(store)} title="Duplicate (Ctrl+D)">Duplicate</button>
+      <button type="button" disabled={selection.length === 0} onClick={() => store.apply(remove(selection))} title="Delete (Del)">Delete</button>
+    </div>
+  );
+}
+
+function dup(store: EditorStore) {
+  const { change, newIds } = duplicate(store.get().selection);
+  store.apply(change);
+  store.select(newIds);
+}
+
+/** Style applied to the next object, and to the selection when something is selected. */
+export function PropertiesPanel({
+  store,
+  engine,
+  style,
+  onStyle,
+  textRef,
+}: {
+  store: EditorStore;
+  engine: VideoEngine;
+  style: AnnotationStyle;
+  onStyle: (s: AnnotationStyle) => void;
+  textRef: RefObject<HTMLInputElement | null>;
+}) {
+  const { scene, selection } = useEditorState(store);
+  const { frame } = useVideoState(engine.store);
+  const selected = scene.annotations.filter((a) => selection.includes(a.id));
+  const first = selected[0];
+  const current = first?.style ?? style;
+
+  const setStyle = (patch: Partial<AnnotationStyle>) => {
+    onStyle({ ...style, ...patch });
+    if (selected.length) store.apply(update(selection, (a) => ({ ...a, style: { ...a.style, ...patch } })));
+  };
+  const setAll = (patch: (a: Annotation) => Annotation) => store.apply(update(selection, patch));
+
+  // Slider drags record one undo step.
+  const sliderProps = {
+    onPointerDown: () => selected.length && store.begin(),
+    onPointerUp: () => store.end(),
+    onKeyUp: () => store.end(),
+  };
+  const liveStyle = (patch: Partial<AnnotationStyle>) => {
+    onStyle({ ...style, ...patch });
+    if (!selected.length) return;
+    const change = update(selection, (a) => ({ ...a, style: { ...a.style, ...patch } }));
+    store.preview(change);
+  };
+
+  return (
+    <div className="card">
+      <div className="label">{first ? (selected.length > 1 ? `${selected.length} objects` : first.name) : "Next object style"}</div>
+      <div className="swatches">
+        {PALETTE.map((c) => (
+          <button key={c} type="button" aria-label={`Color ${c}`} className={`swatch ${current.stroke === c ? "active" : ""}`} style={{ background: c }} onClick={() => setStyle({ stroke: c })} />
+        ))}
+        <input type="color" aria-label="Custom color" value={current.stroke} onChange={(e) => liveStyle({ stroke: e.target.value })} onBlur={() => store.end()} onFocus={() => selected.length && store.begin()} />
+      </div>
+      <label className="field">
+        Stroke {current.strokeWidth}px
+        <input type="range" min={1} max={16} value={current.strokeWidth} {...sliderProps} onChange={(e) => liveStyle({ strokeWidth: Number(e.target.value) })} />
+      </label>
+      <label className="field">
+        Opacity {Math.round(current.opacity * 100)}%
+        <input type="range" min={10} max={100} value={Math.round(current.opacity * 100)} {...sliderProps} onChange={(e) => liveStyle({ opacity: Number(e.target.value) / 100 })} />
+      </label>
+      <label className="field">
+        Fill {Math.round(current.fillOpacity * 100)}%
+        <input type="range" min={0} max={100} value={Math.round(current.fillOpacity * 100)} {...sliderProps} onChange={(e) => liveStyle({ fillOpacity: Number(e.target.value) / 100 })} />
+      </label>
+      <div className="row">
+        {(["solid", "dashed", "dotted"] as const).map((d) => (
+          <button key={d} type="button" className={current.dash === d ? "active" : ""} onClick={() => setStyle({ dash: d })}>
+            {d[0]!.toUpperCase() + d.slice(1)}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        {(["none", "end", "both"] as const).map((h) => (
+          <button key={h} type="button" className={current.arrowHeads === h ? "active" : ""} onClick={() => setStyle({ arrowHeads: h })}>
+            {h === "none" ? "No head" : h === "end" ? "Head →" : "Both ↔"}
+          </button>
+        ))}
+      </div>
+
+      {first && (
+        <>
+          {"text" in first && selected.length === 1 && (
+            <label className="field">
+              Text
+              <input
+                ref={textRef}
+                value={first.text ?? ""}
+                onFocus={() => store.begin()}
+                onBlur={() => store.end()}
+                onChange={(e) => store.preview(update([first.id], (a) => ({ ...a, text: e.target.value })))}
+              />
+            </label>
+          )}
+          <div className="label" style={{ marginTop: 10 }}>Layer</div>
+          <div className="row">
+            {(["ground", "above", "screen"] as const).map((l) => (
+              <button key={l} type="button" className={first.layer === l ? "active" : ""} onClick={() => setAll((a) => ({ ...a, layer: l }))}>
+                {LAYER_LABEL[l]}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <button type="button" onClick={() => store.apply(reorder(selection, "front"))}>To front</button>
+            <button type="button" onClick={() => store.apply(reorder(selection, "forward"))}>Forward</button>
+            <button type="button" onClick={() => store.apply(reorder(selection, "backward"))}>Backward</button>
+            <button type="button" onClick={() => store.apply(reorder(selection, "back"))}>To back</button>
+          </div>
+          <div className="label" style={{ marginTop: 10 }}>Visible on frames</div>
+          <p className="hint">
+            {first.startFrame.toLocaleString()} → {first.endFrame == null ? "end" : first.endFrame.toLocaleString()}
+          </p>
+          <div className="row">
+            <button type="button" onClick={() => setAll((a) => ({ ...a, startFrame: frame, endFrame: a.endFrame != null && a.endFrame < frame ? null : a.endFrame }))}>Start here</button>
+            <button type="button" onClick={() => setAll((a) => ({ ...a, endFrame: Math.max(a.startFrame, frame) }))}>End here</button>
+            <button type="button" onClick={() => setAll((a) => ({ ...a, startFrame: frame, endFrame: frame }))}>This frame only</button>
+            <button type="button" onClick={() => setAll((a) => ({ ...a, startFrame: 0, endFrame: null }))}>Whole video</button>
+          </div>
+          <div className="row" style={{ marginTop: 6 }}>
+            <button type="button" onClick={() => setAll((a) => ({ ...a, locked: !first.locked }))}>{first.locked ? "Unlock" : "Lock"}</button>
+            <button type="button" onClick={() => setAll((a) => ({ ...a, hidden: !first.hidden }))}>{first.hidden ? "Show" : "Hide"}</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function LayersPanel({ store, engine }: { store: EditorStore; engine: VideoEngine }) {
+  const { scene, selection } = useEditorState(store);
+  const { frame } = useVideoState(engine.store);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const layers = ["screen", "above", "ground"] as const;
+
+  useEffect(() => {
+    listRef.current?.querySelector(".obj.selected")?.scrollIntoView({ block: "nearest" });
+  }, [selection]);
+
+  return (
+    <div className="card">
+      <div className="label">Layers</div>
+      <div ref={listRef} className="layers">
+        {layers.map((layer) => {
+          const items = scene.annotations.filter((a) => a.layer === layer).reverse();
+          const shown = scene.layerVisibility[layer];
+          return (
+            <div key={layer} className="layer-group">
+              <div className="layer-head">
+                <span>{LAYER_LABEL[layer]}</span>
+                <button type="button" onClick={() => store.apply(setLayerVisible(layer, !shown))}>{shown ? "Hide" : "Show"}</button>
+              </div>
+              {layer === "above" && <div className="obj slot">Player foreground (not connected)</div>}
+              {items.map((a) => {
+                const onFrame = frame >= a.startFrame && (a.endFrame == null || frame <= a.endFrame);
+                return (
+                  <div
+                    key={a.id}
+                    className={`obj ${selection.includes(a.id) ? "selected" : ""} ${!onFrame || a.hidden ? "dim" : ""}`}
+                    onClick={(e) =>
+                      store.select(e.shiftKey ? (selection.includes(a.id) ? selection.filter((i) => i !== a.id) : [...selection, a.id]) : [a.id])
+                    }
+                  >
+                    <span className="dotc" style={{ background: a.style.stroke }} />
+                    <span className="name">{a.name}</span>
+                    <button type="button" aria-label={a.hidden ? "Show" : "Hide"} onClick={(e) => (e.stopPropagation(), store.apply(update([a.id], (x) => ({ ...x, hidden: !x.hidden }))))}>
+                      {a.hidden ? "Show" : "Hide"}
+                    </button>
+                    <button type="button" aria-label={a.locked ? "Unlock" : "Lock"} onClick={(e) => (e.stopPropagation(), store.apply(update([a.id], (x) => ({ ...x, locked: !x.locked }))))}>
+                      {a.locked ? "Unlock" : "Lock"}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          );
+        })}
+        {scene.annotations.length === 0 && <p className="hint">Pick a tool and draw on the video.</p>}
+      </div>
+    </div>
+  );
+}
+
+/** Editor shortcuts. Player keys (Space, arrows, S, F, +, −, 0) are left to the player. */
+export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const mod = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (mod && key === "z") {
+        event.preventDefault();
+        if (event.shiftKey) store.redo();
+        else store.undo();
+      } else if (mod && key === "y") {
+        event.preventDefault();
+        store.redo();
+      } else if (mod && key === "d") {
+        event.preventDefault();
+        dup(store);
+      } else if (mod && key === "a") {
+        event.preventDefault();
+        store.select(store.get().scene.annotations.map((a) => a.id));
+      } else if (!mod && (event.key === "Delete" || event.key === "Backspace")) {
+        if (store.get().selection.length) {
+          event.preventDefault();
+          store.apply(remove(store.get().selection));
+        }
+      } else if (event.key === "Escape") {
+        store.select([]);
+        onTool("select");
+      } else if (!mod && !event.altKey) {
+        const tool = TOOLS.find((t) => t.key === key);
+        if (tool) onTool(tool.id);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [store, onTool]);
+}

@@ -1,5 +1,9 @@
 import type { Result } from "../errors";
-import type { CompositeRequest } from "./telestration-engine";
+/** A still/video composite request: output size in pixels and the frame time. */
+export interface CompositeRequest {
+  readonly timeSeconds: number;
+  readonly size: { width: number; height: number };
+}
 
 export type ExportQuality = "720p" | "1080p";
 
