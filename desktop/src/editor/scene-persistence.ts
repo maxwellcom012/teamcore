@@ -1,0 +1,63 @@
+import type { AnnotationScene, PlayerForegroundProvider } from "../core/contracts/telestration-engine";
+import type { KeyValueStore } from "../services/video/media-index";
+import type { Logger } from "../core/logger";
+import type { EditorStore } from "./document";
+import { emptyScene } from "./document";
+
+function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return (h >>> 0).toString(16).padStart(8, "0");
+}
+
+export function sceneFile(clipKey: string): string {
+  return `scenes/${hash(clipKey)}.json`;
+}
+
+export async function loadScene(kv: KeyValueStore, clipKey: string, logger: Logger): Promise<AnnotationScene> {
+  try {
+    const raw = await kv.read(sceneFile(clipKey));
+    if (!raw) return emptyScene(clipKey);
+    const parsed = JSON.parse(raw) as AnnotationScene;
+    if (parsed.clipKey !== clipKey || !Array.isArray(parsed.annotations)) return emptyScene(clipKey);
+    return { ...emptyScene(clipKey), ...parsed };
+  } catch (cause) {
+    logger.warn("Saved drawings could not be read; starting empty", cause);
+    return emptyScene(clipKey);
+  }
+}
+
+/** Saves the scene (drawings for this video) shortly after every change. */
+export function autosaveScene(store: EditorStore, kv: KeyValueStore, logger: Logger, delayMs = 500): () => void {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let last = store.get().scene;
+  const save = (scene: AnnotationScene) => {
+    if (scene.clipKey === "none") return;
+    void kv.write(sceneFile(scene.clipKey), JSON.stringify(scene)).catch((cause) => logger.warn("Drawings could not be saved", cause));
+  };
+  const unsubscribe = store.subscribe((state) => {
+    if (state.scene === last) return;
+    last = state.scene;
+    if (timer) clearTimeout(timer);
+    const scene = state.scene;
+    timer = setTimeout(() => save(scene), delayMs);
+  });
+  return () => {
+    if (timer) {
+      clearTimeout(timer);
+      save(last);
+    }
+    unsubscribe();
+  };
+}
+
+/** Honest default: no player isolation is connected, so nothing is painted in that slot. */
+export const noPlayerForeground: PlayerForegroundProvider = {
+  id: "none",
+  available: false,
+  reason: "Automatic player isolation is not connected yet.",
+  foregroundAt: async () => null,
+};
