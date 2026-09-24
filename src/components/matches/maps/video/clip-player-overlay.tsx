@@ -65,6 +65,9 @@ export function ClipPlayerOverlay({
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  // Mobile networks often drop a range request on very large match files.
+  // Retry silently a few times before telling the user anything failed.
+  const retriesRef = useRef(0);
   const [fullWindow, setFullWindow] = useState(false);
   const [browserFullscreen, setBrowserFullscreen] = useState(false);
 
@@ -243,9 +246,25 @@ export function ClipPlayerOverlay({
                   setError(null);
                 }}
                 onPause={() => setPlaying(false)}
-                onError={() =>
-                  setError("This video could not be loaded — check the file or the URL")
-                }
+                onError={(ev) => {
+                  const el = ev.currentTarget;
+                  const code = el.error?.code;
+                  if (code !== 4 && retriesRef.current < 3) {
+                    retriesRef.current += 1;
+                    window.setTimeout(() => {
+                      el.load();
+                    }, 600 * retriesRef.current);
+                    return;
+                  }
+                  setError(
+                    code === 4
+                      ? "This video format is not supported on this device."
+                      : "The video connection dropped — tap Play or Replay event to try again.",
+                  );
+                }}
+                onCanPlay={() => {
+                  retriesRef.current = 0;
+                }}
               />
             </div>
 
