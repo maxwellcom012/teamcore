@@ -1,4 +1,4 @@
-import { attempt, ok, type Result } from "../../core/errors";
+import { attempt, fail, ok, StudioError, type Result } from "../../core/errors";
 import type { DesktopShell, LocalMediaFile, ShellCapabilities } from "../../core/contracts";
 import type { Logger } from "../../core/logger";
 
@@ -40,8 +40,31 @@ export function createTauriShell(logger: Logger): DesktopShell {
         });
         if (typeof selected !== "string") return null;
         log.info("Selected local video", { path: selected });
-        const name = selected.split(/[\\/]/).pop() ?? selected;
-        return { path: selected, name, sourceUrl: convertFileSrc(selected) } satisfies LocalMediaFile;
+        return describeNativeFile(selected, convertFileSrc);
+      });
+    },
+    openPath(path) {
+      return attempt("filesystem", "That video is no longer at its saved location.", async () => {
+        const { convertFileSrc } = await import("@tauri-apps/api/core");
+        return describeNativeFile(path, convertFileSrc);
+      });
+    },
+    canReopenByPath: () => true,
+    readText(relativePath) {
+      return attempt("filesystem", "A local cache file could not be read.", async () => {
+        const { readFile, exists, BaseDirectory } = await import("@tauri-apps/plugin-fs");
+        if (!(await exists(relativePath, { baseDir: BaseDirectory.AppCache }))) return null;
+        return new TextDecoder().decode(await readFile(relativePath, { baseDir: BaseDirectory.AppCache }));
+      });
+    },
+    async writeText(relativePath, text) {
+      const result = await this.writeBinary(relativePath, new TextEncoder().encode(text));
+      return result;
+    },
+    setFullscreen(_element, on) {
+      return attempt("shell", "Full screen is not available.", async () => {
+        const { getCurrentWindow } = await import("@tauri-apps/api/window");
+        await getCurrentWindow().setFullscreen(on);
       });
     },
     cacheDirectory() {
@@ -87,8 +110,10 @@ export function createBrowserShell(logger: Logger): DesktopShell {
         return {
           path: file.name,
           name: file.name,
+          // A blob URL points at the file on disk; the element streams it in ranges.
           sourceUrl: URL.createObjectURL(file),
           sizeBytes: file.size,
+          modifiedAt: file.lastModified,
         } satisfies LocalMediaFile;
       });
     },
@@ -97,6 +122,33 @@ export function createBrowserShell(logger: Logger): DesktopShell {
     },
     async writeBinary(relativePath): Promise<Result<string>> {
       return ok(relativePath);
+    },
+    async readText(relativePath): Promise<Result<string | null>> {
+      try {
+        return ok(window.localStorage.getItem(`teamcore-desktop:${relativePath}`));
+      } catch {
+        return ok(null);
+      }
+    },
+    async writeText(relativePath, text): Promise<Result<string>> {
+      try {
+        window.localStorage.setItem(`teamcore-desktop:${relativePath}`, text);
+      } catch {
+        /* storage full or blocked: the index simply is not persisted */
+      }
+      return ok(relativePath);
+    },
+    async openPath(): Promise<Result<LocalMediaFile>> {
+      return fail(
+        new StudioError("filesystem", "Browser cannot reopen by path", "Pick the file again — the browser preview cannot reopen files by location."),
+      );
+    },
+    canReopenByPath: () => false,
+    setFullscreen(element, on) {
+      return attempt("shell", "Full screen is not available.", async () => {
+        if (on && element && !document.fullscreenElement) await element.requestFullscreen();
+        else if (!on && document.fullscreenElement) await document.exitFullscreen();
+      });
     },
   };
 }
@@ -114,4 +166,26 @@ function pickWithInput(): Promise<File | null> {
 
 export function createShell(logger: Logger): DesktopShell {
   return runningInTauri() ? createTauriShell(logger) : createBrowserShell(logger);
+}
+
+/**
+ * The asset protocol streams the file with HTTP range requests, so even a
+ * multi-gigabyte match is never loaded into memory.
+ */
+async function describeNativeFile(
+  path: string,
+  convertFileSrc: (path: string) => string,
+): Promise<LocalMediaFile> {
+  const name = path.split(/[\\/]/).pop() ?? path;
+  let sizeBytes: number | undefined;
+  let modifiedAt: number | undefined;
+  try {
+    const { stat } = await import("@tauri-apps/plugin-fs");
+    const info = await stat(path);
+    sizeBytes = info.size;
+    modifiedAt = info.mtime ? info.mtime.getTime() : undefined;
+  } catch {
+    /* size is only used for the cache key */
+  }
+  return { path, name, sourceUrl: convertFileSrc(path), sizeBytes, modifiedAt };
 }

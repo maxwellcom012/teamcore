@@ -9,6 +9,10 @@
     "fs:allow-read-file",
     "fs:allow-write-file",
     "fs:allow-mkdir",
+    "fs:allow-stat",
+    "fs:allow-exists",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-is-fullscreen",
     "fs:allow-app-cache-read-recursive",
     "fs:allow-app-cache-write-recursive",
     "log:default"
