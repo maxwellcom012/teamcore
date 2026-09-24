@@ -134,6 +134,7 @@ export function ClipPlayerOverlay({
   // Load / seek whenever the clip (or its window) changes.
   useEffect(() => {
     setError(null);
+    retriesRef.current = 0;
     if (!clip || clip.status !== "ready") return;
     const el = videoRef.current;
     if (!el) return;
