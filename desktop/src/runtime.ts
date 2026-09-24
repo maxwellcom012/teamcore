@@ -5,6 +5,7 @@ import type {
   CloudSync,
   DesktopShell,
   JobQueue,
+  MediaProcessor,
   ManualMaskEngine,
   SegmentationEngine,
   TelestrationEngine,
@@ -15,6 +16,8 @@ import { createRemoteSegmentationEngine } from "./services/segmentation/remote-s
 import { manualMaskEngine } from "./services/segmentation/manual-mask";
 import { createCloudAuth, createCloudSync, createSupabaseClient } from "./services/cloud/supabase-cloud";
 import { createJobQueue } from "./services/export/still-export";
+import { createMediaIndex, shellKeyValueStore, type MediaIndex } from "./services/video/media-index";
+import { createFfmpegMediaProcessor } from "./services/video/media-processor";
 
 /**
  * Single composition root. Every engine is created behind its interface so a
@@ -31,6 +34,8 @@ export interface StudioRuntime {
   readonly auth: CloudAuth;
   readonly sync: CloudSync;
   readonly jobs: JobQueue;
+  readonly mediaIndex: MediaIndex;
+  readonly mediaProcessor: MediaProcessor;
   readonly native: boolean;
   recentLogs(): ReturnType<typeof memorySink.all>;
 }
@@ -55,10 +60,16 @@ export function getRuntime(): StudioRuntime {
     segmentationConfigured: config.segmentationConfigured,
   });
 
+  const shell = createShell(logger);
+  const mediaIndex = createMediaIndex(shellKeyValueStore(shell), logger);
+  void mediaIndex.load();
+
   runtime = {
     config,
     logger,
-    shell: createShell(logger),
+    shell,
+    mediaIndex,
+    mediaProcessor: createFfmpegMediaProcessor(logger),
     telestration: createCanvasTelestrationEngine(),
     segmentation: createRemoteSegmentationEngine(config.segmentationServiceUrl, logger),
     manualMask: manualMaskEngine,
