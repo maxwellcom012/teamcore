@@ -1,0 +1,434 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import type { VideoEngine, VideoState, VideoStore } from "../core/contracts";
+import { periodAt, periodRanges, scopeWindow, PERIOD_LABEL } from "../core/video/periods";
+import { formatClock, formatTimecode, frameCount } from "../core/video/timecode";
+import { PLAYBACK_RATES } from "../services/video/element-video-engine";
+
+/** React reads the engine store; it never owns playback state. */
+export function useVideoState(store: VideoStore): VideoState {
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+export const FREEZE_OPTIONS = [500, 1000, 2000, 3000, 5000] as const;
+
+/** Largest box with the video's aspect ratio that fits the viewer. */
+function useFitBox(ref: RefObject<HTMLElement | null>, aspect: number) {
+  const [box, setBox] = useState({ width: 0, height: 0 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      const a = aspect > 0 ? aspect : 16 / 9;
+      const width = Math.min(w, h * a);
+      setBox({ width: Math.floor(width), height: Math.floor(width / a) });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, aspect]);
+  return box;
+}
+
+export function Viewer({
+  engine,
+  videoRef,
+  canvasRef,
+  onSize,
+  children,
+}: {
+  engine: VideoEngine;
+  videoRef: RefObject<HTMLVideoElement | null>;
+  canvasRef: RefObject<HTMLCanvasElement | null>;
+  onSize: (size: { width: number; height: number }) => void;
+  children?: ReactNode;
+}) {
+  const state = useVideoState(engine.store);
+  const viewerRef = useRef<HTMLDivElement | null>(null);
+  const box = useFitBox(viewerRef, state.width && state.height ? state.width / state.height : 16 / 9);
+  const drag = useRef<{ x: number; y: number; zx: number; zy: number } | null>(null);
+
+  useEffect(() => onSize(box), [box, onSize]);
+
+  // Wheel zoom anchored on the pointer (native listener: must be non-passive).
+  useEffect(() => {
+    const el = viewerRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      if (engine.store.get().status !== "ready") return;
+      event.preventDefault();
+      const rect = el.getBoundingClientRect();
+      const { zoom } = engine.store.get();
+      const next = Math.min(8, Math.max(1, zoom.scale * Math.exp(-event.deltaY * 0.0015)));
+      const cx = (event.clientX - rect.left) / rect.width - 0.5;
+      const cy = (event.clientY - rect.top) / rect.height - 0.5;
+      engine.setZoom({
+        scale: next,
+        x: cx - (next * (cx - zoom.x)) / zoom.scale,
+        y: cy - (next * (cy - zoom.y)) / zoom.scale,
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [engine]);
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (state.zoom.scale <= 1 || event.button !== 0) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { x: event.clientX, y: event.clientY, zx: state.zoom.x, zy: state.zoom.y };
+  };
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const start = drag.current;
+    const el = viewerRef.current;
+    if (!start || !el) return;
+    engine.setZoom({
+      scale: engine.store.get().zoom.scale,
+      x: start.zx + (event.clientX - start.x) / el.clientWidth,
+      y: start.zy + (event.clientY - start.y) / el.clientHeight,
+    });
+  };
+  const endDrag = () => {
+    drag.current = null;
+  };
+
+  const { scale, x, y } = state.zoom;
+  return (
+    <div
+      ref={viewerRef}
+      className={`viewer ${scale > 1 ? "zoomed" : ""}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerCancel={endDrag}
+      onDoubleClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })}
+    >
+      <div
+        className="frame"
+        style={{
+          width: box.width,
+          height: box.height,
+          transform: `translate(${x * 100}%, ${y * 100}%) scale(${scale})`,
+        }}
+      >
+        <video ref={videoRef} playsInline preload="metadata" />
+        <canvas ref={canvasRef} />
+      </div>
+      {state.frozen && <div className="badge freeze">FREEZE</div>}
+      {scale > 1 && <div className="badge zoom">{scale.toFixed(1)}×</div>}
+      {state.status === "loading" && <div className="empty">Reading video…</div>}
+      {children}
+    </div>
+  );
+}
+
+export function Timeline({ engine }: { engine: VideoEngine }) {
+  const state = useVideoState(engine.store);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const window = scopeWindow(state.scope, state.periodMarks, state.durationSeconds);
+  const span = Math.max(0.001, window.end - window.start);
+  const pct = (t: number) => `${Math.min(100, Math.max(0, ((t - window.start) / span) * 100))}%`;
+  const [hover, setHover] = useState<number | null>(null);
+
+  const timeFromEvent = (event: ReactPointerEvent<HTMLDivElement>) => {
+    const rect = trackRef.current!.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width));
+    return window.start + f * span;
+  };
+
+  const disabled = state.status !== "ready";
+  return (
+    <div className="timeline">
+      <span className="tc">{formatClock(state.currentTime)}</span>
+      <div
+        ref={trackRef}
+        className={`track ${disabled ? "disabled" : ""}`}
+        role="slider"
+        aria-label="Timeline"
+        aria-valuemin={window.start}
+        aria-valuemax={window.end}
+        aria-valuenow={state.currentTime}
+        onPointerDown={(event) => {
+          if (disabled) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          engine.scrub(timeFromEvent(event));
+        }}
+        onPointerMove={(event) => {
+          if (disabled) return;
+          setHover(timeFromEvent(event));
+          if (engine.store.get().scrubbing) engine.scrub(timeFromEvent(event));
+        }}
+        onPointerLeave={() => setHover(null)}
+        onPointerUp={() => void engine.endScrub()}
+        onPointerCancel={() => void engine.endScrub()}
+      >
+        <div className="buffered" style={{ width: pct(state.bufferedEnd) }} />
+        <div className="played" style={{ width: pct(state.currentTime) }} />
+        {state.scope === "full" &&
+          periodRanges(state.periodMarks, state.durationSeconds).map((range) => (
+            <div key={range.id} className="mark" style={{ left: pct(range.startSeconds) }} title={range.label} />
+          ))}
+        <div className="head" style={{ left: pct(state.currentTime) }} />
+        {hover != null && (
+          <div className="hover" style={{ left: pct(hover) }}>
+            {formatClock(hover)}
+          </div>
+        )}
+      </div>
+      <span className="tc">{formatClock(window.end)}</span>
+    </div>
+  );
+}
+
+export function Transport({
+  engine,
+  onFullscreen,
+  fullscreen,
+  freezeMs,
+  onFreezeMs,
+}: {
+  engine: VideoEngine;
+  onFullscreen: () => void;
+  fullscreen: boolean;
+  freezeMs: number;
+  onFreezeMs: (ms: number) => void;
+}) {
+  const state = useVideoState(engine.store);
+  const off = state.status !== "ready";
+  const total = frameCount(state.durationSeconds, state.frameRate);
+  const zoomBy = (factor: number) =>
+    engine.setZoom({ ...state.zoom, scale: state.zoom.scale * factor });
+
+  return (
+    <div className="transport">
+      <div className="group">
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-5)} title="Back 5 s (Shift+←)">
+          −5s
+        </button>
+        <button type="button" disabled={off} onClick={() => void engine.stepFrames(-1)} title="Previous frame (←)">
+          ◀|
+        </button>
+        <button
+          type="button"
+          className="primary"
+          disabled={off}
+          onClick={() => void engine.togglePlay()}
+          title="Play / pause (Space)"
+        >
+          {state.playing ? "Pause" : "Play"}
+        </button>
+        <button type="button" disabled={off} onClick={() => void engine.stepFrames(1)} title="Next frame (→)">
+          |▶
+        </button>
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(5)} title="Forward 5 s (Shift+→)">
+          +5s
+        </button>
+      </div>
+
+      <div className="readout" aria-live="off">
+        <strong>{formatTimecode(state.currentTime, state.frameRate)}</strong>
+        <span>
+          Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}
+        </span>
+      </div>
+
+      <div className="group">
+        {PLAYBACK_RATES.map((rate) => (
+          <button
+            key={rate}
+            type="button"
+            disabled={off}
+            className={state.rate === rate ? "active" : ""}
+            onClick={() => engine.setRate(rate)}
+          >
+            {rate}×
+          </button>
+        ))}
+      </div>
+
+      <div className="group">
+        <button
+          type="button"
+          disabled={off}
+          className={state.frozen ? "active" : ""}
+          onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))}
+          title="Freeze frame (S)"
+        >
+          Freeze
+        </button>
+        {FREEZE_OPTIONS.map((ms) => (
+          <button
+            key={ms}
+            type="button"
+            className={freezeMs === ms ? "active" : ""}
+            onClick={() => onFreezeMs(ms)}
+          >
+            {ms / 1000}s
+          </button>
+        ))}
+      </div>
+
+      <div className="group">
+        <button type="button" disabled={off} onClick={() => zoomBy(1 / 1.25)} title="Zoom out (−)">
+          −
+        </button>
+        <button type="button" disabled={off} onClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })} title="Reset zoom (0)">
+          {state.zoom.scale.toFixed(1)}×
+        </button>
+        <button type="button" disabled={off} onClick={() => zoomBy(1.25)} title="Zoom in (+)">
+          +
+        </button>
+        <button type="button" onClick={onFullscreen} title="Full screen (F)">
+          {fullscreen ? "Exit full screen" : "Full screen"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function PeriodPanel({ engine }: { engine: VideoEngine }) {
+  const state = useVideoState(engine.store);
+  const off = state.status !== "ready";
+  const current = periodAt(state.currentTime, state.periodMarks, state.durationSeconds);
+  const ids = ["first_half", "second_half", "extra_time_first", "extra_time_second"] as const;
+
+  return (
+    <div className="card">
+      <div className="label">Halves / periods</div>
+      <div className="row">
+        <button
+          type="button"
+          disabled={off}
+          className={state.scope === "full" ? "active" : ""}
+          onClick={() => void engine.selectScope("full")}
+        >
+          Full video
+        </button>
+        {ids.map((id) => (
+          <button
+            key={id}
+            type="button"
+            disabled={off || state.periodMarks[id] == null}
+            className={state.scope === id ? "active" : ""}
+            onClick={() => void engine.selectScope(id)}
+          >
+            {PERIOD_LABEL[id]}
+          </button>
+        ))}
+      </div>
+      <p className="hint">Mark each kick-off at the current frame:</p>
+      {ids.map((id) => (
+        <div className="period-row" key={id}>
+          <span>{PERIOD_LABEL[id]}</span>
+          <span className="muted">
+            {state.periodMarks[id] != null ? formatClock(state.periodMarks[id]!) : "—"}
+          </span>
+          <button type="button" disabled={off} onClick={() => engine.setPeriodMark(id, state.currentTime)}>
+            Set
+          </button>
+          {state.periodMarks[id] != null && (
+            <button type="button" onClick={() => engine.setPeriodMark(id, null)} aria-label={`Clear ${PERIOD_LABEL[id]}`}>
+              ×
+            </button>
+          )}
+        </div>
+      ))}
+      {current && <p className="hint">Now in: {PERIOD_LABEL[current]}</p>}
+    </div>
+  );
+}
+
+export function FrameRatePanel({ engine }: { engine: VideoEngine }) {
+  const state = useVideoState(engine.store);
+  const sourceLabel = {
+    assumed: "assumed — play a few seconds to measure",
+    measured: "measured from playback",
+    probed: "read from the file",
+    manual: "set manually",
+  }[state.frameRateSource];
+  return (
+    <div className="card">
+      <div className="label">Frame rate</div>
+      <p className="hint">
+        {state.frameRate} fps · {sourceLabel}
+      </p>
+      <div className="row">
+        {[25, 29.97, 30, 50, 60].map((fps) => (
+          <button
+            key={fps}
+            type="button"
+            disabled={state.status !== "ready"}
+            className={state.frameRate === fps ? "active" : ""}
+            onClick={() => engine.setFrameRate(fps, "manual")}
+          >
+            {fps}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Keyboard shortcuts for the whole player; ignored while typing. */
+export function usePlayerShortcuts(
+  engine: VideoEngine | null,
+  freezeMs: number,
+  toggleFullscreen: () => void,
+) {
+  const handler = useCallback(
+    (event: KeyboardEvent) => {
+      if (!engine || engine.store.get().status !== "ready") return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      const zoom = engine.store.get().zoom;
+      switch (event.key) {
+        case " ":
+          event.preventDefault();
+          void engine.togglePlay();
+          break;
+        case "ArrowLeft":
+          event.preventDefault();
+          void (event.shiftKey ? engine.stepSeconds(-5) : engine.stepFrames(-1));
+          break;
+        case "ArrowRight":
+          event.preventDefault();
+          void (event.shiftKey ? engine.stepSeconds(5) : engine.stepFrames(1));
+          break;
+        case "s":
+        case "S":
+          if (engine.store.get().frozen) engine.unfreeze();
+          else engine.freeze(freezeMs);
+          break;
+        case "f":
+        case "F":
+          toggleFullscreen();
+          break;
+        case "+":
+        case "=":
+          engine.setZoom({ ...zoom, scale: zoom.scale * 1.25 });
+          break;
+        case "-":
+          engine.setZoom({ ...zoom, scale: zoom.scale / 1.25 });
+          break;
+        case "0":
+          engine.setZoom({ scale: 1, x: 0, y: 0 });
+          break;
+      }
+    },
+    [engine, freezeMs, toggleFullscreen],
+  );
+  useEffect(() => {
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [handler]);
+}
