@@ -1,4 +1,4 @@
-import { fail, StudioError } from "../../core/errors";
+import { fail, StudioError, type Result } from "../../core/errors";
 import type { MediaProcessor, MediaProcessorStatus } from "../../core/contracts";
 import type { Logger } from "../../core/logger";
 import { runningInTauri } from "../shell/tauri-shell";
@@ -17,7 +17,7 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
   const log = logger.child("media-processor");
   let cached: MediaProcessorStatus | null = null;
 
-  const notReady = () =>
+  const notReady = <T,>(): Result<T> =>
     fail(
       new StudioError(
         "export",
