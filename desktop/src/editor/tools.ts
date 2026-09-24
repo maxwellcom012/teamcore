@@ -1,0 +1,162 @@
+import type {
+  Annotation,
+  AnnotationKind,
+  AnnotationLayer,
+  AnnotationStyle,
+  Point,
+} from "../core/contracts/telestration-engine";
+import { defaultControls } from "./geometry";
+import { newId } from "./document";
+
+export type ToolId =
+  | "select"
+  | "arrow"
+  | "curved_arrow"
+  | "dashed_arrow"
+  | "pen"
+  | "rectangle"
+  | "ellipse"
+  | "polygon"
+  | "line"
+  | "spotlight"
+  | "text"
+  | "measurement"
+  | "label";
+
+export interface ToolDef {
+  readonly id: ToolId;
+  readonly label: string;
+  readonly key: string;
+  /** How the tool is drawn: drag a segment, drag a box, freehand, click points, click to place. */
+  readonly mode: "none" | "segment" | "box" | "freehand" | "polygon" | "place";
+}
+
+export const TOOLS: readonly ToolDef[] = [
+  { id: "select", label: "Select", key: "v", mode: "none" },
+  { id: "arrow", label: "Arrow", key: "a", mode: "segment" },
+  { id: "curved_arrow", label: "Curved arrow", key: "c", mode: "segment" },
+  { id: "dashed_arrow", label: "Dashed arrow", key: "d", mode: "segment" },
+  { id: "line", label: "Line", key: "l", mode: "segment" },
+  { id: "pen", label: "Pen", key: "p", mode: "freehand" },
+  { id: "rectangle", label: "Rectangle", key: "r", mode: "box" },
+  { id: "ellipse", label: "Ellipse", key: "e", mode: "box" },
+  { id: "polygon", label: "Zone", key: "g", mode: "polygon" },
+  { id: "spotlight", label: "Spotlight", key: "o", mode: "box" },
+  { id: "measurement", label: "Measure", key: "m", mode: "segment" },
+  { id: "text", label: "Text", key: "t", mode: "place" },
+  { id: "label", label: "Label", key: "k", mode: "place" },
+];
+
+export const PALETTE = ["#ffd400", "#ffffff", "#34d399", "#38bdf8", "#f87171", "#fb923c", "#c084fc", "#0a0f14"];
+
+export const DEFAULT_STYLE: AnnotationStyle = {
+  stroke: "#ffd400",
+  strokeWidth: 4,
+  opacity: 1,
+  fillOpacity: 0.2,
+  dash: "solid",
+  arrowHeads: "end",
+};
+
+const KIND_NAME: Record<AnnotationKind, string> = {
+  arrow: "Arrow",
+  curved_arrow: "Curved arrow",
+  pen: "Pen",
+  rectangle: "Rectangle",
+  ellipse: "Ellipse",
+  polygon: "Zone",
+  line: "Line",
+  spotlight: "Spotlight",
+  text: "Text",
+  measurement: "Measurement",
+  label: "Label",
+};
+
+/** Ground-level by default (future: drawn behind players); text sits above. */
+function defaultLayer(kind: AnnotationKind): AnnotationLayer {
+  return kind === "text" || kind === "label" ? "above" : "ground";
+}
+
+export interface CreateContext {
+  readonly style: AnnotationStyle;
+  readonly frame: number;
+  readonly count: number;
+}
+
+function base(kind: AnnotationKind, ctx: CreateContext) {
+  return {
+    id: newId(),
+    name: `${KIND_NAME[kind]} ${ctx.count + 1}`,
+    layer: defaultLayer(kind),
+    locked: false,
+    hidden: false,
+    startFrame: ctx.frame,
+    endFrame: null,
+  };
+}
+
+/** Builds the annotation for a tool from normalised points gathered while drawing. */
+export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
+  const a = points[0];
+  const b = points[points.length - 1];
+  if (!a || !b) return null;
+  const style = ctx.style;
+  switch (tool) {
+    case "arrow":
+      return { ...base("arrow", ctx), kind: "arrow", points: [a, b], style: { ...style, arrowHeads: "end" } };
+    case "dashed_arrow":
+      return { ...base("arrow", ctx), kind: "arrow", points: [a, b], style: { ...style, dash: "dashed", arrowHeads: "end" } };
+    case "line":
+      return { ...base("line", ctx), kind: "line", points: [a, b], style: { ...style, arrowHeads: "none" } };
+    case "measurement":
+      return { ...base("measurement", ctx), kind: "measurement", points: [a, b], style: { ...style, arrowHeads: "none", dash: "solid" } };
+    case "curved_arrow": {
+      const [c1, c2] = defaultControls(a, b);
+      return { ...base("curved_arrow", ctx), kind: "curved_arrow", points: [a, c1, c2, b], style: { ...style, arrowHeads: "end" } };
+    }
+    case "pen":
+      return points.length < 2 ? null : { ...base("pen", ctx), kind: "pen", points: [...points], style: { ...style, arrowHeads: "none" } };
+    case "polygon":
+      return points.length < 3 ? null : { ...base("polygon", ctx), kind: "polygon", points: [...points], style: { ...style, arrowHeads: "none" } };
+    case "rectangle":
+    case "ellipse":
+    case "spotlight": {
+      const box = {
+        x: Math.min(a.x, b.x),
+        y: Math.min(a.y, b.y),
+        width: Math.abs(b.x - a.x),
+        height: Math.abs(b.y - a.y),
+        rotation: 0,
+      };
+      return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none" } };
+    }
+    case "text":
+      return {
+        ...base("text", ctx),
+        kind: "text",
+        box: { x: a.x, y: a.y, width: 0.2, height: 0.05, rotation: 0 },
+        text: "Text",
+        style: { ...style, arrowHeads: "none" },
+      };
+    case "label":
+      return {
+        ...base("label", ctx),
+        kind: "label",
+        box: { x: a.x, y: a.y, width: 0.16, height: 0.045, rotation: 0 },
+        text: "Pressing trigger",
+        style: { ...style, arrowHeads: "none", fillOpacity: 0.9 },
+      };
+    default:
+      return null;
+  }
+}
+
+/** Ignore accidental clicks with a drawing tool. */
+export function largeEnough(tool: ToolId, points: readonly Point[], minSize = 0.006): boolean {
+  const a = points[0];
+  const b = points[points.length - 1];
+  if (!a || !b) return false;
+  if (tool === "text" || tool === "label") return true;
+  if (tool === "polygon") return points.length >= 3;
+  return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= minSize;
+}

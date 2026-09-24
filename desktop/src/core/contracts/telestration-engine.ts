@@ -1,76 +1,126 @@
-import type { Result } from "../errors";
-import type { PlayerInstanceMask } from "./segmentation-engine";
+import type { FrameClock } from "../video/video-store";
 
-export type RenderLayer = "behind_players" | "above_players" | "screen_space";
+/**
+ * Layer 3 — interactive annotation editor (Konva). Every annotation is an
+ * independent object with its own style, layer, lock/hide state and the video
+ * frames it is visible on. Coordinates are normalised 0..1 of the video frame
+ * so drawings survive any window size or zoom.
+ */
 
-export type ShapeKind =
+/** Ground = on the pitch (future: behind players). Above = over players. Screen = HUD text. */
+export type AnnotationLayer = "ground" | "above" | "screen";
+
+export type AnnotationKind =
   | "arrow"
   | "curved_arrow"
-  | "zone"
+  | "pen"
   | "rectangle"
-  | "circle"
-  | "player_ring"
+  | "ellipse"
+  | "polygon"
   | "line"
-  | "text"
   | "spotlight"
-  | "measurement";
+  | "text"
+  | "measurement"
+  | "label";
+
+export type DashStyle = "solid" | "dashed" | "dotted";
+export type ArrowHeads = "none" | "end" | "both";
 
 export interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-export interface Keyframe {
-  readonly timeSeconds: number;
-  readonly points?: readonly Point[];
-  readonly opacity?: number;
-  readonly scale?: number;
-  readonly rotation?: number;
-}
-
-export interface TelestrationShape {
-  readonly id: string;
-  readonly kind: ShapeKind;
-  /** Normalised 0..1 coordinates so drawings survive any window size. */
-  readonly points: readonly Point[];
-  readonly color: string;
+/** Rotated box, normalised; rotation in degrees around the top-left corner. */
+export interface Box {
+  readonly x: number;
+  readonly y: number;
   readonly width: number;
-  readonly opacity: number;
-  readonly fillOpacity?: number;
-  readonly dash?: "solid" | "dashed" | "dotted";
-  readonly layer: RenderLayer;
-  readonly label?: string;
-  readonly chainId?: string;
-  readonly chainIndex?: number;
-  readonly startTime?: number;
-  readonly endTime?: number;
-  readonly keyframes?: readonly Keyframe[];
+  readonly height: number;
+  readonly rotation: number;
 }
 
-export interface TelestrationScene {
+export interface AnnotationStyle {
+  readonly stroke: string;
+  readonly strokeWidth: number;
+  readonly opacity: number;
+  readonly fillOpacity: number;
+  readonly dash: DashStyle;
+  readonly arrowHeads: ArrowHeads;
+}
+
+interface BaseAnnotation {
   readonly id: string;
-  readonly clipPath: string;
+  readonly name: string;
+  readonly layer: AnnotationLayer;
+  readonly style: AnnotationStyle;
+  readonly locked: boolean;
+  readonly hidden: boolean;
+  /** First video frame this object is shown on. */
+  readonly startFrame: number;
+  /** Last frame shown (inclusive); null = until the end of the video. */
+  readonly endFrame: number | null;
+}
+
+/** arrow, line, measurement: [start, end]. pen / polygon: any number of points. */
+export interface PointAnnotation extends BaseAnnotation {
+  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon";
+  readonly points: readonly Point[];
+}
+
+/** Cubic Bézier: start, control 1, control 2, end — all user-editable. */
+export interface CurveAnnotation extends BaseAnnotation {
+  readonly kind: "curved_arrow";
+  readonly points: readonly [Point, Point, Point, Point];
+}
+
+export interface BoxAnnotation extends BaseAnnotation {
+  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label";
+  readonly box: Box;
+  readonly text?: string;
+}
+
+export type Annotation = PointAnnotation | CurveAnnotation | BoxAnnotation;
+
+export interface AnnotationScene {
+  readonly id: string;
+  /** Media index key of the video this scene belongs to. */
+  readonly clipKey: string;
   readonly matchId?: string;
   readonly eventId?: string;
-  readonly shapes: readonly TelestrationShape[];
+  /** Paint order: later = on top (within its layer). */
+  readonly annotations: readonly Annotation[];
+  readonly layerVisibility: Readonly<Record<AnnotationLayer, boolean>>;
   readonly updatedAt: string;
 }
 
-export interface CompositeRequest {
-  readonly scene: TelestrationScene;
-  readonly timeSeconds: number;
-  readonly masks: readonly PlayerInstanceMask[];
-  readonly occlusionEnabled: boolean;
-  readonly size: { width: number; height: number };
-}
+/** Kept for the cloud outbox contract. */
+export type TelestrationScene = AnnotationScene;
+
+/** Fixed composite order used by the viewer and by exports. */
+export const COMPOSITE_ORDER = [
+  "video",
+  "ground_annotations",
+  "player_foreground",
+  "above_player_annotations",
+  "screen_space",
+] as const;
 
 /**
- * Layer 3 — telestration / editor engine.
- * Compositing order is fixed: video -> ground shapes -> player foreground
- * -> above-player shapes -> screen-space text. Never writes to the source video.
+ * Slot for real player isolation (segmentation service / local GPU model).
+ * It returns an RGBA image containing only the players for the given frame;
+ * the editor paints it between ground and above-player annotations. No fake
+ * implementation exists — the default provider returns null.
  */
-export interface TelestrationEngine {
+export interface PlayerForegroundProvider {
   readonly id: string;
-  compositeOrder(): readonly string[];
-  draw(target: CanvasRenderingContext2D, request: CompositeRequest): Result<void>;
+  readonly available: boolean;
+  readonly reason: string | null;
+  foregroundAt(clock: FrameClock, size: { width: number; height: number }): Promise<CanvasImageSource | null>;
+}
+
+export function isVisibleAt(annotation: Annotation, frame: number): boolean {
+  if (annotation.hidden) return false;
+  if (frame < annotation.startFrame) return false;
+  return annotation.endFrame == null || frame <= annotation.endFrame;
 }
