@@ -18,8 +18,10 @@
     "@tauri-apps/api": "^2.1.1",
     "@tauri-apps/plugin-dialog": "^2.0.1",
     "@tauri-apps/plugin-fs": "^2.0.2",
+    "konva": "9",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "react-konva": "19",
     "zod": "^3.24.2"
   },
   "devDependencies": {
