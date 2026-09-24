@@ -266,3 +266,27 @@ input {
 .spacer {
   flex: 1;
 }
+.overlay { position: absolute; inset: 0; }
+.editor-stage { position: absolute; inset: 0; }
+.editor-stage.tool-select { cursor: default; }
+.editor-stage:not(.tool-select) { cursor: crosshair; }
+.stage { grid-template-rows: auto 1fr auto; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.toolbar .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 8px; }
+.swatch { width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.swatch.active { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+.swatches input[type="color"] { width: 28px; height: 22px; padding: 0; border: 0; background: none; }
+.field { display: grid; gap: 3px; font-size: 11px; color: var(--muted); margin: 6px 0; }
+.field input[type="range"] { padding: 0; accent-color: var(--accent); }
+.row { margin-top: 4px; }
+.layers { display: grid; gap: 6px; max-height: 280px; overflow: auto; }
+.layer-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.layer-head button, .obj button { padding: 2px 6px; font-size: 10px; }
+.obj { display: grid; grid-template-columns: auto 1fr auto auto; gap: 5px; align-items: center; font-size: 12px; padding: 4px 6px; border-radius: 5px; cursor: pointer; border: 1px solid transparent; }
+.obj:hover { background: var(--panel-2); }
+.obj.selected { border-color: #38bdf8; background: rgba(56, 189, 248, 0.08); }
+.obj.dim { opacity: 0.45; }
+.obj.slot { display: block; font-size: 11px; color: var(--muted); font-style: italic; cursor: default; border: 1px dashed var(--line); }
+.obj .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dotc { width: 9px; height: 9px; border-radius: 50%; }
