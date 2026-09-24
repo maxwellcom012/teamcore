@@ -44,13 +44,14 @@ function useFitBox(ref: RefObject<HTMLElement | null>, aspect: number) {
 export function Viewer({
   engine,
   videoRef,
-  canvasRef,
+  overlay,
   onSize,
   children,
 }: {
   engine: VideoEngine;
   videoRef: RefObject<HTMLVideoElement | null>;
-  canvasRef: RefObject<HTMLCanvasElement | null>;
+  /** Interactive annotation editor, placed over the video inside the zoomed frame. */
+  overlay?: ReactNode;
   onSize: (size: { width: number; height: number }) => void;
   children?: ReactNode;
 }) {
@@ -84,7 +85,9 @@ export function Viewer({
   }, [engine]);
 
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (state.zoom.scale <= 1 || event.button !== 0) return;
+    // Pan with the middle mouse button or Alt+drag so drawing tools keep the left button.
+    if (state.zoom.scale <= 1 || !(event.button === 1 || event.altKey)) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     drag.current = { x: event.clientX, y: event.clientY, zx: state.zoom.x, zy: state.zoom.y };
   };
@@ -111,7 +114,6 @@ export function Viewer({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onDoubleClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })}
     >
       <div
         className="frame"
@@ -122,7 +124,7 @@ export function Viewer({
         }}
       >
         <video ref={videoRef} playsInline preload="metadata" />
-        <canvas ref={canvasRef} />
+        <div className="overlay">{overlay}</div>
       </div>
       {state.frozen && <div className="badge freeze">FREEZE</div>}
       {scale > 1 && <div className="badge zoom">{scale.toFixed(1)}×</div>}

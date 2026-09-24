@@ -8,10 +8,10 @@ import type {
   MediaProcessor,
   ManualMaskEngine,
   SegmentationEngine,
-  TelestrationEngine,
+  PlayerForegroundProvider,
 } from "./core/contracts";
 import { createShell, runningInTauri } from "./services/shell/tauri-shell";
-import { createCanvasTelestrationEngine } from "./services/telestration/canvas-telestration";
+import { noPlayerForeground } from "./editor/scene-persistence";
 import { createRemoteSegmentationEngine } from "./services/segmentation/remote-segmentation";
 import { manualMaskEngine } from "./services/segmentation/manual-mask";
 import { createCloudAuth, createCloudSync, createSupabaseClient } from "./services/cloud/supabase-cloud";
@@ -28,7 +28,8 @@ export interface StudioRuntime {
   readonly config: DesktopConfig;
   readonly logger: Logger;
   readonly shell: DesktopShell;
-  readonly telestration: TelestrationEngine;
+  /** Player isolation slot painted between ground and above-player drawings. */
+  readonly foreground: PlayerForegroundProvider;
   readonly segmentation: SegmentationEngine;
   readonly manualMask: ManualMaskEngine;
   readonly auth: CloudAuth;
@@ -70,7 +71,7 @@ export function getRuntime(): StudioRuntime {
     shell,
     mediaIndex,
     mediaProcessor: createFfmpegMediaProcessor(logger),
-    telestration: createCanvasTelestrationEngine(),
+    foreground: noPlayerForeground,
     segmentation: createRemoteSegmentationEngine(config.segmentationServiceUrl, logger),
     manualMask: manualMaskEngine,
     auth: createCloudAuth(client, logger),
