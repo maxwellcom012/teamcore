@@ -113,14 +113,14 @@ export function IndividualCard({
         <XgBlock events={player.events} minutes={player.minutes} />
       </div>
 
-      <div className="grid gap-3 border-t px-4 py-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t px-4 py-4 lg:grid-cols-2">
         {playerSections(player).map((sec) => (
           <PlayerSectionTable key={sec.key} label={sec.label} values={sec.values} mode={mode} />
         ))}
       </div>
 
       {/* 5 — Heatmap + trend */}
-      <div className="grid gap-4 border-t px-4 py-4 lg:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 border-t px-4 py-4 lg:grid-cols-2">
         <TouchHeatmap events={player.events} matches={matches} />
         <MatchTrend dataset={dataset} playerId={player.playerId} matches={matches} />
       </div>
