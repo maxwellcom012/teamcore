@@ -199,7 +199,7 @@ export function AttackingBenchmarkTrend({
 
           {/* trend chart */}
           <ChartContainer config={chartConfig} className="mt-4 h-[300px] w-full aspect-auto">
-            <ComposedChart data={data} margin={{ left: 4, right: 8, top: 8 }}>
+            <ComposedChart data={data} margin={{ left: 4, right: 56, top: 8 }}>
               <CartesianGrid vertical={false} />
               <XAxis
                 dataKey="name"
