@@ -52,7 +52,6 @@ const MODULE_LABELS: Record<string, string> = {
 };
 
 function DashboardPage() {
-  const branding = useClubBranding();
   const search = useSearch({ from: "/_authenticated/dashboard" });
   const navigate = useNavigate();
   const {
@@ -357,6 +356,7 @@ function PlayerDashboard({
   hasPermission: (key: string) => boolean;
   canViewNotifications: boolean;
 }) {
+  const branding = useClubBranding();
   // Include today's local date in the query key so a persisted cache from
   // yesterday can't mask a fresh "not submitted yet" state after midnight,
   // and force a refetch on every mount / focus / reconnect so the dashboard
