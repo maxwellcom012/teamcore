@@ -3,7 +3,6 @@ import type { StudioRuntime } from "../runtime";
 import type {
   LocalMediaFile,
   MediaProcessorStatus,
-  SegmentationAvailability,
   StudioSession,
   VideoEngine,
 } from "../core/contracts";
@@ -30,14 +29,12 @@ export function Studio({
   const sizeRef = useRef({ width: 0, height: 0 });
   const [engine, setEngine] = useState<VideoEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<SegmentationAvailability | null>(null);
   const [processor, setProcessor] = useState<MediaProcessorStatus | null>(null);
   const [freezeMs, setFreezeMs] = useState(1000);
   const [fullscreen, setFullscreen] = useState(false);
   const recent = useSyncExternalStore(runtime.mediaIndex.subscribe, () => runtime.mediaIndex.list());
 
   useEffect(() => {
-    void runtime.segmentation.availability().then(setAvailability);
     void runtime.mediaProcessor.status().then(setProcessor);
   }, [runtime]);
 

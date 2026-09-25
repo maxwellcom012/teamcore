@@ -45,6 +45,7 @@ export function Viewer({
   engine,
   videoRef,
   overlay,
+  tracking,
   onSize,
   children,
 }: {
@@ -52,6 +53,7 @@ export function Viewer({
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Interactive annotation editor, placed over the video inside the zoomed frame. */
   overlay?: ReactNode;
+  tracking?: ReactNode;
   onSize: (size: { width: number; height: number }) => void;
   children?: ReactNode;
 }) {
@@ -124,7 +126,7 @@ export function Viewer({
         }}
       >
         <video ref={videoRef} playsInline preload="metadata" />
-        <div className="overlay">{overlay}</div>
+        <div className="overlay">{overlay}{tracking}</div>
       </div>
       {state.frozen && <div className="badge freeze">FREEZE</div>}
       {scale > 1 && <div className="badge zoom">{scale.toFixed(1)}×</div>}
