@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useClubBranding, useClubBrandingReady } from "@/hooks/use-club-branding";
+import { AnimatedSlogan } from "@/components/common/animated-slogan";
 
 /**
  * Full-screen splash shown briefly on first mount. Displays the club logo,
@@ -79,15 +80,9 @@ export function SplashScreen() {
           <p className="mt-1 text-xs uppercase tracking-[0.25em] text-muted-foreground">
             {branding.tagline}
           </p>
-          <p
-            className="mt-3 animate-slogan-reveal animate-slogan-shimmer bg-clip-text font-display text-sm font-bold uppercase tracking-[0.35em] text-transparent"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, var(--primary), var(--brand-red), var(--primary))",
-            }}
-          >
-            Tore Bobe
-          </p>
+          <AnimatedSlogan className="mt-3 text-sm tracking-[0.35em]">
+            {branding.slogan}
+          </AnimatedSlogan>
         </div>
         <div className="mt-2 flex gap-1.5">
           <span

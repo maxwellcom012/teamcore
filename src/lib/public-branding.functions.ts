@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 export type PublicBranding = {
   name: string;
   tagline: string;
+  slogan: string;
   theme: "pitch" | "midnight" | "sunset" | "ocean";
   logoUrl: string | null;
 };
@@ -29,6 +30,7 @@ export const getPublicBranding = createServerFn({ method: "GET" }).handler(
     const asString = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);
     const name = asString(raw.name) ?? "Club";
     const tagline = asString(raw.tagline) ?? "";
+    const slogan = typeof raw.slogan === "string" ? raw.slogan.trim() : "TORE BOBE";
     const themeRaw = asString(raw.theme) as (typeof VALID_THEMES)[number] | undefined;
     const theme = themeRaw && VALID_THEMES.includes(themeRaw) ? themeRaw : "pitch";
 
@@ -45,7 +47,7 @@ export const getPublicBranding = createServerFn({ method: "GET" }).handler(
       }
     }
 
-    return { name, tagline, theme, logoUrl };
+    return { name, tagline, slogan, theme, logoUrl };
   },
 );
 

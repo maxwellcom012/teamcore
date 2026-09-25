@@ -7,6 +7,7 @@ export type ClubTheme = "pitch" | "midnight" | "sunset" | "ocean";
 export type ClubBranding = {
   name: string;
   tagline: string;
+  slogan: string;
   logoUrl: string | null;
   theme: ClubTheme;
 };
@@ -14,6 +15,7 @@ export type ClubBranding = {
 const DEFAULTS: ClubBranding = {
   name: "Club",
   tagline: "",
+  slogan: "TORE BOBE",
   logoUrl: null,
   theme: "pitch",
 };
@@ -34,6 +36,7 @@ function readCache(): ClubBranding | null {
     return {
       name: parsed.name,
       tagline: parsed.tagline,
+      slogan: typeof parsed.slogan === "string" ? parsed.slogan : DEFAULTS.slogan,
       logoUrl: parsed.logoUrl,
       theme: parsed.theme,
     };
