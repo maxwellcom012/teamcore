@@ -19,6 +19,8 @@ import { BenchmarkBars } from "./benchmark-bars";
 import { BenchmarkTopFive } from "./benchmark-charts";
 import { BenchmarkDevelopment } from "./benchmark-development";
 import { BenchmarkRadar } from "./benchmark-radar";
+import { BenchmarkQuadrant } from "./benchmark-quadrant";
+import { Switch } from "@/components/ui/switch";
 import { BenchmarkScorecard } from "./benchmark-scorecard";
 import { BenchmarkStrip } from "./benchmark-strip";
 import { BAND_CLASS, BAND_TEXT_CLASS, bandOf, formatBenchmarkValue, percentileSentence } from "./format";
@@ -44,6 +46,7 @@ export function TeamBenchmarksView() {
   const { filters } = useTeamFilters();
   const [groupId, setGroupId] = useState(BENCHMARK_GROUPS[5].id);
   const [minimumMinutes, setMinimumMinutes] = useState(90);
+  const [includeSecondary, setIncludeSecondary] = useState(true);
   const [selectedPlayerId, setSelectedPlayerId] = useState<string | null>(null);
   const fetchDataset = useServerFn(getPlayerAnalysisDataset);
   const datasetQ = useQuery({ queryKey: ["player-analysis", "dataset"], queryFn: () => fetchDataset() });
@@ -52,7 +55,7 @@ export function TeamBenchmarksView() {
   const players = useMemo(() => engine?.analyseAll() ?? [], [engine]);
   const [sortMetric, setSortMetric] = useState(group.metrics[0].id);
   const effectiveSort = group.metrics.some((metric) => metric.id === sortMetric) ? sortMetric : group.metrics[0].id;
-  const rows = useMemo(() => sortBenchmarkRows(buildBenchmarkRows(players, group, minimumMinutes), effectiveSort), [players, group, minimumMinutes, effectiveSort]);
+  const rows = useMemo(() => sortBenchmarkRows(buildBenchmarkRows(players, group, minimumMinutes, includeSecondary), effectiveSort), [players, group, minimumMinutes, includeSecondary, effectiveSort]);
 
   const selected = rows.find((row) => row.id === selectedPlayerId) ?? rows[0] ?? null;
   useEffect(() => {
@@ -100,6 +103,10 @@ export function TeamBenchmarksView() {
             <SelectContent>{MINUTES.map((value) => <SelectItem key={value} value={String(value)}>{value} minutes</SelectItem>)}</SelectContent>
           </Select>
         </div>
+        <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Switch checked={includeSecondary} onCheckedChange={setIncludeSecondary} />
+          Include secondary position
+        </label>
         <Badge variant="outline">{rows.length} eligible players</Badge>
         {analyst && <Badge variant="outline">Counting metrics shown per 90</Badge>}
         {rows.length > 0 && rows.length < SMALL_COHORT && (
@@ -146,6 +153,18 @@ export function TeamBenchmarksView() {
           </CardHeader>
           <CardContent>
             <BenchmarkBars rows={rows} group={group} selectedId={selected?.id ?? null} onSelect={setSelectedPlayerId} />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-base">{group.label} — quadrant benchmark</CardTitle>
+            <p className="text-xs text-muted-foreground">
+              Two metrics at once for every eligible player. The group medians split the chart into four areas; top-right is strong on both. Click a player to open them below.
+            </p>
+          </CardHeader>
+          <CardContent>
+            <BenchmarkQuadrant rows={rows} group={group} selectedId={selected?.id ?? null} onSelect={setSelectedPlayerId} />
           </CardContent>
         </Card>
 
@@ -262,7 +281,7 @@ export function TeamBenchmarksView() {
                   >
                     <TableCell className="sticky left-0 bg-card">
                       <div className="font-medium">{index + 1}. {player.name}</div>
-                      <div className="text-xs text-muted-foreground">{player.position ?? "Position not set"}</div>
+                      <div className="text-xs text-muted-foreground">{player.position ?? "Position not set"}{player.viaSecondary ? " · secondary role" : ""}</div>
                     </TableCell>
                     <TableCell className="tabular-nums">{Math.round(player.minutes)}</TableCell>
                     {group.metrics.map((metric) => {
