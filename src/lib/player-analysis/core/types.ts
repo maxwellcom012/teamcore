@@ -77,6 +77,7 @@ export interface AnalysisPlayer {
   display_name: string;
   jersey_number: number | null;
   primary_position: string | null;
+  secondary_position?: string | null;
 }
 
 export interface PlayerAnalysisDataset {
@@ -229,6 +230,9 @@ export interface PlayerAnalysis {
   position: string | null;
   jerseyNumber: number | null;
   templateId: string;
+  /** Secondary profile position and its template, when set. */
+  secondaryPosition?: string | null;
+  secondaryTemplateId?: string | null;
   matches: number;
   starts: number;
   minutes: number;

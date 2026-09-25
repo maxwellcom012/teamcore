@@ -63,6 +63,9 @@ export interface BenchmarkPlayer {
   id: string;
   name: string;
   position: string | null;
+  jerseyNumber?: number | null;
+  /** True when the player joins this group through their secondary position. */
+  viaSecondary?: boolean;
   minutes: number;
   metrics: Record<string, BenchmarkValue>;
 }
@@ -218,9 +221,13 @@ export function buildBenchmarkRows(
   allPlayers: PlayerAnalysis[],
   group: BenchmarkGroup,
   minimumMinutes: number,
+  includeSecondary = false,
 ): BenchmarkPlayer[] {
+  const inPrimary = (player: PlayerAnalysis) => group.templates.includes(player.templateId as TemplateId);
+  const inSecondary = (player: PlayerAnalysis) =>
+    includeSecondary && player.secondaryTemplateId != null && group.templates.includes(player.secondaryTemplateId as TemplateId);
   const cohort = allPlayers.filter(
-    (player) => group.templates.includes(player.templateId as TemplateId) && player.minutes >= minimumMinutes,
+    (player) => (inPrimary(player) || inSecondary(player)) && player.minutes >= minimumMinutes,
   );
   const derivedByPlayer = new Map(cohort.map((player) => [player.playerId, derivedValues(player)]));
 
@@ -263,7 +270,7 @@ export function buildBenchmarkRows(
         reliability: source?.reliability,
       };
     }
-    return { id: player.playerId, name: player.name, position: player.position, minutes: player.minutes, metrics: values };
+    return { id: player.playerId, name: player.name, position: player.position, jerseyNumber: player.jerseyNumber, viaSecondary: !inPrimary(player), minutes: player.minutes, metrics: values };
   });
 }
 

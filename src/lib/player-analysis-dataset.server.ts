@@ -38,7 +38,7 @@ export async function buildPlayerAnalysisDataset(
 
   const { data: plRows, error: plErr } = await client
     .from("players")
-    .select("id,display_name,full_name,first_name,last_name,jersey_number,primary_position")
+    .select("id,display_name,full_name,first_name,last_name,jersey_number,primary_position,secondary_position")
     .is("deleted_at", null);
   if (plErr) throw new Error(plErr.message);
   const players: AnalysisPlayer[] = (plRows ?? []).map(
@@ -50,6 +50,7 @@ export async function buildPlayerAnalysisDataset(
       last_name: string | null;
       jersey_number: number | null;
       primary_position: string | null;
+      secondary_position: string | null;
     }) => ({
       id: r.id,
       display_name:
@@ -59,6 +60,7 @@ export async function buildPlayerAnalysisDataset(
         "Unknown player",
       jersey_number: r.jersey_number,
       primary_position: r.primary_position,
+      secondary_position: r.secondary_position,
     }),
   );
 

@@ -205,6 +205,8 @@ export function createPlayerAnalysisEngine(
       position,
       jerseyNumber: info?.jersey_number ?? null,
       templateId: templateForPosition(position).id,
+      secondaryPosition: info?.secondary_position ?? null,
+      secondaryTemplateId: info?.secondary_position ? templateForPosition(info.secondary_position).id : null,
       matches: parts.length > 0 ? parts.length : new Set(evs.map((e) => e.match_id)).size,
       starts: parts.filter((p) => p.is_starter).length,
       minutes,
