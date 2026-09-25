@@ -141,9 +141,14 @@ export interface CreationRow {
 export interface AttackingTrendRow {
   matchId: string;
   shots: number;
+  shotsOnTarget: number;
   goals: number;
   xg: number | null;
+  /** Average tagged shot quality in the match: xG over valued shots. */
+  xgPerShot: number | null;
   boxTouches: number;
+  /** Tagged chance-creation attempts (key passes, through balls, crosses). */
+  creationAttempts: number;
 }
 
 export interface AttackingCoverage {
