@@ -3,7 +3,6 @@ import type { StudioRuntime } from "../runtime";
 import type {
   LocalMediaFile,
   MediaProcessorStatus,
-  SegmentationAvailability,
   StudioSession,
   VideoEngine,
 } from "../core/contracts";
@@ -11,6 +10,9 @@ import { createElementVideoEngine } from "../services/video/element-video-engine
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
+import { createPlayerTracker, type TrackerSession } from "../services/segmentation/player-tracker";
+import { createTrackStore, createTrackedForeground } from "../services/segmentation/track-store";
+import { TrackingOverlay, TrackingPanel, type TrackMode } from "./tracking";
 import { FrameRatePanel, PeriodPanel, Timeline, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
 
 export function Studio({
@@ -27,14 +29,12 @@ export function Studio({
   const sizeRef = useRef({ width: 0, height: 0 });
   const [engine, setEngine] = useState<VideoEngine | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [availability, setAvailability] = useState<SegmentationAvailability | null>(null);
   const [processor, setProcessor] = useState<MediaProcessorStatus | null>(null);
   const [freezeMs, setFreezeMs] = useState(1000);
   const [fullscreen, setFullscreen] = useState(false);
   const recent = useSyncExternalStore(runtime.mediaIndex.subscribe, () => runtime.mediaIndex.list());
 
   useEffect(() => {
-    void runtime.segmentation.availability().then(setAvailability);
     void runtime.mediaProcessor.status().then(setProcessor);
   }, [runtime]);
 
@@ -203,6 +203,20 @@ export function Studio({
 
   const capabilities = runtime.shell.capabilities();
 
+  // Phase 4: SAM 2 tracked players become the real foreground layer.
+  const tracker = useMemo(() => createPlayerTracker(runtime.config.segmentationServiceUrl, runtime.logger), [runtime]);
+  const tracks = useMemo(() => createTrackStore(), []);
+  const [trackMode, setTrackMode] = useState<TrackMode>("off");
+  const [trackSel, setTrackSel] = useState<string | null>(null);
+  const [trackSession, setTrackSession] = useState<TrackerSession | null>(null);
+  const trackVersion = useSyncExternalStore(tracks.subscribe, tracks.version);
+  const foreground = useMemo(
+    () => (trackSession ? createTrackedForeground(tracks, () => engine?.frameSource() ?? null) : runtime.foreground),
+    // version: repaint when masks change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [trackSession, tracks, engine, runtime, trackVersion],
+  );
+
   return (
     <div className={`shell ${fullscreen ? "theater" : ""}`} ref={shellRef}>
       <header className="topbar">
@@ -248,18 +262,20 @@ export function Studio({
             )}
           </div>
 
-          <div className="card">
-            <div className="label">Player isolation</div>
-            {availability?.available ? (
-              <p className="notice">
-                Connected: {availability.modelId ?? "segmentation service"} ({availability.runtime})
-              </p>
-            ) : (
-              <p className="notice warn">
-                {availability?.reason ?? "Automatic player isolation is not connected yet. Draw a manual player mask instead."}
-              </p>
-            )}
-          </div>
+          {engine && (
+            <TrackingPanel
+              tracker={tracker}
+              store={tracks}
+              engine={engine}
+              path={runtime.native && file ? file.path : null}
+              mode={trackMode}
+              onMode={setTrackMode}
+              selected={trackSel}
+              onSelect={setTrackSel}
+              session={trackSession}
+              onSession={setTrackSession}
+            />
+          )}
 
           <div className="card">
             <div className="label">Export</div>
@@ -293,9 +309,25 @@ export function Studio({
                   tool={tool}
                   onToolChange={setTool}
                   style={drawStyle}
-                  foreground={runtime.foreground}
+                  foreground={foreground}
                   stageRef={stageRef}
                   onEditText={() => textRef.current?.focus()}
+                />
+              ) : null
+            }
+            tracking={
+              engine && file && box.width > 0 && trackSession ? (
+                <TrackingOverlay
+                  tracker={tracker}
+                  store={tracks}
+                  engine={engine}
+                  session={trackSession}
+                  mode={trackMode}
+                  selected={trackSel}
+                  onSelect={setTrackSel}
+                  onError={setError}
+                  width={box.width}
+                  height={box.height}
                 />
               ) : null
             }
