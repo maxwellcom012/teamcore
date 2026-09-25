@@ -30,6 +30,7 @@ import { ShotChannelMap, ShotMapLegend, ShotZoneMap, TeamShotMap } from "./attac
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
+import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
   Array.isArray(v) ? v[0] : v;
