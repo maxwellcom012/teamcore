@@ -59,6 +59,11 @@ const FIELD_SPECS: Record<string, FieldSpec> = {
     help: "Short line shown under the club name.",
     kind: { type: "text", maxLength: 60 },
   },
+  "club.slogan": {
+    label: "Animated slogan",
+    help: "Animated message shown on the opening screen and player dashboard. Leave blank to hide it.",
+    kind: { type: "text", maxLength: 40 },
+  },
   "club.email": {
     label: "Contact email",
     help: "Main contact address for players and parents.",
@@ -71,7 +76,7 @@ const FIELD_SPECS: Record<string, FieldSpec> = {
   },
 };
 
-const IDENTITY_KEYS = ["club.name", "club.tagline", "club.email", "club.phone"];
+const IDENTITY_KEYS = ["club.name", "club.tagline", "club.slogan", "club.email", "club.phone"];
 
 const THEMES: Array<{
   value: "pitch" | "midnight" | "sunset" | "ocean";
@@ -122,7 +127,21 @@ function ClubSettingsPage() {
   }, [data]);
 
   const pick = (keys: string[]) =>
-    keys.map((k) => byKey.get(k)).filter((s): s is SiteSetting => !!s && !!specFor(s));
+    keys
+      .map((compoundKey) => {
+        const existing = byKey.get(compoundKey);
+        if (existing) return existing;
+        const [category, key] = compoundKey.split(".");
+        if (category !== "club" || key !== "slogan") return null;
+        return {
+          id: "new:club.slogan",
+          category,
+          key,
+          value: "TORE BOBE",
+          description: "Animated slogan shown on the splash and player dashboard",
+        } satisfies SiteSetting;
+      })
+      .filter((s): s is SiteSetting => !!s && !!specFor(s));
 
   const themeSetting = byKey.get("club.theme");
   const currentTheme = (typeof themeSetting?.value === "string" ? themeSetting.value : "pitch") as
@@ -348,7 +367,16 @@ function SettingField({ setting }: { setting: SiteSetting }) {
 
   const save = useMutation({
     mutationFn: (payload: string) =>
-      updateSiteSetting({ data: { id: setting.id, value: payload || null } }),
+      setting.id.startsWith("new:")
+        ? upsertSiteSetting({
+            data: {
+              category: "club",
+              key: setting.key,
+              value: payload,
+              description: setting.description ?? undefined,
+            },
+          })
+        : updateSiteSetting({ data: { id: setting.id, value: payload } }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["settings"] });
       toast.success(`Updated ${spec.label}`);

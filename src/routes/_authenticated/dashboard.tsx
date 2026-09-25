@@ -28,6 +28,8 @@ import { getMyCorrectiveQueue } from "@/lib/corrective.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
 import { AiAlertsWidget } from "@/components/ai-assistant/ai-alerts-widget";
+import { AnimatedSlogan } from "@/components/common/animated-slogan";
+import { useClubBranding } from "@/hooks/use-club-branding";
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
@@ -354,6 +356,7 @@ function PlayerDashboard({
   hasPermission: (key: string) => boolean;
   canViewNotifications: boolean;
 }) {
+  const branding = useClubBranding();
   // Include today's local date in the query key so a persisted cache from
   // yesterday can't mask a fresh "not submitted yet" state after midnight,
   // and force a refetch on every mount / focus / reconnect so the dashboard
@@ -489,15 +492,9 @@ function PlayerDashboard({
         </p>
         <div className="mt-2 flex items-center gap-2">
           <span className="h-px w-8 bg-gradient-brand" />
-          <span
-            className="animate-slogan-reveal animate-slogan-shimmer bg-clip-text font-display text-xs font-bold uppercase tracking-[0.35em] text-transparent"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, var(--primary), var(--brand-red), var(--primary))",
-            }}
-          >
-            Tore Bobe
-          </span>
+          <AnimatedSlogan className="text-xs tracking-[0.35em]">
+            {branding.slogan}
+          </AnimatedSlogan>
           <span className="h-px flex-1 bg-gradient-brand opacity-40" />
         </div>
       </div>

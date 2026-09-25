@@ -13,6 +13,7 @@
 - [x] Prompt Yes/No when Pass starts without an active sequence, and provide a prominent Finish Sequence action.
 - [x] Expand the tagging Overlay to the available width, lower minimum opacity to 10%, and remove pitch zoom/readout clutter.
 - [x] Add a paired substitution workflow in tagging that updates on-pitch players and measured participation minutes.
+- [x] Make the animated slogan configurable in Site Settings and use it on the splash and player dashboard.
 
 - [x] Redesign desktop Sequences page using the approved Obsidian Data Terminal direction.
 - [x] Extend the desktop analysis layout system to other dense analysis pages without changing calculations.

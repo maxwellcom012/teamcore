@@ -57,6 +57,13 @@
       "when": 1789833969363,
       "tag": "0007_create_telestration_annotations_and_decks",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1790341163195,
+      "tag": "0008_expose_animated_slogan_in_public_branding",
+      "breakpoints": true
     }
   ]
 }
