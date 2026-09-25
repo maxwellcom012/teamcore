@@ -30,6 +30,7 @@ import { ShotChannelMap, ShotMapLegend, ShotZoneMap, TeamShotMap } from "./attac
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
+import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
   Array.isArray(v) ? v[0] : v;
@@ -358,59 +359,12 @@ export function TeamAttackingView() {
           )}
         </Panel>
 
-        {/* trends */}
-        <Panel
-          title="Match by match"
-          source="derived"
-          note="Volume, efficiency and finishing per match."
-        >
-          {a.trends.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="py-1 text-left">Match</th>
-                    <th className="py-1 text-right">Shots</th>
-                    <th className="py-1 text-right">Goals</th>
-                    <th className="py-1 text-right">xG</th>
-                    <th className="py-1 text-right">Box touches</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.trends.map((t) => {
-                    const m = matchLabel.get(t.matchId);
-                    return (
-                      <tr key={t.matchId} className="border-t border-border/50">
-                        <td className="py-1.5">
-                          <span className="font-medium text-foreground">
-                            {m?.name ?? "Unknown match"}
-                          </span>
-                          {m?.score ? (
-                            <span className="ml-1.5 tabular-nums text-muted-foreground">
-                              {m.score}
-                            </span>
-                          ) : null}
-                          {m?.date ? (
-                            <span className="block text-[11px] text-muted-foreground">
-                              {m.date}
-                            </span>
-                          ) : null}
-                        </td>
-                        <td className="py-1.5 text-right tabular-nums">{t.shots}</td>
-                        <td className="py-1.5 text-right tabular-nums">{t.goals}</td>
-                        <td className="py-1.5 text-right tabular-nums">{fmt(t.xg, 2)}</td>
-                        <td className="py-1.5 text-right tabular-nums">{t.boxTouches}</td>
-                      </tr>
-                    );
-                  })}
-
-                </tbody>
-              </table>
-            </div>
-          ) : (
-            <Empty>No attacking action is tagged in the selected matches.</Empty>
-          )}
-        </Panel>
+        {/* benchmark trend (replaces the old match-by-match table) */}
+        <AttackingBenchmarkTrend
+          trends={a.trends}
+          matches={scoped?.matches ?? []}
+          labels={matchLabel}
+        />
       </div>
     </div>
   );

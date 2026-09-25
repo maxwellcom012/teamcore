@@ -141,9 +141,14 @@ export interface CreationRow {
 export interface AttackingTrendRow {
   matchId: string;
   shots: number;
+  shotsOnTarget: number;
   goals: number;
   xg: number | null;
+  /** Average tagged shot quality in the match: xG over valued shots. */
+  xgPerShot: number | null;
   boxTouches: number;
+  /** Tagged chance-creation attempts (key passes, through balls, crosses). */
+  creationAttempts: number;
 }
 
 export interface AttackingCoverage {
@@ -316,34 +321,60 @@ export function analyseTeamAttacking(
   });
 
   // ---------- per-match trend ----------
-  const trendAcc = new Map<string, AttackingTrendRow & { valued: number }>();
-  const trendRow = (matchId: string) => {
+  interface TrendAcc {
+    matchId: string;
+    shots: number;
+    shotsOnTarget: number;
+    goals: number;
+    xg: number;
+    valued: number;
+    boxTouches: number;
+    creationAttempts: number;
+  }
+  const trendAcc = new Map<string, TrendAcc>();
+  const trendRow = (matchId: string): TrendAcc => {
     const row =
       trendAcc.get(matchId) ??
-      ({ matchId, shots: 0, goals: 0, xg: 0, boxTouches: 0, valued: 0 } as AttackingTrendRow & {
-        valued: number;
-        xg: number;
-      });
+      ({
+        matchId,
+        shots: 0,
+        shotsOnTarget: 0,
+        goals: 0,
+        xg: 0,
+        valued: 0,
+        boxTouches: 0,
+        creationAttempts: 0,
+      } satisfies TrendAcc);
     trendAcc.set(matchId, row);
     return row;
   };
   for (const { event, xg } of shots) {
-    const row = trendRow(event.match_id);
+    const e = event as unknown as AttackEvent;
+    const row = trendRow(e.match_id);
     row.shots++;
-    if (isGoalEvent(event as unknown as AttackEvent)) row.goals++;
+    if (isGoalEvent(e)) row.goals++;
+    if (isShotOnTarget(e)) row.shotsOnTarget++;
     if (xg.xg != null) {
-      row.xg = (row.xg ?? 0) + xg.xg;
+      row.xg += xg.xg;
       row.valued++;
     }
   }
   for (const e of boxTouchEvents) trendRow(e.match_id).boxTouches++;
+  for (const e of own) {
+    if (CREATION_TYPES.some((c) => c.type === e.event_type) && isPassEvent(e)) {
+      trendRow(e.match_id).creationAttempts++;
+    }
+  }
 
   const trends: AttackingTrendRow[] = [...trendAcc.values()].map((r) => ({
     matchId: r.matchId,
     shots: r.shots,
+    shotsOnTarget: r.shotsOnTarget,
     goals: r.goals,
-    xg: r.valued > 0 ? round2(r.xg ?? 0) : null,
+    xg: r.valued > 0 ? round2(r.xg) : null,
+    xgPerShot: r.valued > 0 ? Math.round((r.xg / r.valued) * 1000) / 1000 : null,
     boxTouches: r.boxTouches,
+    creationAttempts: r.creationAttempts,
   }));
 
   return {
