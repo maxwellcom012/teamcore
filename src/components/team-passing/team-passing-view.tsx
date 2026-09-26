@@ -173,7 +173,7 @@ export function TeamPassingView() {
               source="tagged"
               note="Per-player passing. Click a column to rank. Progression and entries count completed passes with both ends tagged."
             >
-              <PlayerPassingTable rows={a.players} roster={roster} />
+              <PlayerPassingTable rows={a.players.filter((r) => roster.has(r.playerId))} roster={roster} />
             </Panel>
 
             <div className="grid gap-4 xl:grid-cols-2">
@@ -191,8 +191,8 @@ export function TeamPassingView() {
                 note="Top 14 passers; links shown for pairs with 2+ passes. Links are tagged passer → receiver. Node positions are each player's average pass origin — a reading aid, not a tagged position or a formation."
               >
                 <PassNetworkMap
-                  nodes={a.network.nodes.slice(0, 14)}
-                  edges={a.network.edges.filter((e) => e.count >= 2)}
+                  nodes={a.network.nodes.filter((n) => roster.has(n.playerId)).slice(0, 14)}
+                  edges={a.network.edges.filter((e) => e.count >= 2 && roster.has(e.from) && roster.has(e.to))}
                   roster={roster}
                 />
               </Panel>
@@ -278,7 +278,7 @@ export function TeamPassingView() {
               source="tagged"
               note="Passer → receiver as tagged on the event."
             >
-              <PassCombinationsTable combinations={a.combinations} roster={roster} />
+              <PassCombinationsTable combinations={a.combinations.filter((c) => roster.has(c.from) && roster.has(c.to))} roster={roster} />
             </Panel>
 
             <Panel
