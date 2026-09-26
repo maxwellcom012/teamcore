@@ -141,7 +141,49 @@ export interface PassingCoverage {
   undecided: number;
 }
 
+/** Zonal pass flow: where completed passes from each origin zone go on average. */
+export interface ZoneFlow {
+  zone: number;
+  /** All passes played from the zone (with a start point). */
+  attempts: number;
+  accuracy: number | null;
+  /** Completed passes with both ends tagged — the basis of the arrow. */
+  measured: number;
+  /** Mean displacement of those passes, normalized units. */
+  dx: number;
+  dy: number;
+  /** Share of measured passes that moved forward. */
+  forwardShare: number | null;
+}
+
+export type DangerousKind = "box" | "final_third" | "progressive";
+
+export interface DangerousPass {
+  id: string;
+  playerId: string | null;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  kind: DangerousKind;
+}
+
+export interface PlayerPassingRow {
+  playerId: string;
+  attempts: number;
+  completed: number;
+  accuracy: number | null;
+  progressive: number;
+  finalThirdEntries: number;
+  boxEntries: number;
+  keyPasses: number;
+  received: number;
+}
+
 export interface TeamPassingAnalysis {
+  flow: ZoneFlow[];
+  dangerous: DangerousPass[];
+  players: PlayerPassingRow[];
   matches: number;
   volume: RatioTotals;
   byType: PassTypeBreakdown[];
@@ -299,6 +341,90 @@ export function analyseTeamPassing(
     (p) => !(p.x_start! >= BOX_X && p.y_start != null && p.y_start >= BOX_Y_MIN && p.y_start <= BOX_Y_MAX),
   ).length;
 
+  // ---------- zonal flow + dangerous passes + per-player ----------
+  const flowAcc = Array.from({ length: ZONE_COUNT }, () => ({ n: 0, dx: 0, dy: 0, fwd: 0 }));
+  const dangerous: DangerousPass[] = [];
+  const perPlayer = new Map<string, PlayerPassingRow>();
+  const rowOf = (id: string) => {
+    let r = perPlayer.get(id);
+    if (!r) {
+      r = {
+        playerId: id,
+        attempts: 0,
+        completed: 0,
+        accuracy: null,
+        progressive: 0,
+        finalThirdEntries: 0,
+        boxEntries: 0,
+        keyPasses: 0,
+        received: 0,
+      };
+      perPlayer.set(id, r);
+    }
+    return r;
+  };
+  const inBox = (x: number, y: number | null | undefined) =>
+    x >= BOX_X && y != null && y >= BOX_Y_MIN && y <= BOX_Y_MAX;
+  const decidedByPlayer = new Map<string, PassAnalysisEvent[]>();
+  for (const p of passes) {
+    if (!p.player_id) continue;
+    const r = rowOf(p.player_id);
+    r.attempts += 1;
+    if (p.event_type === "pass_key") r.keyPasses += 1;
+    const l = decidedByPlayer.get(p.player_id) ?? [];
+    l.push(p);
+    decidedByPlayer.set(p.player_id, l);
+  }
+  for (const [id, list] of decidedByPlayer) {
+    const t = ratioTotals(list);
+    const r = rowOf(id);
+    r.completed = t.successful;
+    r.accuracy = t.accuracy;
+  }
+  for (const p of completedWithEnds) {
+    if (p.y_start == null) continue;
+    const from = zoneOf(p.x_start, p.y_start);
+    const dx = p.x_end! - p.x_start!;
+    const dy = p.y_end! - p.y_start;
+    if (from) {
+      const f = flowAcc[from.index]!;
+      f.n += 1;
+      f.dx += dx;
+      f.dy += dy;
+      if (dx > DIRECTION_TOLERANCE) f.fwd += 1;
+    }
+    const box = inBox(p.x_end!, p.y_end) && !inBox(p.x_start!, p.y_start);
+    const ft = p.x_start! < FINAL_THIRD_X && p.x_end! >= FINAL_THIRD_X;
+    const prog = dx >= PROGRESSIVE_GAIN;
+    const kind: DangerousKind | null = box ? "box" : ft ? "final_third" : prog ? "progressive" : null;
+    if (p.player_id) {
+      const r = rowOf(p.player_id);
+      if (prog) r.progressive += 1;
+      if (ft) r.finalThirdEntries += 1;
+      if (box) r.boxEntries += 1;
+    }
+    if (kind) {
+      dangerous.push({
+        id: p.id,
+        playerId: p.player_id,
+        x1: p.x_start!,
+        y1: p.y_start,
+        x2: p.x_end!,
+        y2: p.y_end!,
+        kind,
+      });
+    }
+  }
+  const flow: ZoneFlow[] = flowAcc.map((f, i) => ({
+    zone: i,
+    attempts: zoneAcc[i]!.attempts,
+    accuracy: zoneAcc[i]!.accuracy,
+    measured: f.n,
+    dx: f.n ? f.dx / f.n : 0,
+    dy: f.n ? f.dy / f.n : 0,
+    forwardShare: f.n ? (f.fwd * 100) / f.n : null,
+  }));
+
   const phase = (label: string, list: readonly PassAnalysisEvent[]): PhaseTotals => ({
     ...totalsOf(list),
     label,
@@ -330,6 +456,7 @@ export function analyseTeamPassing(
     if (isSuccessOutcome(p)) entry.completed += 1;
     comboMap.set(key, entry);
   }
+  for (const [id, n] of received) if (perPlayer.has(id)) rowOf(id).received = n;
   const combinations = [...comboMap.values()].sort((a, b) => b.count - a.count);
 
   const nodes: NetworkNode[] = [...originSum.entries()]
@@ -387,6 +514,9 @@ export function analyseTeamPassing(
   };
 
   return {
+    flow,
+    dangerous,
+    players: [...perPlayer.values()].sort((a, b) => b.attempts - a.attempts),
     matches,
     volume,
     byType,
