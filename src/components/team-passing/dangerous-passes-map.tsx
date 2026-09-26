@@ -21,7 +21,7 @@ export function DangerousPassesMap({
   roster: Map<string, NetworkPlayer>;
 }) {
   const [active, setActive] = useState<Set<DangerousKind>>(
-    new Set(["box", "final_third", "progressive"]),
+    new Set(["box"]),
   );
   const [player, setPlayer] = useState<string>("all");
 
@@ -112,7 +112,7 @@ export function DangerousPassesMap({
                 y2={p.y2}
                 stroke={k.color}
                 strokeWidth={0.45}
-                opacity={0.8}
+                opacity={shown.length > 300 ? 0.35 : shown.length > 100 ? 0.55 : 0.85}
                 markerEnd={`url(#dp-head-${k.key})`}
               />
             );

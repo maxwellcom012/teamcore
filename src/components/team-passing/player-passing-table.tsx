@@ -25,6 +25,7 @@ export function PlayerPassingTable({
   roster: Map<string, NetworkPlayer>;
 }) {
   const [sort, setSort] = useState<SortKey>("progressive");
+  const [all, setAll] = useState(false);
   if (rows.length === 0) return <Empty>No pass has a tagged passer yet.</Empty>;
   const sorted = [...rows].sort((a, b) => (b[sort] ?? -1) - (a[sort] ?? -1));
   const max = Math.max(...rows.map((r) => (r[sort] as number | null) ?? 0), 1);
@@ -48,7 +49,7 @@ export function PlayerPassingTable({
           </tr>
         </thead>
         <tbody>
-          {sorted.map((r) => {
+          {(all ? sorted : sorted.slice(0, 12)).map((r) => {
             const p = roster.get(r.playerId);
             const v = (r[sort] as number | null) ?? 0;
             return (
@@ -82,6 +83,15 @@ export function PlayerPassingTable({
           })}
         </tbody>
       </table>
+      {sorted.length > 12 ? (
+        <button
+          type="button"
+          onClick={() => setAll(!all)}
+          className="mt-2 text-xs text-primary hover:underline"
+        >
+          {all ? "Show top 12" : `Show all ${sorted.length} players`}
+        </button>
+      ) : null}
     </div>
   );
 }
