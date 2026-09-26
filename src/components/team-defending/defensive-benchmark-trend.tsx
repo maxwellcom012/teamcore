@@ -41,7 +41,18 @@ export function DefensiveBenchmarkTrend({
   const rows = useMemo(() => {
     const action = new Map(actionTrends.map((row) => [row.matchId, row]));
     const loss = new Map(lossTrends.map((row) => [row.matchId, row]));
-    const order = new Map(matches.map((match, index) => [match.id, index]));
+    const order = new Map(
+      [...matches]
+        .sort((a, b) => {
+          const first = a.kickoff_at ? Date.parse(a.kickoff_at) : Number.NaN;
+          const second = b.kickoff_at ? Date.parse(b.kickoff_at) : Number.NaN;
+          if (Number.isFinite(first) && Number.isFinite(second)) return first - second;
+          if (Number.isFinite(first)) return -1;
+          if (Number.isFinite(second)) return 1;
+          return 0;
+        })
+        .map((match, index) => [match.id, index]),
+    );
     return [...new Set([...action.keys(), ...loss.keys()])]
       .map((matchId) => ({
         matchId,
