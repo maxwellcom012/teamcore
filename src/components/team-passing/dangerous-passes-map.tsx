@@ -27,9 +27,9 @@ export function DangerousPassesMap({
 
   const passers = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of passes) if (p.playerId) counts.set(p.playerId, (counts.get(p.playerId) ?? 0) + 1);
+    for (const p of passes) if (p.playerId && roster.has(p.playerId)) counts.set(p.playerId, (counts.get(p.playerId) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  }, [passes]);
+  }, [passes, roster]);
 
   const shown = passes.filter(
     (p) => active.has(p.kind) && (player === "all" || p.playerId === player),
