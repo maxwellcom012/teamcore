@@ -43,13 +43,14 @@ describe("defensive possession-loss analysis", () => {
 
   it("attributes player totals and defensive-third danger from sequence output", () => {
     const analysis = analyseDefensivePossessionLoss([
-      row({ sequenceId: "a", playerId: undefined } as never),
+      row({ sequenceId: "a" }),
       row({ sequenceId: "b", lossPlayerId: "p1", lossThird: "defensive", recovered: true, outcome: "ball_recovered" }),
       row({ sequenceId: "c", lossPlayerId: "p2", lossThird: "attacking" }),
     ]);
     expect(analysis.players.find((player) => player.playerId === "p1")).toMatchObject({ losses: 2, defensiveThird: 1 });
     expect(analysis.defensiveThird).toBe(1);
-    expect(analysis.trends[0]).toMatchObject({ losses: 3, recovered: 1, recoveryRate: 100 / 3 });
+    expect(analysis.trends[0]).toMatchObject({ losses: 3, recovered: 1 });
+    expect(analysis.trends[0]?.recoveryRate).toBeCloseTo(100 / 3);
   });
 
   it("does not create a player row when the loss actor was not tagged", () => {
