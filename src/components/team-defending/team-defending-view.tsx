@@ -1,64 +1,53 @@
-// Team Profile → Defensive Analysis (Phase 8.6).
-//
-// Read-only consumer. Match scope and orientation come from the Team Statistics
-// engine; recovery-to-attack behaviour comes from the shared Sequence Engine.
-// Every number is computed in @/lib/team-defending. Opponent possession is out
-// of scope: the opponent only appears as a goal against us.
+// Team Profile → Out of Possession → Defending.
+// Coach-facing presentation over canonical action and sequence engines only.
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
+import { LoadingRows } from "@/components/common/loading-state";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { qk } from "@/lib/query-keys";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { buildMatchLabels } from "@/components/team-profile/match-label";
+import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
+import { listPlayers } from "@/lib/players.functions";
 import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
-import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
+import { createTeamStatisticsEngine } from "@/lib/team-statistics";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { selectScopedMatchIds, type TeamSequenceScope } from "@/lib/team-sequence-analysis";
+import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
+import { selectScopedMatchIds } from "@/lib/team-sequence-analysis";
+import { toSequenceScope, useTeamFilters } from "@/lib/team-filters";
 import {
+  analyseDefensivePossessionLoss,
   analyseDefensiveTransitions,
   analyseTeamDefending,
   type DefendEvent,
 } from "@/lib/team-defending";
-import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
-import {
-  ActionMapLegend,
-  ActionPointMap,
-  ConcededGoalsMap,
-  DefensiveChannelMap,
-  RecoveryThirdMap,
-} from "./defensive-maps";
-import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
-import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
-import { buildMatchLabels } from "@/components/team-profile/match-label";
+import { ActionMapLegend, ActionPointMap, ConcededGoalsMap, RecoveryThirdMap } from "./defensive-maps";
+import { DefensiveBenchmarkTrend } from "./defensive-benchmark-trend";
+import { LossPressureMap } from "./loss-pressure-map";
 
-const first = <T,>(v: T | T[] | undefined): T | undefined => (Array.isArray(v) ? v[0] : v);
-
+interface RosterPlayer {
+  id: string;
+  full_name: string;
+  jersey_number?: number | null;
+}
 
 const MAP_KEYS = [
-  { key: "all", label: "All defensive actions" },
   { key: "recoveries", label: "Recoveries" },
   { key: "tackle", label: "Tackles" },
   { key: "interception", label: "Interceptions" },
   { key: "clearance", label: "Clearances" },
   { key: "duel", label: "Duels & aerials" },
-  { key: "losses", label: "Ball losses" },
 ] as const;
 
 export function TeamDefendingView() {
   const { filters } = useTeamFilters();
-  const [mapKey, setMapKey] = useState<string>("all");
+  const [mapKey, setMapKey] = useState("recoveries");
 
   const datasetQ = useQuery({
     queryKey: ["team-statistics", "dataset"] as const,
@@ -68,420 +57,203 @@ export function TeamDefendingView() {
     queryKey: ["team-sequences-dataset"] as const,
     queryFn: () => getTeamSequenceDataset(),
   });
+  const rosterQ = useQuery({
+    queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
+    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
+  });
 
   const engine = useMemo(
     () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
     [datasetQ.data],
   );
-
   const scoped = useMemo(() => {
     if (!engine) return null;
-    const ctx = engine.getContext(filters);
+    const context = engine.getContext(filters);
     return {
-      analysis: analyseTeamDefending(ctx.events as unknown as DefendEvent[], ctx.totalMatches),
-      matches: ctx.matches,
+      analysis: analyseTeamDefending(context.events as unknown as DefendEvent[], context.totalMatches),
+      matches: context.matches,
     };
   }, [engine, filters]);
-  const analysis = scoped?.analysis ?? null;
-
-  // Readable match identity for the per-match table.
-  const matchLabel = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
-
   const built = useMemo(
     () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
     [sequenceQ.data],
   );
+  const sequenceAnalysis = useMemo(() => {
+    if (!built || !sequenceQ.data || !scoped) return null;
+    const matchIds = new Set(selectScopedMatchIds(sequenceQ.data.matches, toSequenceScope(filters)));
+    const sequences = built.sequences.filter((sequence) => sequence.match_id && matchIds.has(sequence.match_id));
+    const events = sequenceQ.data.events.filter((event) => matchIds.has(event.match_id));
+    return {
+      transition: analyseTeamTransitions(
+        sequences,
+        events as unknown as TransitionEvent[],
+        scoped.analysis.matches,
+      ),
+      recoveryToAttack: analyseDefensiveTransitions(sequences),
+    };
+  }, [built, sequenceQ.data, scoped, filters]);
+  const roster = useMemo(
+    () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((player) => [player.id, player])),
+    [rosterQ.data],
+  );
+  const matchLabels = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
+  const lossAnalysis = useMemo(
+    () => analyseDefensivePossessionLoss(sequenceAnalysis?.transition.defensive.rows ?? []),
+    [sequenceAnalysis],
+  );
 
-  const transitions = useMemo(() => {
-    if (!built || !sequenceQ.data) return null;
-    const ids = new Set(selectScopedMatchIds(sequenceQ.data.matches, toSequenceScope(filters)));
-    return analyseDefensiveTransitions(
-      built.sequences.filter((s) => !!s.match_id && ids.has(s.match_id)),
-    );
-  }, [built, sequenceQ.data, filters]);
-
-
-  if (datasetQ.isLoading) return <LoadingRows rows={6} />;
-  if (datasetQ.error) {
+  if (datasetQ.isLoading || sequenceQ.isLoading) return <LoadingRows rows={6} />;
+  const error = datasetQ.error ?? sequenceQ.error;
+  if (error) {
     return (
-      <ErrorState message={(datasetQ.error as Error).message} reset={() => datasetQ.refetch()} />
+      <ErrorState
+        message={(error as Error).message}
+        reset={() => {
+          datasetQ.refetch();
+          sequenceQ.refetch();
+        }}
+      />
     );
   }
-  if (!analysis) return null;
+  if (!scoped) return null;
 
-  const a = analysis;
-  const t = transitions;
-  const selectedMap =
-    mapKey === "recoveries"
-      ? { label: "Recoveries", points: a.recovery.points, missing: a.recovery.recoveries - a.recovery.withLocation }
-      : mapKey === "losses"
-        ? { label: "Ball losses", points: a.losses.points, missing: a.losses.total - a.losses.points.length }
-        : mapKey === "all"
-          ? {
-              label: a.allActions.label,
-              points: a.allActions.points,
-              missing: a.allActions.withoutLocation,
-            }
-          : (() => {
-              const f = a.families.find((x) => x.key === mapKey)!;
-              return { label: f.label, points: f.points, missing: f.withoutLocation };
-            })();
+  const analysis = scoped.analysis;
+  const transition = sequenceAnalysis?.transition;
+  const response = transition?.defensive;
+  const recoveryToAttack = sequenceAnalysis?.recoveryToAttack;
+  const selectedMap = mapKey === "recoveries"
+    ? {
+        label: "Recoveries",
+        points: analysis.recovery.points,
+        missing: analysis.recovery.recoveries - analysis.recovery.withLocation,
+        totals: null,
+      }
+    : (() => {
+        const family = analysis.families.find((entry) => entry.key === mapKey);
+        return family
+          ? { label: family.label, points: family.points, missing: family.withoutLocation, totals: family.totals }
+          : { label: "Defensive actions", points: [], missing: 0, totals: null };
+      })();
+  const knownPlayerLosses = lossAnalysis.players.filter((row) => roster.has(row.playerId));
+  const defensiveThirdShare = lossAnalysis.total > 0
+    ? (lossAnalysis.defensiveThird / lossAnalysis.total) * 100
+    : null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
-      {/* ---------- filters + scope ---------- */}
-      <div className="flex flex-col gap-3">
+      <aside className="flex min-w-0 flex-col gap-3">
         <TeamGlobalFilterBar />
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm">What is included</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-1.5 text-[11px] text-muted-foreground">
-            <div>
-              <span className="font-medium text-foreground">{a.matches}</span> played matches ·{" "}
-              <span className="font-medium text-foreground">{a.volume.defensiveActions}</span>{" "}
-              defensive actions of ours.
-            </div>
-            <div>With a location: {a.coverage.actionsWithLocation}</div>
-            {a.coverage.actionsWithoutLocation > 0 ? (
-              <div>Without a location, kept off the maps: {a.coverage.actionsWithoutLocation}</div>
-            ) : null}
-            {a.recovery.duplicateRows > 0 ? (
-              <div>Same regain tagged twice, counted once: {a.recovery.duplicateRows}</div>
-            ) : null}
-            <div>
-              Goals against us: {a.concession.goals} · with a tagged cause:{" "}
-              {a.coverage.concededWithCause}
-            </div>
-            <div className="pt-1">
-              We only analyse ourselves. The opponent appears only as a goal against us, and a
-              cause, scorer or route is never inferred when it was not tagged.
-            </div>
+          <CardHeader className="pb-2"><CardTitle className="text-sm">Data coverage</CardTitle></CardHeader>
+          <CardContent className="space-y-1.5 text-[11px] text-muted-foreground">
+            <p><strong className="text-foreground">{analysis.matches}</strong> played matches in scope.</p>
+            <p>{lossAnalysis.located} of {lossAnalysis.total} sequence losses have an exact location.</p>
+            <p>{analysis.recovery.withLocation} of {analysis.recovery.recoveries} recoveries have an exact location.</p>
+            <p>{analysis.coverage.concededWithCause} of {analysis.concession.goals} goals conceded have a tagged cause.</p>
+            {analysis.recovery.duplicateRows > 0 ? <p>{analysis.recovery.duplicateRows} duplicate regain rows counted once.</p> : null}
+            <p className="pt-1">Only our team is analysed. Missing locations, outcomes and causes are excluded from the relevant visual rather than estimated.</p>
           </CardContent>
         </Card>
-      </div>
+      </aside>
 
-      {/* ---------- analysis ---------- */}
-      <div className="flex min-w-0 flex-col gap-4">
-        {/* volume */}
-        <Panel
-          title="Defensive volume"
-          source="tagged"
-          note="How much defensive work we did. Counts only, no judgement of quality."
-        >
-          <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-5">
-            <Stat label="Defensive actions" value={fmt(a.volume.defensiveActions)} />
-            <Stat label="Tackles" value={fmt(a.volume.tackles)} />
-            <Stat label="Interceptions" value={fmt(a.volume.interceptions)} />
-            <Stat label="Clearances" value={fmt(a.volume.clearances)} />
-            <Stat label="Blocks" value={fmt(a.volume.blocks)} />
-            <Stat label="Duels" value={fmt(a.volume.duels)} />
-            <Stat label="Aerial duels" value={fmt(a.volume.aerials)} />
-            <Stat
-              label="Recoveries"
-              value={fmt(a.volume.recoveries)}
-              hint="One row per regain"
-            />
-            <Stat label="Ball losses" value={fmt(a.volume.losses)} hint="Only when tagged" />
+      <main className="flex min-w-0 flex-col gap-4">
+        <Panel title="Defensive overview" source="derived" note="Decision-useful outcomes from our tagged losses, recoveries and goals conceded. Rates use only their stated denominator.">
+          <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5">
+            <Stat label="Possession losses" value={fmt(lossAnalysis.total)} hint={`${lossAnalysis.withoutLocation} without location`} />
+            <Stat label="Lost in our third" value={fmt(lossAnalysis.defensiveThird)} hint={pct(defensiveThirdShare)} />
+            <Stat label="Recovered after loss" value={fmt(response?.recovered)} hint={pct(response?.recoveryRate)} />
+            <Stat label="Ball recoveries" value={fmt(analysis.recovery.recoveries)} hint={`${analysis.recovery.attackingThird} in final third`} />
+            <Stat label="Goals conceded" value={fmt(analysis.concession.goals)} hint={`${analysis.concession.causeNotTagged} cause not tagged`} />
           </div>
         </Panel>
 
-        {/* success */}
-        <Panel
-          title="Defensive success"
-          source="derived"
-          note="Only decided outcomes count. Actions whose result was never tagged are shown apart."
-        >
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                <tr>
-                  <th className="py-1 text-left">Action</th>
-                  <th className="py-1 text-right">Attempts</th>
-                  <th className="py-1 text-right">Won</th>
-                  <th className="py-1 text-right">Lost</th>
-                  <th className="py-1 text-right">Result not tagged</th>
-                  <th className="py-1 text-right">Success</th>
-                </tr>
-              </thead>
-              <tbody>
-                {a.families.map((f) => (
-                  <tr key={f.key} className="border-t border-border/50">
-                    <td className="py-1.5">{f.label}</td>
-                    <td className="py-1.5 text-right tabular-nums">{f.totals.attempts}</td>
-                    <td className="py-1.5 text-right tabular-nums">{f.totals.successful}</td>
-                    <td className="py-1.5 text-right tabular-nums">{f.totals.unsuccessful}</td>
-                    <td className="py-1.5 text-right tabular-nums">{f.totals.undecided}</td>
-                    <td className="py-1.5 text-right tabular-nums">{pct(f.totals.accuracy)}</td>
-                  </tr>
-                ))}
-                <tr className="border-t border-border/50">
-                  <td className="py-1.5">Ground duels</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.duels.attempts}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.duels.successful}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.duels.unsuccessful}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.duels.undecided}</td>
-                  <td className="py-1.5 text-right tabular-nums">{pct(a.duels.accuracy)}</td>
-                </tr>
-                <tr className="border-t border-border/50">
-                  <td className="py-1.5">Aerial duels</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.aerials.attempts}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.aerials.successful}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.aerials.unsuccessful}</td>
-                  <td className="py-1.5 text-right tabular-nums">{a.aerials.undecided}</td>
-                  <td className="py-1.5 text-right tabular-nums">{pct(a.aerials.accuracy)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </Panel>
-
-        {/* maps */}
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel
-            title="Defensive actions map"
-            source="tagged"
-            note="Pick the family to draw. Only actions with a tagged location appear."
-          >
-            <div className="mb-3 flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
-              <Select value={mapKey} onValueChange={setMapKey}>
-                <SelectTrigger className="h-8 w-full text-xs sm:w-[220px]">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {MAP_KEYS.map((m) => (
-                    <SelectItem key={m.key} value={m.key} className="text-xs">
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {selectedMap.missing > 0 ? (
-                <Badge variant="outline">{selectedMap.missing} without a location</Badge>
-              ) : null}
-            </div>
-            <ActionPointMap
-              points={selectedMap.points}
-              emptyText={`No ${selectedMap.label.toLowerCase()} with a tagged location.`}
-            />
-            <ActionMapLegend />
+        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Panel title="Loss pressure map" source="derived" note="Exact end point of each possession the sequence engine classifies as lost. Our goal is left.">
+            <LossPressureMap points={lossAnalysis.points} roster={roster} />
           </Panel>
-
-          <Panel
-            title="Defensive channels"
-            source="derived"
-            note="Lane of each located action, in our attacking orientation (our goal is on the left)."
-          >
-            <DefensiveChannelMap channels={a.channels} />
-          </Panel>
-
-          <Panel
-            title="Where we win the ball back"
-            source="derived"
-            note="Recoveries by third. A regain tagged twice is counted once."
-          >
-            <RecoveryThirdMap thirds={a.thirds} />
-            <div className="mt-3 grid gap-2 sm:grid-cols-3">
-              <Stat
-                label="Defensive third"
-                value={fmt(a.recovery.defensiveThird)}
-                hint={pct(a.recovery.byThird[0]?.recoveryShare ?? null)}
-              />
-              <Stat
-                label="Middle third"
-                value={fmt(a.recovery.middleThird)}
-                hint={pct(a.recovery.byThird[1]?.recoveryShare ?? null)}
-              />
-              <Stat
-                label="Final third"
-                value={fmt(a.recovery.attackingThird)}
-                hint={pct(a.recovery.byThird[2]?.recoveryShare ?? null)}
-              />
-            </div>
-          </Panel>
-
-          <Panel
-            title="Defensive-third recovery patterns"
-            source="derived"
-            note="Which lane we regain the ball in, inside our own third."
-          >
-            <Bars
-              rows={a.recovery.defensiveThirdByChannel.map((c) => ({
-                key: c.channel,
-                label: c.label,
-                count: c.count,
-              }))}
-            />
+          <Panel title="How possession breaks down" source="derived" note="The sequence-ending reason, read directly from the canonical sequence engine. Unsuccessful actions are split by their tagged action type.">
+            <Bars rows={lossAnalysis.byReason.map((row) => ({ ...row, hint: pct((row.count / Math.max(lossAnalysis.total, 1)) * 100) }))} />
           </Panel>
         </div>
 
-        {/* recovery to attack */}
-        <Panel
-          title="Recovery to attack"
-          source="derived"
-          note="Sequences the engine classified as starting from a regain or a transition. No timing verdict is used."
-        >
-          {t ? (
-            <div className="grid gap-2 sm:grid-cols-3 lg:grid-cols-4">
-              <Stat label="Transition sequences" value={fmt(t.sequences)} />
-              <Stat label="From a regain" value={fmt(t.fromRegain)} />
-              <Stat label="Started in our third" value={fmt(t.startedInDefensiveThird)} />
-              <Stat
-                label="Reached the final third"
-                value={fmt(t.reachedFinalThird)}
-                hint={`${pct(t.toFinalThird)} of ${t.measurable} measurable`}
-              />
-              <Stat label="Produced a shot" value={fmt(t.producedShot)} hint={pct(t.toShot)} />
-              <Stat label="Produced a goal" value={fmt(t.producedGoal)} hint={pct(t.toGoal)} />
-            </div>
-          ) : sequenceQ.isLoading ? (
-            <LoadingRows rows={3} />
-          ) : (
-            <Empty>Sequence data is not available for the selected matches.</Empty>
-          )}
-        </Panel>
-
-        {/* concession */}
-        <div className="grid gap-4 xl:grid-cols-2">
-          <Panel
-            title="Conceded goals"
-            source="tagged"
-            note="From where the danger started to where the finish came from. Only tagged points are drawn."
-          >
-            <ConcededGoalsMap rows={a.concession.rows} />
+        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Panel title="Players losing possession" source="derived" note="Known roster players only. Deleted or unknown players stay in team totals but never appear in this ranking.">
+            {knownPlayerLosses.length === 0 ? <Empty>No current roster player is linked to a loss in this scope.</Empty> : (
+              <div className="space-y-2">
+                {knownPlayerLosses.slice(0, 12).map((row) => {
+                  const player = roster.get(row.playerId);
+                  return (
+                    <div key={row.playerId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md border border-border/60 p-2.5">
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-medium">{player?.jersey_number ? `${player.jersey_number} · ` : ""}{player?.full_name}</div>
+                        <div className="truncate text-[11px] text-muted-foreground">Main route: {row.leadingReason} · Our third {row.defensiveThird} · Middle {row.middleThird} · Final third {row.finalThird}</div>
+                      </div>
+                      <div className="shrink-0 text-right"><div className="text-lg font-semibold tabular-nums">{row.losses}</div><div className="text-[10px] text-muted-foreground">losses</div></div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </Panel>
-
-          <Panel
-            title="Concession causes"
-            source="tagged"
-            note="Read literally from the tag. A goal with no tagged cause stays in Not tagged."
-          >
-            <Bars
-              rows={a.concession.byCause
-                .filter((c) => c.count > 0)
-                .map((c) => ({ key: c.key, label: c.label, count: c.count }))}
-            />
+          <Panel title="Defensive response after loss" source="derived" note="What was tagged before our next on-ball action. No opponent action or pressure is inferred.">
+            <Bars rows={lossAnalysis.byOutcome.map((row) => ({ ...row, hint: pct((row.count / Math.max(lossAnalysis.total, 1)) * 100) }))} />
             <div className="mt-3 grid gap-2 sm:grid-cols-2">
-              <Stat label="Goals against us" value={fmt(a.concession.goals)} />
-              <Stat label="Cause not tagged" value={fmt(a.concession.causeNotTagged)} />
-              <Stat
-                label="Lane tagged"
-                value={fmt(a.concession.withTaggedLane)}
-                hint={`${a.concession.withDerivedLane} derived from the origin point`}
-              />
-              <Stat
-                label="Scorer tagged"
-                value={fmt(a.concession.scorerTagged)}
-                hint="Never inferred"
-              />
+              <Stat label="Losses measured" value={fmt(lossAnalysis.total)} />
+              <Stat label="Recovered" value={fmt(response?.recovered)} hint={pct(response?.recoveryRate)} />
             </div>
           </Panel>
         </div>
 
-        {a.concession.rows.length > 0 ? (
-          <Panel
-            title="Every goal against us"
-            source="tagged"
-            note="One row per conceded goal, exactly as tagged."
-          >
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="py-1 text-left">Minute</th>
-                    <th className="py-1 text-left">Cause</th>
-                    <th className="py-1 text-left">Lane</th>
-                    <th className="py-1 text-left">Scorer</th>
-                    <th className="py-1 text-left">Location</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.concession.rows.map((r) => (
-                    <tr key={r.id} className="border-t border-border/50">
-                      <td className="py-1.5 tabular-nums">
-                        {r.minute == null ? "Not tagged" : `${r.minute}'`}
-                      </td>
-                      <td className="py-1.5">
-                        {r.cause
-                          ? a.concession.byCause.find((c) => c.key === r.cause)?.label
-                          : "Not tagged"}
-                      </td>
-                      <td className="py-1.5">
-                        {r.lane.channel
-                          ? `${a.channels.find((c) => c.channel === r.lane.channel)?.label}${
-                              r.lane.source === "derived" ? " (derived)" : ""
-                            }`
-                          : "Not tagged"}
-                      </td>
-                      <td className="py-1.5">{r.scorer ?? "Not tagged"}</td>
-                      <td className="py-1.5 text-muted-foreground">
-                        {r.origin && r.finish
-                          ? "Origin and finish"
-                          : r.finish
-                            ? "Finish only"
-                            : r.origin
-                              ? "Origin only"
-                              : "Not tagged"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Panel title="Where we regain the ball" source="derived" note="Exact tagged recovery point, split by pitch third. A duplicate regain is counted once.">
+            <RecoveryThirdMap thirds={analysis.thirds} />
+            <div className="mt-3 grid gap-2 sm:grid-cols-3">
+              {analysis.recovery.byThird.map((row) => <Stat key={row.third} label={row.label} value={fmt(row.recoveries)} hint={pct(row.recoveryShare)} />)}
             </div>
           </Panel>
-        ) : null}
-
-        {/* trends */}
-        <Panel
-          title="Match by match"
-          source="derived"
-          note="Defensive work, regains, losses and goals against us per match."
-        >
-          {a.trends.length > 0 ? (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th className="py-1 text-left">Match</th>
-                    <th className="py-1 text-right">Defensive actions</th>
-                    <th className="py-1 text-right">Recoveries</th>
-                    <th className="py-1 text-right">Losses</th>
-                    <th className="py-1 text-right">Tackle success</th>
-                    <th className="py-1 text-right">Conceded</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {a.trends.map((row) => {
-                    const m = matchLabel.get(row.matchId);
-                    return (
-                    <tr key={row.matchId} className="border-t border-border/50">
-                      <td className="py-1.5">
-                        <span className="font-medium text-foreground">
-                          {m?.name ?? "Unknown match"}
-                        </span>
-                        {m?.score ? (
-                          <span className="ml-1.5 tabular-nums text-muted-foreground">{m.score}</span>
-                        ) : null}
-                        {m?.date ? (
-                          <span className="block text-[11px] text-muted-foreground">{m.date}</span>
-                        ) : null}
-                      </td>
-                      <td className="py-1.5 text-right tabular-nums">{row.defensiveActions}</td>
-                      <td className="py-1.5 text-right tabular-nums">{row.recoveries}</td>
-                      <td className="py-1.5 text-right tabular-nums">{row.losses}</td>
-                      <td className="py-1.5 text-right tabular-nums">{pct(row.tackleSuccess)}</td>
-                      <td className="py-1.5 text-right tabular-nums">{row.conceded}</td>
-                    </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+          <Panel title="Defensive actions by location" source="tagged" note="Choose one action family. Outcome rates exclude untagged results from their denominator.">
+            <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+              <Select value={mapKey} onValueChange={setMapKey}>
+                <SelectTrigger className="h-8 min-w-0 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>{MAP_KEYS.map((entry) => <SelectItem key={entry.key} value={entry.key}>{entry.label}</SelectItem>)}</SelectContent>
+              </Select>
+              {selectedMap.missing > 0 ? <Badge variant="outline" className="shrink-0">{selectedMap.missing} unlocated</Badge> : null}
             </div>
-          ) : (
-            <Empty>No defensive action is tagged in the selected matches.</Empty>
-          )}
+            <ActionPointMap points={selectedMap.points} emptyText={`No located ${selectedMap.label.toLowerCase()}.`} />
+            <ActionMapLegend note={selectedMap.totals ? `${selectedMap.totals.successful} won · ${selectedMap.totals.unsuccessful} lost · ${selectedMap.totals.undecided} not tagged` : undefined} />
+          </Panel>
+        </div>
+
+        <Panel title="Recovery to attack" source="derived" note="What our tagged regain sequences produced; no speed or timing verdict is inferred.">
+          {recoveryToAttack ? (
+            <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
+              <Stat label="Regain sequences" value={fmt(recoveryToAttack.sequences)} />
+              <Stat label="Started in our third" value={fmt(recoveryToAttack.startedInDefensiveThird)} />
+              <Stat label="Reached final third" value={fmt(recoveryToAttack.reachedFinalThird)} hint={`${pct(recoveryToAttack.toFinalThird)} of ${recoveryToAttack.measurable} measurable`} />
+              <Stat label="Produced shot" value={fmt(recoveryToAttack.producedShot)} hint={pct(recoveryToAttack.toShot)} />
+              <Stat label="Produced goal" value={fmt(recoveryToAttack.producedGoal)} hint={pct(recoveryToAttack.toGoal)} />
+              <Stat label="Unmeasurable reach" value={fmt(recoveryToAttack.sequences - recoveryToAttack.measurable)} />
+            </div>
+          ) : <Empty>Sequence data is not available for the selected matches.</Empty>}
         </Panel>
-      </div>
+
+        <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+          <Panel title="Conceded-goal routes" source="tagged" note="From the tagged danger origin to the tagged finish point. Missing points are not drawn.">
+            <ConcededGoalsMap rows={analysis.concession.rows} />
+          </Panel>
+          <Panel title="Why goals were conceded" source="tagged" note="Cause is shown exactly as tagged. Missing causes remain Not tagged.">
+            <Bars rows={analysis.concession.byCause.filter((row) => row.count > 0).map((row) => ({ key: row.key, label: row.label, count: row.count }))} />
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <Stat label="Goals conceded" value={fmt(analysis.concession.goals)} />
+              <Stat label="Cause not tagged" value={fmt(analysis.concession.causeNotTagged)} />
+              <Stat label="Origin tagged" value={fmt(analysis.concession.withOrigin)} />
+              <Stat label="Finish tagged" value={fmt(analysis.concession.withFinish)} />
+            </div>
+          </Panel>
+        </div>
+
+        <DefensiveBenchmarkTrend actionTrends={analysis.trends} lossTrends={lossAnalysis.trends} matches={scoped.matches} labels={matchLabels} />
+      </main>
     </div>
   );
 }

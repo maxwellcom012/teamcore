@@ -29,3 +29,8 @@
 - [ ] Connect a real player instance-segmentation runtime (local GPU or service) with tracking between keyframes.
 - [ ] Add the FFmpeg media processor (proxies, clip cutting, video export) and local frame/mask caching.
 - [ ] Bring the full drawing toolset and Tactical Decks into the desktop studio.
+
+## Defending decision dashboard
+- [ ] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.
+- [ ] Keep every calculation own-team-only, exact-point based, and explicit about unavailable data.
+- [ ] Verify real populated data on desktop and 390px mobile, plus focused unit tests and the automatic build.

@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Team defending decision analysis must consume the canonical sequence and action-taxonomy outputs; never redefine possession losses, recoveries, or orientation in presentation code.

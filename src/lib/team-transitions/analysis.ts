@@ -139,6 +139,9 @@ export interface DefensiveTransitionRow {
   lossThird: PitchThird | null;
   lossChannel: PitchChannel | null;
   loss: TransitionPoint | null;
+  /** The player and action on the sequence-ending event, when tagged. */
+  lossPlayerId: string | null;
+  lossAction: string | null;
   /** Own defensive actions tagged before our next on-ball action. */
   defensiveActions: number;
   /** True only when a tagged regain follows before we touch the ball again. */
@@ -498,6 +501,8 @@ export function analyseTeamTransitions(
       lossThird: m.endThird,
       lossChannel: m.endPoint ? channelOf(m.endPoint) : null,
       loss: m.endPoint,
+      lossPlayerId: lossEvent?.player_id ?? null,
+      lossAction: lossEvent?.event_type ?? null,
       defensiveActions,
       recovered,
       concededLinked,
