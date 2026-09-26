@@ -24,7 +24,9 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { Bars, Empty, Panel, Stat, fmt, pct } from "./passing-primitives";
 import { PassZoneMap } from "./pass-zone-map";
-import { PassZoneMatrix } from "./pass-zone-matrix";
+import { PassFlowMap } from "./pass-flow-map";
+import { DangerousPassesMap } from "./dangerous-passes-map";
+import { PlayerPassingTable } from "./player-passing-table";
 import { PassNetworkMap, type NetworkPlayer } from "./pass-network-map";
 import { PassCombinationsTable } from "./pass-combinations-table";
 import { useTeamFilters } from "@/lib/team-filters";
@@ -149,12 +151,29 @@ export function TeamPassingView() {
               />
             </div>
 
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Panel
+                title="Pass flow by zone"
+                source="derived"
+                note="From each zone we pass from, the arrow points to where our completed passes arrive on average. Colour = completion from that zone, thickness = volume."
+              >
+                <PassFlowMap flow={a.flow} />
+              </Panel>
+              <Panel
+                title="Dangerous passes"
+                source="tagged"
+                note="Completed passes drawn exactly as tagged: into the box, into the final third, or progressing the ball 15+ units towards goal."
+              >
+                <DangerousPassesMap passes={a.dangerous} roster={roster} />
+              </Panel>
+            </div>
+
             <Panel
-              title="Pass Matrix — origin zone → destination zone"
+              title="Who moves the ball forward"
               source="tagged"
-              note="Completed passes with both ends tagged. Rows are where the pass was played from, columns where it arrived; shading is volume."
+              note="Per-player passing. Click a column to rank. Progression and entries count completed passes with both ends tagged."
             >
-              <PassZoneMatrix matrix={a.matrix} matrixMax={a.matrixMax} />
+              <PlayerPassingTable rows={a.players} roster={roster} />
             </Panel>
 
             <div className="grid gap-4 xl:grid-cols-2">
@@ -169,9 +188,13 @@ export function TeamPassingView() {
               <Panel
                 title="Passing network"
                 source="derived"
-                note="Links are tagged passer → receiver. Node positions are each player's average pass origin — a reading aid, not a tagged position or a formation."
+                note="Top 14 passers; links shown for pairs with 2+ passes. Links are tagged passer → receiver. Node positions are each player's average pass origin — a reading aid, not a tagged position or a formation."
               >
-                <PassNetworkMap nodes={a.network.nodes} edges={a.network.edges} roster={roster} />
+                <PassNetworkMap
+                  nodes={a.network.nodes.slice(0, 14)}
+                  edges={a.network.edges.filter((e) => e.count >= 2)}
+                  roster={roster}
+                />
               </Panel>
 
               <Panel title="Pass types" source="tagged">
