@@ -31,6 +31,6 @@
 - [ ] Bring the full drawing toolset and Tactical Decks into the desktop studio.
 
 ## Defending decision dashboard
-- [ ] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.
-- [ ] Keep every calculation own-team-only, exact-point based, and explicit about unavailable data.
-- [ ] Verify real populated data on desktop and 390px mobile, plus focused unit tests and the automatic build.
+- [x] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.
+- [x] Keep every calculation own-team-only, exact-point based, and explicit about unavailable data.
+- [x] Verify real populated data on desktop and 390px mobile, plus focused unit tests and the automatic build.
