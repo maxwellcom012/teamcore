@@ -1,6 +1,12 @@
 // Phase 4 — compact clip overlay. Opens above the Visualization Center; the map
-// stays mounted behind it. One media element, created only while open, reused
-// while consecutive clips come from the same source.
+// stays mounted behind it.
+//
+// Playback architecture: ONE media element per overlay instance, created once
+// and kept alive for the lifetime of the page. Closing the dialog parks the
+// element in a hidden keep-alive container instead of destroying it, so opening
+// another event from the same file only moves `currentTime` — no new media
+// connection, no decoder rebuild, no load(). All seek orchestration lives in
+// VideoSeekController (request tokens + recoverable/fatal error split).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -24,7 +30,8 @@ import { formatVideoTime } from "@/lib/matches/video-sync";
 import { floorToMinuteSecond, videoMsToElapsedMs } from "@/lib/matches/tagging-time";
 import { absoluteClockMs } from "@/lib/matches/video-sync";
 import type { MatchPeriod } from "@/lib/matches/clock";
-import { requestVideoPlayback, seekVideo } from "@/lib/matches/video-playback";
+import { requestVideoPlayback } from "@/lib/matches/video-playback";
+import { VideoSeekController } from "@/lib/matches/video-seek-controller";
 import {
   clipStatusMessage,
   computeClipWindow,
@@ -40,6 +47,8 @@ const PERIOD_LABEL: Record<string, string> = {
   extra_time_first: "ET 1",
   extra_time_second: "ET 2",
 };
+
+const VIDEO_CLASS = "w-full rounded-lg bg-black";
 
 export function ClipPlayerOverlay({
   clip,
@@ -61,15 +70,87 @@ export function ClipPlayerOverlay({
   matchId?: string | null;
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const keepAliveRef = useRef<HTMLDivElement | null>(null);
+  const controllerRef = useRef<VideoSeekController | null>(null);
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  // Mobile networks often drop a range request on very large match files.
-  // Retry silently a few times before telling the user anything failed.
-  const retriesRef = useRef(0);
   const [fullWindow, setFullWindow] = useState(false);
   const [browserFullscreen, setBrowserFullscreen] = useState(false);
+
+  const open = !!clip;
+
+  /** Long-lived media element + its hidden parking spot. */
+  const ensureVideo = useCallback((): HTMLVideoElement | null => {
+    if (typeof document === "undefined") return null;
+    if (!videoRef.current) {
+      const el = document.createElement("video");
+      el.className = VIDEO_CLASS;
+      el.controls = true;
+      el.playsInline = true;
+      // Metadata only until an analyst actually asks for a clip; the seek
+      // controller widens this to "auto" so the target range buffers.
+      el.preload = "metadata";
+      // No crossOrigin: most club video hosts send no CORS headers, and
+      // requesting it makes the browser refuse the file entirely.
+      videoRef.current = el;
+    }
+    if (!keepAliveRef.current) {
+      const park = document.createElement("div");
+      park.style.display = "none";
+      park.setAttribute("data-clip-player-keepalive", "true");
+      document.body.appendChild(park);
+      keepAliveRef.current = park;
+    }
+    return videoRef.current;
+  }, []);
+
+  useEffect(() => {
+    ensureVideo();
+    return () => {
+      const el = videoRef.current;
+      if (el) {
+        el.pause();
+        el.removeAttribute("src");
+        el.remove();
+      }
+      keepAliveRef.current?.remove();
+      videoRef.current = null;
+      keepAliveRef.current = null;
+      controllerRef.current = null;
+    };
+  }, [ensureVideo]);
+
+  /** Mounts the persistent element into the open dialog. */
+  const slotRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      const el = ensureVideo();
+      if (!node || !el) return;
+      if (el.parentElement !== node) node.appendChild(el);
+    },
+    [ensureVideo],
+  );
+
+  // Park the element (still in the document, so buffers and the connection
+  // survive) whenever the dialog is closed.
+  useEffect(() => {
+    if (open) return;
+    const el = videoRef.current;
+    const park = keepAliveRef.current;
+    if (!el || !park) return;
+    el.pause();
+    if (el.parentElement !== park) park.appendChild(el);
+  }, [open]);
+
+  const controller = useCallback((): VideoSeekController | null => {
+    const el = ensureVideo();
+    if (!el) return null;
+    if (!controllerRef.current) {
+      controllerRef.current = new VideoSeekController(el, { preloadOnDemand: "auto" });
+    }
+    return controllerRef.current;
+  }, [ensureVideo]);
 
   useEffect(() => {
     const sync = () => setBrowserFullscreen(document.fullscreenElement === workspaceRef.current);
@@ -90,7 +171,6 @@ export function ClipPlayerOverlay({
     setFullWindow((value) => !value);
   }, []);
 
-
   // Padding is a playback setting; recompute the window live without ever
   // touching the stored event timestamps.
   const window_ = useMemo(() => {
@@ -103,11 +183,27 @@ export function ClipPlayerOverlay({
     );
   }, [clip, roll]);
 
-  const seekToStart = useCallback(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    setCurrentMs(seekVideo(el, window_.playStartMs));
-  }, [window_.playStartMs]);
+  const clipUrl = clip?.status === "ready" ? clip.url : null;
+  const playStartMs = window_.playStartMs;
+
+  /** Seek to the event moment through the controller (never reloads). */
+  const runSeek = useCallback(
+    async (autoplay: boolean) => {
+      const ctl = controller();
+      if (!ctl || !clipUrl) return;
+      setError(null);
+      const outcome = await ctl.requestSeek({ url: clipUrl, targetMs: playStartMs, autoplay });
+      if (outcome.status === "error") setError(outcome.message);
+      else if (outcome.status !== "stale") setCurrentMs(outcome.positionMs);
+    },
+    [controller, clipUrl, playStartMs],
+  );
+
+  // One effect per event click: the newest request cancels the previous one.
+  useEffect(() => {
+    if (!clipUrl) return;
+    void runSeek(false);
+  }, [clipUrl, playStartMs, runSeek]);
 
   const play = useCallback(async () => {
     const el = videoRef.current;
@@ -118,9 +214,8 @@ export function ClipPlayerOverlay({
   }, []);
 
   const replay = useCallback(() => {
-    seekToStart();
-    void play();
-  }, [play, seekToStart]);
+    void runSeek(true);
+  }, [runSeek]);
 
   /** ±5 second seeking inside the loaded media (playback only). */
   const nudge = useCallback((deltaSec: number) => {
@@ -131,27 +226,50 @@ export function ClipPlayerOverlay({
     setCurrentMs(Math.round(next * 1000));
   }, []);
 
-  // Load / seek whenever the clip (or its window) changes.
-  useEffect(() => {
-    setError(null);
-    retriesRef.current = 0;
-    if (!clip || clip.status !== "ready") return;
-    const el = videoRef.current;
-    if (!el) return;
-    if (el.readyState >= 1) seekToStart();
-  }, [clip, seekToStart]);
+  // Media element listeners — attached once to the persistent element.
+  const playEndMs = window_.playEndMs;
+  const playEndRef = useRef(playEndMs);
+  playEndRef.current = playEndMs;
 
-  // Auto-stop at the end of the padded window.
-  const onTimeUpdate = useCallback(() => {
-    const el = videoRef.current;
+  useEffect(() => {
+    const el = ensureVideo();
     if (!el) return;
-    const ms = Math.round(el.currentTime * 1000);
-    setCurrentMs(ms);
-    if (window_.playEndMs > 0 && ms >= window_.playEndMs) {
-      el.pause();
-      el.currentTime = window_.playEndMs / 1000;
-    }
-  }, [window_.playEndMs]);
+    const onTimeUpdate = () => {
+      const ms = Math.round(el.currentTime * 1000);
+      setCurrentMs(ms);
+      const end = playEndRef.current;
+      if (end > 0 && ms >= end) {
+        el.pause();
+        el.currentTime = end / 1000;
+      }
+    };
+    const onPlay = () => {
+      setPlaying(true);
+      setError(null);
+      controllerRef.current?.markPlaying();
+    };
+    const onPause = () => {
+      setPlaying(false);
+      controllerRef.current?.markPaused();
+    };
+    const onError = () => {
+      const verdict =
+        controllerRef.current?.handleMediaError(el.error?.code) ?? { fatal: false, message: null };
+      // Recoverable aborts / interrupted seeks keep the position untouched and
+      // never call load().
+      if (verdict.fatal && verdict.message) setError(verdict.message);
+    };
+    el.addEventListener("timeupdate", onTimeUpdate);
+    el.addEventListener("play", onPlay);
+    el.addEventListener("pause", onPause);
+    el.addEventListener("error", onError);
+    return () => {
+      el.removeEventListener("timeupdate", onTimeUpdate);
+      el.removeEventListener("play", onPlay);
+      el.removeEventListener("pause", onPause);
+      el.removeEventListener("error", onError);
+    };
+  }, [ensureVideo]);
 
   const event = clip?.event;
   const def = event ? EVENT_DEF_MAP[event.event_type] : undefined;
@@ -160,14 +278,13 @@ export function ClipPlayerOverlay({
     ? roster.get(event.related_player_id)?.full_name
     : null;
 
-  const open = !!clip;
-
   return (
     <Dialog
       open={open}
       onOpenChange={(v) => {
         if (!v) {
           videoRef.current?.pause();
+          controllerRef.current?.cancelPending();
           onClose();
         }
       }}
@@ -229,45 +346,8 @@ export function ClipPlayerOverlay({
 
         {clip && clip.status === "ready" && clip.url ? (
           <>
-            <div className="relative w-full">
-              <video
-                key={clip.url}
-                ref={videoRef}
-                src={clip.url}
-                className="w-full rounded-lg bg-black"
-                controls
-                playsInline
-                preload="metadata"
-                // No crossOrigin: most club video hosts send no CORS headers,
-                // and requesting it makes the browser refuse the file entirely.
-                onLoadedMetadata={seekToStart}
-                onTimeUpdate={onTimeUpdate}
-                onPlay={() => {
-                  setPlaying(true);
-                  setError(null);
-                }}
-                onPause={() => setPlaying(false)}
-                onError={(ev) => {
-                  const el = ev.currentTarget;
-                  const code = el.error?.code;
-                  if (code !== 4 && retriesRef.current < 3) {
-                    retriesRef.current += 1;
-                    window.setTimeout(() => {
-                      el.load();
-                    }, 600 * retriesRef.current);
-                    return;
-                  }
-                  setError(
-                    code === 4
-                      ? "This video format is not supported on this device."
-                      : "The video connection dropped — tap Play or Replay event to try again.",
-                  );
-                }}
-                onCanPlay={() => {
-                  retriesRef.current = 0;
-                }}
-              />
-            </div>
+            {/* The persistent media element is appended here while open. */}
+            <div className="relative w-full" ref={slotRef} />
 
 
             <div className="flex flex-wrap items-center gap-2">
