@@ -64,6 +64,13 @@
       "when": 1790341163195,
       "tag": "0008_expose_animated_slogan_in_public_branding",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1790787299689,
+      "tag": "0009_video_library_settings_and_player_assignments",
+      "breakpoints": true
     }
   ]
 }

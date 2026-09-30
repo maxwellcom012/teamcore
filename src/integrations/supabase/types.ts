@@ -547,6 +547,48 @@ export type Database = {
           },
         ]
       }
+      clip_playlist_recipients: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          id: string
+          note: string | null
+          player_id: string
+          playlist_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          player_id: string
+          playlist_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          id?: string
+          note?: string | null
+          player_id?: string
+          playlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "clip_playlist_recipients_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "clip_playlist_recipients_playlist_id_fkey"
+            columns: ["playlist_id"]
+            isOneToOne: false
+            referencedRelation: "clip_playlists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clip_playlists: {
         Row: {
           created_at: string
@@ -3692,6 +3734,57 @@ export type Database = {
           },
         ]
       }
+      video_library_settings: {
+        Row: {
+          created_at: string
+          default_post_roll_ms: number
+          default_pre_roll_ms: number
+          id: string
+          max_clips_per_download: number
+          max_download_mb: number
+          notify_on_assign: boolean
+          players_can_download: boolean
+          players_enabled: boolean
+          retention_days: number
+          singleton: boolean
+          staff_can_share: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          created_at?: string
+          default_post_roll_ms?: number
+          default_pre_roll_ms?: number
+          id?: string
+          max_clips_per_download?: number
+          max_download_mb?: number
+          notify_on_assign?: boolean
+          players_can_download?: boolean
+          players_enabled?: boolean
+          retention_days?: number
+          singleton?: boolean
+          staff_can_share?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          default_post_roll_ms?: number
+          default_pre_roll_ms?: number
+          id?: string
+          max_clips_per_download?: number
+          max_download_mb?: number
+          notify_on_assign?: boolean
+          players_can_download?: boolean
+          players_enabled?: boolean
+          retention_days?: number
+          singleton?: boolean
+          staff_can_share?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       wellness_answers: {
         Row: {
           created_at: string
@@ -3931,6 +4024,10 @@ export type Database = {
         Returns: boolean
       }
       is_player: { Args: { _user_id: string }; Returns: boolean }
+      is_playlist_recipient: {
+        Args: { _playlist_id: string; _user_id: string }
+        Returns: boolean
+      }
       player_has_open_injury: { Args: { _player_id: string }; Returns: boolean }
       presence_signals_cleanup: { Args: never; Returns: undefined }
       recompute_match_score: { Args: { _match_id: string }; Returns: undefined }
