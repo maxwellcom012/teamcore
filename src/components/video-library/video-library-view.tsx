@@ -55,8 +55,15 @@ export function VideoLibraryView() {
   const exportsQ = useClipExports();
   const jobs = useExportQueue();
   const { create, remove, deleteExports } = usePlaylistMutations();
-  const { hasPermission } = usePermissions();
-  const canDownload = hasPermission("video_library.download");
+  const { hasPermission, player } = usePermissions();
+  const { effective: librarySettings } = useVideoLibrarySettings();
+  const isPlayerAccount = !!player;
+  const canManageSettings = hasPermission("video_library.settings");
+  // Players create nothing here: they only watch what was assigned to them.
+  const canCreate = !isPlayerAccount;
+  const canDownload =
+    hasPermission("video_library.download") &&
+    (!isPlayerAccount || librarySettings.players_can_download);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
