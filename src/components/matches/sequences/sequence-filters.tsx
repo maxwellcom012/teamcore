@@ -219,8 +219,6 @@ export function applyQuickPreset(state: SequenceFilterState, value: string): Seq
 export function activeQuickPreset(state: SequenceFilterState): string | null {
   for (const p of QUICK_PRESETS) {
     const candidate = applyQuickPreset(state, p.value);
-    if (JSON.stringify(candidate) === JSON.stringify({ ...state, channel: state.channel ?? undefined }))
-      return p.value;
     if (JSON.stringify(candidate) === JSON.stringify(state)) return p.value;
   }
   return null;
