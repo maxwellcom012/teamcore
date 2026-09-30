@@ -233,7 +233,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
             {new Set(rows.map((r) => r.matchId)).size === 1 ? "" : "es"}
           </p>
         </div>
-        {data.playlist.owned && (
+        {data.playlist.owned && librarySettings.staff_can_share && (
           <label className="flex items-center justify-end gap-2 text-xs text-muted-foreground sm:justify-start">
             <Share2 className="h-4 w-4" />
             Share with staff
