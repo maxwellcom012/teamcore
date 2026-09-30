@@ -85,7 +85,8 @@ function DashboardPage() {
   const canViewPlayers = hasAnyPermission(["players.view", "players.manage"]);
   const canViewAvailability = hasAnyPermission(["availability.view", "availability.manage"]);
   const canViewAttendance = hasAnyPermission(["attendance.view", "attendance.manage"]);
-  const canViewWellness = hasAnyPermission(["wellness.view", "wellness.manage"]);
+  const canViewWellness =
+    isModuleActive("wellness") && hasAnyPermission(["wellness.view", "wellness.manage"]);
   const canViewNotifications = hasAnyPermission(["notifications.view", "notifications.manage"]);
   const canViewInjuries = hasAnyPermission(["injuries.view", "injuries.manage"]);
   const canViewCorrectives = hasAnyPermission(["corrective.view", "corrective.manage"]);
@@ -362,19 +363,23 @@ function PlayerDashboard({
   // and force a refetch on every mount / focus / reconnect so the dashboard
   // reflects the latest server state instead of stale PWA cache.
   const today = new Date().toISOString().slice(0, 10);
+  const { isModuleActive } = usePermissions();
   const canUseWellness =
-    hasPermission("wellness.submit") ||
+    isModuleActive("wellness") &&
+    (hasPermission("wellness.submit") ||
     hasPermission("wellness.view") ||
-    hasPermission("wellness.manage");
+    hasPermission("wellness.manage"));
   const canUseSrpe =
-    hasPermission("srpe.submit") ||
+    isModuleActive("srpe") &&
+    (hasPermission("srpe.submit") ||
     hasPermission("srpe.view") ||
     hasPermission("srpe.manage") ||
-    hasPermission("load.view");
+    hasPermission("load.view"));
   const canUseCorrectives =
-    hasPermission("corrective.view") ||
+    isModuleActive("corrective") &&
+    (hasPermission("corrective.view") ||
     hasPermission("corrective.complete") ||
-    hasPermission("corrective.manage");
+    hasPermission("corrective.manage"));
   const wellness = useQuery({
     queryKey: [...qk.wellness.today, today] as const,
     queryFn: () => getMyTodaySubmission(),
