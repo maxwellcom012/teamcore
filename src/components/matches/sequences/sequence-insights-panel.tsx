@@ -17,7 +17,7 @@ import {
   type Measure,
   type MatchSequence,
 } from "@/lib/sequences";
-import type { PitchChannel } from "@/lib/pitch-orientation";
+import type { PitchChannel } from "@/lib/sequences";
 
 const pct = (m: Measure) => (m.value == null ? "—" : `${Math.round(m.value * 100)}%`);
 const lowSample = (m: Measure) => m.reliability === "insufficient_data";

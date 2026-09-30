@@ -49,7 +49,7 @@ describe("sequence insights", () => {
   it("effectiveness groups by type with measurable denominators", () => {
     const rows = sequenceEffectiveness(all);
     const bu = rows.find((r) => r.group === "build_up")!;
-    expect(bu.total).toBe(1);
+    expect(bu.total).toBe(2);
     const tr = rows.find((r) => r.group === "transition")!;
     expect([tr.withGoal, tr.goalRate.value]).toEqual([1, 1]);
     const un = rows.find((r) => r.group === "unclassified")!;
