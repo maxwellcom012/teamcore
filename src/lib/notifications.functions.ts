@@ -25,7 +25,7 @@ export type MyNotification = {
   status: string;
   created_at: string;
   opened_at: string | null;
-  actionHref: "/wellness/today" | null;
+  actionHref: "/wellness/today" | "/video-library" | null;
   computed: boolean;
 };
 
@@ -39,7 +39,7 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     const [notificationsRes, moduleRes, playerRes, questionsRes] = await Promise.all([
       supabase
         .from("notifications")
-        .select("id,title,message,type,module_key,status,created_at,opened_at")
+        .select("id,title,message,type,module_key,status,created_at,opened_at,related_type")
         .eq("recipient_user_id", userId)
         .order("created_at", { ascending: false })
         .limit(30),
@@ -74,7 +74,12 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       status: n.status as string,
       created_at: n.created_at as string,
       opened_at: (n.opened_at as string | null) ?? null,
-      actionHref: n.type === "wellness_reminder" ? "/wellness/today" : null,
+      actionHref:
+        n.type === "wellness_reminder"
+          ? "/wellness/today"
+          : n.related_type === "clip_playlist"
+            ? "/video-library"
+            : null,
       computed: false,
     }));
 
