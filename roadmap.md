@@ -34,3 +34,8 @@
 - [x] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.
 - [x] Keep every calculation own-team-only, exact-point based, and explicit about unavailable data.
 - [x] Verify real populated data on desktop and 390px mobile, plus focused unit tests and the automatic build.
+
+## Event video seeking
+- [x] Keep one persistent media element per clip player; closing the dialog parks it instead of destroying it.
+- [x] Remove the destructive load() retry loop; split recoverable aborts/stalls from fatal decode/format failures.
+- [x] Add a token-based seek lifecycle so rapid event clicks only move currentTime on the already-loaded file.
