@@ -66,8 +66,14 @@ const matchLabelOf = (m: { opponent_name: string | null; kickoff_at: string | nu
 export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const q = usePlaylistClips(playlistId);
   const { update, removeItems, reorder, recordExport } = usePlaylistMutations(playlistId);
-  const { hasPermission } = usePermissions();
-  const canDownload = hasPermission("video_library.download");
+  const { hasPermission, player } = usePermissions();
+  const { effective: librarySettings } = useVideoLibrarySettings();
+  const isPlayerAccount = !!player;
+  const canAssign = hasPermission("video_library.assign");
+  // A player can only download when the club allows it.
+  const canDownload =
+    hasPermission("video_library.download") &&
+    (!isPlayerAccount || librarySettings.players_can_download);
   const [roll, setRoll] = useState<ClipRoll>(DEFAULT_CLIP_ROLL);
   const [openClip, setOpenClip] = useState<ResolvedClip | null>(null);
   const [openMatchId, setOpenMatchId] = useState<string | null>(null);
