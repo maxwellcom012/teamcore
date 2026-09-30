@@ -8,6 +8,7 @@ import {
   ListVideo,
   Loader2,
   Plus,
+  Settings,
   Share2,
   Trash2,
   X,
@@ -380,6 +381,12 @@ export function VideoLibraryView() {
                 </p>
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {canManageSettings && (
+          <TabsContent value="settings" className="mt-4">
+            <VideoLibrarySettingsPanel />
           </TabsContent>
         )}
       </Tabs>
