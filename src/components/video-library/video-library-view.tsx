@@ -30,6 +30,8 @@ import {
   deleteExportJob,
 } from "@/lib/video-library/export-queue";
 import { PlaylistDetail } from "./playlist-detail";
+import { VideoLibrarySettingsPanel } from "./video-library-settings-panel";
+import { useVideoLibrarySettings } from "./use-video-library-settings";
 import {
   useClipExports,
   useExportQueue,
