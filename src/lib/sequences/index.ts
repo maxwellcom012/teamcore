@@ -18,3 +18,4 @@ export * from "./sequence-video";
 export * from "./sequence-reconstruction";
 export * from "./sequence-filters";
 export * from "./sequence-aggregate";
+export * from "./sequence-insights";
