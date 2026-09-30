@@ -16,13 +16,17 @@ import { resolveSequenceOrientation } from "./sequence-orientation";
 import { SequenceSummaryStrip } from "./sequence-summary-strip";
 import {
   EMPTY_FILTER_STATE,
+  QUICK_PRESETS,
   SequenceFilters,
+  activeQuickPreset,
+  applyQuickPreset,
   toSequenceFilter,
   type SequenceFilterState,
 } from "./sequence-filters";
 import { SequenceList } from "./sequence-list";
 import { SequenceDetail } from "./sequence-detail";
 import { SequenceFeedCard } from "./sequence-feed-card";
+import { SequenceInsightsPanel } from "./sequence-insights-panel";
 
 export function SequenceWorkspace({
   matchId,
@@ -79,8 +83,34 @@ export function SequenceWorkspace({
 
   return (
     <ClipPlayerProvider matchId={matchId} roster={rosterMap}>
-      <div className="flex h-full min-h-0 flex-col gap-4 rounded-lg bg-background p-1 sm:p-2 lg:p-3">
+      <div className="flex h-full min-h-0 flex-col gap-3 overflow-y-auto rounded-lg bg-background p-1 sm:p-2 lg:p-3">
         <SequenceSummaryStrip summary={summary} />
+        {sequences.length > 0 && (
+          <>
+            <SequenceInsightsPanel
+              sequences={filtered}
+              activeChannel={filterState.channel ?? "all"}
+              onChannel={(channel) => setFilterState((s) => ({ ...s, channel }))}
+            />
+            <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Quick filters">
+              {QUICK_PRESETS.map((p) => {
+                const active = activeQuickPreset(filterState) === p.value;
+                return (
+                  <button
+                    key={p.value}
+                    onClick={() => setFilterState((s) => applyQuickPreset(s, p.value))}
+                    aria-pressed={active}
+                    className={`rounded-full border px-2.5 py-1 text-[11px] font-medium ${
+                      active ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                );
+              })}
+            </div>
+          </>
+        )}
 
         {sequences.length === 0 ? (
           <div className="flex flex-1 items-center justify-center rounded-lg border border-dashed p-8 text-center">
@@ -90,7 +120,7 @@ export function SequenceWorkspace({
             </p>
           </div>
         ) : (
-          <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[minmax(220px,clamp(220px,20vw,300px))_minmax(0,1fr)] xl:gap-5">
+          <div className="grid min-h-[70vh] flex-1 gap-4 lg:grid-cols-[minmax(220px,clamp(220px,20vw,300px))_minmax(0,1fr)] xl:gap-5">
             {/* Left sidebar — collapsed into a disclosure on narrow layouts so the
                 pitch maps stay the first thing on screen, expanded from lg up. */}
             <aside className="min-h-0 overflow-y-auto rounded-lg border bg-card p-3 shadow-card sm:p-4">
