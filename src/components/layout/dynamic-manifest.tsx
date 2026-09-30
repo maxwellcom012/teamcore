@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useClubBranding } from "@/hooks/use-club-branding";
+import { usePermissions } from "@/hooks/use-permissions";
 
 /**
  * Rewrites the PWA manifest and apple-touch-icon at runtime so the installed
@@ -7,6 +8,8 @@ import { useClubBranding } from "@/hooks/use-club-branding";
  */
 export function DynamicManifest() {
   const { name, tagline, logoUrl } = useClubBranding();
+  const { activeModules } = usePermissions();
+  const modulesKey = activeModules.join(",");
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -56,7 +59,14 @@ export function DynamicManifest() {
           url: "/my-correctives",
           icons: [{ src: icon192, sizes: "192x192" }],
         },
-      ],
+      ].filter((sc) => {
+        const mod = sc.url.startsWith("/wellness")
+          ? "wellness"
+          : sc.url.startsWith("/training-load")
+            ? "srpe"
+            : "corrective";
+        return modulesKey.split(",").includes(mod);
+      }),
     };
 
     const blob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
