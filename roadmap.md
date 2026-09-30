@@ -39,3 +39,8 @@
 - [x] Keep one persistent media element per clip player; closing the dialog parks it instead of destroying it.
 - [x] Remove the destructive load() retry loop; split recoverable aborts/stalls from fatal decode/format failures.
 - [x] Add a token-based seek lifecycle so rapid event clicks only move currentTime on the already-loaded file.
+
+## Video library & notifications
+- [x] Live notifications (realtime + unread badge, Unread/All filters)
+- [x] Player access to assigned playlists only (RLS + assignment UI)
+- [x] Video Library settings tab (access, downloads, clip/download limits)

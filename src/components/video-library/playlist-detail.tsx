@@ -41,6 +41,8 @@ import { enqueueExportJob } from "@/lib/video-library/export-queue";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { ClipExportRow } from "@/lib/video-library/clip-export";
 import { usePlaylistClips, usePlaylistMutations } from "./use-playlists";
+import { useVideoLibrarySettings } from "./use-video-library-settings";
+import { PlaylistAssign } from "./playlist-assign";
 
 interface Row {
   itemId: string;
@@ -66,8 +68,14 @@ const matchLabelOf = (m: { opponent_name: string | null; kickoff_at: string | nu
 export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const q = usePlaylistClips(playlistId);
   const { update, removeItems, reorder, recordExport } = usePlaylistMutations(playlistId);
-  const { hasPermission } = usePermissions();
-  const canDownload = hasPermission("video_library.download");
+  const { hasPermission, player } = usePermissions();
+  const { effective: librarySettings } = useVideoLibrarySettings();
+  const isPlayerAccount = !!player;
+  const canAssign = hasPermission("video_library.assign");
+  // A player can only download when the club allows it.
+  const canDownload =
+    hasPermission("video_library.download") &&
+    (!isPlayerAccount || librarySettings.players_can_download);
   const [roll, setRoll] = useState<ClipRoll>(DEFAULT_CLIP_ROLL);
   const [openClip, setOpenClip] = useState<ResolvedClip | null>(null);
   const [openMatchId, setOpenMatchId] = useState<string | null>(null);
@@ -225,7 +233,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
             {new Set(rows.map((r) => r.matchId)).size === 1 ? "" : "es"}
           </p>
         </div>
-        {data.playlist.owned && (
+        {data.playlist.owned && librarySettings.staff_can_share && (
           <label className="flex items-center justify-end gap-2 text-xs text-muted-foreground sm:justify-start">
             <Share2 className="h-4 w-4" />
             Share with staff
@@ -252,6 +260,14 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
           </Button>
         )}
       </div>
+
+      {data.playlist.owned && canAssign && <PlaylistAssign playlistId={playlistId} />}
+
+      {isPlayerAccount && !librarySettings.players_can_download && (
+        <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
+          This playlist is watch-only on your account.
+        </p>
+      )}
 
       <div className="flex min-w-0 items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <Checkbox

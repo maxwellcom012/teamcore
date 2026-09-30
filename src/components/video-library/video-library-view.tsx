@@ -8,6 +8,7 @@ import {
   ListVideo,
   Loader2,
   Plus,
+  Settings,
   Share2,
   Trash2,
   X,
@@ -30,6 +31,8 @@ import {
   deleteExportJob,
 } from "@/lib/video-library/export-queue";
 import { PlaylistDetail } from "./playlist-detail";
+import { VideoLibrarySettingsPanel } from "./video-library-settings-panel";
+import { useVideoLibrarySettings } from "./use-video-library-settings";
 import {
   useClipExports,
   useExportQueue,
@@ -55,8 +58,15 @@ export function VideoLibraryView() {
   const exportsQ = useClipExports();
   const jobs = useExportQueue();
   const { create, remove, deleteExports } = usePlaylistMutations();
-  const { hasPermission } = usePermissions();
-  const canDownload = hasPermission("video_library.download");
+  const { hasPermission, player } = usePermissions();
+  const { effective: librarySettings } = useVideoLibrarySettings();
+  const isPlayerAccount = !!player;
+  const canManageSettings = hasPermission("video_library.settings");
+  // Players create nothing here: they only watch what was assigned to them.
+  const canCreate = !isPlayerAccount;
+  const canDownload =
+    hasPermission("video_library.download") &&
+    (!isPlayerAccount || librarySettings.players_can_download);
   const [name, setName] = useState("");
   const [openId, setOpenId] = useState<string | null>(null);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -121,8 +131,9 @@ export function VideoLibraryView() {
       <header>
         <h1 className="text-xl font-semibold">Video Library</h1>
         <p className="text-sm text-muted-foreground">
-          Build playlists from tagged moments across any match, player or sequence, then download
-          them as one folder of clips.
+          {isPlayerAccount
+            ? "The clip playlists your coaches shared with you. Tap a playlist to watch its moments."
+            : "Build playlists from tagged moments across any match, player or sequence, then download them as one folder of clips."}
         </p>
       </header>
 
@@ -136,42 +147,52 @@ export function VideoLibraryView() {
               <Folder className="mr-1 h-4 w-4" /> Downloads
             </TabsTrigger>
           )}
+          {canManageSettings && (
+            <TabsTrigger value="settings">
+              <Settings className="mr-1 h-4 w-4" /> Settings
+            </TabsTrigger>
+          )}
         </TabsList>
 
         <TabsContent value="playlists" className="mt-4">
           <div className="grid min-w-0 gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
             <Card className="min-w-0">
               <CardContent className="space-y-2 p-3">
-                <div className="flex gap-1">
-                  <Input
-                    value={name}
-                    placeholder="New playlist name"
-                    onChange={(e) => setName(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") void createList();
-                    }}
-                    className="h-9"
-                  />
-                  <Button
-                    className="h-9"
-                    onClick={() => void createList()}
-                    disabled={!name.trim() || create.isPending}
-                  >
-                    {create.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Plus className="h-4 w-4" />
-                    )}
-                  </Button>
-                </div>
+                {canCreate && (
+                  <div className="flex gap-1">
+                    <Input
+                      value={name}
+                      placeholder="New playlist name"
+                      onChange={(e) => setName(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") void createList();
+                      }}
+                      className="h-9"
+                    />
+                    <Button
+                      className="h-9"
+                      onClick={() => void createList()}
+                      disabled={!name.trim() || create.isPending}
+                    >
+                      {create.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                      ) : (
+                        <Plus className="h-4 w-4" />
+                      )}
+                    </Button>
+                  </div>
+                )}
                 {listsQ.isLoading && (
                   <p className="p-2 text-sm text-muted-foreground">Loading playlists…</p>
                 )}
                 {!listsQ.isLoading && lists.length === 0 && (
                   <p className="rounded-md border border-dashed p-4 text-center text-xs text-muted-foreground">
-                    No playlists yet. Name one above, then add moments from any video surface.
+                    {isPlayerAccount
+                      ? "Nothing has been shared with you yet. Your coach will send clips here."
+                      : "No playlists yet. Name one above, then add moments from any video surface."}
                   </p>
                 )}
+
                 <div className="space-y-1">
                   {lists.map((l) => (
                     <div
@@ -360,6 +381,12 @@ export function VideoLibraryView() {
                 </p>
               </CardContent>
             </Card>
+          </TabsContent>
+        )}
+
+        {canManageSettings && (
+          <TabsContent value="settings" className="mt-4">
+            <VideoLibrarySettingsPanel />
           </TabsContent>
         )}
       </Tabs>
