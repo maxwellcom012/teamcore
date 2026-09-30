@@ -19,7 +19,7 @@ import { CurrentSeasonBadge } from "@/components/common/current-season-badge";
 import { usePermissions } from "@/hooks/use-permissions";
 import { getAvatarSignedUrl } from "@/lib/profile.functions";
 import { qk } from "@/lib/query-keys";
-import { listMyNotifications } from "@/lib/notifications.functions";
+import { useMyNotifications } from "@/hooks/use-live-notifications";
 import { sendReloginPush } from "@/lib/push.functions";
 import { SyncStatusBadge } from "./sync-status-badge";
 import { PullToRefresh } from "./pull-to-refresh";
@@ -87,14 +87,9 @@ function TopBar() {
     staleTime: 30 * 60_000,
   });
 
-  const { data: notifications } = useQuery({
-    queryKey: qk.notifications.mine,
-    queryFn: () => listMyNotifications(),
-    enabled: !!profile,
-    staleTime: 60_000,
-  });
-
-  const hasUnreadNotifications = (notifications ?? []).some((n) => !n.opened_at);
+  // Live inbox: new alerts land in the bell without a page reload.
+  const { unreadCount } = useMyNotifications(!!profile);
+  const hasUnreadNotifications = unreadCount > 0;
 
   const initials = (profile?.display_name || profile?.full_name || profile?.email || "?")
     .split(/\s+/)
@@ -140,11 +135,21 @@ function TopBar() {
         </Button>
       )}
 
-      <Button asChild variant="ghost" size="icon" aria-label="Notifications" className="relative">
+      <Button
+        asChild
+        variant="ghost"
+        size="icon"
+        aria-label={
+          hasUnreadNotifications ? `Notifications, ${unreadCount} unread` : "Notifications"
+        }
+        className="relative"
+      >
         <Link to="/notifications">
           <Bell className="h-5 w-5" />
           {hasUnreadNotifications && (
-            <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-destructive" />
+            <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold leading-none text-destructive-foreground">
+              {unreadCount > 9 ? "9+" : unreadCount}
+            </span>
           )}
         </Link>
       </Button>
