@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type {
+  PitchChannel,
   SequenceFilter,
   SequenceOutcome,
   SequenceType,
@@ -114,6 +115,8 @@ export interface SequenceFilterState {
   player: string;
   video: string;
   characteristics: SequenceCharacteristic[];
+  /** Entry-channel drill-down: "all" | "final_third:<channel>" | "box:<channel>". */
+  channel?: string;
 }
 
 export const EMPTY_FILTER_STATE: SequenceFilterState = {
@@ -180,7 +183,45 @@ export function toSequenceFilter(state: SequenceFilterState): SequenceFilter {
         break;
     }
   }
+  if (state.channel && state.channel !== "all") {
+    const [kind, ch] = state.channel.split(":") as [string, PitchChannel];
+    if (kind === "final_third") f.finalThirdChannels = [ch];
+    else if (kind === "box") f.boxChannels = [ch];
+  }
   return f;
+}
+
+/** Quick coach presets — shortcuts that only set existing filter fields. */
+export const QUICK_PRESETS: { value: string; label: string; patch: Partial<SequenceFilterState> }[] = [
+  { value: "all", label: "All", patch: {} },
+  { value: "build_up", label: "Build-up", patch: { type: "build_up" } },
+  { value: "transition", label: "Transition", patch: { type: "transition" } },
+  { value: "direct_attack", label: "Direct attack", patch: { type: "direct_attack" } },
+  { value: "final_third_entry", label: "Final-third entry", patch: { characteristics: ["final_third_entry"] } },
+  { value: "box_entry", label: "Box entry", patch: { characteristics: ["box_entry"] } },
+  { value: "shots", label: "Shots", patch: { characteristics: ["shot"] } },
+  { value: "goals", label: "Goals", patch: { characteristics: ["goal"] } },
+  { value: "turnovers", label: "Turnovers", patch: { outcome: "turnover" } },
+];
+
+/** Applies a preset while keeping the period and player context. */
+export function applyQuickPreset(state: SequenceFilterState, value: string): SequenceFilterState {
+  const preset = QUICK_PRESETS.find((p) => p.value === value);
+  return {
+    ...EMPTY_FILTER_STATE,
+    period: state.period,
+    player: state.player,
+    ...(preset?.patch ?? {}),
+  };
+}
+
+/** Which preset (if any) the current state exactly equals. */
+export function activeQuickPreset(state: SequenceFilterState): string | null {
+  for (const p of QUICK_PRESETS) {
+    const candidate = applyQuickPreset(state, p.value);
+    if (JSON.stringify(candidate) === JSON.stringify(state)) return p.value;
+  }
+  return null;
 }
 
 export function isFilterActive(state: SequenceFilterState): boolean {

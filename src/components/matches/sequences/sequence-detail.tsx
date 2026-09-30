@@ -31,6 +31,7 @@ import {
 } from "./sequence-labels";
 import { SequencePitchMap } from "./sequence-pitch-map";
 import { SequencePlaylistPanel } from "./sequence-playlist-panel";
+import { useFullSequenceClip } from "./use-full-sequence-clip";
 import { PATH_JOIN_TOLERANCE } from "./sequence-path";
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -93,6 +94,7 @@ export function SequenceDetail({
     [events, clipStatus],
   );
   const [showEvents, setShowEvents] = useState(true);
+  const full = useFullSequenceClip(events);
 
   const m = sequence.metrics;
 
@@ -223,7 +225,17 @@ export function SequenceDetail({
               : "No event in this sequence has a video timestamp"
           }
         >
-          <Play className="mr-1 h-3.5 w-3.5" /> Play sequence
+          <Play className="mr-1 h-3.5 w-3.5" /> Play first event
+        </Button>
+        <Button
+          size="sm"
+          className="h-7 text-xs"
+          disabled={!full.available}
+          onClick={full.play}
+          aria-label="Play full sequence"
+          title={full.title}
+        >
+          <Play className="mr-1 h-3.5 w-3.5" /> Play full sequence
         </Button>
         <Button
           size="sm"

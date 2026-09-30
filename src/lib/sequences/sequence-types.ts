@@ -265,4 +265,8 @@ export interface SequenceFilter {
   minPasses?: number;
   /** Video availability classes to keep (available / incomplete / unavailable). */
   videoStatuses?: readonly SequenceVideoStatus[];
+  /** Keep only sequences whose final-third entry used one of these channels. */
+  finalThirdChannels?: readonly PitchChannel[];
+  /** Keep only sequences whose box entry used one of these channels. */
+  boxChannels?: readonly PitchChannel[];
 }

@@ -50,6 +50,13 @@ export function matchesSequenceFilter(s: MatchSequence, f: SequenceFilter): bool
   if (f.minEvents != null && s.event_count < f.minEvents) return false;
   if (f.minPasses != null && s.metrics.passes < f.minPasses) return false;
   if (f.videoStatuses?.length && !f.videoStatuses.includes(s.video.status)) return false;
+  if (
+    f.finalThirdChannels?.length &&
+    !(s.metrics.finalThirdChannel && f.finalThirdChannels.includes(s.metrics.finalThirdChannel))
+  )
+    return false;
+  if (f.boxChannels?.length && !(s.metrics.entryChannel && f.boxChannels.includes(s.metrics.entryChannel)))
+    return false;
   return true;
 }
 

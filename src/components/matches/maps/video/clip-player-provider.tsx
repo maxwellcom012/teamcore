@@ -31,7 +31,7 @@ import { ClipPlayerOverlay } from "./clip-player-overlay";
 
 interface ClipPlayerCtx {
   /** Open the overlay for this event (always opens; explains when unplayable). */
-  openClip: (event: OverlayEvent) => void;
+  openClip: (event: OverlayEvent, rollOverride?: ClipRoll) => void;
   /** Resolve an event to its clip without opening the overlay (playlist mode).
    *  Same single synchronization system — no second timing mechanism. */
   resolveEventClip: (event: OverlayEvent) => ResolvedClip;
@@ -92,7 +92,15 @@ export function ClipPlayerProvider({
     [sources, sessionUrl, roll],
   );
 
-  const openClip = useCallback((event: OverlayEvent) => setClip(resolve(event)), [resolve]);
+  const openClip = useCallback(
+    (event: OverlayEvent, rollOverride?: ClipRoll) =>
+      setClip(
+        rollOverride
+          ? resolveClip({ event, sources, sessionUrl, roll: rollOverride })
+          : resolve(event),
+      ),
+    [resolve, sources, sessionUrl],
+  );
   const clipStatus = useCallback(
     (event: OverlayEvent) => (hasVideoTiming(event) ? resolve(event).status : "no-timing"),
     [resolve],
