@@ -261,6 +261,14 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         )}
       </div>
 
+      {data.playlist.owned && canAssign && <PlaylistAssign playlistId={playlistId} />}
+
+      {isPlayerAccount && !librarySettings.players_can_download && (
+        <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
+          This playlist is watch-only on your account.
+        </p>
+      )}
+
       <div className="flex min-w-0 items-start gap-2 text-xs leading-relaxed text-muted-foreground">
         <Checkbox
           checked={allSelected}
