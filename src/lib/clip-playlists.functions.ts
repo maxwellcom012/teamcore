@@ -316,6 +316,123 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
     };
   });
 
+// -- Player assignments ---------------------------------------------------
+
+/** Players a playlist was assigned to, plus the roster to pick from. */
+export const listPlaylistRecipients = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ playlist_id: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: rows, error } = await context.supabase
+      .from("clip_playlist_recipients")
+      .select("id, playlist_id, player_id, note, created_at")
+      .eq("playlist_id", data.playlist_id);
+    if (error) throw new Error(error.message);
+    return rows ?? [];
+  });
+
+/**
+ * Replaces the assignment list for one playlist. Only the owner can assign,
+ * and only while the club settings still allow players to use the library.
+ * Each newly assigned player gets an in-app notification when that is enabled.
+ */
+export const setPlaylistRecipients = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        playlist_id: z.string().uuid(),
+        player_ids: z.array(z.string().uuid()).max(80),
+        note: z.string().trim().max(300).nullable().optional(),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { data: playlist, error: ownError } = await context.supabase
+      .from("clip_playlists")
+      .select("id, name")
+      .eq("id", data.playlist_id)
+      .eq("created_by", context.userId)
+      .maybeSingle();
+    if (ownError) throw new Error(ownError.message);
+    if (!playlist) throw new Error("This playlist cannot be assigned by you");
+
+    const { data: settings } = await context.supabase
+      .from("video_library_settings")
+      .select("players_enabled, notify_on_assign")
+      .limit(1)
+      .maybeSingle();
+    if (settings && !settings.players_enabled && data.player_ids.length > 0) {
+      throw new Error("Player access to the video library is currently turned off");
+    }
+
+    const { data: existing, error: exError } = await context.supabase
+      .from("clip_playlist_recipients")
+      .select("id, player_id")
+      .eq("playlist_id", data.playlist_id);
+    if (exError) throw new Error(exError.message);
+
+    const keep = new Set(data.player_ids);
+    const have = new Set((existing ?? []).map((r) => r.player_id));
+    const removeIds = (existing ?? []).filter((r) => !keep.has(r.player_id)).map((r) => r.id);
+    const addIds = data.player_ids.filter((id) => !have.has(id));
+
+    if (removeIds.length > 0) {
+      const { error } = await context.supabase
+        .from("clip_playlist_recipients")
+        .delete()
+        .in("id", removeIds);
+      if (error) throw new Error(error.message);
+    }
+    if (addIds.length > 0) {
+      const { error } = await context.supabase.from("clip_playlist_recipients").insert(
+        addIds.map((player_id) => ({
+          playlist_id: data.playlist_id,
+          player_id,
+          assigned_by: context.userId,
+          note: data.note ?? null,
+        })),
+      );
+      if (error) throw new Error(error.message);
+    }
+
+    // Notifications are written with elevated access because an analyst may
+    // assign video without holding the notification-manager permission.
+    let notified = 0;
+    if (addIds.length > 0 && (settings?.notify_on_assign ?? true)) {
+      const { data: players } = await context.supabase
+        .from("players")
+        .select("id, profile_id")
+        .in("id", addIds);
+      const recipients = (players ?? [])
+        .map((p) => p.profile_id)
+        .filter((id): id is string => !!id);
+      if (recipients.length > 0) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("notifications").insert(
+          recipients.map((recipient_user_id) => ({
+            recipient_user_id,
+            type: "custom" as const,
+            channel: "inapp" as const,
+            status: "sent" as const,
+            sent_at: new Date().toISOString(),
+            title: "New video playlist for you",
+            message: data.note?.trim()
+              ? `${playlist.name} — ${data.note.trim()}`
+              : `${playlist.name} is ready to watch in your video library.`,
+            related_type: "clip_playlist",
+            related_id: data.playlist_id,
+          })),
+        );
+        if (!error) notified = recipients.length;
+      }
+    }
+
+    return { assigned: data.player_ids.length, added: addIds.length, removed: removeIds.length, notified };
+  });
+
 // -- Download history -----------------------------------------------------
 
 export const listClipExports = createServerFn({ method: "GET" })
