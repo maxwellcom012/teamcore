@@ -102,7 +102,7 @@ export function DynamicManifest() {
     return () => {
       if (prev && prev.startsWith("blob:")) URL.revokeObjectURL(prev);
     };
-  }, [name, tagline, logoUrl]);
+  }, [name, tagline, logoUrl, modulesKey]);
 
   return null;
 }

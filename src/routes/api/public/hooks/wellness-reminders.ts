@@ -29,6 +29,16 @@ export const Route = createFileRoute("/api/public/hooks/wellness-reminders")({
           const { sendWebPushNotification, isVapidConfigured } = await import("@/lib/webpush");
           const { firstNameByUserId } = await import("@/lib/push-triggers.server");
 
+          // Module disabled → no reminders at all.
+          const { data: modRow } = await supabaseAdmin
+            .from("module_settings")
+            .select("is_active")
+            .eq("module_key", "wellness")
+            .maybeSingle();
+          if (!modRow?.is_active) {
+            return Response.json({ ok: true, skipped: "wellness module disabled" });
+          }
+
           // Read wellness window from site_settings
           const { data: winRow } = await supabaseAdmin
             .from("site_settings")
