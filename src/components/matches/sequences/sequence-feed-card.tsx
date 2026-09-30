@@ -7,7 +7,13 @@ import { useClipPlayer } from "@/components/matches/maps/video/clip-player-provi
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
-import type { MatchSequence } from "@/lib/sequences";
+import {
+  UNCLASSIFIED_REASON_LABEL,
+  sequenceEnding,
+  unclassifiedReason,
+  type MatchSequence,
+} from "@/lib/sequences";
+import { useFullSequenceClip } from "./use-full-sequence-clip";
 import {
   END_REASON_LABEL,
   PERIOD_LABEL,
@@ -59,6 +65,9 @@ export function SequenceFeedCard({
     [events, clipStatus],
   );
   const playerName = (id: string) => roster.get(id)?.full_name ?? "Unknown player";
+  const full = useFullSequenceClip(events);
+  const unclassified = unclassifiedReason(sequence);
+  const dataEnded = sequenceEnding(sequence) === "data_ends";
 
   return (
     <article
@@ -83,13 +92,33 @@ export function SequenceFeedCard({
             size="sm"
             variant="outline"
             className="h-7 shrink-0 px-2.5 text-[11px]"
-            disabled={!firstPlayable}
-            onClick={() => firstPlayable && openClip(firstPlayable)}
+            disabled={!full.available && !firstPlayable}
+            title={full.available ? full.title : "Play from the first timed event"}
+            onClick={() => (full.available ? full.play() : firstPlayable && openClip(firstPlayable))}
           >
-            <Play className="mr-1 h-3 w-3" /> Play
+            <Play className="mr-1 h-3 w-3" /> {full.available ? "Play full" : "Play"}
           </Button>
         </div>
         <p className="text-xs font-semibold leading-snug">{sequenceBrief(sequence)}</p>
+        {(unclassified || dataEnded || !sequence.startKnown) && (
+          <div className="flex flex-wrap gap-1">
+            {!sequence.startKnown && (
+              <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">
+                Start not tagged
+              </Badge>
+            )}
+            {dataEnded && (
+              <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">
+                Incomplete — tagging ended
+              </Badge>
+            )}
+            {unclassified && (
+              <Badge variant="outline" className="h-5 px-1.5 text-[10px] font-normal">
+                Unclassified: {UNCLASSIFIED_REASON_LABEL[unclassified]}
+              </Badge>
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-muted-foreground">
           <span className="truncate">
             {sequence.players_involved.length > 0
