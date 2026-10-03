@@ -10,3 +10,5 @@
 <!-- LOVABLE:END -->
 
 - Team defending decision analysis must consume the canonical sequence and action-taxonomy outputs; never redefine possession losses, recoveries, or orientation in presentation code.
+
+- Usage analytics go through the single tracker in src/lib/activity (global route tracking + explicit trackActivity calls); never add per-page logging — keeps events consistent and deduplicated.

@@ -9,161 +9,147 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignUpRouteImport } from './routes/sign-up'
-import { Route as AuthenticatedAiAssistantRouteImport } from './routes/_authenticated/ai-assistant'
-import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authenticated/announcements'
-import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
-import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
-import { Route as AuthenticatedAvailabilityDashboardRouteImport } from './routes/_authenticated/availability-dashboard'
-import { Route as AuthenticatedCorrectiveProgramsRouteImport } from './routes/_authenticated/corrective-programs'
-import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
-import { Route as AuthenticatedInjuriesRouteImport } from './routes/_authenticated/injuries'
-import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
-import { Route as AuthenticatedMobileAppRouteImport } from './routes/_authenticated/mobile-app'
-import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authenticated/module-settings'
-import { Route as AuthenticatedMyCorrectivesRouteImport } from './routes/_authenticated/my-correctives'
-import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
-import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
-import { Route as AuthenticatedPlayerPresenceRouteImport } from './routes/_authenticated/player-presence'
-import { Route as AuthenticatedPlayerStateRouteImport } from './routes/_authenticated/player-state'
-import { Route as AuthenticatedPlayersRouteImport } from './routes/_authenticated/players'
-import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenticated/preferences'
-import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/roles'
-import { Route as AuthenticatedSeasonsRouteImport } from './routes/_authenticated/seasons'
-import { Route as AuthenticatedSiteSettingsRouteImport } from './routes/_authenticated/site-settings'
-import { Route as AuthenticatedSquadIntelligenceRouteImport } from './routes/_authenticated/squad-intelligence'
-import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
-import { Route as AuthenticatedTrainingLoadRouteImport } from './routes/_authenticated/training-load'
-import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
-import { Route as AuthenticatedVideoLibraryRouteImport } from './routes/_authenticated/video-library'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedWellnessRouteImport } from './routes/_authenticated/wellness'
-import { Route as AuthenticatedAnnouncementsIndexRouteImport } from './routes/_authenticated/announcements.index'
-import { Route as AuthenticatedAnnouncementsIdRouteImport } from './routes/_authenticated/announcements.$id'
-import { Route as AuthenticatedAnnouncementsNewRouteImport } from './routes/_authenticated/announcements.new'
-import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
-import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
-import { Route as AuthenticatedAttendanceArchiveRouteImport } from './routes/_authenticated/attendance.archive'
-import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
-import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
-import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
-import { Route as AuthenticatedCorrectiveProgramsAssignmentsRouteImport } from './routes/_authenticated/corrective-programs.assignments'
-import { Route as AuthenticatedCorrectiveProgramsDashboardRouteImport } from './routes/_authenticated/corrective-programs.dashboard'
-import { Route as AuthenticatedCorrectiveProgramsExercisesRouteImport } from './routes/_authenticated/corrective-programs.exercises'
-import { Route as AuthenticatedCorrectiveProgramsProgramsRouteImport } from './routes/_authenticated/corrective-programs.programs'
-import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
-import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
-import { Route as AuthenticatedInjuriesDashboardRouteImport } from './routes/_authenticated/injuries.dashboard'
-import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
-import { Route as AuthenticatedLiveAnalysisIndexRouteImport } from './routes/_authenticated/live-analysis.index'
-import { Route as AuthenticatedLiveAnalysisSessionIdRouteImport } from './routes/_authenticated/live-analysis.$sessionId'
-import { Route as AuthenticatedMatchesIndexRouteImport } from './routes/_authenticated/matches.index'
-import { Route as AuthenticatedMatchesIdRouteImport } from './routes/_authenticated/matches.$id'
-import { Route as AuthenticatedMatchesDataQualityRouteImport } from './routes/_authenticated/matches.data-quality'
-import { Route as AuthenticatedMatchesNewRouteImport } from './routes/_authenticated/matches.new'
-import { Route as AuthenticatedMatchesStatisticsRouteImport } from './routes/_authenticated/matches.statistics'
-import { Route as AuthenticatedMatchesTrashRouteImport } from './routes/_authenticated/matches.trash'
-import { Route as AuthenticatedMobileAppIndexRouteImport } from './routes/_authenticated/mobile-app.index'
-import { Route as AuthenticatedMobileAppCoverageRouteImport } from './routes/_authenticated/mobile-app.coverage'
-import { Route as AuthenticatedMobileAppDevicesRouteImport } from './routes/_authenticated/mobile-app.devices'
-import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
-import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
-import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
-import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
-import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_authenticated/notifications.admin'
-import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './routes/_authenticated/notifications.schedules'
-import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
-import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
-import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
-import { Route as AuthenticatedPlayersCompareRouteImport } from './routes/_authenticated/players.compare'
-import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
-import { Route as AuthenticatedSettingsMatchAnalysisRouteImport } from './routes/_authenticated/settings.match-analysis'
-import { Route as AuthenticatedSyncIndexRouteImport } from './routes/_authenticated/sync.index'
-import { Route as AuthenticatedTeamIndexRouteImport } from './routes/_authenticated/team.index'
-import { Route as AuthenticatedTeamAttackingRouteImport } from './routes/_authenticated/team.attacking'
-import { Route as AuthenticatedTeamBenchmarksRouteImport } from './routes/_authenticated/team.benchmarks'
-import { Route as AuthenticatedTeamDefendingRouteImport } from './routes/_authenticated/team.defending'
-import { Route as AuthenticatedTeamInPossessionRouteImport } from './routes/_authenticated/team.in-possession'
-import { Route as AuthenticatedTeamIntelligenceRouteImport } from './routes/_authenticated/team.intelligence'
-import { Route as AuthenticatedTeamOutOfPossessionRouteImport } from './routes/_authenticated/team.out-of-possession'
-import { Route as AuthenticatedTeamPassingRouteImport } from './routes/_authenticated/team.passing'
-import { Route as AuthenticatedTeamPlayersRouteImport } from './routes/_authenticated/team.players'
-import { Route as AuthenticatedTeamProfileRouteImport } from './routes/_authenticated/team.profile'
-import { Route as AuthenticatedTeamSequencesRouteImport } from './routes/_authenticated/team.sequences'
-import { Route as AuthenticatedTeamSetPiecesRouteImport } from './routes/_authenticated/team.set-pieces'
-import { Route as AuthenticatedTeamTransitionsRouteImport } from './routes/_authenticated/team.transitions'
-import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
-import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
-import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
+import { Route as AuthenticatedVideoLibraryRouteImport } from './routes/_authenticated/video-library'
+import { Route as AuthenticatedUsersRouteImport } from './routes/_authenticated/users'
+import { Route as AuthenticatedTrainingLoadRouteImport } from './routes/_authenticated/training-load'
+import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
+import { Route as AuthenticatedSquadIntelligenceRouteImport } from './routes/_authenticated/squad-intelligence'
+import { Route as AuthenticatedSiteSettingsRouteImport } from './routes/_authenticated/site-settings'
+import { Route as AuthenticatedSeasonsRouteImport } from './routes/_authenticated/seasons'
+import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/roles'
+import { Route as AuthenticatedPreferencesRouteImport } from './routes/_authenticated/preferences'
+import { Route as AuthenticatedPlayersRouteImport } from './routes/_authenticated/players'
+import { Route as AuthenticatedPlayerStateRouteImport } from './routes/_authenticated/player-state'
+import { Route as AuthenticatedPlayerPresenceRouteImport } from './routes/_authenticated/player-presence'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
+import { Route as AuthenticatedMyStatsRouteImport } from './routes/_authenticated/my-stats'
+import { Route as AuthenticatedMyCorrectivesRouteImport } from './routes/_authenticated/my-correctives'
+import { Route as AuthenticatedModuleSettingsRouteImport } from './routes/_authenticated/module-settings'
+import { Route as AuthenticatedMobileAppRouteImport } from './routes/_authenticated/mobile-app'
+import { Route as AuthenticatedMatchesRouteImport } from './routes/_authenticated/matches'
+import { Route as AuthenticatedInjuriesRouteImport } from './routes/_authenticated/injuries'
+import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
+import { Route as AuthenticatedCorrectiveProgramsRouteImport } from './routes/_authenticated/corrective-programs'
+import { Route as AuthenticatedAvailabilityDashboardRouteImport } from './routes/_authenticated/availability-dashboard'
+import { Route as AuthenticatedAuditLogsRouteImport } from './routes/_authenticated/audit-logs'
+import { Route as AuthenticatedAttendanceRouteImport } from './routes/_authenticated/attendance'
+import { Route as AuthenticatedAnnouncementsRouteImport } from './routes/_authenticated/announcements'
+import { Route as AuthenticatedAiAssistantRouteImport } from './routes/_authenticated/ai-assistant'
 import { Route as AuthenticatedWellnessIndexRouteImport } from './routes/_authenticated/wellness.index'
-import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_authenticated/wellness.dashboard'
-import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
-import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
-import { Route as AuthenticatedWellnessSettingsRouteImport } from './routes/_authenticated/wellness.settings'
-import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
+import { Route as AuthenticatedTrainingLoadIndexRouteImport } from './routes/_authenticated/training-load.index'
+import { Route as AuthenticatedTeamIndexRouteImport } from './routes/_authenticated/team.index'
+import { Route as AuthenticatedSyncIndexRouteImport } from './routes/_authenticated/sync.index'
+import { Route as AuthenticatedPlayersIndexRouteImport } from './routes/_authenticated/players.index'
+import { Route as AuthenticatedNotificationsIndexRouteImport } from './routes/_authenticated/notifications.index'
+import { Route as AuthenticatedMyCorrectivesIndexRouteImport } from './routes/_authenticated/my-correctives.index'
+import { Route as AuthenticatedMobileAppIndexRouteImport } from './routes/_authenticated/mobile-app.index'
+import { Route as AuthenticatedMatchesIndexRouteImport } from './routes/_authenticated/matches.index'
+import { Route as AuthenticatedLiveAnalysisIndexRouteImport } from './routes/_authenticated/live-analysis.index'
+import { Route as AuthenticatedInjuriesIndexRouteImport } from './routes/_authenticated/injuries.index'
+import { Route as AuthenticatedCorrectiveProgramsIndexRouteImport } from './routes/_authenticated/corrective-programs.index'
+import { Route as AuthenticatedAttendanceIndexRouteImport } from './routes/_authenticated/attendance.index'
+import { Route as AuthenticatedAnnouncementsIndexRouteImport } from './routes/_authenticated/announcements.index'
 import { Route as ApiPublicVideoProxyRouteImport } from './routes/api/public/video-proxy'
-import { Route as AuthenticatedAdminAnalyticsActivityRouteImport } from './routes/_authenticated/admin.analytics.activity'
-import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
-import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
-import { Route as AuthenticatedAttendanceIdMarkRouteImport } from './routes/_authenticated/attendance.$id.mark'
-import { Route as AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport } from './routes/_authenticated/corrective-programs.assignments.index'
-import { Route as AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport } from './routes/_authenticated/corrective-programs.assignments.$id'
-import { Route as AuthenticatedCorrectiveProgramsProgramsIdRouteImport } from './routes/_authenticated/corrective-programs.programs.$id'
-import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
-import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
-import { Route as AuthenticatedMatchesIdAnalysisRouteImport } from './routes/_authenticated/matches.$id.analysis'
-import { Route as AuthenticatedMatchesIdEditRouteImport } from './routes/_authenticated/matches.$id.edit'
-import { Route as AuthenticatedMatchesIdParticipationRouteImport } from './routes/_authenticated/matches.$id.participation'
-import { Route as AuthenticatedMatchesIdSequencesRouteImport } from './routes/_authenticated/matches.$id.sequences'
-import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
-import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
-import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './routes/_authenticated/matches.$id.time-breakdown'
-import { Route as AuthenticatedMatchesIdVideoRouteImport } from './routes/_authenticated/matches.$id.video'
-import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
-import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
-import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
-import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
-import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
-import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './routes/_authenticated/notifications.templates.index'
-import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
-import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './routes/_authenticated/notifications.templates.new'
-import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
-import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
-import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
-import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
+import { Route as AuthenticatedWellnessTodayRouteImport } from './routes/_authenticated/wellness.today'
+import { Route as AuthenticatedWellnessSettingsRouteImport } from './routes/_authenticated/wellness.settings'
+import { Route as AuthenticatedWellnessQuestionsRouteImport } from './routes/_authenticated/wellness.questions'
+import { Route as AuthenticatedWellnessHistoryRouteImport } from './routes/_authenticated/wellness.history'
+import { Route as AuthenticatedWellnessDashboardRouteImport } from './routes/_authenticated/wellness.dashboard'
+import { Route as AuthenticatedTrainingLoadSubmitRouteImport } from './routes/_authenticated/training-load.submit'
+import { Route as AuthenticatedTrainingLoadSettingsRouteImport } from './routes/_authenticated/training-load.settings'
+import { Route as AuthenticatedTeamTransitionsRouteImport } from './routes/_authenticated/team.transitions'
+import { Route as AuthenticatedTeamSetPiecesRouteImport } from './routes/_authenticated/team.set-pieces'
+import { Route as AuthenticatedTeamSequencesRouteImport } from './routes/_authenticated/team.sequences'
+import { Route as AuthenticatedTeamProfileRouteImport } from './routes/_authenticated/team.profile'
+import { Route as AuthenticatedTeamPlayersRouteImport } from './routes/_authenticated/team.players'
+import { Route as AuthenticatedTeamPassingRouteImport } from './routes/_authenticated/team.passing'
+import { Route as AuthenticatedTeamOutOfPossessionRouteImport } from './routes/_authenticated/team.out-of-possession'
+import { Route as AuthenticatedTeamIntelligenceRouteImport } from './routes/_authenticated/team.intelligence'
+import { Route as AuthenticatedTeamInPossessionRouteImport } from './routes/_authenticated/team.in-possession'
+import { Route as AuthenticatedTeamDefendingRouteImport } from './routes/_authenticated/team.defending'
+import { Route as AuthenticatedTeamBenchmarksRouteImport } from './routes/_authenticated/team.benchmarks'
+import { Route as AuthenticatedTeamAttackingRouteImport } from './routes/_authenticated/team.attacking'
+import { Route as AuthenticatedSettingsMatchAnalysisRouteImport } from './routes/_authenticated/settings.match-analysis'
+import { Route as AuthenticatedPlayersNewRouteImport } from './routes/_authenticated/players.new'
+import { Route as AuthenticatedPlayersCompareRouteImport } from './routes/_authenticated/players.compare'
+import { Route as AuthenticatedPlayersIdRouteImport } from './routes/_authenticated/players.$id'
+import { Route as AuthenticatedNotificationsTemplatesRouteImport } from './routes/_authenticated/notifications.templates'
+import { Route as AuthenticatedNotificationsSchedulesRouteImport } from './routes/_authenticated/notifications.schedules'
+import { Route as AuthenticatedNotificationsAdminRouteImport } from './routes/_authenticated/notifications.admin'
+import { Route as AuthenticatedMyCorrectivesHistoryRouteImport } from './routes/_authenticated/my-correctives.history'
+import { Route as AuthenticatedMyCorrectivesIdRouteImport } from './routes/_authenticated/my-correctives.$id'
+import { Route as AuthenticatedMobileAppDevicesRouteImport } from './routes/_authenticated/mobile-app.devices'
+import { Route as AuthenticatedMobileAppCoverageRouteImport } from './routes/_authenticated/mobile-app.coverage'
+import { Route as AuthenticatedMatchesTrashRouteImport } from './routes/_authenticated/matches.trash'
+import { Route as AuthenticatedMatchesStatisticsRouteImport } from './routes/_authenticated/matches.statistics'
+import { Route as AuthenticatedMatchesNewRouteImport } from './routes/_authenticated/matches.new'
+import { Route as AuthenticatedMatchesDataQualityRouteImport } from './routes/_authenticated/matches.data-quality'
+import { Route as AuthenticatedMatchesIdRouteImport } from './routes/_authenticated/matches.$id'
+import { Route as AuthenticatedLiveAnalysisSessionIdRouteImport } from './routes/_authenticated/live-analysis.$sessionId'
+import { Route as AuthenticatedInjuriesNewRouteImport } from './routes/_authenticated/injuries.new'
+import { Route as AuthenticatedInjuriesDashboardRouteImport } from './routes/_authenticated/injuries.dashboard'
+import { Route as AuthenticatedInjuriesIdRouteImport } from './routes/_authenticated/injuries.$id'
+import { Route as AuthenticatedCorrectiveProgramsProgramsRouteImport } from './routes/_authenticated/corrective-programs.programs'
+import { Route as AuthenticatedCorrectiveProgramsExercisesRouteImport } from './routes/_authenticated/corrective-programs.exercises'
+import { Route as AuthenticatedCorrectiveProgramsDashboardRouteImport } from './routes/_authenticated/corrective-programs.dashboard'
+import { Route as AuthenticatedCorrectiveProgramsAssignmentsRouteImport } from './routes/_authenticated/corrective-programs.assignments'
+import { Route as AuthenticatedAttendanceNewRouteImport } from './routes/_authenticated/attendance.new'
+import { Route as AuthenticatedAttendanceDashboardRouteImport } from './routes/_authenticated/attendance.dashboard'
+import { Route as AuthenticatedAttendanceArchiveRouteImport } from './routes/_authenticated/attendance.archive'
+import { Route as AuthenticatedAttendanceIdRouteImport } from './routes/_authenticated/attendance.$id'
+import { Route as AuthenticatedAnnouncementsNewRouteImport } from './routes/_authenticated/announcements.new'
+import { Route as AuthenticatedAnnouncementsIdRouteImport } from './routes/_authenticated/announcements.$id'
 import { Route as AuthenticatedSyncConflictsIndexRouteImport } from './routes/_authenticated/sync.conflicts.index'
-import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
-import { Route as ApiPublicHooksAiScanRouteImport } from './routes/api/public/hooks/ai-scan'
-import { Route as ApiPublicHooksAnnouncementDispatchRouteImport } from './routes/api/public/hooks/announcement-dispatch'
-import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
-import { Route as ApiPublicHooksCorrectiveCompletedRouteImport } from './routes/api/public/hooks/corrective-completed'
-import { Route as ApiPublicHooksCorrectiveRemindersRouteImport } from './routes/api/public/hooks/corrective-reminders'
-import { Route as ApiPublicHooksPresenceHeartbeatRouteImport } from './routes/api/public/hooks/presence-heartbeat'
-import { Route as ApiPublicHooksPushReceivedRouteImport } from './routes/api/public/hooks/push-received'
-import { Route as ApiPublicHooksSrpeRemindersRouteImport } from './routes/api/public/hooks/srpe-reminders'
+import { Route as AuthenticatedPlayersIdIndexRouteImport } from './routes/_authenticated/players.$id.index'
+import { Route as AuthenticatedNotificationsTemplatesIndexRouteImport } from './routes/_authenticated/notifications.templates.index'
+import { Route as AuthenticatedNotificationsSchedulesIndexRouteImport } from './routes/_authenticated/notifications.schedules.index'
+import { Route as AuthenticatedInjuriesIdIndexRouteImport } from './routes/_authenticated/injuries.$id.index'
+import { Route as AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport } from './routes/_authenticated/corrective-programs.assignments.index'
+import { Route as AuthenticatedAttendanceIdIndexRouteImport } from './routes/_authenticated/attendance.$id.index'
 import { Route as ApiPublicHooksWellnessRemindersRouteImport } from './routes/api/public/hooks/wellness-reminders'
+import { Route as ApiPublicHooksSrpeRemindersRouteImport } from './routes/api/public/hooks/srpe-reminders'
+import { Route as ApiPublicHooksPushReceivedRouteImport } from './routes/api/public/hooks/push-received'
+import { Route as ApiPublicHooksPresenceHeartbeatRouteImport } from './routes/api/public/hooks/presence-heartbeat'
+import { Route as ApiPublicHooksCorrectiveRemindersRouteImport } from './routes/api/public/hooks/corrective-reminders'
+import { Route as ApiPublicHooksCorrectiveCompletedRouteImport } from './routes/api/public/hooks/corrective-completed'
+import { Route as ApiPublicHooksCorrectiveAssignedRouteImport } from './routes/api/public/hooks/corrective-assigned'
+import { Route as ApiPublicHooksAnnouncementDispatchRouteImport } from './routes/api/public/hooks/announcement-dispatch'
+import { Route as ApiPublicHooksAiScanRouteImport } from './routes/api/public/hooks/ai-scan'
+import { Route as AuthenticatedSyncConflictsIdRouteImport } from './routes/_authenticated/sync.conflicts.$id'
+import { Route as AuthenticatedPlayersIdIntelligenceRouteImport } from './routes/_authenticated/players.$id.intelligence'
+import { Route as AuthenticatedPlayersIdEditRouteImport } from './routes/_authenticated/players.$id.edit'
+import { Route as AuthenticatedPlayersIdAvailabilityRouteImport } from './routes/_authenticated/players.$id.availability'
+import { Route as AuthenticatedNotificationsTemplatesNewRouteImport } from './routes/_authenticated/notifications.templates.new'
+import { Route as AuthenticatedNotificationsTemplatesIdRouteImport } from './routes/_authenticated/notifications.templates.$id'
+import { Route as AuthenticatedNotificationsSchedulesNewRouteImport } from './routes/_authenticated/notifications.schedules.new'
+import { Route as AuthenticatedNotificationsSchedulesIdRouteImport } from './routes/_authenticated/notifications.schedules.$id'
+import { Route as AuthenticatedMatchesStatisticsTeamRouteImport } from './routes/_authenticated/matches.statistics.team'
+import { Route as AuthenticatedMatchesIdVisualizationRouteImport } from './routes/_authenticated/matches.$id.visualization'
+import { Route as AuthenticatedMatchesIdVideoRouteImport } from './routes/_authenticated/matches.$id.video'
+import { Route as AuthenticatedMatchesIdTimeBreakdownRouteImport } from './routes/_authenticated/matches.$id.time-breakdown'
+import { Route as AuthenticatedMatchesIdTagRouteImport } from './routes/_authenticated/matches.$id.tag'
+import { Route as AuthenticatedMatchesIdSquadRouteImport } from './routes/_authenticated/matches.$id.squad'
+import { Route as AuthenticatedMatchesIdSequencesRouteImport } from './routes/_authenticated/matches.$id.sequences'
+import { Route as AuthenticatedMatchesIdParticipationRouteImport } from './routes/_authenticated/matches.$id.participation'
+import { Route as AuthenticatedMatchesIdEditRouteImport } from './routes/_authenticated/matches.$id.edit'
+import { Route as AuthenticatedMatchesIdAnalysisRouteImport } from './routes/_authenticated/matches.$id.analysis'
+import { Route as AuthenticatedInjuriesIdEditRouteImport } from './routes/_authenticated/injuries.$id.edit'
+import { Route as AuthenticatedCorrectiveProgramsProgramsIdRouteImport } from './routes/_authenticated/corrective-programs.programs.$id'
+import { Route as AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport } from './routes/_authenticated/corrective-programs.assignments.$id'
+import { Route as AuthenticatedAttendanceIdMarkRouteImport } from './routes/_authenticated/attendance.$id.mark'
+import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
+import { Route as AuthenticatedAdminAnalyticsActivityRouteImport } from './routes/_authenticated/admin.analytics.activity'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
+const SignUpRoute = SignUpRouteImport.update({
+  id: '/sign-up',
+  path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -171,147 +157,28 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
   path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const SignUpRoute = SignUpRouteImport.update({
-  id: '/sign-up',
-  path: '/sign-up',
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAiAssistantRoute =
-  AuthenticatedAiAssistantRouteImport.update({
-    id: '/ai-assistant',
-    path: '/ai-assistant',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAnnouncementsRoute =
-  AuthenticatedAnnouncementsRouteImport.update({
-    id: '/announcements',
-    path: '/announcements',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
-  id: '/attendance',
-  path: '/attendance',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
-  id: '/audit-logs',
-  path: '/audit-logs',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAvailabilityDashboardRoute =
-  AuthenticatedAvailabilityDashboardRouteImport.update({
-    id: '/availability-dashboard',
-    path: '/availability-dashboard',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsRoute =
-  AuthenticatedCorrectiveProgramsRouteImport.update({
-    id: '/corrective-programs',
-    path: '/corrective-programs',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
-  id: '/dashboard',
-  path: '/dashboard',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedInjuriesRoute = AuthenticatedInjuriesRouteImport.update({
-  id: '/injuries',
-  path: '/injuries',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedMatchesRoute = AuthenticatedMatchesRouteImport.update({
-  id: '/matches',
-  path: '/matches',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedMobileAppRoute = AuthenticatedMobileAppRouteImport.update({
-  id: '/mobile-app',
-  path: '/mobile-app',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedModuleSettingsRoute =
-  AuthenticatedModuleSettingsRouteImport.update({
-    id: '/module-settings',
-    path: '/module-settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMyCorrectivesRoute =
-  AuthenticatedMyCorrectivesRouteImport.update({
-    id: '/my-correctives',
-    path: '/my-correctives',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMyStatsRoute = AuthenticatedMyStatsRouteImport.update({
-  id: '/my-stats',
-  path: '/my-stats',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedNotificationsRoute =
-  AuthenticatedNotificationsRouteImport.update({
-    id: '/notifications',
-    path: '/notifications',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPlayerPresenceRoute =
-  AuthenticatedPlayerPresenceRouteImport.update({
-    id: '/player-presence',
-    path: '/player-presence',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPlayerStateRoute =
-  AuthenticatedPlayerStateRouteImport.update({
-    id: '/player-state',
-    path: '/player-state',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedPlayersRoute = AuthenticatedPlayersRouteImport.update({
-  id: '/players',
-  path: '/players',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedPreferencesRoute =
-  AuthenticatedPreferencesRouteImport.update({
-    id: '/preferences',
-    path: '/preferences',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedRolesRoute = AuthenticatedRolesRouteImport.update({
-  id: '/roles',
-  path: '/roles',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSeasonsRoute = AuthenticatedSeasonsRouteImport.update({
-  id: '/seasons',
-  path: '/seasons',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedSiteSettingsRoute =
-  AuthenticatedSiteSettingsRouteImport.update({
-    id: '/site-settings',
-    path: '/site-settings',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSquadIntelligenceRoute =
-  AuthenticatedSquadIntelligenceRouteImport.update({
-    id: '/squad-intelligence',
-    path: '/squad-intelligence',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
-  id: '/team',
-  path: '/team',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedTrainingLoadRoute =
-  AuthenticatedTrainingLoadRouteImport.update({
-    id: '/training-load',
-    path: '/training-load',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
-  id: '/users',
-  path: '/users',
+const AuthenticatedWellnessRoute = AuthenticatedWellnessRouteImport.update({
+  id: '/wellness',
+  path: '/wellness',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedVideoLibraryRoute =
@@ -320,345 +187,143 @@ const AuthenticatedVideoLibraryRoute =
     path: '/video-library',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedWellnessRoute = AuthenticatedWellnessRouteImport.update({
-  id: '/wellness',
-  path: '/wellness',
+const AuthenticatedUsersRoute = AuthenticatedUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAnnouncementsIndexRoute =
-  AuthenticatedAnnouncementsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAnnouncementsRoute,
-  } as any)
-const AuthenticatedAnnouncementsIdRoute =
-  AuthenticatedAnnouncementsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAnnouncementsRoute,
-  } as any)
-const AuthenticatedAnnouncementsNewRoute =
-  AuthenticatedAnnouncementsNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AuthenticatedAnnouncementsRoute,
-  } as any)
-const AuthenticatedAttendanceIndexRoute =
-  AuthenticatedAttendanceIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
-  } as any)
-const AuthenticatedAttendanceIdRoute =
-  AuthenticatedAttendanceIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
-  } as any)
-const AuthenticatedAttendanceArchiveRoute =
-  AuthenticatedAttendanceArchiveRouteImport.update({
-    id: '/archive',
-    path: '/archive',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
-  } as any)
-const AuthenticatedAttendanceDashboardRoute =
-  AuthenticatedAttendanceDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
-  } as any)
-const AuthenticatedAttendanceNewRoute =
-  AuthenticatedAttendanceNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AuthenticatedAttendanceRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsIndexRoute =
-  AuthenticatedCorrectiveProgramsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsAssignmentsRoute =
-  AuthenticatedCorrectiveProgramsAssignmentsRouteImport.update({
-    id: '/assignments',
-    path: '/assignments',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsDashboardRoute =
-  AuthenticatedCorrectiveProgramsDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsExercisesRoute =
-  AuthenticatedCorrectiveProgramsExercisesRouteImport.update({
-    id: '/exercises',
-    path: '/exercises',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
-  } as any)
-const AuthenticatedCorrectiveProgramsProgramsRoute =
-  AuthenticatedCorrectiveProgramsProgramsRouteImport.update({
-    id: '/programs',
-    path: '/programs',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
-  } as any)
-const AuthenticatedInjuriesIndexRoute =
-  AuthenticatedInjuriesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedInjuriesRoute,
-  } as any)
-const AuthenticatedInjuriesIdRoute = AuthenticatedInjuriesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedInjuriesRoute,
-} as any)
-const AuthenticatedInjuriesDashboardRoute =
-  AuthenticatedInjuriesDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedInjuriesRoute,
-  } as any)
-const AuthenticatedInjuriesNewRoute =
-  AuthenticatedInjuriesNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AuthenticatedInjuriesRoute,
-  } as any)
-const AuthenticatedLiveAnalysisIndexRoute =
-  AuthenticatedLiveAnalysisIndexRouteImport.update({
-    id: '/live-analysis/',
-    path: '/live-analysis/',
+const AuthenticatedTrainingLoadRoute =
+  AuthenticatedTrainingLoadRouteImport.update({
+    id: '/training-load',
+    path: '/training-load',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedLiveAnalysisSessionIdRoute =
-  AuthenticatedLiveAnalysisSessionIdRouteImport.update({
-    id: '/live-analysis/$sessionId',
-    path: '/live-analysis/$sessionId',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedMatchesIndexRoute =
-  AuthenticatedMatchesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMatchesRoute,
-  } as any)
-const AuthenticatedMatchesIdRoute = AuthenticatedMatchesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedMatchesRoute,
-} as any)
-const AuthenticatedMatchesDataQualityRoute =
-  AuthenticatedMatchesDataQualityRouteImport.update({
-    id: '/data-quality',
-    path: '/data-quality',
-    getParentRoute: () => AuthenticatedMatchesRoute,
-  } as any)
-const AuthenticatedMatchesNewRoute = AuthenticatedMatchesNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AuthenticatedMatchesRoute,
-} as any)
-const AuthenticatedMatchesStatisticsRoute =
-  AuthenticatedMatchesStatisticsRouteImport.update({
-    id: '/statistics',
-    path: '/statistics',
-    getParentRoute: () => AuthenticatedMatchesRoute,
-  } as any)
-const AuthenticatedMatchesTrashRoute =
-  AuthenticatedMatchesTrashRouteImport.update({
-    id: '/trash',
-    path: '/trash',
-    getParentRoute: () => AuthenticatedMatchesRoute,
-  } as any)
-const AuthenticatedMobileAppIndexRoute =
-  AuthenticatedMobileAppIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMobileAppRoute,
-  } as any)
-const AuthenticatedMobileAppCoverageRoute =
-  AuthenticatedMobileAppCoverageRouteImport.update({
-    id: '/coverage',
-    path: '/coverage',
-    getParentRoute: () => AuthenticatedMobileAppRoute,
-  } as any)
-const AuthenticatedMobileAppDevicesRoute =
-  AuthenticatedMobileAppDevicesRouteImport.update({
-    id: '/devices',
-    path: '/devices',
-    getParentRoute: () => AuthenticatedMobileAppRoute,
-  } as any)
-const AuthenticatedMyCorrectivesIndexRoute =
-  AuthenticatedMyCorrectivesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
-  } as any)
-const AuthenticatedMyCorrectivesIdRoute =
-  AuthenticatedMyCorrectivesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
-  } as any)
-const AuthenticatedMyCorrectivesHistoryRoute =
-  AuthenticatedMyCorrectivesHistoryRouteImport.update({
-    id: '/history',
-    path: '/history',
-    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
-  } as any)
-const AuthenticatedNotificationsIndexRoute =
-  AuthenticatedNotificationsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedNotificationsRoute,
-  } as any)
-const AuthenticatedNotificationsAdminRoute =
-  AuthenticatedNotificationsAdminRouteImport.update({
-    id: '/admin',
-    path: '/admin',
-    getParentRoute: () => AuthenticatedNotificationsRoute,
-  } as any)
-const AuthenticatedNotificationsSchedulesRoute =
-  AuthenticatedNotificationsSchedulesRouteImport.update({
-    id: '/schedules',
-    path: '/schedules',
-    getParentRoute: () => AuthenticatedNotificationsRoute,
-  } as any)
-const AuthenticatedNotificationsTemplatesRoute =
-  AuthenticatedNotificationsTemplatesRouteImport.update({
-    id: '/templates',
-    path: '/templates',
-    getParentRoute: () => AuthenticatedNotificationsRoute,
-  } as any)
-const AuthenticatedPlayersIndexRoute =
-  AuthenticatedPlayersIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedPlayersRoute,
-  } as any)
-const AuthenticatedPlayersIdRoute = AuthenticatedPlayersIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedPlayersRoute,
-} as any)
-const AuthenticatedPlayersCompareRoute =
-  AuthenticatedPlayersCompareRouteImport.update({
-    id: '/compare',
-    path: '/compare',
-    getParentRoute: () => AuthenticatedPlayersRoute,
-  } as any)
-const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
-  id: '/new',
-  path: '/new',
-  getParentRoute: () => AuthenticatedPlayersRoute,
-} as any)
-const AuthenticatedSettingsMatchAnalysisRoute =
-  AuthenticatedSettingsMatchAnalysisRouteImport.update({
-    id: '/settings/match-analysis',
-    path: '/settings/match-analysis',
-    getParentRoute: () => AuthenticatedRouteRoute,
-  } as any)
-const AuthenticatedSyncIndexRoute = AuthenticatedSyncIndexRouteImport.update({
-  id: '/sync/',
-  path: '/sync/',
+const AuthenticatedTeamRoute = AuthenticatedTeamRouteImport.update({
+  id: '/team',
+  path: '/team',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTeamIndexRoute = AuthenticatedTeamIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedSquadIntelligenceRoute =
+  AuthenticatedSquadIntelligenceRouteImport.update({
+    id: '/squad-intelligence',
+    path: '/squad-intelligence',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSiteSettingsRoute =
+  AuthenticatedSiteSettingsRouteImport.update({
+    id: '/site-settings',
+    path: '/site-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSeasonsRoute = AuthenticatedSeasonsRouteImport.update({
+  id: '/seasons',
+  path: '/seasons',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedTeamAttackingRoute =
-  AuthenticatedTeamAttackingRouteImport.update({
-    id: '/attacking',
-    path: '/attacking',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedRolesRoute = AuthenticatedRolesRouteImport.update({
+  id: '/roles',
+  path: '/roles',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPreferencesRoute =
+  AuthenticatedPreferencesRouteImport.update({
+    id: '/preferences',
+    path: '/preferences',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamBenchmarksRoute =
-  AuthenticatedTeamBenchmarksRouteImport.update({
-    id: '/benchmarks',
-    path: '/benchmarks',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedPlayersRoute = AuthenticatedPlayersRouteImport.update({
+  id: '/players',
+  path: '/players',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPlayerStateRoute =
+  AuthenticatedPlayerStateRouteImport.update({
+    id: '/player-state',
+    path: '/player-state',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamDefendingRoute =
-  AuthenticatedTeamDefendingRouteImport.update({
-    id: '/defending',
-    path: '/defending',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedPlayerPresenceRoute =
+  AuthenticatedPlayerPresenceRouteImport.update({
+    id: '/player-presence',
+    path: '/player-presence',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamInPossessionRoute =
-  AuthenticatedTeamInPossessionRouteImport.update({
-    id: '/in-possession',
-    path: '/in-possession',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamIntelligenceRoute =
-  AuthenticatedTeamIntelligenceRouteImport.update({
-    id: '/intelligence',
-    path: '/intelligence',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedMyStatsRoute = AuthenticatedMyStatsRouteImport.update({
+  id: '/my-stats',
+  path: '/my-stats',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMyCorrectivesRoute =
+  AuthenticatedMyCorrectivesRouteImport.update({
+    id: '/my-correctives',
+    path: '/my-correctives',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamOutOfPossessionRoute =
-  AuthenticatedTeamOutOfPossessionRouteImport.update({
-    id: '/out-of-possession',
-    path: '/out-of-possession',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedModuleSettingsRoute =
+  AuthenticatedModuleSettingsRouteImport.update({
+    id: '/module-settings',
+    path: '/module-settings',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamPassingRoute =
-  AuthenticatedTeamPassingRouteImport.update({
-    id: '/passing',
-    path: '/passing',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedMobileAppRoute = AuthenticatedMobileAppRouteImport.update({
+  id: '/mobile-app',
+  path: '/mobile-app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedMatchesRoute = AuthenticatedMatchesRouteImport.update({
+  id: '/matches',
+  path: '/matches',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedInjuriesRoute = AuthenticatedInjuriesRouteImport.update({
+  id: '/injuries',
+  path: '/injuries',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDashboardRoute = AuthenticatedDashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedCorrectiveProgramsRoute =
+  AuthenticatedCorrectiveProgramsRouteImport.update({
+    id: '/corrective-programs',
+    path: '/corrective-programs',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamPlayersRoute =
-  AuthenticatedTeamPlayersRouteImport.update({
-    id: '/players',
-    path: '/players',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedAvailabilityDashboardRoute =
+  AuthenticatedAvailabilityDashboardRouteImport.update({
+    id: '/availability-dashboard',
+    path: '/availability-dashboard',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamProfileRoute =
-  AuthenticatedTeamProfileRouteImport.update({
-    id: '/profile',
-    path: '/profile',
-    getParentRoute: () => AuthenticatedTeamRoute,
+const AuthenticatedAuditLogsRoute = AuthenticatedAuditLogsRouteImport.update({
+  id: '/audit-logs',
+  path: '/audit-logs',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAttendanceRoute = AuthenticatedAttendanceRouteImport.update({
+  id: '/attendance',
+  path: '/attendance',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAnnouncementsRoute =
+  AuthenticatedAnnouncementsRouteImport.update({
+    id: '/announcements',
+    path: '/announcements',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedTeamSequencesRoute =
-  AuthenticatedTeamSequencesRouteImport.update({
-    id: '/sequences',
-    path: '/sequences',
-    getParentRoute: () => AuthenticatedTeamRoute,
-  } as any)
-const AuthenticatedTeamSetPiecesRoute =
-  AuthenticatedTeamSetPiecesRouteImport.update({
-    id: '/set-pieces',
-    path: '/set-pieces',
-    getParentRoute: () => AuthenticatedTeamRoute,
-  } as any)
-const AuthenticatedTeamTransitionsRoute =
-  AuthenticatedTeamTransitionsRouteImport.update({
-    id: '/transitions',
-    path: '/transitions',
-    getParentRoute: () => AuthenticatedTeamRoute,
-  } as any)
-const AuthenticatedTrainingLoadIndexRoute =
-  AuthenticatedTrainingLoadIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedTrainingLoadRoute,
-  } as any)
-const AuthenticatedTrainingLoadSettingsRoute =
-  AuthenticatedTrainingLoadSettingsRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => AuthenticatedTrainingLoadRoute,
-  } as any)
-const AuthenticatedTrainingLoadSubmitRoute =
-  AuthenticatedTrainingLoadSubmitRouteImport.update({
-    id: '/submit',
-    path: '/submit',
-    getParentRoute: () => AuthenticatedTrainingLoadRoute,
+const AuthenticatedAiAssistantRoute =
+  AuthenticatedAiAssistantRouteImport.update({
+    id: '/ai-assistant',
+    path: '/ai-assistant',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedWellnessIndexRoute =
   AuthenticatedWellnessIndexRouteImport.update({
@@ -666,22 +331,91 @@ const AuthenticatedWellnessIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
-const AuthenticatedWellnessDashboardRoute =
-  AuthenticatedWellnessDashboardRouteImport.update({
-    id: '/dashboard',
-    path: '/dashboard',
-    getParentRoute: () => AuthenticatedWellnessRoute,
+const AuthenticatedTrainingLoadIndexRoute =
+  AuthenticatedTrainingLoadIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
-const AuthenticatedWellnessHistoryRoute =
-  AuthenticatedWellnessHistoryRouteImport.update({
-    id: '/history',
-    path: '/history',
-    getParentRoute: () => AuthenticatedWellnessRoute,
+const AuthenticatedTeamIndexRoute = AuthenticatedTeamIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedTeamRoute,
+} as any)
+const AuthenticatedSyncIndexRoute = AuthenticatedSyncIndexRouteImport.update({
+  id: '/sync/',
+  path: '/sync/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPlayersIndexRoute =
+  AuthenticatedPlayersIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPlayersRoute,
   } as any)
-const AuthenticatedWellnessQuestionsRoute =
-  AuthenticatedWellnessQuestionsRouteImport.update({
-    id: '/questions',
-    path: '/questions',
+const AuthenticatedNotificationsIndexRoute =
+  AuthenticatedNotificationsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedMyCorrectivesIndexRoute =
+  AuthenticatedMyCorrectivesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
+  } as any)
+const AuthenticatedMobileAppIndexRoute =
+  AuthenticatedMobileAppIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMobileAppRoute,
+  } as any)
+const AuthenticatedMatchesIndexRoute =
+  AuthenticatedMatchesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
+const AuthenticatedLiveAnalysisIndexRoute =
+  AuthenticatedLiveAnalysisIndexRouteImport.update({
+    id: '/live-analysis/',
+    path: '/live-analysis/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInjuriesIndexRoute =
+  AuthenticatedInjuriesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedInjuriesRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsIndexRoute =
+  AuthenticatedCorrectiveProgramsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedAttendanceIndexRoute =
+  AuthenticatedAttendanceIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAnnouncementsIndexRoute =
+  AuthenticatedAnnouncementsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAnnouncementsRoute,
+  } as any)
+const ApiPublicVideoProxyRoute = ApiPublicVideoProxyRouteImport.update({
+  id: '/api/public/video-proxy',
+  path: '/api/public/video-proxy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedWellnessTodayRoute =
+  AuthenticatedWellnessTodayRouteImport.update({
+    id: '/today',
+    path: '/today',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
 const AuthenticatedWellnessSettingsRoute =
@@ -690,190 +424,282 @@ const AuthenticatedWellnessSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
-const AuthenticatedWellnessTodayRoute =
-  AuthenticatedWellnessTodayRouteImport.update({
-    id: '/today',
-    path: '/today',
+const AuthenticatedWellnessQuestionsRoute =
+  AuthenticatedWellnessQuestionsRouteImport.update({
+    id: '/questions',
+    path: '/questions',
     getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
-const ApiPublicVideoProxyRoute = ApiPublicVideoProxyRouteImport.update({
-  id: '/api/public/video-proxy',
-  path: '/api/public/video-proxy',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedAdminAnalyticsActivityRoute =
-  AuthenticatedAdminAnalyticsActivityRouteImport.update({
-    id: '/admin/analytics/activity',
-    path: '/admin/analytics/activity',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedWellnessHistoryRoute =
+  AuthenticatedWellnessHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
-const AuthenticatedAttendanceIdIndexRoute =
-  AuthenticatedAttendanceIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+const AuthenticatedWellnessDashboardRoute =
+  AuthenticatedWellnessDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedWellnessRoute,
   } as any)
-const AuthenticatedAttendanceIdEditRoute =
-  AuthenticatedAttendanceIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+const AuthenticatedTrainingLoadSubmitRoute =
+  AuthenticatedTrainingLoadSubmitRouteImport.update({
+    id: '/submit',
+    path: '/submit',
+    getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
-const AuthenticatedAttendanceIdMarkRoute =
-  AuthenticatedAttendanceIdMarkRouteImport.update({
-    id: '/mark',
-    path: '/mark',
-    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+const AuthenticatedTrainingLoadSettingsRoute =
+  AuthenticatedTrainingLoadSettingsRouteImport.update({
+    id: '/settings',
+    path: '/settings',
+    getParentRoute: () => AuthenticatedTrainingLoadRoute,
   } as any)
-const AuthenticatedCorrectiveProgramsAssignmentsIndexRoute =
-  AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsAssignmentsRoute,
+const AuthenticatedTeamTransitionsRoute =
+  AuthenticatedTeamTransitionsRouteImport.update({
+    id: '/transitions',
+    path: '/transitions',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedCorrectiveProgramsAssignmentsIdRoute =
-  AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsAssignmentsRoute,
+const AuthenticatedTeamSetPiecesRoute =
+  AuthenticatedTeamSetPiecesRouteImport.update({
+    id: '/set-pieces',
+    path: '/set-pieces',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedCorrectiveProgramsProgramsIdRoute =
-  AuthenticatedCorrectiveProgramsProgramsIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedCorrectiveProgramsProgramsRoute,
-  } as any)
-const AuthenticatedInjuriesIdIndexRoute =
-  AuthenticatedInjuriesIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedInjuriesIdRoute,
-  } as any)
-const AuthenticatedInjuriesIdEditRoute =
-  AuthenticatedInjuriesIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthenticatedInjuriesIdRoute,
-  } as any)
-const AuthenticatedMatchesIdAnalysisRoute =
-  AuthenticatedMatchesIdAnalysisRouteImport.update({
-    id: '/analysis',
-    path: '/analysis',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
-  } as any)
-const AuthenticatedMatchesIdEditRoute =
-  AuthenticatedMatchesIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
-  } as any)
-const AuthenticatedMatchesIdParticipationRoute =
-  AuthenticatedMatchesIdParticipationRouteImport.update({
-    id: '/participation',
-    path: '/participation',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
-  } as any)
-const AuthenticatedMatchesIdSequencesRoute =
-  AuthenticatedMatchesIdSequencesRouteImport.update({
+const AuthenticatedTeamSequencesRoute =
+  AuthenticatedTeamSequencesRouteImport.update({
     id: '/sequences',
     path: '/sequences',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedMatchesIdSquadRoute =
-  AuthenticatedMatchesIdSquadRouteImport.update({
-    id: '/squad',
-    path: '/squad',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
+const AuthenticatedTeamProfileRoute =
+  AuthenticatedTeamProfileRouteImport.update({
+    id: '/profile',
+    path: '/profile',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedMatchesIdTagRoute =
-  AuthenticatedMatchesIdTagRouteImport.update({
-    id: '/tag',
-    path: '/tag',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
+const AuthenticatedTeamPlayersRoute =
+  AuthenticatedTeamPlayersRouteImport.update({
+    id: '/players',
+    path: '/players',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedMatchesIdTimeBreakdownRoute =
-  AuthenticatedMatchesIdTimeBreakdownRouteImport.update({
-    id: '/time-breakdown',
-    path: '/time-breakdown',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
+const AuthenticatedTeamPassingRoute =
+  AuthenticatedTeamPassingRouteImport.update({
+    id: '/passing',
+    path: '/passing',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedMatchesIdVideoRoute =
-  AuthenticatedMatchesIdVideoRouteImport.update({
-    id: '/video',
-    path: '/video',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
+const AuthenticatedTeamOutOfPossessionRoute =
+  AuthenticatedTeamOutOfPossessionRouteImport.update({
+    id: '/out-of-possession',
+    path: '/out-of-possession',
+    getParentRoute: () => AuthenticatedTeamRoute,
   } as any)
-const AuthenticatedMatchesIdVisualizationRoute =
-  AuthenticatedMatchesIdVisualizationRouteImport.update({
-    id: '/visualization',
-    path: '/visualization',
-    getParentRoute: () => AuthenticatedMatchesIdRoute,
-  } as any)
-const AuthenticatedMatchesStatisticsTeamRoute =
-  AuthenticatedMatchesStatisticsTeamRouteImport.update({
-    id: '/team',
-    path: '/team',
-    getParentRoute: () => AuthenticatedMatchesStatisticsRoute,
-  } as any)
-const AuthenticatedNotificationsSchedulesIndexRoute =
-  AuthenticatedNotificationsSchedulesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
-  } as any)
-const AuthenticatedNotificationsSchedulesIdRoute =
-  AuthenticatedNotificationsSchedulesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
-  } as any)
-const AuthenticatedNotificationsSchedulesNewRoute =
-  AuthenticatedNotificationsSchedulesNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
-  } as any)
-const AuthenticatedNotificationsTemplatesIndexRoute =
-  AuthenticatedNotificationsTemplatesIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
-  } as any)
-const AuthenticatedNotificationsTemplatesIdRoute =
-  AuthenticatedNotificationsTemplatesIdRouteImport.update({
-    id: '/$id',
-    path: '/$id',
-    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
-  } as any)
-const AuthenticatedNotificationsTemplatesNewRoute =
-  AuthenticatedNotificationsTemplatesNewRouteImport.update({
-    id: '/new',
-    path: '/new',
-    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
-  } as any)
-const AuthenticatedPlayersIdIndexRoute =
-  AuthenticatedPlayersIdIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => AuthenticatedPlayersIdRoute,
-  } as any)
-const AuthenticatedPlayersIdAvailabilityRoute =
-  AuthenticatedPlayersIdAvailabilityRouteImport.update({
-    id: '/availability',
-    path: '/availability',
-    getParentRoute: () => AuthenticatedPlayersIdRoute,
-  } as any)
-const AuthenticatedPlayersIdEditRoute =
-  AuthenticatedPlayersIdEditRouteImport.update({
-    id: '/edit',
-    path: '/edit',
-    getParentRoute: () => AuthenticatedPlayersIdRoute,
-  } as any)
-const AuthenticatedPlayersIdIntelligenceRoute =
-  AuthenticatedPlayersIdIntelligenceRouteImport.update({
+const AuthenticatedTeamIntelligenceRoute =
+  AuthenticatedTeamIntelligenceRouteImport.update({
     id: '/intelligence',
     path: '/intelligence',
-    getParentRoute: () => AuthenticatedPlayersIdRoute,
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamInPossessionRoute =
+  AuthenticatedTeamInPossessionRouteImport.update({
+    id: '/in-possession',
+    path: '/in-possession',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamDefendingRoute =
+  AuthenticatedTeamDefendingRouteImport.update({
+    id: '/defending',
+    path: '/defending',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamBenchmarksRoute =
+  AuthenticatedTeamBenchmarksRouteImport.update({
+    id: '/benchmarks',
+    path: '/benchmarks',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedTeamAttackingRoute =
+  AuthenticatedTeamAttackingRouteImport.update({
+    id: '/attacking',
+    path: '/attacking',
+    getParentRoute: () => AuthenticatedTeamRoute,
+  } as any)
+const AuthenticatedSettingsMatchAnalysisRoute =
+  AuthenticatedSettingsMatchAnalysisRouteImport.update({
+    id: '/settings/match-analysis',
+    path: '/settings/match-analysis',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPlayersNewRoute = AuthenticatedPlayersNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AuthenticatedPlayersRoute,
+} as any)
+const AuthenticatedPlayersCompareRoute =
+  AuthenticatedPlayersCompareRouteImport.update({
+    id: '/compare',
+    path: '/compare',
+    getParentRoute: () => AuthenticatedPlayersRoute,
+  } as any)
+const AuthenticatedPlayersIdRoute = AuthenticatedPlayersIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedPlayersRoute,
+} as any)
+const AuthenticatedNotificationsTemplatesRoute =
+  AuthenticatedNotificationsTemplatesRouteImport.update({
+    id: '/templates',
+    path: '/templates',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesRoute =
+  AuthenticatedNotificationsSchedulesRouteImport.update({
+    id: '/schedules',
+    path: '/schedules',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedNotificationsAdminRoute =
+  AuthenticatedNotificationsAdminRouteImport.update({
+    id: '/admin',
+    path: '/admin',
+    getParentRoute: () => AuthenticatedNotificationsRoute,
+  } as any)
+const AuthenticatedMyCorrectivesHistoryRoute =
+  AuthenticatedMyCorrectivesHistoryRouteImport.update({
+    id: '/history',
+    path: '/history',
+    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
+  } as any)
+const AuthenticatedMyCorrectivesIdRoute =
+  AuthenticatedMyCorrectivesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedMyCorrectivesRoute,
+  } as any)
+const AuthenticatedMobileAppDevicesRoute =
+  AuthenticatedMobileAppDevicesRouteImport.update({
+    id: '/devices',
+    path: '/devices',
+    getParentRoute: () => AuthenticatedMobileAppRoute,
+  } as any)
+const AuthenticatedMobileAppCoverageRoute =
+  AuthenticatedMobileAppCoverageRouteImport.update({
+    id: '/coverage',
+    path: '/coverage',
+    getParentRoute: () => AuthenticatedMobileAppRoute,
+  } as any)
+const AuthenticatedMatchesTrashRoute =
+  AuthenticatedMatchesTrashRouteImport.update({
+    id: '/trash',
+    path: '/trash',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
+const AuthenticatedMatchesStatisticsRoute =
+  AuthenticatedMatchesStatisticsRouteImport.update({
+    id: '/statistics',
+    path: '/statistics',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
+const AuthenticatedMatchesNewRoute = AuthenticatedMatchesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AuthenticatedMatchesRoute,
+} as any)
+const AuthenticatedMatchesDataQualityRoute =
+  AuthenticatedMatchesDataQualityRouteImport.update({
+    id: '/data-quality',
+    path: '/data-quality',
+    getParentRoute: () => AuthenticatedMatchesRoute,
+  } as any)
+const AuthenticatedMatchesIdRoute = AuthenticatedMatchesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedMatchesRoute,
+} as any)
+const AuthenticatedLiveAnalysisSessionIdRoute =
+  AuthenticatedLiveAnalysisSessionIdRouteImport.update({
+    id: '/live-analysis/$sessionId',
+    path: '/live-analysis/$sessionId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedInjuriesNewRoute =
+  AuthenticatedInjuriesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedInjuriesRoute,
+  } as any)
+const AuthenticatedInjuriesDashboardRoute =
+  AuthenticatedInjuriesDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedInjuriesRoute,
+  } as any)
+const AuthenticatedInjuriesIdRoute = AuthenticatedInjuriesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AuthenticatedInjuriesRoute,
+} as any)
+const AuthenticatedCorrectiveProgramsProgramsRoute =
+  AuthenticatedCorrectiveProgramsProgramsRouteImport.update({
+    id: '/programs',
+    path: '/programs',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsExercisesRoute =
+  AuthenticatedCorrectiveProgramsExercisesRouteImport.update({
+    id: '/exercises',
+    path: '/exercises',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsDashboardRoute =
+  AuthenticatedCorrectiveProgramsDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsAssignmentsRoute =
+  AuthenticatedCorrectiveProgramsAssignmentsRouteImport.update({
+    id: '/assignments',
+    path: '/assignments',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsRoute,
+  } as any)
+const AuthenticatedAttendanceNewRoute =
+  AuthenticatedAttendanceNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAttendanceDashboardRoute =
+  AuthenticatedAttendanceDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAttendanceArchiveRoute =
+  AuthenticatedAttendanceArchiveRouteImport.update({
+    id: '/archive',
+    path: '/archive',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAttendanceIdRoute =
+  AuthenticatedAttendanceIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAttendanceRoute,
+  } as any)
+const AuthenticatedAnnouncementsNewRoute =
+  AuthenticatedAnnouncementsNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedAnnouncementsRoute,
+  } as any)
+const AuthenticatedAnnouncementsIdRoute =
+  AuthenticatedAnnouncementsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAnnouncementsRoute,
   } as any)
 const AuthenticatedSyncConflictsIndexRoute =
   AuthenticatedSyncConflictsIndexRouteImport.update({
@@ -881,51 +707,46 @@ const AuthenticatedSyncConflictsIndexRoute =
     path: '/sync/conflicts/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedSyncConflictsIdRoute =
-  AuthenticatedSyncConflictsIdRouteImport.update({
-    id: '/sync/conflicts/$id',
-    path: '/sync/conflicts/$id',
-    getParentRoute: () => AuthenticatedRouteRoute,
+const AuthenticatedPlayersIdIndexRoute =
+  AuthenticatedPlayersIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
   } as any)
-const ApiPublicHooksAiScanRoute = ApiPublicHooksAiScanRouteImport.update({
-  id: '/api/public/hooks/ai-scan',
-  path: '/api/public/hooks/ai-scan',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiPublicHooksAnnouncementDispatchRoute =
-  ApiPublicHooksAnnouncementDispatchRouteImport.update({
-    id: '/api/public/hooks/announcement-dispatch',
-    path: '/api/public/hooks/announcement-dispatch',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedNotificationsTemplatesIndexRoute =
+  AuthenticatedNotificationsTemplatesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
   } as any)
-const ApiPublicHooksCorrectiveAssignedRoute =
-  ApiPublicHooksCorrectiveAssignedRouteImport.update({
-    id: '/api/public/hooks/corrective-assigned',
-    path: '/api/public/hooks/corrective-assigned',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedNotificationsSchedulesIndexRoute =
+  AuthenticatedNotificationsSchedulesIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
   } as any)
-const ApiPublicHooksCorrectiveCompletedRoute =
-  ApiPublicHooksCorrectiveCompletedRouteImport.update({
-    id: '/api/public/hooks/corrective-completed',
-    path: '/api/public/hooks/corrective-completed',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedInjuriesIdIndexRoute =
+  AuthenticatedInjuriesIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedInjuriesIdRoute,
   } as any)
-const ApiPublicHooksCorrectiveRemindersRoute =
-  ApiPublicHooksCorrectiveRemindersRouteImport.update({
-    id: '/api/public/hooks/corrective-reminders',
-    path: '/api/public/hooks/corrective-reminders',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedCorrectiveProgramsAssignmentsIndexRoute =
+  AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsAssignmentsRoute,
   } as any)
-const ApiPublicHooksPresenceHeartbeatRoute =
-  ApiPublicHooksPresenceHeartbeatRouteImport.update({
-    id: '/api/public/hooks/presence-heartbeat',
-    path: '/api/public/hooks/presence-heartbeat',
-    getParentRoute: () => rootRouteImport,
+const AuthenticatedAttendanceIdIndexRoute =
+  AuthenticatedAttendanceIdIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
-const ApiPublicHooksPushReceivedRoute =
-  ApiPublicHooksPushReceivedRouteImport.update({
-    id: '/api/public/hooks/push-received',
-    path: '/api/public/hooks/push-received',
+const ApiPublicHooksWellnessRemindersRoute =
+  ApiPublicHooksWellnessRemindersRouteImport.update({
+    id: '/api/public/hooks/wellness-reminders',
+    path: '/api/public/hooks/wellness-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksSrpeRemindersRoute =
@@ -934,11 +755,190 @@ const ApiPublicHooksSrpeRemindersRoute =
     path: '/api/public/hooks/srpe-reminders',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksWellnessRemindersRoute =
-  ApiPublicHooksWellnessRemindersRouteImport.update({
-    id: '/api/public/hooks/wellness-reminders',
-    path: '/api/public/hooks/wellness-reminders',
+const ApiPublicHooksPushReceivedRoute =
+  ApiPublicHooksPushReceivedRouteImport.update({
+    id: '/api/public/hooks/push-received',
+    path: '/api/public/hooks/push-received',
     getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksPresenceHeartbeatRoute =
+  ApiPublicHooksPresenceHeartbeatRouteImport.update({
+    id: '/api/public/hooks/presence-heartbeat',
+    path: '/api/public/hooks/presence-heartbeat',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksCorrectiveRemindersRoute =
+  ApiPublicHooksCorrectiveRemindersRouteImport.update({
+    id: '/api/public/hooks/corrective-reminders',
+    path: '/api/public/hooks/corrective-reminders',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksCorrectiveCompletedRoute =
+  ApiPublicHooksCorrectiveCompletedRouteImport.update({
+    id: '/api/public/hooks/corrective-completed',
+    path: '/api/public/hooks/corrective-completed',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksCorrectiveAssignedRoute =
+  ApiPublicHooksCorrectiveAssignedRouteImport.update({
+    id: '/api/public/hooks/corrective-assigned',
+    path: '/api/public/hooks/corrective-assigned',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksAnnouncementDispatchRoute =
+  ApiPublicHooksAnnouncementDispatchRouteImport.update({
+    id: '/api/public/hooks/announcement-dispatch',
+    path: '/api/public/hooks/announcement-dispatch',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksAiScanRoute = ApiPublicHooksAiScanRouteImport.update({
+  id: '/api/public/hooks/ai-scan',
+  path: '/api/public/hooks/ai-scan',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSyncConflictsIdRoute =
+  AuthenticatedSyncConflictsIdRouteImport.update({
+    id: '/sync/conflicts/$id',
+    path: '/sync/conflicts/$id',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedPlayersIdIntelligenceRoute =
+  AuthenticatedPlayersIdIntelligenceRouteImport.update({
+    id: '/intelligence',
+    path: '/intelligence',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
+const AuthenticatedPlayersIdEditRoute =
+  AuthenticatedPlayersIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
+const AuthenticatedPlayersIdAvailabilityRoute =
+  AuthenticatedPlayersIdAvailabilityRouteImport.update({
+    id: '/availability',
+    path: '/availability',
+    getParentRoute: () => AuthenticatedPlayersIdRoute,
+  } as any)
+const AuthenticatedNotificationsTemplatesNewRoute =
+  AuthenticatedNotificationsTemplatesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
+  } as any)
+const AuthenticatedNotificationsTemplatesIdRoute =
+  AuthenticatedNotificationsTemplatesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedNotificationsTemplatesRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesNewRoute =
+  AuthenticatedNotificationsSchedulesNewRouteImport.update({
+    id: '/new',
+    path: '/new',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
+  } as any)
+const AuthenticatedNotificationsSchedulesIdRoute =
+  AuthenticatedNotificationsSchedulesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedNotificationsSchedulesRoute,
+  } as any)
+const AuthenticatedMatchesStatisticsTeamRoute =
+  AuthenticatedMatchesStatisticsTeamRouteImport.update({
+    id: '/team',
+    path: '/team',
+    getParentRoute: () => AuthenticatedMatchesStatisticsRoute,
+  } as any)
+const AuthenticatedMatchesIdVisualizationRoute =
+  AuthenticatedMatchesIdVisualizationRouteImport.update({
+    id: '/visualization',
+    path: '/visualization',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdVideoRoute =
+  AuthenticatedMatchesIdVideoRouteImport.update({
+    id: '/video',
+    path: '/video',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdTimeBreakdownRoute =
+  AuthenticatedMatchesIdTimeBreakdownRouteImport.update({
+    id: '/time-breakdown',
+    path: '/time-breakdown',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdTagRoute =
+  AuthenticatedMatchesIdTagRouteImport.update({
+    id: '/tag',
+    path: '/tag',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdSquadRoute =
+  AuthenticatedMatchesIdSquadRouteImport.update({
+    id: '/squad',
+    path: '/squad',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdSequencesRoute =
+  AuthenticatedMatchesIdSequencesRouteImport.update({
+    id: '/sequences',
+    path: '/sequences',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdParticipationRoute =
+  AuthenticatedMatchesIdParticipationRouteImport.update({
+    id: '/participation',
+    path: '/participation',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdEditRoute =
+  AuthenticatedMatchesIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedMatchesIdAnalysisRoute =
+  AuthenticatedMatchesIdAnalysisRouteImport.update({
+    id: '/analysis',
+    path: '/analysis',
+    getParentRoute: () => AuthenticatedMatchesIdRoute,
+  } as any)
+const AuthenticatedInjuriesIdEditRoute =
+  AuthenticatedInjuriesIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedInjuriesIdRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsProgramsIdRoute =
+  AuthenticatedCorrectiveProgramsProgramsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsProgramsRoute,
+  } as any)
+const AuthenticatedCorrectiveProgramsAssignmentsIdRoute =
+  AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedCorrectiveProgramsAssignmentsRoute,
+  } as any)
+const AuthenticatedAttendanceIdMarkRoute =
+  AuthenticatedAttendanceIdMarkRouteImport.update({
+    id: '/mark',
+    path: '/mark',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+  } as any)
+const AuthenticatedAttendanceIdEditRoute =
+  AuthenticatedAttendanceIdEditRouteImport.update({
+    id: '/edit',
+    path: '/edit',
+    getParentRoute: () => AuthenticatedAttendanceIdRoute,
+  } as any)
+const AuthenticatedAdminAnalyticsActivityRoute =
+  AuthenticatedAdminAnalyticsActivityRouteImport.update({
+    id: '/admin/analytics/activity',
+    path: '/admin/analytics/activity',
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -1760,32 +1760,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated': {
-      id: '/_authenticated'
-      path: ''
-      fullPath: '/'
-      preLoaderRoute: typeof AuthenticatedRouteRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
+    '/sign-up': {
+      id: '/sign-up'
+      path: '/sign-up'
+      fullPath: '/sign-up'
+      preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1795,186 +1774,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/sign-up': {
-      id: '/sign-up'
-      path: '/sign-up'
-      fullPath: '/sign-up'
-      preLoaderRoute: typeof SignUpRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/ai-assistant': {
-      id: '/_authenticated/ai-assistant'
-      path: '/ai-assistant'
-      fullPath: '/ai-assistant'
-      preLoaderRoute: typeof AuthenticatedAiAssistantRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/announcements': {
-      id: '/_authenticated/announcements'
-      path: '/announcements'
-      fullPath: '/announcements'
-      preLoaderRoute: typeof AuthenticatedAnnouncementsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/attendance': {
-      id: '/_authenticated/attendance'
-      path: '/attendance'
-      fullPath: '/attendance'
-      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/audit-logs': {
-      id: '/_authenticated/audit-logs'
-      path: '/audit-logs'
-      fullPath: '/audit-logs'
-      preLoaderRoute: typeof AuthenticatedAuditLogsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/availability-dashboard': {
-      id: '/_authenticated/availability-dashboard'
-      path: '/availability-dashboard'
-      fullPath: '/availability-dashboard'
-      preLoaderRoute: typeof AuthenticatedAvailabilityDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/corrective-programs': {
-      id: '/_authenticated/corrective-programs'
-      path: '/corrective-programs'
-      fullPath: '/corrective-programs'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/dashboard': {
-      id: '/_authenticated/dashboard'
-      path: '/dashboard'
-      fullPath: '/dashboard'
-      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/injuries': {
-      id: '/_authenticated/injuries'
-      path: '/injuries'
-      fullPath: '/injuries'
-      preLoaderRoute: typeof AuthenticatedInjuriesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/matches': {
-      id: '/_authenticated/matches'
-      path: '/matches'
-      fullPath: '/matches'
-      preLoaderRoute: typeof AuthenticatedMatchesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/mobile-app': {
-      id: '/_authenticated/mobile-app'
-      path: '/mobile-app'
-      fullPath: '/mobile-app'
-      preLoaderRoute: typeof AuthenticatedMobileAppRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/module-settings': {
-      id: '/_authenticated/module-settings'
-      path: '/module-settings'
-      fullPath: '/module-settings'
-      preLoaderRoute: typeof AuthenticatedModuleSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/my-correctives': {
-      id: '/_authenticated/my-correctives'
-      path: '/my-correctives'
-      fullPath: '/my-correctives'
-      preLoaderRoute: typeof AuthenticatedMyCorrectivesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/my-stats': {
-      id: '/_authenticated/my-stats'
-      path: '/my-stats'
-      fullPath: '/my-stats'
-      preLoaderRoute: typeof AuthenticatedMyStatsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/notifications': {
-      id: '/_authenticated/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/player-presence': {
-      id: '/_authenticated/player-presence'
-      path: '/player-presence'
-      fullPath: '/player-presence'
-      preLoaderRoute: typeof AuthenticatedPlayerPresenceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/player-state': {
-      id: '/_authenticated/player-state'
-      path: '/player-state'
-      fullPath: '/player-state'
-      preLoaderRoute: typeof AuthenticatedPlayerStateRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/players': {
-      id: '/_authenticated/players'
-      path: '/players'
-      fullPath: '/players'
-      preLoaderRoute: typeof AuthenticatedPlayersRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/preferences': {
-      id: '/_authenticated/preferences'
-      path: '/preferences'
-      fullPath: '/preferences'
-      preLoaderRoute: typeof AuthenticatedPreferencesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/roles': {
-      id: '/_authenticated/roles'
-      path: '/roles'
-      fullPath: '/roles'
-      preLoaderRoute: typeof AuthenticatedRolesRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/seasons': {
-      id: '/_authenticated/seasons'
-      path: '/seasons'
-      fullPath: '/seasons'
-      preLoaderRoute: typeof AuthenticatedSeasonsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/site-settings': {
-      id: '/_authenticated/site-settings'
-      path: '/site-settings'
-      fullPath: '/site-settings'
-      preLoaderRoute: typeof AuthenticatedSiteSettingsRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/squad-intelligence': {
-      id: '/_authenticated/squad-intelligence'
-      path: '/squad-intelligence'
-      fullPath: '/squad-intelligence'
-      preLoaderRoute: typeof AuthenticatedSquadIntelligenceRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/team': {
-      id: '/_authenticated/team'
-      path: '/team'
-      fullPath: '/team'
-      preLoaderRoute: typeof AuthenticatedTeamRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/training-load': {
-      id: '/_authenticated/training-load'
-      path: '/training-load'
-      fullPath: '/training-load'
-      preLoaderRoute: typeof AuthenticatedTrainingLoadRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/users': {
-      id: '/_authenticated/users'
-      path: '/users'
-      fullPath: '/users'
-      preLoaderRoute: typeof AuthenticatedUsersRouteImport
+    '/_authenticated/wellness': {
+      id: '/_authenticated/wellness'
+      path: '/wellness'
+      fullPath: '/wellness'
+      preLoaderRoute: typeof AuthenticatedWellnessRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/video-library': {
@@ -1984,411 +1816,180 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVideoLibraryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/wellness': {
-      id: '/_authenticated/wellness'
-      path: '/wellness'
-      fullPath: '/wellness'
-      preLoaderRoute: typeof AuthenticatedWellnessRouteImport
+    '/_authenticated/users': {
+      id: '/_authenticated/users'
+      path: '/users'
+      fullPath: '/users'
+      preLoaderRoute: typeof AuthenticatedUsersRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/announcements/': {
-      id: '/_authenticated/announcements/'
-      path: '/'
-      fullPath: '/announcements/'
-      preLoaderRoute: typeof AuthenticatedAnnouncementsIndexRouteImport
-      parentRoute: typeof AuthenticatedAnnouncementsRoute
-    }
-    '/_authenticated/announcements/$id': {
-      id: '/_authenticated/announcements/$id'
-      path: '/$id'
-      fullPath: '/announcements/$id'
-      preLoaderRoute: typeof AuthenticatedAnnouncementsIdRouteImport
-      parentRoute: typeof AuthenticatedAnnouncementsRoute
-    }
-    '/_authenticated/announcements/new': {
-      id: '/_authenticated/announcements/new'
-      path: '/new'
-      fullPath: '/announcements/new'
-      preLoaderRoute: typeof AuthenticatedAnnouncementsNewRouteImport
-      parentRoute: typeof AuthenticatedAnnouncementsRoute
-    }
-    '/_authenticated/attendance/': {
-      id: '/_authenticated/attendance/'
-      path: '/'
-      fullPath: '/attendance/'
-      preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
-    }
-    '/_authenticated/attendance/$id': {
-      id: '/_authenticated/attendance/$id'
-      path: '/$id'
-      fullPath: '/attendance/$id'
-      preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
-    }
-    '/_authenticated/attendance/archive': {
-      id: '/_authenticated/attendance/archive'
-      path: '/archive'
-      fullPath: '/attendance/archive'
-      preLoaderRoute: typeof AuthenticatedAttendanceArchiveRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
-    }
-    '/_authenticated/attendance/dashboard': {
-      id: '/_authenticated/attendance/dashboard'
-      path: '/dashboard'
-      fullPath: '/attendance/dashboard'
-      preLoaderRoute: typeof AuthenticatedAttendanceDashboardRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
-    }
-    '/_authenticated/attendance/new': {
-      id: '/_authenticated/attendance/new'
-      path: '/new'
-      fullPath: '/attendance/new'
-      preLoaderRoute: typeof AuthenticatedAttendanceNewRouteImport
-      parentRoute: typeof AuthenticatedAttendanceRoute
-    }
-    '/_authenticated/corrective-programs/': {
-      id: '/_authenticated/corrective-programs/'
-      path: '/'
-      fullPath: '/corrective-programs/'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsIndexRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
-    }
-    '/_authenticated/corrective-programs/assignments': {
-      id: '/_authenticated/corrective-programs/assignments'
-      path: '/assignments'
-      fullPath: '/corrective-programs/assignments'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
-    }
-    '/_authenticated/corrective-programs/dashboard': {
-      id: '/_authenticated/corrective-programs/dashboard'
-      path: '/dashboard'
-      fullPath: '/corrective-programs/dashboard'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsDashboardRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
-    }
-    '/_authenticated/corrective-programs/exercises': {
-      id: '/_authenticated/corrective-programs/exercises'
-      path: '/exercises'
-      fullPath: '/corrective-programs/exercises'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsExercisesRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
-    }
-    '/_authenticated/corrective-programs/programs': {
-      id: '/_authenticated/corrective-programs/programs'
-      path: '/programs'
-      fullPath: '/corrective-programs/programs'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsProgramsRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
-    }
-    '/_authenticated/injuries/': {
-      id: '/_authenticated/injuries/'
-      path: '/'
-      fullPath: '/injuries/'
-      preLoaderRoute: typeof AuthenticatedInjuriesIndexRouteImport
-      parentRoute: typeof AuthenticatedInjuriesRoute
-    }
-    '/_authenticated/injuries/$id': {
-      id: '/_authenticated/injuries/$id'
-      path: '/$id'
-      fullPath: '/injuries/$id'
-      preLoaderRoute: typeof AuthenticatedInjuriesIdRouteImport
-      parentRoute: typeof AuthenticatedInjuriesRoute
-    }
-    '/_authenticated/injuries/dashboard': {
-      id: '/_authenticated/injuries/dashboard'
-      path: '/dashboard'
-      fullPath: '/injuries/dashboard'
-      preLoaderRoute: typeof AuthenticatedInjuriesDashboardRouteImport
-      parentRoute: typeof AuthenticatedInjuriesRoute
-    }
-    '/_authenticated/injuries/new': {
-      id: '/_authenticated/injuries/new'
-      path: '/new'
-      fullPath: '/injuries/new'
-      preLoaderRoute: typeof AuthenticatedInjuriesNewRouteImport
-      parentRoute: typeof AuthenticatedInjuriesRoute
-    }
-    '/_authenticated/live-analysis/': {
-      id: '/_authenticated/live-analysis/'
-      path: '/live-analysis'
-      fullPath: '/live-analysis/'
-      preLoaderRoute: typeof AuthenticatedLiveAnalysisIndexRouteImport
+    '/_authenticated/training-load': {
+      id: '/_authenticated/training-load'
+      path: '/training-load'
+      fullPath: '/training-load'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/live-analysis/$sessionId': {
-      id: '/_authenticated/live-analysis/$sessionId'
-      path: '/live-analysis/$sessionId'
-      fullPath: '/live-analysis/$sessionId'
-      preLoaderRoute: typeof AuthenticatedLiveAnalysisSessionIdRouteImport
+    '/_authenticated/team': {
+      id: '/_authenticated/team'
+      path: '/team'
+      fullPath: '/team'
+      preLoaderRoute: typeof AuthenticatedTeamRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/matches/': {
-      id: '/_authenticated/matches/'
-      path: '/'
-      fullPath: '/matches/'
-      preLoaderRoute: typeof AuthenticatedMatchesIndexRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/matches/$id': {
-      id: '/_authenticated/matches/$id'
-      path: '/$id'
-      fullPath: '/matches/$id'
-      preLoaderRoute: typeof AuthenticatedMatchesIdRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/matches/data-quality': {
-      id: '/_authenticated/matches/data-quality'
-      path: '/data-quality'
-      fullPath: '/matches/data-quality'
-      preLoaderRoute: typeof AuthenticatedMatchesDataQualityRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/matches/new': {
-      id: '/_authenticated/matches/new'
-      path: '/new'
-      fullPath: '/matches/new'
-      preLoaderRoute: typeof AuthenticatedMatchesNewRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/matches/statistics': {
-      id: '/_authenticated/matches/statistics'
-      path: '/statistics'
-      fullPath: '/matches/statistics'
-      preLoaderRoute: typeof AuthenticatedMatchesStatisticsRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/matches/trash': {
-      id: '/_authenticated/matches/trash'
-      path: '/trash'
-      fullPath: '/matches/trash'
-      preLoaderRoute: typeof AuthenticatedMatchesTrashRouteImport
-      parentRoute: typeof AuthenticatedMatchesRoute
-    }
-    '/_authenticated/mobile-app/': {
-      id: '/_authenticated/mobile-app/'
-      path: '/'
-      fullPath: '/mobile-app/'
-      preLoaderRoute: typeof AuthenticatedMobileAppIndexRouteImport
-      parentRoute: typeof AuthenticatedMobileAppRoute
-    }
-    '/_authenticated/mobile-app/coverage': {
-      id: '/_authenticated/mobile-app/coverage'
-      path: '/coverage'
-      fullPath: '/mobile-app/coverage'
-      preLoaderRoute: typeof AuthenticatedMobileAppCoverageRouteImport
-      parentRoute: typeof AuthenticatedMobileAppRoute
-    }
-    '/_authenticated/mobile-app/devices': {
-      id: '/_authenticated/mobile-app/devices'
-      path: '/devices'
-      fullPath: '/mobile-app/devices'
-      preLoaderRoute: typeof AuthenticatedMobileAppDevicesRouteImport
-      parentRoute: typeof AuthenticatedMobileAppRoute
-    }
-    '/_authenticated/my-correctives/': {
-      id: '/_authenticated/my-correctives/'
-      path: '/'
-      fullPath: '/my-correctives/'
-      preLoaderRoute: typeof AuthenticatedMyCorrectivesIndexRouteImport
-      parentRoute: typeof AuthenticatedMyCorrectivesRoute
-    }
-    '/_authenticated/my-correctives/$id': {
-      id: '/_authenticated/my-correctives/$id'
-      path: '/$id'
-      fullPath: '/my-correctives/$id'
-      preLoaderRoute: typeof AuthenticatedMyCorrectivesIdRouteImport
-      parentRoute: typeof AuthenticatedMyCorrectivesRoute
-    }
-    '/_authenticated/my-correctives/history': {
-      id: '/_authenticated/my-correctives/history'
-      path: '/history'
-      fullPath: '/my-correctives/history'
-      preLoaderRoute: typeof AuthenticatedMyCorrectivesHistoryRouteImport
-      parentRoute: typeof AuthenticatedMyCorrectivesRoute
-    }
-    '/_authenticated/notifications/': {
-      id: '/_authenticated/notifications/'
-      path: '/'
-      fullPath: '/notifications/'
-      preLoaderRoute: typeof AuthenticatedNotificationsIndexRouteImport
-      parentRoute: typeof AuthenticatedNotificationsRoute
-    }
-    '/_authenticated/notifications/admin': {
-      id: '/_authenticated/notifications/admin'
-      path: '/admin'
-      fullPath: '/notifications/admin'
-      preLoaderRoute: typeof AuthenticatedNotificationsAdminRouteImport
-      parentRoute: typeof AuthenticatedNotificationsRoute
-    }
-    '/_authenticated/notifications/schedules': {
-      id: '/_authenticated/notifications/schedules'
-      path: '/schedules'
-      fullPath: '/notifications/schedules'
-      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesRouteImport
-      parentRoute: typeof AuthenticatedNotificationsRoute
-    }
-    '/_authenticated/notifications/templates': {
-      id: '/_authenticated/notifications/templates'
-      path: '/templates'
-      fullPath: '/notifications/templates'
-      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesRouteImport
-      parentRoute: typeof AuthenticatedNotificationsRoute
-    }
-    '/_authenticated/players/': {
-      id: '/_authenticated/players/'
-      path: '/'
-      fullPath: '/players/'
-      preLoaderRoute: typeof AuthenticatedPlayersIndexRouteImport
-      parentRoute: typeof AuthenticatedPlayersRoute
-    }
-    '/_authenticated/players/$id': {
-      id: '/_authenticated/players/$id'
-      path: '/$id'
-      fullPath: '/players/$id'
-      preLoaderRoute: typeof AuthenticatedPlayersIdRouteImport
-      parentRoute: typeof AuthenticatedPlayersRoute
-    }
-    '/_authenticated/players/compare': {
-      id: '/_authenticated/players/compare'
-      path: '/compare'
-      fullPath: '/players/compare'
-      preLoaderRoute: typeof AuthenticatedPlayersCompareRouteImport
-      parentRoute: typeof AuthenticatedPlayersRoute
-    }
-    '/_authenticated/players/new': {
-      id: '/_authenticated/players/new'
-      path: '/new'
-      fullPath: '/players/new'
-      preLoaderRoute: typeof AuthenticatedPlayersNewRouteImport
-      parentRoute: typeof AuthenticatedPlayersRoute
-    }
-    '/_authenticated/settings/match-analysis': {
-      id: '/_authenticated/settings/match-analysis'
-      path: '/settings/match-analysis'
-      fullPath: '/settings/match-analysis'
-      preLoaderRoute: typeof AuthenticatedSettingsMatchAnalysisRouteImport
+    '/_authenticated/squad-intelligence': {
+      id: '/_authenticated/squad-intelligence'
+      path: '/squad-intelligence'
+      fullPath: '/squad-intelligence'
+      preLoaderRoute: typeof AuthenticatedSquadIntelligenceRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sync/': {
-      id: '/_authenticated/sync/'
-      path: '/sync'
-      fullPath: '/sync/'
-      preLoaderRoute: typeof AuthenticatedSyncIndexRouteImport
+    '/_authenticated/site-settings': {
+      id: '/_authenticated/site-settings'
+      path: '/site-settings'
+      fullPath: '/site-settings'
+      preLoaderRoute: typeof AuthenticatedSiteSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/': {
-      id: '/_authenticated/team/'
-      path: '/'
-      fullPath: '/team/'
-      preLoaderRoute: typeof AuthenticatedTeamIndexRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/seasons': {
+      id: '/_authenticated/seasons'
+      path: '/seasons'
+      fullPath: '/seasons'
+      preLoaderRoute: typeof AuthenticatedSeasonsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/attacking': {
-      id: '/_authenticated/team/attacking'
-      path: '/attacking'
-      fullPath: '/team/attacking'
-      preLoaderRoute: typeof AuthenticatedTeamAttackingRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/roles': {
+      id: '/_authenticated/roles'
+      path: '/roles'
+      fullPath: '/roles'
+      preLoaderRoute: typeof AuthenticatedRolesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/benchmarks': {
-      id: '/_authenticated/team/benchmarks'
-      path: '/benchmarks'
-      fullPath: '/team/benchmarks'
-      preLoaderRoute: typeof AuthenticatedTeamBenchmarksRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/preferences': {
+      id: '/_authenticated/preferences'
+      path: '/preferences'
+      fullPath: '/preferences'
+      preLoaderRoute: typeof AuthenticatedPreferencesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/defending': {
-      id: '/_authenticated/team/defending'
-      path: '/defending'
-      fullPath: '/team/defending'
-      preLoaderRoute: typeof AuthenticatedTeamDefendingRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
-    }
-    '/_authenticated/team/in-possession': {
-      id: '/_authenticated/team/in-possession'
-      path: '/in-possession'
-      fullPath: '/team/in-possession'
-      preLoaderRoute: typeof AuthenticatedTeamInPossessionRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
-    }
-    '/_authenticated/team/intelligence': {
-      id: '/_authenticated/team/intelligence'
-      path: '/intelligence'
-      fullPath: '/team/intelligence'
-      preLoaderRoute: typeof AuthenticatedTeamIntelligenceRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
-    }
-    '/_authenticated/team/out-of-possession': {
-      id: '/_authenticated/team/out-of-possession'
-      path: '/out-of-possession'
-      fullPath: '/team/out-of-possession'
-      preLoaderRoute: typeof AuthenticatedTeamOutOfPossessionRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
-    }
-    '/_authenticated/team/passing': {
-      id: '/_authenticated/team/passing'
-      path: '/passing'
-      fullPath: '/team/passing'
-      preLoaderRoute: typeof AuthenticatedTeamPassingRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
-    }
-    '/_authenticated/team/players': {
-      id: '/_authenticated/team/players'
+    '/_authenticated/players': {
+      id: '/_authenticated/players'
       path: '/players'
-      fullPath: '/team/players'
-      preLoaderRoute: typeof AuthenticatedTeamPlayersRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+      fullPath: '/players'
+      preLoaderRoute: typeof AuthenticatedPlayersRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/profile': {
-      id: '/_authenticated/team/profile'
-      path: '/profile'
-      fullPath: '/team/profile'
-      preLoaderRoute: typeof AuthenticatedTeamProfileRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/player-state': {
+      id: '/_authenticated/player-state'
+      path: '/player-state'
+      fullPath: '/player-state'
+      preLoaderRoute: typeof AuthenticatedPlayerStateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/sequences': {
-      id: '/_authenticated/team/sequences'
-      path: '/sequences'
-      fullPath: '/team/sequences'
-      preLoaderRoute: typeof AuthenticatedTeamSequencesRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/player-presence': {
+      id: '/_authenticated/player-presence'
+      path: '/player-presence'
+      fullPath: '/player-presence'
+      preLoaderRoute: typeof AuthenticatedPlayerPresenceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/set-pieces': {
-      id: '/_authenticated/team/set-pieces'
-      path: '/set-pieces'
-      fullPath: '/team/set-pieces'
-      preLoaderRoute: typeof AuthenticatedTeamSetPiecesRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/team/transitions': {
-      id: '/_authenticated/team/transitions'
-      path: '/transitions'
-      fullPath: '/team/transitions'
-      preLoaderRoute: typeof AuthenticatedTeamTransitionsRouteImport
-      parentRoute: typeof AuthenticatedTeamRoute
+    '/_authenticated/my-stats': {
+      id: '/_authenticated/my-stats'
+      path: '/my-stats'
+      fullPath: '/my-stats'
+      preLoaderRoute: typeof AuthenticatedMyStatsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/training-load/': {
-      id: '/_authenticated/training-load/'
-      path: '/'
-      fullPath: '/training-load/'
-      preLoaderRoute: typeof AuthenticatedTrainingLoadIndexRouteImport
-      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    '/_authenticated/my-correctives': {
+      id: '/_authenticated/my-correctives'
+      path: '/my-correctives'
+      fullPath: '/my-correctives'
+      preLoaderRoute: typeof AuthenticatedMyCorrectivesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/training-load/settings': {
-      id: '/_authenticated/training-load/settings'
-      path: '/settings'
-      fullPath: '/training-load/settings'
-      preLoaderRoute: typeof AuthenticatedTrainingLoadSettingsRouteImport
-      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    '/_authenticated/module-settings': {
+      id: '/_authenticated/module-settings'
+      path: '/module-settings'
+      fullPath: '/module-settings'
+      preLoaderRoute: typeof AuthenticatedModuleSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/training-load/submit': {
-      id: '/_authenticated/training-load/submit'
-      path: '/submit'
-      fullPath: '/training-load/submit'
-      preLoaderRoute: typeof AuthenticatedTrainingLoadSubmitRouteImport
-      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    '/_authenticated/mobile-app': {
+      id: '/_authenticated/mobile-app'
+      path: '/mobile-app'
+      fullPath: '/mobile-app'
+      preLoaderRoute: typeof AuthenticatedMobileAppRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/matches': {
+      id: '/_authenticated/matches'
+      path: '/matches'
+      fullPath: '/matches'
+      preLoaderRoute: typeof AuthenticatedMatchesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/injuries': {
+      id: '/_authenticated/injuries'
+      path: '/injuries'
+      fullPath: '/injuries'
+      preLoaderRoute: typeof AuthenticatedInjuriesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/dashboard': {
+      id: '/_authenticated/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof AuthenticatedDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/corrective-programs': {
+      id: '/_authenticated/corrective-programs'
+      path: '/corrective-programs'
+      fullPath: '/corrective-programs'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/availability-dashboard': {
+      id: '/_authenticated/availability-dashboard'
+      path: '/availability-dashboard'
+      fullPath: '/availability-dashboard'
+      preLoaderRoute: typeof AuthenticatedAvailabilityDashboardRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/audit-logs': {
+      id: '/_authenticated/audit-logs'
+      path: '/audit-logs'
+      fullPath: '/audit-logs'
+      preLoaderRoute: typeof AuthenticatedAuditLogsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/attendance': {
+      id: '/_authenticated/attendance'
+      path: '/attendance'
+      fullPath: '/attendance'
+      preLoaderRoute: typeof AuthenticatedAttendanceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/announcements': {
+      id: '/_authenticated/announcements'
+      path: '/announcements'
+      fullPath: '/announcements'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/ai-assistant': {
+      id: '/_authenticated/ai-assistant'
+      path: '/ai-assistant'
+      fullPath: '/ai-assistant'
+      preLoaderRoute: typeof AuthenticatedAiAssistantRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/wellness/': {
       id: '/_authenticated/wellness/'
@@ -2397,25 +1998,109 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWellnessIndexRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
-    '/_authenticated/wellness/dashboard': {
-      id: '/_authenticated/wellness/dashboard'
-      path: '/dashboard'
-      fullPath: '/wellness/dashboard'
-      preLoaderRoute: typeof AuthenticatedWellnessDashboardRouteImport
-      parentRoute: typeof AuthenticatedWellnessRoute
+    '/_authenticated/training-load/': {
+      id: '/_authenticated/training-load/'
+      path: '/'
+      fullPath: '/training-load/'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadIndexRouteImport
+      parentRoute: typeof AuthenticatedTrainingLoadRoute
     }
-    '/_authenticated/wellness/history': {
-      id: '/_authenticated/wellness/history'
-      path: '/history'
-      fullPath: '/wellness/history'
-      preLoaderRoute: typeof AuthenticatedWellnessHistoryRouteImport
-      parentRoute: typeof AuthenticatedWellnessRoute
+    '/_authenticated/team/': {
+      id: '/_authenticated/team/'
+      path: '/'
+      fullPath: '/team/'
+      preLoaderRoute: typeof AuthenticatedTeamIndexRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
     }
-    '/_authenticated/wellness/questions': {
-      id: '/_authenticated/wellness/questions'
-      path: '/questions'
-      fullPath: '/wellness/questions'
-      preLoaderRoute: typeof AuthenticatedWellnessQuestionsRouteImport
+    '/_authenticated/sync/': {
+      id: '/_authenticated/sync/'
+      path: '/sync'
+      fullPath: '/sync/'
+      preLoaderRoute: typeof AuthenticatedSyncIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/players/': {
+      id: '/_authenticated/players/'
+      path: '/'
+      fullPath: '/players/'
+      preLoaderRoute: typeof AuthenticatedPlayersIndexRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
+    }
+    '/_authenticated/notifications/': {
+      id: '/_authenticated/notifications/'
+      path: '/'
+      fullPath: '/notifications/'
+      preLoaderRoute: typeof AuthenticatedNotificationsIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/my-correctives/': {
+      id: '/_authenticated/my-correctives/'
+      path: '/'
+      fullPath: '/my-correctives/'
+      preLoaderRoute: typeof AuthenticatedMyCorrectivesIndexRouteImport
+      parentRoute: typeof AuthenticatedMyCorrectivesRoute
+    }
+    '/_authenticated/mobile-app/': {
+      id: '/_authenticated/mobile-app/'
+      path: '/'
+      fullPath: '/mobile-app/'
+      preLoaderRoute: typeof AuthenticatedMobileAppIndexRouteImport
+      parentRoute: typeof AuthenticatedMobileAppRoute
+    }
+    '/_authenticated/matches/': {
+      id: '/_authenticated/matches/'
+      path: '/'
+      fullPath: '/matches/'
+      preLoaderRoute: typeof AuthenticatedMatchesIndexRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
+    }
+    '/_authenticated/live-analysis/': {
+      id: '/_authenticated/live-analysis/'
+      path: '/live-analysis'
+      fullPath: '/live-analysis/'
+      preLoaderRoute: typeof AuthenticatedLiveAnalysisIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/injuries/': {
+      id: '/_authenticated/injuries/'
+      path: '/'
+      fullPath: '/injuries/'
+      preLoaderRoute: typeof AuthenticatedInjuriesIndexRouteImport
+      parentRoute: typeof AuthenticatedInjuriesRoute
+    }
+    '/_authenticated/corrective-programs/': {
+      id: '/_authenticated/corrective-programs/'
+      path: '/'
+      fullPath: '/corrective-programs/'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsIndexRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/attendance/': {
+      id: '/_authenticated/attendance/'
+      path: '/'
+      fullPath: '/attendance/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIndexRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/announcements/': {
+      id: '/_authenticated/announcements/'
+      path: '/'
+      fullPath: '/announcements/'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsIndexRouteImport
+      parentRoute: typeof AuthenticatedAnnouncementsRoute
+    }
+    '/api/public/video-proxy': {
+      id: '/api/public/video-proxy'
+      path: '/api/public/video-proxy'
+      fullPath: '/api/public/video-proxy'
+      preLoaderRoute: typeof ApiPublicVideoProxyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/wellness/today': {
+      id: '/_authenticated/wellness/today'
+      path: '/today'
+      fullPath: '/wellness/today'
+      preLoaderRoute: typeof AuthenticatedWellnessTodayRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
     '/_authenticated/wellness/settings': {
@@ -2425,222 +2110,334 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedWellnessSettingsRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
-    '/_authenticated/wellness/today': {
-      id: '/_authenticated/wellness/today'
-      path: '/today'
-      fullPath: '/wellness/today'
-      preLoaderRoute: typeof AuthenticatedWellnessTodayRouteImport
+    '/_authenticated/wellness/questions': {
+      id: '/_authenticated/wellness/questions'
+      path: '/questions'
+      fullPath: '/wellness/questions'
+      preLoaderRoute: typeof AuthenticatedWellnessQuestionsRouteImport
       parentRoute: typeof AuthenticatedWellnessRoute
     }
-    '/api/public/video-proxy': {
-      id: '/api/public/video-proxy'
-      path: '/api/public/video-proxy'
-      fullPath: '/api/public/video-proxy'
-      preLoaderRoute: typeof ApiPublicVideoProxyRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/wellness/history': {
+      id: '/_authenticated/wellness/history'
+      path: '/history'
+      fullPath: '/wellness/history'
+      preLoaderRoute: typeof AuthenticatedWellnessHistoryRouteImport
+      parentRoute: typeof AuthenticatedWellnessRoute
     }
-    '/_authenticated/admin/analytics/activity': {
-      id: '/_authenticated/admin/analytics/activity'
-      path: '/admin/analytics/activity'
-      fullPath: '/admin/analytics/activity'
-      preLoaderRoute: typeof AuthenticatedAdminAnalyticsActivityRouteImport
+    '/_authenticated/wellness/dashboard': {
+      id: '/_authenticated/wellness/dashboard'
+      path: '/dashboard'
+      fullPath: '/wellness/dashboard'
+      preLoaderRoute: typeof AuthenticatedWellnessDashboardRouteImport
+      parentRoute: typeof AuthenticatedWellnessRoute
+    }
+    '/_authenticated/training-load/submit': {
+      id: '/_authenticated/training-load/submit'
+      path: '/submit'
+      fullPath: '/training-load/submit'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadSubmitRouteImport
+      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/training-load/settings': {
+      id: '/_authenticated/training-load/settings'
+      path: '/settings'
+      fullPath: '/training-load/settings'
+      preLoaderRoute: typeof AuthenticatedTrainingLoadSettingsRouteImport
+      parentRoute: typeof AuthenticatedTrainingLoadRoute
+    }
+    '/_authenticated/team/transitions': {
+      id: '/_authenticated/team/transitions'
+      path: '/transitions'
+      fullPath: '/team/transitions'
+      preLoaderRoute: typeof AuthenticatedTeamTransitionsRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/set-pieces': {
+      id: '/_authenticated/team/set-pieces'
+      path: '/set-pieces'
+      fullPath: '/team/set-pieces'
+      preLoaderRoute: typeof AuthenticatedTeamSetPiecesRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/sequences': {
+      id: '/_authenticated/team/sequences'
+      path: '/sequences'
+      fullPath: '/team/sequences'
+      preLoaderRoute: typeof AuthenticatedTeamSequencesRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/profile': {
+      id: '/_authenticated/team/profile'
+      path: '/profile'
+      fullPath: '/team/profile'
+      preLoaderRoute: typeof AuthenticatedTeamProfileRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/players': {
+      id: '/_authenticated/team/players'
+      path: '/players'
+      fullPath: '/team/players'
+      preLoaderRoute: typeof AuthenticatedTeamPlayersRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/passing': {
+      id: '/_authenticated/team/passing'
+      path: '/passing'
+      fullPath: '/team/passing'
+      preLoaderRoute: typeof AuthenticatedTeamPassingRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/out-of-possession': {
+      id: '/_authenticated/team/out-of-possession'
+      path: '/out-of-possession'
+      fullPath: '/team/out-of-possession'
+      preLoaderRoute: typeof AuthenticatedTeamOutOfPossessionRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/intelligence': {
+      id: '/_authenticated/team/intelligence'
+      path: '/intelligence'
+      fullPath: '/team/intelligence'
+      preLoaderRoute: typeof AuthenticatedTeamIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/in-possession': {
+      id: '/_authenticated/team/in-possession'
+      path: '/in-possession'
+      fullPath: '/team/in-possession'
+      preLoaderRoute: typeof AuthenticatedTeamInPossessionRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/defending': {
+      id: '/_authenticated/team/defending'
+      path: '/defending'
+      fullPath: '/team/defending'
+      preLoaderRoute: typeof AuthenticatedTeamDefendingRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/benchmarks': {
+      id: '/_authenticated/team/benchmarks'
+      path: '/benchmarks'
+      fullPath: '/team/benchmarks'
+      preLoaderRoute: typeof AuthenticatedTeamBenchmarksRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/team/attacking': {
+      id: '/_authenticated/team/attacking'
+      path: '/attacking'
+      fullPath: '/team/attacking'
+      preLoaderRoute: typeof AuthenticatedTeamAttackingRouteImport
+      parentRoute: typeof AuthenticatedTeamRoute
+    }
+    '/_authenticated/settings/match-analysis': {
+      id: '/_authenticated/settings/match-analysis'
+      path: '/settings/match-analysis'
+      fullPath: '/settings/match-analysis'
+      preLoaderRoute: typeof AuthenticatedSettingsMatchAnalysisRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/attendance/$id/': {
-      id: '/_authenticated/attendance/$id/'
-      path: '/'
-      fullPath: '/attendance/$id/'
-      preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
-      parentRoute: typeof AuthenticatedAttendanceIdRoute
-    }
-    '/_authenticated/attendance/$id/edit': {
-      id: '/_authenticated/attendance/$id/edit'
-      path: '/edit'
-      fullPath: '/attendance/$id/edit'
-      preLoaderRoute: typeof AuthenticatedAttendanceIdEditRouteImport
-      parentRoute: typeof AuthenticatedAttendanceIdRoute
-    }
-    '/_authenticated/attendance/$id/mark': {
-      id: '/_authenticated/attendance/$id/mark'
-      path: '/mark'
-      fullPath: '/attendance/$id/mark'
-      preLoaderRoute: typeof AuthenticatedAttendanceIdMarkRouteImport
-      parentRoute: typeof AuthenticatedAttendanceIdRoute
-    }
-    '/_authenticated/corrective-programs/assignments/': {
-      id: '/_authenticated/corrective-programs/assignments/'
-      path: '/'
-      fullPath: '/corrective-programs/assignments/'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRoute
-    }
-    '/_authenticated/corrective-programs/assignments/$id': {
-      id: '/_authenticated/corrective-programs/assignments/$id'
-      path: '/$id'
-      fullPath: '/corrective-programs/assignments/$id'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRoute
-    }
-    '/_authenticated/corrective-programs/programs/$id': {
-      id: '/_authenticated/corrective-programs/programs/$id'
-      path: '/$id'
-      fullPath: '/corrective-programs/programs/$id'
-      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsProgramsIdRouteImport
-      parentRoute: typeof AuthenticatedCorrectiveProgramsProgramsRoute
-    }
-    '/_authenticated/injuries/$id/': {
-      id: '/_authenticated/injuries/$id/'
-      path: '/'
-      fullPath: '/injuries/$id/'
-      preLoaderRoute: typeof AuthenticatedInjuriesIdIndexRouteImport
-      parentRoute: typeof AuthenticatedInjuriesIdRoute
-    }
-    '/_authenticated/injuries/$id/edit': {
-      id: '/_authenticated/injuries/$id/edit'
-      path: '/edit'
-      fullPath: '/injuries/$id/edit'
-      preLoaderRoute: typeof AuthenticatedInjuriesIdEditRouteImport
-      parentRoute: typeof AuthenticatedInjuriesIdRoute
-    }
-    '/_authenticated/matches/$id/analysis': {
-      id: '/_authenticated/matches/$id/analysis'
-      path: '/analysis'
-      fullPath: '/matches/$id/analysis'
-      preLoaderRoute: typeof AuthenticatedMatchesIdAnalysisRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/edit': {
-      id: '/_authenticated/matches/$id/edit'
-      path: '/edit'
-      fullPath: '/matches/$id/edit'
-      preLoaderRoute: typeof AuthenticatedMatchesIdEditRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/participation': {
-      id: '/_authenticated/matches/$id/participation'
-      path: '/participation'
-      fullPath: '/matches/$id/participation'
-      preLoaderRoute: typeof AuthenticatedMatchesIdParticipationRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/sequences': {
-      id: '/_authenticated/matches/$id/sequences'
-      path: '/sequences'
-      fullPath: '/matches/$id/sequences'
-      preLoaderRoute: typeof AuthenticatedMatchesIdSequencesRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/squad': {
-      id: '/_authenticated/matches/$id/squad'
-      path: '/squad'
-      fullPath: '/matches/$id/squad'
-      preLoaderRoute: typeof AuthenticatedMatchesIdSquadRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/tag': {
-      id: '/_authenticated/matches/$id/tag'
-      path: '/tag'
-      fullPath: '/matches/$id/tag'
-      preLoaderRoute: typeof AuthenticatedMatchesIdTagRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/time-breakdown': {
-      id: '/_authenticated/matches/$id/time-breakdown'
-      path: '/time-breakdown'
-      fullPath: '/matches/$id/time-breakdown'
-      preLoaderRoute: typeof AuthenticatedMatchesIdTimeBreakdownRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/video': {
-      id: '/_authenticated/matches/$id/video'
-      path: '/video'
-      fullPath: '/matches/$id/video'
-      preLoaderRoute: typeof AuthenticatedMatchesIdVideoRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/$id/visualization': {
-      id: '/_authenticated/matches/$id/visualization'
-      path: '/visualization'
-      fullPath: '/matches/$id/visualization'
-      preLoaderRoute: typeof AuthenticatedMatchesIdVisualizationRouteImport
-      parentRoute: typeof AuthenticatedMatchesIdRoute
-    }
-    '/_authenticated/matches/statistics/team': {
-      id: '/_authenticated/matches/statistics/team'
-      path: '/team'
-      fullPath: '/matches/statistics/team'
-      preLoaderRoute: typeof AuthenticatedMatchesStatisticsTeamRouteImport
-      parentRoute: typeof AuthenticatedMatchesStatisticsRoute
-    }
-    '/_authenticated/notifications/schedules/': {
-      id: '/_authenticated/notifications/schedules/'
-      path: '/'
-      fullPath: '/notifications/schedules/'
-      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIndexRouteImport
-      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
-    }
-    '/_authenticated/notifications/schedules/$id': {
-      id: '/_authenticated/notifications/schedules/$id'
-      path: '/$id'
-      fullPath: '/notifications/schedules/$id'
-      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
-      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
-    }
-    '/_authenticated/notifications/schedules/new': {
-      id: '/_authenticated/notifications/schedules/new'
+    '/_authenticated/players/new': {
+      id: '/_authenticated/players/new'
       path: '/new'
-      fullPath: '/notifications/schedules/new'
-      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesNewRouteImport
-      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
+      fullPath: '/players/new'
+      preLoaderRoute: typeof AuthenticatedPlayersNewRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
     }
-    '/_authenticated/notifications/templates/': {
-      id: '/_authenticated/notifications/templates/'
-      path: '/'
-      fullPath: '/notifications/templates/'
-      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIndexRouteImport
-      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    '/_authenticated/players/compare': {
+      id: '/_authenticated/players/compare'
+      path: '/compare'
+      fullPath: '/players/compare'
+      preLoaderRoute: typeof AuthenticatedPlayersCompareRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
     }
-    '/_authenticated/notifications/templates/$id': {
-      id: '/_authenticated/notifications/templates/$id'
+    '/_authenticated/players/$id': {
+      id: '/_authenticated/players/$id'
       path: '/$id'
-      fullPath: '/notifications/templates/$id'
-      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIdRouteImport
-      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+      fullPath: '/players/$id'
+      preLoaderRoute: typeof AuthenticatedPlayersIdRouteImport
+      parentRoute: typeof AuthenticatedPlayersRoute
     }
-    '/_authenticated/notifications/templates/new': {
-      id: '/_authenticated/notifications/templates/new'
+    '/_authenticated/notifications/templates': {
+      id: '/_authenticated/notifications/templates'
+      path: '/templates'
+      fullPath: '/notifications/templates'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/notifications/schedules': {
+      id: '/_authenticated/notifications/schedules'
+      path: '/schedules'
+      fullPath: '/notifications/schedules'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/notifications/admin': {
+      id: '/_authenticated/notifications/admin'
+      path: '/admin'
+      fullPath: '/notifications/admin'
+      preLoaderRoute: typeof AuthenticatedNotificationsAdminRouteImport
+      parentRoute: typeof AuthenticatedNotificationsRoute
+    }
+    '/_authenticated/my-correctives/history': {
+      id: '/_authenticated/my-correctives/history'
+      path: '/history'
+      fullPath: '/my-correctives/history'
+      preLoaderRoute: typeof AuthenticatedMyCorrectivesHistoryRouteImport
+      parentRoute: typeof AuthenticatedMyCorrectivesRoute
+    }
+    '/_authenticated/my-correctives/$id': {
+      id: '/_authenticated/my-correctives/$id'
+      path: '/$id'
+      fullPath: '/my-correctives/$id'
+      preLoaderRoute: typeof AuthenticatedMyCorrectivesIdRouteImport
+      parentRoute: typeof AuthenticatedMyCorrectivesRoute
+    }
+    '/_authenticated/mobile-app/devices': {
+      id: '/_authenticated/mobile-app/devices'
+      path: '/devices'
+      fullPath: '/mobile-app/devices'
+      preLoaderRoute: typeof AuthenticatedMobileAppDevicesRouteImport
+      parentRoute: typeof AuthenticatedMobileAppRoute
+    }
+    '/_authenticated/mobile-app/coverage': {
+      id: '/_authenticated/mobile-app/coverage'
+      path: '/coverage'
+      fullPath: '/mobile-app/coverage'
+      preLoaderRoute: typeof AuthenticatedMobileAppCoverageRouteImport
+      parentRoute: typeof AuthenticatedMobileAppRoute
+    }
+    '/_authenticated/matches/trash': {
+      id: '/_authenticated/matches/trash'
+      path: '/trash'
+      fullPath: '/matches/trash'
+      preLoaderRoute: typeof AuthenticatedMatchesTrashRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
+    }
+    '/_authenticated/matches/statistics': {
+      id: '/_authenticated/matches/statistics'
+      path: '/statistics'
+      fullPath: '/matches/statistics'
+      preLoaderRoute: typeof AuthenticatedMatchesStatisticsRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
+    }
+    '/_authenticated/matches/new': {
+      id: '/_authenticated/matches/new'
       path: '/new'
-      fullPath: '/notifications/templates/new'
-      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesNewRouteImport
-      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+      fullPath: '/matches/new'
+      preLoaderRoute: typeof AuthenticatedMatchesNewRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
     }
-    '/_authenticated/players/$id/': {
-      id: '/_authenticated/players/$id/'
-      path: '/'
-      fullPath: '/players/$id/'
-      preLoaderRoute: typeof AuthenticatedPlayersIdIndexRouteImport
-      parentRoute: typeof AuthenticatedPlayersIdRoute
+    '/_authenticated/matches/data-quality': {
+      id: '/_authenticated/matches/data-quality'
+      path: '/data-quality'
+      fullPath: '/matches/data-quality'
+      preLoaderRoute: typeof AuthenticatedMatchesDataQualityRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
     }
-    '/_authenticated/players/$id/availability': {
-      id: '/_authenticated/players/$id/availability'
-      path: '/availability'
-      fullPath: '/players/$id/availability'
-      preLoaderRoute: typeof AuthenticatedPlayersIdAvailabilityRouteImport
-      parentRoute: typeof AuthenticatedPlayersIdRoute
+    '/_authenticated/matches/$id': {
+      id: '/_authenticated/matches/$id'
+      path: '/$id'
+      fullPath: '/matches/$id'
+      preLoaderRoute: typeof AuthenticatedMatchesIdRouteImport
+      parentRoute: typeof AuthenticatedMatchesRoute
     }
-    '/_authenticated/players/$id/edit': {
-      id: '/_authenticated/players/$id/edit'
-      path: '/edit'
-      fullPath: '/players/$id/edit'
-      preLoaderRoute: typeof AuthenticatedPlayersIdEditRouteImport
-      parentRoute: typeof AuthenticatedPlayersIdRoute
+    '/_authenticated/live-analysis/$sessionId': {
+      id: '/_authenticated/live-analysis/$sessionId'
+      path: '/live-analysis/$sessionId'
+      fullPath: '/live-analysis/$sessionId'
+      preLoaderRoute: typeof AuthenticatedLiveAnalysisSessionIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/players/$id/intelligence': {
-      id: '/_authenticated/players/$id/intelligence'
-      path: '/intelligence'
-      fullPath: '/players/$id/intelligence'
-      preLoaderRoute: typeof AuthenticatedPlayersIdIntelligenceRouteImport
-      parentRoute: typeof AuthenticatedPlayersIdRoute
+    '/_authenticated/injuries/new': {
+      id: '/_authenticated/injuries/new'
+      path: '/new'
+      fullPath: '/injuries/new'
+      preLoaderRoute: typeof AuthenticatedInjuriesNewRouteImport
+      parentRoute: typeof AuthenticatedInjuriesRoute
+    }
+    '/_authenticated/injuries/dashboard': {
+      id: '/_authenticated/injuries/dashboard'
+      path: '/dashboard'
+      fullPath: '/injuries/dashboard'
+      preLoaderRoute: typeof AuthenticatedInjuriesDashboardRouteImport
+      parentRoute: typeof AuthenticatedInjuriesRoute
+    }
+    '/_authenticated/injuries/$id': {
+      id: '/_authenticated/injuries/$id'
+      path: '/$id'
+      fullPath: '/injuries/$id'
+      preLoaderRoute: typeof AuthenticatedInjuriesIdRouteImport
+      parentRoute: typeof AuthenticatedInjuriesRoute
+    }
+    '/_authenticated/corrective-programs/programs': {
+      id: '/_authenticated/corrective-programs/programs'
+      path: '/programs'
+      fullPath: '/corrective-programs/programs'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsProgramsRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/corrective-programs/exercises': {
+      id: '/_authenticated/corrective-programs/exercises'
+      path: '/exercises'
+      fullPath: '/corrective-programs/exercises'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsExercisesRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/corrective-programs/dashboard': {
+      id: '/_authenticated/corrective-programs/dashboard'
+      path: '/dashboard'
+      fullPath: '/corrective-programs/dashboard'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsDashboardRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/corrective-programs/assignments': {
+      id: '/_authenticated/corrective-programs/assignments'
+      path: '/assignments'
+      fullPath: '/corrective-programs/assignments'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsRoute
+    }
+    '/_authenticated/attendance/new': {
+      id: '/_authenticated/attendance/new'
+      path: '/new'
+      fullPath: '/attendance/new'
+      preLoaderRoute: typeof AuthenticatedAttendanceNewRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/attendance/dashboard': {
+      id: '/_authenticated/attendance/dashboard'
+      path: '/dashboard'
+      fullPath: '/attendance/dashboard'
+      preLoaderRoute: typeof AuthenticatedAttendanceDashboardRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/attendance/archive': {
+      id: '/_authenticated/attendance/archive'
+      path: '/archive'
+      fullPath: '/attendance/archive'
+      preLoaderRoute: typeof AuthenticatedAttendanceArchiveRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/attendance/$id': {
+      id: '/_authenticated/attendance/$id'
+      path: '/$id'
+      fullPath: '/attendance/$id'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdRouteImport
+      parentRoute: typeof AuthenticatedAttendanceRoute
+    }
+    '/_authenticated/announcements/new': {
+      id: '/_authenticated/announcements/new'
+      path: '/new'
+      fullPath: '/announcements/new'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsNewRouteImport
+      parentRoute: typeof AuthenticatedAnnouncementsRoute
+    }
+    '/_authenticated/announcements/$id': {
+      id: '/_authenticated/announcements/$id'
+      path: '/$id'
+      fullPath: '/announcements/$id'
+      preLoaderRoute: typeof AuthenticatedAnnouncementsIdRouteImport
+      parentRoute: typeof AuthenticatedAnnouncementsRoute
     }
     '/_authenticated/sync/conflicts/': {
       id: '/_authenticated/sync/conflicts/'
@@ -2649,60 +2446,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSyncConflictsIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sync/conflicts/$id': {
-      id: '/_authenticated/sync/conflicts/$id'
-      path: '/sync/conflicts/$id'
-      fullPath: '/sync/conflicts/$id'
-      preLoaderRoute: typeof AuthenticatedSyncConflictsIdRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/_authenticated/players/$id/': {
+      id: '/_authenticated/players/$id/'
+      path: '/'
+      fullPath: '/players/$id/'
+      preLoaderRoute: typeof AuthenticatedPlayersIdIndexRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
     }
-    '/api/public/hooks/ai-scan': {
-      id: '/api/public/hooks/ai-scan'
-      path: '/api/public/hooks/ai-scan'
-      fullPath: '/api/public/hooks/ai-scan'
-      preLoaderRoute: typeof ApiPublicHooksAiScanRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/notifications/templates/': {
+      id: '/_authenticated/notifications/templates/'
+      path: '/'
+      fullPath: '/notifications/templates/'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
     }
-    '/api/public/hooks/announcement-dispatch': {
-      id: '/api/public/hooks/announcement-dispatch'
-      path: '/api/public/hooks/announcement-dispatch'
-      fullPath: '/api/public/hooks/announcement-dispatch'
-      preLoaderRoute: typeof ApiPublicHooksAnnouncementDispatchRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/notifications/schedules/': {
+      id: '/_authenticated/notifications/schedules/'
+      path: '/'
+      fullPath: '/notifications/schedules/'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIndexRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
     }
-    '/api/public/hooks/corrective-assigned': {
-      id: '/api/public/hooks/corrective-assigned'
-      path: '/api/public/hooks/corrective-assigned'
-      fullPath: '/api/public/hooks/corrective-assigned'
-      preLoaderRoute: typeof ApiPublicHooksCorrectiveAssignedRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/injuries/$id/': {
+      id: '/_authenticated/injuries/$id/'
+      path: '/'
+      fullPath: '/injuries/$id/'
+      preLoaderRoute: typeof AuthenticatedInjuriesIdIndexRouteImport
+      parentRoute: typeof AuthenticatedInjuriesIdRoute
     }
-    '/api/public/hooks/corrective-completed': {
-      id: '/api/public/hooks/corrective-completed'
-      path: '/api/public/hooks/corrective-completed'
-      fullPath: '/api/public/hooks/corrective-completed'
-      preLoaderRoute: typeof ApiPublicHooksCorrectiveCompletedRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/corrective-programs/assignments/': {
+      id: '/_authenticated/corrective-programs/assignments/'
+      path: '/'
+      fullPath: '/corrective-programs/assignments/'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIndexRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRoute
     }
-    '/api/public/hooks/corrective-reminders': {
-      id: '/api/public/hooks/corrective-reminders'
-      path: '/api/public/hooks/corrective-reminders'
-      fullPath: '/api/public/hooks/corrective-reminders'
-      preLoaderRoute: typeof ApiPublicHooksCorrectiveRemindersRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/attendance/$id/': {
+      id: '/_authenticated/attendance/$id/'
+      path: '/'
+      fullPath: '/attendance/$id/'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdIndexRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
-    '/api/public/hooks/presence-heartbeat': {
-      id: '/api/public/hooks/presence-heartbeat'
-      path: '/api/public/hooks/presence-heartbeat'
-      fullPath: '/api/public/hooks/presence-heartbeat'
-      preLoaderRoute: typeof ApiPublicHooksPresenceHeartbeatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/public/hooks/push-received': {
-      id: '/api/public/hooks/push-received'
-      path: '/api/public/hooks/push-received'
-      fullPath: '/api/public/hooks/push-received'
-      preLoaderRoute: typeof ApiPublicHooksPushReceivedRouteImport
+    '/api/public/hooks/wellness-reminders': {
+      id: '/api/public/hooks/wellness-reminders'
+      path: '/api/public/hooks/wellness-reminders'
+      fullPath: '/api/public/hooks/wellness-reminders'
+      preLoaderRoute: typeof ApiPublicHooksWellnessRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/srpe-reminders': {
@@ -2712,12 +2502,222 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksSrpeRemindersRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/wellness-reminders': {
-      id: '/api/public/hooks/wellness-reminders'
-      path: '/api/public/hooks/wellness-reminders'
-      fullPath: '/api/public/hooks/wellness-reminders'
-      preLoaderRoute: typeof ApiPublicHooksWellnessRemindersRouteImport
+    '/api/public/hooks/push-received': {
+      id: '/api/public/hooks/push-received'
+      path: '/api/public/hooks/push-received'
+      fullPath: '/api/public/hooks/push-received'
+      preLoaderRoute: typeof ApiPublicHooksPushReceivedRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/presence-heartbeat': {
+      id: '/api/public/hooks/presence-heartbeat'
+      path: '/api/public/hooks/presence-heartbeat'
+      fullPath: '/api/public/hooks/presence-heartbeat'
+      preLoaderRoute: typeof ApiPublicHooksPresenceHeartbeatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/corrective-reminders': {
+      id: '/api/public/hooks/corrective-reminders'
+      path: '/api/public/hooks/corrective-reminders'
+      fullPath: '/api/public/hooks/corrective-reminders'
+      preLoaderRoute: typeof ApiPublicHooksCorrectiveRemindersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/corrective-completed': {
+      id: '/api/public/hooks/corrective-completed'
+      path: '/api/public/hooks/corrective-completed'
+      fullPath: '/api/public/hooks/corrective-completed'
+      preLoaderRoute: typeof ApiPublicHooksCorrectiveCompletedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/corrective-assigned': {
+      id: '/api/public/hooks/corrective-assigned'
+      path: '/api/public/hooks/corrective-assigned'
+      fullPath: '/api/public/hooks/corrective-assigned'
+      preLoaderRoute: typeof ApiPublicHooksCorrectiveAssignedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/announcement-dispatch': {
+      id: '/api/public/hooks/announcement-dispatch'
+      path: '/api/public/hooks/announcement-dispatch'
+      fullPath: '/api/public/hooks/announcement-dispatch'
+      preLoaderRoute: typeof ApiPublicHooksAnnouncementDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/ai-scan': {
+      id: '/api/public/hooks/ai-scan'
+      path: '/api/public/hooks/ai-scan'
+      fullPath: '/api/public/hooks/ai-scan'
+      preLoaderRoute: typeof ApiPublicHooksAiScanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/sync/conflicts/$id': {
+      id: '/_authenticated/sync/conflicts/$id'
+      path: '/sync/conflicts/$id'
+      fullPath: '/sync/conflicts/$id'
+      preLoaderRoute: typeof AuthenticatedSyncConflictsIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/players/$id/intelligence': {
+      id: '/_authenticated/players/$id/intelligence'
+      path: '/intelligence'
+      fullPath: '/players/$id/intelligence'
+      preLoaderRoute: typeof AuthenticatedPlayersIdIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
+    '/_authenticated/players/$id/edit': {
+      id: '/_authenticated/players/$id/edit'
+      path: '/edit'
+      fullPath: '/players/$id/edit'
+      preLoaderRoute: typeof AuthenticatedPlayersIdEditRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
+    '/_authenticated/players/$id/availability': {
+      id: '/_authenticated/players/$id/availability'
+      path: '/availability'
+      fullPath: '/players/$id/availability'
+      preLoaderRoute: typeof AuthenticatedPlayersIdAvailabilityRouteImport
+      parentRoute: typeof AuthenticatedPlayersIdRoute
+    }
+    '/_authenticated/notifications/templates/new': {
+      id: '/_authenticated/notifications/templates/new'
+      path: '/new'
+      fullPath: '/notifications/templates/new'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesNewRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    }
+    '/_authenticated/notifications/templates/$id': {
+      id: '/_authenticated/notifications/templates/$id'
+      path: '/$id'
+      fullPath: '/notifications/templates/$id'
+      preLoaderRoute: typeof AuthenticatedNotificationsTemplatesIdRouteImport
+      parentRoute: typeof AuthenticatedNotificationsTemplatesRoute
+    }
+    '/_authenticated/notifications/schedules/new': {
+      id: '/_authenticated/notifications/schedules/new'
+      path: '/new'
+      fullPath: '/notifications/schedules/new'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesNewRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
+    }
+    '/_authenticated/notifications/schedules/$id': {
+      id: '/_authenticated/notifications/schedules/$id'
+      path: '/$id'
+      fullPath: '/notifications/schedules/$id'
+      preLoaderRoute: typeof AuthenticatedNotificationsSchedulesIdRouteImport
+      parentRoute: typeof AuthenticatedNotificationsSchedulesRoute
+    }
+    '/_authenticated/matches/statistics/team': {
+      id: '/_authenticated/matches/statistics/team'
+      path: '/team'
+      fullPath: '/matches/statistics/team'
+      preLoaderRoute: typeof AuthenticatedMatchesStatisticsTeamRouteImport
+      parentRoute: typeof AuthenticatedMatchesStatisticsRoute
+    }
+    '/_authenticated/matches/$id/visualization': {
+      id: '/_authenticated/matches/$id/visualization'
+      path: '/visualization'
+      fullPath: '/matches/$id/visualization'
+      preLoaderRoute: typeof AuthenticatedMatchesIdVisualizationRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/video': {
+      id: '/_authenticated/matches/$id/video'
+      path: '/video'
+      fullPath: '/matches/$id/video'
+      preLoaderRoute: typeof AuthenticatedMatchesIdVideoRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/time-breakdown': {
+      id: '/_authenticated/matches/$id/time-breakdown'
+      path: '/time-breakdown'
+      fullPath: '/matches/$id/time-breakdown'
+      preLoaderRoute: typeof AuthenticatedMatchesIdTimeBreakdownRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/tag': {
+      id: '/_authenticated/matches/$id/tag'
+      path: '/tag'
+      fullPath: '/matches/$id/tag'
+      preLoaderRoute: typeof AuthenticatedMatchesIdTagRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/squad': {
+      id: '/_authenticated/matches/$id/squad'
+      path: '/squad'
+      fullPath: '/matches/$id/squad'
+      preLoaderRoute: typeof AuthenticatedMatchesIdSquadRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/sequences': {
+      id: '/_authenticated/matches/$id/sequences'
+      path: '/sequences'
+      fullPath: '/matches/$id/sequences'
+      preLoaderRoute: typeof AuthenticatedMatchesIdSequencesRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/participation': {
+      id: '/_authenticated/matches/$id/participation'
+      path: '/participation'
+      fullPath: '/matches/$id/participation'
+      preLoaderRoute: typeof AuthenticatedMatchesIdParticipationRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/edit': {
+      id: '/_authenticated/matches/$id/edit'
+      path: '/edit'
+      fullPath: '/matches/$id/edit'
+      preLoaderRoute: typeof AuthenticatedMatchesIdEditRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/matches/$id/analysis': {
+      id: '/_authenticated/matches/$id/analysis'
+      path: '/analysis'
+      fullPath: '/matches/$id/analysis'
+      preLoaderRoute: typeof AuthenticatedMatchesIdAnalysisRouteImport
+      parentRoute: typeof AuthenticatedMatchesIdRoute
+    }
+    '/_authenticated/injuries/$id/edit': {
+      id: '/_authenticated/injuries/$id/edit'
+      path: '/edit'
+      fullPath: '/injuries/$id/edit'
+      preLoaderRoute: typeof AuthenticatedInjuriesIdEditRouteImport
+      parentRoute: typeof AuthenticatedInjuriesIdRoute
+    }
+    '/_authenticated/corrective-programs/programs/$id': {
+      id: '/_authenticated/corrective-programs/programs/$id'
+      path: '/$id'
+      fullPath: '/corrective-programs/programs/$id'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsProgramsIdRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsProgramsRoute
+    }
+    '/_authenticated/corrective-programs/assignments/$id': {
+      id: '/_authenticated/corrective-programs/assignments/$id'
+      path: '/$id'
+      fullPath: '/corrective-programs/assignments/$id'
+      preLoaderRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport
+      parentRoute: typeof AuthenticatedCorrectiveProgramsAssignmentsRoute
+    }
+    '/_authenticated/attendance/$id/mark': {
+      id: '/_authenticated/attendance/$id/mark'
+      path: '/mark'
+      fullPath: '/attendance/$id/mark'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdMarkRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
+    }
+    '/_authenticated/attendance/$id/edit': {
+      id: '/_authenticated/attendance/$id/edit'
+      path: '/edit'
+      fullPath: '/attendance/$id/edit'
+      preLoaderRoute: typeof AuthenticatedAttendanceIdEditRouteImport
+      parentRoute: typeof AuthenticatedAttendanceIdRoute
+    }
+    '/_authenticated/admin/analytics/activity': {
+      id: '/_authenticated/admin/analytics/activity'
+      path: '/admin/analytics/activity'
+      fullPath: '/admin/analytics/activity'
+      preLoaderRoute: typeof AuthenticatedAdminAnalyticsActivityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
