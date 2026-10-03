@@ -69,7 +69,7 @@ export const Route = createFileRoute("/_authenticated/seasons")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "seasons.view" }),
   component: SeasonsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function SeasonsPage() {

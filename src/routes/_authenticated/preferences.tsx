@@ -41,7 +41,7 @@ export const Route = createFileRoute("/_authenticated/preferences")({
     context.queryClient.ensureQueryData(meQueryOptions());
   },
   component: PreferencesPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 const POSITION_LABELS: Record<string, string> = {

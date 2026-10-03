@@ -29,7 +29,7 @@ export const Route = createFileRoute("/_authenticated/module-settings")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "settings.manage" }),
   component: ModuleSettingsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function ModuleSettingsPage() {

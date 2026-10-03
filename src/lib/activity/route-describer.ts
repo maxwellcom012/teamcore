@@ -34,8 +34,8 @@ export function describeRoute(
   params: Record<string, string | undefined>,
 ): RouteDescription {
   const id = routeId.replace(/^\/_authenticated/, "").replace(/\/$/, "") || "/";
-  const segs = id.split("/").filter(Boolean);
-  const top = segs[0] ?? "";
+  // Router ids are slash-separated; treat them as dotted file names.
+  const top = id.split("/").filter(Boolean).join(".");
 
   if (top.startsWith("matches.$id") && params.id) {
     const sub = top.split(".").slice(2).join(".").replace(/^index$/, "");

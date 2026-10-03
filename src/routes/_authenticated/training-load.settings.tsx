@@ -26,7 +26,7 @@ export const Route = createFileRoute("/_authenticated/training-load/settings")({
       permission: ["srpe.manage", "settings.manage"],
     }),
   component: TrainingLoadSettingsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function TrainingLoadSettingsPage() {
