@@ -199,6 +199,12 @@ const admin: NavItem[] = [
     permission: ["notifications.view", "notifications.manage"],
   },
   { title: "Audit Logs", url: "/audit-logs", icon: ScrollText, permission: "audit.view" },
+  {
+    title: "User Activity",
+    url: "/admin/analytics/activity",
+    icon: Activity,
+    permission: "activity.view",
+  },
 ];
 
 function Group({
