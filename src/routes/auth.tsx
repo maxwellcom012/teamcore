@@ -12,6 +12,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { getPublicAuthSettings } from "@/lib/public-branding.functions";
 import { qk } from "@/lib/query-keys";
+import { PENDING_LOGIN_KEY } from "@/hooks/use-activity-tracking";
 
 const schema = z.object({
   email: z.string().trim().email("Enter a valid email"),
@@ -81,6 +82,11 @@ function AuthPage() {
         () => {},
         () => {},
       );
+    }
+    try {
+      sessionStorage.setItem(PENDING_LOGIN_KEY, "1");
+    } catch {
+      /* ignore */
     }
     setLoading(false);
     navigate({ to: "/dashboard" });

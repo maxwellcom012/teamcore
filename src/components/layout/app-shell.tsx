@@ -26,6 +26,8 @@ import { PullToRefresh } from "./pull-to-refresh";
 import { SessionTimerDock } from "@/components/attendance/session-timer-dock";
 import { useExportQueue } from "@/components/video-library/use-playlists";
 import { cn } from "@/lib/utils";
+import { useActivityTracking } from "@/hooks/use-activity-tracking";
+import { activityTracker } from "@/lib/activity/tracker";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const matches = useMatches();
@@ -79,6 +81,7 @@ function TopBar() {
   // Mounted app-wide so a clip export keeps running while the analyst works
   // elsewhere, and resumes by itself after the app is reopened.
   useExportQueue();
+  useActivityTracking();
 
   const { data: signed } = useQuery({
     queryKey: qk.avatar(profile?.avatar_url ?? null),
@@ -103,6 +106,11 @@ function TopBar() {
     // Fire the "please sign back in" push while we still have a session.
     try {
       await sendReloginPush();
+    } catch {
+      /* best-effort */
+    }
+    try {
+      await activityTracker.logout();
     } catch {
       /* best-effort */
     }
