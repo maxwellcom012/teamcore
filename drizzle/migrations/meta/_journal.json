@@ -78,6 +78,13 @@
       "when": 1790787391640,
       "tag": "0010_enable_realtime_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1791048794683,
+      "tag": "0011_user_activity_analytics",
+      "breakpoints": true
     }
   ]
 }
