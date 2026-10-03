@@ -14,6 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
+      activity_events: {
+        Row: {
+          browser: string | null
+          created_at: string
+          device_type: string | null
+          duration_ms: number | null
+          entity_id: string | null
+          entity_type: string | null
+          event_type: string
+          feature: string | null
+          id: string
+          match_id: string | null
+          metadata: Json
+          occurred_at: string
+          operating_system: string | null
+          page_name: string | null
+          player_id: string | null
+          route: string | null
+          session_id: string | null
+          user_id: string
+          user_role: string | null
+        }
+        Insert: {
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          duration_ms?: number | null
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type: string
+          feature?: string | null
+          id?: string
+          match_id?: string | null
+          metadata?: Json
+          occurred_at?: string
+          operating_system?: string | null
+          page_name?: string | null
+          player_id?: string | null
+          route?: string | null
+          session_id?: string | null
+          user_id: string
+          user_role?: string | null
+        }
+        Update: {
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          duration_ms?: number | null
+          entity_id?: string | null
+          entity_type?: string | null
+          event_type?: string
+          feature?: string | null
+          id?: string
+          match_id?: string | null
+          metadata?: Json
+          occurred_at?: string
+          operating_system?: string | null
+          page_name?: string | null
+          player_id?: string | null
+          route?: string | null
+          session_id?: string | null
+          user_id?: string
+          user_role?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "activity_events_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "activity_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      activity_sessions: {
+        Row: {
+          active_seconds: number
+          browser: string | null
+          created_at: string
+          device_type: string | null
+          end_reason: string | null
+          ended_at: string | null
+          id: string
+          last_activity_at: string
+          operating_system: string | null
+          started_at: string
+          user_id: string
+          user_role: string | null
+        }
+        Insert: {
+          active_seconds?: number
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          id: string
+          last_activity_at?: string
+          operating_system?: string | null
+          started_at?: string
+          user_id: string
+          user_role?: string | null
+        }
+        Update: {
+          active_seconds?: number
+          browser?: string | null
+          created_at?: string
+          device_type?: string | null
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          last_activity_at?: string
+          operating_system?: string | null
+          started_at?: string
+          user_id?: string
+          user_role?: string | null
+        }
+        Relationships: []
+      }
       ai_alerts: {
         Row: {
           acknowledged_at: string | null
@@ -3993,6 +4112,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activity_purge: { Args: { _older_than_days: number }; Returns: number }
+      activity_touch_session: {
+        Args: {
+          _active_delta: number
+          _browser?: string
+          _device?: string
+          _end?: boolean
+          _end_reason?: string
+          _os?: string
+          _role?: string
+          _session_id: string
+        }
+        Returns: undefined
+      }
       get_current_availability: {
         Args: { _player_id: string }
         Returns: Database["public"]["Enums"]["availability_state"]
