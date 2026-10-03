@@ -1,3 +1,4 @@
+import { trackActivity } from "@/lib/activity/tracker";
 // Phase 4 — compact clip overlay. Opens above the Visualization Center; the map
 // stays mounted behind it.
 //
@@ -80,6 +81,19 @@ export function ClipPlayerOverlay({
   const [browserFullscreen, setBrowserFullscreen] = useState(false);
 
   const open = !!clip;
+
+  const clipEventId = (clip?.event as { id?: string } | undefined)?.id ?? null;
+  useEffect(() => {
+    if (!clipEventId) return;
+    trackActivity({
+      eventType: "clip_opened",
+      entityType: "match_event",
+      entityId: clipEventId,
+      matchId: matchId ?? null,
+      metadata: { period: (clip?.event as { period?: string } | undefined)?.period ?? null },
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clipEventId]);
 
   /** Long-lived media element + its hidden parking spot. */
   const ensureVideo = useCallback((): HTMLVideoElement | null => {
