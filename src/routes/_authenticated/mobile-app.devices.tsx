@@ -30,7 +30,7 @@ import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/mobile-app/devices")({
   component: MobileAppDevicesPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function MobileAppDevicesPage() {

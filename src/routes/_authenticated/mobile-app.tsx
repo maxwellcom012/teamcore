@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/mobile-app")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "settings.manage" }),
   component: MobileAppLayout,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function MobileAppLayout() {

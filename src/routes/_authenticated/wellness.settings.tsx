@@ -32,7 +32,7 @@ export const Route = createFileRoute("/_authenticated/wellness/settings")({
       permission: ["wellness.manage", "settings.manage"],
     }),
   component: WellnessSettingsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 type ScoringConfig = {

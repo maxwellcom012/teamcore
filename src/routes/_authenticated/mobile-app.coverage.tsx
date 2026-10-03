@@ -32,7 +32,7 @@ import { qk } from "@/lib/query-keys";
 
 export const Route = createFileRoute("/_authenticated/mobile-app/coverage")({
   component: NotificationCoveragePage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 const STATE_META: Record<CoverageState, { label: string; hint: string; className: string }> = {

@@ -46,7 +46,7 @@ export const Route = createFileRoute("/_authenticated/admin/analytics/activity")
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "activity.view" }),
   component: ActivityPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 type Preset = "today" | "yesterday" | "7d" | "30d" | "custom";

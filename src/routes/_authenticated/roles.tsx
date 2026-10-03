@@ -58,7 +58,7 @@ export const Route = createFileRoute("/_authenticated/roles")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "roles.manage" }),
   component: RolesPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 type Permission = {

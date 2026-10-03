@@ -75,7 +75,7 @@ export const Route = createFileRoute("/_authenticated/settings/match-analysis")(
     ],
   }),
   component: MatchAnalysisSettingsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
   notFoundComponent: () => <ErrorState message="Page not found" />,
 });
 

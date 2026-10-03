@@ -33,7 +33,7 @@ export const Route = createFileRoute("/_authenticated/audit-logs")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "audit.view" }),
   component: AuditLogsPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 const ACTIONS: AuditAction[] = ["create", "update", "delete", "restore"];

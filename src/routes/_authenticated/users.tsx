@@ -62,7 +62,7 @@ export const Route = createFileRoute("/_authenticated/users")({
   beforeLoad: ({ context }) =>
     guardRoute({ queryClient: context.queryClient, permission: "users.view" }),
   component: UsersPage,
-  errorComponent: ({ error, reset }) => <ErrorState message={error.message} reset={reset} />,
+  errorComponent: ({ error, reset }) => <ErrorState message={(error as Error).message} reset={reset} />,
 });
 
 function initials(u: {
