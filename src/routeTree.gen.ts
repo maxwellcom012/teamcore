@@ -145,6 +145,7 @@ import { Route as AuthenticatedCorrectiveProgramsProgramsIdRouteImport } from '.
 import { Route as AuthenticatedCorrectiveProgramsAssignmentsIdRouteImport } from './routes/_authenticated/corrective-programs.assignments.$id'
 import { Route as AuthenticatedAttendanceIdMarkRouteImport } from './routes/_authenticated/attendance.$id.mark'
 import { Route as AuthenticatedAttendanceIdEditRouteImport } from './routes/_authenticated/attendance.$id.edit'
+import { Route as AuthenticatedAdminAnalyticsActivityRouteImport } from './routes/_authenticated/admin.analytics.activity'
 
 const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
@@ -933,6 +934,12 @@ const AuthenticatedAttendanceIdEditRoute =
     path: '/edit',
     getParentRoute: () => AuthenticatedAttendanceIdRoute,
   } as any)
+const AuthenticatedAdminAnalyticsActivityRoute =
+  AuthenticatedAdminAnalyticsActivityRouteImport.update({
+    id: '/admin/analytics/activity',
+    path: '/admin/analytics/activity',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -1031,6 +1038,7 @@ export interface FileRoutesByFullPath {
   '/team/': typeof AuthenticatedTeamIndexRoute
   '/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness/': typeof AuthenticatedWellnessIndexRoute
+  '/admin/analytics/activity': typeof AuthenticatedAdminAnalyticsActivityRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
@@ -1150,6 +1158,7 @@ export interface FileRoutesByTo {
   '/team': typeof AuthenticatedTeamIndexRoute
   '/training-load': typeof AuthenticatedTrainingLoadIndexRoute
   '/wellness': typeof AuthenticatedWellnessIndexRoute
+  '/admin/analytics/activity': typeof AuthenticatedAdminAnalyticsActivityRoute
   '/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
@@ -1289,6 +1298,7 @@ export interface FileRoutesById {
   '/_authenticated/team/': typeof AuthenticatedTeamIndexRoute
   '/_authenticated/training-load/': typeof AuthenticatedTrainingLoadIndexRoute
   '/_authenticated/wellness/': typeof AuthenticatedWellnessIndexRoute
+  '/_authenticated/admin/analytics/activity': typeof AuthenticatedAdminAnalyticsActivityRoute
   '/_authenticated/attendance/$id/edit': typeof AuthenticatedAttendanceIdEditRoute
   '/_authenticated/attendance/$id/mark': typeof AuthenticatedAttendanceIdMarkRoute
   '/_authenticated/corrective-programs/assignments/$id': typeof AuthenticatedCorrectiveProgramsAssignmentsIdRoute
@@ -1428,6 +1438,7 @@ export interface FileRouteTypes {
     | '/team/'
     | '/training-load/'
     | '/wellness/'
+    | '/admin/analytics/activity'
     | '/attendance/$id/edit'
     | '/attendance/$id/mark'
     | '/corrective-programs/assignments/$id'
@@ -1547,6 +1558,7 @@ export interface FileRouteTypes {
     | '/team'
     | '/training-load'
     | '/wellness'
+    | '/admin/analytics/activity'
     | '/attendance/$id/edit'
     | '/attendance/$id/mark'
     | '/corrective-programs/assignments/$id'
@@ -1685,6 +1697,7 @@ export interface FileRouteTypes {
     | '/_authenticated/team/'
     | '/_authenticated/training-load/'
     | '/_authenticated/wellness/'
+    | '/_authenticated/admin/analytics/activity'
     | '/_authenticated/attendance/$id/edit'
     | '/_authenticated/attendance/$id/mark'
     | '/_authenticated/corrective-programs/assignments/$id'
@@ -2699,6 +2712,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAttendanceIdEditRouteImport
       parentRoute: typeof AuthenticatedAttendanceIdRoute
     }
+    '/_authenticated/admin/analytics/activity': {
+      id: '/_authenticated/admin/analytics/activity'
+      path: '/admin/analytics/activity'
+      fullPath: '/admin/analytics/activity'
+      preLoaderRoute: typeof AuthenticatedAdminAnalyticsActivityRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -3175,6 +3195,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSettingsMatchAnalysisRoute: typeof AuthenticatedSettingsMatchAnalysisRoute
   AuthenticatedLiveAnalysisIndexRoute: typeof AuthenticatedLiveAnalysisIndexRoute
   AuthenticatedSyncIndexRoute: typeof AuthenticatedSyncIndexRoute
+  AuthenticatedAdminAnalyticsActivityRoute: typeof AuthenticatedAdminAnalyticsActivityRoute
   AuthenticatedSyncConflictsIdRoute: typeof AuthenticatedSyncConflictsIdRoute
   AuthenticatedSyncConflictsIndexRoute: typeof AuthenticatedSyncConflictsIndexRoute
 }
@@ -3215,6 +3236,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedSettingsMatchAnalysisRoute,
   AuthenticatedLiveAnalysisIndexRoute: AuthenticatedLiveAnalysisIndexRoute,
   AuthenticatedSyncIndexRoute: AuthenticatedSyncIndexRoute,
+  AuthenticatedAdminAnalyticsActivityRoute:
+    AuthenticatedAdminAnalyticsActivityRoute,
   AuthenticatedSyncConflictsIdRoute: AuthenticatedSyncConflictsIdRoute,
   AuthenticatedSyncConflictsIndexRoute: AuthenticatedSyncConflictsIndexRoute,
 }
