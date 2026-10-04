@@ -209,7 +209,7 @@ export const getPlayerState = createServerFn({ method: "GET" })
     ]);
     const teamMean = buildTeamMeanLoadByDate((teamRes.data ?? []) as SrpeRow[]);
 
-    const points = buildDayPoints(data.playerId, loadFrom, to, wellness, srpe, attendance);
+    const points = buildDayPoints(data.playerId, loadFrom, to, wellnessActive ? wellness : [], srpe, attendance);
     const full = computePlayerState(
       points,
       wellnessActive
@@ -298,7 +298,7 @@ export const getSquadState = createServerFn({ method: "GET" })
     const teamMean = buildTeamMeanLoadByDate(srpe);
 
     const rows: SquadStateRow[] = roster.map((p) => {
-      const points = buildDayPoints(p.id, from, to, wellness, srpe, attendance);
+      const points = buildDayPoints(p.id, from, to, wellnessActive ? wellness : [], srpe, attendance);
       const history = (wellnessActive ? wellness : [])
         .filter((w) => w.player_id === p.id)
         .map((w) => ({

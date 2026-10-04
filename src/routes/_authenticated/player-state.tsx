@@ -119,8 +119,9 @@ function PlayerStatePage() {
 
       <div className="flex items-center justify-between gap-2">
         <p className="text-xs text-muted-foreground">
-          Combines Wellness (readiness) and sRPE (internal load) into a single risk classification.
-          Uses ACWR, Monotony, and readiness-adjusted load.
+          {squadQuery.data && !squadQuery.data.wellnessActive
+            ? "Wellness is off — state is computed from sRPE load only (Foster session-RPE, Gabbett ACWR, Monotony, Strain)."
+            : "Combines Wellness (readiness) and sRPE (internal load) into a single risk classification. Uses ACWR, Monotony, and readiness-adjusted load."}
         </p>
         <Select value={String(days)} onValueChange={(v) => setDays(Number(v))}>
           <SelectTrigger className="w-[140px]">
@@ -143,13 +144,29 @@ function PlayerStatePage() {
         />
       )}
 
-      {squadQuery.data && <SquadOverview data={squadQuery.data} onPick={setSelectedPlayer} />}
+      {squadQuery.data && squadQuery.data.rows.length > 0 && (
+        <PlayerPicker
+          rows={squadQuery.data.rows}
+          selected={selectedPlayer}
+          onPick={setSelectedPlayer}
+        />
+      )}
 
       {selectedPlayer && (
         <PlayerDrilldown
           playerId={selectedPlayer}
-          days={days}
+          wellnessActive={squadQuery.data?.wellnessActive ?? true}
           onClose={() => setSelectedPlayer(null)}
+        />
+      )}
+
+      {squadQuery.data && (
+        <SquadOverview
+          data={squadQuery.data}
+          onPick={(id) => {
+            setSelectedPlayer(id);
+            if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
         />
       )}
     </div>
@@ -202,13 +219,17 @@ function SquadOverview({
 
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-base">Risk Matrix — Readiness vs ACWR</CardTitle>
+          <CardTitle className="text-base">
+            {data.wellnessActive ? "Risk Matrix — Readiness vs ACWR" : "Risk Matrix — Weekly Load vs ACWR"}
+          </CardTitle>
           <p className="text-xs text-muted-foreground">
-            Sweet spot (green): ACWR 0.8–1.3 & Readiness ≥ 65. Point size = weekly load.
+            {data.wellnessActive
+              ? "Sweet spot (green): ACWR 0.8–1.3 & Readiness ≥ 65. Point size = weekly load."
+              : "Sweet spot (green): ACWR 0.8–1.3. Red line = danger (1.5). Y = last 7 days load (AU)."}
           </p>
         </CardHeader>
         <CardContent>
-          <RiskMatrix rows={data.rows} onPick={onPick} />
+          <RiskMatrix rows={data.rows} onPick={onPick} wellnessActive={data.wellnessActive} />
         </CardContent>
       </Card>
 
@@ -220,7 +241,7 @@ function SquadOverview({
           </p>
         </CardHeader>
         <CardContent className="px-0">
-          <SquadTable rows={data.rows} onPick={onPick} />
+          <SquadTable rows={data.rows} onPick={onPick} wellnessActive={data.wellnessActive} />
         </CardContent>
       </Card>
     </>
@@ -257,12 +278,20 @@ function StateCard({
   );
 }
 
-function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: string) => void }) {
+function RiskMatrix({
+  rows,
+  onPick,
+  wellnessActive,
+}: {
+  rows: SquadStateRow[];
+  onPick: (id: string) => void;
+  wellnessActive: boolean;
+}) {
   const data = rows
-    .filter((r) => r.readiness !== null && r.acwr !== null)
+    .filter((r) => r.acwr !== null && (!wellnessActive || r.readiness !== null))
     .map((r) => ({
       x: r.acwr!,
-      y: r.readiness!,
+      y: wellnessActive ? r.readiness! : r.weeklyLoad,
       z: Math.max(200, r.weeklyLoad),
       name: r.playerName,
       id: r.playerId,
@@ -272,7 +301,9 @@ function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
   if (data.length === 0) {
     return (
       <p className="py-6 text-center text-xs text-muted-foreground">
-        Not enough combined Wellness + sRPE data for the matrix yet.
+        {wellnessActive
+          ? "Not enough combined Wellness + sRPE data for the matrix yet."
+          : "Not enough sRPE history (28 days) for the matrix yet."}
       </p>
     );
   }
@@ -293,14 +324,23 @@ function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
           <YAxis
             type="number"
             dataKey="y"
-            name="Readiness"
-            domain={[0, 100]}
-            label={{ value: "Readiness", angle: -90, position: "insideLeft", fontSize: 11 }}
+            name={wellnessActive ? "Readiness" : "Weekly load"}
+            domain={wellnessActive ? [0, 100] : [0, "auto"]}
+            label={{
+              value: wellnessActive ? "Readiness" : "Weekly load (AU)",
+              angle: -90,
+              position: "insideLeft",
+              fontSize: 11,
+            }}
           />
           <ZAxis type="number" dataKey="z" range={[60, 400]} />
-          <ReferenceArea x1={0.8} x2={1.3} y1={65} y2={100} fill="#10b981" fillOpacity={0.08} />
+          {wellnessActive ? (
+            <ReferenceArea x1={0.8} x2={1.3} y1={65} y2={100} fill="#10b981" fillOpacity={0.08} />
+          ) : (
+            <ReferenceArea x1={0.8} x2={1.3} fill="#10b981" fillOpacity={0.08} />
+          )}
           <ReferenceLine x={1.5} stroke="#dc2626" strokeDasharray="3 3" />
-          <ReferenceLine y={50} stroke="#f59e0b" strokeDasharray="3 3" />
+          {wellnessActive && <ReferenceLine y={50} stroke="#f59e0b" strokeDasharray="3 3" />}
           <Tooltip
             cursor={{ strokeDasharray: "3 3" }}
             content={({ active, payload }) => {
@@ -310,8 +350,8 @@ function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
                 <div className="rounded-md border bg-background/95 p-2 text-xs shadow">
                   <div className="font-semibold">{p.name}</div>
                   <div>ACWR: {p.x.toFixed(2)}</div>
-                  <div>Readiness: {p.y}</div>
-                  <div>Weekly load: {p.z} AU</div>
+                  {wellnessActive && <div>Readiness: {p.y}</div>}
+                  <div>Weekly load: {wellnessActive ? p.z : p.y} AU</div>
                 </div>
               );
             }}
@@ -328,7 +368,15 @@ function RiskMatrix({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
   );
 }
 
-function SquadTable({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: string) => void }) {
+function SquadTable({
+  rows,
+  onPick,
+  wellnessActive,
+}: {
+  rows: SquadStateRow[];
+  onPick: (id: string) => void;
+  wellnessActive: boolean;
+}) {
   return (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[720px] text-sm">
@@ -336,12 +384,12 @@ function SquadTable({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
           <tr>
             <th className="px-3 py-2 text-left">Player</th>
             <th className="px-3 py-2 text-center">State</th>
-            <th className="px-3 py-2 text-right">Readiness</th>
+            {wellnessActive && <th className="px-3 py-2 text-right">Readiness</th>}
             <th className="px-3 py-2 text-right">ACWR</th>
             <th className="px-3 py-2 text-right">Monotony</th>
             <th className="px-3 py-2 text-right">Weekly Load</th>
-            <th className="px-3 py-2 text-right">Adjusted</th>
-            <th className="px-3 py-2 text-center">Data</th>
+            {wellnessActive && <th className="px-3 py-2 text-right">Adjusted</th>}
+            <th className="px-3 py-2 text-center">{wellnessActive ? "Data" : "sRPE answered"}</th>
             <th className="w-8" />
           </tr>
         </thead>
@@ -366,14 +414,16 @@ function SquadTable({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
                 <td className="px-3 py-2 text-center">
                   <Badge className={style.className}>{style.label}</Badge>
                 </td>
-                <td className="px-3 py-2 text-right">
-                  {r.readiness ?? "—"}
-                  <span
-                    className={cn("ml-1 text-[10px]", CONFIDENCE_STYLES[r.readinessConfidence])}
-                  >
-                    ●
-                  </span>
-                </td>
+                {wellnessActive && (
+                  <td className="px-3 py-2 text-right">
+                    {r.readiness ?? "—"}
+                    <span
+                      className={cn("ml-1 text-[10px]", CONFIDENCE_STYLES[r.readinessConfidence])}
+                    >
+                      ●
+                    </span>
+                  </td>
+                )}
                 <td className="px-3 py-2 text-right font-mono text-xs">
                   {r.acwr === null ? "—" : r.acwr.toFixed(2)}
                 </td>
@@ -386,7 +436,9 @@ function SquadTable({ rows, onPick }: { rows: SquadStateRow[]; onPick: (id: stri
                     ●
                   </span>
                 </td>
-                <td className="px-3 py-2 text-right font-mono text-xs">{r.weeklyAdjusted}</td>
+                {wellnessActive && (
+                  <td className="px-3 py-2 text-right font-mono text-xs">{r.weeklyAdjusted}</td>
+                )}
                 <td className="px-3 py-2 text-center text-xs">
                   <ComplianceBadge value={r.compliance} band={r.complianceBand} />
                 </td>
@@ -423,22 +475,73 @@ function ComplianceBadge({ value, band }: { value: number; band: "green" | "ambe
 /* Per-player drilldown                                           */
 /* -------------------------------------------------------------- */
 
+// One 60-day fetch per player; range pills slice it client-side for instant switching.
+const DETAIL_FETCH_DAYS = 60;
+const RANGES = [7, 14, 21, 28, 60] as const;
+
+function PlayerPicker({
+  rows,
+  selected,
+  onPick,
+}: {
+  rows: SquadStateRow[];
+  selected: string | null;
+  onPick: (id: string) => void;
+}) {
+  const sorted = useMemo(
+    () => [...rows].sort((a, b) => (a.jerseyNumber ?? 999) - (b.jerseyNumber ?? 999)),
+    [rows],
+  );
+  return (
+    <Card>
+      <CardContent className="p-3">
+        <div className="mb-2 text-xs font-medium text-muted-foreground">
+          Pick a player to see his load & ACWR graph
+        </div>
+        <div className="flex gap-1.5 overflow-x-auto pb-1">
+          {sorted.map((r) => {
+            const active = r.playerId === selected;
+            return (
+              <button
+                key={r.playerId}
+                type="button"
+                onClick={() => onPick(r.playerId)}
+                className={cn(
+                  "flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition-colors",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-background hover:bg-muted",
+                )}
+              >
+                <span className={cn("h-2 w-2 rounded-full", STATE_STYLES[r.state].dot)} />
+                {r.jerseyNumber !== null && <span className="tabular-nums opacity-70">#{r.jerseyNumber}</span>}
+                <span className="max-w-[120px] truncate font-medium">{r.playerName}</span>
+              </button>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function PlayerDrilldown({
   playerId,
-  days,
+  wellnessActive,
   onClose,
 }: {
   playerId: string;
-  days: number;
+  wellnessActive: boolean;
   onClose: () => void;
 }) {
   const query = useQuery({
-    queryKey: ["player-state", "player", playerId, days],
-    queryFn: () => getPlayerState({ data: { playerId, days } }),
+    queryKey: ["player-state", "player", playerId, DETAIL_FETCH_DAYS],
+    queryFn: () => getPlayerState({ data: { playerId, days: DETAIL_FETCH_DAYS } }),
+    placeholderData: (prev) => prev,
     staleTime: 60_000,
   });
 
-  if (query.isLoading) return <LoadingRows rows={3} />;
+  if (query.isLoading && !query.data) return <LoadingRows rows={3} />;
   if (query.isError)
     return (
       <ErrorState
@@ -449,23 +552,46 @@ function PlayerDrilldown({
     );
   if (!query.data) return null;
 
-  return <PlayerDetail data={query.data} onClose={onClose} />;
+  return (
+    <PlayerDetail
+      data={query.data}
+      wellnessActive={wellnessActive && query.data.wellnessActive}
+      onClose={onClose}
+    />
+  );
 }
 
-function PlayerDetail({ data, onClose }: { data: PlayerStateResponse; onClose: () => void }) {
+function PlayerDetail({
+  data,
+  wellnessActive,
+  onClose,
+}: {
+  data: PlayerStateResponse;
+  wellnessActive: boolean;
+  onClose: () => void;
+}) {
   const style = STATE_STYLES[data.state];
-  const timelineData = useMemo(
-    () =>
-      data.daily.map((d) => ({
-        date: d.date.slice(5),
-        load: d.imputedLoad,
-        adjusted: d.adjustedLoad,
-        wellness: d.imputedWellness,
-        wellnessImputed: d.wellnessImputed,
-        loadImputed: d.loadImputed,
-      })),
-    [data.daily],
-  );
+  const [range, setRange] = useState<number>(28);
+  const [showTeam, setShowTeam] = useState(true);
+  const timelineData = useMemo(() => {
+    const acwrByDate = new Map(data.acwrSeries.map((a) => [a.date, a.acwr]));
+    return data.daily.slice(-range).map((d) => ({
+      date: d.date.slice(5),
+      load: d.srpeSubmitted ? d.load : null,
+      imputed: d.loadImputed ? d.imputedLoad : null,
+      team: data.teamMeanLoadByDate[d.date] ?? null,
+      acwr: acwrByDate.get(d.date) ?? null,
+      wellness: d.wellness,
+    }));
+  }, [data, range]);
+  const rangeStats = useMemo(() => {
+    const slice = data.daily.slice(-range);
+    const total = slice.reduce((s, d) => s + d.imputedLoad, 0);
+    const sessions = slice.filter((d) => d.srpeSubmitted).length;
+    const expected = slice.filter((d) => d.sessionExpected).length;
+    const answered = slice.filter((d) => d.sessionExpected && d.srpeSubmitted).length;
+    return { total: Math.round(total), sessions, expected, answered };
+  }, [data.daily, range]);
   const weeklyData = data.load.weeklyStrainSeries.map((w) => ({
     week: w.weekStart.slice(5),
     strain: w.strain ?? 0,
@@ -493,37 +619,103 @@ function PlayerDetail({ data, onClose }: { data: PlayerStateResponse; onClose: (
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <MetricGrid data={data} />
+        <MetricGrid data={data} wellnessActive={wellnessActive} />
         <div>
-          <div className="mb-1 flex items-center justify-between">
-            <h4 className="text-sm font-medium">Daily Load vs Readiness</h4>
-            <span className="text-[11px] text-muted-foreground">
-              Bars: load (AU) · Line: readiness (0–100)
-            </span>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-sm font-medium">Daily Load & ACWR</h4>
+            <div className="flex flex-wrap items-center gap-1">
+              {RANGES.map((r) => (
+                <Button
+                  key={r}
+                  size="sm"
+                  variant={range === r ? "default" : "outline"}
+                  className="h-7 px-2.5 text-xs"
+                  onClick={() => setRange(r)}
+                >
+                  {r}d
+                </Button>
+              ))}
+              <Button
+                size="sm"
+                variant={showTeam ? "secondary" : "ghost"}
+                className="h-7 px-2.5 text-xs"
+                onClick={() => setShowTeam((v) => !v)}
+              >
+                Team avg
+              </Button>
+            </div>
           </div>
-          <div style={{ width: "100%", height: 240 }}>
+          <p className="mb-1 text-[11px] text-muted-foreground">
+            Last {range} days: {rangeStats.total} AU · {rangeStats.sessions} sessions answered
+            {rangeStats.expected > 0 &&
+              ` · sRPE ${rangeStats.answered}/${rangeStats.expected} attended sessions`}
+            . Bars = daily load (AU), faded bars = missed answer filled with team mean, line =
+            ACWR (green band 0.8–1.3, red line 1.5).
+          </p>
+          <div style={{ width: "100%", height: 260 }}>
             <ResponsiveContainer>
               <ComposedChart
                 data={timelineData}
-                margin={{ top: 10, right: 12, bottom: 4, left: 0 }}
+                margin={{ top: 10, right: 4, bottom: 4, left: -12 }}
               >
                 <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
-                <XAxis dataKey="date" fontSize={10} />
+                <XAxis dataKey="date" fontSize={10} minTickGap={8} />
                 <YAxis yAxisId="load" fontSize={10} />
-                <YAxis yAxisId="wellness" orientation="right" domain={[0, 100]} fontSize={10} />
+                <YAxis
+                  yAxisId="acwr"
+                  orientation="right"
+                  domain={[0, 2]}
+                  ticks={[0, 0.8, 1.3, 1.5, 2]}
+                  fontSize={10}
+                />
+                <ReferenceArea
+                  yAxisId="acwr"
+                  y1={0.8}
+                  y2={1.3}
+                  fill="#10b981"
+                  fillOpacity={0.1}
+                />
+                <ReferenceLine yAxisId="acwr" y={1.5} stroke="#dc2626" strokeDasharray="4 3" />
                 <Tooltip
                   contentStyle={{ fontSize: 11, borderRadius: 6 }}
                   labelStyle={{ fontSize: 11 }}
+                  formatter={(v: unknown, name: string) => {
+                    if (v === null || v === undefined) return ["—", name];
+                    if (name === "ACWR") return [Number(v).toFixed(2), name];
+                    return [`${v} AU`, name];
+                  }}
                 />
-                <Bar yAxisId="load" dataKey="load" fill="#60a5fa" opacity={0.65} />
-                <Bar yAxisId="load" dataKey="adjusted" fill="#3b82f6" opacity={0.35} />
+                <Bar yAxisId="load" dataKey="load" name="Load" stackId="l" fill="#3b82f6" opacity={0.8} />
+                <Bar
+                  yAxisId="load"
+                  dataKey="imputed"
+                  name="Filled (team mean)"
+                  stackId="l"
+                  fill="#3b82f6"
+                  opacity={0.3}
+                />
+                {showTeam && (
+                  <Line
+                    yAxisId="load"
+                    type="monotone"
+                    dataKey="team"
+                    name="Team avg"
+                    stroke="#94a3b8"
+                    strokeDasharray="4 3"
+                    strokeWidth={1.5}
+                    dot={false}
+                    connectNulls
+                  />
+                )}
                 <Line
-                  yAxisId="wellness"
+                  yAxisId="acwr"
                   type="monotone"
-                  dataKey="wellness"
-                  stroke="#10b981"
-                  strokeWidth={2}
-                  dot={{ r: 2 }}
+                  dataKey="acwr"
+                  name="ACWR"
+                  stroke="#f59e0b"
+                  strokeWidth={2.5}
+                  dot={false}
+                  connectNulls
                 />
               </ComposedChart>
             </ResponsiveContainer>
@@ -562,8 +754,14 @@ function PlayerDetail({ data, onClose }: { data: PlayerStateResponse; onClose: (
   );
 }
 
-function MetricGrid({ data }: { data: PlayerStateResponse }) {
-  const tiles = [
+function MetricGrid({
+  data,
+  wellnessActive,
+}: {
+  data: PlayerStateResponse;
+  wellnessActive: boolean;
+}) {
+  const allTiles = [
     {
       label: "Readiness",
       value: data.readiness.score ?? "—",
@@ -601,12 +799,17 @@ function MetricGrid({ data }: { data: PlayerStateResponse }) {
     {
       label: "Compliance",
       value: `${Math.round(data.compliance.overall * 100)}%`,
-      hint: `Wellness ${Math.round(data.compliance.wellnessRate * 100)}% · sRPE ${Math.round(data.compliance.srpeRate * 100)}%`,
+      hint: wellnessActive
+        ? `Wellness ${Math.round(data.compliance.wellnessRate * 100)}% · sRPE ${Math.round(data.compliance.srpeRate * 100)}%`
+        : "sRPE answers on attended sessions",
       confidence: "high" as const,
     },
   ];
+  const tiles = wellnessActive
+    ? allTiles
+    : allTiles.filter((t) => t.label !== "Readiness" && t.label !== "Adjusted Load");
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <div className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", wellnessActive ? "lg:grid-cols-6" : "lg:grid-cols-4")}>
       {tiles.map((t) => (
         <div key={t.label} className="rounded-md border border-border/50 bg-muted/20 p-2.5">
           <div className="flex items-center justify-between">
