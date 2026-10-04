@@ -79,6 +79,9 @@ export type PlayerStateMetrics = {
     overall: number; // 0..1
     band: "green" | "amber" | "red";
   };
+  /** Rolling ACWR per day (acute 7d vs chronic 28d), null until enough history. */
+  acwrSeries: Array<{ date: string; acwr: number | null; acute7d: number; chronic28d: number }>;
+  wellnessActive: boolean;
   state: PlayerStateFlag;
   reasons: string[]; // human-readable justification for state
 };
@@ -274,7 +277,9 @@ export function computePlayerState(
   points: DayPoint[],
   wellnessHistory: Array<{ date: string; score: number | null }>,
   teamMeanLoadByDate?: Record<string, number>,
+  opts: { wellnessActive?: boolean } = {},
 ): PlayerStateMetrics {
+  const wellnessActive = opts.wellnessActive ?? true;
   const daily = enrichDays(points, wellnessHistory, teamMeanLoadByDate);
   // Sort ascending
   daily.sort((a, b) => (a.date < b.date ? -1 : 1));
@@ -323,7 +328,8 @@ export function computePlayerState(
   const submittedSrpe = daily.filter((d) => d.sessionExpected && d.srpeSubmitted).length;
   const wellnessRate = expectedWellness > 0 ? submittedWellness / expectedWellness : 1;
   const srpeRate = expectedSrpe > 0 ? submittedSrpe / expectedSrpe : 1;
-  const overall = (wellnessRate + srpeRate) / 2;
+  // When Wellness is switched off, compliance is sRPE-only so players are not penalised.
+  const overall = wellnessActive ? (wellnessRate + srpeRate) / 2 : srpeRate;
   const band: "green" | "amber" | "red" =
     overall >= 0.8 ? "green" : overall >= 0.6 ? "amber" : "red";
 
@@ -352,8 +358,18 @@ export function computePlayerState(
     reasons.push("All indicators within optimal range");
   }
 
+  const acwrSeries = daily.map((d, i) => {
+    const a = daily.slice(Math.max(0, i - 6), i + 1).reduce((s, x) => s + x.imputedLoad, 0);
+    const c = daily.slice(Math.max(0, i - 27), i + 1).reduce((s, x) => s + x.imputedLoad, 0);
+    // Only meaningful once a full 28-day chronic window exists.
+    const acwr = i >= 27 ? computeAcwr(a, c) : null;
+    return { date: d.date, acwr, acute7d: Math.round(a), chronic28d: Math.round(c) };
+  });
+
   return {
     daily,
+    acwrSeries,
+    wellnessActive,
     readiness: {
       score: readinessScore,
       trend: readinessTrend,

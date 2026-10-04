@@ -18,6 +18,8 @@ export type PlayerStateResponse = PlayerStateMetrics & {
   playerName: string | null;
   windowFrom: string;
   windowTo: string;
+  /** Team mean sRPE load per day (submitted sessions only). */
+  teamMeanLoadByDate: Record<string, number>;
 };
 
 export type SquadStateRow = {
@@ -41,6 +43,7 @@ export type SquadStateResponse = {
   windowFrom: string;
   windowTo: string;
   rows: SquadStateRow[];
+  wellnessActive: boolean;
   counts: { optimal: number; caution: number; highRisk: number };
 };
 
@@ -133,6 +136,13 @@ function buildDayPoints(
   });
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function wellnessModuleActive(supabase: any): Promise<boolean> {
+  const { data, error } = await supabase.rpc("is_module_active", { _module: "wellness" });
+  if (error) return true;
+  return data !== false;
+}
+
 function buildTeamMeanLoadByDate(srpe: SrpeRow[]): Record<string, number> {
   const acc: Record<string, { total: number; n: number }> = {};
   for (const s of srpe) {
@@ -185,20 +195,54 @@ export const getPlayerState = createServerFn({ method: "GET" })
 
     const to = new Date().toISOString().slice(0, 10);
     const from = isoDaysAgo(data.days - 1);
+    // Load 27 extra days so the rolling 28-day chronic window is complete on day one.
+    const loadFrom = isoDaysAgo(data.days - 1 + 27);
 
-    const { wellness, srpe, attendance } = await loadRawData(supabase, [data.playerId], from, to);
+    const [{ wellness, srpe, attendance }, wellnessActive, teamRes] = await Promise.all([
+      loadRawData(supabase, [data.playerId], loadFrom, to),
+      wellnessModuleActive(supabase),
+      supabase
+        .from("srpe_submissions")
+        .select("player_id,session_date,session_load,attendance_session_id")
+        .gte("session_date", loadFrom)
+        .lte("session_date", to),
+    ]);
+    const teamMean = buildTeamMeanLoadByDate((teamRes.data ?? []) as SrpeRow[]);
 
-    const points = buildDayPoints(data.playerId, from, to, wellness, srpe, attendance);
-    const metrics = computePlayerState(
+    const points = buildDayPoints(data.playerId, loadFrom, to, wellnessActive ? wellness : [], srpe, attendance);
+    const full = computePlayerState(
       points,
-      wellness.map((w) => ({
-        date: w.submission_date,
-        score: w.score === null ? null : Number(w.score),
-      })),
+      wellnessActive
+        ? wellness.map((w) => ({
+            date: w.submission_date,
+            score: w.score === null ? null : Number(w.score),
+          }))
+        : [],
+      teamMean,
+      { wellnessActive },
     );
+    // Compliance + strain series are reported for the requested window only.
+    const windowMetrics = computePlayerState(
+      points.filter((p) => p.date >= from),
+      wellnessActive
+        ? wellness.map((w) => ({ date: w.submission_date, score: w.score === null ? null : Number(w.score) }))
+        : [],
+      teamMean,
+      { wellnessActive },
+    );
+    const metrics = {
+      ...full,
+      daily: full.daily.filter((d) => d.date >= from),
+      acwrSeries: full.acwrSeries.filter((d) => d.date >= from),
+      load: { ...full.load, weeklyStrainSeries: windowMetrics.load.weeklyStrainSeries },
+      compliance: windowMetrics.compliance,
+    };
+    const teamMeanLoadByDate: Record<string, number> = {};
+    for (const [d, v] of Object.entries(teamMean)) if (d >= from) teamMeanLoadByDate[d] = Math.round(v);
 
     return {
       ...metrics,
+      teamMeanLoadByDate,
       playerId: data.playerId,
       playerName: player.full_name,
       windowFrom: from,
@@ -241,23 +285,27 @@ export const getSquadState = createServerFn({ method: "GET" })
         windowFrom: from,
         windowTo: to,
         rows: [],
+        wellnessActive: true,
         counts: { optimal: 0, caution: 0, highRisk: 0 },
       };
     }
 
     const ids = roster.map((p) => p.id);
-    const { wellness, srpe, attendance } = await loadRawData(supabase, ids, from, to);
+    const [{ wellness, srpe, attendance }, wellnessActive] = await Promise.all([
+      loadRawData(supabase, ids, from, to),
+      wellnessModuleActive(supabase),
+    ]);
     const teamMean = buildTeamMeanLoadByDate(srpe);
 
     const rows: SquadStateRow[] = roster.map((p) => {
-      const points = buildDayPoints(p.id, from, to, wellness, srpe, attendance);
-      const history = wellness
+      const points = buildDayPoints(p.id, from, to, wellnessActive ? wellness : [], srpe, attendance);
+      const history = (wellnessActive ? wellness : [])
         .filter((w) => w.player_id === p.id)
         .map((w) => ({
           date: w.submission_date,
           score: w.score === null ? null : Number(w.score),
         }));
-      const m = computePlayerState(points, history, teamMean);
+      const m = computePlayerState(points, history, teamMean, { wellnessActive });
       return {
         playerId: p.id,
         playerName: p.full_name,
@@ -290,5 +338,5 @@ export const getSquadState = createServerFn({ method: "GET" })
       { optimal: 0, caution: 0, highRisk: 0 },
     );
 
-    return { windowFrom: from, windowTo: to, rows, counts };
+    return { windowFrom: from, windowTo: to, rows, wellnessActive, counts };
   });
