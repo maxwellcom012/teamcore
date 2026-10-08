@@ -12,13 +12,31 @@ export function SplashScreen() {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const [fading, setFading] = useState(false);
+  // Wait (max 2.5s) for the logo image itself to load before showing the splash.
+  const [logoReady, setLogoReady] = useState(false);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!branding.logoUrl) {
+      setLogoReady(true);
+      return;
+    }
+    const img = new Image();
+    const done = () => setLogoReady(true);
+    img.onload = done;
+    img.onerror = done;
+    img.src = branding.logoUrl;
+    if (img.complete) done();
+    const t = setTimeout(done, 2500);
+    return () => clearTimeout(t);
+  }, [ready, branding.logoUrl]);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !logoReady) return;
     const key = "teamcore.splash.shownAt";
     if (typeof window === "undefined") return;
     try {
@@ -37,12 +55,12 @@ export function SplashScreen() {
       clearTimeout(fadeTimer);
       clearTimeout(hideTimer);
     };
-  }, [ready]);
+  }, [ready, logoReady]);
 
   // Avoid SSR/client hydration mismatch: render nothing on the server pass.
   if (!mounted) return null;
   if (!visible) return null;
-  if (!ready) return null;
+  if (!ready || !logoReady) return null;
 
   const initials = (branding.name || "TC")
     .split(/\s+/)

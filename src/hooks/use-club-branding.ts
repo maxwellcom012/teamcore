@@ -21,7 +21,7 @@ const DEFAULTS: ClubBranding = {
 };
 
 const CACHE_KEY = "teamcore.branding.v1";
-const CACHE_TTL_MS = 5 * 60_000;
+// Cache never expires for display: it is shown instantly and refreshed in the background.
 
 type CachedBranding = ClubBranding & { cachedAt?: number };
 
@@ -32,7 +32,6 @@ function readCache(): ClubBranding | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedBranding;
     if (!parsed || typeof parsed.name !== "string") return null;
-    if (!parsed.cachedAt || Date.now() - parsed.cachedAt > CACHE_TTL_MS) return null;
     return {
       name: parsed.name,
       tagline: parsed.tagline,
@@ -66,6 +65,7 @@ export function useClubBranding(): ClubBranding {
     },
     staleTime: 60_000,
     initialData: cached ?? undefined,
+    initialDataUpdatedAt: 0,
   });
   return data ?? cached ?? DEFAULTS;
 }
@@ -82,6 +82,7 @@ export function useClubBrandingReady(): boolean {
     },
     staleTime: 60_000,
     initialData: cached ?? undefined,
+    initialDataUpdatedAt: 0,
   });
   return !!data || isFetched;
 }
