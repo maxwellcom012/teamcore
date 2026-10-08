@@ -10,7 +10,13 @@ import {
   Bandage,
   Dumbbell,
   ArrowUpRight,
+  Trophy,
+  Megaphone,
+  Plus,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { z } from "zod";
 import { formatDistanceToNow } from "date-fns";
@@ -117,19 +123,57 @@ function DashboardPage() {
     );
   }
 
+  const canManageAttendance = hasPermission("attendance.manage");
+  const canManageMatches = hasAnyPermission(["matches.manage", "match_analysis.manage"]);
+  const canManageInjuries = injuriesActive && hasPermission("injuries.manage");
+  const canAnnounce = hasAnyPermission(["announcements.manage", "notifications.manage"]);
+  const canViewLoad = isModuleActive("srpe") && hasAnyPermission(["load.view", "srpe.view", "srpe.manage"]);
+
+  const actions = [
+    canManageAttendance && { label: "New session", to: "/attendance/new", icon: CalendarCheck },
+    canManageMatches && { label: "New match", to: "/matches/new", icon: Trophy },
+    canManageInjuries && { label: "Report injury", to: "/injuries/new", icon: Bandage },
+    canAnnounce && { label: "Announcement", to: "/announcements/new", icon: Megaphone },
+    canViewLoad && { label: "Player state", to: "/player-state", icon: Activity },
+  ].filter(Boolean) as Array<{ label: string; to: string; icon: React.ComponentType<{ className?: string }> }>;
+
+  const attention: Array<{ text: string; to: string; tone: "red" | "amber" }> = [];
+  if (data) {
+    if (injuriesActive && canViewInjuries && data.injuries.active > 0)
+      attention.push({ text: `${data.injuries.active} active injur${data.injuries.active === 1 ? "y" : "ies"}`, to: "/injuries", tone: "red" });
+    if (canViewCorrectives && data.corrective.overdue_assignments > 0)
+      attention.push({ text: `${data.corrective.overdue_assignments} overdue corrective assignment${data.corrective.overdue_assignments === 1 ? "" : "s"}`, to: "/corrective-programs", tone: "amber" });
+    if (canViewWellness && data.players.total > 0 && data.wellness.completion_rate_today < 70)
+      attention.push({ text: `Wellness completion today is ${data.wellness.completion_rate_today}%`, to: "/wellness/dashboard", tone: "amber" });
+    if (canViewAvailability && data.players.unavailable > 0)
+      attention.push({ text: `${data.players.unavailable} player${data.players.unavailable === 1 ? "" : "s"} unavailable`, to: "/availability-dashboard", tone: "amber" });
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <span className="text-xs font-semibold uppercase tracking-wider text-primary">
-          Overview
+          {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}
         </span>
-        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">
-          Snapshot of your club&rsquo;s day-to-day operations.
-        </p>
+        <h1 className="font-display text-2xl font-bold tracking-tight md:text-3xl">Today at the club</h1>
+        <p className="text-sm text-muted-foreground">What needs your attention and quick access to daily work.</p>
       </div>
 
-      <AiAlertsWidget />
+      {actions.length > 0 && (
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {actions.map((a) => (
+            <Button key={a.to} asChild variant="outline" className="h-auto justify-start gap-2 py-3">
+              <Link to={a.to}>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                  <a.icon className="h-4 w-4" />
+                </span>
+                <span className="font-medium">{a.label}</span>
+                <Plus className="ml-auto h-3.5 w-3.5 text-muted-foreground" />
+              </Link>
+            </Button>
+          ))}
+        </div>
+      )}
 
       {isLoading ? (
         <LoadingRows />
@@ -137,148 +181,118 @@ function DashboardPage() {
         <ErrorState message={(error as Error).message} />
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {canViewPlayers && canViewAvailability && (
-              <StatCard
-                label="Available players"
-                value={`${data.players.available}/${data.players.total}`}
-                hint={`${data.players.unavailable} unavailable`}
-                icon={Users}
-                to="/players"
-              />
+              <StatCard label="Available players" value={`${data.players.available}/${data.players.total}`} hint={`${data.players.unavailable} unavailable`} icon={Users} to="/availability-dashboard" />
             )}
             {canViewAttendance && (
-              <StatCard
-                label="Latest session"
-                value={
-                  data.attendance.latest_session_rate == null
-                    ? "—"
-                    : `${data.attendance.latest_session_rate}%`
-                }
-                hint="Attendance rate"
-                icon={CalendarCheck}
-                to="/attendance"
-              />
+              <StatCard label="Latest session" value={data.attendance.latest_session_rate == null ? "—" : `${data.attendance.latest_session_rate}%`} hint="Attendance" icon={CalendarCheck} to="/attendance" />
+            )}
+            {canViewLoad && (
+              <StatCard label="sRPE today" value={String(data.srpe.submitted_today)} hint="Players rated" icon={Activity} to="/training-load" />
             )}
             {canViewWellness && (
-              <StatCard
-                label="Wellness today"
-                value={`${data.wellness.completion_rate_today}%`}
-                hint={`${data.wellness.submitted_today} submitted`}
-                icon={HeartPulse}
-                to="/wellness/dashboard"
-              />
+              <StatCard label="Wellness today" value={`${data.wellness.completion_rate_today}%`} hint={`${data.wellness.submitted_today} submitted`} icon={HeartPulse} to="/wellness/dashboard" />
             )}
-            {canViewNotifications && (
-              <StatCard
-                label="Unread notifications"
-                value={String(data.notifications.unread_count)}
-                hint="Inbox"
-                icon={Bell}
-                to="/notifications"
-              />
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {injuriesActive && canViewInjuries && (
-              <StatCard
-                label="Active injuries"
-                value={String(data.injuries.active)}
-                hint={`${data.injuries.recovering} recovering`}
-                icon={Bandage}
-                to="/injuries"
-              />
-            )}
-            {canViewCorrectives && (
-              <StatCard
-                label="Corrective assignments"
-                value={String(data.corrective.active_assignments)}
-                hint={`${data.corrective.overdue_assignments} overdue`}
-                icon={Dumbbell}
-                to="/corrective-programs"
-              />
-            )}
-            {canViewPlayers && (
-              <StatCard
-                label="Squad size"
-                value={String(data.players.total)}
-                hint="Active players"
-                icon={Activity}
-                to="/players"
-              />
+              <StatCard label="Injuries" value={String(data.injuries.active)} hint={`${data.injuries.recovering} recovering`} icon={Bandage} to="/injuries" />
             )}
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            {canViewRecentActivity && <Card className="lg:col-span-2 shadow-card">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="font-display">Recent activity</CardTitle>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    Injuries, sessions, correctives and announcements.
-                  </p>
-                </div>
-                <Badge variant="secondary">Last 10</Badge>
+            <Card className="shadow-card lg:col-span-1">
+              <CardHeader className="pb-2">
+                <CardTitle className="flex items-center gap-2 font-display text-base">
+                  <AlertTriangle className="h-4 w-4 text-primary" /> Needs attention
+                </CardTitle>
               </CardHeader>
               <CardContent>
-                {data.recent_activity.length === 0 ? (
-                  <EmptyState
-                    icon={Activity}
-                    title="Nothing to show yet"
-                    description="Activity from across the platform will appear here."
-                  />
+                {attention.length === 0 ? (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <CheckCircle2 className="h-4 w-4 text-primary" /> All clear today.
+                  </p>
                 ) : (
-                  <ul className="flex flex-col divide-y divide-border">
-                    {data.recent_activity.map((a, i) => (
-                      <li key={`${a.type}-${i}`} className="flex items-start gap-3 py-3">
-                        <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary" />
-                        <div className="flex-1">
-                          <p className="text-sm font-medium">{a.title}</p>
-                          {a.detail && <p className="text-xs text-muted-foreground">{a.detail}</p>}
-                        </div>
-                        <span className="whitespace-nowrap text-xs text-muted-foreground">
-                          {formatDistanceToNow(new Date(a.at), { addSuffix: true })}
-                        </span>
+                  <ul className="flex flex-col gap-2">
+                    {attention.map((a) => (
+                      <li key={a.text}>
+                        <Link to={a.to} className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-accent">
+                          <span className={cn("h-2 w-2 shrink-0 rounded-full", a.tone === "red" ? "bg-destructive" : "bg-amber-500")} />
+                          <span className="flex-1">{a.text}</span>
+                          <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 )}
               </CardContent>
-            </Card>}
+            </Card>
 
-            {canViewAvailability && <Card className="shadow-card">
-              <CardHeader>
-                <CardTitle className="font-display">Squad availability</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Current in-force availability across the roster.
-                </p>
+            <Card className="shadow-card lg:col-span-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
+                <CardTitle className="flex items-center gap-2 font-display text-base">
+                  <Trophy className="h-4 w-4 text-primary" /> Recent results
+                </CardTitle>
+                <Link to="/matches" className="text-xs text-muted-foreground hover:text-foreground">All matches</Link>
               </CardHeader>
-              <CardContent className="flex flex-col gap-3">
-                <AvailabilityRow
-                  label="Available"
-                  value={data.players.available}
-                  total={data.players.total}
-                  tone="green"
-                />
-                <AvailabilityRow
-                  label="Unavailable"
-                  value={data.players.unavailable}
-                  total={data.players.total}
-                  tone="red"
-                />
-                <AvailabilityRow
-                  label="Not set"
-                  value={Math.max(
-                    0,
-                    data.players.total - data.players.available - data.players.unavailable,
-                  )}
-                  total={data.players.total}
-                  tone="muted"
-                />
+              <CardContent>
+                {data.recent_matches.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No completed matches yet.</p>
+                ) : (
+                  <ul className="flex flex-col divide-y divide-border">
+                    {data.recent_matches.map((m) => {
+                      const has = m.score_own != null && m.score_opponent != null;
+                      const res = !has ? null : m.score_own! > m.score_opponent! ? "W" : m.score_own! < m.score_opponent! ? "L" : "D";
+                      return (
+                        <li key={m.id}>
+                          <Link to="/matches/$id" params={{ id: m.id }} className="flex items-center gap-3 py-2.5 hover:opacity-80">
+                            <span className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-xs font-bold",
+                              res === "W" ? "bg-primary text-primary-foreground" : res === "L" ? "bg-destructive text-destructive-foreground" : "bg-muted text-muted-foreground")}>
+                              {res ?? "–"}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium">vs {m.opponent_name}</p>
+                              <p className="text-xs text-muted-foreground">
+                                {new Date(m.kickoff_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })} · {m.venue_type}
+                              </p>
+                            </div>
+                            <span className="font-display text-base font-bold tabular-nums">
+                              {has ? `${m.score_own}–${m.score_opponent}` : "—"}
+                            </span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </CardContent>
-            </Card>}
+            </Card>
           </div>
+
+          <AiAlertsWidget />
+
+          {canViewRecentActivity && data.recent_activity.length > 0 && (
+            <Card className="shadow-card">
+              <CardHeader className="pb-2">
+                <CardTitle className="font-display text-base">Recent activity</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="flex flex-col divide-y divide-border">
+                  {data.recent_activity.map((a, i) => (
+                    <li key={`${a.type}-${i}`} className="flex items-start gap-3 py-2.5">
+                      <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-medium">{a.title}</p>
+                        {a.detail && <p className="truncate text-xs text-muted-foreground">{a.detail}</p>}
+                      </div>
+                      <span className="whitespace-nowrap text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(a.at), { addSuffix: true })}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          )}
         </>
       ) : null}
     </div>

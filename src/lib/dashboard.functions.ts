@@ -8,6 +8,15 @@ export type DashboardOverview = {
   wellness: { submitted_today: number; completion_rate_today: number };
   attendance: { latest_session_rate: number | null };
   notifications: { unread_count: number };
+  recent_matches: Array<{
+    id: string;
+    opponent_name: string;
+    kickoff_at: string;
+    venue_type: string;
+    score_own: number | null;
+    score_opponent: number | null;
+  }>;
+  srpe: { submitted_today: number };
   recent_activity: Array<{
     at: string;
     type: string;
@@ -209,6 +218,21 @@ export const getDashboardOverview = createServerFn({ method: "GET" })
       }
     });
 
+    const [matchesRes, srpeTodayRes] = await Promise.all([
+      supabase
+        .from("matches")
+        .select("id, opponent_name, kickoff_at, venue_type, score_own, score_opponent")
+        .is("deleted_at", null)
+        .eq("status", "completed")
+        .order("kickoff_at", { ascending: false })
+        .limit(5),
+      supabase
+        .from("srpe_submissions")
+        .select("player_id")
+        .gte("created_at", `${today}T00:00:00Z`),
+    ]);
+    const srpeToday = new Set((srpeTodayRes.data ?? []).map((r) => r.player_id)).size;
+
     activity.sort((a, b) => (a.at < b.at ? 1 : -1));
 
     return {
@@ -227,6 +251,8 @@ export const getDashboardOverview = createServerFn({ method: "GET" })
       },
       attendance: { latest_session_rate: latestSessionRate },
       notifications: { unread_count: unreadCount },
-      recent_activity: activity.slice(0, 10),
+      recent_activity: activity.slice(0, 8),
+      recent_matches: matchesRes.data ?? [],
+      srpe: { submitted_today: srpeToday },
     };
   });
