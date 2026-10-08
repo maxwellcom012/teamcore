@@ -6,6 +6,7 @@ import { LiveAnalysisWorkspace } from "@/components/live-analysis/live-analysis-
 import { getLiveSession } from "@/lib/live-analysis/live-analysis.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
+import { isLocalSessionId, localSessionPayload } from "@/lib/live-analysis/local-sessions";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
@@ -37,7 +38,10 @@ function LiveSessionPage() {
 
   const sessionQ = useQuery({
     queryKey: ["live-analysis", "session-head", sessionId],
-    queryFn: () => getLiveSession({ data: { sessionId } }),
+    queryFn: async () =>
+      isLocalSessionId(sessionId)
+        ? localSessionPayload(sessionId)
+        : getLiveSession({ data: { sessionId } }),
     staleTime: 0,
   });
   const rosterQ = useQuery({
