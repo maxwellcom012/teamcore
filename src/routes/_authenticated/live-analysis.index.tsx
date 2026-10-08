@@ -1,5 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/page-header";
@@ -14,6 +13,19 @@ import {
   listLiveSessions,
 } from "@/lib/live-analysis/live-analysis.functions";
 import { usePermissions } from "@/hooks/use-permissions";
+import { useEffect, useState } from "react";
+import {
+  createLocalSession,
+  deleteLocalSession,
+  listLocalSessions,
+  pendingCount,
+  type LocalSession,
+} from "@/lib/live-analysis/local-sessions";
+import { syncDeviceSession } from "@/components/live-analysis/local-sync";
+
+function online() {
+  return typeof navigator === "undefined" || navigator.onLine !== false;
+}
 
 export const Route = createFileRoute("/_authenticated/live-analysis/")({
   head: () => ({
@@ -49,6 +61,55 @@ function LiveAnalysisIndex() {
   const [competition, setCompetition] = useState("");
 
   const q = useQuery({ queryKey: LIVE_KEY, queryFn: () => listLiveSessions(), staleTime: 0 });
+  const [localRows, setLocalRows] = useState<LocalSession[]>([]);
+  const [syncing, setSyncing] = useState(false);
+  const refreshLocal = () => setLocalRows(listLocalSessions());
+
+  async function syncAll(silent = false) {
+    if (!online() || syncing) return;
+    const rows = listLocalSessions();
+    if (rows.length === 0) return;
+    setSyncing(true);
+    let done = 0;
+    for (const r of rows) {
+      try {
+        if (await syncDeviceSession(r.id)) done += 1;
+      } catch (e) {
+        if (!silent) toast.error(`Upload failed for vs ${r.session.opponent}: ${(e as Error).message}`);
+      }
+    }
+    setSyncing(false);
+    refreshLocal();
+    if (done > 0) {
+      toast.success(`${done} device session${done === 1 ? "" : "s"} uploaded to the cloud`);
+      void qc.invalidateQueries({ queryKey: LIVE_KEY });
+    }
+  }
+
+  useEffect(() => {
+    refreshLocal();
+    void syncAll(true);
+    const on = () => void syncAll(true);
+    window.addEventListener("online", on);
+    const t = setInterval(() => void syncAll(true), 30000);
+    return () => {
+      window.removeEventListener("online", on);
+      clearInterval(t);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function createOnDevice() {
+    const s = createLocalSession({
+      opponent,
+      sessionDate,
+      competition: competition.trim() || null,
+    });
+    setOpponent("");
+    setCompetition("");
+    toast.success("No internet — session created on this device");
+    void navigate({ to: "/live-analysis/$sessionId", params: { sessionId: s.id } });
+  }
 
   const createM = useMutation({
     mutationFn: () =>
@@ -65,7 +126,11 @@ function LiveAnalysisIndex() {
       void qc.invalidateQueries({ queryKey: LIVE_KEY });
       void navigate({ to: "/live-analysis/$sessionId", params: { sessionId: s.id } });
     },
-    onError: (e: Error) => toast.error(e.message),
+    onError: (e: Error) => {
+      // Network failure while creating: fall back to a device session.
+      if (!online() || /fetch|network|failed to fetch/i.test(e.message)) createOnDevice();
+      else toast.error(e.message);
+    },
   });
 
   const deleteM = useMutation({
@@ -120,11 +185,58 @@ function LiveAnalysisIndex() {
             <div className="flex items-end">
               <Button
                 disabled={!opponent.trim() || createM.isPending}
-                onClick={() => createM.mutate()}
+                onClick={() => (online() ? createM.mutate() : createOnDevice())}
               >
-                Create session
+                {online() ? "Create session" : "Create on this device"}
               </Button>
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {localRows.length > 0 && (
+        <Card className="border-primary/40">
+          <CardHeader className="flex flex-row items-center justify-between gap-2 pb-2">
+            <CardTitle className="text-sm">Saved on this device (waiting to upload)</CardTitle>
+            <Button size="sm" disabled={syncing || !online()} onClick={() => void syncAll()}>
+              {syncing ? "Uploading…" : online() ? "Upload now" : "Offline"}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {localRows.map((s) => (
+              <div
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">vs {s.session.opponent}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {s.session.session_date} · {s.events.length} events · {s.sequences.length}{" "}
+                    build-ups · {pendingCount(s)} to upload
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline">On device</Badge>
+                  <Button asChild size="sm">
+                    <Link to="/live-analysis/$sessionId" params={{ sessionId: s.id }}>
+                      Open
+                    </Link>
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => {
+                      if (confirm("Delete this device session? Tagged data not yet uploaded will be lost.")) {
+                        deleteLocalSession(s.id);
+                        refreshLocal();
+                      }
+                    }}
+                  >
+                    Delete
+                  </Button>
+                </div>
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}

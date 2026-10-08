@@ -56,6 +56,19 @@ import {
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { cn } from "@/lib/utils";
 import { qkLiveSession } from "@/lib/live-analysis/query-keys";
+import {
+  addLocalEvent,
+  addLocalSequence,
+  deleteLocalItem,
+  getLocalSession,
+  isLocalSessionId,
+  localSessionPayload,
+  pendingCount,
+  saveLocalSetup,
+  saveLocalTiming,
+} from "@/lib/live-analysis/local-sessions";
+import { syncDeviceSession } from "@/components/live-analysis/local-sync";
+import { useNavigate } from "@tanstack/react-router";
 
 type PendingStep = {
   playerId: string | null;
@@ -73,6 +86,9 @@ export function LiveAnalysisWorkspace({
   roster: RosterPlayer[];
 }) {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const local = isLocalSessionId(sessionId);
+  const [syncing, setSyncing] = useState(false);
   const clock = useLiveClock(sessionId);
   const [mode, setMode] = useState<"setup" | "tag" | "results">("tag");
 
@@ -93,7 +109,8 @@ export function LiveAnalysisWorkspace({
 
   const q = useQuery({
     queryKey: qkLiveSession(sessionId),
-    queryFn: () => getLiveSession({ data: { sessionId } }),
+    queryFn: async () =>
+      local ? localSessionPayload(sessionId) : getLiveSession({ data: { sessionId } }),
     staleTime: 0,
   });
 
@@ -162,7 +179,10 @@ export function LiveAnalysisWorkspace({
       tacticalApproach: string;
       playingStyle: string;
       positions: LiveSetupPosition[];
-    }) => saveLiveSetup({ data: { sessionId, ...v } }),
+    }) =>
+      local
+        ? Promise.resolve(saveLocalSetup(sessionId, v))
+        : saveLiveSetup({ data: { sessionId, ...v } }),
     onSuccess: () => {
       toast.success("Setup saved");
       setMode("tag");
@@ -172,8 +192,10 @@ export function LiveAnalysisWorkspace({
   });
 
   const timingM = useMutation({
-    mutationFn: (v: { period: LivePeriod; action: "start" | "end"; nextPeriod: LivePeriod }) =>
-      saveLiveTiming({
+    mutationFn: async (v: { period: LivePeriod; action: "start" | "end"; nextPeriod: LivePeriod }) =>
+      local
+        ? saveLocalTiming(sessionId, { ...v, clockMs: clock.currentMs() })
+        : saveLiveTiming({
         data: {
           sessionId,
           period: v.period,
@@ -190,7 +212,8 @@ export function LiveAnalysisWorkspace({
   });
 
   const deleteEventM = useMutation({
-    mutationFn: (id: string) => deleteLiveEvent({ data: { id } }),
+    mutationFn: async (id: string) =>
+      local ? deleteLocalItem(sessionId, id) : deleteLiveEvent({ data: { id } }),
     onSuccess: () => {
       toast.success("Event deleted");
       void qc.invalidateQueries({ queryKey: qkLiveSession(sessionId) });
@@ -199,7 +222,8 @@ export function LiveAnalysisWorkspace({
   });
 
   const deleteSeqM = useMutation({
-    mutationFn: (id: string) => deleteLiveSequence({ data: { id } }),
+    mutationFn: async (id: string) =>
+      local ? deleteLocalItem(sessionId, id) : deleteLiveSequence({ data: { id } }),
     onSuccess: () => {
       toast.success("Sequence deleted");
       void qc.invalidateQueries({ queryKey: qkLiveSession(sessionId) });
@@ -247,6 +271,14 @@ export function LiveAnalysisWorkspace({
       client_event_id: input.clientEventId,
       created_at: new Date().toISOString(),
     };
+    if (local) {
+      addLocalEvent(sessionId, input);
+      toast.success(
+        `${EVENT_TYPE_LABELS[input.eventType]}${input.outcome ? ` · ${OUTCOME_LABELS[input.outcome]}` : ""} saved on this device`,
+      );
+      void qc.invalidateQueries({ queryKey: qkLiveSession(sessionId) });
+      return;
+    }
     setOptimistic((prev) => [...prev, optimisticRow]);
     try {
       await senders.sendEvent(input);
@@ -266,6 +298,12 @@ export function LiveAnalysisWorkspace({
   }
 
   async function persistSequence(input: LiveSequenceInput) {
+    if (local) {
+      addLocalSequence(sessionId, input);
+      toast.success(`Build-up saved on this device · ${OUTCOME_LABELS[input.outcome]}`);
+      void qc.invalidateQueries({ queryKey: qkLiveSession(sessionId) });
+      return;
+    }
     try {
       await senders.sendSequence(input);
       toast.success(`Build-up saved · ${OUTCOME_LABELS[input.outcome]}`);
@@ -455,8 +493,37 @@ export function LiveAnalysisWorkspace({
     </Card>
   );
 
+  async function syncNow() {
+    setSyncing(true);
+    try {
+      const serverId = await syncDeviceSession(sessionId);
+      if (serverId) {
+        toast.success("Session uploaded to the cloud");
+        void navigate({ to: "/live-analysis/$sessionId", params: { sessionId: serverId } });
+      } else {
+        toast.warning("Part of the session is still waiting — try again");
+      }
+    } catch (e) {
+      toast.error(`Upload failed: ${(e as Error).message}`);
+    } finally {
+      setSyncing(false);
+    }
+  }
+  const localPending = local ? pendingCount(getLocalSession(sessionId) ?? ({ serverId: null, setup: null, setupSynced: true, timings: [], events: [], sequences: [] } as never)) : 0;
+
   return (
     <div className="space-y-3">
+      {local && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm">
+          <span>
+            <strong>Saved on this device.</strong> Works with no internet — {localPending} item
+            {localPending === 1 ? "" : "s"} will upload when you are back online.
+          </span>
+          <Button size="sm" disabled={syncing || !isOnline()} onClick={() => void syncNow()}>
+            {syncing ? "Uploading…" : isOnline() ? "Upload now" : "Offline"}
+          </Button>
+        </div>
+      )}
       {header}
 
       <Tabs value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
