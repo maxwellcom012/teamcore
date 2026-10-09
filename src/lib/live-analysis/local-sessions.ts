@@ -18,6 +18,8 @@ import type {
   LiveTimingAction,
 } from "./taxonomy";
 
+import { moveBookmarks } from "./bookmarks";
+
 const KEY = "shabana_live_local_sessions_v1";
 export const LOCAL_PREFIX = "local-";
 
@@ -343,6 +345,7 @@ export async function syncLocalSession(id: string, api: SyncApi): Promise<string
     try {
       const clock = localStorage.getItem(`shabana_live_clock_v2:${id}`);
       if (clock) localStorage.setItem(`shabana_live_clock_v2:${serverId}`, clock);
+      moveBookmarks(id, serverId);
     } catch {
       /* ignore */
     }
