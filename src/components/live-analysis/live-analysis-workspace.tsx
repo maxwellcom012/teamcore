@@ -182,7 +182,7 @@ export function LiveAnalysisWorkspace({
       positions: LiveSetupPosition[];
     }) =>
       local
-        ? Promise.resolve(saveLocalSetup(sessionId, v))
+        ? Promise.resolve(saveLocalSetup(sessionId, v)).then(() => null)
         : saveLiveSetup({ data: { sessionId, ...v } }),
     onSuccess: () => {
       toast.success("Setup saved");
