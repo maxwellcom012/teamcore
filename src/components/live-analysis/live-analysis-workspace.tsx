@@ -10,6 +10,7 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LiveEventPitch, type LivePoint } from "@/components/live-analysis/live-event-pitch";
 import { LiveSetupPanel } from "@/components/live-analysis/live-setup-panel";
 import { LiveResultsDashboard } from "@/components/live-analysis/live-results-dashboard";
+import { LiveWindowReport } from "@/components/live-analysis/live-window-report";
 import { useLiveClock } from "@/components/live-analysis/use-live-clock";
 import {
   enqueue,
@@ -90,7 +91,7 @@ export function LiveAnalysisWorkspace({
   const local = isLocalSessionId(sessionId);
   const [syncing, setSyncing] = useState(false);
   const clock = useLiveClock(sessionId);
-  const [mode, setMode] = useState<"setup" | "tag" | "results">("tag");
+  const [mode, setMode] = useState<"setup" | "tag" | "report" | "results">("tag");
 
   // single-event tagging state
   const [point, setPoint] = useState<(LivePoint & { channel: LiveChannel }) | null>(null);
@@ -206,7 +207,7 @@ export function LiveAnalysisWorkspace({
       }),
     onSuccess: (_d, v) => {
       void qc.invalidateQueries({ queryKey: qkLiveSession(sessionId) });
-      if (v.action === "end") setMode("results");
+      if (v.action === "end") setMode("report");
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -530,7 +531,8 @@ export function LiveAnalysisWorkspace({
         <TabsList>
           <TabsTrigger value="setup">Setup</TabsTrigger>
           <TabsTrigger value="tag">Tagging</TabsTrigger>
-          <TabsTrigger value="results">Results</TabsTrigger>
+          <TabsTrigger value="report">Coach Report</TabsTrigger>
+          <TabsTrigger value="results">Full Results</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -541,6 +543,16 @@ export function LiveAnalysisWorkspace({
           initialStyle={session?.playing_style ?? null}
           saving={setupM.isPending}
           onSave={(v) => setupM.mutate(v)}
+        />
+      )}
+
+      {mode === "report" && (
+        <LiveWindowReport
+          events={events}
+          sequences={sequences}
+          playerName={playerName}
+          opponent={session?.opponent}
+          defaultWindow={period === "half_time" ? "first_half" : period === "full_time" ? "full_match" : "last10"}
         />
       )}
 
