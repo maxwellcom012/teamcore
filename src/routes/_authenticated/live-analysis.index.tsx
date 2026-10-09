@@ -1,4 +1,6 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
+import { listPlayers } from "@/lib/players.functions";
+import { qk } from "@/lib/query-keys";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/common/page-header";
@@ -85,6 +87,21 @@ function LiveAnalysisIndex() {
       void qc.invalidateQueries({ queryKey: LIVE_KEY });
     }
   }
+
+  const router = useRouter();
+  // Warm the live workspace code + squad list so they open with no internet later.
+  useEffect(() => {
+    if (!online()) return;
+    void router
+      .preloadRoute({ to: "/live-analysis/$sessionId", params: { sessionId: "local-warmup" } })
+      .catch(() => undefined);
+    void qc
+      .prefetchQuery({
+        queryKey: qk.players.list({ status: "active" }),
+        queryFn: () => listPlayers({ data: { status: "active", page: 1, pageSize: 200 } }),
+      })
+      .catch(() => undefined);
+  }, [router, qc]);
 
   useEffect(() => {
     refreshLocal();
