@@ -14,6 +14,7 @@ import {
   type WindowId,
 } from "@/lib/live-analysis/window-report";
 import { PitchSurface } from "./pitch-surface";
+import type { LiveBookmark } from "@/lib/live-analysis/bookmarks";
 
 type Tone = "loss" | "danger" | "regain" | "attack";
 const DOT: Record<Tone, string> = {
@@ -125,7 +126,9 @@ export function LiveWindowReport({
   playerName,
   opponent,
   defaultWindow = "last10",
+  bookmarks = [],
 }: {
+  bookmarks?: LiveBookmark[];
   events: LiveEventRow[];
   sequences: LiveSequenceRow[];
   playerName: (id: string | null) => string;
@@ -220,6 +223,35 @@ export function LiveWindowReport({
           )}
         </CardContent>
       </Card>
+
+      {(() => {
+        const inWin = bookmarks.filter((b) => {
+          const w = r.window;
+          if (w.id === "full_match") return true;
+          if (w.id === "last10") {
+            const m = r.rangeLabel.match(/^(\d+)'/);
+            return m ? b.minute >= Number(m[1]) : false;
+          }
+          if (w.period && b.period !== w.period) return false;
+          return w.from === undefined || (b.minute >= w.from && b.minute < (w.to ?? Infinity));
+        });
+        if (inWin.length === 0) return null;
+        return (
+          <Card className="break-inside-avoid border-warning/50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base">★ Key moments to show the players</CardTitle>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2 pb-4">
+              {inWin.map((b) => (
+                <span key={b.id} className="rounded-md border px-3 py-1.5 text-sm">
+                  <strong className="tabular-nums">{b.minute}&apos;{String(b.second).padStart(2, "0")}</strong>
+                  {b.note ? ` — ${b.note}` : ""}
+                </span>
+              ))}
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       <div className="grid gap-3 2xl:grid-cols-2">
         <MapSection title="Where we lose the ball" question="Every tagged loss — location, why, and who." tone="loss" s={r.losses} nameOf={playerName} causeTitle="How we lost it" playerTitle="Players involved" />

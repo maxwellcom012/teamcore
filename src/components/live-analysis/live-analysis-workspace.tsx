@@ -11,6 +11,14 @@ import { LiveEventPitch, type LivePoint } from "@/components/live-analysis/live-
 import { LiveSetupPanel } from "@/components/live-analysis/live-setup-panel";
 import { LiveResultsDashboard } from "@/components/live-analysis/live-results-dashboard";
 import { LiveWindowReport } from "@/components/live-analysis/live-window-report";
+import { QuickBenchPad, zoneCentre } from "@/components/live-analysis/quick-bench-pad";
+import {
+  addBookmark,
+  listBookmarks,
+  removeBookmark,
+  updateBookmarkNote,
+  type LiveBookmark,
+} from "@/lib/live-analysis/bookmarks";
 import { useLiveClock } from "@/components/live-analysis/use-live-clock";
 import {
   enqueue,
@@ -90,6 +98,9 @@ export function LiveAnalysisWorkspace({
   const navigate = useNavigate();
   const local = isLocalSessionId(sessionId);
   const [syncing, setSyncing] = useState(false);
+  const [quickMode, setQuickMode] = useState(true);
+  const [bookmarks, setBookmarks] = useState<LiveBookmark[]>([]);
+  useEffect(() => setBookmarks(listBookmarks(sessionId)), [sessionId]);
   const clock = useLiveClock(sessionId);
   const [mode, setMode] = useState<"setup" | "tag" | "report" | "results">("tag");
 
@@ -350,6 +361,43 @@ export function LiveAnalysisWorkspace({
     await persistEvent(input);
   }
 
+  async function commitQuick(v: {
+    type: LiveEventType;
+    outcome: LiveOutcome;
+    zone: { row: 0 | 1 | 2; col: 0 | 1 | 2 };
+    playerId: string | null;
+  }) {
+    const { minute, second } = clockToMinuteSecond(clockMs, period);
+    const { x, y } = zoneCentre(v.zone);
+    await persistEvent({
+      sessionId,
+      clientEventId: newClientEventId(),
+      phase: phaseOfType(v.type),
+      eventType: v.type,
+      outcome: v.outcome,
+      channel: channelFromY(y),
+      period,
+      clockMs,
+      minute,
+      second,
+      x: Math.round(x * 10) / 10,
+      y: Math.round(y * 10) / 10,
+      playerId: v.playerId,
+      note: null,
+    });
+  }
+
+  function bookmarkNow() {
+    if (!taggingAllowed) {
+      toast.error("Start a half first");
+      return;
+    }
+    const { minute, second } = clockToMinuteSecond(clockMs, period);
+    addBookmark(sessionId, { period, minute, second, note: "" });
+    setBookmarks(listBookmarks(sessionId));
+    toast.success(`★ Key moment saved at ${minute}'${String(second).padStart(2, "0")}`);
+  }
+
   function addStep(playerId: string | null) {
     if (!stepPoint) return;
     const step: PendingStep = {
@@ -552,6 +600,7 @@ export function LiveAnalysisWorkspace({
           sequences={sequences}
           playerName={playerName}
           opponent={session?.opponent}
+          bookmarks={bookmarks}
           defaultWindow={period === "half_time" ? "first_half" : period === "full_time" ? "full_match" : "last10"}
         />
       )}
@@ -567,6 +616,64 @@ export function LiveAnalysisWorkspace({
       )}
 
       {mode === "tag" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button size="sm" variant={quickMode ? "default" : "outline"} onClick={() => setQuickMode(true)}>
+            Quick mode (bench)
+          </Button>
+          <Button size="sm" variant={!quickMode ? "default" : "outline"} onClick={() => setQuickMode(false)}>
+            Detailed mode
+          </Button>
+        </div>
+      )}
+
+      {mode === "tag" && quickMode && (
+        <div className="space-y-3">
+          <QuickBenchPad
+            enabled={taggingAllowed}
+            xi={xi}
+            playerName={playerName}
+            onSave={(v) => void commitQuick(v)}
+            onBookmark={bookmarkNow}
+          />
+          {bookmarks.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">★ Key moments ({bookmarks.length})</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-1.5 pb-3">
+                {bookmarks.map((b) => (
+                  <div key={b.id} className="flex items-center gap-2">
+                    <Badge variant="outline" className="shrink-0 tabular-nums">
+                      {b.minute}&apos;{String(b.second).padStart(2, "0")}
+                    </Badge>
+                    <Input
+                      className="h-9 text-sm"
+                      placeholder="What happened? (optional)"
+                      defaultValue={b.note}
+                      onBlur={(e) => {
+                        updateBookmarkNote(sessionId, b.id, e.target.value);
+                        setBookmarks(listBookmarks(sessionId));
+                      }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => {
+                        removeBookmark(sessionId, b.id);
+                        setBookmarks(listBookmarks(sessionId));
+                      }}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+        </div>
+      )}
+
+      {mode === "tag" && !quickMode && (
         <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
           <Card>
             <CardContent className="space-y-2 py-3">
