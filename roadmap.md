@@ -46,3 +46,4 @@
 - [x] Video Library settings tab (access, downloads, clip/download limits)
 
 - [x] Live Analysis: offline device sessions + auto upload, Coach Report (10-minute windows, half, match; maps with numbers)
+- [x] Live Analysis: quick bench mode (zone + one-tap action, keyboard) and key-moment star

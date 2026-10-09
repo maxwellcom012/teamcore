@@ -88,7 +88,7 @@ function MapSection({
             />
           ))}
           {s.total === 0 && (
-            <span className="absolute inset-0 flex items-center justify-center text-sm font-semibold text-primary-foreground/80">
+            <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md bg-background/80 px-3 py-1 text-sm font-semibold text-foreground">
               Nothing tagged in this window
             </span>
           )}
