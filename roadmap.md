@@ -44,3 +44,5 @@
 - [x] Live notifications (realtime + unread badge, Unread/All filters)
 - [x] Player access to assigned playlists only (RLS + assignment UI)
 - [x] Video Library settings tab (access, downloads, clip/download limits)
+
+- [x] Live Analysis: offline device sessions + auto upload, Coach Report (10-minute windows, half, match; maps with numbers)
