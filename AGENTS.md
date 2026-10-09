@@ -12,3 +12,6 @@
 - Team defending decision analysis must consume the canonical sequence and action-taxonomy outputs; never redefine possession losses, recoveries, or orientation in presentation code.
 
 - Usage analytics go through the single tracker in src/lib/activity (global route tracking + explicit trackActivity calls); never add per-page logging — keeps events consistent and deduplicated.
+
+- Live Analysis offline sessions live in src/lib/live-analysis/local-sessions.ts (localStorage, `local-` ids) and upload step-by-step, idempotently, via src/components/live-analysis/local-sync.ts — keeps a full match taggable with no internet.
+- Live Coach Report (time windows, map + numbers) is computed only in src/lib/live-analysis/window-report.ts from tagged live rows — one source for the report.
