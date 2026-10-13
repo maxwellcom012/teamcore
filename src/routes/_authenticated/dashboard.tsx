@@ -143,8 +143,8 @@ function DashboardPage() {
       attention.push({ text: `${data.injuries.active} active injur${data.injuries.active === 1 ? "y" : "ies"}`, to: "/injuries", tone: "red" });
     if (canViewCorrectives && data.corrective.overdue_assignments > 0)
       attention.push({ text: `${data.corrective.overdue_assignments} overdue corrective assignment${data.corrective.overdue_assignments === 1 ? "" : "s"}`, to: "/corrective-programs", tone: "amber" });
-    if (canViewWellness && data.players.total > 0 && data.wellness.completion_rate_today < 70)
-      attention.push({ text: `Wellness completion today is ${data.wellness.completion_rate_today}%`, to: "/wellness/dashboard", tone: "amber" });
+    if (canViewWellness && data.players.total > 0 && (data.wellness?.completion_rate_today ?? 100) < 70)
+      attention.push({ text: `Wellness completion today is ${(data.wellness?.completion_rate_today ?? 0)}%`, to: "/wellness/dashboard", tone: "amber" });
     if (canViewAvailability && data.players.unavailable > 0)
       attention.push({ text: `${data.players.unavailable} player${data.players.unavailable === 1 ? "" : "s"} unavailable`, to: "/availability-dashboard", tone: "amber" });
   }
@@ -189,10 +189,10 @@ function DashboardPage() {
               <StatCard label="Latest session" value={data.attendance.latest_session_rate == null ? "—" : `${data.attendance.latest_session_rate}%`} hint="Attendance" icon={CalendarCheck} to="/attendance" />
             )}
             {canViewLoad && (
-              <StatCard label="sRPE today" value={String(data.srpe.submitted_today)} hint="Players rated" icon={Activity} to="/training-load" />
+              <StatCard label="sRPE today" value={String(data.srpe?.submitted_today ?? 0)} hint="Players rated" icon={Activity} to="/training-load" />
             )}
             {canViewWellness && (
-              <StatCard label="Wellness today" value={`${data.wellness.completion_rate_today}%`} hint={`${data.wellness.submitted_today} submitted`} icon={HeartPulse} to="/wellness/dashboard" />
+              <StatCard label="Wellness today" value={`${data.wellness?.completion_rate_today ?? 0}%`} hint={`${data.wellness?.submitted_today ?? 0} submitted`} icon={HeartPulse} to="/wellness/dashboard" />
             )}
             {injuriesActive && canViewInjuries && (
               <StatCard label="Injuries" value={String(data.injuries.active)} hint={`${data.injuries.recovering} recovering`} icon={Bandage} to="/injuries" />
