@@ -59,81 +59,80 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-  --font-display: "Bebas Neue", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 1.1rem;
 
-  /* Charcoal & Ember — approved analysis-terminal palette. */
-  --background: oklch(0.145 0.004 35);
-  --foreground: oklch(0.94 0.008 45);
+  /* Slate-teal & Gold — soft mint canvas, deep teal panels, gold actions. */
+  --background: oklch(0.93 0.012 175);
+  --foreground: oklch(0.33 0.03 175);
 
-  --card: oklch(0.205 0.006 35);
-  --card-foreground: oklch(0.94 0.008 45);
-  --popover: oklch(0.205 0.006 35);
-  --popover-foreground: oklch(0.94 0.008 45);
+  --card: oklch(0.995 0.003 175);
+  --card-foreground: oklch(0.33 0.03 175);
+  --popover: oklch(0.995 0.003 175);
+  --popover-foreground: oklch(0.33 0.03 175);
 
-  /* Ember primary */
-  --primary: oklch(0.67 0.18 35);
-  --primary-foreground: oklch(0.15 0.004 35);
+  --primary: oklch(0.72 0.13 80);
+  --primary-foreground: oklch(0.99 0.005 80);
 
-  --secondary: oklch(0.29 0.007 35);
-  --secondary-foreground: oklch(0.94 0.008 45);
+  --secondary: oklch(0.42 0.035 175);
+  --secondary-foreground: oklch(0.97 0.006 175);
 
-  --muted: oklch(0.255 0.006 35);
-  --muted-foreground: oklch(0.68 0.012 45);
+  --muted: oklch(0.95 0.01 175);
+  --muted-foreground: oklch(0.52 0.025 175);
 
-  --accent: oklch(0.31 0.035 35);
-  --accent-foreground: oklch(0.96 0.008 45);
+  --accent: oklch(0.9 0.02 175);
+  --accent-foreground: oklch(0.3 0.03 175);
 
-  --destructive: oklch(0.62 0.24 25);
-  --destructive-foreground: oklch(0.98 0.005 250);
+  --destructive: oklch(0.6 0.2 25);
+  --destructive-foreground: oklch(0.98 0.005 25);
 
-  --warning: oklch(0.78 0.16 75);
+  --warning: oklch(0.72 0.14 70);
   --warning-foreground: oklch(0.2 0.03 75);
-  --success: oklch(0.72 0.19 148);
-  --success-foreground: oklch(0.16 0.03 250);
+  --success: oklch(0.6 0.13 160);
+  --success-foreground: oklch(0.98 0.01 160);
 
-  --pitch: oklch(0.72 0.19 148);
-  --pitch-foreground: oklch(0.16 0.03 250);
+  --pitch: oklch(0.6 0.13 160);
+  --pitch-foreground: oklch(0.98 0.01 160);
 
-  --border: oklch(0.34 0.008 35);
-  --input: oklch(0.29 0.007 35);
-  --ring: oklch(0.67 0.18 35);
+  --border: oklch(0.88 0.015 175);
+  --input: oklch(0.94 0.012 175);
+  --ring: oklch(0.72 0.13 80);
 
-  --chart-1: oklch(0.72 0.19 148);
-  --chart-2: oklch(0.7 0.15 200);
-  --chart-3: oklch(0.75 0.17 75);
-  --chart-4: oklch(0.65 0.22 300);
-  --chart-5: oklch(0.62 0.24 25);
+  --chart-1: oklch(0.72 0.13 80);
+  --chart-2: oklch(0.45 0.04 175);
+  --chart-3: oklch(0.62 0.12 160);
+  --chart-4: oklch(0.6 0.12 250);
+  --chart-5: oklch(0.6 0.2 25);
 
-  --sidebar: oklch(0.165 0.004 35);
-  --sidebar-foreground: oklch(0.9 0.01 45);
-  --sidebar-primary: oklch(0.67 0.18 35);
-  --sidebar-primary-foreground: oklch(0.15 0.004 35);
-  --sidebar-accent: oklch(0.255 0.006 35);
-  --sidebar-accent-foreground: oklch(0.96 0.008 45);
-  --sidebar-border: oklch(0.3 0.007 35);
-  --sidebar-ring: oklch(0.67 0.18 35);
+  --sidebar: oklch(0.42 0.035 175);
+  --sidebar-foreground: oklch(0.96 0.008 175);
+  --sidebar-primary: oklch(0.72 0.13 80);
+  --sidebar-primary-foreground: oklch(0.99 0.005 80);
+  --sidebar-accent: oklch(0.47 0.035 175);
+  --sidebar-accent-foreground: oklch(0.99 0.005 175);
+  --sidebar-border: oklch(0.5 0.03 175);
+  --sidebar-ring: oklch(0.72 0.13 80);
 
-  --brand-red: oklch(0.62 0.22 25);
+  --brand-red: oklch(0.6 0.2 25);
   --brand-red-foreground: oklch(0.98 0.005 25);
 
-  --gradient-pitch: linear-gradient(135deg, oklch(0.72 0.19 148), oklch(0.55 0.16 165));
-  --gradient-surface: linear-gradient(180deg, oklch(0.22 0.022 250), oklch(0.18 0.02 250));
-  --gradient-brand: linear-gradient(135deg, oklch(0.72 0.19 148), oklch(0.62 0.22 25));
-  --shadow-glow: 0 10px 40px -12px oklch(0.72 0.19 148 / 0.35);
-  --shadow-card: 0 1px 0 0 oklch(1 0 0 / 0.04) inset, 0 8px 24px -12px oklch(0 0 0 / 0.5);
+  --gradient-pitch: linear-gradient(135deg, oklch(0.76 0.13 85), oklch(0.66 0.13 70));
+  --gradient-surface: linear-gradient(180deg, oklch(0.995 0.003 175), oklch(0.96 0.01 175));
+  --gradient-brand: linear-gradient(135deg, oklch(0.72 0.13 80), oklch(0.42 0.035 175));
+  --shadow-glow: 0 10px 30px -12px oklch(0.72 0.13 80 / 0.5);
+  --shadow-card: 0 12px 30px -18px oklch(0.33 0.03 175 / 0.35);
 
-  /* Visualization pitch canvas — dark, app-native analysis surface.
+/* Visualization pitch canvas — dark, app-native analysis surface.
      Used by the Match Visualization Center (pitch background + line work). */
-  --pitch-surface: oklch(0.12 0.005 35);
-  --pitch-surface-2: oklch(0.18 0.008 35);
-  --pitch-line: oklch(0.9 0.01 45 / 0.42);
-  --pitch-line-soft: oklch(0.9 0.01 45 / 0.16);
-  --pitch-accent: oklch(0.67 0.18 35 / 0.35);
+  --pitch-surface: oklch(0.38 0.035 175);
+  --pitch-surface-2: oklch(0.43 0.035 175);
+  --pitch-line: oklch(0.97 0.01 175 / 0.5);
+  --pitch-line-soft: oklch(0.97 0.01 175 / 0.18);
+  --pitch-accent: oklch(0.72 0.13 80 / 0.4);
 
 
   /* Statistic-category palette — used by Radar wedges and Comparison
@@ -146,10 +145,7 @@
   --cat-other: oklch(0.65 0.02 250);
 }
 
-.dark {
-  --background: oklch(0.145 0.004 35);
-  --foreground: oklch(0.94 0.008 45);
-}
+.dark {}
 
 /* ---------- Theme variants (data-theme on <html>) ---------- */
 
@@ -240,8 +236,13 @@
 
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: 0.01em;
   }
+  button, a, input, select, textarea {
+    transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease, transform 150ms ease;
+  }
+  button:active:not(:disabled) { transform: scale(0.97); }
 }
 
 /* iOS notch / Android display-cutout safe areas. Required because the app
@@ -371,3 +372,9 @@ body {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
 }
+
+@keyframes page-rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
