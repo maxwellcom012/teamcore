@@ -97,7 +97,7 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
   const key = events.filter((e) =>
     ["pass_key", "chance_created", "assist"].includes(e.event_type),
   ).length;
-  const long = events.filter((e) => e.event_type === "long_ball").length;
+  const long = events.filter(isLongPass).length;
   const prog = events.filter(isProgressive).length;
   const crosses = events.filter((e) => e.event_type === "cross").length;
 

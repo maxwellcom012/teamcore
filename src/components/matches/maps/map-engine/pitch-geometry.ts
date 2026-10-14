@@ -104,3 +104,10 @@ export function passDirection(e: OverlayEvent): PassDirection | null {
   if (dx < -3) return "backward";
   return "lateral";
 }
+
+/** Long pass: tagged long ball, or any pass ≥ 30 m on a 105 × 68 m pitch. */
+export function isLongPass(e: OverlayEvent): boolean {
+  if (e.event_type === "long_ball") return true;
+  if (e.x_start == null || e.y_start == null || e.x_end == null || e.y_end == null) return false;
+  return Math.hypot((e.x_end - e.x_start) * 1.05, (e.y_end - e.y_start) * 0.68) >= 30;
+}
