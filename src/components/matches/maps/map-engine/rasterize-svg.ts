@@ -26,6 +26,7 @@ const CHART_VARS = [
   "--border",
   "--muted-foreground",
   "--foreground",
+  "--pitch-ink",
   "--primary",
 ] as const;
 

@@ -82,13 +82,21 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
     if (d === "forward") fwd++;
     else if (d === "backward") back++;
     else if (d === "lateral") lat++;
-    const l = eventLength(e);
+    // Pitch coordinates are 0–100 on both axes; convert to metres on a
+    // standard 105 × 68 m pitch so the coach reads a real distance.
+    const l =
+      eventLength(e) == null
+        ? null
+        : Math.hypot(((e.x_end ?? 0) - (e.x_start ?? 0)) * 1.05, ((e.y_end ?? 0) - (e.y_start ?? 0)) * 0.68);
     if (l != null) {
       lenSum += l;
       lenN++;
     }
   }
-  const key = events.filter((e) => e.event_type === "pass_key").length;
+  // Same definition the Key Passes map draws (pass_key, chance_created, assist).
+  const key = events.filter((e) =>
+    ["pass_key", "chance_created", "assist"].includes(e.event_type),
+  ).length;
   const long = events.filter((e) => e.event_type === "long_ball").length;
   const prog = events.filter(isProgressive).length;
   const crosses = events.filter((e) => e.event_type === "cross").length;
@@ -100,7 +108,7 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
         { label: "Total passes", value: String(events.length), emphasis: true },
         { label: "Completed", value: String(completed) },
         { label: "Completion", value: pct(completed, events.length), emphasis: true },
-        { label: "Average length", value: lenN ? `${one(lenSum / lenN)} u` : "—" },
+        { label: "Average length", value: lenN ? `${one(lenSum / lenN)} m` : "—" },
       ],
     },
     {

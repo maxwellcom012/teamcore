@@ -163,7 +163,7 @@ export function ChannelsLayer({
               textAnchor="middle"
               fontSize={2.7}
               fontWeight={600}
-              className="fill-foreground"
+              fill="var(--pitch-ink)"
               opacity={0.85}
               paintOrder="stroke"
               stroke="var(--pitch-surface)"
@@ -178,7 +178,7 @@ export function ChannelsLayer({
                 textAnchor="middle"
                 fontSize={2.3}
                 fontWeight={500}
-                className="fill-foreground"
+                fill="var(--pitch-ink)"
                 opacity={0.72}
                 paintOrder="stroke"
                 stroke="var(--pitch-surface)"

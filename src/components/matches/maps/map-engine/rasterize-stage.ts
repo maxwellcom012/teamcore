@@ -28,6 +28,7 @@ const PITCH_VARS = [
   "--pitch-line-soft",
   "--pitch-surface",
   "--pitch-surface-2",
+  "--pitch-ink",
 ] as const;
 
 type PitchVar = (typeof PITCH_VARS)[number];
@@ -37,6 +38,7 @@ const FALLBACKS: Record<PitchVar, string> = {
   "--pitch-line-soft": "oklch(0.97 0.005 250 / 0.14)",
   "--pitch-surface": "oklch(0.15 0.018 250)",
   "--pitch-surface-2": "oklch(0.19 0.022 250)",
+  "--pitch-ink": "oklch(0.97 0.01 175)",
 };
 
 function loadImage(src: string): Promise<HTMLImageElement> {

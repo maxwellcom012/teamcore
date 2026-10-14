@@ -146,8 +146,8 @@ function PassNetwork() {
                 <text
                   x={p.x}
                   y={p.y}
-                  fill="currentColor"
-                  className="fill-foreground"
+                  
+                  fill="var(--pitch-ink)"
                   fontSize={r * 0.95}
                   fontWeight={700}
                   textAnchor="middle"
@@ -163,7 +163,7 @@ function PassNetwork() {
                   fontSize={2.4}
                   fontWeight={600}
                   textAnchor="middle"
-                  className="fill-foreground"
+                  fill="var(--pitch-ink)"
                   paintOrder="stroke"
                   stroke="var(--pitch-surface)"
                   strokeWidth={0.7}

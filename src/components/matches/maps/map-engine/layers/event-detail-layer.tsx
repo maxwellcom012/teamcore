@@ -67,7 +67,7 @@ export function EventDetailLayer({
               textAnchor="middle"
               fontSize={2.6}
               fontWeight={700}
-              className="fill-foreground"
+              fill="var(--pitch-ink)"
               paintOrder="stroke"
               stroke="var(--pitch-surface)"
               strokeWidth={0.8}
@@ -81,7 +81,7 @@ export function EventDetailLayer({
                 textAnchor="middle"
                 fontSize={2.3}
                 fontWeight={500}
-                className="fill-foreground"
+                fill="var(--pitch-ink)"
                 opacity={0.78}
                 paintOrder="stroke"
                 stroke="var(--pitch-surface)"
