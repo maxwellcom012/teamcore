@@ -1,3 +1,5 @@
+import { analyseFlankBalance, type FlowEvent } from "@/lib/team-game-flow";
+import { FlankBalancePanel } from "@/components/team-game-flow/game-flow-panels";
 // Team Profile → Out of Possession → Defending.
 // Coach-facing presentation over canonical action and sequence engines only.
 
@@ -72,6 +74,7 @@ export function TeamDefendingView() {
     return {
       analysis: analyseTeamDefending(context.events as unknown as DefendEvent[], context.totalMatches),
       matches: context.matches,
+      flank: analyseFlankBalance(context.events as unknown as FlowEvent[]),
     };
   }, [engine, filters]);
   const built = useMemo(
@@ -223,6 +226,8 @@ export function TeamDefendingView() {
             <ActionMapLegend note={selectedMap.totals ? `${selectedMap.totals.successful} won · ${selectedMap.totals.unsuccessful} lost · ${selectedMap.totals.undecided} not tagged` : undefined} />
           </Panel>
         </div>
+
+        {scoped?.flank ? <FlankBalancePanel balance={scoped.flank} /> : null}
 
         <Panel title="Recovery to attack" source="derived" note="What our tagged regain sequences produced; no speed or timing verdict is inferred.">
           {recoveryToAttack ? (

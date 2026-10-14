@@ -7,6 +7,7 @@
 import { isBallLoss } from "@/lib/matches/action-taxonomy";
 import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
 import { shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
+import { CONCEDED_GOAL_TYPE } from "@/lib/matches/conceded-goal";
 import { CHANNELS, channelOfY, type ChannelKey } from "@/components/matches/maps/map-engine/channels";
 
 export interface FlowEvent {
@@ -30,6 +31,7 @@ export const MAX_VALID_MINUTE = 130;
 
 const isOwn = (e: FlowEvent) => e.side !== "opponent";
 const isOpp = (e: FlowEvent) => e.side === "opponent";
+const isConceded = (e: FlowEvent) => e.event_type === CONCEDED_GOAL_TYPE;
 const isShotRow = (e: FlowEvent) => isShotAttempt(e) || isGoalEvent(e);
 
 function clock(e: FlowEvent): number | null {
@@ -54,7 +56,6 @@ export interface PeriodBin {
   shotsFor: number;
   xgFor: number;
   goalsFor: number;
-  shotsAgainst: number;
   goalsAgainst: number;
   losses: number;
 }
@@ -85,12 +86,12 @@ export interface GameStateRow {
   minutes: number;
   shotsFor: number;
   xgFor: number;
-  shotsAgainst: number;
+  goalsAgainst: number;
   losses: number;
   /** Per 10 minutes in this state; null when < 10 minutes were spent there. */
   shotsForPer10: number | null;
   xgForPer10: number | null;
-  shotsAgainstPer10: number | null;
+  goalsAgainstPer10: number | null;
   lossesPer10: number | null;
 }
 
@@ -107,11 +108,9 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
   const ownShots = all.filter((e) => isOwn(e) && isShotRow(e));
   const xg = xgById(ownShots);
   const ownShotIds = new Set(xg.keys()); // canonical attempts only
-  const oppShotIds = new Set(
-    shotsWithXG(all.filter((e) => isOpp(e) && isShotRow(e)) as unknown as XgEvent[]).map(
-      (s) => (s.event as unknown as FlowEvent).id,
-    ),
-  );
+  // Only goals against us are tagged (no opponent shot tagging), so the
+  // "against" side is goals conceded — never estimated shots.
+  const oppShotIds = new Set(all.filter(isConceded).map((e) => e.id));
 
   const bins: PeriodBin[] = BIN_LABELS.map((label) => ({
     key: label,
@@ -119,7 +118,6 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
     shotsFor: 0,
     xgFor: 0,
     goalsFor: 0,
-    shotsAgainst: 0,
     goalsAgainst: 0,
     losses: 0,
   }));
@@ -140,8 +138,7 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
       bin.xgFor += xg.get(e.id) ?? 0;
       if (isGoalEvent(e)) bin.goalsFor++;
     } else if (oppShotIds.has(e.id)) {
-      bin.shotsAgainst++;
-      if (isGoalEvent(e)) bin.goalsAgainst++;
+      bin.goalsAgainst++;
     } else {
       bin.losses++;
     }
@@ -150,9 +147,9 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
 
   // ---------------- 2. game state ----------------
   const acc: Record<GameState, Omit<GameStateRow, "label" | "state" | `${string}Per10`>> = {
-    leading: { minutes: 0, shotsFor: 0, xgFor: 0, shotsAgainst: 0, losses: 0 },
-    level: { minutes: 0, shotsFor: 0, xgFor: 0, shotsAgainst: 0, losses: 0 },
-    trailing: { minutes: 0, shotsFor: 0, xgFor: 0, shotsAgainst: 0, losses: 0 },
+    leading: { minutes: 0, shotsFor: 0, xgFor: 0, goalsAgainst: 0, losses: 0 },
+    level: { minutes: 0, shotsFor: 0, xgFor: 0, goalsAgainst: 0, losses: 0 },
+    trailing: { minutes: 0, shotsFor: 0, xgFor: 0, goalsAgainst: 0, losses: 0 },
   };
   const byMatch = new Map<string, FlowEvent[]>();
   for (const e of all) {
@@ -178,13 +175,13 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
       if (ownShotIds.has(e.id)) {
         s.shotsFor++;
         s.xgFor += xg.get(e.id) ?? 0;
-      } else if (oppShotIds.has(e.id)) s.shotsAgainst++;
+      } else if (oppShotIds.has(e.id)) s.goalsAgainst++;
       else if (isOwn(e) && isBallLoss(e)) s.losses++;
       // The score changes AFTER the goal event itself is counted.
       if (ownShotIds.has(e.id) && isGoalEvent(e)) {
         gf++;
         anyGoal = true;
-      } else if (oppShotIds.has(e.id) && isGoalEvent(e)) {
+      } else if (oppShotIds.has(e.id)) {
         ga++;
         anyGoal = true;
       }
@@ -201,11 +198,11 @@ export function analyseGameFlow(events: readonly FlowEvent[]): GameFlowAnalysis 
       minutes: Math.round(a.minutes),
       shotsFor: a.shotsFor,
       xgFor: round(a.xgFor),
-      shotsAgainst: a.shotsAgainst,
+      goalsAgainst: a.goalsAgainst,
       losses: a.losses,
       shotsForPer10: per10(a.shotsFor, a.minutes),
       xgForPer10: per10(a.xgFor, a.minutes),
-      shotsAgainstPer10: per10(a.shotsAgainst, a.minutes),
+      goalsAgainstPer10: per10(a.goalsAgainst, a.minutes),
       lossesPer10: per10(a.losses, a.minutes),
     };
   });
@@ -302,7 +299,10 @@ export interface SetPieceFollowUp {
   untimed: number;
 }
 
-const DELIVERY_TYPES = new Set(["corner", "corner_kick", "free_kick"]);
+const DELIVERY_TYPES = new Set(["corner_won", "corner_conceded", "free_kick"]);
+
+/** Who takes it: corner_conceded is the opponent's corner tagged from our side. */
+const takenByUs = (e: FlowEvent) => e.event_type !== "corner_conceded" && isOwn(e);
 
 export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceFollowUp {
   const out: SetPieceFollowUp = {
@@ -328,10 +328,12 @@ export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceF
         (s) => (s.event as unknown as FlowEvent).id,
       ),
     );
-    const shots = list.filter((e) => shotIds.has(e.id) && clock(e) != null);
+    const shots = list.filter(
+      (e) => (shotIds.has(e.id) || isConceded(e)) && clock(e) != null,
+    );
     for (const sp of list) {
       if (!DELIVERY_TYPES.has(sp.event_type)) continue;
-      const own = isOwn(sp);
+      const own = takenByUs(sp);
       // A direct free-kick shot is tagged as a shot, not a delivery.
       const t = clock(sp);
       if (own) out.forTaken++;
@@ -342,13 +344,13 @@ export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceF
       }
       const follow = shots.filter(
         (s) =>
-          isOwn(s) === own &&
+          !isConceded(s) === own &&
           s.period === sp.period &&
           clock(s)! >= t &&
           clock(s)! - t <= SET_PIECE_FOLLOW_SECONDS,
       );
       const shot = follow.length > 0;
-      const goal = follow.some(isGoalEvent);
+      const goal = follow.some((f) => isGoalEvent(f) || isConceded(f));
       if (own) {
         if (shot) out.forShots++;
         if (goal) out.forGoals++;
