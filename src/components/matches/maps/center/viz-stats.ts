@@ -240,7 +240,7 @@ function shootersBlock(
   );
   const acc = new Map<string, { name: string; n: number; xgs: number[] }>();
   for (const s of withXg) {
-    const id = (s as unknown as OverlayEvent).player_id;
+    const id = (s.event as unknown as OverlayEvent).player_id;
     if (!id) continue;
     const name = nameOf(id);
     if (!name) continue;
