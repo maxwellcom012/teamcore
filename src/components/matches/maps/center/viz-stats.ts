@@ -443,6 +443,7 @@ export function buildStatBlocks(
   category: MapCategory,
   events: OverlayEvent[],
   mapId?: string,
+  nameOf?: (id: string) => string | undefined,
 ): StatBlock[] {
   if (!events.length) return [];
   const channelTitle = mapId ? CHANNEL_MAP_TITLES[mapId] : undefined;
@@ -451,7 +452,7 @@ export function buildStatBlocks(
     case "passing":
       return passingBlocks(events);
     case "attacking":
-      return attackingBlocks(events, mapId);
+      return attackingBlocks(events, mapId, nameOf);
     case "defensive":
       return defensiveBlocks(events);
     case "goalkeeping":
