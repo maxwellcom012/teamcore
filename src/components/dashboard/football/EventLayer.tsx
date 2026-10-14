@@ -66,9 +66,9 @@ function Marker({
 
 export function EventLayer({
   events,
-  color = "hsl(var(--primary))",
+  color = "var(--primary)",
   defaultSize = 0.9,
-  labelColor = "hsl(var(--primary-foreground))",
+  labelColor = "var(--primary-foreground)",
 }: EventLayerProps) {
   return (
     <g pointerEvents="none">

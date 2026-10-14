@@ -92,8 +92,8 @@ export function TeamComparisonPage({
 
         <DashboardFootballSection
           legend={[
-            { id: "left", label: leftLabel, color: "hsl(var(--primary))" },
-            { id: "right", label: rightLabel, color: "hsl(var(--muted-foreground))" },
+            { id: "left", label: leftLabel, color: "var(--primary)" },
+            { id: "right", label: rightLabel, color: "var(--muted-foreground)" },
           ]}
         />
       </DashboardContent>

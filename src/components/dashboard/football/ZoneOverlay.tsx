@@ -21,9 +21,9 @@ export interface ZoneOverlayProps {
 
 export function ZoneOverlay({
   zones,
-  color = "hsl(var(--primary))",
+  color = "var(--primary)",
   opacity = 0.2,
-  labelColor = "hsl(var(--foreground))",
+  labelColor = "var(--foreground)",
 }: ZoneOverlayProps) {
   return (
     <g pointerEvents="none">

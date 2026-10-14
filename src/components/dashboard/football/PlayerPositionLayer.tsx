@@ -21,8 +21,8 @@ export interface PlayerPositionLayerProps {
 
 export function PlayerPositionLayer({
   players,
-  color = "hsl(var(--primary))",
-  labelColor = "hsl(var(--primary-foreground))",
+  color = "var(--primary)",
+  labelColor = "var(--primary-foreground)",
   defaultSize = 1.8,
   showNames = false,
 }: PlayerPositionLayerProps) {
@@ -52,7 +52,7 @@ export function PlayerPositionLayer({
               <text
                 x={cx}
                 y={cy + r + 1.5}
-                fill="hsl(var(--foreground))"
+                fill="var(--foreground)"
                 fontSize={1.6}
                 textAnchor="middle"
                 dominantBaseline="hanging"

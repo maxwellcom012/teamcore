@@ -31,10 +31,10 @@ const OUTCOME_STROKE: Record<ShotOutcome, boolean> = {
 
 export function ShotMapLayer({
   shots,
-  goalColor = "hsl(var(--primary))",
-  onTargetColor = "hsl(var(--accent))",
-  offTargetColor = "hsl(var(--muted-foreground))",
-  blockedColor = "hsl(var(--destructive))",
+  goalColor = "var(--primary)",
+  onTargetColor = "var(--accent)",
+  offTargetColor = "var(--muted-foreground)",
+  blockedColor = "var(--destructive)",
   defaultRadius = 0.9,
 }: ShotMapLayerProps) {
   const colorFor = (outcome?: ShotOutcome): string => {

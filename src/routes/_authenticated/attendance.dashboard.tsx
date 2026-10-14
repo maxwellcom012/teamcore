@@ -422,9 +422,9 @@ function AttendanceDashboardPage() {
                     <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip {...chartTooltipProps} />
-                    <Bar dataKey="present" stackId="a" fill="hsl(var(--primary))" />
+                    <Bar dataKey="present" stackId="a" fill="var(--primary)" />
                     <Bar dataKey="late" stackId="a" fill="#f59e0b" />
-                    <Bar dataKey="absent" stackId="a" fill="hsl(var(--destructive))" />
+                    <Bar dataKey="absent" stackId="a" fill="var(--destructive)" />
                   </BarChart>
                 </ResponsiveContainer>
               )}

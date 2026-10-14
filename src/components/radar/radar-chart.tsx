@@ -220,7 +220,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
               key={`ring-${ringIdx}`}
               points={ringPts.map((p) => `${p.x},${p.y}`).join(" ")}
               fill="none"
-              stroke="hsl(var(--border))"
+              stroke="var(--border)"
               strokeOpacity={0.5}
             />
           );
@@ -253,7 +253,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
                 y1={cy}
                 x2={outer.x}
                 y2={outer.y}
-                stroke="hsl(var(--border))"
+                stroke="var(--border)"
                 strokeOpacity={0.6}
               />
               <text
@@ -302,7 +302,7 @@ export function RadarChart({ input, axisIds, mode, size = 420 }: RadarChartProps
                   cy={p.y}
                   r={3.5}
                   fill={color}
-                  stroke="hsl(var(--background))"
+                  stroke="var(--background)"
                   strokeWidth={1.5}
                   onMouseEnter={() =>
                     setHover({

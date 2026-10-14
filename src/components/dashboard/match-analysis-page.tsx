@@ -126,8 +126,8 @@ export function MatchAnalysisPage({
           <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
           <DashboardFootballSection
             legend={[
-              { id: "home", label: "Home", color: "hsl(var(--primary))" },
-              { id: "away", label: "Away", color: "hsl(var(--muted-foreground))" },
+              { id: "home", label: "Home", color: "var(--primary)" },
+              { id: "away", label: "Away", color: "var(--muted-foreground)" },
             ]}
           />
         </DashboardContent>

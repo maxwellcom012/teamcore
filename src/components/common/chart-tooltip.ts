@@ -1,13 +1,13 @@
 // Shared Recharts <Tooltip /> styling that respects the app theme (light/dark).
 export const chartTooltipProps = {
-  cursor: { fill: "hsl(var(--muted) / 0.3)" },
+  cursor: { fill: "color-mix(in oklab, var(--muted) 30%, transparent)" },
   contentStyle: {
-    background: "hsl(var(--popover))",
-    border: "1px solid hsl(var(--border))",
+    background: "var(--popover)",
+    border: "1px solid var(--border)",
     borderRadius: 8,
-    color: "hsl(var(--popover-foreground))",
+    color: "var(--popover-foreground)",
     fontSize: 12,
   },
-  labelStyle: { color: "hsl(var(--popover-foreground))" },
-  itemStyle: { color: "hsl(var(--popover-foreground))" },
+  labelStyle: { color: "var(--popover-foreground)" },
+  itemStyle: { color: "var(--popover-foreground)" },
 } as const;

@@ -44,7 +44,7 @@ export function PassNetworkMap({
             y1={a.y}
             x2={px(b.x)}
             y2={b.y}
-            stroke="hsl(var(--primary))"
+            stroke="var(--primary)"
             strokeWidth={0.25 + (e.count / maxEdge) * 1.1}
             strokeLinecap="round"
             opacity={0.25 + (e.count / maxEdge) * 0.5}
@@ -60,7 +60,7 @@ export function PassNetworkMap({
               cx={px(n.x)}
               cy={n.y}
               r={r}
-              fill="hsl(var(--primary))"
+              fill="var(--primary)"
               opacity={0.85}
               stroke="var(--pitch-line)"
               strokeWidth={0.18}
@@ -71,7 +71,7 @@ export function PassNetworkMap({
               textAnchor="middle"
               fontSize={2.4}
               fontWeight={700}
-              fill="hsl(var(--primary-foreground))"
+              fill="var(--primary-foreground)"
             >
               {p?.jersey ?? ""}
             </text>

@@ -89,8 +89,8 @@ export function TrainingAnalysisPage({
           <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
           <DashboardFootballSection
             legend={[
-              { id: "session", label: "Session", color: "hsl(var(--primary))" },
-              { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
+              { id: "session", label: "Session", color: "var(--primary)" },
+              { id: "reference", label: "Reference", color: "var(--muted-foreground)" },
             ]}
           />
         </DashboardContent>

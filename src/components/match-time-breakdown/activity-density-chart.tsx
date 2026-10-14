@@ -129,20 +129,20 @@ export function ActivityDensityChart({
                 <stop offset="100%" stopColor={defColor} stopOpacity={0.05} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" opacity={0.4} />
+            <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.4} />
             <XAxis
               dataKey="startSec"
               type="number"
               domain={[0, maxSec]}
               ticks={buildTicks(maxSec)}
               tickFormatter={(v: number) => `${Math.round(v / 60)}′`}
-              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-              stroke="hsl(var(--border))"
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              stroke="var(--border)"
             />
             <YAxis
               allowDecimals={false}
-              tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-              stroke="hsl(var(--border))"
+              tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              stroke="var(--border)"
               width={32}
             />
             <Tooltip
@@ -158,9 +158,9 @@ export function ActivityDensityChart({
                 x1={g.startSec}
                 x2={g.endSec}
                 y1={0}
-                fill="hsl(var(--muted-foreground))"
+                fill="var(--muted-foreground)"
                 fillOpacity={0.12}
-                stroke="hsl(var(--muted-foreground))"
+                stroke="var(--muted-foreground)"
                 strokeOpacity={0.25}
                 strokeDasharray="3 3"
                 ifOverflow="extendDomain"

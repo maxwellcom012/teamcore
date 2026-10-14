@@ -33,7 +33,7 @@ function mapsToLegend(maps: VisualizationReference[]): PitchLegendItem[] {
   return maps.map((m) => ({
     id: m.id,
     label: m.title ?? m.id,
-    color: "hsl(var(--primary))",
+    color: "var(--primary)",
     shape: "square",
   }));
 }

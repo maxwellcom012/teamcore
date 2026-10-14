@@ -18,7 +18,7 @@ export interface HeatmapLayerProps {
 
 export function HeatmapLayer({
   cells,
-  color = "hsl(var(--primary))",
+  color = "var(--primary)",
   opacity = 1,
 }: HeatmapLayerProps) {
   return (

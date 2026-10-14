@@ -19,8 +19,8 @@ export interface PassMapLayerProps {
 
 export function PassMapLayer({
   passes,
-  successColor = "hsl(var(--primary))",
-  failureColor = "hsl(var(--destructive))",
+  successColor = "var(--primary)",
+  failureColor = "var(--destructive)",
   strokeWidth = 0.4,
   opacity = 0.9,
 }: PassMapLayerProps) {

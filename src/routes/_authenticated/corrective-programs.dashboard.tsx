@@ -209,16 +209,16 @@ function DashboardPage() {
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip
                         contentStyle={{
-                          background: "hsl(var(--popover))",
-                          border: "1px solid hsl(var(--border))",
+                          background: "var(--popover)",
+                          border: "1px solid var(--border)",
                           borderRadius: 8,
-                          color: "hsl(var(--popover-foreground))",
+                          color: "var(--popover-foreground)",
                           fontSize: 12,
                         }}
-                        labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                        itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+                        labelStyle={{ color: "var(--popover-foreground)" }}
+                        itemStyle={{ color: "var(--popover-foreground)" }}
                       />
-                      <Line type="monotone" dataKey="adherence_pct" stroke="hsl(var(--primary))" />
+                      <Line type="monotone" dataKey="adherence_pct" stroke="var(--primary)" />
                     </LineChart>
                   </ResponsiveContainer>
                 )}
@@ -243,19 +243,19 @@ function DashboardPage() {
                       <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip
-                        cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
+                        cursor={{ fill: "color-mix(in oklab, var(--muted) 30%, transparent)" }}
                         contentStyle={{
-                          background: "hsl(var(--popover))",
-                          border: "1px solid hsl(var(--border))",
+                          background: "var(--popover)",
+                          border: "1px solid var(--border)",
                           borderRadius: 8,
-                          color: "hsl(var(--popover-foreground))",
+                          color: "var(--popover-foreground)",
                           fontSize: 12,
                         }}
-                        labelStyle={{ color: "hsl(var(--popover-foreground))" }}
-                        itemStyle={{ color: "hsl(var(--popover-foreground))" }}
+                        labelStyle={{ color: "var(--popover-foreground)" }}
+                        itemStyle={{ color: "var(--popover-foreground)" }}
                       />
-                      <Bar dataKey="scheduled" fill="hsl(var(--muted-foreground))" />
-                      <Bar dataKey="completed" fill="hsl(var(--primary))" />
+                      <Bar dataKey="scheduled" fill="var(--muted-foreground)" />
+                      <Bar dataKey="completed" fill="var(--primary)" />
                     </BarChart>
                   </ResponsiveContainer>
                 )}
