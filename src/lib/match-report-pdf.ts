@@ -306,7 +306,49 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
         margin: [0, 10, 0, 0],
       };
 
-  return [titleBar, body];
+  const shooters = section.stats.find((b) => b.title === "Shots by Player");
+  if (!shooters || shooters.rows.length === 0) return [titleBar, body];
+
+  // Full-width shooter table: player, shots, total xG and the xG of every shot.
+  const head = ["Player", "Shots", "Total xG", "xG of each shot"].map((t, i) => ({
+    text: t,
+    bold: true,
+    fontSize: 8.5,
+    color: WHITE,
+    alignment: (i === 0 || i === 3 ? "left" : "right") as "left" | "right",
+  }));
+  const rows = shooters.rows.map((r) => {
+    const m = /^(.*) \((.*)\)$/.exec(r.label);
+    const name = m ? m[1] : r.label;
+    const each = m ? m[2] : "";
+    const [shots, xg] = r.value.replace(" xG", "").split(" · ");
+    return [
+      { text: pdfText(name), fontSize: 8.5, color: INK, bold: true },
+      { text: shots ?? "", fontSize: 8.5, color: INK, alignment: "right" as const },
+      { text: xg ?? "—", fontSize: 8.5, color: accent, bold: true, alignment: "right" as const },
+      { text: pdfText(each), fontSize: 8.5, color: MUTED },
+    ];
+  });
+  const shooterTable: Content = {
+    margin: [0, 10, 0, 0],
+    stack: [
+      { text: "Shots by Player — xG per shot", fontSize: 10, bold: true, color: INK, margin: [0, 0, 0, 4] },
+      {
+        table: { headerRows: 1, widths: ["*", 50, 60, "*"], body: [head, ...rows] },
+        layout: {
+          hLineWidth: (i: number) => (i === 0 ? 0 : 0.4),
+          hLineColor: () => LINE,
+          vLineWidth: () => 0,
+          fillColor: (i: number) => (i === 0 ? accent : null),
+          paddingTop: () => 4,
+          paddingBottom: () => 4,
+          paddingLeft: () => 6,
+          paddingRight: () => 6,
+        },
+      },
+    ],
+  };
+  return [titleBar, body, shooterTable];
 }
 
 // -- Player pages ----------------------------------------------------------
