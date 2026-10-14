@@ -1,30 +1,28 @@
-# Defending Decision Dashboard
+# Team Profile — ثلاث إضافات تحليلية ناقصة
 
-## Goal
-Replace low-value defensive totals and dense tables with a coach-focused view that answers where the team loses the ball, why possession ends, which known players are involved, where defensive work succeeds, and how those patterns change match by match. All calculations remain own-team-only and use tagged or transparently derived data.
+الأقسام الحالية تغطي جيداً "أين" و"كيف" (خرائط التسديد، فقد الكرة، الاسترجاع، التحولات، الكرات الثابتة). ما ينقصنا هو **"متى"** و**"تحت أي ظرف"** و**"ماذا بعد الكرة الثابتة"**. هذه الأفكار مستخدمة لدى Opta / StatsBomb / Wyscout، وتُحسب من وسومنا الحالية فقط ولفريقنا فقط.
 
-## What will change
-- Replace **Defensive volume** and **Defensive success** with a compact defensive overview showing only decision-useful measures: ball losses, dangerous-zone losses, recovery rate after loss, regain location, and goals conceded.
-- Add an interactive **Loss Pressure Map** plotting the exact tagged loss point, with filters for loss route and player. No location means no plotted point.
-- Add **How possession breaks down**, using only sequence end reasons already produced by the canonical sequence engine: explicit turnover, unsuccessful action, offside, foul committed, or corner conceded. No cause will be inferred from neighbouring events.
-- Add **Players losing possession** for players still present in the roster only, with total losses, loss location by third, and the tagged/derived sequence-end reason. Unknown or deleted players will not appear in player rankings, while their historical events remain in team totals.
-- Add **Defensive response after loss** showing whether the next tagged outcome was a regain, defensive action only, goal conceded, or no follow-up tagged. This will reuse the existing transition engine rather than create another definition.
-- Replace the match-by-match table with a **Defensive Benchmark Trend** chart. The coach can switch between ball losses, dangerous defensive-third losses, recovery after loss, recoveries, goals conceded, and tackle success. Each match is compared with the selected-scope team benchmark, with raw numbers available on demand.
-- Keep and refine only high-value existing sections: recovery-location map, conceded-goal map/cause breakdown, and recovery-to-attack. Remove duplicated lane/volume widgets and the long defensive-success table.
+## 1. منحنى المباراة كل 15 دقيقة + حالة النتيجة (Overview أو In possession)
+- رسم أعمدة لـ 6 فترات (0-15 … 75-90+): تسديداتنا وxG مقابل التسديدات/الأهداف ضدنا، وفقد الكرة.
+- جدول "حالة النتيجة": أداؤنا ونحن متقدمون / متعادلون / متأخرون (تسديدات، xG، فقد الكرة لكل 10 دقائق).
+- **العيب الذي يكشفه:** هبوط بدني آخر 15 دقيقة، أو انهيار بعد استقبال هدف، أو تراجع زائد عند التقدم.
 
-## Accuracy rules
-- Team events only; opponent events are never treated as opponent-team analysis. Opponent rows are used only for situations against us such as conceded goals.
-- Use the same normalized orientation already supplied by the statistics and sequence engines, so both halves show our team attacking right and our defensive goal left.
-- Plot exact tagged points. Missing coordinates, outcomes, causes, or follow-up actions are shown as unavailable, never estimated or converted to zero.
-- Rates use explicit measurable denominators; matches with no measurable value are omitted from benchmark calculations rather than plotted as zero.
-- Recovery and duplicate-event handling continues to use the canonical shared taxonomy.
+## 2. توازن الأطراف: أين نهاجم مقابل أين نخسر (Out of possession)
+- رسم فراشة (يسار / وسط / يمين): دخول الثلث الأخير والتسديدات من كل قناة مقابل فقد الكرة والتسديدات ضدنا من نفس القناة.
+- **يكشف:** طرف نعتمد عليه هجومياً لكنه يتركنا مكشوفين دفاعياً، أو طرف ضعيف لا نستفيد منه.
 
-## Responsive presentation
-- Charts and pitches stay within their container on phones, tablets, and desktops.
-- Controls wrap or scroll safely; text columns shrink while fixed controls remain usable.
-- Detailed match/player numbers use compact mobile-safe layouts instead of forcing wide tables.
+## 3. الكرة الثانية بعد الكرات الثابتة (Set pieces)
+- خريطة نقاط وصول الركنيات والضربات الحرة (Delivery map) ملونة بالنتيجة: أول لمسة لنا / للخصم / تسديدة.
+- سلسلة: الكرة الثابتة → هل احتفظنا بالكرة خلال 10 ثوانٍ → تسديدة؟ وكذلك ضدنا.
+- **يكشف:** هل التنفيذ يصل لأماكن نفوز بها، ومن أين تأتي خطورة الخصم بعد إبعادنا.
+- **تنبيه:** المباريات القديمة ينقصها موقع النهاية، فستظهر كـ"غير مسجّل" ولن تُقدّر.
 
-## Verification
-- Add focused unit tests for own-team filtering, exact loss points, loss-reason grouping, deleted-player exclusion from rankings, dangerous-zone counts, measurable denominators, and match trends.
-- Run the relevant unit suite and automatic build checks.
-- Test the real authenticated Defending page at desktop and 390px mobile widths, including filters, chart switching, overflow, and actual populated data.
+## قواعد مشتركة
+- أي قسم بعينة أقل من الحد يظهر رسالة "عينة صغيرة" بدلاً من استنتاج.
+- يعمل على الهاتف وسطح المكتب، وبألوان التصميم الجديد.
+- يتبع فلاتر Team Profile الحالية (الموسم، البطولة، المباريات).
+
+## ملاحظات تقنية
+- الحسابات في وحدات `src/lib/team-*` جديدة صغيرة تستهلك نفس المصادر الحالية (التسلسلات والتصنيف الموحد واتجاه الهجوم الموحد)؛ لا إعادة تعريف للفقد/الاسترجاع.
+- حالة النتيجة تُشتق من ترتيب أحداث الأهداف الموسومة زمنياً.
+- مكونات جديدة داخل `team-attacking` / `team-defending` / `team-set-pieces` + اختبارات وحدة لكل حساب، ثم فحص بصري بـ Playwright على مقاسين.
