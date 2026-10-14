@@ -1,3 +1,5 @@
+import { analyseSetPieceFollowUp, type FlowEvent } from "@/lib/team-game-flow";
+import { SetPieceFollowUpPanel } from "@/components/team-game-flow/game-flow-panels";
 // Team Profile → Set Pieces & Goalkeeper (Phase 8.8).
 //
 // Read-only consumer. Match scope, orientation and events come from the Team
@@ -80,6 +82,7 @@ export function TeamSetPiecesView() {
     return {
       sp: analyseTeamSetPieces(events, ctx.totalMatches),
       gk: analyseTeamGoalkeeping(events, ctx.totalMatches, goalkeeperIds),
+      follow: analyseSetPieceFollowUp(ctx.events as unknown as FlowEvent[]),
     };
   }, [engine, filters, goalkeeperIds]);
 
@@ -173,6 +176,8 @@ export function TeamSetPiecesView() {
         </Panel>
 
         {/* family picker + maps */}
+        {analysis?.follow ? <SetPieceFollowUpPanel data={analysis.follow} /> : null}
+
         <Panel
           title="Set-piece locations"
           source="tagged"

@@ -31,6 +31,8 @@ import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
+import { analyseGameFlow, type FlowEvent } from "@/lib/team-game-flow";
+import { GameFlowPanel } from "@/components/team-game-flow/game-flow-panels";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
   Array.isArray(v) ? v[0] : v;
@@ -63,6 +65,7 @@ export function TeamAttackingView() {
     return {
       analysis: analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches),
       matches: ctx.matches,
+      flow: analyseGameFlow(ctx.events as unknown as FlowEvent[]),
     };
   }, [engine, filters]);
   const analysis = scoped?.analysis ?? null;
@@ -158,6 +161,8 @@ export function TeamAttackingView() {
             />
           </div>
         </Panel>
+
+        {scoped?.flow ? <GameFlowPanel flow={scoped.flow} /> : null}
 
         {/* efficiency + conversion */}
         <div className="grid gap-4 xl:grid-cols-2">
