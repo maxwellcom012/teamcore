@@ -25,14 +25,14 @@ function ratio(n: number, d: number): number | null {
 // ---------- 1. 15-minute periods + game state ----------
 
 export function GameFlowPanel({ flow }: { flow: GameFlowAnalysis }) {
-  const total = flow.bins.reduce((s, b) => s + b.shotsFor + b.shotsAgainst + b.losses, 0);
-  const max = Math.max(1, ...flow.bins.map((b) => Math.max(b.shotsFor, b.shotsAgainst)));
+  const total = flow.bins.reduce((s, b) => s + b.shotsFor + b.goalsAgainst + b.losses, 0);
+  const max = Math.max(1, ...flow.bins.map((b) => b.shotsFor));
   const maxLoss = Math.max(1, ...flow.bins.map((b) => b.losses));
   return (
     <Panel
       title="When it happens — 15-minute periods"
       source="derived"
-      note="Our shots (gold) against shots conceded (red) per period, with our ball losses below. A late drop in our shots or a rise in shots against points to fatigue or loss of control."
+      note="Our shots and xG per period, goals for–against, and our ball losses. A late drop in shots, a rise in losses, or goals conceded clustering in one period points to fatigue or loss of control. Opponent shots are not tagged, so only goals conceded are shown against us."
     >
       {total < MIN_SAMPLE ? (
         <Empty>Not enough timed events for a reliable picture yet.</Empty>
@@ -48,22 +48,16 @@ export function GameFlowPanel({ flow }: { flow: GameFlowAnalysis }) {
                       style={{ height: `${(b.shotsFor / max) * 100}%` }}
                       title={`${b.shotsFor} shots, ${b.xgFor} xG`}
                     />
-                    <div
-                      className="w-1/3 rounded-t bg-destructive"
-                      style={{ height: `${(b.shotsAgainst / max) * 100}%` }}
-                      title={`${b.shotsAgainst} shots against`}
-                    />
                   </div>
                   <div className="text-[11px] font-semibold tabular-nums">
                     <span className="text-primary">{b.shotsFor}</span>
-                    <span className="text-muted-foreground"> / </span>
-                    <span className="text-destructive">{b.shotsAgainst}</span>
+                    <span className="text-muted-foreground"> shots</span>
                   </div>
                   <div className="text-[10px] text-muted-foreground tabular-nums">
                     xG {fmt(b.xgFor, 2)}
                   </div>
                   <div className="text-[10px] text-muted-foreground tabular-nums">
-                    Goals {b.goalsFor}–{b.goalsAgainst}
+                    Goals {b.goalsFor}–<span className={b.goalsAgainst ? "font-semibold text-destructive" : ""}>{b.goalsAgainst}</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded bg-muted">
                     <div
@@ -81,10 +75,6 @@ export function GameFlowPanel({ flow }: { flow: GameFlowAnalysis }) {
             <span>
               <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-primary" />
               Our shots
-            </span>
-            <span>
-              <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-destructive" />
-              Shots against
             </span>
             <span>
               <span className="mr-1 inline-block h-2 w-2 rounded-sm bg-warning" />
@@ -109,7 +99,7 @@ export function GameFlowPanel({ flow }: { flow: GameFlowAnalysis }) {
                 <th className="py-1.5 text-right">Minutes</th>
                 <th className="py-1.5 text-right">Shots /10′</th>
                 <th className="py-1.5 text-right">xG /10′</th>
-                <th className="py-1.5 text-right">Shots against /10′</th>
+                <th className="py-1.5 text-right">Goals against /10′</th>
                 <th className="py-1.5 text-right">Losses /10′</th>
               </tr>
             </thead>
@@ -120,7 +110,7 @@ export function GameFlowPanel({ flow }: { flow: GameFlowAnalysis }) {
                   <td className="py-1.5 text-right">{s.minutes}</td>
                   <td className="py-1.5 text-right">{fmt(s.shotsForPer10, 2)}</td>
                   <td className="py-1.5 text-right">{fmt(s.xgForPer10, 2)}</td>
-                  <td className="py-1.5 text-right">{fmt(s.shotsAgainstPer10, 2)}</td>
+                  <td className="py-1.5 text-right">{fmt(s.goalsAgainstPer10, 2)}</td>
                   <td className="py-1.5 text-right">{fmt(s.lossesPer10, 2)}</td>
                 </tr>
               ))}
@@ -205,7 +195,7 @@ export function SetPieceFollowUpPanel({ data }: { data: SetPieceFollowUp }) {
     <Panel
       title="What happens after the set piece"
       source="derived"
-      note={`Corners and free kicks followed by a shot from the taking side within ${SET_PIECE_FOLLOW_SECONDS} seconds in the same half. The map shows where our deliveries landed.`}
+      note={`Corners and free kicks followed by a shot (ours) or a goal conceded (theirs) within ${SET_PIECE_FOLLOW_SECONDS} seconds in the same half. The map shows where our deliveries landed.`}
     >
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <Stat
@@ -214,9 +204,9 @@ export function SetPieceFollowUpPanel({ data }: { data: SetPieceFollowUp }) {
           hint={`${data.forShots} of ${data.forTaken} · ${data.forGoals} goals`}
         />
         <Stat
-          label="Against → shot"
-          value={pct(ratio(data.againstShots, data.againstTaken))}
-          hint={`${data.againstShots} of ${data.againstTaken} · ${data.againstGoals} goals`}
+          label="Against → goal conceded"
+          value={pct(ratio(data.againstGoals, data.againstTaken))}
+          hint={`${data.againstGoals} of ${data.againstTaken} corners against`}
         />
         <Stat label="Deliveries mapped" value={fmt(data.deliveries.length)} />
         <Stat

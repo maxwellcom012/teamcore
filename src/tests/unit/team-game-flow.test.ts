@@ -23,12 +23,12 @@ describe("team game flow", () => {
   it("bins shots, losses and leaves invalid minutes out", () => {
     const r = analyseGameFlow([
       ev({ event_type: "shot", outcome: "saved", minute: 5, x_start: 85, y_start: 50 }),
-      ev({ event_type: "shot", outcome: "saved", side: "opponent", minute: 80, period: "second_half", x_start: 85, y_start: 50 }),
+      ev({ event_type: "conceded_goal", outcome: "goal", side: "opponent", minute: 80, period: "second_half", x_start: 85, y_start: 50 }),
       ev({ event_type: "turnover_lost", outcome: "unsuccessful", minute: 47, period: "first_half" }),
       ev({ event_type: "turnover_lost", outcome: "unsuccessful", minute: 400 }),
     ]);
     expect(r.bins[0]!.shotsFor).toBe(1);
-    expect(r.bins[5]!.shotsAgainst).toBe(1);
+    expect(r.bins[5]!.goalsAgainst).toBe(1);
     expect(r.bins[2]!.losses).toBe(1); // 45+ first-half stoppage
     expect(r.untimed).toBe(1);
   });
@@ -59,7 +59,7 @@ describe("team game flow", () => {
       ev({ event_type: "corner_won", minute: 20, second: 0, x_end: 94, y_end: 48 }),
       ev({ event_type: "shot", outcome: "saved", minute: 20, second: 6, x_start: 92, y_start: 50 }),
       ev({ event_type: "corner_conceded", minute: 60, period: "second_half" }),
-      ev({ event_type: "shot", outcome: "off_target", side: "opponent", minute: 60, second: 30, period: "second_half", x_start: 90, y_start: 50 }),
+      ev({ event_type: "conceded_goal", outcome: "goal", side: "opponent", minute: 60, second: 30, period: "second_half", x_start: 90, y_start: 50 }),
     ]);
     expect(r.forTaken).toBe(1);
     expect(r.forShots).toBe(1);
