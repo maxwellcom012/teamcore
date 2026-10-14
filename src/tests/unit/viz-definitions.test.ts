@@ -16,10 +16,8 @@ import {
 const types = (id: string) => [...(getMap(id)?.eventTypes ?? [])].sort();
 
 describe("registered visualizations share the canonical definitions", () => {
-  it("registers the Pass Matrix", () => {
-    const map = getMap("pass-matrix-map");
-    expect(map?.title).toBe("Pass Matrix");
-    expect(types("pass-matrix-map")).toEqual([...PASS_EVENT_TYPES].sort());
+  it("no longer registers the duplicate Pass Matrix", () => {
+    expect(getMap("pass-matrix-map")).toBeUndefined();
   });
 
   it("pass network and passing maps use the canonical pass family", () => {

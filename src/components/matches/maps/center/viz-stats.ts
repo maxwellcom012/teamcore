@@ -22,6 +22,7 @@ import {
   passDirection,
   touchInBox,
   touchPoint,
+  isLongPass,
 } from "../map-engine/pitch-geometry";
 
 export interface StatRow {
