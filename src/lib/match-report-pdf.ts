@@ -290,7 +290,9 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
             width: "*",
             margin: [12, 0, 0, 0],
             stack: [
-              ...section.stats.flatMap((b) => statBlockContent(b, accent)),
+              ...section.stats
+                .filter((b) => b.title !== "Shots by Player")
+                .flatMap((b) => statBlockContent(b, accent)),
               ...legendContent(section.legend),
             ],
           },
