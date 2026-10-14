@@ -18,10 +18,10 @@ interface RosterPlayer {
 }
 
 const tone = (outcome: DefensiveLossPoint["outcome"]) => {
-  if (outcome === "ball_recovered") return "var(--color-chart-2)";
-  if (outcome === "goal_conceded") return "var(--destructive)";
-  if (outcome === "defensive_action_only") return "var(--color-chart-4)";
-  return "var(--muted-foreground)";
+  if (outcome === "ball_recovered") return "var(--map-positive)";
+  if (outcome === "goal_conceded") return "var(--map-negative)";
+  if (outcome === "defensive_action_only") return "var(--map-info)";
+  return "var(--map-neutral)";
 };
 
 export function LossPressureMap({
