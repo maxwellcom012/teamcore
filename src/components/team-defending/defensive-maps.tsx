@@ -114,7 +114,7 @@ export function RecoveryThirdMap({ thirds }: { thirds: readonly ThirdRow[] }) {
               y={0}
               width={px(width)}
               height={100}
-              fill="var(--pitch-accent)"
+              fill="var(--chart-1)"
               opacity={t.recoveries === 0 ? 0.03 : 0.1 + (t.recoveries / max) * 0.5}
             />
             <text

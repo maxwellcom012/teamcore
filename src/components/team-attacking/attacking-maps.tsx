@@ -80,7 +80,7 @@ export function ShotZoneMap({ zones }: { zones: readonly ShotZoneCell[] }) {
               y={z.yMin}
               width={px(z.xMax - z.xMin)}
               height={z.yMax - z.yMin}
-              fill="var(--pitch-accent)"
+              fill="var(--chart-1)"
               opacity={cell.shots === 0 ? 0.02 : 0.1 + share * 0.55}
             />
             <rect
