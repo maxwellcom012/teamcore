@@ -109,7 +109,7 @@ export function DensityHeatmapLayer({
             textAnchor="middle"
             fontSize={3.4}
             fontWeight={700}
-            className="fill-foreground"
+            fill="var(--pitch-ink)"
           >
             Limited sample — {total} touch{total === 1 ? "" : "es"} only
           </text>

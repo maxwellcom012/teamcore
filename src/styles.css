@@ -133,6 +133,7 @@
   --pitch-line: oklch(0.97 0.01 175 / 0.5);
   --pitch-line-soft: oklch(0.97 0.01 175 / 0.18);
   --pitch-accent: oklch(0.72 0.13 80 / 0.4);
+  --pitch-ink: oklch(0.97 0.01 175);
   --map-positive: oklch(0.78 0.17 150);
   --map-negative: oklch(0.66 0.22 25);
   --map-info: oklch(0.74 0.13 235);
