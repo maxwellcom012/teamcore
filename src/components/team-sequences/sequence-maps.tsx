@@ -34,7 +34,7 @@ export function SequenceStartMap({
             cx={px(p.point.x)}
             cy={p.point.y}
             r={hot ? 1.5 : 1.1}
-            fill={hot ? "hsl(var(--primary))" : "currentColor"}
+            fill={hot ? "var(--primary)" : "currentColor"}
             opacity={hot ? 0.95 : 0.45}
           />
         );
@@ -67,7 +67,7 @@ export function SequenceProgressionMap({ paths }: { paths: readonly SequenceSpat
           y1={p.start.y}
           x2={px(p.end.x)}
           y2={p.end.y}
-          stroke={p.reachedBox || p.reachedFinalThird ? "hsl(var(--primary))" : "currentColor"}
+          stroke={p.reachedBox || p.reachedFinalThird ? "var(--primary)" : "currentColor"}
           strokeWidth={0.35}
           opacity={p.reachedFinalThird ? 0.8 : 0.3}
           markerEnd="url(#seq-arrow)"
@@ -125,7 +125,7 @@ export function EntryChannelMap({
                 y={b.from}
                 width={px(100 - xMin)}
                 height={b.to - b.from}
-                fill="hsl(var(--primary))"
+                fill="var(--primary)"
                 opacity={value === 0 ? 0.04 : 0.12 + (value / max) * 0.5}
               />
               <text

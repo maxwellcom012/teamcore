@@ -92,8 +92,8 @@ export function OpponentAnalysisPage({
           <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
           <DashboardFootballSection
             legend={[
-              { id: "opponent", label: "Opponent", color: "hsl(var(--primary))" },
-              { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
+              { id: "opponent", label: "Opponent", color: "var(--primary)" },
+              { id: "reference", label: "Reference", color: "var(--muted-foreground)" },
             ]}
           />
         </DashboardContent>

@@ -89,8 +89,8 @@ export function SeasonAnalysisPage({
           <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
           <DashboardFootballSection
             legend={[
-              { id: "team", label: "Team", color: "hsl(var(--primary))" },
-              { id: "reference", label: "Reference", color: "hsl(var(--muted-foreground))" },
+              { id: "team", label: "Team", color: "var(--primary)" },
+              { id: "reference", label: "Reference", color: "var(--muted-foreground)" },
             ]}
           />
         </DashboardContent>

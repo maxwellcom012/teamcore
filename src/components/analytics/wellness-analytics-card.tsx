@@ -85,8 +85,8 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                     <Area
                       type="monotone"
                       dataKey="score"
-                      stroke="hsl(var(--primary))"
-                      fill="hsl(var(--primary) / 0.2)"
+                      stroke="var(--primary)"
+                      fill="color-mix(in oklab, var(--primary) 20%, transparent)"
                       connectNulls
                     />
                   </AreaChart>
@@ -107,7 +107,7 @@ export function WellnessAnalyticsCard({ playerId }: { playerId: string }) {
                     <Line
                       type="monotone"
                       dataKey="avg7"
-                      stroke="hsl(var(--primary))"
+                      stroke="var(--primary)"
                       dot={false}
                       connectNulls
                     />

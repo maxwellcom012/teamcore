@@ -195,8 +195,8 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                     <Area
                       type="monotone"
                       dataKey="load"
-                      stroke="hsl(var(--primary))"
-                      fill="hsl(var(--primary) / 0.15)"
+                      stroke="var(--primary)"
+                      fill="color-mix(in oklab, var(--primary) 15%, transparent)"
                     />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -218,7 +218,7 @@ export function LoadAnalyticsCard({ playerId }: { playerId: string }) {
                     <XAxis dataKey="week" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} />
                     <Tooltip {...chartTooltipProps} />
-                    <Bar dataKey="load" fill="hsl(var(--primary))" />
+                    <Bar dataKey="load" fill="var(--primary)" />
                   </BarChart>
                 </ResponsiveContainer>
               ) : (

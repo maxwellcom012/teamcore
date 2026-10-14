@@ -20,7 +20,7 @@ export function PassZoneMap({ zones }: { zones: readonly ZoneCell[] }) {
               y={z.yMin}
               width={px(z.xMax - z.xMin)}
               height={z.yMax - z.yMin}
-              fill="hsl(var(--primary))"
+              fill="var(--primary)"
               opacity={cell.attempts === 0 ? 0.02 : 0.1 + share * 0.55}
             />
             <rect

@@ -83,7 +83,7 @@ export function PitchFrame({ children }: { children: ReactNode }) {
     <div className="w-full">
       <svg
         viewBox={`-4 -8 ${PITCH_W + 8} ${PITCH_H + 12}`}
-        className="w-full rounded-lg bg-[var(--pitch-bg,transparent)]"
+        className="w-full rounded-lg bg-[var(--pitch-surface)] text-[var(--pitch-foreground)]"
         role="img"
       >
         <text x={0} y={-2} fontSize={3.4} fill="currentColor" opacity={0.65}>

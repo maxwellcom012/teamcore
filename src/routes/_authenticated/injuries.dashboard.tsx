@@ -192,7 +192,7 @@ function InjuryDashboardPage() {
                       <XAxis dataKey="month" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} allowDecimals={false} />
                       <Tooltip {...chartTooltipProps} />
-                      <Bar dataKey="new_injuries" fill="hsl(var(--destructive))" />
+                      <Bar dataKey="new_injuries" fill="var(--destructive)" />
                     </BarChart>
                   </ResponsiveContainer>
                 )}

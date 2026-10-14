@@ -89,8 +89,8 @@ export function TournamentAnalysisPage({
           <DashboardCategorySections sections={SECTIONS} widgets={widgets} />
           <DashboardFootballSection
             legend={[
-              { id: "team", label: "Team", color: "hsl(var(--primary))" },
-              { id: "opponent", label: "Opponent", color: "hsl(var(--muted-foreground))" },
+              { id: "team", label: "Team", color: "var(--primary)" },
+              { id: "opponent", label: "Opponent", color: "var(--muted-foreground)" },
             ]}
           />
         </DashboardContent>

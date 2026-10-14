@@ -30,11 +30,11 @@ export interface PassNetworkLayerProps {
 export function PassNetworkLayer({
   nodes,
   edges,
-  nodeColor = "hsl(var(--primary))",
-  edgeColor = "hsl(var(--primary))",
+  nodeColor = "var(--primary)",
+  edgeColor = "var(--primary)",
   nodeRadius = 1.6,
   edgeMaxWidth = 1,
-  labelColor = "hsl(var(--primary-foreground))",
+  labelColor = "var(--primary-foreground)",
 }: PassNetworkLayerProps) {
   const nodeMap = new Map(nodes.map((n) => [n.id, n]));
   return (

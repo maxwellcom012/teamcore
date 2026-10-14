@@ -15,7 +15,7 @@ export interface FootballPitchProps {
 export function FootballPitch({
   children,
   className,
-  lineColor = "hsl(var(--border))",
+  lineColor = "var(--border)",
   fillColor = "transparent",
   ariaLabel = "Football pitch",
 }: FootballPitchProps) {
