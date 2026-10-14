@@ -23,17 +23,18 @@ import type {
 // ---------------------------------------------------------------------------
 
 export const PDF = {
-  ink: "#111827",
-  inkSoft: "#334155",
-  muted: "#64748b",
-  faint: "#94a3b8",
-  line: "#e2e8f0",
-  rule: "#cbd5e1",
-  fill: "#f8fafc",
-  head: "#eef2f6",
-  accent: "#b45309",
-  positive: "#166534",
-  negative: "#991b1b",
+  // Matches the app design: deep teal ink, gold accent, soft mint surfaces.
+  ink: "#16302c",
+  inkSoft: "#2f4a45",
+  muted: "#5f7671",
+  faint: "#93a8a3",
+  line: "#dde8e4",
+  rule: "#c4d6d0",
+  fill: "#f3f8f6",
+  head: "#e6f0ec",
+  accent: "#b7862c",
+  positive: "#1f7a4d",
+  negative: "#a8322a",
   paper: "#ffffff",
 } as const;
 

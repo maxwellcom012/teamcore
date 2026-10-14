@@ -13,7 +13,7 @@ import {
   StartPointsLayer,
   EndPointsLayer,
 } from "../map-engine/layers";
-import { isProgressive, isFinalThirdEntry } from "../map-engine/pitch-geometry";
+import { isProgressive, isFinalThirdEntry, isLongPass } from "../map-engine/pitch-geometry";
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
 
 const PASS_LAYERS = () => (
@@ -68,9 +68,10 @@ registerMap({
 registerMap({
   id: "long-passes-map",
   title: "Long Passes",
-  description: "Long balls and switches of play.",
+  description: "Long balls and any pass of 30 m or more.",
   category: "passing",
-  eventTypes: ["long_ball"],
+  eventTypes: PASS_EVENT_TYPES,
+  filter: isLongPass,
   legend: OUTCOME_LEGEND,
   render: PASS_LAYERS,
 });
