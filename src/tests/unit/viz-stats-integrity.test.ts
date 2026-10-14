@@ -56,6 +56,20 @@ describe("shot map integrity", () => {
     expect(shown).toHaveLength(2);
     expect(shown.some((e) => e.event_type === "own_goal")).toBe(true);
   });
+
+  it("lists every shooter by name with the xG of each shot", () => {
+    const events = [
+      ev({ id: "a", event_type: "shot", player_id: "p1" }),
+      ev({ id: "b", event_type: "shot", player_id: "p1", x_start: 80 }),
+      ev({ id: "c", event_type: "shot", player_id: "p2" }),
+    ];
+    const names: Record<string, string> = { p1: "Ali", p2: "Omar" };
+    const blocks = buildStatBlocks("attacking", events, "shot-map", (id) => names[id]);
+    const by = blocks.find((b) => b.title === "Shots by Player");
+    expect(by?.rows).toHaveLength(2);
+    expect(by?.rows[0]!.label.startsWith("Ali (")).toBe(true);
+    expect(by?.rows[0]!.value.startsWith("2 · ")).toBe(true);
+  });
 });
 
 describe("defensive and goalkeeping rates", () => {
