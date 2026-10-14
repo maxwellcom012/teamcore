@@ -302,7 +302,10 @@ export interface SetPieceFollowUp {
   untimed: number;
 }
 
-const DELIVERY_TYPES = new Set(["corner", "corner_kick", "free_kick"]);
+const DELIVERY_TYPES = new Set(["corner_won", "corner_conceded", "free_kick"]);
+
+/** Who takes it: corner_conceded is the opponent's corner tagged from our side. */
+const takenByUs = (e: FlowEvent) => e.event_type !== "corner_conceded" && isOwn(e);
 
 export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceFollowUp {
   const out: SetPieceFollowUp = {
@@ -331,7 +334,7 @@ export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceF
     const shots = list.filter((e) => shotIds.has(e.id) && clock(e) != null);
     for (const sp of list) {
       if (!DELIVERY_TYPES.has(sp.event_type)) continue;
-      const own = isOwn(sp);
+      const own = takenByUs(sp);
       // A direct free-kick shot is tagged as a shot, not a delivery.
       const t = clock(sp);
       if (own) out.forTaken++;
