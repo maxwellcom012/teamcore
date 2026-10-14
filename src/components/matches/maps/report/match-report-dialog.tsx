@@ -262,7 +262,7 @@ export function MatchReportDialog({
           CATEGORY_GROUPS.find((g) => g.key === c.def.category)?.label ?? c.def.category,
         eventCount: c.events.length,
         image: { dataUrl: c.image.dataUrl, width: c.image.width, height: c.image.height },
-        stats: includeStats ? buildStatBlocks(c.def.category, c.events, c.def.id) : [],
+        stats: includeStats ? buildStatBlocks(c.def.category, c.events, c.def.id, (id) => rosterMap.get(id)?.full_name) : [],
         legend: includeLegend
           ? (c.def.legend ?? []).map((it) => ({
               label: it.label,

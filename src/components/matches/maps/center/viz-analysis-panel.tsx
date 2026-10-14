@@ -24,8 +24,8 @@ export function VizAnalysisPanel({
   totalEvents: number;
 }) {
   const blocks = useMemo(
-    () => buildStatBlocks(map.category, events, map.id),
-    [map.category, map.id, events],
+    () => buildStatBlocks(map.category, events, map.id, (id) => roster.get(id)?.full_name),
+    [map.category, map.id, events, roster],
   );
   const leaders = useMemo(
     () => topContributors(events, (id) => roster.get(id)?.full_name),

@@ -132,8 +132,13 @@ function ChipRow({
         >
           {r.label}
           <Badge
-            variant="secondary"
-            className="h-4 px-1 text-[10px] tabular-nums text-foreground"
+            variant="outline"
+            className={cn(
+              "h-4 border-0 px-1.5 text-[10px] font-semibold tabular-nums",
+              active === r.key
+                ? "bg-primary-foreground text-primary"
+                : "bg-foreground/10 text-foreground",
+            )}
           >
             {r.count}
           </Badge>
