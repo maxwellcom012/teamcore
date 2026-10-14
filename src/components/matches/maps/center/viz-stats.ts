@@ -73,6 +73,8 @@ const drawnX = (e: OverlayEvent) => touchPoint(e)?.x ?? null;
 
 function passingBlocks(events: OverlayEvent[]): StatBlock[] {
   const completed = events.filter((e) => isSuccessOutcome(e)).length;
+  const rated = events.filter((e) => isSuccessOutcome(e) || isFailureOutcome(e)).length;
+  const unplotted = events.filter((e) => e.x_start == null || e.y_start == null).length;
   let fwd = 0;
   let back = 0;
   let lat = 0;
@@ -83,8 +85,6 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
     if (d === "forward") fwd++;
     else if (d === "backward") back++;
     else if (d === "lateral") lat++;
-    // Pitch coordinates are 0–100 on both axes; convert to metres on a
-    // standard 105 × 68 m pitch so the coach reads a real distance.
     const l =
       eventLength(e) == null
         ? null
@@ -94,7 +94,6 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
       lenN++;
     }
   }
-  // Same definition the Key Passes map draws (pass_key, chance_created, assist).
   const key = events.filter((e) =>
     ["pass_key", "chance_created", "assist"].includes(e.event_type),
   ).length;
@@ -107,8 +106,18 @@ function passingBlocks(events: OverlayEvent[]): StatBlock[] {
       title: "Passing",
       rows: [
         { label: "Total passes", value: String(events.length), emphasis: true },
-        { label: "Completed", value: String(completed) },
-        { label: "Completion", value: pct(completed, events.length), emphasis: true },
+        ...(unplotted
+          ? [{ label: "Not on map (no location tagged)", value: String(unplotted) }]
+          : []),
+        {
+          label: "Completed",
+          value: rated ? String(completed) : "Not recorded",
+        },
+        {
+          label: "Completion",
+          value: rated ? pct(completed, rated) : "Not recorded",
+          emphasis: true,
+        },
         { label: "Average length", value: lenN ? `${one(lenSum / lenN)} m` : "—" },
       ],
     },
@@ -220,14 +229,52 @@ function volumeBlock(events: OverlayEvent[]): StatBlock {
   };
 }
 
-function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
+function shootersBlock(
+  shots: OverlayEvent[],
+  nameOf?: (id: string) => string | undefined,
+): StatBlock | null {
+  if (!nameOf) return null;
+  const attempts = resolveShotAttempts(shots);
+  const withXg = shotsWithXG(
+    attempts.map((e) => ({ ...e, match_id: "", x_start: e.x_start ?? null, y_start: e.y_start ?? null })),
+  );
+  const acc = new Map<string, { name: string; n: number; xgs: number[] }>();
+  for (const s of withXg) {
+    const id = (s as unknown as OverlayEvent).player_id;
+    if (!id) continue;
+    const name = nameOf(id);
+    if (!name) continue;
+    const cur = acc.get(id) ?? { name, n: 0, xgs: [] };
+    cur.n++;
+    if (s.xg.xg != null) cur.xgs.push(s.xg.xg);
+    acc.set(id, cur);
+  }
+  if (!acc.size) return null;
+  return {
+    title: "Shots by Player",
+    rows: [...acc.values()]
+      .sort((a, b) => b.n - a.n)
+      .map((p) => {
+        const total = p.xgs.reduce((a, b) => a + b, 0);
+        const each = p.xgs.map((x) => x.toFixed(2)).join(", ");
+        return {
+          label: `${p.name} (${each || "no xG"})`,
+          value: `${p.n} · ${p.xgs.length ? total.toFixed(2) : "—"} xG`,
+        };
+      }),
+  };
+}
+
+function attackingBlocks(
+  events: OverlayEvent[],
+  mapId?: string,
+  nameOf?: (id: string) => string | undefined,
+): StatBlock[] {
   const shots = events.filter((e) => SHOT_EVENTS.includes(e.event_type));
 
-  // Shot-based view: shooting only, all rows measured from the shot origin.
-  // Zones are counted on the RESOLVED attempts, so the zone total can never
-  // disagree with the "Shots" row above it.
   if (mapId && SHOT_MAP_IDS.has(mapId)) {
-    return [shootingBlock(shots), thirds(resolveShotAttempts(shots))];
+    const by = shootersBlock(shots, nameOf);
+    return [shootingBlock(shots), ...(by ? [by] : []), thirds(resolveShotAttempts(shots))];
   }
 
   // Touch-volume view: the drawn points are touches, not shots.
@@ -245,32 +292,38 @@ function attackingBlocks(events: OverlayEvent[], mapId?: string): StatBlock[] {
 
 function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
   const count = (t: string) => events.filter((e) => e.event_type === t).length;
-  // Interceptions, clearances, blocks and recoveries are "recorded" actions:
-  // the taxonomy gives them no won/lost result. Counting them in the
-  // denominator turned a real success rate into a meaningless fraction, so the
-  // rate is measured only over contested actions whose result was recorded.
+  // Interceptions, clearances, blocks and recoveries carry no won/lost result,
+  // so the success rate is measured only over contested actions.
   const contested = events.filter((e) => isSuccessOutcome(e) || isFailureOutcome(e));
   const won = contested.filter((e) => isSuccessOutcome(e)).length;
+  // Only the action types this map actually shows — a map never lists
+  // families it does not draw (those belong to the other defensive maps).
+  const typeRows = [
+    { label: "Recoveries", n: count("turnover_won") },
+    { label: "Interceptions", n: count("interception") },
+    { label: "Tackles", n: count("tackle") },
+    { label: "Blocks", n: count("block") },
+    { label: "Clearances", n: count("clearance") },
+    { label: "Duels", n: count("duel") + count("aerial_duel") },
+  ]
+    .filter((r) => r.n > 0)
+    .map((r) => ({ label: r.label, value: String(r.n) }));
   return [
     {
       title: "Defensive Actions",
       rows: [
         { label: "Total actions", value: String(events.length), emphasis: true },
-        { label: "Recoveries", value: String(count("turnover_won")) },
-        { label: "Interceptions", value: String(count("interception")) },
-        { label: "Tackles", value: String(count("tackle")) },
-        { label: "Blocks", value: String(count("block")) },
-        { label: "Clearances", value: String(count("clearance")) },
-        { label: "Duels", value: String(count("duel") + count("aerial_duel")) },
-        {
-          label: "Contested actions",
-          value: String(contested.length),
-        },
-        {
-          label: "Success rate (contested)",
-          value: pct(won, contested.length),
-          emphasis: true,
-        },
+        ...typeRows,
+        ...(contested.length
+          ? [
+              { label: "Contested actions", value: String(contested.length) },
+              {
+                label: "Success rate (contested)",
+                value: pct(won, contested.length),
+                emphasis: true,
+              },
+            ]
+          : []),
       ],
     },
     thirds(events),
