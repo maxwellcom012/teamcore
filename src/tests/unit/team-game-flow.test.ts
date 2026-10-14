@@ -23,7 +23,7 @@ describe("team game flow", () => {
   it("bins shots, losses and leaves invalid minutes out", () => {
     const r = analyseGameFlow([
       ev({ event_type: "shot", outcome: "saved", minute: 5, x_start: 85, y_start: 50 }),
-      ev({ event_type: "shot", outcome: "saved", side: "opponent", minute: 80, x_start: 85, y_start: 50 }),
+      ev({ event_type: "shot", outcome: "saved", side: "opponent", minute: 80, period: "second_half", x_start: 85, y_start: 50 }),
       ev({ event_type: "turnover_lost", outcome: "unsuccessful", minute: 47, period: "first_half" }),
       ev({ event_type: "turnover_lost", outcome: "unsuccessful", minute: 400 }),
     ]);
