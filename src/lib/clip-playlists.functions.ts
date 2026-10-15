@@ -211,6 +211,34 @@ export const removePlaylistItems = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/**
+ * Playlist-only trim. `in_offset_ms` / `out_offset_ms` hold the absolute video
+ * start/end (ms) chosen in the Video Library. Null = use tagging timing + roll.
+ * Tagged events are never touched.
+ */
+export const setPlaylistItemTrim = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        start_ms: z.number().int().min(0).nullable(),
+        end_ms: z.number().int().min(0).nullable(),
+      })
+      .refine((v) => v.start_ms == null || v.end_ms == null || v.end_ms > v.start_ms, {
+        message: "End must be after start",
+      })
+      .parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const { error } = await context.supabase
+      .from("clip_playlist_items")
+      .update({ in_offset_ms: data.start_ms, out_offset_ms: data.end_ms })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });
+
 /** Persists a new order; the client sends the full ordered id list. */
 export const reorderPlaylistItems = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
