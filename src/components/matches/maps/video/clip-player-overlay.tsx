@@ -269,7 +269,8 @@ export function ClipPlayerOverlay({
   // Media element listeners — attached once to the persistent element.
   const playEndMs = window_.playEndMs;
   const playEndRef = useRef(playEndMs);
-  playEndRef.current = playEndMs;
+  // While trimming, free scrubbing is allowed; only "Play selection" auto-stops.
+  playEndRef.current = trimming ? selectionEndRef.current : playEndMs;
 
   useEffect(() => {
     const el = ensureVideo();
@@ -277,7 +278,7 @@ export function ClipPlayerOverlay({
     const onTimeUpdate = () => {
       const ms = Math.round(el.currentTime * 1000);
       setCurrentMs(ms);
-      const end = playEndRef.current;
+      const end = trimRef.current ? selectionEndRef.current : playEndRef.current;
       if (end > 0 && ms >= end) {
         el.pause();
         el.currentTime = end / 1000;
@@ -418,7 +419,76 @@ export function ClipPlayerOverlay({
                 {formatVideoTime(window_.playEndMs)}
               </span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {trim && (
+              <TrimPanel
+                currentMs={currentMs}
+                durationMs={
+                  videoRef.current && Number.isFinite(videoRef.current.duration)
+                    ? Math.round(videoRef.current.duration * 1000)
+                    : clip.source?.duration_ms ?? null
+                }
+                inMs={draftIn}
+                outMs={draftOut}
+                saving={savingTrim}
+                hasSaved={savedStartMs != null && savedEndMs != null}
+                onSeek={(ms) => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  selectionEndRef.current = 0;
+                  el.currentTime = Math.max(0, ms) / 1000;
+                  setCurrentMs(Math.max(0, ms));
+                }}
+                onStep={(delta) => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  el.pause();
+                  selectionEndRef.current = 0;
+                  const next = Math.max(0, el.currentTime + delta / 1000);
+                  el.currentTime = next;
+                  setCurrentMs(Math.round(next * 1000));
+                }}
+                onSetIn={() => {
+                  const ms = Math.round((videoRef.current?.currentTime ?? 0) * 1000);
+                  setDraftIn(ms);
+                  if (draftOut != null && draftOut <= ms) setDraftOut(ms + 5000);
+                }}
+                onSetOut={() => {
+                  const ms = Math.round((videoRef.current?.currentTime ?? 0) * 1000);
+                  setDraftOut(ms);
+                  if (draftIn != null && draftIn >= ms) setDraftIn(Math.max(0, ms - 5000));
+                }}
+                onPlaySelection={() => {
+                  const el = videoRef.current;
+                  if (!el || draftIn == null || draftOut == null) return;
+                  selectionEndRef.current = draftOut;
+                  el.currentTime = draftIn / 1000;
+                  void play();
+                }}
+                onSave={async () => {
+                  if (draftIn == null || draftOut == null || draftOut <= draftIn) return;
+                  setSavingTrim(true);
+                  try {
+                    await trim.onSave(draftIn, draftOut);
+                  } finally {
+                    setSavingTrim(false);
+                  }
+                }}
+                onReset={
+                  trim.onReset
+                    ? async () => {
+                        setSavingTrim(true);
+                        try {
+                          await trim.onReset!();
+                        } finally {
+                          setSavingTrim(false);
+                        }
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {!trim && <div className="grid gap-3 sm:grid-cols-2">
+
               <RollSlider
                 label="Pre-roll"
                 valueMs={roll.preRollMs}
