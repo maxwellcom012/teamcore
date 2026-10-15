@@ -362,8 +362,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                     </Badge>
                   ) : null}
                   {row.trimmed && <Badge className="gap-1"><Scissors className="h-3 w-3" /> Trimmed</Badge>}
-                  {row.clip?.status === "ready" ? null : (
-                  ) : (
+                  {row.clip?.status !== "ready" && (
                     <Badge variant="outline" className="gap-1 text-muted-foreground">
                       <VideoOff className="h-3 w-3" /> No video
                     </Badge>
