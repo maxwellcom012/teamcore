@@ -59,6 +59,7 @@ export function ClipPlayerOverlay({
   onClose,
   onUpdateEventTime,
   matchId,
+  trim,
 }: {
   clip: ResolvedClip | null;
   roster: Map<string, RosterPlayer>;
@@ -69,6 +70,13 @@ export function ClipPlayerOverlay({
   onUpdateEventTime?: (eventId: string, patch: Record<string, unknown>) => void;
   /** Enables "Add to playlist" for the moment being watched. */
   matchId?: string | null;
+  /** Playlist-only visual start/end editing. Never touches tagged timing. */
+  trim?: {
+    startMs: number | null;
+    endMs: number | null;
+    onSave: (startMs: number, endMs: number) => Promise<void>;
+    onReset?: () => Promise<void>;
+  };
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const keepAliveRef = useRef<HTMLDivElement | null>(null);
@@ -187,7 +195,12 @@ export function ClipPlayerOverlay({
 
   // Padding is a playback setting; recompute the window live without ever
   // touching the stored event timestamps.
+  const savedStartMs = trim?.startMs ?? null;
+  const savedEndMs = trim?.endMs ?? null;
   const window_ = useMemo(() => {
+    if (savedStartMs != null && savedEndMs != null && savedEndMs > savedStartMs) {
+      return { playStartMs: savedStartMs, playEndMs: savedEndMs };
+    }
     if (!clip || clip.eventStartMs == null) return { playStartMs: 0, playEndMs: 0 };
     return computeClipWindow(
       clip.eventStartMs,
@@ -195,7 +208,20 @@ export function ClipPlayerOverlay({
       roll,
       clip.source?.duration_ms ?? null,
     );
-  }, [clip, roll]);
+  }, [clip, roll, savedStartMs, savedEndMs]);
+
+  // Visual in/out editing (playlist-only). Draft follows the window on open.
+  const trimming = !!trim;
+  const [draftIn, setDraftIn] = useState<number | null>(null);
+  const [draftOut, setDraftOut] = useState<number | null>(null);
+  const [savingTrim, setSavingTrim] = useState(false);
+  const selectionEndRef = useRef<number>(0);
+  useEffect(() => {
+    if (!clip) return;
+    setDraftIn(window_.playStartMs);
+    setDraftOut(window_.playEndMs);
+    selectionEndRef.current = 0;
+  }, [clip, window_.playStartMs, window_.playEndMs]);
 
   const clipUrl = clip?.status === "ready" ? clip.url : null;
   const playStartMs = window_.playStartMs;
