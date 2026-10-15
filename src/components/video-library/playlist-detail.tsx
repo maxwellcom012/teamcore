@@ -11,11 +11,16 @@ import {
   Download,
   Loader2,
   Play,
+  RotateCcw,
+  Scissors,
   Share2,
   Trash2,
   VideoOff,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useQueryClient } from "@tanstack/react-query";
+import { Input } from "@/components/ui/input";
+import { setPlaylistItemTrim } from "@/lib/clip-playlists.functions";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -40,7 +45,7 @@ import type { ClipCutRequest } from "@/lib/video-library/clip-cutter";
 import { enqueueExportJob } from "@/lib/video-library/export-queue";
 import { usePermissions } from "@/hooks/use-permissions";
 import type { ClipExportRow } from "@/lib/video-library/clip-export";
-import { usePlaylistClips, usePlaylistMutations } from "./use-playlists";
+import { playlistKeys, usePlaylistClips, usePlaylistMutations } from "./use-playlists";
 import { useVideoLibrarySettings } from "./use-video-library-settings";
 import { PlaylistAssign } from "./playlist-assign";
 
@@ -53,7 +58,16 @@ interface Row {
   playerName: string | null;
   eventLabel: string;
   clip: ResolvedClip | null;
+  /** True when the clip uses a playlist-only start/end. */
+  trimmed: boolean;
 }
+
+const parseTime = (v: string): number | null => {
+  const parts = v.trim().split(":").map((x) => Number(x));
+  if (parts.length === 0 || parts.length > 3 || parts.some((n) => !Number.isFinite(n) || n < 0))
+    return null;
+  return Math.round(parts.reduce((acc, n) => acc * 60 + n, 0) * 1000);
+};
 
 const matchLabelOf = (m: { opponent_name: string | null; kickoff_at: string | null }): string => {
   const opponent = m.opponent_name?.trim();
@@ -81,6 +95,40 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const [openMatchId, setOpenMatchId] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [queueing, setQueueing] = useState(false);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ start: "", end: "" });
+  const [savingTrim, setSavingTrim] = useState(false);
+  const qc = useQueryClient();
+
+  const startEdit = (row: Row) => {
+    if (!row.clip) return;
+    setEditing(row.itemId);
+    setDraft({ start: formatVideoTime(row.clip.playStartMs), end: formatVideoTime(row.clip.playEndMs) });
+  };
+  const nudge = (key: "start" | "end", delta: number) =>
+    setDraft((d) => {
+      const ms = parseTime(d[key]);
+      return ms == null ? d : { ...d, [key]: formatVideoTime(Math.max(0, ms + delta)) };
+    });
+  const saveTrim = async (row: Row, reset = false) => {
+    const start = reset ? null : parseTime(draft.start);
+    const end = reset ? null : parseTime(draft.end);
+    if (!reset && (start == null || end == null || end <= start)) {
+      toast.error("Enter a start and end like 37:40, with end after start");
+      return;
+    }
+    setSavingTrim(true);
+    try {
+      await setPlaylistItemTrim({ data: { id: row.itemId, start_ms: start, end_ms: end } });
+      await qc.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) });
+      toast.success(reset ? "Back to the tagged timing" : "Clip times saved for this playlist");
+      setEditing(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not save clip times");
+    } finally {
+      setSavingTrim(false);
+    }
+  };
 
   const data = q.data;
 
@@ -109,6 +157,11 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
             roll,
           })
         : null;
+      // Playlist-only trim overrides the padded window; tagged timing stays intact.
+      const inMs = item.in_offset_ms;
+      const outMs = item.out_offset_ms;
+      const trimmed = !!clip && clip.status !== "no-timing" && inMs != null && outMs != null && outMs > inMs;
+      const finalClip = trimmed && clip ? { ...clip, playStartMs: inMs!, playEndMs: outMs! } : clip;
       const def = event ? EVENT_DEF_MAP[event.event_type] : undefined;
       return {
         itemId: item.id,
@@ -118,7 +171,8 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         matchLabel: match ? matchLabelOf(match) : "Match unavailable",
         playerName: event?.player_id ? (roster.get(event.player_id)?.full_name ?? null) : null,
         eventLabel: def?.label ?? event?.event_type ?? item.label ?? "Moment",
-        clip,
+        clip: finalClip,
+        trimmed,
       };
     });
   }, [data, roll, roster]);
@@ -306,12 +360,58 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                     <Badge variant="outline" className="tabular-nums">
                       {formatVideoTime(row.clip.playStartMs)} – {formatVideoTime(row.clip.playEndMs)}
                     </Badge>
+                  ) : null}
+                  {row.trimmed && <Badge className="gap-1"><Scissors className="h-3 w-3" /> Trimmed</Badge>}
+                  {row.clip?.status === "ready" ? null : (
                   ) : (
                     <Badge variant="outline" className="gap-1 text-muted-foreground">
                       <VideoOff className="h-3 w-3" /> No video
                     </Badge>
                   )}
                 </div>
+                {editing === row.itemId && row.clip && (
+                  <div className="mt-2 space-y-2 rounded-md border bg-muted/40 p-2">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {(["start", "end"] as const).map((key) => (
+                        <label key={key} className="flex items-center gap-1 text-xs">
+                          <span className="w-10 capitalize text-muted-foreground">{key}</span>
+                          <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => nudge(key, -1000)}>−1s</Button>
+                          <Input
+                            className="h-8 w-24 text-center tabular-nums"
+                            value={draft[key]}
+                            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+                          />
+                          <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => nudge(key, 1000)}>+1s</Button>
+                        </label>
+                      ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Saved for this playlist only. The tagged event timing is not changed.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" disabled={savingTrim} onClick={() => void saveTrim(row)}>Save</Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const s = parseTime(draft.start);
+                          const e = parseTime(draft.end);
+                          if (s == null || e == null || e <= s || !row.clip) return;
+                          setOpenMatchId(row.matchId);
+                          setOpenClip({ ...row.clip, playStartMs: s, playEndMs: e });
+                        }}
+                      >
+                        <Play className="mr-1 h-4 w-4" /> Preview
+                      </Button>
+                      {row.trimmed && (
+                        <Button size="sm" variant="ghost" disabled={savingTrim} onClick={() => void saveTrim(row, true)}>
+                          <RotateCcw className="mr-1 h-4 w-4" /> Reset
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
+                    </div>
+                  </div>
+                )}
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   {row.playerName ?? "Unassigned"} · {row.matchLabel}
                   {row.event
@@ -330,6 +430,15 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                 </Button>
                 {data.playlist.owned && (
                   <>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      disabled={!row.clip || row.clip.status === "no-timing"}
+                      onClick={() => (editing === row.itemId ? setEditing(null) : startEdit(row))}
+                      title="Set start and end"
+                    >
+                      <Scissors className="h-4 w-4" />
+                    </Button>
                     <Button
                       size="icon"
                       variant="ghost"
