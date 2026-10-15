@@ -96,37 +96,24 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [queueing, setQueueing] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
-  const [draft, setDraft] = useState({ start: "", end: "" });
-  const [savingTrim, setSavingTrim] = useState(false);
   const qc = useQueryClient();
 
+  /** Opens the player in visual trim mode for this playlist item. */
   const startEdit = (row: Row) => {
     if (!row.clip) return;
     setEditing(row.itemId);
-    setDraft({ start: formatVideoTime(row.clip.playStartMs), end: formatVideoTime(row.clip.playEndMs) });
+    setOpenMatchId(row.matchId);
+    setOpenClip(row.clip);
   };
-  const nudge = (key: "start" | "end", delta: number) =>
-    setDraft((d) => {
-      const ms = parseTime(d[key]);
-      return ms == null ? d : { ...d, [key]: formatVideoTime(Math.max(0, ms + delta)) };
-    });
-  const saveTrim = async (row: Row, reset = false) => {
-    const start = reset ? null : parseTime(draft.start);
-    const end = reset ? null : parseTime(draft.end);
-    if (!reset && (start == null || end == null || end <= start)) {
-      toast.error("Enter a start and end like 37:40, with end after start");
-      return;
-    }
-    setSavingTrim(true);
+  const saveTrim = async (row: Row, start: number | null, end: number | null) => {
     try {
       await setPlaylistItemTrim({ data: { id: row.itemId, start_ms: start, end_ms: end } });
       await qc.invalidateQueries({ queryKey: playlistKeys.detail(playlistId) });
-      toast.success(reset ? "Back to the tagged timing" : "Clip times saved for this playlist");
+      toast.success(start == null ? "Back to the tagged timing" : "Clip times saved for this playlist");
+      setOpenClip(null);
       setEditing(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not save clip times");
-    } finally {
-      setSavingTrim(false);
     }
   };
 
@@ -202,9 +189,11 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
 
   const playAt = (row: Row) => {
     if (!row.clip) return;
+    setEditing(null);
     setOpenMatchId(row.matchId);
     setOpenClip(row.clip);
   };
+  const trimRow = editing ? rows.find((r) => r.itemId === editing) ?? null : null;
 
   const prepareDownload = async () => {
     const chosen = rows.filter((r) => selected.has(r.itemId));
@@ -368,49 +357,6 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                     </Badge>
                   )}
                 </div>
-                {editing === row.itemId && row.clip && (
-                  <div className="mt-2 space-y-2 rounded-md border bg-muted/40 p-2">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {(["start", "end"] as const).map((key) => (
-                        <label key={key} className="flex items-center gap-1 text-xs">
-                          <span className="w-10 capitalize text-muted-foreground">{key}</span>
-                          <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => nudge(key, -1000)}>−1s</Button>
-                          <Input
-                            className="h-8 w-24 text-center tabular-nums"
-                            value={draft[key]}
-                            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-                          />
-                          <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => nudge(key, 1000)}>+1s</Button>
-                        </label>
-                      ))}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      Saved for this playlist only. The tagged event timing is not changed.
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" disabled={savingTrim} onClick={() => void saveTrim(row)}>Save</Button>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          const s = parseTime(draft.start);
-                          const e = parseTime(draft.end);
-                          if (s == null || e == null || e <= s || !row.clip) return;
-                          setOpenMatchId(row.matchId);
-                          setOpenClip({ ...row.clip, playStartMs: s, playEndMs: e });
-                        }}
-                      >
-                        <Play className="mr-1 h-4 w-4" /> Preview
-                      </Button>
-                      {row.trimmed && (
-                        <Button size="sm" variant="ghost" disabled={savingTrim} onClick={() => void saveTrim(row, true)}>
-                          <RotateCcw className="mr-1 h-4 w-4" /> Reset
-                        </Button>
-                      )}
-                      <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>Cancel</Button>
-                    </div>
-                  </div>
-                )}
                 <p className="mt-0.5 truncate text-xs text-muted-foreground">
                   {row.playerName ?? "Unassigned"} · {row.matchLabel}
                   {row.event
@@ -433,7 +379,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
                       size="icon"
                       variant="ghost"
                       disabled={!row.clip || row.clip.status === "no-timing"}
-                      onClick={() => (editing === row.itemId ? setEditing(null) : startEdit(row))}
+                      onClick={() => startEdit(row)}
                       title="Set start and end"
                     >
                       <Scissors className="h-4 w-4" />
@@ -482,7 +428,20 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         roll={roll}
         matchId={openMatchId}
         onRollChange={setRoll}
-        onClose={() => setOpenClip(null)}
+        onClose={() => {
+          setOpenClip(null);
+          setEditing(null);
+        }}
+        trim={
+          trimRow
+            ? {
+                startMs: trimRow.trimmed && trimRow.clip ? trimRow.clip.playStartMs : null,
+                endMs: trimRow.trimmed && trimRow.clip ? trimRow.clip.playEndMs : null,
+                onSave: (s, e) => saveTrim(trimRow, s, e),
+                onReset: () => saveTrim(trimRow, null, null),
+              }
+            : undefined
+        }
       />
     </div>
   );
