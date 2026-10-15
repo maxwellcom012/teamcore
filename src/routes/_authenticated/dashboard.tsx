@@ -139,14 +139,14 @@ function DashboardPage() {
 
   const attention: Array<{ text: string; to: string; tone: "red" | "amber" }> = [];
   if (data) {
-    if (injuriesActive && canViewInjuries && data.injuries.active > 0)
-      attention.push({ text: `${data.injuries.active} active injur${data.injuries.active === 1 ? "y" : "ies"}`, to: "/injuries", tone: "red" });
-    if (canViewCorrectives && data.corrective.overdue_assignments > 0)
-      attention.push({ text: `${data.corrective.overdue_assignments} overdue corrective assignment${data.corrective.overdue_assignments === 1 ? "" : "s"}`, to: "/corrective-programs", tone: "amber" });
-    if (canViewWellness && data.players.total > 0 && (data.wellness?.completion_rate_today ?? 100) < 70)
+    if (injuriesActive && canViewInjuries && (data.injuries?.active ?? 0) > 0)
+      attention.push({ text: `${data.injuries?.active} active injur${data.injuries?.active === 1 ? "y" : "ies"}`, to: "/injuries", tone: "red" });
+    if (canViewCorrectives && (data.corrective?.overdue_assignments ?? 0) > 0)
+      attention.push({ text: `${data.corrective?.overdue_assignments} overdue corrective assignment${data.corrective?.overdue_assignments === 1 ? "" : "s"}`, to: "/corrective-programs", tone: "amber" });
+    if (canViewWellness && (data.players?.total ?? 0) > 0 && (data.wellness?.completion_rate_today ?? 100) < 70)
       attention.push({ text: `Wellness completion today is ${(data.wellness?.completion_rate_today ?? 0)}%`, to: "/wellness/dashboard", tone: "amber" });
-    if (canViewAvailability && data.players.unavailable > 0)
-      attention.push({ text: `${data.players.unavailable} player${data.players.unavailable === 1 ? "" : "s"} unavailable`, to: "/availability-dashboard", tone: "amber" });
+    if (canViewAvailability && (data.players?.unavailable ?? 0) > 0)
+      attention.push({ text: `${data.players?.unavailable} player${data.players?.unavailable === 1 ? "" : "s"} unavailable`, to: "/availability-dashboard", tone: "amber" });
   }
 
   return (
@@ -183,10 +183,10 @@ function DashboardPage() {
         <>
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             {canViewPlayers && canViewAvailability && (
-              <StatCard label="Available players" value={`${data.players.available}/${data.players.total}`} hint={`${data.players.unavailable} unavailable`} icon={Users} to="/availability-dashboard" />
+              <StatCard label="Available players" value={`${data.players?.available ?? 0}/${data.players?.total ?? 0}`} hint={`${data.players?.unavailable ?? 0} unavailable`} icon={Users} to="/availability-dashboard" />
             )}
             {canViewAttendance && (
-              <StatCard label="Latest session" value={data.attendance.latest_session_rate == null ? "—" : `${data.attendance.latest_session_rate}%`} hint="Attendance" icon={CalendarCheck} to="/attendance" />
+              <StatCard label="Latest session" value={data.attendance?.latest_session_rate == null ? "—" : `${data.attendance?.latest_session_rate}%`} hint="Attendance" icon={CalendarCheck} to="/attendance" />
             )}
             {canViewLoad && (
               <StatCard label="sRPE today" value={String(data.srpe?.submitted_today ?? 0)} hint="Players rated" icon={Activity} to="/training-load" />
@@ -195,7 +195,7 @@ function DashboardPage() {
               <StatCard label="Wellness today" value={`${data.wellness?.completion_rate_today ?? 0}%`} hint={`${data.wellness?.submitted_today ?? 0} submitted`} icon={HeartPulse} to="/wellness/dashboard" />
             )}
             {injuriesActive && canViewInjuries && (
-              <StatCard label="Injuries" value={String(data.injuries.active)} hint={`${data.injuries.recovering} recovering`} icon={Bandage} to="/injuries" />
+              <StatCard label="Injuries" value={String(data.injuries?.active ?? 0)} hint={`${data.injuries?.recovering ?? 0} recovering`} icon={Bandage} to="/injuries" />
             )}
           </div>
 
@@ -235,11 +235,11 @@ function DashboardPage() {
                 <Link to="/matches" className="text-xs text-muted-foreground hover:text-foreground">All matches</Link>
               </CardHeader>
               <CardContent>
-                {data.recent_matches.length === 0 ? (
+                {(data.recent_matches ?? []).length === 0 ? (
                   <p className="text-sm text-muted-foreground">No completed matches yet.</p>
                 ) : (
                   <ul className="flex flex-col divide-y divide-border">
-                    {data.recent_matches.map((m) => {
+                    {(data.recent_matches ?? []).map((m) => {
                       const has = m.score_own != null && m.score_opponent != null;
                       const res = !has ? null : m.score_own! > m.score_opponent! ? "W" : m.score_own! < m.score_opponent! ? "L" : "D";
                       return (
@@ -270,14 +270,14 @@ function DashboardPage() {
 
           <AiAlertsWidget />
 
-          {canViewRecentActivity && data.recent_activity.length > 0 && (
+          {canViewRecentActivity && (data.recent_activity ?? []).length > 0 && (
             <Card className="shadow-card">
               <CardHeader className="pb-2">
                 <CardTitle className="font-display text-base">Recent activity</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="flex flex-col divide-y divide-border">
-                  {data.recent_activity.map((a, i) => (
+                  {(data.recent_activity ?? []).map((a, i) => (
                     <li key={`${a.type}-${i}`} className="flex items-start gap-3 py-2.5">
                       <div className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                       <div className="min-w-0 flex-1">
