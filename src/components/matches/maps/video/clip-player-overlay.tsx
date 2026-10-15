@@ -59,6 +59,7 @@ export function ClipPlayerOverlay({
   onClose,
   onUpdateEventTime,
   matchId,
+  trim,
 }: {
   clip: ResolvedClip | null;
   roster: Map<string, RosterPlayer>;
@@ -69,6 +70,13 @@ export function ClipPlayerOverlay({
   onUpdateEventTime?: (eventId: string, patch: Record<string, unknown>) => void;
   /** Enables "Add to playlist" for the moment being watched. */
   matchId?: string | null;
+  /** Playlist-only visual start/end editing. Never touches tagged timing. */
+  trim?: {
+    startMs: number | null;
+    endMs: number | null;
+    onSave: (startMs: number, endMs: number) => Promise<void>;
+    onReset?: () => Promise<void>;
+  };
 }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const keepAliveRef = useRef<HTMLDivElement | null>(null);
@@ -187,7 +195,12 @@ export function ClipPlayerOverlay({
 
   // Padding is a playback setting; recompute the window live without ever
   // touching the stored event timestamps.
+  const savedStartMs = trim?.startMs ?? null;
+  const savedEndMs = trim?.endMs ?? null;
   const window_ = useMemo(() => {
+    if (savedStartMs != null && savedEndMs != null && savedEndMs > savedStartMs) {
+      return { playStartMs: savedStartMs, playEndMs: savedEndMs };
+    }
     if (!clip || clip.eventStartMs == null) return { playStartMs: 0, playEndMs: 0 };
     return computeClipWindow(
       clip.eventStartMs,
@@ -195,7 +208,20 @@ export function ClipPlayerOverlay({
       roll,
       clip.source?.duration_ms ?? null,
     );
-  }, [clip, roll]);
+  }, [clip, roll, savedStartMs, savedEndMs]);
+
+  // Visual in/out editing (playlist-only). Draft follows the window on open.
+  const trimming = !!trim;
+  const [draftIn, setDraftIn] = useState<number | null>(null);
+  const [draftOut, setDraftOut] = useState<number | null>(null);
+  const [savingTrim, setSavingTrim] = useState(false);
+  const selectionEndRef = useRef<number>(0);
+  useEffect(() => {
+    if (!clip) return;
+    setDraftIn(window_.playStartMs);
+    setDraftOut(window_.playEndMs);
+    selectionEndRef.current = 0;
+  }, [clip, window_.playStartMs, window_.playEndMs]);
 
   const clipUrl = clip?.status === "ready" ? clip.url : null;
   const playStartMs = window_.playStartMs;
@@ -239,11 +265,14 @@ export function ClipPlayerOverlay({
     el.currentTime = next;
     setCurrentMs(Math.round(next * 1000));
   }, []);
+  const trimRef = useRef(trimming);
+  trimRef.current = trimming;
 
   // Media element listeners — attached once to the persistent element.
   const playEndMs = window_.playEndMs;
   const playEndRef = useRef(playEndMs);
-  playEndRef.current = playEndMs;
+  // While trimming, free scrubbing is allowed; only "Play selection" auto-stops.
+  playEndRef.current = trimming ? selectionEndRef.current : playEndMs;
 
   useEffect(() => {
     const el = ensureVideo();
@@ -251,7 +280,7 @@ export function ClipPlayerOverlay({
     const onTimeUpdate = () => {
       const ms = Math.round(el.currentTime * 1000);
       setCurrentMs(ms);
-      const end = playEndRef.current;
+      const end = trimRef.current ? selectionEndRef.current : playEndRef.current;
       if (end > 0 && ms >= end) {
         el.pause();
         el.currentTime = end / 1000;
@@ -392,7 +421,76 @@ export function ClipPlayerOverlay({
                 {formatVideoTime(window_.playEndMs)}
               </span>
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            {trim && (
+              <TrimPanel
+                currentMs={currentMs}
+                durationMs={
+                  videoRef.current && Number.isFinite(videoRef.current.duration)
+                    ? Math.round(videoRef.current.duration * 1000)
+                    : clip.source?.duration_ms ?? null
+                }
+                inMs={draftIn}
+                outMs={draftOut}
+                saving={savingTrim}
+                hasSaved={savedStartMs != null && savedEndMs != null}
+                onSeek={(ms) => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  selectionEndRef.current = 0;
+                  el.currentTime = Math.max(0, ms) / 1000;
+                  setCurrentMs(Math.max(0, ms));
+                }}
+                onStep={(delta) => {
+                  const el = videoRef.current;
+                  if (!el) return;
+                  el.pause();
+                  selectionEndRef.current = 0;
+                  const next = Math.max(0, el.currentTime + delta / 1000);
+                  el.currentTime = next;
+                  setCurrentMs(Math.round(next * 1000));
+                }}
+                onSetIn={() => {
+                  const ms = Math.round((videoRef.current?.currentTime ?? 0) * 1000);
+                  setDraftIn(ms);
+                  if (draftOut != null && draftOut <= ms) setDraftOut(ms + 5000);
+                }}
+                onSetOut={() => {
+                  const ms = Math.round((videoRef.current?.currentTime ?? 0) * 1000);
+                  setDraftOut(ms);
+                  if (draftIn != null && draftIn >= ms) setDraftIn(Math.max(0, ms - 5000));
+                }}
+                onPlaySelection={() => {
+                  const el = videoRef.current;
+                  if (!el || draftIn == null || draftOut == null) return;
+                  selectionEndRef.current = draftOut;
+                  el.currentTime = draftIn / 1000;
+                  void play();
+                }}
+                onSave={async () => {
+                  if (draftIn == null || draftOut == null || draftOut <= draftIn) return;
+                  setSavingTrim(true);
+                  try {
+                    await trim.onSave(draftIn, draftOut);
+                  } finally {
+                    setSavingTrim(false);
+                  }
+                }}
+                onReset={
+                  trim.onReset
+                    ? async () => {
+                        setSavingTrim(true);
+                        try {
+                          await trim.onReset!();
+                        } finally {
+                          setSavingTrim(false);
+                        }
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {!trim && <div className="grid gap-3 sm:grid-cols-2">
+
               <RollSlider
                 label="Pre-roll"
                 valueMs={roll.preRollMs}
@@ -403,7 +501,7 @@ export function ClipPlayerOverlay({
                 valueMs={roll.postRollMs}
                 onChange={(ms) => onRollChange({ ...roll, postRollMs: ms })}
               />
-            </div>
+            </div>}
             {onUpdateEventTime && clip.event && clip.source && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
                 <span className="text-xs text-muted-foreground">
@@ -483,6 +581,117 @@ function RollSlider({
         step={500}
         onValueChange={(v) => onChange(v[0] ?? 0)}
       />
+    </div>
+  );
+}
+
+function TrimPanel({
+  currentMs,
+  durationMs,
+  inMs,
+  outMs,
+  saving,
+  hasSaved,
+  onSeek,
+  onStep,
+  onSetIn,
+  onSetOut,
+  onPlaySelection,
+  onSave,
+  onReset,
+}: {
+  currentMs: number;
+  durationMs: number | null;
+  inMs: number | null;
+  outMs: number | null;
+  saving: boolean;
+  hasSaved: boolean;
+  onSeek: (ms: number) => void;
+  onStep: (deltaMs: number) => void;
+  onSetIn: () => void;
+  onSetOut: () => void;
+  onPlaySelection: () => void;
+  onSave: () => void | Promise<void>;
+  onReset?: () => void | Promise<void>;
+}) {
+  // Zoomed timeline: 60s around the selection so small moves are visible.
+  const centre = inMs != null && outMs != null ? (inMs + outMs) / 2 : currentMs;
+  const span = Math.max(60000, inMs != null && outMs != null ? (outMs - inMs) * 2 : 0);
+  let lo = Math.max(0, centre - span / 2);
+  let hi = lo + span;
+  if (durationMs && hi > durationMs) {
+    hi = durationMs;
+    lo = Math.max(0, hi - span);
+  }
+  const pct = (ms: number) => `${Math.min(100, Math.max(0, ((ms - lo) / (hi - lo)) * 100))}%`;
+  const valid = inMs != null && outMs != null && outMs > inMs;
+  return (
+    <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+      <div
+        className="relative h-10 cursor-pointer rounded-md bg-muted"
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          onSeek(Math.round(lo + ((e.clientX - r.left) / r.width) * (hi - lo)));
+        }}
+      >
+        {valid && (
+          <div
+            className="absolute inset-y-0 rounded-md bg-primary/30 ring-1 ring-primary"
+            style={{ left: pct(inMs!), width: `calc(${pct(outMs!)} - ${pct(inMs!)})` }}
+          />
+        )}
+        <div className="absolute inset-y-0 w-0.5 bg-accent" style={{ left: pct(currentMs) }} />
+        <span className="absolute bottom-0.5 left-1 text-[10px] tabular-nums text-muted-foreground">
+          {formatVideoTime(lo)}
+        </span>
+        <span className="absolute bottom-0.5 right-1 text-[10px] tabular-nums text-muted-foreground">
+          {formatVideoTime(hi)}
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-1">
+        {[-5000, -1000, -200].map((d) => (
+          <Button key={d} size="sm" variant="outline" className="h-8 px-2" onClick={() => onStep(d)}>
+            {d / 1000}s
+          </Button>
+        ))}
+        <span className="px-2 text-sm font-semibold tabular-nums">{formatVideoTime(currentMs)}</span>
+        {[200, 1000, 5000].map((d) => (
+          <Button key={d} size="sm" variant="outline" className="h-8 px-2" onClick={() => onStep(d)}>
+            +{d / 1000}s
+          </Button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="outline" onClick={onSetIn}>
+          Set start here
+          <span className="ml-2 tabular-nums text-muted-foreground">
+            {inMs != null ? formatVideoTime(inMs) : "—"}
+          </span>
+        </Button>
+        <Button variant="outline" onClick={onSetOut}>
+          Set end here
+          <span className="ml-2 tabular-nums text-muted-foreground">
+            {outMs != null ? formatVideoTime(outMs) : "—"}
+          </span>
+        </Button>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button size="sm" disabled={!valid || saving} onClick={() => void onSave()}>
+          Save
+        </Button>
+        <Button size="sm" variant="outline" disabled={!valid} onClick={onPlaySelection}>
+          <Play className="mr-1 h-4 w-4" /> Play selection
+        </Button>
+        {hasSaved && onReset && (
+          <Button size="sm" variant="ghost" disabled={saving} onClick={() => void onReset()}>
+            <RotateCcw className="mr-1 h-4 w-4" /> Reset to tagged timing
+          </Button>
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Move the video to the frame you want, then press Set start / Set end. Saved for this
+        playlist only — the tagged event timing is not changed.
+      </p>
     </div>
   );
 }
