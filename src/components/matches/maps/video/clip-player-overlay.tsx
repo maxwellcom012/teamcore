@@ -265,6 +265,8 @@ export function ClipPlayerOverlay({
     el.currentTime = next;
     setCurrentMs(Math.round(next * 1000));
   }, []);
+  const trimRef = useRef(trimming);
+  trimRef.current = trimming;
 
   // Media element listeners — attached once to the persistent element.
   const playEndMs = window_.playEndMs;
@@ -499,7 +501,7 @@ export function ClipPlayerOverlay({
                 valueMs={roll.postRollMs}
                 onChange={(ms) => onRollChange({ ...roll, postRollMs: ms })}
               />
-            </div>
+            </div>}
             {onUpdateEventTime && clip.event && clip.source && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
                 <span className="text-xs text-muted-foreground">
