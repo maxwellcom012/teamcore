@@ -172,7 +172,7 @@ export function SquadPicker({
           </div>
         </div>
 
-        <div className="relative aspect-[3/4] w-full overflow-hidden rounded-md border bg-gradient-to-b from-emerald-800 via-emerald-700 to-emerald-800">
+        <div className="relative mx-auto aspect-[3/4] w-full max-w-[min(100%,380px,calc((100vh-14rem)*0.75))] overflow-hidden rounded-2xl border border-border shadow-sm" style={{ background: "repeating-linear-gradient(180deg, var(--pitch-surface) 0 10%, var(--pitch-surface-2) 10% 20%)" }}>
           <PitchLines />
           {formation.slots.map((slot) => {
             const taken = starterEntries.find((e) => e.position_code === slot.code);
@@ -188,24 +188,24 @@ export function SquadPicker({
                     <button
                       type="button"
                       onClick={() => setCaptain(player.id)}
-                      className="relative rounded-full ring-2 ring-white/70 hover:ring-yellow-400"
+                      className="relative rounded-full ring-2 ring-[color:var(--pitch-line)] hover:ring-[color:var(--accent)]"
                     >
                       <PlayerPhoto
                         path={player.photo_path}
                         fallbackText={player.full_name}
-                        className="h-9 w-9"
+                        className="h-8 w-8"
                       />
                       {taken?.is_captain && (
                         <Crown className="absolute -right-1 -top-1 h-4 w-4 fill-yellow-400 text-yellow-500 drop-shadow" />
                       )}
                     </button>
-                    <div className="max-w-[80px] truncate rounded bg-black/50 px-1.5 text-[10px] text-white">
+                    <div className="max-w-[80px] truncate rounded-full bg-background/90 px-1.5 text-[10px] font-semibold text-foreground">
                       {player.full_name.split(" ").slice(-1)[0]}
                     </div>
                     <button
                       type="button"
                       onClick={() => remove(player.id)}
-                      className="rounded-full bg-black/40 p-0.5 text-white hover:bg-black/70"
+                      className="rounded-full bg-background/80 p-0.5 text-foreground hover:bg-destructive hover:text-destructive-foreground"
                     >
                       <X className="h-3 w-3" />
                     </button>
