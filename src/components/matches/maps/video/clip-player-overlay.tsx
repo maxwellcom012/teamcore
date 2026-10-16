@@ -109,7 +109,12 @@ export function ClipPlayerOverlay({
     if (!videoRef.current) {
       const el = document.createElement("video");
       el.className = VIDEO_CLASS;
-      el.controls = true;
+      // App controls only: no native player, download menu, PiP or casting.
+      el.controls = false;
+      el.setAttribute("controlsList", "nodownload noplaybackrate noremoteplayback");
+      el.disablePictureInPicture = true;
+      el.disableRemotePlayback = true;
+      el.addEventListener("contextmenu", (e) => e.preventDefault());
       el.playsInline = true;
       // Metadata only until an analyst actually asks for a clip; the seek
       // controller widens this to "auto" so the target range buffers.
@@ -489,19 +494,6 @@ export function ClipPlayerOverlay({
                 }
               />
             )}
-            {!trim && <div className="grid gap-3 sm:grid-cols-2">
-
-              <RollSlider
-                label="Pre-roll"
-                valueMs={roll.preRollMs}
-                onChange={(ms) => onRollChange({ ...roll, preRollMs: ms })}
-              />
-              <RollSlider
-                label="Post-roll"
-                valueMs={roll.postRollMs}
-                onChange={(ms) => onRollChange({ ...roll, postRollMs: ms })}
-              />
-            </div>}
             {onUpdateEventTime && clip.event && clip.source && (
               <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
                 <span className="text-xs text-muted-foreground">
