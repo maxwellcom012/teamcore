@@ -222,7 +222,8 @@ export function VizPlaylist({
   const playable = useMemo(() => list.filter(hasVideoTiming).length, [list]);
 
   return (
-    <div className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border bg-card p-4 shadow-sm xl:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
+    <div className="@container min-w-0">
+    <div className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl border bg-card p-4 shadow-sm @4xl:grid-cols-[minmax(0,38fr)_minmax(0,62fr)]">
       {/* LEFT — playlist */}
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
@@ -494,6 +495,7 @@ export function VizPlaylist({
           </div>
         )}
       </div>
+    </div>
     </div>
   );
 }
