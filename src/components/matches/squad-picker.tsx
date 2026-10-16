@@ -284,7 +284,7 @@ function PitchLines() {
     <svg
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
-      className="absolute inset-0 h-full w-full text-white/50"
+      className="absolute inset-0 h-full w-full text-[color:var(--pitch-line)]"
     >
       <rect
         x="1"
