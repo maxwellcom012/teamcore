@@ -1,9 +1,11 @@
 # Roadmap
 
 ## Users management — 19 October 2026
-- [ ] Categorized account directory with server pagination, filters and sorting.
-- [ ] Protected account archive/deletion preserving player and historical records.
-- [ ] Verify permission rules, populated desktop/mobile directory and account actions. 
+- [x] Categorized account directory with server pagination, filters and sorting.
+- [x] Protected account archive/deletion preserving player and historical records.
+- [x] Verify permission rules and populated desktop/mobile directory, pagination and dependency-blocked deletion (15 tests; no real account deleted).
+
+Limitation: destructive account deletion/login removal was not exercised on a real account; linked players cannot be detached because the current profile link is required. Remove login uses auth soft deletion while preserving the archived profile and player records.
 
 ## Current review — 19 October 2026
 - [x] Treat security findings as high priority; verify access checks and add explicit video-settings/source mutation guards matching existing RLS.
