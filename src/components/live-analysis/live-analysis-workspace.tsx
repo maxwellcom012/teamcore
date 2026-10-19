@@ -121,6 +121,7 @@ export function LiveAnalysisWorkspace({
 
   const q = useQuery({
     queryKey: qkLiveSession(sessionId),
+    networkMode: local ? "always" : "online",
     queryFn: async () =>
       local ? localSessionPayload(sessionId) : getLiveSession({ data: { sessionId } }),
     staleTime: 0,
@@ -186,6 +187,7 @@ export function LiveAnalysisWorkspace({
   }, [sessionId, senders, qc, refreshQueued]);
 
   const setupM = useMutation({
+    networkMode: local ? "always" : "online",
     mutationFn: (v: {
       formation: string;
       tacticalApproach: string;
@@ -204,6 +206,7 @@ export function LiveAnalysisWorkspace({
   });
 
   const timingM = useMutation({
+    networkMode: local ? "always" : "online",
     mutationFn: async (v: { period: LivePeriod; action: "start" | "end"; nextPeriod: LivePeriod }) =>
       local
         ? saveLocalTiming(sessionId, { ...v, clockMs: clock.currentMs() })
@@ -224,6 +227,7 @@ export function LiveAnalysisWorkspace({
   });
 
   const deleteEventM = useMutation({
+    networkMode: local ? "always" : "online",
     mutationFn: async (id: string) =>
       local ? deleteLocalItem(sessionId, id) : deleteLiveEvent({ data: { id } }),
     onSuccess: () => {
@@ -234,6 +238,7 @@ export function LiveAnalysisWorkspace({
   });
 
   const deleteSeqM = useMutation({
+    networkMode: local ? "always" : "online",
     mutationFn: async (id: string) =>
       local ? deleteLocalItem(sessionId, id) : deleteLiveSequence({ data: { id } }),
     onSuccess: () => {

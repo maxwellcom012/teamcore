@@ -38,6 +38,7 @@ function LiveSessionPage() {
 
   const sessionQ = useQuery({
     queryKey: ["live-analysis", "session-head", sessionId],
+    networkMode: isLocalSessionId(sessionId) ? "always" : "online",
     queryFn: async () =>
       isLocalSessionId(sessionId)
         ? localSessionPayload(sessionId)

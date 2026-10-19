@@ -31,7 +31,7 @@ function Bars({ rows, tone }: { rows: { label: string; n: number }[]; tone: Tone
     <div className="space-y-1">
       {rows.map((r) => (
         <div key={r.label} className="grid grid-cols-[110px_1fr_24px] items-center gap-2 text-xs">
-          <span className="truncate text-muted-foreground">{r.label}</span>
+          <span className="truncate text-muted-foreground print:whitespace-normal print:overflow-visible">{r.label}</span>
           <div className="h-2.5 overflow-hidden rounded-full bg-muted">
             <div className={cn("h-full rounded-full", BAR[tone])} style={{ width: `${(r.n / max) * 100}%` }} />
           </div>
@@ -148,7 +148,7 @@ export function LiveWindowReport({
   }
 
   return (
-    <div ref={ref} className="space-y-3 overflow-auto bg-background p-1 print:p-0">
+    <div ref={ref} className="live-coach-report space-y-3 overflow-auto bg-background p-1 print:p-0">
       <div className="flex flex-wrap gap-1.5 print:hidden">
         {WINDOWS.map((w) => (
           <Button

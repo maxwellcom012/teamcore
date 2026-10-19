@@ -18,6 +18,14 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
+  head: () => ({ meta: [
+    { title: "My Stats | SHABANA FC" },
+    { name: "description", content: "Your personal match statistics, individual analysis and video moments." },
+    { property: "og:title", content: "My Stats | SHABANA FC" },
+    { property: "og:description", content: "Your personal match statistics, individual analysis and video moments." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: MyStatsPage,
 });
 
