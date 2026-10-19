@@ -738,6 +738,54 @@ export type Database = {
         }
         Relationships: []
       }
+      communication_dispatches: {
+        Row: {
+          audience: Json
+          created_at: string
+          id: string
+          priority: string
+          push_devices: number
+          push_failed: number
+          push_requested: boolean
+          push_sent: number
+          push_state: string
+          request_key: string
+          sender_name: string
+          sender_user_id: string
+          title: string
+        }
+        Insert: {
+          audience?: Json
+          created_at?: string
+          id?: string
+          priority?: string
+          push_devices?: number
+          push_failed?: number
+          push_requested?: boolean
+          push_sent?: number
+          push_state?: string
+          request_key: string
+          sender_name: string
+          sender_user_id: string
+          title: string
+        }
+        Update: {
+          audience?: Json
+          created_at?: string
+          id?: string
+          priority?: string
+          push_devices?: number
+          push_failed?: number
+          push_requested?: boolean
+          push_sent?: number
+          push_state?: string
+          request_key?: string
+          sender_name?: string
+          sender_user_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       competitions: {
         Row: {
           archived_at: string | null
@@ -2838,21 +2886,28 @@ export type Database = {
       }
       notifications: {
         Row: {
+          acknowledged_at: string | null
+          action_url: string | null
+          archived_at: string | null
           channel: Database["public"]["Enums"]["notification_channel"]
           completion_key: string | null
           created_at: string
           delivered_at: string | null
+          dispatch_id: string | null
           failed_reason: string | null
           id: string
+          is_starred: boolean
           message: string
           metadata: Json
           module_key: Database["public"]["Enums"]["module_key"] | null
           opened_at: string | null
+          priority: string
           recipient_user_id: string
           related_id: string | null
           related_type: string | null
           schedule_id: string | null
           scheduled_for: string | null
+          sender_name: string | null
           sent_at: string | null
           status: Database["public"]["Enums"]["notification_status"]
           template_id: string | null
@@ -2862,21 +2917,28 @@ export type Database = {
           variables: Json
         }
         Insert: {
+          acknowledged_at?: string | null
+          action_url?: string | null
+          archived_at?: string | null
           channel?: Database["public"]["Enums"]["notification_channel"]
           completion_key?: string | null
           created_at?: string
           delivered_at?: string | null
+          dispatch_id?: string | null
           failed_reason?: string | null
           id?: string
+          is_starred?: boolean
           message: string
           metadata?: Json
           module_key?: Database["public"]["Enums"]["module_key"] | null
           opened_at?: string | null
+          priority?: string
           recipient_user_id: string
           related_id?: string | null
           related_type?: string | null
           schedule_id?: string | null
           scheduled_for?: string | null
+          sender_name?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           template_id?: string | null
@@ -2886,21 +2948,28 @@ export type Database = {
           variables?: Json
         }
         Update: {
+          acknowledged_at?: string | null
+          action_url?: string | null
+          archived_at?: string | null
           channel?: Database["public"]["Enums"]["notification_channel"]
           completion_key?: string | null
           created_at?: string
           delivered_at?: string | null
+          dispatch_id?: string | null
           failed_reason?: string | null
           id?: string
+          is_starred?: boolean
           message?: string
           metadata?: Json
           module_key?: Database["public"]["Enums"]["module_key"] | null
           opened_at?: string | null
+          priority?: string
           recipient_user_id?: string
           related_id?: string | null
           related_type?: string | null
           schedule_id?: string | null
           scheduled_for?: string | null
+          sender_name?: string | null
           sent_at?: string | null
           status?: Database["public"]["Enums"]["notification_status"]
           template_id?: string | null
@@ -2910,6 +2979,13 @@ export type Database = {
           variables?: Json
         }
         Relationships: [
+          {
+            foreignKeyName: "notifications_dispatch_id_fkey"
+            columns: ["dispatch_id"]
+            isOneToOne: false
+            referencedRelation: "communication_dispatches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "notifications_schedule_id_fkey"
             columns: ["schedule_id"]
@@ -4126,6 +4202,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      create_communication_dispatch: {
+        Args: {
+          _action_url: string
+          _audience: Json
+          _message: string
+          _priority: string
+          _push: boolean
+          _recipients: string[]
+          _request_key: string
+          _title: string
+        }
+        Returns: string
+      }
       get_current_availability: {
         Args: { _player_id: string }
         Returns: Database["public"]["Enums"]["availability_state"]
@@ -4167,6 +4256,10 @@ export type Database = {
       record_login: { Args: { _user_id: string }; Returns: undefined }
       reset_club_data: { Args: never; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
+      update_my_notification: {
+        Args: { _action: string; _id: string }
+        Returns: undefined
+      }
       user_account_dependencies: { Args: { _id: string }; Returns: Json }
       users_directory: { Args: { _filters?: Json }; Returns: Json }
       wellness_push_dispatches_cleanup: { Args: never; Returns: undefined }
