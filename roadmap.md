@@ -1,5 +1,10 @@
 # Roadmap
 
+## Users management — 19 October 2026
+- [ ] Categorized account directory with server pagination, filters and sorting.
+- [ ] Protected account archive/deletion preserving player and historical records.
+- [ ] Verify permission rules, populated desktop/mobile directory and account actions. 
+
 ## Current review — 19 October 2026
 - [x] Treat security findings as high priority; verify access checks and add explicit video-settings/source mutation guards matching existing RLS.
 - [x] Add a self-scoped latest-played-match statistics excerpt with a My Stats link; own-player/own-match rules covered by tests.
