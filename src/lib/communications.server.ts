@@ -3,7 +3,9 @@ import { isVapidConfigured, sendWebPushNotification } from '@/lib/webpush';
 import type { Recipient } from '@/lib/communications.shared';
 
 export async function communicationDirectory(): Promise<Recipient[]> {
-  const profiles = [], players = [], memberships = [];
+  const profiles: {id:string;display_name:string|null;full_name:string|null;status:string}[] = [];
+  const players: {id:string;profile_id:string;primary_position:string|null;secondary_position:string|null;deleted_at:string|null}[] = [];
+  const memberships: {user_id:string;role:{key:string}|null}[] = [];
   for (let offset = 0; ; offset += 500) {
     const res = await supabaseAdmin.from('profiles').select('id,display_name,full_name,status').eq('status','active').order('id').range(offset,offset+499);
     if (res.error) throw new Error(res.error.message);
