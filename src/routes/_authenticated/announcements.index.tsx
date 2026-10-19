@@ -36,6 +36,7 @@ import {
 } from "@/lib/announcements.functions";
 
 export const Route = createFileRoute("/_authenticated/announcements/")({
+  head: () => ({meta:[{title:"Club announcements — SHABANA FC"},{name:"description",content:"Manage published club announcements and drafts."},{property:"og:title",content:"Club announcements — SHABANA FC"},{property:"og:description",content:"Manage published club announcements and drafts."},{property:"og:type",content:"website"},{name:"twitter:card",content:"summary"}]}),
   component: AnnouncementsListPage,
 });
 

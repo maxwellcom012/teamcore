@@ -28,8 +28,11 @@ import {
 } from "@/lib/notifications.functions";
 import { usePermissions } from "@/hooks/use-permissions";
 import { guardRoute } from "@/lib/module-guard";
+import { communicationsHead } from "@/lib/communications.shared";
+import { EnablePushCard } from "@/components/mobile-app/enable-push-card";
 
 export const Route = createFileRoute("/_authenticated/notifications/admin")({
+  head: () => communicationsHead("Delivery & settings", "Notification schedules, delivery monitoring and device settings."),
   beforeLoad: ({ context }) =>
     guardRoute({
       queryClient: context.queryClient,
@@ -99,8 +102,7 @@ function NotificationsAdminPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         eyebrow="Notifications"
-        title="Admin"
-        description="Operational overview for notification templates and schedules."
+        title="Delivery & settings"
         actions={
           canManage ? (
             <Button
@@ -114,6 +116,8 @@ function NotificationsAdminPage() {
           ) : null
         }
       />
+
+      <EnablePushCard />
 
       {isLoading ? (
         <LoadingRows rows={4} />
@@ -150,15 +154,15 @@ function NotificationsAdminPage() {
             />
             <StatCard
               icon={Send}
-              label="Sent (unopened)"
+              label="Not opened"
               primary={data.sent_count}
-              secondary="Delivered, not yet opened"
+              secondary="Inbox records without an open receipt"
             />
             <StatCard
               icon={MailOpen}
               label="Opened"
               primary={data.opened_count}
-              secondary="Recipients acknowledged"
+              secondary="Opened, not necessarily acknowledged"
             />
             <StatCard
               icon={PieChart}

@@ -8,8 +8,10 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { createAnnouncement } from "@/lib/announcements.functions";
 import { describeAnnouncementDelivery } from "@/lib/announcements.shared";
 import { qk } from "@/lib/query-keys";
+import { communicationsHead } from "@/lib/communications.shared";
 
 export const Route = createFileRoute("/_authenticated/announcements/new")({
+  head: () => communicationsHead("New club announcement", "Create or schedule a club announcement."),
   component: NewAnnouncementPage,
 });
 

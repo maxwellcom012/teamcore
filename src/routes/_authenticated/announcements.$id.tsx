@@ -15,8 +15,10 @@ import {
 } from "@/lib/announcements.functions";
 import { describeAnnouncementDelivery } from "@/lib/announcements.shared";
 import { qk } from "@/lib/query-keys";
+import { communicationsHead } from "@/lib/communications.shared";
 
 export const Route = createFileRoute("/_authenticated/announcements/$id")({
+  head: () => communicationsHead("Club announcement details", "Review and edit a club announcement."),
   component: AnnouncementDetailPage,
 });
 

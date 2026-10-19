@@ -23,6 +23,7 @@ import {
 } from "@/lib/notifications.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { communicationsHead } from "@/lib/communications.shared";
 import {
   computeNextExecution,
   computePreviousOccurrence,
@@ -31,6 +32,7 @@ import {
 } from "@/lib/notifications.shared";
 
 export const Route = createFileRoute("/_authenticated/notifications/schedules/$id")({
+  head: () => communicationsHead("Edit message schedule", "Review reminder audiences, frequency and delivery settings."),
   component: ScheduleDetailPage,
 });
 
