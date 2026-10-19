@@ -316,7 +316,7 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
     text: t,
     bold: true,
     fontSize: 8.5,
-    color: WHITE,
+    color: INK,
     alignment: (i === 0 || i === 3 ? "left" : "right") as "left" | "right",
   }));
   const rows = shooters.rows.map((r) => {
@@ -333,15 +333,18 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
   });
   const shooterTable: Content = {
     margin: [0, 10, 0, 0],
+    unbreakable: rows.length <= 12,
     stack: [
-      { text: "Shots by Player — xG per shot", fontSize: 10, bold: true, color: INK, margin: [0, 0, 0, 4] },
+      { unbreakable: true, stack: [
+        { text: "Shots by Player — xG per shot", fontSize: 10, bold: true, color: INK, margin: [0, 0, 0, 4] },
+      ] },
       {
-        table: { headerRows: 1, widths: ["*", 50, 60, "*"], body: [head, ...rows] },
+        table: { headerRows: 1, keepWithHeaderRows: 1, dontBreakRows: true, widths: ["*", 50, 60, "*"], body: [head, ...rows] },
         layout: {
           hLineWidth: (i: number) => (i === 0 ? 0 : 0.4),
           hLineColor: () => LINE,
           vLineWidth: () => 0,
-          fillColor: (i: number) => (i === 0 ? accent : null),
+          fillColor: (i: number) => (i === 0 ? HEADER_FILL : null),
           paddingTop: () => 4,
           paddingBottom: () => 4,
           paddingLeft: () => 6,
