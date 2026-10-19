@@ -56,6 +56,6 @@ export function useMyNotifications(enabled: boolean) {
   return {
     ...query,
     items,
-    unreadCount: items.filter((n) => !n.opened_at).length,
+    unreadCount: items.filter((n) => !n.opened_at && !n.archived_at).length,
   };
 }
