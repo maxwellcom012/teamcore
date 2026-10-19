@@ -1,157 +1,38 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Bell, CheckCircle2, Film, HeartPulse, RefreshCw } from "lucide-react";
-
-import { PageHeader } from "@/components/common/page-header";
-import { LoadingRows } from "@/components/common/loading-state";
-import { ErrorState } from "@/components/common/error-state";
-import { EmptyState } from "@/components/common/empty-state";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { qk } from "@/lib/query-keys";
-import { markNotificationOpened } from "@/lib/notifications.functions";
-import { usePermissions } from "@/hooks/use-permissions";
-import { useMyNotifications } from "@/hooks/use-live-notifications";
-import { cn } from "@/lib/utils";
-
-export const Route = createFileRoute("/_authenticated/notifications/")({
-  component: NotificationsPage,
-});
-
-type Filter = "unread" | "all";
-
-function NotificationsPage() {
-  const qc = useQueryClient();
-  const { me } = usePermissions();
-  const { items, unreadCount, isLoading, error, refetch, isFetching } = useMyNotifications(!!me);
-  const [filter, setFilter] = useState<Filter>("all");
-
-  const markOpened = useMutation({
-    mutationFn: (id: string) => markNotificationOpened({ data: { id } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications.all }),
-  });
-
-  const markAllOpened = useMutation({
-    mutationFn: async () => {
-      for (const n of items) {
-        if (!n.computed && !n.opened_at) await markNotificationOpened({ data: { id: n.id } });
-      }
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: qk.notifications.all }),
-  });
-
-  const visible = useMemo(
-    () => (filter === "unread" ? items.filter((n) => !n.opened_at) : items),
-    [items, filter],
-  );
-
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Alerts"
-        title="Notifications"
-        description="Your reminders, alerts, and club messages — updated as they arrive."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="outline" onClick={() => refetch()} disabled={isFetching}>
-              <RefreshCw className={cn("mr-1 h-4 w-4", isFetching && "animate-spin")} />
-              Refresh
-            </Button>
-            {unreadCount > 0 && (
-              <Button
-                size="sm"
-                onClick={() => markAllOpened.mutate()}
-                disabled={markAllOpened.isPending}
-              >
-                <CheckCircle2 className="mr-1 h-4 w-4" />
-                Mark all read
-              </Button>
-            )}
-          </div>
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        {(["all", "unread"] as Filter[]).map((key) => (
-          <Button
-            key={key}
-            size="sm"
-            variant={filter === key ? "default" : "outline"}
-            onClick={() => setFilter(key)}
-          >
-            {key === "all" ? `All (${items.length})` : `Unread (${unreadCount})`}
-          </Button>
-        ))}
-      </div>
-
-      {isLoading ? (
-        <LoadingRows rows={5} />
-      ) : error ? (
-        <ErrorState message={(error as Error).message} reset={() => refetch()} />
-      ) : visible.length === 0 ? (
-        <EmptyState
-          icon={Bell}
-          title={filter === "unread" ? "Nothing unread" : "No notifications"}
-          description="New reminders and alerts will appear here as they arrive."
-        />
-      ) : (
-        <div className="flex flex-col gap-3">
-          {visible.map((notification) => (
-            <div
-              key={notification.id}
-              className={cn(
-                "flex flex-col gap-3 rounded-lg border bg-card p-4 sm:flex-row sm:items-start sm:justify-between",
-                notification.opened_at ? "border-border" : "border-primary/50",
-              )}
-            >
-              <div className="flex min-w-0 gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent">
-                  {notification.type === "wellness_reminder" ? (
-                    <HeartPulse className="h-5 w-5 text-primary" />
-                  ) : notification.actionHref === "/video-library" ? (
-                    <Film className="h-5 w-5 text-primary" />
-                  ) : (
-                    <Bell className="h-5 w-5 text-primary" />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="font-semibold">{notification.title}</h2>
-                    {!notification.opened_at && <Badge variant="secondary">New</Badge>}
-                  </div>
-                  <p className="mt-1 text-sm text-muted-foreground">{notification.message}</p>
-                  <p className="mt-2 text-xs text-muted-foreground">
-                    {new Date(notification.created_at).toLocaleString()}
-                  </p>
-                </div>
-              </div>
-              <div className="flex shrink-0 items-center gap-2 sm:justify-end">
-                {notification.actionHref === "/wellness/today" && (
-                  <Button asChild size="sm">
-                    <Link to="/wellness/today">Open check-in</Link>
-                  </Button>
-                )}
-                {notification.actionHref === "/video-library" && (
-                  <Button asChild size="sm">
-                    <Link to="/video-library">Watch clips</Link>
-                  </Button>
-                )}
-                {!notification.computed && !notification.opened_at && (
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label="Mark as read"
-                    onClick={() => markOpened.mutate(notification.id)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
+import { createFileRoute,Link } from '@tanstack/react-router';
+import { useMemo,useState } from 'react';
+import { useMutation,useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { Bell,CheckCheck,RefreshCw,Star,Archive,ArchiveRestore,ArrowUpRight,Search,Plus,ShieldAlert } from 'lucide-react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/common/page-header';
+import { LoadingRows } from '@/components/common/loading-state';
+import { ErrorState } from '@/components/common/error-state';
+import { EmptyState } from '@/components/common/empty-state';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { Sheet,SheetContent,SheetTitle,SheetDescription } from '@/components/ui/sheet';
+import { qk } from '@/lib/query-keys';
+import { type MyNotification } from '@/lib/notifications.functions';
+import { updateMyNotification } from '@/lib/communications.functions';
+import { communicationsHead,communicationCategory } from '@/lib/communications.shared';
+import { usePermissions } from '@/hooks/use-permissions';
+import { useMyNotifications } from '@/hooks/use-live-notifications';
+import { cn } from '@/lib/utils';
+export const Route=createFileRoute('/_authenticated/notifications/')({head:()=>communicationsHead('Communications inbox','Your club messages, tactical alerts and action reminders.'),component:NotificationsPage});
+function NotificationsPage(){
+ const qc=useQueryClient();const {me,hasPermission}=usePermissions();const q=useMyNotifications(!!me);const [filter,setFilter]=useState('All');const [state,setState]=useState('inbox');const [search,setSearch]=useState('');const [selected,setSelected]=useState<string|null>(null);const [limit,setLimit]=useState(30);
+ const update=useServerFn(updateMyNotification);
+ const mutation=useMutation({mutationFn:(data:Parameters<typeof update>[0]['data'])=>update({data}),onSuccess:()=>qc.invalidateQueries({queryKey:qk.notifications.all}),onError:(e:Error)=>toast.error(e.message)});
+ const allRead=useMutation({mutationFn:async()=>{for(const n of q.items.filter(n=>!n.computed&&!n.opened_at&&!n.archived_at))await update({data:{id:n.id,action:'read'}});},onSuccess:()=>qc.invalidateQueries({queryKey:qk.notifications.all}),onError:(e:Error)=>toast.error(e.message)});
+ const visible=useMemo(()=>q.items.filter(n=>(state==='archived'?!!n.archived_at:!n.archived_at)&&(state!=='unread'||!n.opened_at)&&(state!=='starred'||n.is_starred)&&(filter==='All'||filter==='Action Required'&&(!!n.actionHref&&n.actionHref!=='/notifications'||n.priority==='urgent')||filter==='Tactical & Video'&&communicationCategory(n)==='Tactical & Video'||filter==='Announcements'&&communicationCategory(n)==='Club & Administration')&&`${n.title} ${n.message} ${n.sender_name??''}`.toLowerCase().includes(search.toLowerCase())),[q.items,state,filter,search]);
+ const detail=q.items.find(n=>n.id===selected);
+ const open=(n:MyNotification)=>{setSelected(n.id);if(!n.computed&&!n.opened_at)mutation.mutate({id:n.id,action:'read'});};
+ return <div className="space-y-6"><PageHeader eyebrow="Communications" title="Inbox" actions={<div className="flex flex-wrap gap-2"><Button variant="outline" size="icon" title="Refresh inbox" aria-label="Refresh inbox" onClick={()=>q.refetch()} disabled={q.isFetching}><RefreshCw className={cn('h-4 w-4',q.isFetching&&'animate-spin')}/></Button>{q.unreadCount>0&&<Button variant="outline" disabled={allRead.isPending} onClick={()=>allRead.mutate()}><CheckCheck className="mr-2 h-4 w-4"/>Mark all read</Button>}{hasPermission('notifications.manage')&&<Button asChild><Link to="/notifications/new"><Plus className="mr-2 h-4 w-4"/>New alert</Link></Button>}</div>}/>
+ <div className="flex flex-wrap gap-2">{['All','Action Required','Tactical & Video','Announcements'].map(f=><Button key={f} variant={filter===f?'default':'outline'} size="sm" onClick={()=>{setFilter(f);setLimit(30);}}>{f}</Button>)}</div>
+ <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 basis-56"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><Input aria-label="Search messages" className="pl-9" placeholder="Search messages" value={search} onChange={e=>{setSearch(e.target.value);setLimit(30);}}/></div><Select value={state} onValueChange={v=>{setState(v);setLimit(30);}}><SelectTrigger className="w-full sm:w-44" aria-label="Inbox state"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="inbox">Inbox</SelectItem><SelectItem value="unread">Unread ({q.unreadCount})</SelectItem><SelectItem value="starred">Starred</SelectItem><SelectItem value="archived">Archived</SelectItem></SelectContent></Select></div>
+ {q.isLoading?<LoadingRows rows={5}/>:q.error?<ErrorState message={(q.error as Error).message} reset={()=>q.refetch()}/>:!visible.length?<EmptyState icon={Bell} title="No matching messages" description="No messages in this view."/>:<><div className="space-y-3">{visible.slice(0,limit).map(n=><article key={n.id} className={cn('flex min-w-0 items-start gap-3 rounded-lg border bg-card p-4',n.priority==='urgent'?'border-destructive/60':n.opened_at?'border-border':'border-primary/50')}><div className="mt-1 shrink-0 text-primary">{n.priority==='urgent'?<ShieldAlert className="h-5 w-5 text-destructive"/>:<Bell className="h-5 w-5"/>}</div><Button className="h-auto min-w-0 flex-1 justify-start whitespace-normal p-0 text-left hover:bg-transparent" variant="ghost" onClick={()=>open(n)}><span className="block min-w-0 w-full"><span className="mb-2 flex flex-wrap items-center gap-2"><span className="break-words font-semibold">{n.title}</span>{!n.opened_at&&<Badge variant="secondary">New</Badge>}{n.priority==='urgent'&&<Badge variant="destructive">Urgent</Badge>}</span><span className="block line-clamp-2 break-words text-sm font-normal text-muted-foreground">{n.message}</span><span className="mt-3 block text-xs font-normal text-muted-foreground">{n.sender_name||communicationCategory(n)} · {new Date(n.created_at).toLocaleString()}</span></span></Button>{!n.computed&&<div className="flex shrink-0 flex-col gap-1"><Button size="icon" variant="ghost" title={n.is_starred?'Unstar':'Star'} aria-label={`Star ${n.title}`} disabled={mutation.isPending} onClick={()=>mutation.mutate({id:n.id,action:'star'})}><Star className={cn('h-4 w-4',n.is_starred&&'fill-primary text-primary')}/></Button><Button size="icon" variant="ghost" title={n.archived_at?'Restore':'Archive'} aria-label={`${n.archived_at?'Restore':'Archive'} ${n.title}`} disabled={mutation.isPending||n.priority==='urgent'&&!n.acknowledged_at} onClick={()=>mutation.mutate({id:n.id,action:n.archived_at?'restore':'archive'})}>{n.archived_at?<ArchiveRestore className="h-4 w-4"/>:<Archive className="h-4 w-4"/>}</Button></div>}</article>)}</div>{visible.length>limit&&<Button variant="outline" onClick={()=>setLimit(n=>n+30)}>Show more</Button>}<p className="text-xs text-muted-foreground">{visible.length} messages · latest 200, plus pending urgent alerts</p></>}
+ <Sheet open={!!detail} onOpenChange={open=>{if(!open)setSelected(null);}}><SheetContent className="overflow-y-auto"><SheetTitle className="mr-8 break-words leading-normal">{detail?.title}</SheetTitle><SheetDescription className="mt-3">{detail?.sender_name||'Club message'} · {detail?new Date(detail.created_at).toLocaleString():''}</SheetDescription><p className="my-6 whitespace-pre-wrap break-words text-sm">{detail?.message}</p>{detail?.acknowledged_at&&<p className="mb-4 text-xs text-primary">Acknowledged · {new Date(detail.acknowledged_at).toLocaleString()}</p>}{detail?.actionHref&&detail.actionHref!=='/notifications'&&<Button asChild><a href={detail.actionHref}>Open {communicationCategory(detail)==='Tactical & Video'?'video / match':detail.actionHref==='/wellness/today'?'check-in':'details'}<ArrowUpRight className="ml-2 h-4 w-4"/></a></Button>}</SheetContent></Sheet>
+ </div>;
 }
