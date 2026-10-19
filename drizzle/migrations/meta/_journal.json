@@ -85,6 +85,13 @@
       "when": 1791048794683,
       "tag": "0011_user_activity_analytics",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1792410184664,
+      "tag": "0012_users_directory_and_lifecycle_safeguards",
+      "breakpoints": true
     }
   ]
 }

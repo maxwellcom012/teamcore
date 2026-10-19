@@ -4167,6 +4167,8 @@ export type Database = {
       record_login: { Args: { _user_id: string }; Returns: undefined }
       reset_club_data: { Args: never; Returns: undefined }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
+      user_account_dependencies: { Args: { _id: string }; Returns: Json }
+      users_directory: { Args: { _filters?: Json }; Returns: Json }
       wellness_push_dispatches_cleanup: { Args: never; Returns: undefined }
     }
     Enums: {
