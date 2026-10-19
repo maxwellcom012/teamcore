@@ -1,5 +1,12 @@
 # Roadmap
 
+## Current review — 19 October 2026
+- [ ] Treat security findings as high priority; verify access checks and report confirmed risks.
+- [ ] Add a personal recent-statistics excerpt on the player dashboard with a My Stats link.
+- [ ] Review player pages, Live Analysis and report colors; correct evidenced presentation defects.
+- [ ] Exercise offline Live Analysis creation/tagging and reconnect synchronization.
+- [ ] Generate and inspect actual PDF reports for content, colors and readable layouts.
+
 - [x] Validate every proposed map and plot against established professional football-analysis practice; exclude speculative visuals.
 - [x] Add the position-specific Squad Benchmarks page using the existing player-analysis engine.
 - [x] Reorder Team Profile navigation and information hierarchy.
