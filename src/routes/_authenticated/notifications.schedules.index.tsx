@@ -46,8 +46,10 @@ import {
   formatFrequency,
 } from "@/lib/notifications.shared";
 import { usePermissions } from "@/hooks/use-permissions";
+import { communicationsHead } from "@/lib/communications.shared";
 
 export const Route = createFileRoute("/_authenticated/notifications/schedules/")({
+  head: () => communicationsHead("Message schedules", "Manage recurring club reminders and their delivery times."),
   component: SchedulesPage,
 });
 

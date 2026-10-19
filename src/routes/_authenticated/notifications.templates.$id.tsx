@@ -8,6 +8,7 @@ import { TemplateForm } from "@/components/notifications/template-form";
 import { getNotificationTemplate, updateNotificationTemplate } from "@/lib/notifications.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { communicationsHead } from "@/lib/communications.shared";
 import type {
   NotificationChannel,
   NotificationModuleKey,
@@ -15,6 +16,7 @@ import type {
 } from "@/lib/notifications.shared";
 
 export const Route = createFileRoute("/_authenticated/notifications/templates/$id")({
+  head: () => communicationsHead("Edit message template", "Preview and edit reusable club notification templates."),
   component: TemplateDetailPage,
 });
 

@@ -6,8 +6,10 @@ import { ScheduleForm } from "@/components/notifications/schedule-form";
 import { createNotificationSchedule } from "@/lib/notifications.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { communicationsHead } from "@/lib/communications.shared";
 
 export const Route = createFileRoute("/_authenticated/notifications/schedules/new")({
+  head: () => communicationsHead("New message schedule", "Create a recurring club notification schedule."),
   component: NewSchedulePage,
 });
 

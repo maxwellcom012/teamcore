@@ -133,34 +133,9 @@ const wellbeing: NavItem[] = [
 
 const comms: NavItem[] = [
   {
-    title: "Inbox",
+    title: "Communications",
     url: "/notifications",
     icon: Bell,
-    permission: ["notifications.view", "notifications.manage"],
-  },
-  {
-    title: "Templates",
-    url: "/notifications/templates",
-    icon: FileText,
-    permission: ["notifications.view", "notifications.manage"],
-  },
-  {
-    title: "Schedules",
-    url: "/notifications/schedules",
-    icon: CalendarClock,
-    permission: ["notifications.view", "notifications.manage"],
-  },
-  {
-    title: "Admin",
-    url: "/notifications/admin",
-    icon: LayoutDashboard,
-    permission: ["notifications.view", "notifications.manage"],
-  },
-  {
-    title: "Announcements",
-    url: "/announcements",
-    icon: Megaphone,
-    permission: ["notifications.view", "notifications.manage"],
   },
 ];
 

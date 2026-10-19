@@ -1,239 +1,30 @@
-import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
-import { FileText, Plus, Search } from "lucide-react";
-
-import { PageHeader } from "@/components/common/page-header";
-import { LoadingRows } from "@/components/common/loading-state";
-import { ErrorState } from "@/components/common/error-state";
-import { EmptyState } from "@/components/common/empty-state";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  BulkActionBar,
-  BulkDeleteDialog,
-  RowCheckbox,
-  SelectAllCheckbox,
-  runBulkDelete,
-  useBulkSelection,
-} from "@/components/common/bulk-select";
-import { qk } from "@/lib/query-keys";
-import {
-  deleteNotificationTemplate,
-  listNotificationTemplates,
-} from "@/lib/notifications.functions";
-import { NOTIFICATION_MODULE_KEYS, NOTIFICATION_TYPES } from "@/lib/notifications.shared";
-import { usePermissions } from "@/hooks/use-permissions";
-
-export const Route = createFileRoute("/_authenticated/notifications/templates/")({
-  component: TemplatesPage,
-});
-
-function TemplatesPage() {
-  const { hasPermission } = usePermissions();
-  const canManage = hasPermission("notifications.manage");
-
-  const [q, setQ] = useState("");
-  const [type, setType] = useState<string>("__all");
-  const [moduleKey, setModuleKey] = useState<string>("__all");
-  const [status, setStatus] = useState<"all" | "active" | "inactive">("all");
-
-  const filters = {
-    q: q || undefined,
-    type: type === "__all" ? undefined : type,
-    module_key: moduleKey === "__all" ? undefined : moduleKey,
-    status,
-  };
-
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: qk.notifications.templates(filters),
-    queryFn: () => listNotificationTemplates({ data: filters }),
-  });
-
-  const rows = data ?? [];
-  const qc = useQueryClient();
-  const [deleteOpen, setDeleteOpen] = useState(false);
-  const sel = useBulkSelection(rows.map((r) => r.id));
-  const bulkDelete = useMutation({
-    mutationFn: () =>
-      runBulkDelete(sel.selected, (id) => deleteNotificationTemplate({ data: { id } })),
-    onSuccess: ({ ok, errors }) => {
-      qc.invalidateQueries({ queryKey: qk.notifications.all });
-      sel.clear();
-      setDeleteOpen(false);
-      if (ok > 0) toast.success(`${ok} template${ok > 1 ? "s" : ""} deleted`);
-      if (errors.length > 0) toast.error(`${errors.length} could not be deleted: ${errors[0]}`);
-    },
-    onError: (e: Error) => toast.error(e.message),
-  });
-
-  return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        eyebrow="Notifications"
-        title="Templates"
-        description="Reusable notification templates."
-        actions={
-          canManage ? (
-            <Button asChild size="sm">
-              <Link to="/notifications/templates/new">
-                <Plus className="mr-1.5 h-4 w-4" /> New template
-              </Link>
-            </Button>
-          ) : null
-        }
-      />
-
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-8"
-            placeholder="Search name, key, description"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-        </div>
-        <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="w-48">
-            <SelectValue placeholder="Type" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">All types</SelectItem>
-            {NOTIFICATION_TYPES.map((t) => (
-              <SelectItem key={t} value={t}>
-                {t}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={moduleKey} onValueChange={setModuleKey}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Module" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="__all">All modules</SelectItem>
-            {NOTIFICATION_MODULE_KEYS.map((m) => (
-              <SelectItem key={m} value={m}>
-                {m}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={status} onValueChange={(v) => setStatus(v as typeof status)}>
-          <SelectTrigger className="w-32">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All</SelectItem>
-            <SelectItem value="active">Active</SelectItem>
-            <SelectItem value="inactive">Inactive</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      {isLoading ? (
-        <LoadingRows rows={5} />
-      ) : error ? (
-        <ErrorState message={(error as Error).message} reset={() => refetch()} />
-      ) : rows.length === 0 ? (
-        <EmptyState
-          icon={FileText}
-          title="No templates"
-          description="Create your first notification template."
-        />
-      ) : (
-        <div className="rounded-lg border border-border bg-card">
-          {canManage && (
-            <BulkActionBar
-              count={sel.count}
-              onClear={sel.clear}
-              onDelete={() => setDeleteOpen(true)}
-            />
-          )}
-          <Table>
-            <TableHeader>
-              <TableRow>
-                {canManage && (
-                  <TableHead className="w-8">
-                    <SelectAllCheckbox
-                      checked={sel.allSelected}
-                      onCheckedChange={sel.toggleAll}
-                      label="Select all templates"
-                    />
-                  </TableHead>
-                )}
-                <TableHead>Name</TableHead>
-                <TableHead>Key</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Module</TableHead>
-                <TableHead>Channels</TableHead>
-                <TableHead>Status</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((t) => (
-                <TableRow key={t.id} className="cursor-pointer">
-                  {canManage && (
-                    <TableCell className="w-8">
-                      <RowCheckbox
-                        checked={sel.isSelected(t.id)}
-                        onCheckedChange={(on) => sel.toggle(t.id, on)}
-                        label={`Select ${t.name}`}
-                      />
-                    </TableCell>
-                  )}
-                  <TableCell className="font-medium">
-                    <Link
-                      to="/notifications/templates/$id"
-                      params={{ id: t.id }}
-                      className="hover:underline"
-                    >
-                      {t.name}
-                    </Link>
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{t.key}</TableCell>
-                  <TableCell className="text-xs">{t.type}</TableCell>
-                  <TableCell className="text-xs">{t.module_key ?? "—"}</TableCell>
-                  <TableCell className="text-xs">{t.default_channels.join(", ") || "—"}</TableCell>
-                  <TableCell>
-                    <Badge variant={t.is_active ? "default" : "secondary"}>
-                      {t.is_active ? "Active" : "Inactive"}
-                    </Badge>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
-      )}
-
-      <BulkDeleteDialog
-        open={deleteOpen}
-        onOpenChange={setDeleteOpen}
-        count={sel.count}
-        noun="template"
-        description="Templates are removed completely. Templates still used by a schedule are skipped."
-        pending={bulkDelete.isPending}
-        onConfirm={() => bulkDelete.mutate()}
-      />
-    </div>
-  );
+import { useState } from 'react';
+import { createFileRoute,Link,useNavigate } from '@tanstack/react-router';
+import { useQuery,useQueryClient } from '@tanstack/react-query';
+import { useServerFn } from '@tanstack/react-start';
+import { toast } from 'sonner';
+import { FileText,Plus,Copy,Search } from 'lucide-react';
+import { PageHeader } from '@/components/common/page-header';
+import { LoadingRows } from '@/components/common/loading-state';
+import { ErrorState } from '@/components/common/error-state';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Switch } from '@/components/ui/switch';
+import { Select,SelectContent,SelectItem,SelectTrigger,SelectValue } from '@/components/ui/select';
+import { qk } from '@/lib/query-keys';
+import { listNotificationTemplates } from '@/lib/notifications.functions';
+import { duplicateCommunicationTemplate,toggleCommunicationTemplate } from '@/lib/communications.functions';
+import { COMMUNICATION_CATEGORIES,communicationCategory,communicationsHead } from '@/lib/communications.shared';
+import { usePermissions } from '@/hooks/use-permissions';
+export const Route=createFileRoute('/_authenticated/notifications/templates/')({head:()=>communicationsHead('Template Studio','Reusable club message templates and live notification previews.'),component:TemplatesPage});
+function TemplatesPage(){
+ const {hasPermission}=usePermissions();const canManage=hasPermission('notifications.manage');const navigate=useNavigate();const qc=useQueryClient();
+ const [search,setSearch]=useState('');const [category,setCategory]=useState('All');const [status,setStatus]=useState<'all'|'active'|'inactive'>('all');const [busy,setBusy]=useState<string|null>(null);
+ const q=useQuery({queryKey:qk.notifications.templates(),queryFn:()=>listNotificationTemplates({data:{}})});
+ const duplicate=useServerFn(duplicateCommunicationTemplate),toggle=useServerFn(toggleCommunicationTemplate);
+ const rows=(q.data??[]).filter(t=>(category==='All'||communicationCategory(t)===category)&&(status==='all'||t.is_active===(status==='active'))&&`${t.name} ${t.description??''} ${t.message_template}`.toLowerCase().includes(search.toLowerCase()));
+ return <div className="space-y-6"><PageHeader eyebrow="Communications" title="Template Studio" actions={canManage?<Button asChild><Link to="/notifications/templates/new"><Plus className="mr-2 h-4 w-4"/>New template</Link></Button>:null}/>
+ <div className="flex flex-wrap gap-3"><div className="relative min-w-0 flex-1 basis-56"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground"/><Input aria-label="Search templates" className="pl-9" placeholder="Search templates" value={search} onChange={e=>setSearch(e.target.value)}/></div><Select value={category} onValueChange={setCategory}><SelectTrigger className="w-full sm:w-56" aria-label="Template category"><SelectValue/></SelectTrigger><SelectContent>{COMMUNICATION_CATEGORIES.map(c=><SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select><Select value={status} onValueChange={v=>setStatus(v as typeof status)}><SelectTrigger className="w-full sm:w-36" aria-label="Template status"><SelectValue/></SelectTrigger><SelectContent><SelectItem value="all">All statuses</SelectItem><SelectItem value="active">Active</SelectItem><SelectItem value="inactive">Inactive</SelectItem></SelectContent></Select></div>
+ {q.isPending?<LoadingRows rows={4}/>:q.error?<ErrorState message={q.error.message} reset={()=>q.refetch()}/>:!rows.length?<div className="py-12 text-center text-muted-foreground"><FileText className="mx-auto mb-3 h-8 w-8"/>No matching templates</div>:<div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{rows.map(t=><article key={t.id} className="flex min-w-0 flex-col rounded-lg border border-border bg-card p-5"><div className="mb-3 flex items-center justify-between gap-2"><span className="text-xs font-medium text-muted-foreground">{communicationCategory(t)}</span><Badge variant={t.is_active?'default':'secondary'}>{t.is_active?'Active':'Inactive'}</Badge></div><Link to="/notifications/templates/$id" params={{id:t.id}} className="break-words text-lg font-semibold hover:text-primary">{t.name}</Link><h3 className="mt-4 break-words text-sm font-medium">{t.title_template}</h3><p className="mt-2 line-clamp-3 break-words text-sm text-muted-foreground">{t.message_template}</p><div className="mt-4 flex flex-wrap gap-1">{t.default_channels.map(c=><Badge key={c} variant="outline">{c==='inapp'?'Inbox':c==='push'?'Mobile push':c}</Badge>)}</div><div className="mt-auto flex items-center gap-2 border-t border-border pt-4 mt-5"><Button asChild variant="outline" size="sm"><Link to="/notifications/templates/$id" params={{id:t.id}}>Open studio</Link></Button>{canManage&&<><Button variant="ghost" size="icon" aria-label={`Duplicate ${t.name}`} title="Duplicate template" disabled={busy!==null} onClick={async()=>{setBusy(t.id);try{const r=await duplicate({data:{id:t.id}});await qc.invalidateQueries({queryKey:qk.notifications.all});navigate({to:'/notifications/templates/$id',params:{id:r.id}});}catch(e){toast.error(e instanceof Error?e.message:'Could not duplicate');}finally{setBusy(null);}}}><Copy className="h-4 w-4"/></Button><Switch className="ml-auto" aria-label={`Activate ${t.name}`} checked={t.is_active} disabled={busy!==null} onCheckedChange={async active=>{setBusy(t.id);try{await toggle({data:{id:t.id,active}});await qc.invalidateQueries({queryKey:qk.notifications.all});}catch(e){toast.error(e instanceof Error?e.message:'Could not update');}finally{setBusy(null);}}}/></>}</div></article>)}</div>}</div>;
 }

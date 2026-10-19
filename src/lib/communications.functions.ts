@@ -8,7 +8,7 @@ export const getCommunicationAudience = createServerFn({method:'GET'}).middlewar
   const {communicationDirectory} = await import('@/lib/communications.server');
   const recipients = await communicationDirectory();
   // Match information is projected through caller RLS, never privileged.
-  const {data: matches,error} = await context.supabase.from('matches').select('id,opponent_name,match_date').is('deleted_at',null).order('match_date',{ascending:false}).limit(100);
+  const {data: matches,error} = await context.supabase.from('matches').select('id,opponent_name,kickoff_at').is('deleted_at',null).order('kickoff_at',{ascending:false}).limit(100);
   if(error) throw new Error(error.message);
   return {recipients,matches:matches ?? []};
 });
@@ -28,7 +28,7 @@ export const sendCommunication = createServerFn({method:'POST'}).middleware([req
   }
   const ids = data.test ? [context.userId] : audienceRecipients(directory,data.audience.mode,data.audience.value ?? '',data.recipientIds,squad);
   if(!ids.length) throw new Error('No active recipients match this audience');
-  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '',_audience:data.audience,_push:data.push});
+  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '/notifications',_audience:data.audience,_push:data.push});
   if(error) throw new Error(error.message);
   if(data.push) await pushCommunication(dispatchId);
   const {data: dispatch,error: readError}=await context.supabase.from('communication_dispatches').select('*').eq('id',dispatchId).single();
@@ -48,7 +48,7 @@ export const listCommunicationReceipts = createServerFn({method:'GET'}).middlewa
   const ids=(dispatches ?? []).map(d=>d.id);
   if(!ids.length) return [];
   const {supabaseAdmin}=await import('@/integrations/supabase/client.server');
-  const receipts=[];
+  const receipts: {id:string;dispatch_id:string|null;recipient_user_id:string;opened_at:string|null;acknowledged_at:string|null}[]=[];
   for(let offset=0;;offset+=500) {
     const r=await supabaseAdmin.from('notifications').select('id,dispatch_id,recipient_user_id,opened_at,acknowledged_at').in('dispatch_id',ids).order('id').range(offset,offset+499);
     if(r.error) throw new Error(r.error.message); receipts.push(...(r.data ?? [])); if((r.data?.length ?? 0)<500) break;

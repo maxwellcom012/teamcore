@@ -28,6 +28,7 @@ import { useExportQueue } from "@/components/video-library/use-playlists";
 import { cn } from "@/lib/utils";
 import { useActivityTracking } from "@/hooks/use-activity-tracking";
 import { activityTracker } from "@/lib/activity/tracker";
+import { UrgentAlert } from "@/components/notifications/urgent-alert";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const matches = useMatches();
@@ -69,6 +70,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </PullToRefresh>
         </div>
         <SessionTimerDock />
+        <UrgentAlert />
       </div>
     </SidebarProvider>
   );

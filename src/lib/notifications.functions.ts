@@ -11,6 +11,7 @@ import {
   type TemplateInput,
 } from "@/lib/notifications.shared";
 import type { Database } from "@/integrations/supabase/types";
+import { safeCommunicationLink } from "@/lib/communications.shared";
 
 type NotificationType = Database["public"]["Enums"]["notification_type"];
 type NotificationChannel = Database["public"]["Enums"]["notification_channel"];
@@ -25,8 +26,13 @@ export type MyNotification = {
   status: string;
   created_at: string;
   opened_at: string | null;
-  actionHref: "/wellness/today" | "/video-library" | null;
+  actionHref: string | null;
   computed: boolean;
+  priority?: string;
+  acknowledged_at?: string | null;
+  archived_at?: string | null;
+  is_starred?: boolean;
+  sender_name?: string | null;
 };
 
 export const listMyNotifications = createServerFn({ method: "GET" })
@@ -36,13 +42,14 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     const today = new Date().toISOString().slice(0, 10);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const [notificationsRes, moduleRes, playerRes, questionsRes] = await Promise.all([
+    const [notificationsRes, urgentRes, moduleRes, playerRes, questionsRes] = await Promise.all([
       supabase
         .from("notifications")
-        .select("id,title,message,type,module_key,status,created_at,opened_at,related_type")
+        .select("id,title,message,type,module_key,status,created_at,opened_at,related_type,priority,acknowledged_at,archived_at,is_starred,action_url,sender_name")
         .eq("recipient_user_id", userId)
         .order("created_at", { ascending: false })
-        .limit(30),
+        .limit(200),
+      supabase.from("notifications").select("id,title,message,type,module_key,status,created_at,opened_at,related_type,priority,acknowledged_at,archived_at,is_starred,action_url,sender_name").eq("recipient_user_id",userId).eq("priority","urgent").is("acknowledged_at",null).order("created_at",{ascending:true}),
       supabaseAdmin
         .from("module_settings")
         .select("is_active")
@@ -61,11 +68,13 @@ export const listMyNotifications = createServerFn({ method: "GET" })
     ]);
 
     if (notificationsRes.error) throw new Error(notificationsRes.error.message);
+    if (urgentRes.error) throw new Error(urgentRes.error.message);
     if (moduleRes.error) throw new Error(moduleRes.error.message);
     if (playerRes.error) throw new Error(playerRes.error.message);
     if (questionsRes.error) throw new Error(questionsRes.error.message);
 
-    const rows: MyNotification[] = (notificationsRes.data ?? []).map((n) => ({
+    const combined = [...new Map([...(notificationsRes.data ?? []),...(urgentRes.data ?? [])].map(n=>[n.id,n])).values()].sort((a,b)=>b.created_at.localeCompare(a.created_at));
+    const rows: MyNotification[] = combined.map((n) => ({
       id: n.id as string,
       title: n.title as string,
       message: n.message as string,
@@ -74,8 +83,13 @@ export const listMyNotifications = createServerFn({ method: "GET" })
       status: n.status as string,
       created_at: n.created_at as string,
       opened_at: (n.opened_at as string | null) ?? null,
+      priority: n.priority,
+      acknowledged_at: n.acknowledged_at,
+      archived_at: n.archived_at,
+      is_starred: n.is_starred,
+      sender_name: n.sender_name,
       actionHref:
-        n.type === "wellness_reminder"
+        n.action_url ? (() => { try { return safeCommunicationLink(n.action_url); } catch { return null; } })() : n.type === "wellness_reminder"
           ? "/wellness/today"
           : n.related_type === "clip_playlist"
             ? "/video-library"
@@ -125,11 +139,7 @@ export const markNotificationOpened = createServerFn({ method: "POST" })
   .inputValidator((input: { id: string }) => input)
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
-    const { error } = await supabase
-      .from("notifications")
-      .update({ status: "opened", opened_at: new Date().toISOString() })
-      .eq("id", data.id)
-      .eq("recipient_user_id", userId);
+    const { error } = await supabase.rpc("update_my_notification",{_id:data.id,_action:"read"});
     if (error) throw new Error(error.message);
     return { ok: true };
   });

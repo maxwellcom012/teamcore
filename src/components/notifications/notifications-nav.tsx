@@ -9,9 +9,12 @@ export function NotificationsNav() {
 
   const tabs: { to: string; label: string; show: boolean; exact?: boolean }[] = [
     { to: "/notifications", label: "Inbox", show: true, exact: true },
-    { to: "/notifications/templates", label: "Templates", show: canAdmin },
+    { to: "/notifications/new", label: "New alert", show: hasAnyPermission(["notifications.manage"]) },
+    { to: "/notifications/templates", label: "Template Studio", show: canAdmin },
     { to: "/notifications/schedules", label: "Schedules", show: canAdmin },
-    { to: "/notifications/admin", label: "Admin", show: canAdmin },
+    { to: "/notifications/sent", label: "Sent & receipts", show: canAdmin },
+    { to: "/announcements", label: "Announcements", show: canAdmin },
+    { to: "/notifications/admin", label: "Delivery & settings", show: canAdmin },
   ];
   const visible = tabs.filter((t) => t.show);
   if (visible.length <= 1) return null;

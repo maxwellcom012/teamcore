@@ -6,8 +6,10 @@ import { TemplateForm } from "@/components/notifications/template-form";
 import { createNotificationTemplate } from "@/lib/notifications.functions";
 import { qk } from "@/lib/query-keys";
 import { usePermissions } from "@/hooks/use-permissions";
+import { communicationsHead } from "@/lib/communications.shared";
 
 export const Route = createFileRoute("/_authenticated/notifications/templates/new")({
+  head: () => communicationsHead("New message template", "Create a club notification template with live preview."),
   component: NewTemplatePage,
 });
 
