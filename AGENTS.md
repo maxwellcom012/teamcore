@@ -18,3 +18,4 @@
 - Device-local Live Analysis queries and mutations use networkMode always while cloud operations retain online mode, so network status cannot pause local reads or saves.
 - Player dashboard statistics use the self-scoped analysis payload and canonical player engine for the latest played match, so they cannot expose teammate statistics or drift from My Stats.
 - Video library settings and video source mutations require explicit server permission gates matching database policies, so denied writes cannot silently report success.
+- User directory filtering/counting/pagination uses the permission-gated users_directory RPC; lifecycle protections run in database triggers to protect the last active administrator under concurrent writes. Linked accounts use archive or auth soft deletion, never player deletion.
