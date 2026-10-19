@@ -92,6 +92,13 @@
       "when": 1792410184664,
       "tag": "0012_users_directory_and_lifecycle_safeguards",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1792411689744,
+      "tag": "0013_communications_hub_targeted_alerts",
+      "breakpoints": true
     }
   ]
 }
