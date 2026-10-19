@@ -15,9 +15,9 @@ import {
 } from "@/lib/live-analysis/taxonomy";
 import { isPositiveOutcome } from "@/lib/live-analysis/map-data";
 
-const GOOD = "#34d399";
-const BADC = "#f87171";
-const NEUTRAL = "#fbbf24";
+const GOOD = "var(--map-positive)";
+const BADC = "var(--map-negative)";
+const NEUTRAL = "var(--map-neutral)";
 
 type OutcomeFilter = "all" | "positive" | "negative";
 
@@ -149,12 +149,12 @@ export function EventPointMap({
                 ev.stopPropagation();
                 setActive(active?.id === e.id ? null : e);
               }}
-              className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-black/40"
+              className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[var(--pitch-surface)]"
               style={{
                 left: `${e.x}%`,
                 top: `${e.y}%`,
                 backgroundColor: color,
-                outline: active?.id === e.id ? "2px solid white" : undefined,
+                outline: active?.id === e.id ? "2px solid var(--pitch-ink)" : undefined,
               }}
             />
           );

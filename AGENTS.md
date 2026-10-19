@@ -15,3 +15,5 @@
 
 - Live Analysis offline sessions live in src/lib/live-analysis/local-sessions.ts (localStorage, `local-` ids) and upload step-by-step, idempotently, via src/components/live-analysis/local-sync.ts — keeps a full match taggable with no internet.
 - Live Coach Report (time windows, map + numbers) is computed only in src/lib/live-analysis/window-report.ts from tagged live rows — one source for the report.
+- Player dashboard statistics use the self-scoped analysis payload and canonical player engine for the latest played match, so they cannot expose teammate statistics or drift from My Stats.
+- Video library settings and video source mutations require explicit server permission gates matching database policies, so denied writes cannot silently report success.

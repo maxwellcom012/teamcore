@@ -36,6 +36,7 @@ import { usePermissions } from "@/hooks/use-permissions";
 import { AiAlertsWidget } from "@/components/ai-assistant/ai-alerts-widget";
 import { AnimatedSlogan } from "@/components/common/animated-slogan";
 import { useClubBranding } from "@/hooks/use-club-branding";
+import { RecentStatsSummary } from "@/components/player-profile/recent-stats-summary";
 
 const dashboardSearchSchema = z.object({
   forbidden: z.union([z.literal(1), z.literal("1"), z.boolean()]).optional(),
@@ -43,6 +44,14 @@ const dashboardSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
+  head: () => ({ meta: [
+    { title: "Dashboard | SHABANA FC" },
+    { name: "description", content: "Personal match statistics and daily team operations for SHABANA FC." },
+    { property: "og:title", content: "Dashboard | SHABANA FC" },
+    { property: "og:description", content: "Personal match statistics and daily team operations for SHABANA FC." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   validateSearch: dashboardSearchSchema,
   component: DashboardPage,
 });
@@ -518,6 +527,7 @@ function PlayerDashboard({
         </div>
       </div>
 
+      {(hasPermission("stats.view") || hasPermission("stats.manage")) && <RecentStatsSummary />}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {[...tiles, ...(canViewNotifications ? [notifications] : [])].map((t) => {
           const to = t.pending ? t.to : t.doneTo;

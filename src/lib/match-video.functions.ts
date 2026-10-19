@@ -7,6 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requirePermission } from "@/lib/require-permission";
 
 const PERIODS = ["first_half", "second_half", "extra_time_first", "extra_time_second"] as const;
 
@@ -72,6 +73,7 @@ export const upsertVideoSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => upsertSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "match_analysis.tag");
     const url = data.source_url ?? null;
     if (data.kind === "url") {
       if (!url || !(url.startsWith("http://") || url.startsWith("https://"))) {
@@ -109,6 +111,7 @@ export const updateVideoSourceMeta = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => metaSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "match_analysis.tag");
     const patch: { duration_ms?: number | null; clock_offset_ms?: number } = {};
     if (data.duration_ms !== undefined) patch.duration_ms = data.duration_ms;
     if (data.clock_offset_ms !== undefined) patch.clock_offset_ms = data.clock_offset_ms;
@@ -125,6 +128,7 @@ export const deleteVideoSource = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: { id: string }) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "match_analysis.tag");
     const { error } = await context.supabase.from("match_video_sources").delete().eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };

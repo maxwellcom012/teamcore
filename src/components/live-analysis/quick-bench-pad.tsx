@@ -148,7 +148,7 @@ export function QuickBenchPad({
               <Star className="h-5 w-5" /> Key moment (B)
             </Button>
           </div>
-          <div className="relative overflow-hidden rounded-lg border bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900">
+          <div className="relative overflow-hidden rounded-lg border bg-analysis-pitch">
             <div className="grid grid-cols-3 grid-rows-3">
               {[0, 1, 2].map((r) =>
                 [0, 1, 2].map((c) => {
@@ -160,8 +160,8 @@ export function QuickBenchPad({
                       disabled={!enabled}
                       onClick={() => setZone({ row: r as 0 | 1 | 2, col: c as 0 | 1 | 2 })}
                       className={cn(
-                        "flex h-20 flex-col items-center justify-center border border-primary-foreground/20 text-primary-foreground/80 transition sm:h-24",
-                        on ? "bg-primary/70 text-primary-foreground ring-2 ring-inset ring-primary-foreground" : "hover:bg-primary-foreground/10",
+                        "flex h-20 flex-col items-center justify-center border border-[var(--pitch-line-soft)] text-[var(--pitch-ink)] transition sm:h-24",
+                        on ? "bg-primary text-primary-foreground ring-2 ring-inset ring-primary" : "hover:bg-accent/20",
                         !enabled && "opacity-40",
                       )}
                     >
@@ -172,7 +172,7 @@ export function QuickBenchPad({
                 }),
               )}
             </div>
-            <span className="pointer-events-none absolute bottom-1 right-2 text-[10px] font-semibold uppercase text-primary-foreground/60">We attack →</span>
+            <span className="pointer-events-none absolute bottom-1 right-2 text-[10px] font-semibold uppercase text-[var(--pitch-ink)]">We attack →</span>
           </div>
           <p className="text-[11px] text-muted-foreground">
             Quick mode saves the centre of the zone you tap, not an exact spot. Use Detailed mode for exact locations and passing sequences.

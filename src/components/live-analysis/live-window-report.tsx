@@ -74,8 +74,8 @@ function MapSection({
       <CardContent className="grid gap-4 pb-4 md:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <PitchSurface>
           {/* thirds */}
-          <div className="pointer-events-none absolute inset-y-0 left-1/3 border-l border-dashed border-primary-foreground/30" />
-          <div className="pointer-events-none absolute inset-y-0 left-2/3 border-l border-dashed border-primary-foreground/30" />
+          <div className="pointer-events-none absolute inset-y-0 left-1/3 border-l border-dashed border-[var(--pitch-line)]" />
+          <div className="pointer-events-none absolute inset-y-0 left-2/3 border-l border-dashed border-[var(--pitch-line)]" />
           {s.points.map((p) => (
             <span
               key={p.key}

@@ -34,7 +34,7 @@ export function PitchSurface({
       onClick={handleClick}
       className={cn(
         "relative aspect-[3/2] w-full select-none overflow-hidden rounded-lg border",
-        "bg-gradient-to-r from-emerald-900 via-emerald-800 to-emerald-900",
+        "bg-analysis-pitch",
         onPick && "cursor-crosshair",
         className,
       )}
@@ -42,7 +42,7 @@ export function PitchSurface({
       <svg
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 h-full w-full text-white/55"
+        className="pointer-events-none absolute inset-0 h-full w-full text-[var(--pitch-line)]"
       >
         {showChannels &&
           [20, 40, 60, 80].map((y) => (
@@ -119,14 +119,14 @@ export function PitchSurface({
         ).map((ch, i) => (
           <span
             key={ch}
-            className="pointer-events-none absolute left-1 text-[9px] font-semibold uppercase tracking-wide text-white/45"
+            className="pointer-events-none absolute left-1 text-[9px] font-semibold uppercase tracking-wide text-[var(--pitch-ink)]"
             style={{ top: `${i * 20 + 1}%` }}
           >
             {CHANNEL_LABELS[ch]}
           </span>
         ))}
 
-      <span className="pointer-events-none absolute bottom-1 right-2 text-[9px] font-semibold uppercase tracking-wide text-white/50">
+      <span className="pointer-events-none absolute bottom-1 right-2 text-[9px] font-semibold uppercase tracking-wide text-[var(--pitch-ink)]">
         We attack →
       </span>
 

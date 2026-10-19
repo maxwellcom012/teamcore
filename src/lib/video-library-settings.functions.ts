@@ -7,6 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { requirePermission } from "@/lib/require-permission";
 
 const SELECT =
   "id, players_enabled, players_can_download, staff_can_share, notify_on_assign, default_pre_roll_ms, default_post_roll_ms, max_clips_per_download, max_download_mb, retention_days, updated_at";
@@ -65,6 +66,7 @@ export const updateVideoLibrarySettings = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => patchSchema.parse(input))
   .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "video_library.settings");
     if (Object.keys(data).length === 0) return { ok: true };
     const { data: existing, error: readError } = await context.supabase
       .from("video_library_settings")
