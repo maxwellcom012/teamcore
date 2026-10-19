@@ -1,11 +1,14 @@
 # Roadmap
 
 ## Current review — 19 October 2026
-- [ ] Treat security findings as high priority; verify access checks and report confirmed risks.
-- [ ] Add a personal recent-statistics excerpt on the player dashboard with a My Stats link.
-- [ ] Review player pages, Live Analysis and report colors; correct evidenced presentation defects.
-- [ ] Exercise offline Live Analysis creation/tagging and reconnect synchronization.
-- [ ] Generate and inspect actual PDF reports for content, colors and readable layouts.
+- [x] Treat security findings as high priority; verify access checks and add explicit video-settings/source mutation guards matching existing RLS.
+- [x] Add a self-scoped latest-played-match statistics excerpt with a My Stats link; own-player/own-match rules covered by tests.
+- [x] Check ten principal desktop pages and Live Analysis on mobile; correct gold-button and live-pitch contrast.
+- [x] Exercise offline creation, setup, period start, event tagging, report and reconnect upload; fix paused local queries/mutations. Test sessions removed.
+- [x] Generate actual MOFA match and live coach PDFs; verify shot names/xG and fix clipped print shell, toast leakage and orphan shooter heading.
+- [ ] Verify the player-only dashboard and My Stats navigation with a real player account — blocked on selection/approval of a player account; available session is staff-only.
+
+Review limits: seven scan findings concern broad authenticated reads of configuration/question/taxonomy rows and club assets. Write RLS is permission-restricted; do not indiscriminately hide inputs required by player forms/maps. No anonymous exposure or write bypass was established by these findings. Automatic upload while remaining inside a local workspace and response-loss session-creation idempotency need further hardening; manual Upload now was verified. Historical tagging and event video times were not changed. Other report families and a page-by-page visual inspection of every screen are not certified by this pass.
 
 - [x] Validate every proposed map and plot against established professional football-analysis practice; exclude speculative visuals.
 - [x] Add the position-specific Squad Benchmarks page using the existing player-analysis engine.
