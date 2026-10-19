@@ -10,8 +10,8 @@ import { LiveMapCard } from "./live-map-card";
 import { OUTCOME_LABELS, type LiveOutcome } from "@/lib/live-analysis/taxonomy";
 import { isSuccessfulSequence, type BuildUpSequence } from "@/lib/live-analysis/sequence-passes";
 
-const OK = "#34d399";
-const BAD = "#f87171";
+const OK = "var(--map-positive)";
+const BAD = "var(--map-negative)";
 
 type StateFilter = "all" | "success" | "fail";
 
@@ -212,7 +212,7 @@ export function BuildUpRouteMap({
           return nodes.map((n) => (
             <span
               key={n.key}
-              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-black/70 px-1 text-[8px] font-bold text-white"
+              className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded bg-background px-1 text-[8px] font-bold text-foreground"
               style={{ left: `${n.x}%`, top: `${n.y}%`, opacity: dim ? 0.15 : 1 }}
             >
               {n.label}
