@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { normalizeUserFilters, assertAccountRemoval, assertPermanentDeletion, type UserDirectoryFilters } from "./users-directory";
 
 async function requirePermission(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -25,83 +26,79 @@ export type UserListItem = {
   last_login_at: string | null;
   roles: { id: string; key: string; name: string }[];
   player_link: "none" | "active" | "archived";
+  player: { jersey_number: number | null; position: string | null } | null;
 };
 
 
+export type UserDirectory = {
+  rows: UserListItem[]; totalCount: number; totalPages: number; page: number; pageSize: number;
+  summary: { total: number; staff: number; players: number; pending: number; archived: number };
+};
 export const listUsers = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: { q?: string; status?: string; role?: string }) => input ?? {})
-  .handler(async ({ data, context }): Promise<UserListItem[]> => {
-    const { supabase, userId } = context;
-    await requirePermission(supabase, userId, "users.view");
+  .inputValidator((input: UserDirectoryFilters) => normalizeUserFilters(input ?? {}))
+  .handler(async ({ data, context }): Promise<UserDirectory> => {
+    await requirePermission(context.supabase, context.userId, "users.view");
+    const result = await context.supabase.rpc("users_directory", { _filters: data });
+    if (result.error) throw new Error(result.error.message);
+    return result.data as unknown as UserDirectory;
+  });
 
-    let query = supabase
-      .from("profiles")
-      .select("id,email,full_name,display_name,avatar_url,status,last_login_at")
-      .order("created_at", { ascending: false });
+async function protectRemoval(supabase: any, caller: string, target: string) {
+  const { data, error } = await supabase.from("user_roles").select("user_id,role:roles!inner(key)").eq("role.key", "admin");
+  if (error) throw new Error(error.message);
+  const ids = Array.from(new Set<string>((data ?? []).map((r: any) => r.user_id)));
+  let activeIds: string[] = [];
+  if (ids.length) {
+    const result = await supabase.from("profiles").select("id").in("id", ids).eq("status", "active");
+    if (result.error) throw new Error(result.error.message);
+    activeIds = (result.data ?? []).map((p: any) => p.id);
+  }
+  assertAccountRemoval(caller, target, ids.includes(target), activeIds.filter((id) => id !== target).length);
+}
 
-    if (data.status && data.status !== "all") {
-      query = query.eq("status", data.status as "active" | "invited" | "suspended" | "archived");
+export const getUserDependencies = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "users.manage");
+    const result = await context.supabase.rpc("user_account_dependencies", { _id: data.id });
+    if (result.error) throw new Error(result.error.message);
+    return result.data as unknown as { table: string; column: string; count: number }[];
+  });
+
+export const archiveUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string; removeLogin?: boolean }) => input)
+  .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "users.manage");
+    await protectRemoval(context.supabase, context.userId, data.id);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const banned = await supabaseAdmin.auth.admin.updateUserById(data.id, { ban_duration: "876000h" });
+    if (banned.error) throw new Error(banned.error.message);
+    const archived = await context.supabase.from("profiles").update({ status: "archived" }).eq("id", data.id).select("id").single();
+    if (archived.error) throw new Error(archived.error.message);
+    // Soft-delete the auth identity, never the linked profile/player history.
+    if (data.removeLogin) {
+      const deleted = await supabaseAdmin.auth.admin.deleteUser(data.id, true);
+      if (deleted.error) throw new Error(deleted.error.message);
     }
-    if (data.q) {
-      const like = `%${data.q}%`;
-      query = query.or(`email.ilike.${like},full_name.ilike.${like},display_name.ilike.${like}`);
-    }
+    return { ok: true };
+  });
 
-    const { data: rows, error } = await query.limit(500);
-    if (error) throw new Error(error.message);
-
-    const ids = (rows ?? []).map((r: { id: string }) => r.id);
-    const rolesByUser = new Map<string, { id: string; key: string; name: string }[]>();
-    if (ids.length) {
-      const { data: urRows, error: urErr } = await supabase
-        .from("user_roles")
-        .select("user_id,role:roles(id,key,name)")
-        .in("user_id", ids);
-      if (urErr) throw new Error(urErr.message);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (urRows ?? []).forEach((ur: any) => {
-        if (!ur.role) return;
-        const list = rolesByUser.get(ur.user_id) ?? [];
-        list.push(ur.role);
-        rolesByUser.set(ur.user_id, list);
-      });
-    }
-
-    const playerLink = new Map<string, "active" | "archived">();
-    if (ids.length) {
-      const { data: plRows } = await supabase
-        .from("players")
-        .select("profile_id,deleted_at")
-        .in("profile_id", ids);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (plRows ?? []).forEach((p: any) => {
-        if (!p.profile_id) return;
-        if (!p.deleted_at) playerLink.set(p.profile_id, "active");
-        else if (!playerLink.has(p.profile_id)) playerLink.set(p.profile_id, "archived");
-      });
-    }
-
-    let out: UserListItem[] = (rows ?? []).map(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (r: any) => ({
-        id: r.id,
-        email: r.email,
-        full_name: r.full_name,
-        display_name: r.display_name,
-        avatar_url: r.avatar_url,
-        status: r.status,
-        last_login_at: r.last_login_at,
-        roles: rolesByUser.get(r.id) ?? [],
-        player_link: playerLink.get(r.id) ?? "none",
-      }),
-    );
-
-
-    if (data.role) {
-      out = out.filter((u) => u.roles.some((r) => r.key === data.role));
-    }
-    return out;
+export const deleteUser = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: { id: string }) => input)
+  .handler(async ({ data, context }) => {
+    await requirePermission(context.supabase, context.userId, "users.manage");
+    await protectRemoval(context.supabase, context.userId, data.id);
+    const dependencies = await context.supabase.rpc("user_account_dependencies", { _id: data.id });
+    if (dependencies.error) throw new Error(dependencies.error.message);
+    assertPermanentDeletion(dependencies.data as unknown as { table: string; count: number }[]);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const deleted = await supabaseAdmin.auth.admin.deleteUser(data.id);
+    if (deleted.error) throw new Error("Account could not be deleted. Archive it to preserve linked records.");
+    return { ok: true };
   });
 
 export const getUser = createServerFn({ method: "GET" })
@@ -229,39 +226,10 @@ export const deactivateUser = createServerFn({ method: "POST" })
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "users.manage");
 
-    if (data.id === userId) {
-      throw new Error("You cannot deactivate your own account.");
-    }
-
-    // Prevent deactivating the last active admin
-    const { data: target } = await supabase
-      .from("user_roles")
-      .select("role:roles(key)")
-      .eq("user_id", data.id);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const isAdmin = (target ?? []).some((r: any) => r.role?.key === "admin");
-    if (isAdmin) {
-      const { data: adminRoleRows } = await supabase
-        .from("user_roles")
-        .select("user_id,role:roles!inner(key)")
-        .eq("role.key", "admin");
-
-      const adminUserIds = Array.from(
-        new Set((adminRoleRows ?? []).map((r: any) => r.user_id as string)),
-      );
-      let activeCount = 0;
-      if (adminUserIds.length) {
-        const { count } = await supabase
-          .from("profiles")
-          .select("id", { count: "exact", head: true })
-          .in("id", adminUserIds)
-          .eq("status", "active");
-        activeCount = count ?? 0;
-      }
-      if (activeCount <= 1) {
-        throw new Error("Cannot deactivate the last active administrator.");
-      }
-    }
+    await protectRemoval(supabase, userId, data.id);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const banned = await supabaseAdmin.auth.admin.updateUserById(data.id, { ban_duration: "876000h" });
+    if (banned.error) throw new Error(banned.error.message);
 
     const { error } = await supabase
       .from("profiles")
@@ -277,6 +245,9 @@ export const reactivateUser = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     await requirePermission(supabase, userId, "users.manage");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const activated = await supabaseAdmin.auth.admin.updateUserById(data.id, { ban_duration: "none" });
+    if (activated.error) throw new Error(activated.error.message);
     const { error } = await supabase
       .from("profiles")
       .update({ status: "active" as const })
