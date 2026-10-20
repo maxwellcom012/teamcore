@@ -498,7 +498,7 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
     section({ title: "Executive summary", body: summaryBody, width }),
     section({
       title: "Comparison radar",
-      note: `${input.templateLabel} template · normalized 0–100 against the squad cohort.`,
+      note: `${input.templateLabel} template · normalized 0–100 against the squad cohort. * Low sample or incomplete outcome tagging; count axes are scored per 90 minutes.`,
       body: [
         {
           // Keep the figure with its key instead of orphaning the legend.
@@ -539,6 +539,7 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
         }),
       ],
       width,
+      pageBreakBefore: true,
     }),
     ...sections.map((sec, i) =>
       section({
