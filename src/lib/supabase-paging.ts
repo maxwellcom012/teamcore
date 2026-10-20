@@ -23,14 +23,23 @@ export interface PagedResult<T> {
 export async function fetchAllRows<T>(
   page: (from: number, to: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   pageSize: number = DATA_API_PAGE_SIZE,
+  concurrency: number = 6,
 ): Promise<T[]> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += pageSize) {
-    const { data, error } = await page(from, from + pageSize - 1);
-    if (error) throw new Error(error.message);
-    const chunk = (data ?? []) as T[];
-    rows.push(...chunk);
-    if (chunk.length < pageSize) break;
+  // Pages are requested in parallel batches (stable order keeps them
+  // disjoint) and reassembled in order; stops at the first short page.
+  const chunks: T[][] = [];
+  for (let base = 0; ; base += concurrency) {
+    const batch = await Promise.all(
+      Array.from({ length: concurrency }, async (_, i) => {
+        const from = (base + i) * pageSize;
+        const { data, error } = await page(from, from + pageSize - 1);
+        if (error) throw new Error(error.message);
+        return (data ?? []) as T[];
+      }),
+    );
+    for (const chunk of batch) {
+      chunks.push(chunk);
+      if (chunk.length < pageSize) return chunks.flat();
+    }
   }
-  return rows;
 }
