@@ -1,0 +1,23 @@
+import { describe,it,expect } from 'vitest';
+import { audienceRecipients,positionGroup,safeCommunicationLink,validateAlert,type AlertInput,type Recipient } from '@/lib/communications.shared';
+const id='11111111-1111-4111-8111-111111111111';
+const other='22222222-2222-4222-8222-222222222222';
+const rows:Recipient[]=[{id,name:'Player',playerId:'p1',positions:['RB','CB'],roles:['player']},{id:other,name:'Coach',playerId:null,positions:[],roles:['coach']}];
+const input:AlertInput={requestKey:id,recipientIds:[id],title:'Club update',message:'Please review the video',priority:'urgent',push:true,audience:{mode:'individual'},actionUrl:'/video-library'};
+describe('targeted communications',()=>{
+ it('sends individuals only to selected accounts',()=>expect(audienceRecipients(rows,'individual','',[id])).toEqual([id]));
+ it('excludes players from all staff',()=>expect(audienceRecipients(rows,'staff','',[])).toEqual([other]));
+ it('includes secondary positions in defender groups',()=>expect(audienceRecipients(rows,'position','Defenders',[])).toEqual([id]));
+ it('sends match alerts only to squad players',()=>expect(audienceRecipients(rows,'match','match',[],['p1'])).toEqual([id]));
+ it('does not broaden malformed audiences',()=>expect(audienceRecipients(rows,'invalid' as never,'',[])).toEqual([]));
+ it('does not classify unknown positions as attackers',()=>expect(positionGroup('UNKNOWN')).toBe(''));
+ it('rejects an invalid audience mode',()=>expect(()=>validateAlert({...input,audience:{mode:'invalid' as never}})).toThrow('Invalid audience'));
+ it('deduplicates individual account IDs',()=>expect(validateAlert({...input,recipientIds:[id,id]}).recipientIds).toEqual([id]));
+ it('rejects unselected position groups',()=>expect(()=>validateAlert({...input,audience:{mode:'position'}})).toThrow('Choose an audience group'));
+ it('rejects malformed recipient IDs',()=>expect(()=>validateAlert({...input,recipientIds:['not-an-account']})).toThrow('Invalid recipients'));
+ it('preserves urgent priority for popup dispatch',()=>expect(validateAlert(input).priority).toBe('urgent'));
+ it('rejects external redirects',()=>expect(()=>safeCommunicationLink('//example.com')).toThrow());
+ it('rejects encoded path redirects',()=>expect(()=>safeCommunicationLink('/matches/%2f%2fexample.com')).toThrow());
+ it('accepts an exact match app destination',()=>expect(safeCommunicationLink(`/matches/${id}`)).toBe(`/matches/${id}`));
+ it('rejects titles above 160 characters',()=>expect(()=>validateAlert({...input,title:'x'.repeat(161)})).toThrow());
+});

@@ -165,7 +165,8 @@ self.addEventListener("push", (event) => {
       icon: (payload && payload.icon) || "/icons/icon-192.png",
       badge: (payload && payload.badge) || "/icons/icon-192.png",
       tag: (payload && payload.tag) || undefined,
-      requireInteraction: false,
+      requireInteraction: Boolean(payload && payload.urgent),
+      vibrate: payload && payload.urgent ? [200, 100, 200] : undefined,
       renotify: Boolean(payload && payload.tag),
       data: { url: (payload && payload.url) || "/" },
     };
@@ -210,7 +211,8 @@ self.addEventListener("notificationclick", (event) => {
         includeUncontrolled: true,
       });
       const origin = self.location.origin;
-      const absolute = new URL(targetUrl, origin).href;
+      const destination = new URL(targetUrl, origin);
+      const absolute = destination.origin === origin ? destination.href : new URL('/notifications', origin).href;
 
       for (const client of allClients) {
         try {

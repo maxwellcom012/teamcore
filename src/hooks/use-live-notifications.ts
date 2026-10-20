@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { qk } from "@/lib/query-keys";
 import { listMyNotifications, type MyNotification } from "@/lib/notifications.functions";
 
-export function useMyNotifications(enabled: boolean) {
+export function useMyNotifications(enabled: boolean, live = false) {
   const qc = useQueryClient();
 
   const query = useQuery({
@@ -22,7 +22,7 @@ export function useMyNotifications(enabled: boolean) {
   });
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !live) return;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     let cancelled = false;
 
@@ -50,7 +50,7 @@ export function useMyNotifications(enabled: boolean) {
       cancelled = true;
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [enabled, qc]);
+  }, [enabled, live, qc]);
 
   const items: MyNotification[] = query.data ?? [];
   return {

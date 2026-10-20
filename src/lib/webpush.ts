@@ -51,6 +51,7 @@ export type WebPushPayload = {
   badge?: string;
   tag?: string;
   push_id?: string;
+  urgent?: boolean;
 };
 
 export type SendResult = {

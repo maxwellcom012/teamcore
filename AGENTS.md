@@ -19,3 +19,5 @@
 - Player dashboard statistics use the self-scoped analysis payload and canonical player engine for the latest played match, so they cannot expose teammate statistics or drift from My Stats.
 - Video library settings and video source mutations require explicit server permission gates matching database policies, so denied writes cannot silently report success.
 - User directory filtering/counting/pagination uses the permission-gated users_directory RPC; lifecycle protections run in database triggers to protect the last active administrator under concurrent writes. Linked accounts use archive or auth soft deletion, never player deletion.
+- Communications use recipient-scoped notification rows, a payload-bound atomic dispatch RPC and the existing Web Push sender; acknowledgment is separate from opening and push acceptance, so receipts cannot imply delivery or reading.
+- Only the app shell owns the notification realtime subscription; inbox and urgent-popup observers share its query cache to avoid duplicate channels.

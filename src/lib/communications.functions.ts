@@ -7,10 +7,12 @@ export const getCommunicationAudience = createServerFn({method:'GET'}).middlewar
   await requirePermission(context.supabase,context.userId,'notifications.manage');
   const {communicationDirectory} = await import('@/lib/communications.server');
   const recipients = await communicationDirectory();
+  const {data: playlists,error: playlistError}=await context.supabase.from('clip_playlists').select('id,name').order('name');
+  if(playlistError) throw new Error(playlistError.message);
   // Match information is projected through caller RLS, never privileged.
   const {data: matches,error} = await context.supabase.from('matches').select('id,opponent_name,kickoff_at').is('deleted_at',null).order('kickoff_at',{ascending:false}).limit(100);
   if(error) throw new Error(error.message);
-  return {recipients,matches:matches ?? []};
+  return {recipients,matches:matches ?? [],playlists:playlists ?? []};
 });
 export const getCommunicationSquad = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((data:{matchId:string})=>data).handler(async ({data,context}) => {
   await requirePermission(context.supabase,context.userId,'notifications.manage');
@@ -28,7 +30,7 @@ export const sendCommunication = createServerFn({method:'POST'}).middleware([req
   }
   const ids = data.test ? [context.userId] : audienceRecipients(directory,data.audience.mode,data.audience.value ?? '',data.recipientIds,squad);
   if(!ids.length) throw new Error('No active recipients match this audience');
-  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '/notifications',_audience:data.audience,_push:data.push});
+  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '/notifications',_audience:data.test?{mode:'individual'}:data.audience,_push:data.push});
   if(error) throw new Error(error.message);
   if(data.push) await pushCommunication(dispatchId);
   const {data: dispatch,error: readError}=await context.supabase.from('communication_dispatches').select('*').eq('id',dispatchId).single();

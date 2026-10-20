@@ -50,7 +50,7 @@ export async function pushCommunication(dispatchId: string) {
         const list=subs ?? [];
         for(let j=0;j<list.length;j+=10) await Promise.all(list.slice(j,j+10).map(async sub => {
           const n=byUser.get(sub.user_id); if(!n) return;
-          const result = await sendWebPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},{title:n.title,body:n.message.slice(0,180),url:'/notifications',tag:`alert-${n.id}`,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',push_id:n.id},{urgency:n.priority==='urgent'?'high':'normal',ttl:86400});
+          const result = await sendWebPushNotification({endpoint:sub.endpoint,keys:{p256dh:sub.p256dh,auth:sub.auth}},{title:n.title,body:n.message.slice(0,180),url:'/notifications',tag:`alert-${n.id}`,icon:'/icons/icon-192.png',badge:'/icons/icon-192.png',urgent:n.priority==='urgent'},{urgency:'high',ttl:86400});
           if(result.ok) sent++; else failed++;
           if(result.gone) await supabaseAdmin.from('push_subscriptions').update({deleted_at:new Date().toISOString()}).eq('id',sub.id);
         }));

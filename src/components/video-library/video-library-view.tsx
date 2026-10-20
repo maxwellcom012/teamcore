@@ -1,6 +1,6 @@
 // Video Library — playlists built across matches, plus the download history.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Download,
   Film,
@@ -73,6 +73,10 @@ export function VideoLibraryView() {
   const [busy, setBusy] = useState<string | null>(null);
 
   const lists = listsQ.data ?? [];
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("playlist");
+    if (requested && listsQ.data?.some(list => list.id === requested)) setOpenId(requested);
+  }, [listsQ.data]);
   const active = openId ?? lists[0]?.id ?? null;
   const exportRows = useMemo(() => exportsQ.data ?? [], [exportsQ.data]);
   const allPicked = picked.size > 0 && picked.size === exportRows.length;

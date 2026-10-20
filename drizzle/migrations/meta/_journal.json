@@ -99,6 +99,13 @@
       "when": 1792411689744,
       "tag": "0013_communications_hub_targeted_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1792497791118,
+      "tag": "0014_communications_dispatch_validation_and_receipts",
+      "breakpoints": true
     }
   ]
 }
