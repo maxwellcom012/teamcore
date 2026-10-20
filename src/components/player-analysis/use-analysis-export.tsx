@@ -125,6 +125,7 @@ export function useAnalysisExport(opts: {
               branding: brand,
               radarScores: scoresById,
               radarImage: out.combinedRadar,
+              radarPalette: out.palette,
               heatmapImages: new Map(
                 out.players
                   .filter((o) => o.heatmap)

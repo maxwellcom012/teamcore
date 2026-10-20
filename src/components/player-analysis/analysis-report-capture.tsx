@@ -30,6 +30,8 @@ export interface PlayerCaptureOutput {
 
 export interface CaptureResult {
   players: PlayerCaptureOutput[];
+  /** Exact series assignment used for rasterization and the PDF colour key. */
+  palette: Record<string, string>;
   /** Multi-series comparison radar, rendered only when `combined` is given. */
   combinedRadar: RasterizedStage | null;
 }
@@ -107,7 +109,7 @@ export function AnalysisReportCapture({
       }
       if (!cancelled && !fired.current) {
         fired.current = true;
-        onDoneRef.current({ players: out, combinedRadar });
+        onDoneRef.current({ players: out, combinedRadar, palette });
       }
     })();
     return () => {

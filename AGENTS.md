@@ -21,3 +21,4 @@
 - User directory filtering/counting/pagination uses the permission-gated users_directory RPC; lifecycle protections run in database triggers to protect the last active administrator under concurrent writes. Linked accounts use archive or auth soft deletion, never player deletion.
 - Communications use recipient-scoped notification rows, a payload-bound atomic dispatch RPC and the existing Web Push sender; acknowledgment is separate from opening and push acceptance, so receipts cannot imply delivery or reading.
 - Only the app shell owns the notification realtime subscription; inbox and urgent-popup observers share its query cache to avoid duplicate channels.
+- Player comparison PDF legends consume the captured radar palette; deduplicate series IDs before colour collision resolution so capture cannot change a player's colour.
