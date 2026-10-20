@@ -13,6 +13,12 @@ export const getRouter = () => {
     },
   });
 
+  // Whole-season analysis datasets are heavy; reuse them across Team Profile
+  // tabs instead of refetching on every tab switch.
+  for (const key of [["team-statistics", "dataset"], ["team-sequences-dataset"], ["team-profile", "dataset"]]) {
+    queryClient.setQueryDefaults(key, { staleTime: 5 * 60 * 1000 });
+  }
+
   const router = createRouter({
     routeTree,
     context: { queryClient },
