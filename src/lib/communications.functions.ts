@@ -28,7 +28,7 @@ export const sendCommunication = createServerFn({method:'POST'}).middleware([req
   }
   const ids = data.test ? [context.userId] : audienceRecipients(directory,data.audience.mode,data.audience.value ?? '',data.recipientIds,squad);
   if(!ids.length) throw new Error('No active recipients match this audience');
-  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '/notifications',_audience:data.audience,_push:data.push});
+  const {data: dispatchId,error} = await context.supabase.rpc('create_communication_dispatch',{_request_key:data.requestKey,_recipients:ids,_title:data.title,_message:data.message,_priority:data.priority,_action_url:data.actionUrl ?? '/notifications',_audience:data.test?{mode:'individual'}:data.audience,_push:data.push});
   if(error) throw new Error(error.message);
   if(data.push) await pushCommunication(dispatchId);
   const {data: dispatch,error: readError}=await context.supabase.from('communication_dispatches').select('*').eq('id',dispatchId).single();

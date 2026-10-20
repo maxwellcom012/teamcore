@@ -93,7 +93,7 @@ function TopBar() {
   });
 
   // Live inbox: new alerts land in the bell without a page reload.
-  const { unreadCount } = useMyNotifications(!!profile);
+  const { unreadCount } = useMyNotifications(!!profile, true);
   const hasUnreadNotifications = unreadCount > 0;
 
   const initials = (profile?.display_name || profile?.full_name || profile?.email || "?")
