@@ -43,3 +43,47 @@ export async function fetchAllRows<T>(
     }
   }
 }
+
+/**
+ * Scale-safe read of rows for many matches: one keyset-paged stream per match
+ * (`id > lastId`, never OFFSET), a bounded number of matches in parallel.
+ * Each request costs the same no matter how many million rows the table
+ * holds, because it walks the (match_id, id) index directly.
+ *
+ * `page(matchId, afterId, limit)` MUST filter `.eq("match_id", matchId)`,
+ * apply `.gt("id", afterId)` when afterId is set, `.order("id")` and `.limit(limit)`.
+ * Rows must expose `id`. Results keep match order, then id order.
+ */
+export async function fetchRowsByMatch<T extends { id: string }>(
+  matchIds: string[],
+  page: (
+    matchId: string,
+    afterId: string | null,
+    limit: number,
+  ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+  pageSize: number = DATA_API_PAGE_SIZE,
+  concurrency: number = 8,
+): Promise<T[]> {
+  const results: T[][] = new Array(matchIds.length);
+  let next = 0;
+  async function worker() {
+    while (next < matchIds.length) {
+      const i = next++;
+      const rows: T[] = [];
+      let after: string | null = null;
+      for (;;) {
+        const { data, error } = await page(matchIds[i], after, pageSize);
+        if (error) throw new Error(error.message);
+        const chunk = (data ?? []) as T[];
+        rows.push(...chunk);
+        if (chunk.length < pageSize) break;
+        after = chunk[chunk.length - 1].id;
+      }
+      results[i] = rows;
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(concurrency, matchIds.length) }, worker),
+  );
+  return results.flat();
+}
