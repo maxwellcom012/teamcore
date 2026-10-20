@@ -1,0 +1,1 @@
+CREATE INDEX IF NOT EXISTS idx_match_events_match_id_keyset ON public.match_events USING btree (match_id, id) WHERE (deleted_at IS NULL);
