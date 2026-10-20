@@ -3,7 +3,9 @@
 ## Player comparison PDF — 20 October 2026
 - [x] Fix duplicate-series colour reassignment and share the captured palette with the PDF key.
 - [x] Keep the radar and readable wrapping colour key together.
-- [ ] Run regression tests and visually verify an actual downloaded comparison PDF.
+- [x] Run regression tests and visually verify an actual downloaded comparison PDF.
+
+Verification: 13 focused tests passed and automatic build reported OK. Authenticated Sanday Herbert / Daniel Bichok comparison downloaded successfully; all seven pages inspected, Daniel's radar and key both blue. Fixed the split radar-axis table by giving the radar, key and complete table a dedicated page. Analytical values unchanged.
 
 ## Communications Hub — 19 October 2026
 - [x] Unify navigation and rebuild searchable, categorized inbox with details, stars and archive.
