@@ -9,6 +9,8 @@ export const getRouter = () => {
         gcTime: 7 * 24 * 60 * 60 * 1000,
         refetchOnReconnect: true,
         retry: 1,
+        staleTime: 30_000,
+        refetchOnWindowFocus: false,
       },
     },
   });
@@ -23,7 +25,7 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    defaultPreload: "render",
+    defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
   });
 

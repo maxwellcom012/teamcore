@@ -21,6 +21,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { registerAppServiceWorker } from "@/lib/pwa";
 import { startSessionKeepalive } from "@/lib/session-keepalive";
 import { SplashScreen } from "@/components/layout/splash-screen";
+import { RouteLoadingOverlay } from "@/components/layout/route-loading-overlay";
 import { ThemeApplier } from "@/components/layout/theme-applier";
 import { DynamicManifest } from "@/components/layout/dynamic-manifest";
 import { InstallPrompt } from "@/components/layout/install-prompt";
@@ -223,6 +224,7 @@ function RootComponent() {
       <ThemeApplier />
       <DynamicManifest />
       <SplashScreen />
+      <RouteLoadingOverlay />
       <Outlet />
       <InstallPrompt />
       <Toaster />
