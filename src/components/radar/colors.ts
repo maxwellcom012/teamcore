@@ -31,7 +31,7 @@ function hash(id: string): number {
 }
 
 export function seriesColor(id: string): string {
-  return PALETTE[hash(id) % PALETTE.length]!;
+  return PALETTE[hash(id) % PALETTE.length] ?? PALETTE[0] ?? "";
 }
 
 /**
@@ -43,15 +43,16 @@ export function seriesColors(ids: readonly string[]): Record<string, string> {
   const taken = new Set<number>();
   const pending: string[] = [];
 
-  for (const id of ids) {
-    if (out[id]) continue;
+  // Capture includes individual and combined series. Deduplicate BEFORE
+  // resolving collisions: a pending id has not been written to out yet.
+  for (const id of new Set(ids)) {
     const preferred = hash(id) % PALETTE.length;
     if (taken.has(preferred)) {
       pending.push(id);
       continue;
     }
     taken.add(preferred);
-    out[id] = PALETTE[preferred]!;
+    out[id] = PALETTE[preferred] ?? seriesColor(id);
   }
 
   for (const id of pending) {
@@ -62,7 +63,7 @@ export function seriesColors(ids: readonly string[]): Record<string, string> {
       continue;
     }
     taken.add(free);
-    out[id] = PALETTE[free]!;
+    out[id] = PALETTE[free] ?? seriesColor(id);
   }
 
   return out;

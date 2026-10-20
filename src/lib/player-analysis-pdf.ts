@@ -114,12 +114,10 @@ function hslToHex(hsl: string): string {
 }
 
 /** Colour key matching the captured radar series. */
-function radarLegend(players: PlayerAnalysis[]): Content {
-  // Same distinct-colour assignment the captured radar used.
-  const palette = seriesColors(players.map((p) => p.playerId));
+function radarLegend(players: PlayerAnalysis[], palette: Record<string, string>): Content {
   return {
-    columns: players.map((p) => ({
-      width: "auto",
+    // Stacked keys wrap long names and remain inside the page for large squads.
+    stack: players.map((p) => ({
       columns: [
         {
           width: 10,
@@ -134,11 +132,10 @@ function radarLegend(players: PlayerAnalysis[]): Content {
             },
           ],
         },
-        { width: "auto", text: p.name, style: "small", margin: [0, 0, 10, 0] },
+        { width: "*", text: p.name, style: "body", margin: [0, 0, 0, 4] },
       ],
     })),
-    alignment: "center",
-    margin: [0, 0, 0, 6],
+    margin: [0, 4, 0, 8],
   };
 }
 
@@ -357,6 +354,7 @@ export interface ComparisonReportInput {
   /** Rasterized multi-series comparison radar, when available. */
   radarImage: RasterImage | null;
   /** Per-player touch maps, keyed by player id. */
+  radarPalette?: Record<string, string>;
   heatmapImages: Map<string, RasterImage>;
   /** Label of the shared radar template used on screen. */
   templateLabel: string;
@@ -500,15 +498,21 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
     section({ title: "Executive summary", body: summaryBody, width }),
     section({
       title: "Comparison radar",
-      note: `${input.templateLabel} template · normalized 0–100 against the squad cohort.`,
+      note: `${input.templateLabel} template · normalized 0–100 against the squad cohort. * Low sample or incomplete outcome tagging; count axes are scored per 90 minutes.`,
       body: [
-        figure({
-          image: input.radarImage,
-          maxWidth: orientation === "landscape" ? 420 : 330,
-          maxHeight: 300,
-          unavailable: "Comparison radar could not be rendered for this selection.",
-        }),
-        radarLegend(players),
+        {
+          // Keep the figure with its key instead of orphaning the legend.
+          unbreakable: true,
+          stack: [
+            figure({
+              image: input.radarImage,
+              maxWidth: orientation === "landscape" ? 420 : 330,
+              maxHeight: 300,
+              unavailable: "Comparison radar could not be rendered for this selection.",
+            }),
+            radarLegend(players, input.radarPalette ?? seriesColors(players.map((p) => p.playerId))),
+          ],
+        },
         dataTable({
           columns: [
             { header: "Radar axis", width: "*" },
@@ -535,6 +539,7 @@ export async function downloadComparisonAnalysisPdf(input: ComparisonReportInput
         }),
       ],
       width,
+      pageBreakBefore: true,
     }),
     ...sections.map((sec, i) =>
       section({

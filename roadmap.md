@@ -1,5 +1,10 @@
 # Roadmap
 
+## Player comparison PDF — 20 October 2026
+- [x] Fix duplicate-series colour reassignment and share the captured palette with the PDF key.
+- [x] Keep the radar and readable wrapping colour key together.
+- [ ] Run regression tests and visually verify an actual downloaded comparison PDF.
+
 ## Communications Hub — 19 October 2026
 - [x] Unify navigation and rebuild searchable, categorized inbox with details, stars and archive.
 - [x] Rebuild categorized Template Studio with live previews, variables, duplication, activation and self tests.
