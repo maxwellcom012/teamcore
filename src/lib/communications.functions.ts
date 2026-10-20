@@ -7,10 +7,12 @@ export const getCommunicationAudience = createServerFn({method:'GET'}).middlewar
   await requirePermission(context.supabase,context.userId,'notifications.manage');
   const {communicationDirectory} = await import('@/lib/communications.server');
   const recipients = await communicationDirectory();
+  const {data: playlists,error: playlistError}=await context.supabase.from('clip_playlists').select('id,name').order('name');
+  if(playlistError) throw new Error(playlistError.message);
   // Match information is projected through caller RLS, never privileged.
   const {data: matches,error} = await context.supabase.from('matches').select('id,opponent_name,kickoff_at').is('deleted_at',null).order('kickoff_at',{ascending:false}).limit(100);
   if(error) throw new Error(error.message);
-  return {recipients,matches:matches ?? []};
+  return {recipients,matches:matches ?? [],playlists:playlists ?? []};
 });
 export const getCommunicationSquad = createServerFn({method:'GET'}).middleware([requireSupabaseAuth]).inputValidator((data:{matchId:string})=>data).handler(async ({data,context}) => {
   await requirePermission(context.supabase,context.userId,'notifications.manage');

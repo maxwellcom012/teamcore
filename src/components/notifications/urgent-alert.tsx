@@ -9,6 +9,7 @@ import { usePermissions } from '@/hooks/use-permissions';
 import { useMyNotifications } from '@/hooks/use-live-notifications';
 import { updateMyNotification } from '@/lib/communications.functions';
 import { qk } from '@/lib/query-keys';
+import type { MyNotification } from '@/lib/notifications.functions';
 
 export function UrgentAlert() {
   const {profile}=usePermissions();
@@ -16,7 +17,7 @@ export function UrgentAlert() {
   const pending=items.filter(n=>n.priority==='urgent' && !n.acknowledged_at).sort((a,b)=>a.created_at.localeCompare(b.created_at));
   const alert=pending[0];
   const qc=useQueryClient(); const update=useServerFn(updateMyNotification);
-  const acknowledge=useMutation({mutationFn:(id:string)=>update({data:{id,action:'acknowledge'}}),onSuccess:()=>qc.invalidateQueries({queryKey:qk.notifications.all}),onError:(e:Error)=>toast.error(e.message)});
+  const acknowledge=useMutation({mutationFn:(id:string)=>update({data:{id,action:'acknowledge'}}),onSuccess:(_result,id)=>{const now=new Date().toISOString();qc.setQueryData<MyNotification[]>(qk.notifications.mine,prev=>prev?.map(n=>n.id===id?{...n,acknowledged_at:now,opened_at:n.opened_at||now}:n));void qc.invalidateQueries({queryKey:qk.notifications.all});},onError:(e:Error)=>toast.error(e.message)});
   if(!profile || !alert) return null;
   return <AlertDialog open><AlertDialogContent className="w-[calc(100%-2rem)] max-h-[85dvh] overflow-y-auto rounded-lg border-primary">
     <div className="flex items-center gap-3"><ShieldAlert className="h-8 w-8 text-destructive"/><Badge variant="destructive">High priority</Badge><span className="ml-auto text-xs text-muted-foreground">{pending.length} pending</span></div>
