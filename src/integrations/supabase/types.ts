@@ -743,6 +743,7 @@ export type Database = {
           audience: Json
           created_at: string
           id: string
+          payload_fingerprint: string | null
           priority: string
           push_devices: number
           push_failed: number
@@ -758,6 +759,7 @@ export type Database = {
           audience?: Json
           created_at?: string
           id?: string
+          payload_fingerprint?: string | null
           priority?: string
           push_devices?: number
           push_failed?: number
@@ -773,6 +775,7 @@ export type Database = {
           audience?: Json
           created_at?: string
           id?: string
+          payload_fingerprint?: string | null
           priority?: string
           push_devices?: number
           push_failed?: number
