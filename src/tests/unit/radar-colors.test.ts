@@ -24,12 +24,12 @@ describe("radar series colours", () => {
   });
 
   it("keeps colliding players identical in the UI and individual-plus-comparison capture", () => {
-    // x1 and x9 both prefer blue; x9 must occupy the same fallback slot
+    // x1 and x9 both prefer green; x9 must occupy the same fallback slot
     // even when the capture supplies that player a second time.
     expect(seriesColor("x1")).toBe(seriesColor("x9"));
     const screen = seriesColors(["x1", "x9"]);
-    expect(screen.x1).toBe("hsl(210, 90%, 55%)");
-    expect(screen.x9).toBe("hsl(0, 78%, 58%)");
+    expect(screen.x1).toBe("hsl(140, 60%, 42%)");
+    expect(screen.x9).toBe("hsl(210, 90%, 55%)");
     expect(seriesColors(["x1", "x9", "x1", "x9"])).toEqual(screen);
     expect(new Set(Object.values(screen)).size).toBe(2);
   });
