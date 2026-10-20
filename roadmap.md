@@ -1,11 +1,13 @@
 # Roadmap
 
 ## Communications Hub — 19 October 2026
-- [ ] Unify navigation and rebuild searchable, categorized inbox with details, stars and archive.
-- [ ] Rebuild categorized Template Studio with live previews, variables, duplication, activation and self tests.
-- [ ] Add targeted individual, staff/player/position/role/match-squad alerts with safe links and optional mobile push.
-- [ ] Show urgent alerts globally until explicit acknowledgment; report recipient receipts and real push outcomes.
-- [ ] Verify authenticated sending, popup acknowledgment, inbox state, templates and desktop/mobile layouts.
+- [x] Unify navigation and rebuild searchable, categorized inbox with details, stars and archive.
+- [x] Rebuild categorized Template Studio with live previews, variables, duplication, activation and self tests.
+- [x] Add targeted individual, staff/player/position/role/match-squad alerts with safe links and optional mobile push.
+- [x] Show urgent alerts globally until explicit acknowledgment; report recipient receipts and real push outcomes.
+- [x] Verify authenticated sending, popup acknowledgment, inbox state, templates and desktop/mobile layouts.
+
+Verification: 15 focused tests passed; authenticated individual sending, persisted urgent popup, acknowledgment receipts, star/archive/restore, template creation/self-test/duplication/activation and 1077px desktop/390px mobile layouts passed with no browser errors. Test data removed. Phone operating-system push display remains unverified on a physical subscribed device; browser permission and OS settings govern sound/vibration. Receipt visibility remains explicitly permission-gated for communications staff, not recipients.
 
 ## Users management — 19 October 2026
 - [x] Categorized account directory with server pagination, filters and sorting.
