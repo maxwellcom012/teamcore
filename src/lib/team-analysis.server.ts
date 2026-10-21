@@ -38,15 +38,20 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
   // Statistics reads scale with matches, not event volume. Cold rebuilding is
   // restricted to the invalidated match; ratios merge sufficient statistics.
   if (section === "statistics") {
-    const rows = [];
-    for (const match of selected) {
-      rows.push(await cachedTeamAnalysis(analysisCacheKey("statistics-rollup", [match.id], match), [match.id], async () => {
-        const fresh = (await readTeamAnalysisMatches(db)).find(m => m.id === match.id);
-        if (!fresh) throw new Error("Match is no longer available");
-        return buildTeamMatchRollup({ matches: [fresh], ...await readInput(match.id) });
-      }));
-    }
-    return { matches: selected, statistics: mergeTeamMatchRollups(rows) };
+    const statistics = await cachedTeamAnalysis(analysisCacheKey("statistics-total", selected.map(m => m.id), selected), selected.map(m => m.id), async () => {
+      const rows = [];
+      // Six bounded builders at a time, rather than one round-trip per match
+      // in series. Ready rollups require no event snapshot reads.
+      for (let i = 0; i < selected.length; i += 6) {
+        rows.push(...await Promise.all(selected.slice(i, i + 6).map(match => cachedTeamAnalysis(analysisCacheKey("statistics-rollup", [match.id], match), [match.id], async () => {
+          const fresh = (await readTeamAnalysisMatches(db)).find(m => m.id === match.id);
+          if (!fresh) throw new Error("Match is no longer available");
+          return buildTeamMatchRollup({ matches: [fresh], ...await readInput(match.id) });
+        }))));
+      }
+      return mergeTeamMatchRollups(rows);
+    });
+    return { matches: selected, statistics };
   }
   // Include authorized roster scope in the cache key: shared cache data must
   // never widen a caller's RLS-visible player directory.
@@ -60,16 +65,10 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
         return computeTeamAnalysis({ matches: [match], ...current }, { matches: [match as unknown as TeamSequenceMatchRow], events: current.events }, { include_in_progress: true, include_unplayed: true }, players);
       });
     }
-    const partitions = [];
-    // Bounded sequential matches: never materialize the complete event history
-    // until a genuinely new cross-match filter needs canonical recomputation.
-    for (const match of matches) {
-      // Reuse the existing snapshot input store; never duplicate event arrays
-      // in the analytics summary cache.
-      const one = await readInput(match.id);
-      partitions.push(one);
-    }
-    const bundle = computeTeamAnalysis({ matches, events: partitions.flatMap(p => p.events), participations: partitions.flatMap(p => p.participations) }, { matches: matches as unknown as TeamSequenceMatchRow[], events: partitions.flatMap(p => p.events) }, filters, players, sequenceFilter);
+    // Batch snapshot reads (ten matches per request) instead of serially
+    // reading one match at a time for exact non-additive analyses.
+    const events = await getMatchEventsFromSnapshots<TeamStatisticEventRow & TeamSequenceEventRow>(ids, ["id","match_id","player_id","related_player_id","parent_event_id","possession_id","sequence_index","event_type","outcome","side","tags","period","minute","second","x_start","y_start","x_end","y_end","body_part","set_piece","metadata","video_source_id","video_start_ms","video_end_ms"]);
+    const bundle = computeTeamAnalysis({ matches, events, participations: [] }, { matches: matches as unknown as TeamSequenceMatchRow[], events }, filters, players, sequenceFilter);
     return bundle;
   });
 }

@@ -12,10 +12,10 @@
 import { fetchRowsByMatch } from "@/lib/supabase-paging";
 
 /** Bump when SNAPSHOT_COLUMNS changes so old snapshots are rebuilt. */
-export const SNAPSHOT_SCHEMA_VERSION = 1;
+export const SNAPSHOT_SCHEMA_VERSION = 2;
 
 const SNAPSHOT_COLUMNS =
-  "id,match_id,period,minute,second,player_id,related_player_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms";
+  "id,match_id,period,minute,second,player_id,related_player_id,parent_event_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms";
 
 export type SnapshotEvent = Record<string, unknown> & { id: string; match_id: string };
 
@@ -56,12 +56,12 @@ export async function getMatchEventsFromSnapshots<T>(
       return q.order("id", { ascending: true }).limit(limit);
     });
     for (const id of missing) byMatch.set(id, []);
-    for (const r of rows) byMatch.get(r.match_id)!.push(r);
+    for (const r of rows) byMatch.get(r.match_id)?.push(r);
     const upserts = missing.map((id) => ({
       match_id: id,
       schema_version: SNAPSHOT_SCHEMA_VERSION,
-      event_count: byMatch.get(id)!.length,
-      events: byMatch.get(id)!,
+      event_count: byMatch.get(id)?.length ?? 0,
+      events: byMatch.get(id) ?? [],
       built_at: new Date().toISOString(),
     }));
     // Best effort: a failed write only means the next read rebuilds again.
