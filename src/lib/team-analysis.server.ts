@@ -53,6 +53,13 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
   const players = await fetchAllRows<{ id: string; full_name: string; primary_position: string | null; jersey_number: number | null }>((from, to) => db.from("players").select("id,full_name,primary_position,jersey_number").is("deleted_at", null).order("id").range(from, to), 1000, 1);
   const scopeKey = { filters, sequenceFilter, matches, roster: players };
   return cachedTeamAnalysis(analysisCacheKey("bundle", ids, scopeKey), ids, async () => {
+    if (matches.length === 1 && selected.length === 1 && sequenceIds.size === 1 && !sequenceFilter) {
+      const match = matches[0];
+      return cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], { match, roster: players }), [match.id], async () => {
+        const current = await readInput(match.id);
+        return computeTeamAnalysis({ matches: [match], ...current }, { matches: [match as unknown as TeamSequenceMatchRow], events: current.events }, { include_in_progress: true, include_unplayed: true }, players);
+      });
+    }
     const partitions = [];
     // Bounded sequential matches: never materialize the complete event history
     // until a genuinely new cross-match filter needs canonical recomputation.
@@ -60,18 +67,8 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
       // Reuse the existing snapshot input store; never duplicate event arrays
       // in the analytics summary cache.
       const one = await readInput(match.id);
-      const sequenceMatch = match as unknown as TeamSequenceMatchRow;
-      // The per-match computed summary is durable and independently invalidated.
-      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], { match, roster: players }), [match.id], async () => {
-        // Read inside the claimed lease. Inputs captured before claiming could
-        // otherwise be committed against a newer revision.
-        const current = await readInput(match.id);
-        return computeTeamAnalysis({ matches: [match], ...current }, { matches: [sequenceMatch], events: current.events }, { include_in_progress: true, include_unplayed: true }, players);
-      });
-      partitions.push({ match, sequenceMatch, ...one, summary });
+      partitions.push(one);
     }
-    // A single-match scope already has exactly the canonical result cached.
-    if (partitions.length === 1 && selected.length === 1 && sequenceIds.size === 1 && !sequenceFilter) return partitions[0].summary;
     const bundle = computeTeamAnalysis({ matches, events: partitions.flatMap(p => p.events), participations: partitions.flatMap(p => p.participations) }, { matches: matches as unknown as TeamSequenceMatchRow[], events: partitions.flatMap(p => p.events) }, filters, players, sequenceFilter);
     return bundle;
   });
