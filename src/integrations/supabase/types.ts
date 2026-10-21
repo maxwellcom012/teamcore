@@ -1873,6 +1873,30 @@ export type Database = {
           },
         ]
       }
+      match_event_snapshots: {
+        Row: {
+          built_at: string
+          event_count: number
+          events: Json
+          match_id: string
+          schema_version: number
+        }
+        Insert: {
+          built_at?: string
+          event_count: number
+          events: Json
+          match_id: string
+          schema_version: number
+        }
+        Update: {
+          built_at?: string
+          event_count?: number
+          events?: Json
+          match_id?: string
+          schema_version?: number
+        }
+        Relationships: []
+      }
       match_event_types: {
         Row: {
           category_key: string

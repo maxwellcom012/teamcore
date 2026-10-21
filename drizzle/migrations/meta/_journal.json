@@ -113,6 +113,13 @@
       "when": 1792515253692,
       "tag": "0015_match_events_match_id_keyset_index",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1792586336537,
+      "tag": "0016_match_event_snapshots",
+      "breakpoints": true
     }
   ]
 }
