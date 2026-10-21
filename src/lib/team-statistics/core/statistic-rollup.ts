@@ -73,6 +73,10 @@ export function buildTeamMatchRollup(dataset: TeamStatisticsDataset): TeamMatchR
 }
 
 export function mergeTeamMatchRollups(rows: readonly TeamMatchRollup[]) {
+  if (rows.length === 0) {
+    const engine = createTeamStatisticsEngine({ matches: [], events: [], participations: [] });
+    return { stats: engine.getTeamStatistics(), perMatch: [] };
+  }
   const minutes = rows.reduce((n, row) => n + (row.match.duration_minutes ?? 90), 0);
   const stats: TeamStatisticSet = {};
   const roundedXg = new Set(["xg_for", "npxg_for", "penalty_xg_for", "xg_against", "goals_minus_xg"]);

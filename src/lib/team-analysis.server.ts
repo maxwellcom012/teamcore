@@ -51,7 +51,7 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
   // Include authorized roster scope in the cache key: shared cache data must
   // never widen a caller's RLS-visible player directory.
   const players = await fetchAllRows<{ id: string; full_name: string; primary_position: string | null; jersey_number: number | null }>((from, to) => db.from("players").select("id,full_name,primary_position,jersey_number").is("deleted_at", null).order("id").range(from, to), 1000, 1);
-  const scopeKey = { filters, sequenceFilter, roster: players.map(p => p.id) };
+  const scopeKey = { filters, sequenceFilter, matches, roster: players };
   return cachedTeamAnalysis(analysisCacheKey("bundle", ids, scopeKey), ids, async () => {
     const partitions = [];
     // Bounded sequential matches: never materialize the complete event history
@@ -62,7 +62,12 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
       const one = await readInput(match.id);
       const sequenceMatch = match as unknown as TeamSequenceMatchRow;
       // The per-match computed summary is durable and independently invalidated.
-      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], { roster: players.map(p => p.id) }), [match.id], async () => computeTeamAnalysis({ matches: [match], ...one }, { matches: [sequenceMatch], events: one.events }, {}, players));
+      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], { match, roster: players }), [match.id], async () => {
+        // Read inside the claimed lease. Inputs captured before claiming could
+        // otherwise be committed against a newer revision.
+        const current = await readInput(match.id);
+        return computeTeamAnalysis({ matches: [match], ...current }, { matches: [sequenceMatch], events: current.events }, { include_in_progress: true, include_unplayed: true }, players);
+      });
       partitions.push({ match, sequenceMatch, ...one, summary });
     }
     // A single-match scope already has exactly the canonical result cached.
