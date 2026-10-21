@@ -10,6 +10,7 @@ describe("durable team analysis cache", () => {
     const compute = vi.fn();
     expect(await cachedTeamAnalysis("match", ["m1"], compute)).toEqual({ passes: 10 });
     expect(compute).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("claim_team_analysis", { _key: expect.stringMatching(/^team-v3:[a-f0-9]{64}$/), _ids: ["m1"] });
   });
   it("recomputes when a concurrent source edit rejects publication", async () => {
     rpc.mockResolvedValueOnce({ data: { state: "claimed", token: "t1", revision: "r1" }, error: null })

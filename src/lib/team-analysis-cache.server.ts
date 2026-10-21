@@ -11,7 +11,7 @@ export async function cachedTeamAnalysis<T>(key: string, ids: string[], compute:
   for (let attempt = 0; attempt < 100; attempt++) {
     const { data, error } = await db.rpc("claim_team_analysis", { _key: key, _ids: ids });
     if (error) {
-      console.error("[team-analysis] cache claim failed", error.code, error.message);
+      console.error("[team-analysis] cache claim failed", error.code ?? "gateway", error.code ? error.message : "Backend gateway returned a non-JSON error");
       throw new Error("Analysis cache unavailable");
     }
     const claim = data as { state?: string; payload?: T; token?: string; revision?: string } | null;
@@ -21,7 +21,7 @@ export async function cachedTeamAnalysis<T>(key: string, ids: string[], compute:
         const result = await compute();
         const { data: committed, error: writeError } = await db.rpc("commit_team_analysis", { _key: key, _token: claim.token, _revision: claim.revision, _payload: JSON.parse(JSON.stringify(result)) as Json });
         if (writeError) {
-          console.error("[team-analysis] cache commit failed", writeError.code, writeError.message);
+          console.error("[team-analysis] cache commit failed", writeError.code ?? "gateway", writeError.code ? writeError.message : "Backend gateway returned a non-JSON error");
           throw new Error("Analysis cache unavailable");
         }
         if (committed) return result;
