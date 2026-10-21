@@ -15,10 +15,7 @@ import { fetchRowsByMatch } from "@/lib/supabase-paging";
 export const SNAPSHOT_SCHEMA_VERSION = 1;
 
 const SNAPSHOT_COLUMNS =
-  "id,match_id,period,minute,second,parent_event_id:id,player_id,related_player_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms".replace(
-    "parent_event_id:id,",
-    "",
-  );
+  "id,match_id,period,minute,second,player_id,related_player_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms";
 
 export type SnapshotEvent = Record<string, unknown> & { id: string; match_id: string };
 
@@ -48,6 +45,7 @@ export async function getMatchEventsFromSnapshots<T>(
 
   const missing = matchIds.filter((id) => !byMatch.has(id));
   if (missing.length > 0) {
+    const startedAt = new Date(Date.now() - 2000).toISOString();
     const rows = await fetchRowsByMatch<SnapshotEvent>(missing, (matchId, after, limit) => {
       let q = db
         .from("match_events")
@@ -72,6 +70,18 @@ export async function getMatchEventsFromSnapshots<T>(
         .from("match_event_snapshots")
         .upsert(upserts.slice(i, i + READ_CHUNK), { onConflict: "match_id" });
       if (error) console.error("[snapshots] write failed", error.message);
+    }
+    // An edit that landed while we were reading would leave a stale snapshot
+    // behind (its trigger fired before our write). Drop those; next read rebuilds.
+    const { data: changed } = await db
+      .from("match_events")
+      .select("match_id")
+      .in("match_id", missing)
+      .gte("updated_at", startedAt)
+      .limit(1000);
+    const stale = [...new Set((changed ?? []).map((r: { match_id: string }) => r.match_id))];
+    if (stale.length > 0) {
+      await db.from("match_event_snapshots").delete().in("match_id", stale);
     }
   }
 

@@ -8,7 +8,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
-import { fetchRowsByMatch } from "@/lib/supabase-paging";
 import type {
   PlayerStatisticsDataset,
   StatisticEventRow,
@@ -67,15 +66,8 @@ export const getSquadStatisticsDataset = createServerFn({ method: "GET" })
 
     // Every event with a primary or related player.
     // Paged read: one Data API response is capped at 1,000 rows.
-    const events = await fetchRowsByMatch<StatisticEventRow>(matchIds, (matchId, after, limit) => {
-      let q = supabase
-        .from("match_events")
-        .select("id,match_id,player_id,related_player_id,event_type,outcome,tags")
-        .eq("match_id", matchId)
-        .is("deleted_at", null);
-      if (after) q = q.gt("id", after);
-      return q.order("id", { ascending: true }).limit(limit);
-    });
+    const { getMatchEventsFromSnapshots } = await import("@/lib/match-event-snapshots.server");
+    const events = await getMatchEventsFromSnapshots<StatisticEventRow>(matchIds, ["id","match_id","player_id","related_player_id","event_type","outcome","tags"]);
 
     // Player directory for name/position columns in the squad table.
     const { data: plRows, error: plErr } = await supabase
