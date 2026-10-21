@@ -1,4 +1,3 @@
-import { analyseSetPieceFollowUp, type FlowEvent } from "@/lib/team-game-flow";
 import { SetPieceFollowUpPanel } from "@/components/team-game-flow/game-flow-panels";
 // Team Profile → Set Pieces & Goalkeeper (Phase 8.8).
 //
@@ -19,12 +18,6 @@ import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
-import {
-  analyseTeamGoalkeeping,
-  analyseTeamSetPieces,
-  type SetPieceEvent,
-} from "@/lib/team-set-pieces";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
 import {

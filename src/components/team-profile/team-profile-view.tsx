@@ -7,10 +7,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  createTeamStatisticsEngine,
-  type TeamStatisticFilters,
-} from "@/lib/team-statistics";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { getTeamAnalysisMatchOptions } from "@/lib/team-analysis.functions";
 import { getTeamProfileDataset } from "@/lib/team-profile.functions";

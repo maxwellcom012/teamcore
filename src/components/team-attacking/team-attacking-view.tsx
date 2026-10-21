@@ -14,15 +14,6 @@ import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { selectScopedMatchIds, type TeamSequenceScope } from "@/lib/team-sequence-analysis";
-import {
-  analyseAttackingSequences,
-  analyseTeamAttacking,
-  type AttackEvent,
-} from "@/lib/team-attacking";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
@@ -31,7 +22,6 @@ import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
-import { analyseGameFlow, type FlowEvent } from "@/lib/team-game-flow";
 import { GameFlowPanel } from "@/components/team-game-flow/game-flow-panels";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>

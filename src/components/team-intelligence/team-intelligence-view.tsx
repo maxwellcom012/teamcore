@@ -24,25 +24,7 @@ import {
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
 import {
-  analyseTeamSequences,
-  selectScopedMatchIds,
-  type TeamSequenceScope,
-} from "@/lib/team-sequence-analysis";
-import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
-import {
-  analyseAttackingSequences,
-  analyseTeamAttacking,
-  type AttackEvent,
-} from "@/lib/team-attacking";
-import { analyseTeamDefending, type DefendEvent } from "@/lib/team-defending";
-import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
-import { analyseTeamSetPieces, type SetPieceEvent } from "@/lib/team-set-pieces";
-import {
-  buildTeamIntelligence,
   type PatternQuality,
   type TeamPattern,
 } from "@/lib/team-intelligence";

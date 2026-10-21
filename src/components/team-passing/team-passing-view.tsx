@@ -15,11 +15,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import {
-  createTeamStatisticsEngine,
-  type TeamStatisticFilters,
-} from "@/lib/team-statistics";
-import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { Bars, Empty, Panel, Stat, fmt, pct } from "./passing-primitives";

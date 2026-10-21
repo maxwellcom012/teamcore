@@ -6,10 +6,6 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  createTeamStatisticsEngine,
-  type TeamStatisticFilters,
-} from "@/lib/team-statistics";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { qk } from "@/lib/query-keys";
 import { LoadingRows } from "@/components/common/loading-state";

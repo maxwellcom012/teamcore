@@ -1,4 +1,3 @@
-import { analyseFlankBalance, type FlowEvent } from "@/lib/team-game-flow";
 import { FlankBalancePanel } from "@/components/team-game-flow/game-flow-panels";
 // Team Profile → Out of Possession → Defending.
 // Coach-facing presentation over canonical action and sequence engines only.
@@ -16,18 +15,7 @@ import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 import { listPlayers } from "@/lib/players.functions";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import { createTeamStatisticsEngine } from "@/lib/team-statistics";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
-import { selectScopedMatchIds } from "@/lib/team-sequence-analysis";
 import { toSequenceScope, useTeamFilters } from "@/lib/team-filters";
-import {
-  analyseDefensivePossessionLoss,
-  analyseDefensiveTransitions,
-  analyseTeamDefending,
-  type DefendEvent,
-} from "@/lib/team-defending";
 
 import { ActionMapLegend, ActionPointMap, ConcededGoalsMap, RecoveryThirdMap } from "./defensive-maps";
 import { DefensiveBenchmarkTrend } from "./defensive-benchmark-trend";

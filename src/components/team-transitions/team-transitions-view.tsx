@@ -16,14 +16,6 @@ import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
 import { useTeamAnalysis } from "@/hooks/use-team-analysis";
-import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { selectScopedMatchIds, type TeamSequenceScope } from "@/lib/team-sequence-analysis";
-import {
-  analyseTeamTransitions,
-  type TransitionEvent,
-} from "@/lib/team-transitions";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 
 import {
