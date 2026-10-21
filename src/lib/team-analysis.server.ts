@@ -10,21 +10,25 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { selectScopedMatchIds } from "./team-sequence-analysis";
 import { toSequenceScope } from "./team-filters";
+import type { SequenceFilter } from "./sequences";
 
 const columns = "id,kickoff_at,season_id,competition_type,competition_name,opponent_name,venue_type,duration_minutes,score_own,score_opponent,status,abandoned,attack_direction";
 export async function readTeamAnalysisMatches(db: SupabaseClient<Database>) {
   return fetchAllRows<TeamStatisticMatchRow>((from, to) => db.from("matches").select(columns).is("deleted_at", null).order("id").range(from, to), 1000, 1);
 }
 
-export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: TeamStatisticFilters) {
+export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: TeamStatisticFilters, sequenceFilter?: SequenceFilter) {
   // RLS still scopes match visibility, BEFORE any shared privileged cache read.
   const all = await readTeamAnalysisMatches(db);
   const selected = all.filter(m => matchPassesFilters(m, filters));
   const sequenceIds = new Set(selectScopedMatchIds(all, toSequenceScope(filters)));
   const matches = all.filter(m => selected.some(s => s.id === m.id) || sequenceIds.has(m.id));
   const ids = matches.map(m => m.id);
-  return cachedTeamAnalysis(analysisCacheKey("bundle", ids, filters), ids, async () => {
-    const players = await fetchAllRows<{ id: string; full_name: string; primary_position: string | null; jersey_number: number | null }>((from, to) => db.from("players").select("id,full_name,primary_position,jersey_number").is("deleted_at", null).order("id").range(from, to), 1000, 1);
+  // Include authorized roster scope in the cache key: shared cache data must
+  // never widen a caller's RLS-visible player directory.
+  const players = await fetchAllRows<{ id: string; full_name: string; primary_position: string | null; jersey_number: number | null }>((from, to) => db.from("players").select("id,full_name,primary_position,jersey_number").is("deleted_at", null).order("id").range(from, to), 1000, 1);
+  const scopeKey = { filters, sequenceFilter, roster: players.map(p => p.id) };
+  return cachedTeamAnalysis(analysisCacheKey("bundle", ids, scopeKey), ids, async () => {
     const partitions = [];
     // Bounded sequential matches: never materialize the complete event history
     // until a genuinely new cross-match filter needs canonical recomputation.
@@ -40,12 +44,12 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
       });
       const sequenceMatch = match as unknown as TeamSequenceMatchRow;
       // The per-match computed summary is durable and independently invalidated.
-      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], {}), [match.id], async () => computeTeamAnalysis({ matches: [match], ...one }, { matches: [sequenceMatch], events: one.events }, {}, players));
+      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], { roster: players.map(p => p.id) }), [match.id], async () => computeTeamAnalysis({ matches: [match], ...one }, { matches: [sequenceMatch], events: one.events }, {}, players));
       partitions.push({ match, sequenceMatch, ...one, summary });
     }
     // A single-match scope already has exactly the canonical result cached.
-    if (partitions.length === 1 && selected.length === 1 && sequenceIds.size === 1) return partitions[0].summary;
-    const bundle = computeTeamAnalysis({ matches, events: partitions.flatMap(p => p.events), participations: partitions.flatMap(p => p.participations) }, { matches: matches as unknown as TeamSequenceMatchRow[], events: partitions.flatMap(p => p.events) }, filters, players);
+    if (partitions.length === 1 && selected.length === 1 && sequenceIds.size === 1 && !sequenceFilter) return partitions[0].summary;
+    const bundle = computeTeamAnalysis({ matches, events: partitions.flatMap(p => p.events), participations: partitions.flatMap(p => p.participations) }, { matches: matches as unknown as TeamSequenceMatchRow[], events: partitions.flatMap(p => p.events) }, filters, players, sequenceFilter);
     return bundle;
   });
 }

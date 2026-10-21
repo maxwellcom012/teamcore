@@ -13,8 +13,10 @@ import { toSequenceScope } from "@/lib/team-filters";
 import { buildTeamIntelligence } from "@/lib/team-intelligence";
 import type { TeamSequenceDataset } from "@/lib/team-sequences.functions";
 import type { TeamAnalysisSection } from "./team-analysis-contract";
+import type { SequenceFilter } from "@/lib/sequences";
+import { buildTeamStyleFingerprint } from "@/lib/team-style";
 
-export function computeTeamAnalysis(dataset: TeamStatisticsDataset, sequenceDataset: TeamSequenceDataset, filters: TeamStatisticFilters, players: { id: string; full_name: string; primary_position: string | null; jersey_number: number | null }[]) {
+export function computeTeamAnalysis(dataset: TeamStatisticsDataset, sequenceDataset: TeamSequenceDataset, filters: TeamStatisticFilters, players: { id: string; full_name: string; primary_position: string | null; jersey_number: number | null }[], sequenceFilter?: SequenceFilter) {
   const engine = createTeamStatisticsEngine(dataset);
   const ctx = engine.getContext(filters);
   const built = buildSequenceDataset(sequenceDataset);
@@ -33,8 +35,13 @@ export function computeTeamAnalysis(dataset: TeamStatisticsDataset, sequenceData
   for (const e of raw) { const rows = eventsByMatch.get(e.match_id) ?? []; rows.push(e); eventsByMatch.set(e.match_id, rows); }
   const roster = new Map(players.map(p => [p.id, p]));
   const nameOf = (id: string) => { const p = roster.get(id); return p ? `${p.full_name}${p.jersey_number ? ` (${p.jersey_number})` : ""}` : "an untagged player"; };
+  const sequenceAnalysis = analyseTeamSequences({ sequences: built.sequences, contexts: built.contexts, matches: sequenceDataset.matches, scope, filter: sequenceFilter });
+  // Only the aggregate and spatial primitives leave the server, never a
+  // reconstructed possession's complete event list.
+  const { sequences: _sequenceHistory, ...sequenceSummary } = sequenceAnalysis;
   return {
     matches: ctx.matches,
+    sequences: { analysis: sequenceSummary, fingerprint: buildTeamStyleFingerprint(sequenceAnalysis.aggregate) },
     statistics: { stats: engine.getTeamStatistics(filters), perMatch: engine.getPerMatchStatistics(filters) },
     passing,
     attacking: { analysis: attacking, flow: analyseGameFlow(ctx.events as unknown as FlowEvent[]), sequenceReport: attackingSequences },

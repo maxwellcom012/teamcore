@@ -12,8 +12,14 @@ export const teamAnalysisFilters = z.object({
   match_ids: z.array(z.string().uuid()).max(1000).optional(),
 });
 export const teamAnalysisRequest = z.object({
-  section: z.enum(["statistics", "passing", "attacking", "defending", "setPieces", "transitions", "intelligence"]),
+  section: z.enum(["statistics", "passing", "attacking", "defending", "setPieces", "transitions", "intelligence", "sequences"]),
   filters: teamAnalysisFilters.default({}),
+  sequenceFilter: z.object({
+    types: z.array(z.string()).max(20).optional(),
+    startThirds: z.array(z.enum(["defensive", "middle", "attacking"])).optional(),
+    outcomes: z.array(z.string()).max(20).optional(),
+    playerIds: z.array(z.string().uuid()).max(200).optional(),
+  }).optional(),
 });
 export type TeamAnalysisSection = z.infer<typeof teamAnalysisRequest>["section"];
 
@@ -24,5 +30,5 @@ export function analysisCacheKey(section: string, ids: string[], filters: unknow
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, value]) => [k, stable(value)]));
     return v;
   };
-  return JSON.stringify(["canonical-team-v1", section, [...new Set(ids)].sort(), stable(filters)]);
+  return JSON.stringify(["canonical-team-v2", section, [...new Set(ids)].sort(), stable(filters)]);
 }

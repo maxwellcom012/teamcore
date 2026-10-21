@@ -18,6 +18,8 @@ export const Route = createFileRoute("/_authenticated/team/profile")({
         property: "og:description",
         content: "Squad identity across all competitions and seasons.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
 });

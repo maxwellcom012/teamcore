@@ -9,11 +9,11 @@ export const getTeamAnalysis = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     await requireAnyPermission(context.supabase, context.userId, ["players.view", "players.manage", "match_analysis.view", "match_analysis.manage", "match_analysis.review"]);
     // Sequence-dependent results retain the existing sequence permission gate.
-    if (["attacking", "defending", "transitions", "intelligence"].includes(data.section)) {
+    if (["attacking", "defending", "transitions", "intelligence", "sequences"].includes(data.section)) {
       await requireAnyPermission(context.supabase, context.userId, ["match_analysis.view", "match_analysis.manage", "match_analysis.tag", "match_analysis.review"]);
     }
     const { readTeamAnalysis } = await import("./team-analysis.server");
-    const bundle = await readTeamAnalysis(context.supabase, data.filters);
+    const bundle = await readTeamAnalysis(context.supabase, data.filters, data.sequenceFilter as import("@/lib/sequences").SequenceFilter | undefined);
     return { matches: bundle.matches, result: bundle[data.section] };
   });
 
