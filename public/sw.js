@@ -2,7 +2,7 @@
  * App-shell caching + Web Push handlers. Registration is guarded in
  * src/lib/pwa.ts so this file never runs in Lovable preview/dev.
  */
-const CACHE_VERSION = "club-shell-v13";
+const CACHE_VERSION = "club-shell-v14";
 const OFFLINE_URL = "/offline.html";
 const APP_SHELL_URL = "/";
 const APP_SHELL = [OFFLINE_URL, APP_SHELL_URL, "/manifest.webmanifest", "/favicon.png"];
@@ -131,7 +131,7 @@ self.addEventListener("fetch", (event) => {
           cacheCleanResponse(cache, req, res).catch(() => {});
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || new Response("Offline", { status: 503, statusText: "Offline" }));
       return cached || network;
     })(),
   );
