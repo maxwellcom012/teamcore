@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/select";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
@@ -112,95 +112,8 @@ export function TeamIntelligenceView({
   const { filters } = useTeamFilters();
   const [quality, setQuality] = useState<string>(ALL);
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-  const sequenceQ = useQuery({
-    queryKey: ["team-sequences-dataset"] as const,
-    queryFn: () => getTeamSequenceDataset(),
-  });
-  const rosterQ = useQuery({
-    queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
-    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
-  });
-
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-
-  const built = useMemo(
-    () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
-    [sequenceQ.data],
-  );
-
-  const roster = useMemo(() => {
-    const rows = (rosterQ.data?.rows ?? []) as {
-      id: string;
-      full_name: string;
-      jersey_number?: number | null;
-    }[];
-    return new Map(rows.map((p) => [p.id, p]));
-  }, [rosterQ.data]);
-
-  const nameOf = (id: string) => {
-    const p = roster.get(id);
-    if (!p) return "an untagged player";
-    return p.jersey_number ? `${p.full_name} (${p.jersey_number})` : p.full_name;
-  };
-
-  const report = useMemo(() => {
-    if (!engine) return null;
-    const ctx = engine.getContext(filters);
-    const events = ctx.events;
-
-    const passing = analyseTeamPassing(events as unknown as PassAnalysisEvent[], ctx.totalMatches);
-    const attacking = analyseTeamAttacking(events as unknown as AttackEvent[], ctx.totalMatches);
-    const defending = analyseTeamDefending(events as unknown as DefendEvent[], ctx.totalMatches);
-    const setPieces = analyseTeamSetPieces(events as unknown as SetPieceEvent[], ctx.totalMatches);
-
-    let sequences = null as ReturnType<typeof analyseTeamSequences> | null;
-    let attackingSequences = null as ReturnType<typeof analyseAttackingSequences> | null;
-    let transitions = null as ReturnType<typeof analyseTeamTransitions> | null;
-    let matchIds: string[] = [];
-
-    if (built && sequenceQ.data) {
-      const scope = toSequenceScope(filters);
-      matchIds = selectScopedMatchIds(sequenceQ.data.matches, scope);
-      const ids = new Set(matchIds);
-      const scoped = built.sequences.filter((s) => !!s.match_id && ids.has(s.match_id));
-      sequences = analyseTeamSequences({
-        sequences: built.sequences,
-        contexts: built.contexts,
-        matches: sequenceQ.data.matches,
-        scope,
-      });
-      attackingSequences = analyseAttackingSequences(scoped);
-      transitions = analyseTeamTransitions(
-        scoped,
-        events as unknown as TransitionEvent[],
-        ctx.totalMatches,
-      );
-    }
-
-    return buildTeamIntelligence(
-      {
-        matchIds,
-        matches: ctx.totalMatches,
-        passing,
-        attacking,
-        attackingSequences,
-        sequences,
-        defending,
-        transitions,
-        setPieces,
-      },
-      { nameOf },
-    );
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [engine, filters, built, sequenceQ.data, roster]);
-
+  const datasetQ = useTeamAnalysis("intelligence", filters);
+  const report = datasetQ.data?.result ?? null;
 
   if (datasetQ.isLoading) return <LoadingRows rows={6} />;
   if (datasetQ.error) {

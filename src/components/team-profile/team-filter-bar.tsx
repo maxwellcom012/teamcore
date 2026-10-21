@@ -19,7 +19,7 @@ import {
 import { listSeasons } from "@/lib/seasons.functions";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { getTeamAnalysisMatchOptions } from "@/lib/team-analysis.functions";
 import type { TeamStatisticFilters } from "@/lib/team-statistics";
 import { useTeamFilters } from "@/lib/team-filters";
 
@@ -103,8 +103,8 @@ export function TeamGlobalFilterBar({ showPlayer = false, vertical = false }: Te
 
   const seasonsQ = useQuery({ queryKey: qk.seasons, queryFn: () => listSeasons() });
   const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
+    queryKey: ["team-analysis", "matches"] as const,
+    queryFn: () => getTeamAnalysisMatchOptions(),
   });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,

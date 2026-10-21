@@ -13,7 +13,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
@@ -41,55 +41,16 @@ const first = <T,>(v: T | T[] | undefined): T | undefined =>
 export function TeamAttackingView() {
   const { filters } = useTeamFilters();
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-  const sequenceQ = useQuery({
-    queryKey: ["team-sequences-dataset"] as const,
-    queryFn: () => getTeamSequenceDataset(),
-  });
+  const datasetQ = useTeamAnalysis("attacking", filters);
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
   });
 
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-
-  const scoped = useMemo(() => {
-    if (!engine) return null;
-    const ctx = engine.getContext(filters);
-    return {
-      analysis: analyseTeamAttacking(ctx.events as unknown as AttackEvent[], ctx.totalMatches),
-      matches: ctx.matches,
-      flow: analyseGameFlow(ctx.events as unknown as FlowEvent[]),
-    };
-  }, [engine, filters]);
+  const scoped = datasetQ.data ? { ...datasetQ.data.result, matches: datasetQ.data.matches } : null;
   const analysis = scoped?.analysis ?? null;
-
-  // Real match identity for the match-by-match table: opponent, score, date.
+  const sequenceReport = scoped?.sequenceReport ?? null;
   const matchLabel = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
-
-
-
-  const built = useMemo(
-    () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
-    [sequenceQ.data],
-  );
-
-  const sequenceReport = useMemo(() => {
-    if (!built || !sequenceQ.data) return null;
-    const ids = new Set(
-      selectScopedMatchIds(sequenceQ.data.matches, toSequenceScope(filters)),
-    );
-    return analyseAttackingSequences(
-      built.sequences.filter((s) => !!s.match_id && ids.has(s.match_id)),
-    );
-  }, [built, sequenceQ.data, filters]);
-
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),
     [rosterQ.data],
@@ -277,7 +238,7 @@ export function TeamAttackingView() {
                 <Stat label="Shot-producing sequences" value={fmt(sr.shotProducing)} />
                 <Stat label="Shots on target from sequences" value={fmt(sr.shotOnTargetProducing)} />
               </div>
-            ) : sequenceQ.isLoading ? (
+            ) : datasetQ.isLoading ? (
               <LoadingRows rows={3} />
             ) : (
               <Empty>Sequence data is not available for the selected matches.</Empty>

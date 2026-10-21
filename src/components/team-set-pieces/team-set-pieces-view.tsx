@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
 import {
   analyseTeamGoalkeeping,
@@ -54,37 +54,8 @@ export function TeamSetPiecesView() {
   const { filters } = useTeamFilters();
   const [familyKey, setFamilyKey] = useState("corner_for");
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-  const rosterQ = useQuery({
-    queryKey: ["players", "list", { status: "all", pageSize: 100 }] as const,
-    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 100 } }),
-  });
-
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-
-  const goalkeeperIds = useMemo(() => {
-    const rows = (rosterQ.data?.rows ?? []) as RosterPlayer[];
-    return new Set(
-      rows.filter((p) => (p.primary_position ?? "").toUpperCase() === "GK").map((p) => p.id),
-    );
-  }, [rosterQ.data]);
-
-  const analysis = useMemo(() => {
-    if (!engine) return null;
-    const ctx = engine.getContext(filters);
-    const events = ctx.events as unknown as SetPieceEvent[];
-    return {
-      sp: analyseTeamSetPieces(events, ctx.totalMatches),
-      gk: analyseTeamGoalkeeping(events, ctx.totalMatches, goalkeeperIds),
-      follow: analyseSetPieceFollowUp(ctx.events as unknown as FlowEvent[]),
-    };
-  }, [engine, filters, goalkeeperIds]);
+  const datasetQ = useTeamAnalysis("setPieces", filters);
+  const analysis = datasetQ.data?.result ?? null;
 
   const matchLabel = useMemo(() => {
     const m = new Map<string, string>();
@@ -105,7 +76,8 @@ export function TeamSetPiecesView() {
   if (!analysis) return null;
 
   const { sp, gk } = analysis;
-  const family = sp.families.find((f) => f.key === familyKey) ?? sp.families[0]!;
+  const family = sp.families.find((f) => f.key === familyKey) ?? sp.families[0];
+  if (!family) return null;
 
   return (
     <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">

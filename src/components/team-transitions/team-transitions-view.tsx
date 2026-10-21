@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { createTeamStatisticsEngine, type TeamStatisticFilters } from "@/lib/team-statistics";
 import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
@@ -56,72 +56,15 @@ const toBars = (rows: { key: string; label: string; count: number; share: number
 export function TeamTransitionsView() {
   const { filters } = useTeamFilters();
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-  const sequenceQ = useQuery({
-    queryKey: ["team-sequences-dataset"] as const,
-    queryFn: () => getTeamSequenceDataset(),
-  });
+  const datasetQ = useTeamAnalysis("transitions", filters);
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
   });
 
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-
-  const built = useMemo(
-    () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
-    [sequenceQ.data],
-  );
-
-  const scopedMatchIds = useMemo(() => {
-    if (!sequenceQ.data) return null;
-    return new Set(selectScopedMatchIds(sequenceQ.data.matches, toSequenceScope(filters)));
-  }, [sequenceQ.data, filters]);
-
-  const analysis = useMemo(() => {
-    if (!built || !sequenceQ.data || !scopedMatchIds) return null;
-    const sequences = built.sequences.filter((s) => !!s.match_id && scopedMatchIds.has(s.match_id));
-    const events = sequenceQ.data.events.filter(
-      (e) => !!e.match_id && scopedMatchIds.has(e.match_id),
-    ) as unknown as TransitionEvent[];
-    const matchCount = engine ? engine.getContext(filters).totalMatches : scopedMatchIds.size;
-    return analyseTeamTransitions(sequences, events, matchCount);
-  }, [built, sequenceQ.data, scopedMatchIds, engine, filters]);
-
-  // Loss → regain reuses the SAME scoped sequences and the same persisted
-  // events and orientation the Sequence Engine already read.
-  const lossAnalysis = useMemo(() => {
-    if (!built || !sequenceQ.data || !scopedMatchIds) return null;
-    const sequences = built.sequences.filter((s) => !!s.match_id && scopedMatchIds.has(s.match_id));
-    const eventsByMatch = new Map<string, typeof sequenceQ.data.events>();
-    for (const e of sequenceQ.data.events) {
-      if (!e.match_id || !scopedMatchIds.has(e.match_id)) continue;
-      const list = eventsByMatch.get(e.match_id);
-      if (list) list.push(e);
-      else eventsByMatch.set(e.match_id, [e]);
-    }
-    const orientationByMatch = new Map(
-      [...built.orientationByMatch].map(([id, o]) => [id, o.config] as const),
-    );
-    return analysePossessionLoss({
-      sequences,
-      eventsByMatch: eventsByMatch as never,
-      orientationByMatch,
-    });
-  }, [built, sequenceQ.data, scopedMatchIds]);
-
-  const matchLabel = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const c of built?.contexts ?? []) m.set(c.matchId, c.label);
-    return m;
-  }, [built]);
-
+  const analysis = datasetQ.data?.result.analysis ?? null;
+  const lossAnalysis = datasetQ.data?.result.lossAnalysis ?? null;
+  const matchLabel = useMemo(() => new Map(datasetQ.data?.result.labels ?? []), [datasetQ.data]);
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),
     [rosterQ.data],
@@ -133,19 +76,8 @@ export function TeamTransitionsView() {
   };
 
 
-  if (datasetQ.isLoading || sequenceQ.isLoading) return <LoadingRows rows={6} />;
-  const error = datasetQ.error ?? sequenceQ.error;
-  if (error) {
-    return (
-      <ErrorState
-        message={(error as Error).message}
-        reset={() => {
-          datasetQ.refetch();
-          sequenceQ.refetch();
-        }}
-      />
-    );
-  }
+  if (datasetQ.isLoading) return <LoadingRows rows={6} />;
+  if (datasetQ.error) return <ErrorState message={(datasetQ.error as Error).message} reset={() => datasetQ.refetch()} />;
   if (!analysis) return null;
 
   const a = analysis;

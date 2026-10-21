@@ -10,7 +10,7 @@ import {
   createTeamStatisticsEngine,
   type TeamStatisticFilters,
 } from "@/lib/team-statistics";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { qk } from "@/lib/query-keys";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -29,22 +29,8 @@ import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 export function TeamStatisticsTab({ showFilterBar = true }: { showFilterBar?: boolean } = {}) {
   const { filters } = useTeamFilters();
 
-  const datasetQuery = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-
-
-  const engine = useMemo(() => {
-    if (!datasetQuery.data) return null;
-    return createTeamStatisticsEngine(datasetQuery.data);
-  }, [datasetQuery.data]);
-
-  const stats = useMemo(
-    () => (engine ? engine.getTeamStatistics(filters) : null),
-    [engine, filters],
-  );
-
+  const datasetQuery = useTeamAnalysis("statistics", filters);
+  const stats = datasetQuery.data?.result.stats ?? null;
 
   if (datasetQuery.isLoading) return <LoadingRows rows={4} />;
   if (datasetQuery.error) {
