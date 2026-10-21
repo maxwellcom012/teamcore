@@ -15,7 +15,7 @@ import { fetchRowsByMatch } from "@/lib/supabase-paging";
 export const SNAPSHOT_SCHEMA_VERSION = 2;
 
 const SNAPSHOT_COLUMNS =
-  "id,match_id,period,minute,second,player_id,related_player_id,parent_event_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms";
+  "id,match_id,period,minute,second,player_id,related_player_id,possession_id,sequence_index,event_type,outcome,side,tags,x_start,y_start,x_end,y_end,body_part,set_piece,metadata,video_source_id,video_start_ms,video_end_ms";
 
 export type SnapshotEvent = Record<string, unknown> & { id: string; match_id: string };
 
