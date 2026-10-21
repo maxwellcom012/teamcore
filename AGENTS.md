@@ -22,3 +22,4 @@
 - Communications use recipient-scoped notification rows, a payload-bound atomic dispatch RPC and the existing Web Push sender; acknowledgment is separate from opening and push acceptance, so receipts cannot imply delivery or reading.
 - Only the app shell owns the notification realtime subscription; inbox and urgent-popup observers share its query cache to avoid duplicate channels.
 - Player comparison PDF legends consume the captured radar palette; deduplicate series IDs before colour collision resolution so capture cannot change a player's colour.
+- Multi-match event reads use fetchRowsByMatch (keyset per match on the (match_id,id) index, never OFFSET) so request cost stays constant as match_events grows to millions.
