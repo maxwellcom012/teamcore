@@ -1,9 +1,13 @@
 # Roadmap
 
 ## Server-side team analytics — 21 October 2026
-- [ ] Move Team Profile analysis and Team Statistics calculations to permission-gated server results; stop downloading raw events for these views.
-- [ ] Persist versioned canonical per-match analysis summaries and filtered results with race-safe invalidation on source changes.
-- [ ] Verify result parity, cache reuse/invalidation, and populated authenticated page navigation.
+- [x] Move Team Profile analysis and Team Statistics calculations to permission-gated server results; stop downloading raw events for these views.
+- [x] Persist exact denominator-bearing Team Statistics per-match rollups and revision-checked filtered results; never duplicate raw event arrays in the analysis cache.
+- [x] Verify canonical parity and cache reuse/rejected stale publication in focused tests (94 tests passed).
+- [ ] Finish populated authenticated navigation verification — blocked by intermittent backend gateway 520 errors on analysis-cache claim/commit requests. Team Overview was verified populated at 2.0 seconds; current Passing/Sequences/Defending checks remain failing.
+- [ ] Reduce non-additive map/sequence analyses to mergeable per-match spatial/player summaries — currently exact server recomputation on uncached filter combinations; this is not yet a million-event scaling guarantee.
+
+Current limits: no 100-user load test performed. Shared result reads require whole-match analysis-view permission and RLS-visible match/roster scope. The source revision cache and sufficient-statistic tests passed; real concurrent mutation/publication and all map navigation are not yet certified because of the gateway failures. No tagging data or video timing was edited.
 
 ## Player comparison PDF — 20 October 2026
 - [x] Fix duplicate-series colour reassignment and share the captured palette with the PDF key.
