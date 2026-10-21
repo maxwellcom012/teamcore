@@ -1,10 +1,9 @@
 // Sufficient statistics for exact multi-match aggregation. Football definitions
 // stay in the canonical taxonomy/resolvers and registered calculators.
-import { passTotals } from "@/lib/matches/action-taxonomy";
+import { passTotals, recoveryTotals } from "@/lib/matches/action-taxonomy";
 import { isShotAttempt, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { resolvedShotTotals } from "@/lib/matches/shot-resolution";
 import { dedupeShotEvents, shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
-import { PROGRESSIVE_GAIN } from "@/lib/player-analysis/core/metrics";
 import { decidedOf, ofType, ownEvents, opponentEvents } from "../calculators/_helpers";
 import { listTeamStatistics } from "../registry/statistic-registry";
 import { createTeamStatisticsEngine, type TeamMatchStatistics, type TeamStatisticSet } from "./statistic-engine";
@@ -29,7 +28,7 @@ const percentageDenominators: Record<string, (ctx: TeamStatisticContext) => numb
   cross_completion: ctx => passTotals(ofType(ownEvents(ctx.events), "cross")).decided,
   long_pass_completion: ctx => passTotals(ofType(ownEvents(ctx.events), "long_ball")).decided,
   dribble_success_rate: ctx => decidedOf(ownEvents(ctx.events), "dribble").length,
-  tackle_success_rate: ctx => ctx.events.filter(e => e.side === "own" && e.event_type === "tackle").length,
+  tackle_success_rate: ctx => recoveryTotals(ownEvents(ctx.events)).tackleAttempts,
   duel_win_rate: ctx => decidedOf(ownEvents(ctx.events), "duel").length,
   aerial_duel_win_rate: ctx => decidedOf(ownEvents(ctx.events), "aerial_duel").length,
   save_rate: ctx => resolvedShotTotals(opponentEvents(ctx.events).filter(isShotAttempt)).onTarget,
