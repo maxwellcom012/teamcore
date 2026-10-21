@@ -23,3 +23,4 @@
 - Only the app shell owns the notification realtime subscription; inbox and urgent-popup observers share its query cache to avoid duplicate channels.
 - Player comparison PDF legends consume the captured radar palette; deduplicate series IDs before colour collision resolution so capture cannot change a player's colour.
 - Multi-match event reads use fetchRowsByMatch (keyset per match on the (match_id,id) index, never OFFSET) so request cost stays constant as match_events grows to millions.
+- Whole-match event reads in analysis server functions go through src/lib/match-event-snapshots.server.ts (one trigger-invalidated row per match, read after the permission check) so concurrent page loads cost one row per match, not thousands.

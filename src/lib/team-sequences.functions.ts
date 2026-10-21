@@ -8,7 +8,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
-import { fetchRowsByMatch } from "@/lib/supabase-paging";
 
 export interface TeamSequenceMatchRow {
   id: string;
@@ -77,17 +76,8 @@ export const getTeamSequenceDataset = createServerFn({ method: "GET" })
     // Paged read: the Data API caps one response at 1,000 rows, and a partial
     // event set silently drops whole matches from the sequence engine.
     const matchIds = matches.map((m) => m.id);
-    const events = await fetchRowsByMatch<TeamSequenceEventRow>(matchIds, (matchId, after, limit) => {
-      let q = supabase
-        .from("match_events")
-        .select(
-          "id,match_id,period,minute,second,event_type,outcome,player_id,related_player_id,possession_id,sequence_index,side,x_start,y_start,x_end,y_end,video_start_ms,video_end_ms,video_source_id",
-        )
-        .eq("match_id", matchId)
-        .is("deleted_at", null);
-      if (after) q = q.gt("id", after);
-      return q.order("id", { ascending: true }).limit(limit);
-    });
+    const { getMatchEventsFromSnapshots } = await import("@/lib/match-event-snapshots.server");
+    const events = await getMatchEventsFromSnapshots<TeamSequenceEventRow>(matchIds, ["id","match_id","period","minute","second","event_type","outcome","player_id","related_player_id","possession_id","sequence_index","side","x_start","y_start","x_end","y_end","video_start_ms","video_end_ms","video_source_id"]);
 
     return { matches, events };
   });
