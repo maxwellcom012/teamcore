@@ -16,9 +16,8 @@ export const getTeamAnalysis = createServerFn({ method: "POST" })
     }
     const { readTeamAnalysis } = await import("./team-analysis.server");
     const bundle = await readTeamAnalysis(context.supabase, data.filters, data.sequenceFilter as import("@/lib/sequences").SequenceFilter | undefined, data.section);
-    if (data.section === "statistics") return { matches: bundle.matches, result: bundle.statistics };
-    if (!("passing" in bundle)) throw new Error("Analysis is unavailable");
-    return { matches: bundle.matches, result: bundle[data.section] };
+    if ("statistics" in bundle) return { matches: bundle.matches, result: bundle.statistics };
+    return { matches: bundle.matches, result: bundle.result };
   });
 
 export const getTeamAnalysisMatchOptions = createServerFn({ method: "GET" })
