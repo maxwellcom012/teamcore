@@ -120,6 +120,13 @@
       "when": 1792586336537,
       "tag": "0016_match_event_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1792588700701,
+      "tag": "0017_canonical_team_analysis_cache",
+      "breakpoints": true
     }
   ]
 }

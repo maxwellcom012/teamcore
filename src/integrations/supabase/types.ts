@@ -3867,6 +3867,51 @@ export type Database = {
         }
         Relationships: []
       }
+      team_analysis_cache: {
+        Row: {
+          built_at: string
+          cache_key: string
+          claim_token: string | null
+          lease_until: string | null
+          match_ids: string[]
+          payload: Json | null
+          source_revision: string
+        }
+        Insert: {
+          built_at?: string
+          cache_key: string
+          claim_token?: string | null
+          lease_until?: string | null
+          match_ids: string[]
+          payload?: Json | null
+          source_revision: string
+        }
+        Update: {
+          built_at?: string
+          cache_key?: string
+          claim_token?: string | null
+          lease_until?: string | null
+          match_ids?: string[]
+          payload?: Json | null
+          source_revision?: string
+        }
+        Relationships: []
+      }
+      team_analysis_revisions: {
+        Row: {
+          revision: number
+          scope_id: string
+        }
+        Insert: {
+          revision?: number
+          scope_id: string
+        }
+        Update: {
+          revision?: number
+          scope_id?: string
+        }
+        Relationships: []
+      }
       user_preferences: {
         Row: {
           created_at: string
@@ -4229,6 +4274,19 @@ export type Database = {
         }
         Returns: undefined
       }
+      claim_team_analysis: {
+        Args: { _ids: string[]; _key: string }
+        Returns: Json
+      }
+      commit_team_analysis: {
+        Args: {
+          _key: string
+          _payload: Json
+          _revision: string
+          _token: string
+        }
+        Returns: boolean
+      }
       create_communication_dispatch: {
         Args: {
           _action_url: string
@@ -4282,6 +4340,10 @@ export type Database = {
       recompute_match_score: { Args: { _match_id: string }; Returns: undefined }
       record_login: { Args: { _user_id: string }; Returns: undefined }
       reset_club_data: { Args: never; Returns: undefined }
+      team_analysis_source_revision: {
+        Args: { _ids: string[] }
+        Returns: string
+      }
       touch_activity: { Args: { _user_id: string }; Returns: undefined }
       update_my_notification: {
         Args: { _action: string; _id: string }
