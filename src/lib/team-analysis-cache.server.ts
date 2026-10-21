@@ -39,9 +39,9 @@ export async function cachedTeamAnalysis<T>(key: string, ids: string[], compute:
         await db.from("team_analysis_cache").delete().eq("cache_key", key).eq("claim_token", claim.token);
         return result;
       }
-      // Concurrent edit invalidated it: still a correct-at-read result, just not published.
-      if (!committed) return result;
-      return result;
+      if (committed) return result;
+      // A concurrent edit invalidated the computation; recompute, never serve it.
+      continue;
     }
     await new Promise(resolve => setTimeout(resolve, 300));
   }
