@@ -1,4 +1,3 @@
-import { analyseFlankBalance, type FlowEvent } from "@/lib/team-game-flow";
 import { FlankBalancePanel } from "@/components/team-game-flow/game-flow-panels";
 // Team Profile → Out of Possession → Defending.
 // Coach-facing presentation over canonical action and sequence engines only.
@@ -15,19 +14,8 @@ import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { Bars, Empty, Panel, Stat, fmt, pct } from "@/components/team-passing/passing-primitives";
 import { listPlayers } from "@/lib/players.functions";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
-import { createTeamStatisticsEngine } from "@/lib/team-statistics";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
-import { selectScopedMatchIds } from "@/lib/team-sequence-analysis";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { toSequenceScope, useTeamFilters } from "@/lib/team-filters";
-import {
-  analyseDefensivePossessionLoss,
-  analyseDefensiveTransitions,
-  analyseTeamDefending,
-  type DefendEvent,
-} from "@/lib/team-defending";
 
 import { ActionMapLegend, ActionPointMap, ConcededGoalsMap, RecoveryThirdMap } from "./defensive-maps";
 import { DefensiveBenchmarkTrend } from "./defensive-benchmark-trend";
@@ -51,73 +39,23 @@ export function TeamDefendingView() {
   const { filters } = useTeamFilters();
   const [mapKey, setMapKey] = useState("recoveries");
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
-  const sequenceQ = useQuery({
-    queryKey: ["team-sequences-dataset"] as const,
-    queryFn: () => getTeamSequenceDataset(),
-  });
+  const datasetQ = useTeamAnalysis("defending", filters);
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
   });
 
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-  const scoped = useMemo(() => {
-    if (!engine) return null;
-    const context = engine.getContext(filters);
-    return {
-      analysis: analyseTeamDefending(context.events as unknown as DefendEvent[], context.totalMatches),
-      matches: context.matches,
-      flank: analyseFlankBalance(context.events as unknown as FlowEvent[]),
-    };
-  }, [engine, filters]);
-  const built = useMemo(
-    () => (sequenceQ.data ? buildSequenceDataset(sequenceQ.data) : null),
-    [sequenceQ.data],
-  );
-  const sequenceAnalysis = useMemo(() => {
-    if (!built || !sequenceQ.data || !scoped) return null;
-    const matchIds = new Set(selectScopedMatchIds(sequenceQ.data.matches, toSequenceScope(filters)));
-    const sequences = built.sequences.filter((sequence) => sequence.match_id && matchIds.has(sequence.match_id));
-    const events = sequenceQ.data.events.filter((event) => matchIds.has(event.match_id));
-    return {
-      transition: analyseTeamTransitions(
-        sequences,
-        events as unknown as TransitionEvent[],
-        scoped.analysis.matches,
-      ),
-      recoveryToAttack: analyseDefensiveTransitions(sequences),
-    };
-  }, [built, sequenceQ.data, scoped, filters]);
+  const scoped = datasetQ.data ? { ...datasetQ.data.result, matches: datasetQ.data.matches } : null;
+  const sequenceAnalysis = scoped;
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((player) => [player.id, player])),
     [rosterQ.data],
   );
   const matchLabels = useMemo(() => buildMatchLabels(scoped?.matches ?? []), [scoped]);
-  const lossAnalysis = useMemo(
-    () => analyseDefensivePossessionLoss(sequenceAnalysis?.transition.defensive.rows ?? []),
-    [sequenceAnalysis],
-  );
-
-  if (datasetQ.isLoading || sequenceQ.isLoading) return <LoadingRows rows={6} />;
-  const error = datasetQ.error ?? sequenceQ.error;
-  if (error) {
-    return (
-      <ErrorState
-        message={(error as Error).message}
-        reset={() => {
-          datasetQ.refetch();
-          sequenceQ.refetch();
-        }}
-      />
-    );
-  }
+  const lossAnalysis = scoped?.lossAnalysis;
+  if (datasetQ.isLoading) return <LoadingRows rows={6} />;
+  if (datasetQ.error) return <ErrorState message={(datasetQ.error as Error).message} reset={() => datasetQ.refetch()} />;
+  if (!lossAnalysis) return null;
   if (!scoped) return null;
 
   const analysis = scoped.analysis;

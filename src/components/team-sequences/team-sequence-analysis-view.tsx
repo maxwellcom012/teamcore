@@ -20,8 +20,7 @@ import { Button } from "@/components/ui/button";
 import { LoadingRows } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
 import { listPlayers } from "@/lib/players.functions";
-import { getTeamSequenceDataset } from "@/lib/team-sequences.functions";
-import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import type {
   SequenceFilter,
   SequenceOutcome,
@@ -52,7 +51,6 @@ import {
   SequenceShapePanel,
   TeamStylePanel,
 } from "./sequence-shape-panels";
-import { buildTeamStyleFingerprint } from "@/lib/team-style";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 
@@ -116,19 +114,10 @@ export function TeamSequenceAnalysisView() {
   const [startZone, setStartZone] = useState<string>(ALL);
   const [outcome, setOutcome] = useState<string>(ALL);
 
-  const datasetQ = useQuery({
-    queryKey: ["team-sequences-dataset"],
-    queryFn: () => getTeamSequenceDataset(),
-  });
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
     queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
   });
-
-  const built = useMemo(() => {
-    if (!datasetQ.data) return null;
-    return buildSequenceDataset(datasetQ.data);
-  }, [datasetQ.data]);
 
   const filter: SequenceFilter = useMemo(() => {
     const f: SequenceFilter = {};
@@ -139,22 +128,9 @@ export function TeamSequenceAnalysisView() {
     return f;
   }, [type, startZone, outcome, playerId]);
 
-  const analysis = useMemo(() => {
-    if (!built || !datasetQ.data) return null;
-    return analyseTeamSequences({
-      sequences: built.sequences,
-      contexts: built.contexts,
-      matches: datasetQ.data.matches,
-      scope,
-      filter,
-    });
-  }, [built, datasetQ.data, scope, filter]);
-
-  // Style fingerprint reads the SAME aggregate the page already shows.
-  const fingerprint = useMemo(
-    () => (analysis ? buildTeamStyleFingerprint(analysis.aggregate) : null),
-    [analysis],
-  );
+  const datasetQ = useTeamAnalysis("sequences", filters, filter);
+  const analysis = datasetQ.data?.result.analysis ?? null;
+  const fingerprint = datasetQ.data?.result.fingerprint ?? null;
 
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),

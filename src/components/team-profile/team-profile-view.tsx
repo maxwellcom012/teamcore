@@ -7,11 +7,8 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 
-import {
-  createTeamStatisticsEngine,
-  type TeamStatisticFilters,
-} from "@/lib/team-statistics";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
+import { getTeamAnalysisMatchOptions } from "@/lib/team-analysis.functions";
 import { getTeamProfileDataset } from "@/lib/team-profile.functions";
 import { listSeasons } from "@/lib/seasons.functions";
 import {
@@ -84,10 +81,8 @@ function competitionLabel(key: string): string {
 export function TeamProfileView() {
   const { filters } = useTeamFilters();
 
-  const statsDatasetQuery = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
+  const statsQuery = useTeamAnalysis("statistics", filters);
+  const statsDatasetQuery = useQuery({ queryKey: ["team-analysis", "matches"], queryFn: () => getTeamAnalysisMatchOptions() });
   const profileDatasetQuery = useQuery({
     queryKey: ["team-profile", "dataset"] as const,
     queryFn: () => getTeamProfileDataset(),
@@ -97,17 +92,7 @@ export function TeamProfileView() {
     queryFn: () => listSeasons(),
   });
 
-  // Engine constructed once per dataset (never per filter/sort change).
-  const engine = useMemo(
-    () => (statsDatasetQuery.data ? createTeamStatisticsEngine(statsDatasetQuery.data) : null),
-    [statsDatasetQuery.data],
-  );
-
-  // Recomputes ONLY when the engine or filters change.
-  const stats = useMemo(
-    () => (engine ? engine.getTeamStatistics(filters) : null),
-    [engine, filters],
-  );
+  const stats = statsQuery.data?.result.stats ?? null;
 
   const identity = useMemo(() => (stats ? deriveTeamIdentity(stats) : null), [stats]);
   const squadOverview = useMemo(
@@ -162,8 +147,8 @@ export function TeamProfileView() {
     return seasonOptions.find((s) => s.id === filters.season_id)?.name ?? "—";
   }, [filters.season_id, seasonOptions]);
 
-  const isLoading = statsDatasetQuery.isLoading || profileDatasetQuery.isLoading;
-  const err = statsDatasetQuery.error ?? profileDatasetQuery.error;
+  const isLoading = statsQuery.isLoading || statsDatasetQuery.isLoading || profileDatasetQuery.isLoading;
+  const err = statsQuery.error ?? statsDatasetQuery.error ?? profileDatasetQuery.error;
 
   if (isLoading) return <LoadingRows rows={6} />;
   if (err) {
@@ -171,6 +156,7 @@ export function TeamProfileView() {
       <ErrorState
         message={(err as Error).message}
         reset={() => {
+          statsQuery.refetch();
           statsDatasetQuery.refetch();
           profileDatasetQuery.refetch();
         }}

@@ -14,12 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { listPlayers } from "@/lib/players.functions";
 import { qk } from "@/lib/query-keys";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
-import {
-  createTeamStatisticsEngine,
-  type TeamStatisticFilters,
-} from "@/lib/team-statistics";
-import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { Bars, Empty, Panel, Stat, fmt, pct } from "./passing-primitives";
@@ -42,25 +37,13 @@ function shortName(full: string | undefined): string {
 export function TeamPassingView() {
   const { filters } = useTeamFilters();
 
-  const datasetQ = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-  });
+  const datasetQ = useTeamAnalysis("passing", filters);
   const rosterQ = useQuery({
     queryKey: ["players", "list", { status: "all", pageSize: 100 }] as const,
     queryFn: () => listPlayers({ data: { page: 1, pageSize: 100 } }),
   });
 
-  const engine = useMemo(
-    () => (datasetQ.data ? createTeamStatisticsEngine(datasetQ.data) : null),
-    [datasetQ.data],
-  );
-
-  const analysis = useMemo(() => {
-    if (!engine) return null;
-    const ctx = engine.getContext(filters);
-    return analyseTeamPassing(ctx.events as unknown as PassAnalysisEvent[], ctx.totalMatches);
-  }, [engine, filters]);
+  const analysis = datasetQ.data?.result ?? null;
 
   const roster = useMemo(() => {
     const map = new Map<string, NetworkPlayer>();

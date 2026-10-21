@@ -19,7 +19,7 @@ import {
   type TeamStatisticResult,
   type TeamStatisticSet,
 } from "@/lib/team-statistics";
-import { getTeamStatisticsDataset } from "@/lib/team-statistics.functions";
+import { useTeamAnalysis } from "@/hooks/use-team-analysis";
 import { listSeasons } from "@/lib/seasons.functions";
 import { qk } from "@/lib/query-keys";
 import { EmptyState } from "@/components/common/empty-state";
@@ -72,29 +72,14 @@ function groupByCategory(
 export function TeamStatisticsDashboard() {
   const [filters, setFilters] = useState<TeamStatisticFilters>({});
 
-  const datasetQuery = useQuery({
-    queryKey: ["team-statistics", "dataset"] as const,
-    queryFn: () => getTeamStatisticsDataset(),
-    staleTime: 5 * 60_000,
-  });
+  const datasetQuery = useTeamAnalysis("statistics", filters);
 
   const seasonsQuery = useQuery({
     queryKey: qk.seasons,
     queryFn: () => listSeasons(),
   });
 
-  // Executes exactly once per dataset. Filters and sort state do not
-  // recreate the engine.
-  const engine = useMemo(
-    () => (datasetQuery.data ? createTeamStatisticsEngine(datasetQuery.data) : null),
-    [datasetQuery.data],
-  );
-
-  // Recomputes only when filters or the engine change.
-  const stats = useMemo(
-    () => (engine ? engine.getTeamStatistics(filters) : null),
-    [engine, filters],
-  );
+  const stats = datasetQuery.data?.result.stats ?? null;
 
   const seasonOptions: TeamFilterSeasonOption[] = useMemo(
     () => (seasonsQuery.data ?? []).map((s) => ({ id: s.id, name: s.name })),
