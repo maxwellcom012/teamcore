@@ -1,5 +1,10 @@
 # Roadmap
 
+## Server-side team analytics — 21 October 2026
+- [ ] Move Team Profile analysis and Team Statistics calculations to permission-gated server results; stop downloading raw events for these views.
+- [ ] Persist versioned canonical per-match analysis summaries and filtered results with race-safe invalidation on source changes.
+- [ ] Verify result parity, cache reuse/invalidation, and populated authenticated page navigation.
+
 ## Player comparison PDF — 20 October 2026
 - [x] Fix duplicate-series colour reassignment and share the captured palette with the PDF key.
 - [x] Keep the radar and readable wrapping colour key together.
