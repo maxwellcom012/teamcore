@@ -40,9 +40,11 @@ export async function readTeamAnalysis(db: SupabaseClient<Database>, filters: Te
       });
       const sequenceMatch = match as unknown as TeamSequenceMatchRow;
       // The per-match computed summary is durable and independently invalidated.
-      const summary = await cachedTeamAnalysis(analysisCacheKey("bundle", [match.id], {}), [match.id], async () => computeTeamAnalysis({ matches: [match], ...one }, { matches: [sequenceMatch], events: one.events }, {}, players));
+      const summary = await cachedTeamAnalysis(analysisCacheKey("match-summary", [match.id], {}), [match.id], async () => computeTeamAnalysis({ matches: [match], ...one }, { matches: [sequenceMatch], events: one.events }, {}, players));
       partitions.push({ match, sequenceMatch, ...one, summary });
     }
+    // A single-match scope already has exactly the canonical result cached.
+    if (partitions.length === 1 && selected.length === 1 && sequenceIds.size === 1) return partitions[0].summary;
     const bundle = computeTeamAnalysis({ matches, events: partitions.flatMap(p => p.events), participations: partitions.flatMap(p => p.participations) }, { matches: matches as unknown as TeamSequenceMatchRow[], events: partitions.flatMap(p => p.events) }, filters, players);
     return bundle;
   });

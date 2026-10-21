@@ -62,7 +62,7 @@ export async function fetchRowsByMatch<T extends { id: string }>(
     limit: number,
   ) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
   pageSize: number = DATA_API_PAGE_SIZE,
-  concurrency: number = 8,
+  concurrency: number = 6,
 ): Promise<T[]> {
   const results: T[][] = new Array(matchIds.length);
   let next = 0;
