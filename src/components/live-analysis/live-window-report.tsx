@@ -15,6 +15,7 @@ import {
 } from "@/lib/live-analysis/window-report";
 import { PitchSurface } from "./pitch-surface";
 import type { LiveBookmark } from "@/lib/live-analysis/bookmarks";
+import { ShotGlyph } from "@/components/analysis/shot-glyph";
 
 type Tone = "loss" | "danger" | "regain" | "attack";
 const DOT: Record<Tone, string> = {
@@ -85,7 +86,9 @@ function MapSection({
                 DOT[tone],
               )}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
-            />
+            >
+              {p.outcome === "goal" && <svg className="absolute -inset-1 h-5 w-5" viewBox="-5 -5 10 10" aria-hidden="true"><ShotGlyph x={0} y={0} radius={3} outcome="goal" /></svg>}
+            </span>
           ))}
           {s.total === 0 && (
             <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-md bg-background/80 px-3 py-1 text-sm font-semibold text-foreground">

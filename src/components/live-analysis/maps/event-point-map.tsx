@@ -14,6 +14,7 @@ import {
   type LiveOutcome,
 } from "@/lib/live-analysis/taxonomy";
 import { isPositiveOutcome } from "@/lib/live-analysis/map-data";
+import { ShotGlyph } from "@/components/analysis/shot-glyph";
 
 const GOOD = "var(--map-positive)";
 const BADC = "var(--map-negative)";
@@ -156,7 +157,9 @@ export function EventPointMap({
                 backgroundColor: color,
                 outline: active?.id === e.id ? "2px solid var(--pitch-ink)" : undefined,
               }}
-            />
+            >
+              {e.outcome === "goal" && <svg className="absolute -inset-1 h-5 w-5" viewBox="-5 -5 10 10" aria-hidden="true"><ShotGlyph x={0} y={0} radius={3} outcome="goal" /></svg>}
+            </button>
           );
         })}
       </PitchSurface>
