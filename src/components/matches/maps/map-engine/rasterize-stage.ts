@@ -73,6 +73,18 @@ export async function rasterizeStage(
   const height = Math.round((width * rect.height) / rect.width);
 
   const clone = svg.cloneNode(true) as SVGSVGElement;
+  // Resolve every live paint before detaching: shared shot tokens and any
+  // nested var() aliases must survive PNG/PDF export without the page CSS.
+  const liveNodes = [svg, ...svg.querySelectorAll("*")];
+  const clonedNodes = [clone, ...clone.querySelectorAll("*")];
+  liveNodes.forEach((node, index) => {
+    const target = clonedNodes[index];
+    if (!target) return;
+    const paint = getComputedStyle(node);
+    for (const property of ["fill", "stroke", "color"] as const) {
+      target.setAttribute(property, paint.getPropertyValue(property));
+    }
+  });
   clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
   clone.setAttribute("width", String(width));
   clone.setAttribute("height", String(height));

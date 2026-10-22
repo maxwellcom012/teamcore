@@ -10,6 +10,7 @@
 <!-- LOVABLE:END -->
 
 - Team defending decision analysis must consume the canonical sequence and action-taxonomy outputs; never redefine possession losses, recoveries, or orientation in presentation code.
+- Shot maps reuse the presentation-only ShotGlyph and semantic shot-result tokens; callers retain canonical outcome, position and xG logic so styling cannot alter analytics.
 
 - Usage analytics go through the single tracker in src/lib/activity (global route tracking + explicit trackActivity calls); never add per-page logging — keeps events consistent and deduplicated.
 

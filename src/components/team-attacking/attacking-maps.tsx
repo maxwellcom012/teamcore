@@ -1,6 +1,7 @@
 // Attacking maps — presentation only. Every value arrives already computed by
 // @/lib/team-attacking; nothing is derived here.
 
+import { ShotGlyph, SHOT_TONE } from "@/components/analysis/shot-glyph";
 import { ZONES } from "@/lib/team-passing";
 import type { ShotChannelRow, ShotPoint, ShotZoneCell } from "@/lib/team-attacking";
 import { CHANNELS } from "@/components/matches/maps/map-engine/channels";
@@ -15,26 +16,11 @@ export function TeamShotMap({ points }: { points: readonly ShotPoint[] }) {
     <PitchFrame>
       {points.map((p) => {
         const r = p.xg == null ? 1.1 : 1 + Math.min(1, p.xg / 0.4) * 1.9;
-        const color = p.goal
-          ? "#22c55e"
-          : p.onTarget
-            ? "#3b82f6"
-            : p.blocked
-              ? "#f97316"
-              : "#94a3b8";
+        const outcome = p.goal ? "goal" : p.onTarget ? "on_target" : p.blocked ? "blocked" : "off_target";
         return (
           <g key={p.id}>
-            {p.goal ? (
-              <circle cx={px(p.x)} cy={p.y} r={r * 2.4} fill={color} opacity={0.18} />
-            ) : null}
-            <circle
-              cx={px(p.x)}
-              cy={p.y}
-              r={r}
-              fill={p.onTarget || p.goal ? color : "none"}
-              stroke={color}
-              strokeWidth={0.4}
-            />
+            <title>{`${p.goal ? "Goal" : p.onTarget ? "On target" : p.blocked ? "Blocked" : "Off target"} · xG ${p.xg == null ? "—" : p.xg.toFixed(2)}`}</title>
+            <ShotGlyph x={px(p.x)} y={p.y} radius={r} outcome={outcome} />
           </g>
         );
       })}
@@ -44,19 +30,18 @@ export function TeamShotMap({ points }: { points: readonly ShotPoint[] }) {
 
 export function ShotMapLegend() {
   const items = [
-    { label: "Goal", color: "#22c55e" },
-    { label: "On target", color: "#3b82f6" },
-    { label: "Blocked", color: "#f97316" },
-    { label: "Off target", color: "#94a3b8" },
+    { label: "Goal", color: SHOT_TONE.goal },
+    { label: "On target", color: SHOT_TONE.on_target },
+    { label: "Blocked", color: SHOT_TONE.blocked },
+    { label: "Off target", color: SHOT_TONE.off_target },
   ];
   return (
     <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
       {items.map((i) => (
         <span key={i.label} className="flex items-center gap-1.5">
-          <span
-            className="inline-block h-2 w-2 rounded-full"
-            style={{ backgroundColor: i.color }}
-          />
+          <svg width="16" height="16" viewBox="-5 -5 10 10" aria-hidden="true">
+            <ShotGlyph x={0} y={0} radius={2.8} outcome={i.label === "Goal" ? "goal" : i.label === "On target" ? "on_target" : i.label === "Blocked" ? "blocked" : "off_target"} />
+          </svg>
           {i.label}
         </span>
       ))}
@@ -71,7 +56,8 @@ export function ShotZoneMap({ zones }: { zones: readonly ShotZoneCell[] }) {
   return (
     <PitchFrame>
       {ZONES.map((z) => {
-        const cell = zones[z.index]!;
+        const cell = zones[z.index];
+        if (!cell) return null;
         const share = cell.shots / max;
         return (
           <g key={z.index}>

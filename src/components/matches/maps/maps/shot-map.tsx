@@ -4,6 +4,7 @@ import {
   isShotOnTarget,
 } from "@/lib/matches/outcome-classification";
 import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
+import { SHOT_TONE } from "@/components/analysis/shot-glyph";
 import { registerMap } from "../map-engine/map-registry";
 import {
   ShotArrowsLayer,
@@ -60,31 +61,31 @@ registerMap({
   legend: [
     {
       label: "Goal",
-      color: EVENT_COLOR_OVERRIDE.goal,
-      shape: "dot",
+      color: SHOT_TONE.goal,
+      shape: "goal",
       match: (e) => isGoalEvent(e) && e.event_type !== "own_goal",
     },
     {
       label: "On target",
-      color: OUTCOME_COLOR.successful,
+      color: SHOT_TONE.on_target,
       shape: "dot",
       match: (e) => isShotEvent(e) && !isGoalEvent(e) && !isShotBlocked(e) && isShotOnTarget(e),
     },
     {
       label: "Off target",
-      color: OUTCOME_COLOR.unsuccessful,
+      color: SHOT_TONE.off_target,
       shape: "arrow",
       match: (e) => isShotEvent(e) && !isGoalEvent(e) && !isShotBlocked(e) && !isShotOnTarget(e),
     },
     {
       label: "Blocked",
-      color: OUTCOME_COLOR.unsuccessful,
+      color: SHOT_TONE.blocked,
       shape: "x",
       match: (e) => isShotEvent(e) && !isGoalEvent(e) && isShotBlocked(e),
     },
     {
       label: "Penalty",
-      color: "#eab308",
+      color: SHOT_TONE.blocked,
       shape: "dot",
       match: (e) => e.event_type === "penalty",
     },

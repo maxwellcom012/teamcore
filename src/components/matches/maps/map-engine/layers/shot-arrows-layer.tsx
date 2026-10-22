@@ -4,19 +4,20 @@
 // deliberately thin with a small arrowhead so a crowded box stays readable.
 
 import { OUTCOME_COLOR, EVENT_COLOR_OVERRIDE } from "@/components/matches/tagging/event-colors";
-import { isGoalEvent, isShotOnTarget } from "@/lib/matches/outcome-classification";
+import { SHOT_TONE } from "@/components/analysis/shot-glyph";
+import { isGoalEvent, isShotOnTarget, isShotBlocked } from "@/lib/matches/outcome-classification";
 import { useLayerContext } from "./layer-context";
 
 const GOAL_X = 100;
 const GOAL_Y = 50;
 
 function shotColor(type: string, outcome: string): string {
-  if (type === "goal") return EVENT_COLOR_OVERRIDE.goal;
+  if (type === "goal") return SHOT_TONE.goal;
   if (type === "own_goal") return EVENT_COLOR_OVERRIDE.own_goal;
   const e = { event_type: type, outcome };
-  if (isGoalEvent(e)) return EVENT_COLOR_OVERRIDE.goal;
-  if (type === "penalty") return "#eab308";
-  return isShotOnTarget(e) ? OUTCOME_COLOR.successful : OUTCOME_COLOR.unsuccessful;
+  if (isGoalEvent(e)) return SHOT_TONE.goal;
+  if (type === "penalty" || isShotBlocked(e)) return SHOT_TONE.blocked;
+  return isShotOnTarget(e) ? SHOT_TONE.on_target : SHOT_TONE.off_target;
 }
 
 function head(x1: number, y1: number, x2: number, y2: number, size = 1.1) {

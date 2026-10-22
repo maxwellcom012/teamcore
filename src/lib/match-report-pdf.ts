@@ -32,6 +32,7 @@ export interface ReportStatBlock {
 export interface ReportLegendItem {
   label: string;
   color: string;
+  shape?: "dot" | "line" | "dashed" | "arrow" | "x" | "goal";
   /** Per-category count. Null for informational glyphs (density scale,
    *  shape keys) where a number would be meaningless. */
   count: number | null;
@@ -218,7 +219,9 @@ function legendContent(items: ReportLegendItem[]): Content[] {
   const body: TableCell[][] = rows.map((row) => {
     const cells: TableCell[] = row.map((it) => ({
       columns: [
-        { text: "●", color: it.color, fontSize: 8, width: 11 },
+        it.shape === "goal"
+          ? { svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M6 1 L10 3.5 L10 8.5 L6 11 L2 8.5 L2 3.5 Z" fill="${it.color}" /></svg>`, width: 11, height: 11 }
+          : { text: "●", color: it.color, fontSize: 8, width: 11 },
         {
           text: it.count != null ? `${pdfText(it.label)} · ${it.count}` : pdfText(it.label),
           fontSize: 8,

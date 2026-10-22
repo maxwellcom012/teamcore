@@ -1,5 +1,9 @@
 # Roadmap
 
+## Shot map presentation — 22 October 2026
+- [ ] Update shot markers and legends across Matches, Team Profile, player and live maps; preserve calculations and details.
+- [ ] Verify populated shot maps, interactions and compact layouts; run relevant regression tests.
+
 ## Server-side team analytics — 21 October 2026
 - [x] Move Team Profile analysis and Team Statistics calculations to permission-gated server results; stop downloading raw events for these views.
 - [x] Persist exact denominator-bearing Team Statistics per-match rollups and revision-checked filtered results; never duplicate raw event arrays in the analysis cache.

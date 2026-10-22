@@ -53,6 +53,23 @@ import { PLAYER_MINI_MAP_IDS, playerMiniMapDef } from "../players/player-mini-ma
 
 type TimeKey = "all" | "1h" | "2h" | "custom";
 
+// Resolve theme paint in the browser; PDF colour fields cannot consume var().
+function reportPaint(value: string): string {
+  const probe = document.createElement("span");
+  probe.style.color = value;
+  document.body.appendChild(probe);
+  const resolved = getComputedStyle(probe).color;
+  probe.remove();
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return value;
+  ctx.fillStyle = resolved;
+  ctx.fillRect(0, 0, 1, 1);
+  const rgb = ctx.getImageData(0, 0, 1, 1).data;
+  return `#${Array.from(rgb.slice(0, 3), (c) => c.toString(16).padStart(2, "0")).join("")}`;
+}
+
 interface TimeCfg {
   periods: string[];
   from: number | null;
@@ -266,7 +283,8 @@ export function MatchReportDialog({
         legend: includeLegend
           ? (c.def.legend ?? []).map((it) => ({
               label: it.label,
-              color: it.color,
+              color: reportPaint(it.color),
+              shape: it.shape,
               // Only category chips carry a count — informational glyphs
               // (density scale, arrow/dot key) would otherwise print the
               // map's total next to every chip.

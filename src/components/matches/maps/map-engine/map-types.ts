@@ -13,7 +13,7 @@ import type { PitchFrameKey } from "./pitch-frames";
 export interface LegendItem {
   label: string;
   color: string;
-  shape?: "dot" | "line" | "dashed" | "arrow" | "x";
+  shape?: "dot" | "line" | "dashed" | "arrow" | "x" | "goal";
   /** Optional predicate. When present the legend chip becomes interactive:
    *  clicking it hides/shows exactly the events it matches. Presentation
    *  only — it never touches the stored event model. */

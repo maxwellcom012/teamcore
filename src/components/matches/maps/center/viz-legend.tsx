@@ -3,6 +3,7 @@
 
 import type { LegendItem } from "../map-engine/map-types";
 import { cn } from "@/lib/utils";
+import { ShotGlyph } from "@/components/analysis/shot-glyph";
 
 export function VizLegend({
   items,
@@ -48,6 +49,9 @@ export function VizLegend({
 
 function LegendGlyph({ item }: { item: LegendItem }) {
   const shape = item.shape ?? "dot";
+  if (shape === "goal") {
+    return <svg width="16" height="16" viewBox="-5 -5 10 10" aria-hidden="true"><ShotGlyph x={0} y={0} radius={2.8} outcome="goal" color={item.color} /></svg>;
+  }
   if (shape === "line" || shape === "dashed") {
     return (
       <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden>

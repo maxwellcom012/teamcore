@@ -138,6 +138,13 @@
   --map-negative: oklch(0.66 0.22 25);
   --map-info: oklch(0.74 0.13 235);
   --map-neutral: oklch(0.86 0.02 175);
+  /* Shared shot-result palette: gold badge, blue target, coral miss, amber block. */
+  --shot-goal: oklch(0.84 0.15 85);
+  --shot-on-target: var(--map-info);
+  --shot-off-target: oklch(0.74 0.18 25);
+  --shot-blocked: oklch(0.8 0.14 55);
+  --shot-unknown: var(--map-neutral);
+  --shot-marker-ink: oklch(0.23 0.025 175);
 
 
   /* Statistic-category palette — used by Radar wedges and Comparison
