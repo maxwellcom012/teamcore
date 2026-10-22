@@ -24,6 +24,8 @@ export const Route = createFileRoute("/_authenticated/matches/$id/visualization"
           "Football maps engine — pass, shot, defensive and set piece maps for tagged match events.",
       },
       { property: "og:title", content: "Match Visualization — SHABANA FC" },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
       {
         property: "og:description",
         content:

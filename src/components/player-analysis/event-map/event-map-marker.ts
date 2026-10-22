@@ -11,15 +11,16 @@ import {
 } from "@/lib/matches/outcome-classification";
 import { isPassEvent } from "@/lib/player-analysis";
 import type { AnalysisEvent } from "@/lib/player-analysis";
+import { SHOT_TONE } from "@/components/analysis/shot-glyph";
 
 /** Stroke/fill token for one event, driven by its recorded meaning. */
 export function eventColor(e: AnalysisEvent): string {
-  if (isGoalEvent(e)) return "var(--chart-2)";
+  if (isGoalEvent(e)) return SHOT_TONE.goal;
   if (e.event_type === "shot" || e.event_type === "penalty") {
-    if (isShotOnTarget(e)) return "var(--chart-1)";
-    if (isShotBlocked(e)) return "var(--chart-4)";
-    if (!isShotOutcomeKnown(e)) return "var(--muted-foreground)";
-    return "var(--destructive)";
+    if (isShotOnTarget(e)) return SHOT_TONE.on_target;
+    if (isShotBlocked(e)) return SHOT_TONE.blocked;
+    if (!isShotOutcomeKnown(e)) return SHOT_TONE.unknown;
+    return SHOT_TONE.off_target;
   }
   if (isSuccessOutcome(e)) return "var(--chart-1)";
   if (isFailureOutcome(e)) return "var(--destructive)";

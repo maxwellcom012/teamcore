@@ -41,7 +41,8 @@ import {
 } from "@/lib/player-analysis";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { calculateShotXG, type XgEvent } from "@/lib/analytics/xg";
-import { isShotAttempt } from "@/lib/matches/outcome-classification";
+import { isShotAttempt, isGoalEvent, isShotBlocked, isShotOnTarget, isShotOutcomeKnown } from "@/lib/matches/outcome-classification";
+import { ShotGlyph } from "@/components/analysis/shot-glyph";
 import { useMultiMatchClip } from "@/components/matches/maps/video/multi-match-clip-provider";
 import {
   eventColor,
@@ -491,8 +492,9 @@ export function PlayerEventMap({
                   </marker>
                 </defs>
                 {shown.map((e) => {
-                  const x1 = px(e.x_start!);
-                  const y1 = py(e.y_start!);
+                  if (e.x_start == null || e.y_start == null) return null;
+                  const x1 = px(e.x_start);
+                  const y1 = py(e.y_start);
                   const color = eventColor(e);
                    const isActive = activeId === e.id;
                    // A selection dims the rest without hiding it.
@@ -510,8 +512,8 @@ export function PlayerEventMap({
                         <line
                           x1={x1}
                           y1={y1}
-                          x2={px(e.x_end!)}
-                          y2={py(e.y_end!)}
+                          x2={px(e.x_end ?? e.x_start)}
+                          y2={py(e.y_end ?? e.y_start)}
                           stroke={color}
                           strokeWidth={isActive ? 1.1 : 0.45}
                           strokeOpacity={isActive ? 1 : 0.75 * dim}
@@ -528,7 +530,8 @@ export function PlayerEventMap({
                           strokeWidth={0.5}
                         />
                       )}
-                      <circle
+                      {isShotAttempt(e) ? <ShotGlyph x={x1} y={y1} radius={def.kind === "point" ? 1.6 : 1.25}
+                        outcome={isGoalEvent(e) ? "goal" : isShotBlocked(e) ? "blocked" : isShotOnTarget(e) ? "on_target" : isShotOutcomeKnown(e) ? "off_target" : "unknown"} /> : <circle
                         cx={x1}
                         cy={y1}
                         r={def.kind === "point" ? 1.4 : 1}
@@ -536,7 +539,7 @@ export function PlayerEventMap({
                         fillOpacity={isActive ? 1 : 0.85 * dim}
                         stroke="var(--background)"
                         strokeWidth={0.25}
-                      />
+                      />}
                       {/* Generous invisible hit area for touch input. */}
                       <circle cx={x1} cy={y1} r={2.4} fill="transparent" />
                     </g>
