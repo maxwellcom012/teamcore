@@ -2,7 +2,7 @@
 // glance: goal = filled dot with halo, on target = solid dot, off target =
 // hollow ring, blocked/own goal = cross. Presentation only.
 
-import { EVENT_COLOR_OVERRIDE, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
+import { ShotGlyph, SHOT_TONE } from "@/components/analysis/shot-glyph";
 import {
   isGoalEvent,
   isShotBlocked,
@@ -43,13 +43,13 @@ type Glyph = "goal" | "on" | "off" | "cross";
 // Result meaning comes from the configured outcome taxonomy, so renaming or
 // adding results (Goal / On Target / Off Target / Blocked) needs no code change.
 function glyphOf(type: string, outcome: string): { glyph: Glyph; color: string } {
-  if (type === "own_goal") return { glyph: "cross", color: EVENT_COLOR_OVERRIDE.own_goal };
+  if (type === "own_goal") return { glyph: "cross", color: SHOT_TONE.off_target };
   const e = { event_type: type, outcome };
-  if (isGoalEvent(e)) return { glyph: "goal", color: EVENT_COLOR_OVERRIDE.goal };
-  if (type === "penalty") return { glyph: "off", color: "#eab308" };
-  if (isShotBlocked(e)) return { glyph: "cross", color: OUTCOME_COLOR.unsuccessful };
-  if (isShotOnTarget(e)) return { glyph: "on", color: OUTCOME_COLOR.successful };
-  return { glyph: "off", color: OUTCOME_COLOR.unsuccessful };
+  if (isGoalEvent(e)) return { glyph: "goal", color: SHOT_TONE.goal };
+  if (type === "penalty") return { glyph: "off", color: SHOT_TONE.blocked };
+  if (isShotBlocked(e)) return { glyph: "cross", color: SHOT_TONE.blocked };
+  if (isShotOnTarget(e)) return { glyph: "on", color: SHOT_TONE.on_target };
+  return { glyph: "off", color: SHOT_TONE.off_target };
 }
 
 export function ShotPointsLayer({
@@ -101,97 +101,21 @@ export function ShotPointsLayer({
           style: { cursor: "pointer" as const },
         };
 
-        if (xgLabel) {
-          // One readable bubble per attempt: the circle must fit the number, so
-          // its radius is fixed rather than scaled by chance quality.
-          const br = active ? 3.4 : 3;
-          const dashed = glyph === "cross";
-          return (
-            <g key={e.id} opacity={faded ? 0.22 : 1}>
-              {(glyph === "goal" || active) && (
-                <circle cx={x} cy={y} r={br * 1.5} fill={color} opacity={0.18} pointerEvents="none" />
-              )}
-              <circle
-                cx={x}
-                cy={y}
-                r={br}
-                fill="var(--pitch-surface)"
-                fillOpacity={0.92}
-                stroke={color}
-                strokeWidth={glyph === "goal" ? 0.7 : 0.42}
-                strokeDasharray={dashed ? "0.9 0.7" : undefined}
-                {...handlers}
-              />
-              <text
-                x={x}
-                y={y + 0.85}
-                transform={upright ? `rotate(90 ${x} ${y})` : undefined}
-                textAnchor="middle"
-                fontSize={2.4}
-                fontWeight={700}
-                fill={color}
-                pointerEvents="none"
-
-              >
-                {xg == null ? "—" : xg.toFixed(2).replace(/^0/, "")}
-              </text>
-            </g>
-          );
-        }
-
+        const outcome = glyph === "goal" ? "goal" : glyph === "on" ? "on_target" : glyph === "cross" ? "blocked" : "off_target";
+        const markerRadius = xgLabel ? (active ? 3.4 : 3) : r;
         return (
-          <g key={e.id} opacity={faded ? 0.22 : 1}>
-            {(glyph === "goal" || active) && (
-              <circle cx={x} cy={y} r={r * 2.5} fill={color} opacity={0.2} pointerEvents="none" />
-            )}
-            {glyph === "cross" ? (
-              <g {...handlers}>
-                <path
-                  d={`M ${x - r} ${y - r} L ${x + r} ${y + r} M ${x + r} ${y - r} L ${x - r} ${y + r}`}
-                  stroke={color}
-                  strokeWidth={0.45}
-                  strokeLinecap="round"
-                  fill="none"
-                />
-              </g>
-            ) : (
-              <circle
-                cx={x}
-                cy={y}
-                r={r}
-                fill={glyph === "off" ? "none" : color}
-                stroke={glyph === "off" ? color : "var(--pitch-surface)"}
-                strokeWidth={glyph === "off" ? 0.42 : 0.24}
-                {...handlers}
-              />
-            )}
-            {active && xg != null && (
-              <text
-                x={x}
-                y={y - r * 2.2}
-                textAnchor="middle"
-                fontSize={2.8}
-                fontWeight={700}
-                fill={color}
-                paintOrder="stroke"
-                stroke="var(--pitch-surface)"
-                strokeWidth={0.8}
-                pointerEvents="none"
-              >
-                {`xG ${xg.toFixed(2)}`}
-              </text>
-            )}
-            {glyph === "goal" && (
-              <circle
-                cx={x}
-                cy={y}
-                r={r * 1.8}
-                fill="none"
-                stroke={color}
-                strokeWidth={0.28}
-                pointerEvents="none"
-              />
-            )}
+          <g key={e.id} opacity={faded ? 0.22 : 1} {...handlers}>
+            <title>{`${glyph === "goal" ? "Goal" : e.outcome} · xG ${xg == null ? "—" : xg.toFixed(2)}`}</title>
+            {active && <circle cx={x} cy={y} r={markerRadius * 1.65} fill="none" stroke="var(--pitch-ink)" strokeWidth={0.25} pointerEvents="none" />}
+            <ShotGlyph x={x} y={y} radius={markerRadius} outcome={outcome} color={color}
+              label={xgLabel ? (xg == null ? "—" : xg.toFixed(2).replace(/^0/, "")) : undefined}
+              upright={upright} />
+            {!xgLabel && active && xg != null && <text x={x} y={y - r * 2.2}
+              textAnchor="middle" fontSize={2.8} fontWeight={700} fill={color}
+              paintOrder="stroke" stroke="var(--pitch-surface)" strokeWidth={0.8} pointerEvents="none">
+              {`xG ${xg.toFixed(2)}`}
+            </text>}
+            <circle cx={x} cy={y} r={Math.max(markerRadius, 2.4)} fill="transparent" />
           </g>
         );
       })}

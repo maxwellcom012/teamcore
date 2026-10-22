@@ -1,4 +1,5 @@
 // Shot map layer — renders shot markers provided by the caller.
+import { ShotGlyph, SHOT_TONE } from "@/components/analysis/shot-glyph";
 import { toPitchX, toPitchY } from "./pitch-geometry";
 
 export type ShotOutcome = "goal" | "on_target" | "off_target" | "blocked";
@@ -22,19 +23,12 @@ export interface ShotMapLayerProps {
   defaultRadius?: number;
 }
 
-const OUTCOME_STROKE: Record<ShotOutcome, boolean> = {
-  goal: false,
-  on_target: false,
-  off_target: true,
-  blocked: true,
-};
-
 export function ShotMapLayer({
   shots,
-  goalColor = "var(--primary)",
-  onTargetColor = "var(--accent)",
-  offTargetColor = "var(--muted-foreground)",
-  blockedColor = "var(--destructive)",
+  goalColor = SHOT_TONE.goal,
+  onTargetColor = SHOT_TONE.on_target,
+  offTargetColor = SHOT_TONE.off_target,
+  blockedColor = SHOT_TONE.blocked,
   defaultRadius = 0.9,
 }: ShotMapLayerProps) {
   const colorFor = (outcome?: ShotOutcome): string => {
@@ -55,18 +49,13 @@ export function ShotMapLayer({
     <g pointerEvents="none">
       {shots.map((s) => {
         const color = s.color ?? colorFor(s.outcome);
-        const isOutline = s.outcome ? OUTCOME_STROKE[s.outcome] : false;
         const r = s.size ?? defaultRadius;
         return (
-          <circle
-            key={s.id}
-            cx={toPitchX(s.x)}
-            cy={toPitchY(s.y)}
-            r={r}
-            fill={isOutline ? "none" : color}
-            stroke={color}
-            strokeWidth={0.3}
-          />
+          <g key={s.id}>
+            {s.label && <title>{s.label}</title>}
+            <ShotGlyph x={toPitchX(s.x)} y={toPitchY(s.y)} radius={r}
+              outcome={s.outcome ?? "unknown"} color={color} />
+          </g>
         );
       })}
     </g>
