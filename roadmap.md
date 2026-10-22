@@ -1,8 +1,10 @@
 # Roadmap
 
 ## Shot map presentation — 22 October 2026
-- [ ] Update shot markers and legends across Matches, Team Profile, player and live maps; preserve calculations and details.
-- [ ] Verify populated shot maps, interactions and compact layouts; run relevant regression tests.
+- [x] Update shot markers and legends across Matches, Team Profile, player and live maps; preserve calculations and details.
+- [x] Verify populated shot maps, interactions and compact layouts; run relevant regression tests.
+
+Verification: 25 focused regression tests passed; automatic build OK. Authenticated Nairobi United Shot Map and 390px layout checked, with no horizontal overflow; Team Attacking displays 37 goal markers plus the shared goal legend. An actual three-page Shot Map PDF was downloaded and inspected: shot colours/xG and the gold hexagon legend survive export. Player/live layouts were updated through the shared presentation glyph but not separately exercised end-to-end in this pass. No analytical values, tagging times or event data changed.
 
 ## Server-side team analytics — 21 October 2026
 - [x] Move Team Profile analysis and Team Statistics calculations to permission-gated server results; stop downloading raw events for these views.
