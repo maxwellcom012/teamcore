@@ -266,7 +266,8 @@ export function MatchReportDialog({
         legend: includeLegend
           ? (c.def.legend ?? []).map((it) => ({
               label: it.label,
-              color: it.color,
+              color: reportPaint(it.color),
+              shape: it.shape,
               // Only category chips carry a count — informational glyphs
               // (density scale, arrow/dot key) would otherwise print the
               // map's total next to every chip.
