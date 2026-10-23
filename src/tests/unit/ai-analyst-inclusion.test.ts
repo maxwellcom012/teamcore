@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_INCLUSION, resolveInclusion, sampleConfidence } from "@/lib/ai-analyst/match-inclusion";
 
 const matches = [
-  { id: "league", status: "completed", match_type: "league" },
-  { id: "friendly", status: "completed", match_type: "friendly" },
-  { id: "white", status: "completed", match_type: "friendly" },
-  { id: "mfalme-fc", status: "live", match_type: "friendly" },
-  { id: "test", status: "scheduled", match_type: "friendly" },
-  { id: "training", status: "completed", match_type: "training" },
+  { id: "league", status: "completed", competition_type: "league" },
+  { id: "friendly", status: "completed", competition_type: "friendly" },
+  { id: "white", status: "completed", competition_type: "friendly" },
+  { id: "mfalme-fc", status: "live", competition_type: "friendly" },
+  { id: "test", status: "scheduled", competition_type: "friendly" },
+  { id: "training", status: "completed", competition_type: "training" },
 ];
 
 describe("AI Analyst match inclusion", () => {

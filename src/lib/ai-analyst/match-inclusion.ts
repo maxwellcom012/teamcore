@@ -4,8 +4,9 @@
 export interface InclusionMatch {
   id: string;
   status: string | null;
-  match_type?: string | null;
-  competition?: string | null;
+  competition_type?: string | null;
+  deleted_at?: string | null;
+  abandoned?: boolean | null;
 }
 
 export interface InclusionFilter {
@@ -22,10 +23,10 @@ export const DEFAULT_INCLUSION: InclusionFilter = {
 
 export type InclusionReason = "included" | "unfinished" | "training" | "friendly" | "manual";
 
-const kind = (m: InclusionMatch) => (m.match_type ?? m.competition ?? "").toLowerCase();
+const kind = (m: InclusionMatch) => (m.competition_type ?? "").toLowerCase();
 
 export function inclusionReason(m: InclusionMatch, f: InclusionFilter): InclusionReason {
-  if (m.status !== "completed") return "unfinished";
+  if (m.status !== "completed" || m.deleted_at || m.abandoned) return "unfinished";
   if (kind(m) === "training" && !f.includeTraining) return "training";
   if (kind(m) === "friendly" && !f.includeFriendlies) return "friendly";
   if (f.manualExcluded.includes(m.id)) return "manual";
