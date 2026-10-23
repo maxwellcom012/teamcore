@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import { DEFAULT_INCLUSION, resolveInclusion, sampleConfidence } from "@/lib/ai-analyst/match-inclusion";
+
+const matches = [
+  { id: "league", status: "completed", match_type: "league" },
+  { id: "friendly", status: "completed", match_type: "friendly" },
+  { id: "white", status: "completed", match_type: "friendly" },
+  { id: "mfalme-fc", status: "live", match_type: "friendly" },
+  { id: "test", status: "scheduled", match_type: "friendly" },
+  { id: "training", status: "completed", match_type: "training" },
+];
+
+describe("AI Analyst match inclusion", () => {
+  it("excludes unfinished matches and training, includes friendlies by default", () => {
+    const s = resolveInclusion(matches, DEFAULT_INCLUSION);
+    expect(s.included).toEqual(["league", "friendly", "white"]);
+    expect(s.excluded.unfinished).toEqual(["mfalme-fc", "test"]);
+    expect(s.excluded.training).toEqual(["training"]);
+  });
+  it("friendlies toggle removes only friendlies", () => {
+    const s = resolveInclusion(matches, { ...DEFAULT_INCLUSION, includeFriendlies: false });
+    expect(s.included).toEqual(["league"]);
+  });
+  it("manual exclusion removes only the selected match and does not mutate input", () => {
+    const before = JSON.stringify(matches);
+    const s = resolveInclusion(matches, { ...DEFAULT_INCLUSION, manualExcluded: ["white"] });
+    expect(s.excluded.manual).toEqual(["white"]);
+    expect(s.included).toEqual(["league", "friendly"]);
+    expect(JSON.stringify(matches)).toBe(before);
+  });
+  it("confidence labels never imply certainty", () => {
+    expect(sampleConfidence(1, 50).label).toBe("Single match — descriptive only");
+    expect(sampleConfidence(3, 50).label).toBe("Small sample — low confidence");
+    const five = sampleConfidence(5, 4);
+    expect(five.label).toBeNull();
+    expect(five.lowEventCount).toBe(true);
+    expect(five.caveat).toContain("no sample size proves");
+  });
+});
