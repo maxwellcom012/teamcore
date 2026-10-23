@@ -1,52 +1,39 @@
-// AI Analyst lost-ball counts. Consumes the canonical sequence engine and the
-// same Defending transition rows — never redefines a possession loss.
+// AI Analyst lost-possession counts. Uses exactly the Defending page's path
+// (sequence engine → team transitions → defensive possession-loss), so the
+// definition — including possessions ended by conceding a corner — cannot drift.
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
-import { analysePossessionLoss } from "@/lib/team-possession-loss";
 import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
-import { analyseDefensivePossessionLoss } from "@/lib/team-defending";
+import { analyseDefensivePossessionLoss, type DefensiveLossAnalysis } from "@/lib/team-defending";
 import type { TeamSequenceDataset } from "@/lib/team-sequences.functions";
 
-export interface AnalystLossCounts {
+export interface AnalystLossResult {
   matchIds: string[];
-  /** Canonical: one per own possession ended by an opponent gain. */
+  /** Canonical lost possessions (Defending definition, incl. corner_conceded). */
   possessionsLost: number;
-  /** Same figure through the Defending page's path (must equal). */
-  defendingPossessionsLost: number;
-  /** Raw tagged `turnover_lost` events — a different definition. */
+  /** Lost possessions followed by a tagged regain (Defending definition). */
+  recoveries: number;
+  /** Raw tagged `turnover_lost` events — a different metric, never compared. */
   turnoverTags: number;
+  eventCount: number;
+  analysis: DefensiveLossAnalysis;
 }
 
-export function computeAnalystLossCounts(
+export function computeAnalystLoss(
   dataset: TeamSequenceDataset,
   includedMatchIds: readonly string[],
-): AnalystLossCounts {
+): AnalystLossResult {
   const ids = new Set(includedMatchIds);
-  const scoped: TeamSequenceDataset = {
-    matches: dataset.matches.filter((m) => ids.has(m.id)),
-    events: dataset.events.filter((e) => ids.has(e.match_id)),
-  };
-  const built = buildSequenceDataset(scoped as never);
-  const eventsByMatch = new Map<string, typeof scoped.events>();
-  for (const e of scoped.events) {
-    const rows = eventsByMatch.get(e.match_id) ?? [];
-    rows.push(e);
-    eventsByMatch.set(e.match_id, rows);
-  }
-  const canonical = analysePossessionLoss({
-    sequences: built.sequences,
-    eventsByMatch: eventsByMatch as never,
-    orientationByMatch: new Map([...built.orientationByMatch].map(([id, o]) => [id, o.config])),
-  });
-  const transitions = analyseTeamTransitions(
-    built.sequences,
-    scoped.events as unknown as TransitionEvent[],
-    scoped.matches.length,
-  );
-  const defending = analyseDefensivePossessionLoss(transitions.defensive.rows);
+  const built = buildSequenceDataset(dataset as never);
+  const sequences = built.sequences.filter((s) => s.match_id && ids.has(s.match_id));
+  const raw = dataset.events.filter((e) => ids.has(e.match_id));
+  const transitions = analyseTeamTransitions(sequences, raw as unknown as TransitionEvent[], ids.size);
+  const analysis = analyseDefensivePossessionLoss(transitions.defensive.rows);
   return {
     matchIds: [...ids].sort(),
-    possessionsLost: canonical.losses,
-    defendingPossessionsLost: defending.total,
-    turnoverTags: scoped.events.filter((e) => e.event_type === "turnover_lost").length,
+    possessionsLost: analysis.total,
+    recoveries: transitions.defensive.rows.filter((r) => r.recovered).length,
+    turnoverTags: raw.filter((e) => e.event_type === "turnover_lost").length,
+    eventCount: raw.length,
+    analysis,
   };
 }
