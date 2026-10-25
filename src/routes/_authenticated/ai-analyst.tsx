@@ -34,6 +34,7 @@ export const Route = createFileRoute("/_authenticated/ai-analyst")({
 });
 
 const REASON_LABEL: Record<string, string> = {
+  archived: "Archived",
   unfinished: "Unfinished",
   friendly: "Friendly (filtered)",
   manual: "Excluded by you",

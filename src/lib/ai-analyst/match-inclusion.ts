@@ -19,7 +19,7 @@ export const DEFAULT_INCLUSION: InclusionFilter = {
   manualExcluded: [],
 };
 
-export type InclusionReason = "included" | "unfinished" | "training" | "friendly" | "manual";
+export type InclusionReason = "included" | "archived" | "unfinished" | "training" | "friendly" | "manual";
 
 const kind = (m: InclusionMatch) => (m.competition_type ?? "").toLowerCase();
 
@@ -27,7 +27,8 @@ const kind = (m: InclusionMatch) => (m.competition_type ?? "").toLowerCase();
 export const isTrainingSession = (m: InclusionMatch) => kind(m) === "training" || kind(m) === "training_match";
 
 export function inclusionReason(m: InclusionMatch, f: InclusionFilter): InclusionReason {
-  if (m.status !== "completed" || m.deleted_at || m.abandoned) return "unfinished";
+  if (m.deleted_at) return "archived";
+  if (m.status !== "completed" || m.abandoned) return "unfinished";
   if (isTrainingSession(m)) return "training";
   if (kind(m) === "friendly" && !f.includeFriendlies) return "friendly";
   if (f.manualExcluded.includes(m.id)) return "manual";
@@ -43,7 +44,7 @@ export interface InclusionSummary {
 export function resolveInclusion(matches: readonly InclusionMatch[], f: InclusionFilter): InclusionSummary {
   const s: InclusionSummary = {
     included: [],
-    excluded: { unfinished: [], training: [], friendly: [], manual: [] },
+    excluded: { archived: [], unfinished: [], training: [], friendly: [], manual: [] },
     reasons: {},
   };
   for (const m of matches) {

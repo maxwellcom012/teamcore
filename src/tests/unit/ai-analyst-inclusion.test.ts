@@ -11,6 +11,11 @@ const matches = [
 ];
 
 describe("AI Analyst match inclusion", () => {
+  it("archived (soft-deleted) matches are never analysed, even if completed", () => {
+    const s = resolveInclusion([{ id: "a", status: "completed", competition_type: "league", deleted_at: "2026-08-22" }], DEFAULT_INCLUSION);
+    expect(s.included).toEqual([]);
+    expect(s.excluded.archived).toEqual(["a"]);
+  });
   it("always excludes training sessions and unfinished matches, includes friendlies by default", () => {
     const s = resolveInclusion(matches, DEFAULT_INCLUSION);
     expect(s.included).toEqual(["league", "friendly", "white"]);
