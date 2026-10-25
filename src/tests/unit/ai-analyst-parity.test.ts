@@ -31,10 +31,10 @@ function defendingReference(ids: readonly string[]) {
 }
 
 const cases: { name: string; filter?: InclusionFilter; ids?: string[]; matches: number; lost: number; tags: number }[] = [
-  { name: "all 18 completed", filter: DEFAULT_INCLUSION, matches: 18, lost: 1681, tags: 531 },
-  { name: "league only", filter: { ...DEFAULT_INCLUSION, includeFriendlies: false }, matches: 2, lost: 229, tags: 21 },
-  { name: "manual exclude White + Black", filter: { ...DEFAULT_INCLUSION, manualExcluded: [WHITE, BLACK] }, matches: 16, lost: 1505, tags: 429 },
-  { name: "MOFA only", ids: [MOFA], matches: 1, lost: 121, tags: 6 },
+  { name: "all 18 completed", filter: DEFAULT_INCLUSION, matches: 18, lost: 1916, tags: 531 },
+  { name: "league only", filter: { ...DEFAULT_INCLUSION, includeFriendlies: false }, matches: 2, lost: 236, tags: 21 },
+  { name: "manual exclude White + Black", filter: { ...DEFAULT_INCLUSION, manualExcluded: [WHITE, BLACK] }, matches: 16, lost: 1691, tags: 429 },
+  { name: "MOFA only", ids: [MOFA], matches: 1, lost: 122, tags: 6 },
 ];
 
 describe("AI Analyst parity with Defending (locked baselines)", () => {
@@ -56,11 +56,11 @@ describe("AI Analyst parity with Defending (locked baselines)", () => {
   }
 });
 
-// PENDING DECISION (2026-10-23): the approved baselines (1,681 / 229 / 1,505 /
-// 121) reproduce only when events carry tagged_at/created_at. The live read
-// set (match_event_snapshots) omits them, so the live Defending page currently
-// yields 1,916 / 236 / 1,691 / 122. Not locked until the owner chooses.
-describe.skip("locked lost-possession baselines (pending decision)", () => {
+// LOCKED 2026-10-25 (owner choice A): live Defending behaviour on the frozen
+// match_event_snapshots read set (no tagged_at/created_at, so same-second ties
+// fall back to event id). The earlier 1,681/229/1,505/121 came from an ad-hoc
+// export that also carried tagged_at/created_at and is obsolete.
+describe("locked lost-possession baselines", () => {
   for (const c of cases) {
     it(c.name, () => {
       const ids = c.ids ?? resolveInclusion(ds.matches, c.filter!).included;
