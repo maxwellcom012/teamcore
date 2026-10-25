@@ -72,5 +72,9 @@ export const getAiAnalystLosses = createServerFn({ method: "POST" })
       byOutcome: r.analysis.byOutcome,
       players: r.analysis.players.slice(0, 8).map((p) => ({ ...p, name: names.get(p.playerId) ?? "Archived player" })),
       trends: r.analysis.trends.map((t) => ({ ...t, label: label.get(t.matchId) ?? t.matchId })),
+      eventsByMatch: events.reduce<Record<string, number>>((acc, e) => {
+        acc[e.match_id] = (acc[e.match_id] ?? 0) + 1;
+        return acc;
+      }, {}),
     };
   });
