@@ -6,6 +6,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission } from "@/lib/require-permission";
 import { resolveInclusion, sampleConfidence, type InclusionReason } from "@/lib/ai-analyst/match-inclusion";
 import { computeAnalystLoss } from "@/lib/ai-analyst/possession-loss";
+import { thirdOfX } from "@/lib/team-defending";
 import type { TeamSequenceDataset, TeamSequenceEventRow, TeamSequenceMatchRow } from "@/lib/team-sequences.functions";
 
 const input = z.object({
@@ -62,9 +63,9 @@ export const getAiAnalystLosses = createServerFn({ method: "POST" })
       located: r.analysis.located,
       withoutLocation: r.analysis.withoutLocation,
       thirds: {
-        defensive: r.analysis.points.filter((p) => p.third === "defensive").length,
-        middle: r.analysis.points.filter((p) => p.third === "middle").length,
-        attacking: r.analysis.points.filter((p) => p.third === "attacking").length,
+        defensive: r.analysis.points.filter((p) => thirdOfX(p.x) === "defensive").length,
+        middle: r.analysis.points.filter((p) => thirdOfX(p.x) === "middle").length,
+        attacking: r.analysis.points.filter((p) => thirdOfX(p.x) === "attacking").length,
       },
       byReason: r.analysis.byReason,
       byOutcome: r.analysis.byOutcome,
