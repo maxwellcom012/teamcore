@@ -133,30 +133,43 @@ function AiAnalystPage() {
           </Question>
 
           <Question title="2. Where do we lose it?">
+            <p className="text-sm">
+              Location known for <strong>{d.located}</strong> of {d.possessionsLost} losses · missing for <strong>{d.withoutLocation}</strong>.
+            </p>
             <div className="grid gap-3 sm:grid-cols-3">
-              <Stat label="Defensive third" value={d.thirds.defensive} hint={pct(d.thirds.defensive, d.located)} />
-              <Stat label="Middle third" value={d.thirds.middle} hint={pct(d.thirds.middle, d.located)} />
-              <Stat label="Attacking third" value={d.thirds.attacking} hint={pct(d.thirds.attacking, d.located)} />
+              <Stat label="Defensive third" value={d.thirds.defensive} hint={`${pct(d.thirds.defensive, d.located)} of located losses`} />
+              <Stat label="Middle third" value={d.thirds.middle} hint={`${pct(d.thirds.middle, d.located)} of located losses`} />
+              <Stat label="Attacking third" value={d.thirds.attacking} hint={`${pct(d.thirds.attacking, d.located)} of located losses`} />
             </div>
-            {d.withoutLocation > 0 && <p className="text-xs text-muted-foreground">{d.withoutLocation} losses have no tagged location and are not placed.</p>}
+            <p className="text-xs text-muted-foreground">Percentages use only losses with a recorded location; they do not describe the {d.withoutLocation} losses without one.</p>
           </Question>
 
           <Question title="3. How do we lose it?">
-            <Rows rows={d.byReason.map((r) => ({ k: r.key, label: r.label, n: r.count }))} total={d.possessionsLost} />
+            <p className="text-sm font-medium">Failed actions</p>
+            <Rows rows={d.byReason.filter((r) => r.key.startsWith("unsuccessful:")).map((r) => ({ k: r.key, label: r.label, n: r.count }))} total={d.possessionsLost} />
+            <p className="pt-2 text-sm font-medium">Turnover, foul, offside and conceded-corner tags</p>
+            <Rows rows={d.byReason.filter((r) => !r.key.startsWith("unsuccessful:")).map((r) => ({ k: r.key, label: r.label, n: r.count }))} total={d.possessionsLost} />
+            <div className="flex items-start gap-2 rounded-md border p-2 text-xs text-muted-foreground">
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+              <span>Data quality: these four categories are sensitive to event order. When several events share the same minute and second and have no video time, a follow-up tag may be counted as a separate loss, so these counts may be inflated. Failed-action counts are not affected.</span>
+            </div>
           </Question>
 
           <Question title="4. What happens after we lose it?">
+            <p className="text-sm font-medium">Next recorded event for our team</p>
             <Rows rows={d.byOutcome.map((r) => ({ k: r.key, label: r.label, n: r.count }))} total={d.possessionsLost} />
-            <p className="text-xs text-muted-foreground">Recovered: {d.recoveries} of {d.possessionsLost} ({pct(d.recoveries, d.possessionsLost)}).</p>
+            <p className="text-xs text-muted-foreground">Recorded recoveries: {d.recoveries} of {d.possessionsLost} ({pct(d.recoveries, d.possessionsLost)}). The recorded recovery percentage is a minimum based on available tagging, not a complete measure of actual recoveries.</p>
+            <p className="text-xs text-muted-foreground">“Nothing tagged after” means no subsequent event was recorded; it does not establish what the opponent did. Opponent actions are not comprehensively tagged, so opponent possession, progression or shots are not inferred.</p>
           </Question>
 
-          <Question title="5. Who is involved most?">
+          <Question title="5. Which players are tagged on most losses?">
             <Rows rows={d.players.map((p) => ({ k: p.playerId, label: p.name, n: p.losses, extra: `${p.defensiveThird} in own third` }))} total={d.possessionsLost} />
-            <p className="text-xs text-muted-foreground">Raw counts — not adjusted for minutes or touches.</p>
+            <p className="text-xs text-muted-foreground">Raw counts only — not adjusted for minutes played, touches, role, or involvement opportunities. This is not a ranking of fault.</p>
           </Question>
 
           <Question title="6. Match by match">
-            <Rows rows={d.trends.map((t) => ({ k: t.matchId, label: t.label, n: t.losses, extra: `recovered ${t.recovered}` }))} total={Math.max(1, ...d.trends.map((t) => t.losses))} />
+            <Rows rows={d.trends.map((t) => ({ k: t.matchId, label: t.label, n: t.losses, extra: `${d.eventsByMatch[t.matchId] ?? 0} tagged events · recovered ${t.recovered}` }))} total={Math.max(1, ...d.trends.map((t) => t.losses))} />
+            <p className="text-xs text-muted-foreground">Matches with more complete or extensive tagging may show higher raw counts. Raw totals alone are not evidence that one match was worse.</p>
           </Question>
         </>
       )}
