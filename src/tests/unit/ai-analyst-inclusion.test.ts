@@ -7,14 +7,24 @@ const matches = [
   { id: "white", status: "completed", competition_type: "friendly" },
   { id: "mfalme-fc", status: "live", competition_type: "friendly" },
   { id: "test", status: "scheduled", competition_type: "friendly" },
-  { id: "training", status: "completed", competition_type: "training" },
+  { id: "training", status: "completed", competition_type: "training_match" },
 ];
 
 describe("AI Analyst match inclusion", () => {
-  it("excludes unfinished matches and training, includes friendlies by default", () => {
+  it("archived (soft-deleted) matches are never analysed, even if completed", () => {
+    const s = resolveInclusion([{ id: "a", status: "completed", competition_type: "league", deleted_at: "2026-08-22" }], DEFAULT_INCLUSION);
+    expect(s.included).toEqual([]);
+    expect(s.excluded.archived).toEqual(["a"]);
+  });
+  it("always excludes training sessions and unfinished matches, includes friendlies by default", () => {
     const s = resolveInclusion(matches, DEFAULT_INCLUSION);
     expect(s.included).toEqual(["league", "friendly", "white"]);
     expect(s.excluded.unfinished).toEqual(["mfalme-fc", "test"]);
+    expect(s.excluded.training).toEqual(["training"]);
+  });
+  it("training stays excluded even with friendlies off and manual list empty", () => {
+    const s = resolveInclusion(matches, { includeFriendlies: false, manualExcluded: [] });
+    expect(s.included).not.toContain("training");
     expect(s.excluded.training).toEqual(["training"]);
   });
   it("friendlies toggle removes only friendlies", () => {

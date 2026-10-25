@@ -11,7 +11,6 @@ import type { TeamSequenceDataset, TeamSequenceEventRow, TeamSequenceMatchRow } 
 
 const input = z.object({
   includeFriendlies: z.boolean().default(true),
-  includeTraining: z.boolean().default(false),
   manualExcluded: z.array(z.string().uuid()).max(200).default([]),
 });
 
@@ -33,6 +32,8 @@ export const getAiAnalystLosses = createServerFn({ method: "POST" })
     const matches = (mRows ?? []) as (TeamSequenceMatchRow & { abandoned: boolean | null })[];
 
     const inclusion = resolveInclusion(matches, data);
+    // Training sessions are never listed or analysed.
+    const listed = matches.filter((m) => inclusion.reasons[m.id] !== "training");
     const { getMatchEventsFromSnapshots } = await import("@/lib/match-event-snapshots.server");
     const events = await getMatchEventsFromSnapshots<TeamSequenceEventRow>(inclusion.included, COLUMNS);
     const ds: TeamSequenceDataset = { matches: matches.filter((m) => inclusion.reasons[m.id] === "included"), events };
@@ -46,7 +47,7 @@ export const getAiAnalystLosses = createServerFn({ method: "POST" })
 
     const label = new Map(matches.map((m) => [m.id, `vs ${m.opponent_name ?? "Unknown"}`]));
     return {
-      matches: matches.map((m) => ({
+      matches: listed.map((m) => ({
         id: m.id,
         label: label.get(m.id)!,
         kickoffAt: m.kickoff_at,

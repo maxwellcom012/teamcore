@@ -34,8 +34,8 @@ export const Route = createFileRoute("/_authenticated/ai-analyst")({
 });
 
 const REASON_LABEL: Record<string, string> = {
+  archived: "Archived",
   unfinished: "Unfinished",
-  training: "Training",
   friendly: "Friendly (filtered)",
   manual: "Excluded by you",
   included: "Included",
@@ -46,9 +46,8 @@ const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` :
 function AiAnalystPage() {
   const fetchLosses = useServerFn(getAiAnalystLosses);
   const [includeFriendlies, setIncludeFriendlies] = useState(true);
-  const [includeTraining, setIncludeTraining] = useState(false);
   const [manualExcluded, setManualExcluded] = useState<string[]>([]);
-  const filter = { includeFriendlies, includeTraining, manualExcluded };
+  const filter = { includeFriendlies, manualExcluded };
   const q = useQuery({
     queryKey: ["ai-analyst", "losses", filter],
     queryFn: () => fetchLosses({ data: filter }),
@@ -76,22 +75,18 @@ function AiAnalystPage() {
               <Switch id="fr" checked={includeFriendlies} onCheckedChange={setIncludeFriendlies} />
               <Label htmlFor="fr">Include friendlies</Label>
             </div>
-            <div className="flex items-center gap-2">
-              <Switch id="tr" checked={includeTraining} onCheckedChange={setIncludeTraining} />
-              <Label htmlFor="tr">Include training</Label>
-            </div>
           </div>
           {d && (
             <>
               <p className="text-sm font-medium">
                 {d.includedCount} matches included · {d.matches.length - d.includedCount} excluded
-                {" "}(unfinished {d.excludedCounts.unfinished ?? 0}, training {d.excludedCounts.training ?? 0}, friendlies {d.excludedCounts.friendly ?? 0}, by you {d.excludedCounts.manual ?? 0})
+                {" "}(unfinished {d.excludedCounts.unfinished ?? 0}, friendlies {d.excludedCounts.friendly ?? 0}, by you {d.excludedCounts.manual ?? 0})
               </p>
               <details className="rounded-md border p-3">
                 <summary className="cursor-pointer text-sm">Show every match and why</summary>
                 <ul className="mt-3 grid gap-2 sm:grid-cols-2">
                   {d.matches.map((m) => {
-                    const blocked = m.reason === "unfinished" || m.reason === "training" || m.reason === "friendly";
+                    const blocked = m.reason === "unfinished" || m.reason === "friendly";
                     return (
                       <li key={m.id} className="flex items-center gap-2 text-sm">
                         <Checkbox
