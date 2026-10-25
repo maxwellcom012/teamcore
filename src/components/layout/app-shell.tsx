@@ -37,11 +37,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     [
       "matches/$id/visualization",
       "matches/$id/sequences",
-      "matches/$id/analysis",
       "matches/$id/time-breakdown",
       "matches/statistics",
       "matches/data-quality",
       "/team/",
+      "ai-analyst",
       "player-analysis",
       "players/compare",
     ].some((segment) => match.routeId.includes(segment)),

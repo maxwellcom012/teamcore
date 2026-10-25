@@ -29,7 +29,6 @@ function MatchLayout() {
   const inVideoView = matches.some((m) => m.routeId.endsWith("matches/$id/video"));
   const inVizView = matches.some((m) => m.routeId.endsWith("matches/$id/visualization"));
   const inSequencesView = matches.some((m) => m.routeId.endsWith("matches/$id/sequences"));
-  const inAnalysisView = matches.some((m) => m.routeId.endsWith("matches/$id/analysis"));
   const inTimeBreakdownView = matches.some((m) => m.routeId.endsWith("matches/$id/time-breakdown"));
   const { activeModules } = usePermissions();
   const timeBreakdownOn = activeModules.includes("time_breakdown");
@@ -201,11 +200,6 @@ function MatchLayout() {
         <Button className="shrink-0" asChild variant={inSequencesView ? "default" : "outline"} size="sm">
           <Link to="/matches/$id/sequences" params={{ id }}>
             Sequences
-          </Link>
-        </Button>
-        <Button className="shrink-0" asChild variant={inAnalysisView ? "default" : "outline"} size="sm">
-          <Link to="/matches/$id/analysis" params={{ id }}>
-            Analysis
           </Link>
         </Button>
         {timeBreakdownOn && (
