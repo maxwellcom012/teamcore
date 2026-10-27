@@ -27,6 +27,12 @@ import type { TeamSequenceDataset } from "@/lib/team-sequences.functions";
 const bytes = readFileSync(new URL("../fixtures/stage1-1-baseline.json.gz", import.meta.url));
 const ds = JSON.parse(gunzipSync(bytes).toString()) as TeamSequenceDataset;
 const fingerprint = createHash("sha256").update(bytes).digest("hex");
+function evidenceEvent(e: TeamSequenceDataset["events"][number]): SequenceInputEvent {
+  // Fixture periods are validated by the frozen-baseline tests; retain the
+  // recorded period, never substitute a different half for missing values.
+  if (!e.period) throw new Error(`Missing fixture period on ${e.id}`);
+  return { ...e, period: e.period as SequenceInputEvent["period"], event_type: e.event_type ?? undefined };
+}
 const count = (rows: readonly { event_type?: string | null }[]) => {
   const result: Record<string, number> = {}; for (const e of rows) { const k = e.event_type ?? "unknown"; result[k] = (result[k] ?? 0) + 1; } return result;
 };
@@ -86,12 +92,12 @@ describe("frozen dataset isolated ordering impact", () => {
       for (const trace of traces) {
         const oldIndex = new Map(trace.before.map((id, i) => [id, i])); const newIndex = new Map(trace.after.map((id, i) => [id, i]));
         const rows = trace.before.map(id => byId.get(id)).filter((e): e is typeof ds.events[number] => Boolean(e));
-        for (const a of rows.filter(failedAction)) for (const tag of rows.filter(e => FOLLOW_UP_TYPES.has(e.event_type ?? ""))) {
+        for (const a of rows.filter(e => failedAction(evidenceEvent(e)))) for (const tag of rows.filter(e => FOLLOW_UP_TYPES.has(e.event_type ?? ""))) {
           if (a.period !== tag.period || a.minute !== tag.minute || a.second !== tag.second) continue;
           const ai0 = oldIndex.get(a.id) ?? 0, ti0 = oldIndex.get(tag.id) ?? 0, ai1 = newIndex.get(a.id) ?? 0, ti1 = newIndex.get(tag.id) ?? 0;
           if (Math.sign(ai0-ti0) === Math.sign(ai1-ti1)) continue;
           const m = ds.matches.find(m => m.id === a.match_id);
-          examples.push({ mode, match: m?.opponent_name, matchId: a.match_id, period: a.period, minute: a.minute, second: a.second, action: a, tag, currentOrder: [tag.id, a.id], proposedOrder: [a.id, tag.id], evidence: evaluatePair(a, tag), reason: "Forced same-second action-before-tag hypothesis; NOT a verified incident", footage: "not_verified" });
+          examples.push({ mode, match: m?.opponent_name, matchId: a.match_id, period: a.period, minute: a.minute, second: a.second, action: a, tag, currentOrder: [tag.id, a.id], proposedOrder: [a.id, tag.id], evidence: evaluatePair(evidenceEvent(a), evidenceEvent(tag)), reason: "Forced same-second action-before-tag hypothesis; NOT a verified incident", footage: "not_verified" });
         }
       }
       for (const m of ds.matches) {
@@ -101,6 +107,9 @@ describe("frozen dataset isolated ordering impact", () => {
         matchRows.push({ mode, id: m.id, name: m.opponent_name, events: subset.events.length, baseline: b.summary, hypothetical: a.summary });
       }
     }
+    state.mode = "baseline";
+    const reversed = measure({ ...ds, events: [...ds.events].reverse() });
+    output.baselineReversedInput = reversed.summary;
     output.matches = matchRows; output.modes = modes; output.changedPairs = examples; output.boundaries = boundaries;
     expect(JSON.stringify(ds)).toBe(original);
     expect(createHash("sha256").update(readFileSync(new URL("../fixtures/stage1-1-baseline.json.gz", import.meta.url))).digest("hex")).toBe(fingerprint);
