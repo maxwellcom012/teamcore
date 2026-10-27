@@ -1,10 +1,13 @@
 # Roadmap
 
 ## Event ordering validation — 27 October 2026
-- [ ] Build isolated ambiguity/evidence matrix and tests without modifying shared ordering or locked baselines.
-- [ ] Measure frozen 18-match boundary, loss/recovery and consumer impacts; provide event-level examples.
-- [ ] Verify representative changed incidents against footage where accessible; explicitly report unverified cases.
-- [ ] Deliver evidence and safety recommendation; implementation remains unapproved.
+- [x] Build isolated ambiguity/evidence matrix and tests without modifying shared ordering or locked baselines.
+- [x] Measure restricted frozen 18-match ordering sensitivity and boundaries; provide every changed pair and distinguish measured consumer impacts from source-only review.
+- [x] Access and inspect three representative footage windows; report all three inconclusive and all 16 changed pairs unverified.
+- [x] Deliver evidence and recommendation not to implement; 117 focused / 839 full-suite tests passed, automatic build OK.
+- [ ] Complete football adjudication and full attachment-rule validation — blocked by unresolved source/player alignment, missing timestamp-rich frozen evidence and an unapproved incident-attachment contract; production remains unchanged.
+
+Evidence: H1/H2 sorting-only sensitivity 1,916 → 1,901 losses (not confirmed improvement), 411 recoveries unchanged with the existing timeline; hypothetical synchronized timeline gives 422, reversed baseline input gives 409. All 16 pairs remain uncertain. Full player/fingerprint/PDF payload parity also needs frozen roster/participation inputs. Report, examples CSV and boundary JSON delivered in the Event ordering validation collection.
 
 ## Shot map presentation — 22 October 2026
 - [x] Update shot markers and legends across Matches, Team Profile, player and live maps; preserve calculations and details.
