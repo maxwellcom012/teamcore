@@ -1,5 +1,11 @@
 # Roadmap
 
+## Event ordering validation — 27 October 2026
+- [ ] Build isolated ambiguity/evidence matrix and tests without modifying shared ordering or locked baselines.
+- [ ] Measure frozen 18-match boundary, loss/recovery and consumer impacts; provide event-level examples.
+- [ ] Verify representative changed incidents against footage where accessible; explicitly report unverified cases.
+- [ ] Deliver evidence and safety recommendation; implementation remains unapproved.
+
 ## Shot map presentation — 22 October 2026
 - [x] Update shot markers and legends across Matches, Team Profile, player and live maps; preserve calculations and details.
 - [x] Verify populated shot maps, interactions and compact layouts; run relevant regression tests.
