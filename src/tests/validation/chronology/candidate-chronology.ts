@@ -294,7 +294,17 @@ export function buildMatchChronology(
       videoSourcesAligned: false,
       clockBasisKnown: false,
     });
+    // Unknown period: never claim an order, even when timing fields look valid.
+    artifact.basis = "unresolved";
     artifact.basisReason = "Period is unknown or outside the recognized period set; no order claimed";
+    artifact.unresolvedEvents = [
+      ...artifact.orderedEventIds,
+      ...artifact.unresolvedTies.flatMap((t) => t.eventIds),
+      ...artifact.unresolvedEvents,
+    ].sort();
+    artifact.orderedEventIds = [];
+    artifact.unresolvedTies = [];
+    artifact.status = "unresolved";
     artifacts.push(artifact);
   }
   return artifacts;
