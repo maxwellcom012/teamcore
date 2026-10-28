@@ -164,12 +164,16 @@ describe("Stage A — legacy compatibility lock", () => {
       "../../tests/unit/legacy-compatibility-lock.test.ts",
       "../../tests/unit/ai-analyst-parity.test.ts",
     ];
+    // Built by concatenation so the guard's own source stays clean.
+    const forbidden = [
+      "ordering" + "-evidence",
+      "hypothesis" + "Order",
+      "evaluate" + "Pair",
+      "tests/" + "validation",
+    ];
     for (const f of files) {
       const source = readFileSync(new URL(f, import.meta.url), "utf8");
-      expect(source).not.toMatch(/ordering-evidence/);
-      expect(source).not.toMatch(/hypothesisOrder/);
-      expect(source).not.toMatch(/evaluatePair/);
-      expect(source).not.toMatch(/tests\/validation/);
+      for (const needle of forbidden) expect(source.includes(needle)).toBe(false);
     }
   });
 });
