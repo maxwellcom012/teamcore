@@ -15,6 +15,11 @@ const M = "match-1";
 const ALIGNED: ChronologyMetadata = { videoSourcesAligned: true, clockBasisKnown: true };
 const UNCERTIFIED: ChronologyMetadata = { videoSourcesAligned: false, clockBasisKnown: false };
 
+/** Singleton (order-claiming) groups in proven order — the v1 `orderedEventIds` content. */
+function singles(a: ReturnType<typeof buildPeriodChronology>): string[] {
+  return a.orderGroups.filter((g) => g.orderClaim).flatMap((g) => g.eventIds);
+}
+
 let counter = 0;
 function ev(partial: Partial<CandidateEventInput> & { id?: string }): CandidateEventInput {
   counter += 1;
@@ -37,8 +42,7 @@ function expectComplete(
   input: readonly CandidateEventInput[],
 ) {
   const placed = [
-    ...artifact.orderedEventIds,
-    ...artifact.unresolvedTies.flatMap((t) => t.eventIds),
+    ...artifact.orderGroups.flatMap((g) => g.eventIds),
     ...artifact.unresolvedEvents,
   ];
   const uniqueInput = new Set(input.map((e) => e.id));
@@ -60,7 +64,7 @@ describe("candidate chronology — time-basis selection", () => {
     ];
     const a = buildPeriodChronology(M, "first_half", events, ALIGNED);
     expect(a.basis).toBe("video");
-    expect(a.orderedEventIds).toEqual(["a", "c", "b"]);
+    expect(singles(a)).toEqual(["a", "c", "b"]);
     expect(a.status).toBe("complete");
     expectComplete(a, events);
   });
@@ -75,7 +79,7 @@ describe("candidate chronology — time-basis selection", () => {
       clockBasisKnown: true,
     });
     expect(a.basis).toBe("clock");
-    expect(a.orderedEventIds).toEqual(["b", "a"]); // clock order, not video order
+    expect(singles(a)).toEqual(["b", "a"]); // clock order, not video order
     expectComplete(a, events);
   });
 
@@ -100,7 +104,7 @@ describe("candidate chronology — time-basis selection", () => {
       clockBasisKnown: false,
     });
     expect(a.basis).toBe("coarse");
-    expect(a.orderedEventIds).toEqual(["b", "a"]);
+    expect(singles(a)).toEqual(["b", "a"]);
     expectComplete(a, events);
   });
 
@@ -112,7 +116,7 @@ describe("candidate chronology — time-basis selection", () => {
     const a = buildPeriodChronology(M, "first_half", events, UNCERTIFIED);
     expect(a.basis).toBe("unresolved");
     expect(a.status).toBe("unresolved");
-    expect(a.orderedEventIds).toEqual([]);
+    expect(singles(a)).toEqual([]);
     expect(a.unresolvedEvents).toEqual(["a", "b"]);
     expectComplete(a, events);
   });
@@ -156,7 +160,7 @@ describe("candidate chronology — material ties", () => {
     const a = buildPeriodChronology(M, "first_half", events, ALIGNED);
     expect(a.basis).toBe("video");
     expect(a.status).toBe("complete_with_unresolved");
-    expect(a.orderedEventIds).toEqual(["z"]);
+    expect(singles(a)).toEqual(["z"]);
     expect(a.unresolvedTies).toHaveLength(1);
     expect(a.unresolvedTies[0]!.eventIds).toEqual(["x", "y"]); // id-sorted serialization only
     expect(a.unresolvedTies[0]!.reason).toMatch(/tie not resolved/);
@@ -196,7 +200,7 @@ describe("candidate chronology — determinism, duplicates, periods", () => {
     ];
     const a = buildPeriodChronology(M, "first_half", events, UNCERTIFIED);
     expect(a.duplicateIds).toEqual(["a"]);
-    expect(a.orderedEventIds).toEqual(["a", "b"]);
+    expect(singles(a)).toEqual(["a", "b"]);
     expectComplete(a, events);
   });
 
@@ -208,7 +212,7 @@ describe("candidate chronology — determinism, duplicates, periods", () => {
     ];
     const artifacts = buildMatchChronology(M, events, UNCERTIFIED);
     expect(artifacts.map((a) => a.period)).toEqual(["first_half", "second_half"]);
-    expect(artifacts[0]!.orderedEventIds).toEqual(["f1", "f2"]);
+    expect(singles(artifacts[0]!)).toEqual(["f1", "f2"]);
   });
 
   it("never orders events with an unknown period, even with valid timing", () => {
@@ -220,7 +224,7 @@ describe("candidate chronology — determinism, duplicates, periods", () => {
     expect(artifacts).toHaveLength(1);
     expect(artifacts[0]!.period).toBe("unknown");
     expect(artifacts[0]!.basis).toBe("unresolved");
-    expect(artifacts[0]!.orderedEventIds).toEqual([]);
+    expect(singles(artifacts[0]!)).toEqual([]);
     expect(artifacts[0]!.unresolvedEvents).toEqual(["u1", "u2"]);
   });
 });
