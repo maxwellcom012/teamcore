@@ -1,5 +1,11 @@
 # Roadmap
 
+## Event ordering — Stage B candidate chronology engine — 28 October 2026
+- [x] Build isolated candidate chronology engine (`src/tests/validation/chronology/candidate-chronology.ts`): per-period video/clock/coarse/unresolved basis contract, auditable artifact, exactly-once completeness, no forbidden evidence.
+- [x] Add 18 isolated tests incl. 300-scenario randomized completeness/determinism; full suite 880/880, tsgo clean, zero production imports (guard test).
+- [x] Resolve projection ambiguity: live snapshot path omits tagged_at/created_at/clock_ms, so legacy sorter fallbacks never fire live — ties resolve by event ID.
+- [ ] Stage C (candidate vs. fixture measurement, certification processes) — blocked pending Mohamed's review and explicit approval.
+
 ## Event ordering — Stage A legacy compatibility lock — 28 October 2026
 - [x] Freeze legacy pipeline behavior on the 18-match fixture: input ID order, ordered projection, sequence boundaries/membership, transition/recovery attribution, per-match downstream scalars (new test-only file `src/tests/unit/legacy-compatibility-lock.test.ts`, 24 tests).
 - [x] Re-verify locked baselines (1,916/531; league 236/21; manual-exclusion 1,691/429; MOFA 122/6) and confirm no version branch exists in the legacy sorter and no compatibility test imports the experimental ordering code.
