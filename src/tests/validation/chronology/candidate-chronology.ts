@@ -55,22 +55,44 @@ export interface InvalidTiming {
   reason: string;
 }
 
+/** Contract version. v2 (Stage C) replaced the flat `orderedEventIds` with `orderGroups`. */
+export const CHRONOLOGY_CONTRACT_VERSION = 2 as const;
+
+/**
+ * One position in the proven partial order (a weak order). Groups are ordered
+ * by `index`; members of a multi-member group have NO relative order.
+ */
+export interface OrderGroup {
+  /** Proven position of this group within the period. */
+  index: number;
+  /** ID-sorted for deterministic SERIALIZATION ONLY — never a chronology claim. */
+  eventIds: string[];
+  /** True only for singletons; a multi-member group claims no internal order. */
+  orderClaim: boolean;
+  /**
+   * Conservative: true for every multi-member group. The chronology layer has no
+   * event-type evidence, so no tie is ever assumed decision-irrelevant.
+   */
+  material: boolean;
+}
+
 export interface CandidateChronologyArtifact {
   /** Always true: this artifact is experimental and not authoritative. */
   experimental: true;
   /** Always false: no consumer may treat this as an official ordering. */
   authoritative: false;
+  contractVersion: typeof CHRONOLOGY_CONTRACT_VERSION;
   matchId: string;
   period: string;
   /** Deterministic fingerprint of the normalized, id-sorted input + metadata. */
   inputFingerprint: string;
   basis: TimeBasis;
   basisReason: string;
-  /** Events whose relative order is established under the selected basis. */
-  orderedEventIds: string[];
-  /** Material ties: equal timestamps where order cannot be established. */
+  /** Proven partial order: singletons and tie groups, in index order. */
+  orderGroups: OrderGroup[];
+  /** Tie ledger (reasons) for every multi-member group, same membership as orderGroups. */
   unresolvedTies: UnresolvedTie[];
-  /** Invalid or missing timing evidence observed on input fields. */
+  /** Annotation ledger: invalid timing fields observed (not an exclusive accounting category). */
   invalidTiming: InvalidTiming[];
   /** Extra rows whose id was already present (first occurrence kept). */
   duplicateIds: string[];
@@ -197,7 +219,7 @@ export function buildPeriodChronology(
   const invalidTiming = collectInvalidTiming(unique);
   const selection = selectBasis(unique, metadata);
 
-  const orderedEventIds: string[] = [];
+  const orderGroups: OrderGroup[] = [];
   const unresolvedTies: UnresolvedTie[] = [];
   const unresolvedEvents: string[] = [];
 
@@ -211,12 +233,11 @@ export function buildPeriodChronology(
     }
     for (const k of [...byKey.keys()].sort((a, b) => a - b)) {
       const group = byKey.get(k)!;
-      if (group.length === 1) {
-        orderedEventIds.push(group[0]!.id);
-      } else {
-        // Material tie: equal timestamps. IDs sorted for reproducible
-        // serialization ONLY — no order is claimed within the group.
-        const ids = group.map((e) => e.id).sort();
+      // IDs sorted for reproducible serialization ONLY — no order is claimed.
+      const ids = group.map((e) => e.id).sort();
+      const isTie = ids.length > 1;
+      orderGroups.push({ index: orderGroups.length, eventIds: ids, orderClaim: !isTie, material: isTie });
+      if (isTie) {
         unresolvedTies.push({
           eventIds: ids,
           reason: `Equal ${selection.basis} timestamps (${k}); chronology tie not resolved`,
@@ -228,9 +249,7 @@ export function buildPeriodChronology(
   }
 
   const accounted =
-    orderedEventIds.length +
-    unresolvedTies.reduce((n, t) => n + t.eventIds.length, 0) +
-    unresolvedEvents.length;
+    orderGroups.reduce((n, g) => n + g.eventIds.length, 0) + unresolvedEvents.length;
   const completeness = {
     inputCount: events.length,
     accountedCount: accounted + duplicateIds.length,
@@ -247,12 +266,13 @@ export function buildPeriodChronology(
   return {
     experimental: true,
     authoritative: false,
+    contractVersion: CHRONOLOGY_CONTRACT_VERSION,
     matchId,
     period,
     inputFingerprint: fingerprint,
     basis: selection.basis,
     basisReason: selection.reason,
-    orderedEventIds,
+    orderGroups,
     unresolvedTies,
     invalidTiming,
     duplicateIds,
@@ -298,11 +318,10 @@ export function buildMatchChronology(
     artifact.basis = "unresolved";
     artifact.basisReason = "Period is unknown or outside the recognized period set; no order claimed";
     artifact.unresolvedEvents = [
-      ...artifact.orderedEventIds,
-      ...artifact.unresolvedTies.flatMap((t) => t.eventIds),
+      ...artifact.orderGroups.flatMap((g) => g.eventIds),
       ...artifact.unresolvedEvents,
     ].sort();
-    artifact.orderedEventIds = [];
+    artifact.orderGroups = [];
     artifact.unresolvedTies = [];
     artifact.status = "unresolved";
     artifacts.push(artifact);
