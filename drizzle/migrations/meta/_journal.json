@@ -127,6 +127,13 @@
       "when": 1792588700701,
       "tag": "0017_canonical_team_analysis_cache",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1793251276492,
+      "tag": "0018_fix_team_analysis_revision_trigger",
+      "breakpoints": true
     }
   ]
 }
