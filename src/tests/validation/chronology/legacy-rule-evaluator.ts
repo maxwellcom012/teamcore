@@ -348,7 +348,7 @@ export function evaluateMatch(
   rows: readonly SyntheticEvent[],
   options: EvaluateOptions = {
     maxGroupSize: DEFAULT_OPTIONS.maxGroupSize,
-    maxSegmentCombinations: DEFAULT_OPTIONS.maxSegmentCombinations,
+    maxSegmentCombinations: DEFAULT_OPTIONS.maxSegmentProduct,
   },
 ): StageEResult {
   const { report, unique } = checkIntegrity(rows);
