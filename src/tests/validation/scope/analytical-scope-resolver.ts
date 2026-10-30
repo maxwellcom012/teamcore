@@ -79,9 +79,7 @@ function evaluateCoverage(m: MatchScopeCandidate, period: PeriodId, officialSeco
     // optical_tracking_clock alone never establishes whistle-to-whistle coverage;
     // every method needs substantiated start AND end boundaries.
     if (!ev.is_independently_aligned || ev.verification_method === "unverified" || ev.verification_method === "optical_tracking_clock" || !ev.verified_start_boundary || !ev.verified_end_boundary) {
-      add(s.source_id, "source_alignment_unverified" as never);
       add(s.source_id, "source_interval_alignment_unverified");
-      diagnostics[s.source_id] = diagnostics[s.source_id].filter((c) => (c as string) !== "source_alignment_unverified");
       ok = false;
     }
     const a = ev.start_offset_seconds, b = ev.end_offset_seconds;
