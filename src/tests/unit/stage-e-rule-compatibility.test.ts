@@ -68,8 +68,9 @@ describe("Stage E — unambiguous-order equivalence (rule by rule)", () => {
   });
 
   it("candidate equals the natural (unpinned) legacy pipeline exactly on F1", () => {
-    const legacy = runLegacy(M, F1());
-    const pinned = runLegacyPinned(M, F1());
+    const f = F1();
+    const legacy = runLegacy(M, f);
+    const pinned = runLegacyPinned(M, f);
     expect(pinned).toEqual(legacy);
     expect(legacy.sequences.map((s) => [s.ids, s.startReason, s.endReason])).toEqual([
       [["e1", "e2"], "unknown", "unsuccessful_action"],
