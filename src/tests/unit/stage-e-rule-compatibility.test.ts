@@ -214,7 +214,7 @@ describe("Stage E — period-scoped pairing", () => {
     expect(periodScopedRecoveries(rows)).toHaveLength(2);
   });
   it("a sequence never spans halftime or extra time", () => {
-    const out = runLegacy(M, [ev("h1", 2700, "pass", ok), { ...ev("h2", 2700, "turnover_lost"), period: "second_half" }]);
+    const out = runLegacy(M, [ev("h1", 2700, "pass", ok), { ...ev("h2", 2700, "pass", ok), period: "second_half" }]);
     expect(out.sequences.map((s) => s.ids)).toEqual([["h1"], ["h2"]]);
   });
   it("penalty-shootout events keep legacy behavior (no new rule invented)", () => {
@@ -226,13 +226,15 @@ describe("Stage E — period-scoped pairing", () => {
 
 describe("Stage E — match-wide duplicate identity", () => {
   it("exact duplicate rows are accounted, not double counted", () => {
-    const rows = [...F1(), F1()[1]!];
+    const f = F1();
+    const rows = [...f, f[1]!];
     const r = evaluateMatch(M, rows);
     expect(r.integrity.accounting).toEqual({ kept: 7, duplicates: 1, conflicting: 0, complete: true });
     expect(r.metrics.lost.value).toBe(2);
   });
   it("identity is match-wide: the same id in another half is a conflict", () => {
-    const rows = [...F1(), { ...F1()[1]!, period: "second_half" }];
+    const f = F1();
+    const rows = [...f, { ...f[1]!, period: "second_half" }];
     const r = evaluateMatch(M, rows);
     expect(r.refused).toBe("integrity_conflict");
     expect(r.integrity.conflicts).toEqual([{ eventId: "e2", rows: 2, reason: "same id, differing content" }]);
