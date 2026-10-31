@@ -188,6 +188,18 @@ export interface DefensiveTransitionProvenance {
   regainEventId: string | null;
   /** index(regain) − index(loss) in the existing tagged order; null without regain. */
   regainIndexDistance: number | null;
+  /** Optional canonical window certification. Legacy rows do not supply it. */
+  regainOrderEvidence?: {
+    certified: true;
+    sequenceId: string;
+    lossEventId: string;
+    regainEventId: string;
+    lossIndex: number;
+    regainIndex: number;
+    windowStartIndex: number;
+    windowEndIndex: number;
+    validWindow: true;
+  };
   /** True when any event from the loss to the end of its window shares its (period, minute, second) with a neighbour — order there is input order, not evidence. */
   orderTied: boolean;
   /** Recorded video timing on the loss event (ms into the source), else null. */
