@@ -1,3 +1,7 @@
+## Current possession-loss workspace completion
+- [ ] Repair certification gates and exact-source clips; complete shared filters and evidence disclosure.
+- [ ] Run focused regression tests and verify populated workspace interactions.
+
 # Roadmap
 
 ## Event ordering — Stage B candidate chronology engine — 28 October 2026

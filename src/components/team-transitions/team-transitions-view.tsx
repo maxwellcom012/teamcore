@@ -169,6 +169,7 @@ export function TeamTransitionsView() {
 
         <LossWorkspace
           rows={a.defensive.rows}
+          matchesInScope={a.matches}
           nameOf={nameOf}
           matchLabel={(id) => matchLabel.get(id) ?? "Match"}
           roster={clipRoster}

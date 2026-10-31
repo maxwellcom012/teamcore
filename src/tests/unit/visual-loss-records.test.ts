@@ -3,6 +3,8 @@ import type { DefensiveTransitionRow } from "@/lib/team-transitions";
 import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
 import {
   buildLossRecords,
+  explicitLossClipSource,
+  followUpFlow,
   evidenceOf,
   filterRecords,
   halfComparison,
@@ -51,8 +53,8 @@ describe("LossRecord builder", () => {
 
   it("does not place unlocated losses and does not infer period", () => {
     const recs = buildLossRecords([row({ loss: null, lossThird: null, lossChannel: null, prov: { period: null } })]);
-    expect(recs[0]!.zone).toBeNull();
-    expect(recs[0]!.period).toBeNull();
+    expect(recs[0]?.zone).toBeNull();
+    expect(recs[0]?.period).toBeNull();
     const ev = evidenceOf(recs);
     expect(ev.unlocated).toBe(1);
     expect(ev.periodUnknown).toBe(1);
@@ -76,15 +78,15 @@ describe("18-zone grid", () => {
 });
 
 describe("regain window (event-index distance, not seconds)", () => {
-  it("≤5 is within, 6 is beyond, no regain is none, always provisional", () => {
+  it("uncertified windows are withheld even with distance 5 or 6", () => {
     const recs = buildLossRecords([
       row({ recovered: true, outcome: "ball_recovered", prov: { regainEventId: "r", regainIndexDistance: 5 } }),
       row({ recovered: true, outcome: "ball_recovered", prov: { regainEventId: "r", regainIndexDistance: 6, orderTied: true } }),
       row(),
     ]);
-    expect(recs.map((r) => r.regainWindow)).toEqual(["within_5", "beyond_5", "none"]);
+    expect(recs.map((r) => r.regainWindow)).toEqual(["withheld", "withheld", "none"]);
     const s = regainWindowSummary(recs);
-    expect(s).toMatchObject({ within5: 1, beyond5: 1, recovered: 2, provisional: true });
+    expect(s).toMatchObject({ within5: 0, beyond5: 0, recovered: 2, withheld: 2 });
   });
 });
 
@@ -132,8 +134,9 @@ describe("transition provenance (additive, from loaded rows)", () => {
   it("records loss, next and regain ids with index distance", () => {
     const events = [ev("L", 1, "turnover_lost", { video_start_ms: 900, video_source_id: "v" }), ev("D", 2, "clearance"), ev("R", 3, "interception")];
     const t = analyseTeamTransitions([seq("L")], events, 1);
-    const p = t.defensive.rows[0]!.provenance!;
-    expect(t.defensive.rows[0]!.recovered).toBe(true);
+    const p = t.defensive.rows[0]?.provenance;
+    if (!p) throw new Error("Missing synthetic provenance");
+    expect(t.defensive.rows[0]?.recovered).toBe(true);
     expect(p.lossEventId).toBe("L");
     expect(p.nextEventId).toBe("D");
     expect(p.regainEventId).toBe("R");
@@ -144,7 +147,8 @@ describe("transition provenance (additive, from loaded rows)", () => {
 
   it("flags same-second ties and no recorded follow-up", () => {
     const t = analyseTeamTransitions([seq("L")], [ev("X", 1, "pass"), ev("L", 1, "turnover_lost")], 1);
-    const p = t.defensive.rows[0]!.provenance!;
+    const p = t.defensive.rows[0]?.provenance;
+    if (!p) throw new Error("Missing synthetic provenance");
     expect(p.orderTied).toBe(true);
     expect(p.nextEventId).toBeNull();
     expect(p.nextEventFamily).toBe("none");
@@ -166,5 +170,57 @@ describe("timeline", () => {
     expect(t.outOfRange).toBe(1);
     expect(t.unknownMinute).toBe(1);
     expect(t.periods.get("first_half")?.get(10)).toBe(1);
+  });
+});
+
+
+describe("strict evidence and linked dimensions", () => {
+  const certified = (distance: number, extra: Partial<DefensiveTransitionRow["provenance"]> = {}) => row({
+    sequenceId: "seq", recovered: true, outcome: "ball_recovered", prov: {
+      regainEventId: "r", regainIndexDistance: distance,
+      regainOrderEvidence: { certified: true, validWindow: true, sequenceId: "seq", lossEventId: "e1", regainEventId: "r", lossIndex: 10, regainIndex: 10 + distance, windowStartIndex: 10, windowEndIndex: 20 },
+      ...extra,
+    },
+  });
+  it("confirmed quick regain requires exact valid window and max four intervening events", () => {
+    const r = buildLossRecords([certified(5), certified(6), certified(0), certified(-1), certified(5, { orderTied: true }), certified(5, { period: null }), certified(5, { regainEventId: "wrong" })]);
+    expect(r.map((x) => x.regainWindow)).toEqual(["within_5", "beyond_5", "withheld", "withheld", "withheld", "withheld", "withheld"]);
+    expect(regainWindowSummary(r)).toMatchObject({ within5: 1, beyond5: 1, withheld: 5 });
+  });
+  it("requires exact explicit registered source without period fallback", () => {
+    const source = { id: "v", match_id: "m1", period: "first_half", kind: "url" as const, source_url: "https://example.org/match.mp4", duration_ms: 5000, clock_offset_ms: 0, file_name: null, file_size: null, mime_type: null, label: null };
+    const record = buildLossRecords([row({ prov: { videoStartMs: 1000, videoSourceId: "v" } })])[0];
+    if (!record) throw new Error("Missing synthetic record");
+    expect(explicitLossClipSource(record, [source])).toBe(source);
+    expect(explicitLossClipSource({ ...record, videoSourceId: null }, [source])).toBeNull();
+    expect(explicitLossClipSource({ ...record, videoSourceId: "missing" }, [source])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, match_id: "wrong" }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, kind: "local_file" }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, source_url: "blob:temporary" }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, duration_ms: 900 }])).toBeNull();
+  });
+  it("invalid coordinates and offsets stay unavailable; zero video offset is valid", () => {
+    const r = buildLossRecords([row({ loss: { x: NaN, y: 1 }, prov: { videoStartMs: -1 } }), row({ prov: { videoStartMs: Infinity } }), row({ prov: { videoStartMs: 0, videoSourceId: "v" } })]);
+    expect(r.map((x) => x.videoTiming)).toEqual([false, false, true]);
+    expect(r[0]?.point).toBeNull();
+    expect(evidenceOf(r)).toMatchObject({ videoLinked: 1, videoUnlinked: 2 });
+  });
+  it("does not fabricate a follow-up when its event ID or type is absent", () => {
+    const r = buildLossRecords([row({ prov: { nextEventFamily: "own_regain" } }), row({ prov: { nextEventId: "n", nextEventType: "interception", nextEventFamily: "own_regain" } })]);
+    expect(r.map((x) => x.nextFamily)).toEqual(["none", "own_regain"]);
+    const f = followUpFlow(r);
+    expect(f.left.reduce((sum, x) => sum + x.count, 0)).toBe(2);
+    expect(f.right.reduce((sum, x) => sum + x.count, 0)).toBe(2);
+  });
+  it("every chart conserves the same records across combined filters and event selection", () => {
+    const records = buildLossRecords([row({ sequenceId: "a" }), row({ sequenceId: "b", lossAction: "pass" })]);
+    const selection = { zone: 9, third: "middle" as const, reasonKey: "turnover_lost", lossAction: "turnover_lost", playerId: "p1", period: "first_half", minuteFrom: 10, minuteTo: 15, outcome: "not_tagged" as const, nextFamily: "none" as const, eventId: "a" };
+    const filtered = filterRecords(records, selection);
+    expect(filtered.map((x) => x.id)).toEqual(["a"]);
+    expect(evidenceOf(filtered).losses).toBe(1);
+    expect(zoneCounts(filtered).reduce((a, b) => a + b, 0)).toBe(1);
+    expect(reasonNodes(filtered).reduce((a, b) => a + b.count, 0)).toBe(1);
+    expect(playerRows(filtered).rows.reduce((a, b) => a + b.losses, 0)).toBe(1);
+    expect(filterRecords(records, {})).toHaveLength(2);
   });
 });

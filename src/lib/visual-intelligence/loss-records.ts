@@ -20,6 +20,7 @@ import type {
   DefensiveTransitionOutcome,
   DefensiveTransitionRow,
 } from "@/lib/team-transitions";
+import { isSafeVideoUrl, type VideoSourceRow } from "@/lib/matches/video-sync";
 
 export const QUICK_REGAIN_MAX_INDEX_DISTANCE = 5;
 
@@ -34,7 +35,7 @@ export type NextEventFamily =
   | "conceded_goal"
   | "other"
   | "none";
-export type RegainWindow = "within_5" | "beyond_5" | "none";
+export type RegainWindow = "within_5" | "beyond_5" | "withheld" | "none";
 
 export interface LossRecord {
   id: string; // sequence id — unique per canonical loss
@@ -65,6 +66,7 @@ export interface LossRecord {
   videoTiming: boolean;
   videoStartMs: number | null;
   videoSourceId: string | null;
+  videoLinked: boolean;
 }
 
 
@@ -110,15 +112,44 @@ export function thirdOfZone(zone: number): LossThird {
 }
 
 function nextFamilyOf(row: DefensiveTransitionRow): NextEventFamily {
-  return row.provenance?.nextEventFamily ?? "none";
+  return row.provenance?.nextEventId && row.provenance.nextEventType
+    ? row.provenance.nextEventFamily : "none";
+}
+
+/** Certification must bind this exact canonical loss and its entire valid window. */
+export function certifiedRegainDistance(row: DefensiveTransitionRow): number | null {
+  const p = row.provenance;
+  const e = p?.regainOrderEvidence;
+  if (!row.recovered || !p?.period || !p.lossEventId || !p.regainEventId || !e ||
+      e.certified !== true || e.validWindow !== true || p.orderTied ||
+      e.sequenceId !== row.sequenceId || e.lossEventId !== p.lossEventId || e.regainEventId !== p.regainEventId) return null;
+  const indices = [e.lossIndex, e.regainIndex, e.windowStartIndex, e.windowEndIndex];
+  if (!indices.every((i) => Number.isInteger(i) && i >= 0) ||
+      e.windowStartIndex > e.lossIndex || e.lossIndex >= e.regainIndex || e.regainIndex > e.windowEndIndex) return null;
+  const distance = e.regainIndex - e.lossIndex;
+  return distance === p.regainIndexDistance ? distance : null;
+}
+
+/** No period/match fallback and no device-local source. Offset is into the explicit source. */
+export function explicitLossClipSource(record: LossRecord, sources: readonly VideoSourceRow[]): VideoSourceRow | null {
+  if (!record.lossEventId || !record.matchId || !record.videoLinked || !record.videoSourceId || record.videoStartMs == null) return null;
+  const matches = sources.filter((s) => s.id === record.videoSourceId && s.match_id === record.matchId);
+  if (matches.length !== 1) return null;
+  const source = matches[0];
+  if (record.period && source?.period !== record.period) return null;
+  if (!source || (source.kind !== "server" && source.kind !== "url") || !source.source_url || !isSafeVideoUrl(source.source_url)) return null;
+  if (source.duration_ms != null && (!Number.isFinite(source.duration_ms) || source.duration_ms <= record.videoStartMs)) return null;
+  return source;
 }
 
 export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossRecord[] {
   return rows.map((row) => {
     const p = row.provenance;
     const reason = reasonOf(row);
-    const point = row.loss ? { x: row.loss.x, y: row.loss.y } : null;
-    const dist = p?.regainIndexDistance ?? null;
+    const point = row.loss && [row.loss.x, row.loss.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 100)
+      ? { x: row.loss.x, y: row.loss.y } : null;
+    const dist = certifiedRegainDistance(row);
+    const videoStartMs = typeof p?.videoStartMs === "number" && Number.isFinite(p.videoStartMs) && p.videoStartMs >= 0 ? p.videoStartMs : null;
     return {
       id: row.sequenceId,
       matchId: row.matchId,
@@ -129,8 +160,8 @@ export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossR
       reasonLabel: reason.label,
       outcome: row.outcome,
       point,
-      third: row.lossThird,
-      channel: row.lossChannel,
+      third: point ? row.lossThird : null,
+      channel: point ? row.lossChannel : null,
       zone: point ? zoneOf(point) : null,
       period: p?.period ?? null,
       minute: p?.minute ?? null,
@@ -142,14 +173,15 @@ export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossR
       regainEventId: p?.regainEventId ?? null,
       regainIndexDistance: dist,
       regainWindow:
-        !row.recovered || dist == null
-          ? "none"
+        !row.recovered ? "none" : dist == null
+          ? "withheld"
           : dist <= QUICK_REGAIN_MAX_INDEX_DISTANCE
             ? "within_5"
             : "beyond_5",
       orderTied: p?.orderTied ?? false,
-      videoTiming: p?.videoStartMs != null,
-      videoStartMs: p?.videoStartMs ?? null,
+      videoTiming: videoStartMs != null,
+      videoLinked: videoStartMs != null && !!p?.videoSourceId && !!p.lossEventId,
+      videoStartMs,
       videoSourceId: p?.videoSourceId ?? null,
     };
   });
@@ -161,6 +193,9 @@ export interface LossSelection {
   zone?: number;
   third?: LossThird;
   reasonKey?: string;
+  lossAction?: string;
+  eventId?: string;
+  nextFamily?: NextEventFamily;
   playerId?: string;
   period?: string; // "__unknown" for unrecorded
   minuteFrom?: number;
@@ -179,6 +214,9 @@ export function matchesSelection(r: LossRecord, s: LossSelection, skip?: Selecti
   if (on("zone") && r.zone !== s.zone) return false;
   if (on("third") && r.third !== s.third) return false;
   if (on("reasonKey") && r.reasonKey !== s.reasonKey) return false;
+  if (on("lossAction") && (r.lossAction ?? "__unknown") !== s.lossAction) return false;
+  if (on("eventId") && r.id !== s.eventId) return false;
+  if (on("nextFamily") && r.nextFamily !== s.nextFamily) return false;
   if (on("playerId") && r.playerId !== s.playerId) return false;
   if (on("period") && (r.period ?? UNKNOWN_PERIOD) !== s.period) return false;
   if (on("minuteFrom") || on("minuteTo")) {
@@ -211,6 +249,8 @@ export interface Evidence {
   videoTiming: number;
   noVideoTiming: number;
   orderTied: number;
+  videoLinked: number;
+  videoUnlinked: number;
   smallSample: boolean;
 }
 
@@ -230,6 +270,8 @@ export function evidenceOf(records: readonly LossRecord[]): Evidence {
     videoTiming,
     noVideoTiming: records.length - videoTiming,
     orderTied: records.filter((r) => r.orderTied).length,
+    videoLinked: records.filter((r) => r.videoLinked).length,
+    videoUnlinked: records.filter((r) => !r.videoLinked).length,
     smallSample: records.length < SMALL_SAMPLE,
   };
 }
@@ -249,7 +291,7 @@ export function countBy<K extends string | number>(
 
 export function zoneCounts(records: readonly LossRecord[]): number[] {
   const out = new Array<number>(ZONE_COLS * ZONE_ROWS).fill(0);
-  for (const r of records) if (r.zone != null) out[r.zone]! += 1;
+  for (const r of records) if (r.zone != null) out[r.zone] = (out[r.zone] ?? 0) + 1;
   return out;
 }
 
@@ -302,6 +344,7 @@ export interface RegainWindowSummary {
   within5Tied: number;
   /** Always true in production: tagged order is not certified. */
   provisional: true;
+  withheld: number;
 }
 
 export function regainWindowSummary(records: readonly LossRecord[]): RegainWindowSummary {
@@ -314,7 +357,8 @@ export function regainWindowSummary(records: readonly LossRecord[]): RegainWindo
       if (r.orderTied) within5Tied++;
     } else if (r.regainWindow === "beyond_5") beyond5++;
   }
-  return { recovered: within5 + beyond5, within5, beyond5, within5Tied, provisional: true };
+  const withheld = records.filter((r) => r.regainWindow === "withheld").length;
+  return { recovered: within5 + beyond5 + withheld, within5, beyond5, within5Tied, provisional: true, withheld };
 }
 
 export const MINUTE_BUCKET = 5;

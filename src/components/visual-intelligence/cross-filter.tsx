@@ -63,12 +63,12 @@ export interface Chip {
 
 export function SelectionChips({ chips, onReset }: { chips: Chip[]; onReset: () => void }) {
   if (chips.length === 0) {
-    return <div className="text-xs text-muted-foreground">Click a zone, reason, player, period or outcome to filter every view.</div>;
+    return null;
   }
   return (
     <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
       {chips.map((c) => (
-        <button
+        <Button variant="ghost"
           key={c.key}
           type="button"
           onClick={c.onClear}
@@ -77,7 +77,7 @@ export function SelectionChips({ chips, onReset }: { chips: Chip[]; onReset: () 
         >
           {c.label}
           <X className="h-3 w-3" aria-hidden />
-        </button>
+        </Button>
       ))}
       <Button size="sm" variant="ghost" className="h-6 px-2 text-xs" onClick={onReset}>
         Reset all
