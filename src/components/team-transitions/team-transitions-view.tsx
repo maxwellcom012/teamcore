@@ -28,7 +28,10 @@ import {
 } from "./transition-maps";
 import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { analysePossessionLoss } from "@/lib/team-possession-loss";
-import { PossessionLossPanel } from "./possession-loss-panel";
+// Legacy PossessionLossPanel (second loss definition) is no longer mounted;
+// kept intact for later retirement.
+import { LossWorkspace } from "@/components/visual-intelligence/loss/loss-workspace";
+import type { RosterPlayer as ClipRosterPlayer } from "@/components/matches/squad-picker";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
 interface RosterPlayer {
@@ -55,10 +58,19 @@ export function TeamTransitionsView() {
   });
 
   const analysis = datasetQ.data?.result.analysis ?? null;
-  const lossAnalysis = datasetQ.data?.result.lossAnalysis ?? null;
   const matchLabel = useMemo(() => new Map(datasetQ.data?.result.labels ?? []), [datasetQ.data]);
   const roster = useMemo(
     () => new Map(((rosterQ.data?.rows ?? []) as RosterPlayer[]).map((p) => [p.id, p])),
+    [rosterQ.data],
+  );
+  const clipRoster = useMemo(
+    () =>
+      new Map<string, ClipRosterPlayer>(
+        ((rosterQ.data?.rows ?? []) as (RosterPlayer & { primary_position?: string | null; photo_path?: string | null })[]).map((p) => [
+          p.id,
+          { id: p.id, full_name: p.full_name, jersey_number: p.jersey_number ?? null, primary_position: p.primary_position ?? null, photo_path: p.photo_path ?? null },
+        ]),
+      ),
     [rosterQ.data],
   );
   const nameOf = (id: string) => {
@@ -155,7 +167,12 @@ export function TeamTransitionsView() {
           ) : null}
         </Panel>
 
-        {lossAnalysis ? <PossessionLossPanel analysis={lossAnalysis} /> : null}
+        <LossWorkspace
+          rows={a.defensive.rows}
+          nameOf={nameOf}
+          matchLabel={(id) => matchLabel.get(id) ?? "Match"}
+          roster={clipRoster}
+        />
 
         {/* maps */}
         <div className="grid gap-4 xl:grid-cols-2">

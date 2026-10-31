@@ -30,5 +30,5 @@ export function analysisCacheKey(section: string, ids: string[], filters: unknow
     if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)).map(([k, value]) => [k, stable(value)]));
     return v;
   };
-  return JSON.stringify(["canonical-team-v3", section, [...new Set(ids)].sort(), stable(filters)]);
+  return JSON.stringify(["canonical-team-v4", section, [...new Set(ids)].sort(), stable(filters)]);
 }

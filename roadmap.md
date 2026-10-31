@@ -117,3 +117,10 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 
 - [x] Live Analysis: offline device sessions + auto upload, Coach Report (10-minute windows, half, match; maps with numbers)
 - [x] Live Analysis: quick bench mode (zone + one-tap action, keyboard) and key-moment star
+
+## Visual Football Intelligence — How do we lose possession?
+- [x] Additive provenance on canonical defensive transition rows (loss/next/regain ids, period, minute, video timing, tie flag)
+- [x] Single LossRecord dataset + shared cross-filter; linked pitch zones/points/density, reason treemap, follow-up flow, timeline, players, list, event drawer with verified clip
+- [x] Mounted on Team Profile → Out of Possession → Transitions
+- [ ] Later: retire legacy src/lib/team-possession-loss + possession-loss-panel (no longer mounted; still computed server-side)
+- [ ] Later: apply the pattern to Possession, Offensive/Defensive Organisation, Set Pieces, Player Analysis, Team Performance
