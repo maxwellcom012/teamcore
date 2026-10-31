@@ -130,7 +130,7 @@ describe("transition provenance (additive, from loaded rows)", () => {
   });
 
   it("records loss, next and regain ids with index distance", () => {
-    const events = [ev("L", 1, "turnover_lost", { video_start_ms: 900, video_source_id: "v" }), ev("D", 2, "tackle"), ev("R", 3, "interception")];
+    const events = [ev("L", 1, "turnover_lost", { video_start_ms: 900, video_source_id: "v" }), ev("D", 2, "clearance"), ev("R", 3, "interception")];
     const t = analyseTeamTransitions([seq("L")], events, 1);
     const p = t.defensive.rows[0]!.provenance!;
     expect(t.defensive.rows[0]!.recovered).toBe(true);
