@@ -34,6 +34,7 @@ import {
   channelOf,
   isOwnOnBallAction,
   isRegainEvent,
+  isRestartEvent,
   type MatchSequence,
   type PitchChannel,
   type SequenceEndReason,
@@ -173,6 +174,16 @@ export interface DefensiveTransitionProvenance {
   nextEventId: string | null;
   nextEventType: string | null;
   nextEventSide: "own" | "opponent" | null;
+  /** Taxonomy family of that next event (same shared predicates as the window). */
+  nextEventFamily:
+    | "own_regain"
+    | "own_defensive"
+    | "own_on_ball"
+    | "restart"
+    | "opponent_tag"
+    | "conceded_goal"
+    | "other"
+    | "none";
   /** The tagged regain that set `recovered`, if any. */
   regainEventId: string | null;
   /** index(regain) − index(loss) in the existing tagged order; null without regain. */
@@ -361,6 +372,24 @@ function provenanceOf(
       }
     }
   }
+  let nextEventFamily: DefensiveTransitionProvenance["nextEventFamily"] = "none";
+  if (next) {
+    const se = asSequenceEvent(next);
+    nextEventFamily =
+      next.event_type === CONCEDED_GOAL_TYPE
+        ? "conceded_goal"
+        : !isOwn(next)
+          ? "opponent_tag"
+          : isRegainEvent(se)
+            ? "own_regain"
+            : isRestartEvent(se)
+              ? "restart"
+              : isDefensiveAction(next as never)
+                ? "own_defensive"
+                : isOwnOnBallAction(se)
+                  ? "own_on_ball"
+                  : "other";
+  }
   return {
     lossEventId: lossEvent?.id ?? null,
     period: lossEvent?.period ?? null,
@@ -369,6 +398,7 @@ function provenanceOf(
     nextEventId: next?.id ?? null,
     nextEventType: next?.event_type ?? null,
     nextEventSide: next ? (isOwn(next) ? "own" : "opponent") : null,
+    nextEventFamily,
     regainEventId: regainIndex >= 0 ? list[regainIndex]!.id : null,
     regainIndexDistance: regainIndex >= 0 ? regainIndex - from : null,
     orderTied,

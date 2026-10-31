@@ -20,8 +20,6 @@ import type {
   DefensiveTransitionOutcome,
   DefensiveTransitionRow,
 } from "@/lib/team-transitions";
-import { RESTART_START_TYPES } from "@/lib/sequences/sequence-semantics";
-import { CONCEDED_GOAL_TYPE } from "@/lib/matches/conceded-goal";
 
 export const QUICK_REGAIN_MAX_INDEX_DISTANCE = 5;
 
@@ -34,6 +32,7 @@ export type NextEventFamily =
   | "restart"
   | "opponent_tag"
   | "conceded_goal"
+  | "other"
   | "none";
 export type RegainWindow = "within_5" | "beyond_5" | "none";
 
@@ -67,7 +66,6 @@ export interface LossRecord {
   videoSourceId: string | null;
 }
 
-const RESTARTS = new Set<string>(RESTART_START_TYPES);
 
 const REASON_LABEL: Record<string, string> = {
   turnover_lost: "Turnover tagged",
@@ -111,14 +109,7 @@ export function thirdOfZone(zone: number): LossThird {
 }
 
 function nextFamilyOf(row: DefensiveTransitionRow): NextEventFamily {
-  const p = row.provenance;
-  if (!p?.nextEventId) return "none";
-  if (p.nextEventType === CONCEDED_GOAL_TYPE) return "conceded_goal";
-  if (p.nextEventSide === "opponent") return "opponent_tag";
-  if (p.regainEventId && p.regainEventId === p.nextEventId) return "own_regain";
-  if (p.nextEventType && RESTARTS.has(p.nextEventType)) return "restart";
-  if (row.defensiveActions > 0 && !row.recovered) return "own_defensive";
-  return row.recovered ? "own_defensive" : "own_on_ball";
+  return row.provenance?.nextEventFamily ?? "none";
 }
 
 export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossRecord[] {
