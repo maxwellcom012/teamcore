@@ -136,6 +136,7 @@ export function explicitLossClipSource(record: LossRecord, sources: readonly Vid
   const matches = sources.filter((s) => s.id === record.videoSourceId && s.match_id === record.matchId);
   if (matches.length !== 1) return null;
   const source = matches[0];
+  if (record.period && source?.period !== record.period) return null;
   if (!source || (source.kind !== "server" && source.kind !== "url") || !source.source_url || !isSafeVideoUrl(source.source_url)) return null;
   if (source.duration_ms != null && (!Number.isFinite(source.duration_ms) || source.duration_ms <= record.videoStartMs)) return null;
   return source;

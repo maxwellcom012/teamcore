@@ -91,7 +91,7 @@ export interface LossWorkspaceProps {
 
 export function LossWorkspace(props: LossWorkspaceProps) {
   return (
-    <MultiMatchClipProvider roster={props.roster}>
+    <MultiMatchClipProvider roster={props.roster} exactSourceOnly>
       <LossWorkspaceInner {...props} />
     </MultiMatchClipProvider>
   );
@@ -215,6 +215,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
 
         <section aria-labelledby="loss-list" className="min-w-0 xl:col-span-2">
           <h3 id="loss-list" className="mb-2 text-sm font-semibold">Losses in this selection ({filtered.length})</h3>
+          {filtered.length === 0 ? <p className="text-sm text-muted-foreground">No canonical losses match these filters.</p> : null}
           <LossList records={filtered} nameOf={nameOf} matchLabel={matchLabel} onPick={setSelected} />
         </section>
       </CardContent>
@@ -361,7 +362,7 @@ function ThirdsCompare({ records, third, onThird }: { records: LossRecord[]; thi
             onClick={() => onThird(k)}
             aria-pressed={third === k}
             style={{ width: `${Math.max(w, 12)}%` }}
-            className={`flex flex-col items-center justify-center border-r border-border/60 text-[10px] last:border-r-0 ${third === k ? "bg-primary/25" : "bg-muted/40 hover:bg-muted"}`}
+            className={`h-full min-w-0 flex-col items-center justify-center rounded-none px-0 text-wrap border-r border-border/60 text-[10px] last:border-r-0 ${third === k ? "bg-primary/25" : "bg-muted/40 hover:bg-muted"}`}
           >
             <span className="font-semibold tabular-nums">{n} · {pctOf(n, located.length)}</span>
             <span className="text-muted-foreground">{THIRD_LABEL[k]}</span>
@@ -403,7 +404,7 @@ function ReasonTreemap({ records, active, onPick }: { records: LossRecord[]; act
         })}
       </svg>
       <ol className="mt-2 space-y-0.5 text-xs">
-        {nodes.slice(0, 8).map((n) => (
+        {nodes.map((n) => (
           <li key={n.key}>
             <Button variant="ghost" type="button" onClick={() => onPick(n.key)} className={`flex w-full items-center gap-2 rounded px-1 py-0.5 text-left ${active === n.key ? "bg-primary/15" : "hover:bg-muted"}`}>
               <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tone(n.group) }} />
@@ -511,7 +512,7 @@ function Timeline({ records, selection, onPeriod, onBucket }: {
                 const on = selection.minuteFrom === b && selection.period === p;
                 return (
                   <Button variant="ghost" key={b} type="button" onClick={() => onBucket(p, b)} aria-pressed={on} aria-label={`Minute ${b}–${b + MINUTE_BUCKET - 1}: ${n}`} title={`${b}'–${b + MINUTE_BUCKET - 1}': ${n}`}
-                    className={`flex-1 rounded-t-sm ${on ? "bg-primary" : "bg-chart-5/70 hover:bg-chart-5"}`} style={{ height: `${Math.max(n ? 6 : 1, (n * 100) / max)}%` }} />
+                    className={`min-w-0 flex-1 rounded-none rounded-t-sm p-0 ${on ? "bg-primary" : "bg-chart-5/70 hover:bg-chart-5"}`} style={{ height: `${Math.max(n ? 6 : 1, (n * 100) / max)}%` }} />
                 );
               })}
             </div>
@@ -542,7 +543,7 @@ function Players({ records, active, nameOf, onPick }: { records: LossRecord[]; a
   return (
     <div>
       <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
-        {rows.slice(0, 15).map((r) => (
+        {rows.map((r) => (
           <li key={r.playerId}>
             <Button variant="ghost" type="button" onClick={() => onPick(r.playerId)} aria-pressed={active === r.playerId} className={`grid w-full grid-cols-[minmax(0,9rem)_1fr_2rem] items-center gap-2 rounded px-1 py-0.5 text-left text-xs ${active === r.playerId ? "bg-primary/15" : "hover:bg-muted"}`}>
               <span className="truncate">{nameOf(r.playerId)}</span>
@@ -636,6 +637,7 @@ function LossDrawer({ record, onClose, nameOf, matchLabel }: { record: LossRecor
   if (!record?.videoLinked) videoState = "An explicit event video source ID and valid video offset are required; clip unavailable.";
   else if (sourcesQ.isLoading) videoState = "Checking the match's registered video…";
   else if (sourcesQ.error) videoState = "The match's video sources could not be read, so no clip is offered.";
+  else if (!overlay) videoState = "Recorded action and clock fields are incomplete; clip withheld without inventing values.";
   else if (!source) videoState = "Video timing exists, but no registered video source matches this event.";
   else if (!persistent) videoState = "Only a device-local file is linked to this event; it is not an accepted video source.";
   else videoState = `Registered ${source.kind === "server" ? "uploaded" : "linked"} video${source.label ? ` · ${source.label}` : ""}.`;

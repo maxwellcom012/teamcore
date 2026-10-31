@@ -57,11 +57,14 @@ export function MultiMatchClipProvider({
    */
   sourceKey = "match-video-sources",
   readSources,
+  exactSourceOnly = false,
 }: {
   roster: Map<string, RosterPlayer>;
   children: ReactNode;
   sourceKey?: string;
   readSources?: (matchId: string) => Promise<VideoSourceRow[]>;
+  /** Evidence workspaces must never fall back to a period source. */
+  exactSourceOnly?: boolean;
 }) {
   const qc = useQueryClient();
   const fetchSources = useServerFn(listVideoSources);
@@ -97,10 +100,12 @@ export function MultiMatchClipProvider({
         } catch {
           sources = [];
         }
-        setClip(resolveClip({ event, sources, sessionUrl, roll }));
+        if (exactSourceOnly) sources = sources.filter((source) =>
+          !!event.video_source_id && source.id === event.video_source_id && source.match_id === matchId && source.kind !== "local_file");
+        setClip(resolveClip({ event: exactSourceOnly ? { ...event, period: undefined } : event, sources, sessionUrl, roll }));
       })();
     },
-    [qc, fetchSources, readSources, sourceKey, sessionUrl, roll],
+    [qc, fetchSources, readSources, sourceKey, sessionUrl, roll, exactSourceOnly],
   );
 
 
