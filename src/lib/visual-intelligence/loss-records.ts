@@ -40,6 +40,7 @@ export interface LossRecord {
   id: string; // sequence id — unique per canonical loss
   matchId: string | null;
   playerId: string | null;
+  lossAction: string | null;
   reasonKey: string;
   reasonGroup: string;
   reasonLabel: string;
@@ -122,6 +123,7 @@ export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossR
       id: row.sequenceId,
       matchId: row.matchId,
       playerId: row.lossPlayerId,
+      lossAction: row.lossAction,
       reasonKey: reason.key,
       reasonGroup: reason.group,
       reasonLabel: reason.label,
