@@ -615,9 +615,9 @@ function LossDrawer({ record, onClose, nameOf, matchLabel }: { record: LossRecor
     enabled: needSources,
     staleTime: 60_000,
   });
-  const overlay: OverlayEvent | null = record && record.lossEventId ? {
+  const overlay: OverlayEvent | null = record && record.lossEventId && record.minute != null && record.second != null && record.lossAction ? {
     id: record.lossEventId,
-    event_type: record.lossAction ?? "turnover_lost",
+    event_type: record.lossAction,
     outcome: "unsuccessful",
     minute: record.minute,
     second: record.second,

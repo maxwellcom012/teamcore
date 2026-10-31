@@ -303,7 +303,6 @@ export function TeamTransitionsView() {
               <div className="mb-2 text-xs font-medium">Where we lost it</div>
               <TransitionLossMap
                 rows={a.defensive.rows}
-          matchesInScope={a.matches}
                 emptyText="No loss in this scope carries a tagged location."
               />
               <MapLegend items={DEFENCE_LEGEND} />
