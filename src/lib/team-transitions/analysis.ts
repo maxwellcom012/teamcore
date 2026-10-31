@@ -55,6 +55,9 @@ export interface TransitionEvent {
   outcome?: string | null;
   side?: string | null;
   player_id?: string | null;
+  /** Read only for provenance (clip lookup). Never used for ordering. */
+  video_start_ms?: number | null;
+  video_source_id?: string | null;
 }
 
 /** Regains — the only starts that make a possession an attacking transition. */
@@ -152,6 +155,33 @@ export interface DefensiveTransitionRow {
    */
   concededLinked: boolean;
   outcome: DefensiveTransitionOutcome;
+  /**
+   * Additive provenance — copied from rows already loaded, never computed into
+   * any count above. Ordering is the existing tagged order (period, minute,
+   * second); no tie-break is added here.
+   */
+  provenance?: DefensiveTransitionProvenance;
+}
+
+export interface DefensiveTransitionProvenance {
+  lossEventId: string | null;
+  /** Recorded period of the loss event; null when not recorded. */
+  period: string | null;
+  minute: number | null;
+  second: number | null;
+  /** First recorded event after the loss in the same period, if any. */
+  nextEventId: string | null;
+  nextEventType: string | null;
+  nextEventSide: "own" | "opponent" | null;
+  /** The tagged regain that set `recovered`, if any. */
+  regainEventId: string | null;
+  /** index(regain) − index(loss) in the existing tagged order; null without regain. */
+  regainIndexDistance: number | null;
+  /** True when any event from the loss to the end of its window shares its (period, minute, second) with a neighbour — order there is input order, not evidence. */
+  orderTied: boolean;
+  /** Recorded video timing on the loss event (ms into the source), else null. */
+  videoStartMs: number | null;
+  videoSourceId: string | null;
 }
 
 export type DefensiveTransitionOutcome =
@@ -302,6 +332,50 @@ const bump = (m: Map<string, number>, k: string | null | undefined) => {
   if (!k) return;
   m.set(k, (m.get(k) ?? 0) + 1);
 };
+
+const finiteOrNull = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+
+function provenanceOf(
+  lossEvent: TransitionEvent | null,
+  list: readonly TransitionEvent[],
+  from: number,
+  windowEnd: number,
+  regainIndex: number,
+): DefensiveTransitionProvenance {
+  const next =
+    from >= 0 && from + 1 < list.length &&
+    (list[from + 1]!.period ?? null) === (lossEvent?.period ?? null)
+      ? list[from + 1]!
+      : null;
+  let orderTied = false;
+  if (from >= 0) {
+    const lo = Math.max(0, from - 1);
+    const hi = Math.min(list.length - 1, Math.max(windowEnd, from) + 1);
+    for (let i = lo; i < hi; i++) {
+      const a = list[i]!;
+      const b = list[i + 1]!;
+      if ((a.period ?? null) === (b.period ?? null) && clockOf(a) === clockOf(b)) {
+        orderTied = true;
+        break;
+      }
+    }
+  }
+  return {
+    lossEventId: lossEvent?.id ?? null,
+    period: lossEvent?.period ?? null,
+    minute: finiteOrNull(lossEvent?.minute),
+    second: finiteOrNull(lossEvent?.second),
+    nextEventId: next?.id ?? null,
+    nextEventType: next?.event_type ?? null,
+    nextEventSide: next ? (isOwn(next) ? "own" : "opponent") : null,
+    regainEventId: regainIndex >= 0 ? list[regainIndex]!.id : null,
+    regainIndexDistance: regainIndex >= 0 ? regainIndex - from : null,
+    orderTied,
+    videoStartMs: finiteOrNull(lossEvent?.video_start_ms),
+    videoSourceId: lossEvent?.video_source_id ?? null,
+  };
+}
 
 // -- Main -----------------------------------------------------------------
 
@@ -457,12 +531,15 @@ export function analyseTeamTransitions(
     let defensiveActions = 0;
     let recovered = false;
     let concededLinked = false;
+    let regainIndex = -1;
+    let windowEnd = from;
 
     if (from >= 0) {
       for (let i = from + 1; i < list.length; i++) {
         const e = list[i]!;
         // A period boundary ends the window: nothing is carried across halves.
         if ((e.period ?? null) !== (lossEvent?.period ?? null)) break;
+        windowEnd = i;
         if (e.event_type === CONCEDED_GOAL_TYPE) {
           concededLinked = true;
           break;
@@ -471,6 +548,7 @@ export function analyseTeamTransitions(
         const se = asSequenceEvent(e);
         if (isRegainEvent(se)) {
           recovered = true;
+          regainIndex = i;
           if (isDefensiveAction(e as never)) defensiveActions++;
           break;
         }
@@ -507,6 +585,7 @@ export function analyseTeamTransitions(
       recovered,
       concededLinked,
       outcome,
+      provenance: provenanceOf(lossEvent, list, from, windowEnd, regainIndex),
     };
     defensiveRows.push(row);
     bump(lossReasonCounts, row.lossReason);
