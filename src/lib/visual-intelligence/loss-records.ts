@@ -318,14 +318,21 @@ export function regainWindowSummary(records: readonly LossRecord[]): RegainWindo
 }
 
 export const MINUTE_BUCKET = 5;
+/** Recorded minutes above this are kept out of the chart and disclosed, never corrected. */
+export const MAX_PLOTTED_MINUTE = 130;
 
 /** Recorded minute buckets per recorded period. Unknown minute counted apart. */
 export function timeline(records: readonly LossRecord[]) {
   const periods = new Map<string, Map<number, number>>();
   let unknownMinute = 0;
+  let outOfRange = 0;
   for (const r of records) {
     if (r.minute == null) {
       unknownMinute++;
+      continue;
+    }
+    if (r.minute < 0 || r.minute > MAX_PLOTTED_MINUTE) {
+      outOfRange++;
       continue;
     }
     const p = r.period ?? UNKNOWN_PERIOD;
@@ -334,7 +341,7 @@ export function timeline(records: readonly LossRecord[]) {
     m.set(b, (m.get(b) ?? 0) + 1);
     periods.set(p, m);
   }
-  return { periods, unknownMinute };
+  return { periods, unknownMinute, outOfRange };
 }
 
 /** Half comparison only from recorded periods; null when either half is absent. */

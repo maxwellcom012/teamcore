@@ -514,6 +514,7 @@ function Timeline({ records, selection, onPeriod, onBucket }: {
           <span className="text-muted-foreground">Half comparison withheld — both halves need recorded period data in this selection{half.unknown ? ` (${half.unknown} losses have no recorded period)` : ""}.</span>
         )}
         {t.unknownMinute ? <span className="ml-1 text-muted-foreground">{t.unknownMinute} without a recorded minute.</span> : null}
+        {t.outOfRange ? <span className="ml-1 font-medium text-warning-foreground dark:text-warning">{t.outOfRange} recorded with a minute above 130 — kept off the chart as a tagging-clock issue, not corrected.</span> : null}
         <span className="ml-1 text-muted-foreground">Minutes are as recorded; the half is never inferred from the minute.</span>
       </div>
     </div>

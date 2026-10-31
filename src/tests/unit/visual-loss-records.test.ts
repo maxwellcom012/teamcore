@@ -157,3 +157,14 @@ describe("treemap layout", () => {
     expect(r.reduce((s, x) => s + x.w * x.h, 0)).toBeCloseTo(6000, 6);
   });
 });
+
+import { timeline } from "@/lib/visual-intelligence/loss-records";
+describe("timeline", () => {
+  it("discloses implausible minutes instead of plotting them", () => {
+    const recs = buildLossRecords([row({ prov: { minute: 399 } }), row({ prov: { minute: 12 } }), row({ prov: { minute: null } })]);
+    const t = timeline(recs);
+    expect(t.outOfRange).toBe(1);
+    expect(t.unknownMinute).toBe(1);
+    expect(t.periods.get("first_half")?.get(10)).toBe(1);
+  });
+});
