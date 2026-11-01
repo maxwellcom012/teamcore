@@ -44,13 +44,32 @@ export interface ExportProgress {
  * files are therefore read through our own streaming route; blob/object URLs
  * from local files are already same-origin.
  */
-export function readableClipUrl(url: string, accessToken?: string | null): string {
+export function readableClipUrl(url: string): string {
   if (/^https?:/i.test(url)) {
-    const base = `/api/public/video-proxy?src=${encodeURIComponent(url)}`;
-    // The proxy verifies the caller's session before streaming.
-    return accessToken ? `${base}&access_token=${encodeURIComponent(accessToken)}` : base;
+    // The proxy verifies the caller's session (Authorization header) before
+    // streaming. The token is NEVER placed in the URL, where it would leak
+    // through logs, browser history and referrers.
+    return `/api/public/video-proxy?src=${encodeURIComponent(url)}`;
   }
   return url;
+}
+
+/**
+ * fetch wrapper that attaches the current session as an Authorization header
+ * on requests to our own video proxy. Mediabunny's UrlSource accepts a custom
+ * fetch implementation, which is how the header reaches range requests that a
+ * plain <video> element could not annotate.
+ */
+function authorizedProxyFetch(accessToken: string | null): typeof fetch {
+  return (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (accessToken && url.startsWith("/api/public/video-proxy")) {
+      const headers = new Headers(init?.headers);
+      headers.set("authorization", `Bearer ${accessToken}`);
+      return fetch(input, { ...init, headers });
+    }
+    return fetch(input, init);
+  };
 }
 
 const CLIP_TIMEOUT_MS = 90_000;
