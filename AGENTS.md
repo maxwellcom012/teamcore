@@ -30,3 +30,4 @@
 - Event-ordering experiments stay under src/tests/validation with test-process-only mocks; never import them into application code, so sensitivity measurements cannot change production chronology or baselines.
 - Visual Football Intelligence workspaces derive every chart from one record array built from canonical engine output (loss: src/lib/visual-intelligence/loss-records.ts) and share one cross-filter (src/components/visual-intelligence/cross-filter.tsx), so linked views cannot disagree or recalculate.
 - Loss-window metrics fail closed without event-bound canonical window certification; event clips require explicit persistent source identity and valid offsets, so legacy ordering and period fallback cannot imply evidence.
+- Strict loss clip validation is reused by the drawer and playback provider, and asynchronous clip requests are cancelled by selection/close tokens so stale source reads cannot open another event.

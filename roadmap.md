@@ -1,4 +1,6 @@
 ## Current possession-loss workspace completion
+- [ ] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.
+- [ ] Audit player collective statistics authorization; implement only if safe without migration, otherwise report precise blocker.
 - [ ] Repair certification gates and exact-source clips; complete shared filters and evidence disclosure.
 - [ ] Run focused regression tests and verify populated workspace interactions.
 

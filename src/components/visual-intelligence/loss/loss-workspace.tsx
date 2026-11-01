@@ -3,12 +3,12 @@
 // Presentation only. Every number comes from the canonical LossRecord array
 // built in @/lib/visual-intelligence/loss-records from the Defending page's
 // transition rows. Each view receives records filtered by the ONE shared
-// selection (skipping its own dimension so siblings stay visible).
+// selection. Every displayed denominator is the same filtered sample.
 
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Film, Info } from "lucide-react";
+import { Film, Info, Crosshair, Layers, ChartNoAxesColumn, RotateCcw } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +41,7 @@ import {
   playerRows,
   reasonNodes,
   regainWindowSummary,
-  squarify,
+  LOSS_OUTCOME_LABEL,
   timeline,
   zoneCounts,
   type LossRecord,
@@ -75,7 +75,6 @@ const OUTCOME_TONE: Record<string, string> = {
   defensive_action_only: "var(--warning)",
   not_tagged: "var(--muted-foreground)",
 };
-const TREE_TONES = ["var(--chart-1)", "var(--chart-3)", "var(--chart-4)", "var(--chart-2)", "var(--chart-5)"];
 
 const pctOf = (n: number, d: number) => (d > 0 ? `${Math.round((n * 100) / d)}%` : "—");
 
@@ -125,7 +124,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
   if (s.playerId) chips.push({ key: "player", label: nameOf(s.playerId), onClear: () => cf.clear("playerId") });
   if (s.period) chips.push({ key: "period", label: PERIOD_LABEL[s.period] ?? s.period, onClear: () => cf.clear("period") });
   if (s.minuteFrom !== undefined) chips.push({ key: "minute", label: `Min ${s.minuteFrom}–${(s.minuteTo ?? s.minuteFrom) - 1}`, onClear: () => cf.clear("minuteFrom", "minuteTo") });
-  if (s.outcome) chips.push({ key: "outcome", label: DEFENSIVE_OUTCOME_LABEL[s.outcome], onClear: () => cf.clear("outcome") });
+  if (s.outcome) chips.push({ key: "outcome", label: LOSS_OUTCOME_LABEL[s.outcome], onClear: () => cf.clear("outcome") });
 
   if (records.length === 0) {
     return (
@@ -137,30 +136,30 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
   }
 
   return (
-    <div className="overflow-hidden border-y border-border" aria-label="Possession loss workspace">
-      <CardHeader className="gap-3 border-b border-border/60 pb-4">
+    <div className="loss-intelligence min-w-0 border-y border-border bg-card text-card-foreground" aria-label="Possession loss workspace">
+      <CardHeader className="gap-4 border-b border-border px-4 py-5 sm:px-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <CardTitle className="text-lg">How do we lose possession?</CardTitle>
+            <div className="mb-1 text-xs font-medium text-muted-foreground">DEFENSIVE TRANSITIONS</div><CardTitle className="text-xl">How do we lose possession?</CardTitle>
             <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-              Same lost-possession definition as the Defending page and AI Analyst (a possession of ours that ends in a turnover, failed action, offside, foul or conceded corner). Every view below is linked.
+              Same lost-possession definition as the Defending page and AI Analyst (a possession of ours that ends in a turnover, failed action, offside, foul or conceded corner). 
             </p>
           </div>
-          <Badge variant="outline" className="shrink-0">Derived from tagged events</Badge>
+          <div className="flex items-center gap-2"><Badge variant="outline" className="rounded-md">Tagged sample</Badge><Button size="icon" variant="ghost" aria-label="Reset loss filters" title="Reset loss filters" disabled={!cf.active} onClick={() => cf.reset()}><RotateCcw className="h-4 w-4" /></Button></div>
         </div>
         <EvidenceBar ev={ev} total={records.length} rawTurnoverTags={rawTurnoverTags} matchesInScope={matchesInScope} />
         <SelectionChips chips={chips} onReset={() => { cf.reset(); setSelected(null); }} />
       </CardHeader>
 
-      <CardContent className="grid gap-5 pt-5 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+      <CardContent className="loss-views grid gap-x-6 gap-y-6 px-4 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         {/* Spatial */}
         <section aria-labelledby="loss-where" className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h3 id="loss-where" className="text-sm font-semibold">Where we lose it</h3>
             <ToggleGroup type="single" size="sm" value={mapMode} onValueChange={(v) => v && setMapMode(v as typeof mapMode)} aria-label="Map view">
-              <ToggleGroupItem value="zones">18 zones</ToggleGroupItem>
-              <ToggleGroupItem value="points">Points</ToggleGroupItem>
-              <ToggleGroupItem value="density">Density</ToggleGroupItem>
+              <ToggleGroupItem value="zones" className="rounded-md" title="Zone totals"><Layers className="mr-1 h-3.5 w-3.5" />18 zones</ToggleGroupItem>
+              <ToggleGroupItem value="points" className="rounded-md"><Crosshair className="mr-1 h-3.5 w-3.5" />Points</ToggleGroupItem>
+              <ToggleGroupItem value="density" className="rounded-md"><ChartNoAxesColumn className="mr-1 h-3.5 w-3.5" />Density</ToggleGroupItem>
             </ToggleGroup>
           </div>
           {mapMode === "density" ? (
@@ -187,13 +186,13 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
         <section aria-labelledby="loss-how" className="min-w-0">
           <h3 id="loss-how" className="mb-2 text-sm font-semibold">How we lose it</h3>
           <div className="mb-2 flex flex-wrap gap-1" role="group" aria-label="Loss action types">
-            {[...countBy(filtered, (r) => r.lossAction ?? "__unknown")].map(([action, count]) => <Button key={action} size="sm" variant={s.lossAction === action ? "default" : "outline"} onClick={() => cf.toggle("lossAction", action)} aria-pressed={s.lossAction === action}>{action === "__unknown" ? "Action not recorded" : action.replace(/_/g, " ")} · {count}</Button>)}
+            {[...countBy(filtered, (r) => r.lossAction ?? "__unknown")].map(([action, count]) => <Button key={action} className="h-7 rounded-md px-2 text-[11px]" size="sm" variant={s.lossAction === action ? "default" : "outline"} onClick={() => cf.toggle("lossAction", action)} aria-pressed={s.lossAction === action}>{action === "__unknown" ? "Action not recorded" : action.replace(/_/g, " ")} · {count}</Button>)}
           </div>
           <ReasonTreemap records={forReasons} active={s.reasonKey} onPick={(k) => cf.toggle("reasonKey", k)} />
         </section>
 
         {/* Sequence */}
-        <section aria-labelledby="loss-next" className="min-w-0 xl:col-span-2">
+        <section aria-labelledby="loss-next" className="min-w-0 lg:col-span-2">
           <h3 id="loss-next" className="mb-2 text-sm font-semibold">What is recorded next</h3>
           <FollowUp records={forOutcome} onNext={(family) => cf.toggle("nextFamily", family)} activeNext={s.nextFamily} active={s.outcome} onOutcome={(o) => cf.toggle("outcome", o)} />
         </section>
@@ -213,7 +212,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
           <Players records={forPlayers} active={s.playerId} nameOf={nameOf} onPick={(id) => cf.toggle("playerId", id)} />
         </section>
 
-        <section aria-labelledby="loss-list" className="min-w-0 xl:col-span-2">
+        <section aria-labelledby="loss-list" className="min-w-0 lg:col-span-2">
           <h3 id="loss-list" className="mb-2 text-sm font-semibold">Losses in this selection ({filtered.length})</h3>
           {filtered.length === 0 ? <p className="text-sm text-muted-foreground">No canonical losses match these filters.</p> : null}
           <LossList records={filtered} nameOf={nameOf} matchLabel={matchLabel} onPick={setSelected} />
@@ -233,21 +232,21 @@ function EvidenceBar({ ev, total, rawTurnoverTags, matchesInScope }: { ev: Retur
     { label: "Matches in scope", value: String(matchesInScope), hint: `${ev.matches} with selected losses` },
     { label: "Located", value: pctOf(ev.located, ev.losses), hint: `${ev.unlocated} without location`, warn: ev.unlocated > 0 },
     { label: "Period recorded", value: pctOf(ev.periodKnown, ev.losses), hint: `${ev.periodUnknown} unknown`, warn: ev.periodUnknown > 0 },
-    { label: "Event video references", value: String(ev.videoLinked), hint: `${ev.videoUnlinked} unlinked · sources checked on open`, warn: ev.videoUnlinked > 0 },
+    { label: "Recorded video links", value: String(ev.videoLinked), hint: `${ev.videoUnlinked} unlinked · sources checked on open`, warn: ev.videoUnlinked > 0 },
     { label: "Same-clock ties", value: String(ev.orderTied), hint: "order there is not certain", warn: ev.orderTied > 0 },
   ];
   return (
     <div className="space-y-2">
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-y-3 sm:grid-cols-3 xl:grid-cols-6">
         {items.map((i) => (
-          <div key={i.label} className="rounded-md border border-border/60 bg-muted/30 px-2.5 py-1.5">
+          <div key={i.label} className="border-l-2 border-border px-3 py-1 first:border-secondary">
             <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{i.label}</dt>
-            <dd className="text-base font-semibold tabular-nums">{i.value}</dd>
+            <dd className="text-2xl font-semibold tabular-nums">{i.value}</dd>
             {i.hint ? <dd className={`text-[10px] ${i.warn ? "text-warning-foreground dark:text-warning" : "text-muted-foreground"}`}>{i.hint}</dd> : null}
           </div>
         ))}
       </dl>
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-border pt-3 text-[11px] text-muted-foreground">
         {ev.smallSample ? <span className="font-medium text-warning-foreground dark:text-warning">Small sample ({ev.losses}) — read as indicative only.</span> : null}
         {rawTurnoverTags != null ? <span>Raw “turnover lost” tags: {rawTurnoverTags} — a separate count, not compared with lost possessions.</span> : null}
         <span>Event Order: uncertified legacy sequence/window associations, not verified chronology. Absence of ties is not certification. Timing: recorded clock/video offsets only, independently uncertified.</span>
@@ -278,21 +277,21 @@ function LossPitch({
   const max = Math.max(1, ...counts);
   const hi = new Set(highlight.map((r) => r.id));
   return (
-    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="w-full rounded-lg bg-[var(--pitch-surface)]" role="group" aria-label="Loss locations by zone">
+    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="loss-pitch w-full rounded-md bg-analysis-pitch" role="group" aria-label="Loss locations by zone">
       <text x={0} y={-2} fontSize={3.2} fill="var(--pitch-ink)" opacity={0.7}>We attack →</text>
       {counts.map((c, z) => {
         const col = z % ZONE_COLS;
         const row = Math.floor(z / ZONE_COLS);
         const active = zone === z;
         return (
-          <g key={z}>
+          <g key={z}><title>{`Zone ${z + 1} · ${c} losses · ${pctOf(c, located)} of located selection`}</title>
             <rect
               x={col * ZW} y={row * ZH} width={ZW} height={ZH}
-              fill="var(--destructive)"
-              fillOpacity={mode === "zones" ? (c / max) * 0.6 : 0}
+              fill="var(--map-info)"
+              fillOpacity={mode === "zones" ? 0.04 + (c / max) * 0.65 : 0}
               stroke={active ? "var(--primary)" : "var(--pitch-line-soft)"}
               strokeWidth={active ? 0.9 : 0.25}
-              className="cursor-pointer focus:outline-none"
+              className="loss-zone cursor-pointer focus:outline-none"
               tabIndex={0}
               role="button"
               aria-pressed={active}
@@ -326,7 +325,7 @@ function LossPitch({
                 className="cursor-pointer"
                 tabIndex={0}
                 role="button"
-                aria-label={`${r.reasonLabel}, ${DEFENSIVE_OUTCOME_LABEL[r.outcome]}`}
+                aria-label={`${r.reasonLabel}, ${LOSS_OUTCOME_LABEL[r.outcome]}`}
                 onClick={() => onPoint(r)}
                 onKeyDown={(e) => { if (e.key === "Enter") onPoint(r); }}
               />
@@ -351,17 +350,15 @@ function ThirdsCompare({ records, third, onThird }: { records: LossRecord[]; thi
   const located = records.filter((r) => r.third);
   const keys = ["defensive", "middle", "attacking"] as const;
   return (
-    <div className="mt-2 flex h-9 w-full overflow-hidden rounded-md border border-border/60" role="group" aria-label="Losses by third">
+    <div className="mt-2 grid min-h-12 w-full grid-cols-3 overflow-hidden rounded-md border border-border" role="group" aria-label="Losses by third">
       {keys.map((k) => {
         const n = located.filter((r) => r.third === k).length;
-        const w = located.length ? (n * 100) / located.length : 33.3;
         return (
           <Button variant="ghost"
             key={k}
             type="button"
             onClick={() => onThird(k)}
             aria-pressed={third === k}
-            style={{ width: `${Math.max(w, 12)}%` }}
             className={`h-full min-w-0 flex-col items-center justify-center rounded-none px-0 text-wrap border-r border-border/60 text-[10px] last:border-r-0 ${third === k ? "bg-primary/25" : "bg-muted/40 hover:bg-muted"}`}
           >
             <span className="font-semibold tabular-nums">{n} · {pctOf(n, located.length)}</span>
@@ -377,45 +374,17 @@ function ThirdsCompare({ records, third, onThird }: { records: LossRecord[]; thi
 
 function ReasonTreemap({ records, active, onPick }: { records: LossRecord[]; active?: string; onPick: (key: string) => void }) {
   const nodes = reasonNodes(records);
-  const W = 100, H = 70;
-  const rects = squarify(nodes.map((n) => ({ key: n.key, value: n.count })), W, H);
-  const groups = [...new Set(nodes.map((n) => n.group))];
-  const tone = (g: string) => TREE_TONES[groups.indexOf(g) % TREE_TONES.length];
-  const byKey = new Map(nodes.map((n) => [n.key, n]));
-  if (nodes.length === 0) return <div className="text-sm text-muted-foreground">No losses in this selection.</div>;
-  return (
-    <div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full rounded-lg" role="group" aria-label="Loss reasons">
-        {rects.map((r) => {
-          const n = byKey.get(r.key);
-          if (!n) return null;
-          const on = !active || active === r.key;
-          return (
-            <g key={r.key} className="cursor-pointer" onClick={() => onPick(r.key)} role="button" tabIndex={0} aria-pressed={active === r.key} aria-label={`${n.label}: ${n.count}`} onKeyDown={(e) => { if (e.key === "Enter") onPick(r.key); }}>
-              <rect x={r.x + 0.3} y={r.y + 0.3} width={Math.max(0, r.w - 0.6)} height={Math.max(0, r.h - 0.6)} rx={1} fill={tone(n.group)} fillOpacity={on ? 0.9 : 0.25} stroke={active === r.key ? "var(--foreground)" : "none"} strokeWidth={0.5} />
-              {r.w > 14 && r.h > 8 ? (
-                <>
-                  <text x={r.x + 1.6} y={r.y + 4.4} fontSize={2.9} fontWeight={600} fill="var(--primary-foreground)">{n.label.length > r.w / 1.6 ? `${n.label.slice(0, Math.floor(r.w / 1.7))}…` : n.label}</text>
-                  <text x={r.x + 1.6} y={r.y + 8.6} fontSize={3.6} fontWeight={700} fill="var(--primary-foreground)">{n.count}</text>
-                </>
-              ) : null}
-            </g>
-          );
-        })}
-      </svg>
-      <ol className="mt-2 space-y-0.5 text-xs">
-        {nodes.map((n) => (
-          <li key={n.key}>
-            <Button variant="ghost" type="button" onClick={() => onPick(n.key)} className={`flex w-full items-center gap-2 rounded px-1 py-0.5 text-left ${active === n.key ? "bg-primary/15" : "hover:bg-muted"}`}>
-              <span className="h-2.5 w-2.5 shrink-0 rounded-sm" style={{ background: tone(n.group) }} />
-              <span className="flex-1 truncate">{n.label}</span>
-              <span className="tabular-nums text-muted-foreground">{n.count} · {pctOf(n.count, records.length)}</span>
-            </Button>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
+  const max = Math.max(1, ...nodes.map(n => n.count));
+  if (!nodes.length) return <p className="text-sm text-muted-foreground">No losses in this selection.</p>;
+  return <ol className="space-y-1" aria-label="Loss reasons">
+    {nodes.map(n => <li key={n.key}>
+      <Button variant="ghost" aria-pressed={active === n.key} onClick={() => onPick(n.key)}
+        className={`h-auto w-full flex-col items-stretch gap-1 rounded-md px-2 py-2 text-xs ${active === n.key ? "bg-accent ring-1 ring-border" : "hover:bg-muted"}`}>
+        <span className="flex items-start justify-between gap-3"><span className="min-w-0 whitespace-normal text-left font-medium">{n.label}</span><span className="shrink-0 tabular-nums">{n.count} <span className="text-muted-foreground">· {pctOf(n.count, records.length)}</span></span></span>
+        <span className="h-1.5 w-full overflow-hidden rounded-sm bg-muted"><span className="block h-full bg-secondary" style={{ width: `${n.count * 100 / max}%` }} /></span>
+      </Button>
+    </li>)}
+  </ol>;
 }
 
 // -- Follow-up flow ----------------------------------------------------------
@@ -448,9 +417,9 @@ function FollowUp({ records, active, onOutcome, onNext, activeNext }: { records:
           <div className="flex h-10 w-full overflow-hidden rounded-md border border-border/60" role="group" aria-label="Outcome after the loss">
             {outcomes.filter((o) => o.count > 0).map((o) => (
               <Button variant="ghost" key={o.key} type="button" onClick={() => onOutcome(o.key)} aria-pressed={active === o.key}
-                style={{ width: `${(o.count * 100) / Math.max(1, total)}%`, background: OUTCOME_TONE[o.key], opacity: !active || active === o.key ? 1 : 0.35 }}
-                className="min-w-[2.5rem] border-r border-background/40 px-1 text-[10px] font-semibold text-background last:border-r-0"
-                title={`${DEFENSIVE_OUTCOME_LABEL[o.key]}: ${o.count}`}
+                style={{ flexGrow: o.count, background: OUTCOME_TONE[o.key], opacity: !active || active === o.key ? 1 : 0.35 }}
+                className="h-full basis-0 min-w-[2.5rem] rounded-none border-r border-background/40 px-1 text-[10px] font-semibold text-background last:border-r-0"
+                title={`${LOSS_OUTCOME_LABEL[o.key]}: ${o.count}`}
               >
                 {o.count}
               </Button>
@@ -458,12 +427,12 @@ function FollowUp({ records, active, onOutcome, onNext, activeNext }: { records:
           </div>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             {outcomes.map((o) => (
-              <span key={o.key} className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: OUTCOME_TONE[o.key] }} />{DEFENSIVE_OUTCOME_LABEL[o.key]} {o.count}</span>
+              <span key={o.key} className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-full" style={{ background: OUTCOME_TONE[o.key] }} />{LOSS_OUTCOME_LABEL[o.key]} {o.count}</span>
             ))}
           </div>
         </div>
       </div>
-      <div className="rounded-lg border border-dashed border-warning/60 bg-warning/5 p-3">
+      <div className="border-l-2 border-warning bg-muted/30 p-3">
         <div className="flex items-center gap-1.5 text-xs font-semibold">
           Regain window <Badge variant="outline" className="h-5 text-[10px]">{rw.withheld ? "Withheld · uncertified order" : "Certified windows only"}</Badge>
         </div>
@@ -527,7 +496,7 @@ function Timeline({ records, selection, onPeriod, onBucket }: {
           <span className="text-muted-foreground">Half comparison withheld — both halves need recorded period data in this selection{half.unknown ? ` (${half.unknown} losses have no recorded period)` : ""}.</span>
         )}
         {t.unknownMinute ? <span className="ml-1 text-muted-foreground">{t.unknownMinute} without a recorded minute.</span> : null}
-        {t.outOfRange ? <span className="ml-1 font-medium text-warning-foreground dark:text-warning">{t.outOfRange} recorded with a minute above 130 — kept off the chart as a tagging-clock issue, not corrected.</span> : null}
+        {t.outOfRange ? <span className="ml-1 font-medium text-warning-foreground dark:text-warning">{t.outOfRange} recorded with a minute outside 0–130 — kept off the chart as a recorded-clock issue, not corrected.</span> : null}
         <span className="ml-1 text-muted-foreground">Minutes are as recorded; the half is never inferred from the minute.</span>
       </div>
     </div>
@@ -539,7 +508,7 @@ function Timeline({ records, selection, onPeriod, onBucket }: {
 function Players({ records, active, nameOf, onPick }: { records: LossRecord[]; active?: string; nameOf: (id: string) => string; onPick: (id: string) => void }) {
   const { rows, untagged } = playerRows(records);
   const max = Math.max(1, ...rows.map((r) => r.losses));
-  if (rows.length === 0) return <div className="text-sm text-muted-foreground">No player tagged on these losses.</div>;
+  if (rows.length === 0) return <div className="text-sm text-muted-foreground">{untagged} losses without a tagged player.</div>;
   return (
     <div>
       <ul className="max-h-72 space-y-1 overflow-y-auto pr-1">
@@ -585,14 +554,14 @@ function LossList({ records, nameOf, matchLabel, onPick }: { records: LossRecord
         </thead>
         <tbody>
           {records.slice(0, limit).map((r) => (
-            <tr key={r.id} className="cursor-pointer border-t border-border/50 hover:bg-muted/50" onClick={() => onPick(r)}>
+            <tr key={r.id} className="cursor-pointer border-t border-border/50 hover:bg-muted/50 focus:bg-accent" tabIndex={0} role="button" aria-label={`Open loss ${r.lossEventId ?? r.id}`} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(r); } }} onClick={() => onPick(r)}>
               <td className="max-w-[12rem] truncate py-1 pr-2">{r.matchId ? matchLabel(r.matchId) : "—"}</td>
               <td className="pr-2">{PERIOD_LABEL[r.period ?? UNKNOWN_PERIOD] ?? r.period}</td>
               <td className="pr-2 tabular-nums">{clock(r)}</td>
               <td className="max-w-[10rem] truncate pr-2">{r.playerId ? nameOf(r.playerId) : "—"}</td>
               <td className="pr-2">{r.reasonLabel}</td>
-              <td className="pr-2">{DEFENSIVE_OUTCOME_LABEL[r.outcome]}</td>
-              <td>{r.videoTiming ? <Film className="h-3.5 w-3.5 text-muted-foreground" aria-label="Video timing recorded" /> : "—"}</td>
+              <td className="pr-2">{LOSS_OUTCOME_LABEL[r.outcome]}</td>
+              <td>{r.videoLinked ? <Film className="h-3.5 w-3.5 text-muted-foreground" aria-label="Source ID and video offset recorded; source not yet verified" /> : "—"}</td>
             </tr>
           ))}
         </tbody>
@@ -640,7 +609,7 @@ function LossDrawer({ record, onClose, nameOf, matchLabel }: { record: LossRecor
   else if (!overlay) videoState = "Recorded action and clock fields are incomplete; clip withheld without inventing values.";
   else if (!source) videoState = "Video timing exists, but no registered video source matches this event.";
   else if (!persistent) videoState = "Only a device-local file is linked to this event; it is not an accepted video source.";
-  else videoState = `Registered ${source.kind === "server" ? "uploaded" : "linked"} video${source.label ? ` · ${source.label}` : ""}.`;
+  else videoState = `Registered source (playability not certified) · ${source.kind === "server" ? "uploaded" : "linked"} video${source.label ? ` · ${source.label}` : ""}.`;
 
   return (
     <Sheet open={!!record} onOpenChange={(o) => { if (!o) onClose(); }}>
@@ -661,7 +630,7 @@ function LossDrawer({ record, onClose, nameOf, matchLabel }: { record: LossRecor
               <Detail label="Regain event ID" value={record.regainEventId ?? "Unavailable"} />
               <Detail label="Timing evidence" value="Recorded values only; timing certification unavailable" />
               <Detail label="Next recorded event" value={NEXT_LABEL[record.nextFamily]} />
-              <Detail label="Outcome" value={DEFENSIVE_OUTCOME_LABEL[record.outcome]} />
+              <Detail label="Outcome" value={LOSS_OUTCOME_LABEL[record.outcome]} />
               <Detail label="Regain distance" value={record.regainIndexDistance != null ? `${record.regainIndexDistance} events · certified window` : record.regainWindow === "withheld" ? "Withheld — window order uncertified" : "No recorded regain"} />
               <Detail label="Order evidence" value={record.orderTied ? "Uncertified legacy order; same-clock ties flagged" : "Uncertified legacy order; no tie flag is not proof"} />
             </dl>
@@ -682,7 +651,7 @@ function Detail({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <dt className="text-[10px] uppercase tracking-wide text-muted-foreground">{label}</dt>
-      <dd className="font-medium">{value}</dd>
+      <dd className="break-words font-medium">{value}</dd>
     </div>
   );
 }

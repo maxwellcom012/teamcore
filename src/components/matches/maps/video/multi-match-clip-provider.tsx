@@ -12,6 +12,7 @@ import {
   useCallback,
   useContext,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -31,6 +32,7 @@ import type { VideoSourceRow } from "@/lib/matches/video-sync";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { ClipPlayerOverlay } from "./clip-player-overlay";
+import { explicitRegisteredClipSource } from "@/lib/visual-intelligence/loss-records";
 
 export interface MultiMatchClipCtx {
   /** Always opens the overlay; it explains itself when nothing is playable. */
@@ -71,6 +73,8 @@ export function MultiMatchClipProvider({
   const [roll, setRoll] = useState<ClipRoll>(DEFAULT_CLIP_ROLL);
   const [clip, setClip] = useState<ResolvedClip | null>(null);
   const [clipMatchId, setClipMatchId] = useState<string | null>(null);
+  const requestId = useRef(0);
+  const closeClip = useCallback(() => { requestId.current += 1; setClip(null); }, []);
 
   const sessionUrl = useCallback(
     (source: VideoSourceRow) => getSessionVideoUrl(source.match_id, source.period),
@@ -79,6 +83,8 @@ export function MultiMatchClipProvider({
 
   const openClip = useCallback(
     (matchId: string, event: OverlayEvent) => {
+      const request = ++requestId.current;
+      setClip(null);
       setClipMatchId(matchId);
       if (!hasVideoTiming(event)) {
         setClip(resolveClip({ event, sources: [], sessionUrl, roll }));
@@ -100,9 +106,13 @@ export function MultiMatchClipProvider({
         } catch {
           sources = [];
         }
-        if (exactSourceOnly) sources = sources.filter((source) =>
-          !!event.video_source_id && source.id === event.video_source_id && source.match_id === matchId && source.kind !== "local_file");
-        setClip(resolveClip({ event: exactSourceOnly ? { ...event, period: undefined } : event, sources, sessionUrl, roll }));
+        if (request !== requestId.current) return;
+        if (exactSourceOnly) {
+          const source = explicitRegisteredClipSource({ eventId: event.id, matchId,
+            sourceId: event.video_source_id ?? null, startMs: event.video_start_ms ?? null, period: event.period }, sources);
+          sources = source ? [source] : [];
+        }
+        setClip(resolveClip({ event, sources, sessionUrl, roll }));
       })();
     },
     [qc, fetchSources, readSources, sourceKey, sessionUrl, roll, exactSourceOnly],
@@ -110,8 +120,8 @@ export function MultiMatchClipProvider({
 
 
   const value = useMemo<MultiMatchClipCtx>(
-    () => ({ openClip, closeClip: () => setClip(null), openEventId: clip?.event.id ?? null, roll }),
-    [openClip, clip, roll],
+    () => ({ openClip, closeClip, openEventId: clip?.event.id ?? null, roll }),
+    [openClip, closeClip, clip, roll],
   );
 
   return (
@@ -123,7 +133,7 @@ export function MultiMatchClipProvider({
         roll={roll}
         matchId={clipMatchId}
         onRollChange={setRoll}
-        onClose={() => setClip(null)}
+        onClose={closeClip}
       />
     </Ctx.Provider>
   );
