@@ -112,8 +112,9 @@ export function thirdOfZone(zone: number): LossThird {
 }
 
 function nextFamilyOf(row: DefensiveTransitionRow): NextEventFamily {
-  return row.provenance?.nextEventId && row.provenance.nextEventType
-    ? row.provenance.nextEventFamily : "none";
+  const p = row.provenance;
+  if (!p?.nextEventId) return "none";
+  return p.nextEventType ? p.nextEventFamily : "other";
 }
 
 /** Certification must bind this exact canonical loss and its entire valid window. */
@@ -131,16 +132,33 @@ export function certifiedRegainDistance(row: DefensiveTransitionRow): number | n
 }
 
 /** No period/match fallback and no device-local source. Offset is into the explicit source. */
-export function explicitLossClipSource(record: LossRecord, sources: readonly VideoSourceRow[]): VideoSourceRow | null {
-  if (!record.lossEventId || !record.matchId || !record.videoLinked || !record.videoSourceId || record.videoStartMs == null) return null;
-  const matches = sources.filter((s) => s.id === record.videoSourceId && s.match_id === record.matchId);
+export function explicitRegisteredClipSource(reference: {
+  eventId: string | null; matchId: string | null; sourceId: string | null;
+  startMs: number | null; period?: string | null;
+}, sources: readonly VideoSourceRow[]): VideoSourceRow | null {
+  if (!reference.eventId || !reference.matchId || !reference.sourceId || reference.startMs == null ||
+      !Number.isFinite(reference.startMs) || reference.startMs < 0) return null;
+  const matches = sources.filter((s) => s.id === reference.sourceId && s.match_id === reference.matchId);
   if (matches.length !== 1) return null;
   const source = matches[0];
-  if (record.period && source?.period !== record.period) return null;
+  if (reference.period && source?.period !== reference.period) return null;
   if (!source || (source.kind !== "server" && source.kind !== "url") || !source.source_url || !isSafeVideoUrl(source.source_url)) return null;
-  if (source.duration_ms != null && (!Number.isFinite(source.duration_ms) || source.duration_ms <= record.videoStartMs)) return null;
+  if (source.duration_ms != null && (!Number.isFinite(source.duration_ms) || source.duration_ms <= reference.startMs)) return null;
   return source;
 }
+
+export function explicitLossClipSource(record: LossRecord, sources: readonly VideoSourceRow[]): VideoSourceRow | null {
+  return explicitRegisteredClipSource({ eventId: record.lossEventId, matchId: record.matchId,
+    sourceId: record.videoSourceId, startMs: record.videoStartMs, period: record.period }, sources);
+}
+
+/** This label describes only the canonical window, not the existence of a next row. */
+export const LOSS_OUTCOME_LABEL = {
+  ball_recovered: "Tagged regain",
+  goal_conceded: "Conceded goal linked",
+  defensive_action_only: "Defensive action only",
+  not_tagged: "No classified window response",
+} satisfies Record<DefensiveTransitionOutcome, string>;
 
 export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossRecord[] {
   return rows.map((row) => {
@@ -164,8 +182,8 @@ export function buildLossRecords(rows: readonly DefensiveTransitionRow[]): LossR
       channel: point ? row.lossChannel : null,
       zone: point ? zoneOf(point) : null,
       period: p?.period ?? null,
-      minute: p?.minute ?? null,
-      second: p?.second ?? null,
+      minute: typeof p?.minute === "number" && Number.isFinite(p.minute) ? p.minute : null,
+      second: typeof p?.second === "number" && Number.isFinite(p.second) && p.second >= 0 && p.second < 60 ? p.second : null,
       lossEventId: p?.lossEventId ?? null,
       nextEventId: p?.nextEventId ?? null,
       nextEventType: p?.nextEventType ?? null,
@@ -375,7 +393,7 @@ export function timeline(records: readonly LossRecord[]) {
       unknownMinute++;
       continue;
     }
-    if (r.minute < 0 || r.minute > MAX_PLOTTED_MINUTE) {
+    if (!Number.isFinite(r.minute) || r.minute < 0 || r.minute > MAX_PLOTTED_MINUTE) {
       outOfRange++;
       continue;
     }
