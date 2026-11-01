@@ -198,6 +198,13 @@ describe("strict evidence and linked dimensions", () => {
     expect(explicitLossClipSource(record, [{ ...source, kind: "local_file" }])).toBeNull();
     expect(explicitLossClipSource(record, [{ ...source, source_url: "blob:temporary" }])).toBeNull();
     expect(explicitLossClipSource(record, [{ ...source, duration_ms: 900 }])).toBeNull();
+    expect(explicitLossClipSource(record, [source, source])).toBeNull();
+    expect(explicitLossClipSource({ ...record, videoStartMs: -1 }, [source])).toBeNull();
+    expect(explicitLossClipSource({ ...record, videoStartMs: Infinity }, [source])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, period: "second_half" }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, duration_ms: 1000 }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, duration_ms: NaN }])).toBeNull();
+    expect(explicitLossClipSource(record, [{ ...source, duration_ms: null }])).not.toBeNull();
   });
   it("invalid coordinates and offsets stay unavailable; zero video offset is valid", () => {
     const r = buildLossRecords([row({ loss: { x: NaN, y: 1 }, prov: { videoStartMs: -1 } }), row({ prov: { videoStartMs: Infinity } }), row({ prov: { videoStartMs: 0, videoSourceId: "v" } })]);
@@ -211,6 +218,29 @@ describe("strict evidence and linked dimensions", () => {
     const f = followUpFlow(r);
     expect(f.left.reduce((sum, x) => sum + x.count, 0)).toBe(2);
     expect(f.right.reduce((sum, x) => sum + x.count, 0)).toBe(2);
+  });
+  it("accounts for a recorded follow-up whose type is unavailable without calling it a regain", () => {
+    const records = buildLossRecords([row({ prov: { nextEventId: "exists", nextEventType: null, nextEventFamily: "own_regain" } })]);
+    expect(records[0]?.nextEventId).toBe("exists");
+    expect(records[0]?.nextFamily).toBe("other");
+    expect(filterRecords(records, { nextFamily: "none" })).toHaveLength(0);
+  });
+  it("conserves unavailable timeline evidence and rejects non-finite clocks", () => {
+    const records = buildLossRecords([row({ prov: { minute: NaN, second: Infinity } }), row({ prov: { minute: -1, second: 60 } }), row({ prov: { minute: 10, second: 0 } })]);
+    const t = timeline(records);
+    const plotted = [...t.periods.values()].reduce((sum, buckets) => sum + [...buckets.values()].reduce((a, b) => a + b, 0), 0);
+    expect(plotted + t.unknownMinute + t.outOfRange).toBe(3);
+    expect(records.map(r => r.second)).toEqual([null, null, 0]);
+  });
+  it("zero-result combined filters conserve every view and reset restores the full sample", () => {
+    const records = buildLossRecords([row({ sequenceId: "one" }), row({ sequenceId: "two", lossPlayerId: null, loss: null, lossThird: null, lossChannel: null })]);
+    const f = filterRecords(records, { eventId: "one", playerId: "missing" });
+    expect(f).toHaveLength(0);
+    expect(reasonNodes(f)).toEqual([]);
+    expect(followUpFlow(f)).toEqual({ left: [], right: [] });
+    expect(zoneCounts(f).reduce((a, b) => a + b, 0)).toBe(0);
+    expect(playerRows(f)).toEqual({ rows: [], untagged: 0 });
+    expect(filterRecords(records, {})).toHaveLength(2);
   });
   it("every chart conserves the same records across combined filters and event selection", () => {
     const records = buildLossRecords([row({ sequenceId: "a" }), row({ sequenceId: "b", lossAction: "pass" })]);
