@@ -141,6 +141,13 @@
       "when": 1793540678468,
       "tag": "0019_players_view_own_match_video_sources",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1793543685556,
+      "tag": "0020_drop_players_direct_video_sources_select",
+      "breakpoints": true
     }
   ]
 }

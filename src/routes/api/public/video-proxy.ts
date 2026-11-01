@@ -8,9 +8,12 @@
 // It is NOT an open proxy: the requested URL must already be registered as a
 // video source of a match in this club's database, AND the caller must be an
 // authenticated user authorized for that match — staff with a match-analysis
-// permission, or a player who participated in the match (players may watch
-// complete team video for their own matches; this is independent of
-// individual-stat access).
+// or video-library permission, or a player who participated in the match
+// (players may watch complete team video for their own matches; this is
+// independent of individual-stat access).
+//
+// The session token travels ONLY in the Authorization header — never in the
+// URL, where it would leak through logs, browser history and referrers.
 
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -18,7 +21,7 @@ const MAX_RANGE_BYTES = 8 * 1024 * 1024;
 
 const corsHeaders = {
   "access-control-allow-origin": "*",
-  "access-control-allow-headers": "range",
+  "access-control-allow-headers": "range, authorization",
   "access-control-allow-methods": "GET, HEAD, OPTIONS",
   "access-control-expose-headers":
     "accept-ranges, content-length, content-range, content-type, etag, last-modified",
@@ -39,21 +42,30 @@ const isHttpUrl = (raw: string): boolean => {
   }
 };
 
-/** Extracts the caller's Supabase access token (query param or Bearer header). */
+/** Extracts the caller's Supabase access token from the Bearer header only. */
 function callerToken(request: Request): string | null {
-  const url = new URL(request.url);
-  const fromQuery = url.searchParams.get("access_token");
-  if (fromQuery) return fromQuery;
   const header = request.headers.get("authorization");
   const match = header?.match(/^Bearer\s+(.+)$/i);
   return match?.[1] ?? null;
 }
 
+/** Staff permissions that already authorize watching/cutting match video. */
+const STAFF_VIDEO_PERMISSIONS = [
+  "match_analysis.view",
+  "match_analysis.manage",
+  "match_analysis.review",
+  "match_analysis.tag",
+  "video_library.view",
+  "video_library.download",
+] as const;
+
 /**
  * Verifies the caller is signed in and authorized for the match that owns
- * this video source: staff via match-analysis permissions, or a player with a
- * participation row in that match. Runs with the privileged client because
- * players hold no direct read policy on match_video_sources.
+ * this video source: staff via any match-analysis/video-library permission,
+ * or a player with a participation row in that match (any squad role —
+ * starters, substitutes and unused players all retain match access, mirroring
+ * the canonical players_view_own_matches policy). Runs with the privileged
+ * client because anonymous callers hold no read policy on these tables.
  */
 async function authorizeVideoAccess(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -65,24 +77,27 @@ async function authorizeVideoAccess(
   if (userErr || !userData?.user) return false;
   const userId = userData.user.id as string;
 
-  const { data: isStaff, error: staffErr } = await supabaseAdmin.rpc("has_permission", {
-    _user_id: userId,
-    _permission_key: "match_analysis.view",
-  });
-  if (staffErr) return false;
-  if (isStaff) return true;
+  for (const key of STAFF_VIDEO_PERMISSIONS) {
+    const { data: allowed, error } = await supabaseAdmin.rpc("has_permission", {
+      _user_id: userId,
+      _permission_key: key,
+    });
+    if (!error && allowed) return true;
+  }
 
+  // Canonical player match access: a non-deleted participation row whose
+  // player links to this profile. No row cap — a valid membership must never
+  // be excluded by pagination.
   const { data: part, error: partErr } = await supabaseAdmin
     .from("match_participations")
     .select("id, player:players!inner(profile_id, deleted_at)")
     .eq("match_id", matchId)
+    .eq("player.profile_id", userId)
     .is("deleted_at", null)
-    .limit(50);
+    .is("player.deleted_at", null)
+    .limit(1);
   if (partErr) return false;
-  return (part ?? []).some(
-    (row: { player?: { profile_id?: string; deleted_at?: string | null } }) =>
-      row.player?.profile_id === userId && row.player?.deleted_at == null,
-  );
+  return (part ?? []).length > 0;
 }
 
 async function handle(request: Request, method: "GET" | "HEAD"): Promise<Response> {
