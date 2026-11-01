@@ -741,10 +741,11 @@ export const listSessionSrpe = createServerFn({ method: "GET" })
   .inputValidator((input: { sessionId: string }) => input)
   .handler(async ({ data, context }): Promise<SrpeSubmissionRow[]> => {
     const { supabase, userId } = context;
+    // Staff-only keys: players hold "load.view", so it must NOT appear here —
+    // this returns every teammate's RPE values and names for a session.
     await requireAnyPermission(supabase, userId, [
       "srpe.view",
       "srpe.manage",
-      "load.view",
       "attendance.view",
       "attendance.manage",
     ]);
