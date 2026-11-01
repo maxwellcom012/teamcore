@@ -18,11 +18,12 @@ import {
 const EVENT_COLUMNS =
   "id,match_id,event_type,outcome,side,player_id,related_player_id,period,x_start,y_start,video_start_ms,body_part,set_piece";
 
+// Staff-only keys: players hold "stats.view", so it must NOT appear here —
+// readiness reads match-wide event rows.
 const VIEW_PERMISSIONS = [
   "match_analysis.view",
   "match_analysis.manage",
   "match_analysis.review",
-  "stats.view",
 ];
 
 type MatchRow = {

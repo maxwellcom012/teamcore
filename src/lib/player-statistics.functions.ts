@@ -36,8 +36,9 @@ export const getPlayerStatisticsDataset = createServerFn({ method: "GET" })
       .maybeSingle();
     const isSelf = ownPlayer?.id === data.playerId;
     if (!isSelf) {
+      // Staff-only keys: players hold "stats.view", so it must NOT appear
+      // here — otherwise any player could read a teammate's full dataset.
       await requireAnyPermission(supabase, userId, [
-        "stats.view",
         "stats.manage",
         "players.view",
         "players.manage",

@@ -17,8 +17,9 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<PlayerAnalysisDataset> => {
     const { supabase, userId } = context;
+    // Staff-only keys: players hold "stats.view", so it must NOT appear
+    // here — this dataset contains every squad member's events.
     await requireAnyPermission(supabase, userId, [
-      "stats.view",
       "stats.manage",
       "players.view",
       "players.manage",
