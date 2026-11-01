@@ -862,13 +862,22 @@ export const getPlayerLoadAnalytics = createServerFn({ method: "GET" })
   .inputValidator((input: { playerId: string }) => input)
   .handler(async ({ data, context }): Promise<PlayerLoadAnalytics> => {
     const { supabase, userId } = context;
-    await requireAnyPermission(supabase, userId, [
-      "srpe.view",
-      "srpe.manage",
-      "load.view",
-      "players.view",
-      "players.manage",
-    ]);
+    // A player may view their OWN load analytics; anything else is staff-only.
+    // Players hold "load.view", so it must NOT appear in the staff keys.
+    const { data: ownPlayer } = await supabase
+      .from("players")
+      .select("id")
+      .eq("profile_id", userId)
+      .is("deleted_at", null)
+      .maybeSingle();
+    if (ownPlayer?.id !== data.playerId) {
+      await requireAnyPermission(supabase, userId, [
+        "srpe.view",
+        "srpe.manage",
+        "players.view",
+        "players.manage",
+      ]);
+    }
 
     const from = isoDaysAgo(90);
     const { data: rows, error } = await supabase
@@ -1026,10 +1035,11 @@ export const getTeamLoadDashboard = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<TeamLoadDashboard> => {
     const { supabase, userId } = context;
+    // Staff-only keys: players hold "load.view", so it must NOT appear here —
+    // this dashboard lists every squad member's load by name.
     await requireAnyPermission(supabase, userId, [
       "srpe.view",
       "srpe.manage",
-      "load.view",
       "players.view",
       "players.manage",
     ]);
@@ -1140,10 +1150,11 @@ export const getDailySrpeBoard = createServerFn({ method: "GET" })
   }))
   .handler(async ({ data, context }): Promise<DailySrpeBoard> => {
     const { supabase, userId } = context;
+    // Staff-only keys: players hold "load.view", so it must NOT appear here —
+    // this board shows who answered and what each teammate reported.
     await requireAnyPermission(supabase, userId, [
       "srpe.view",
       "srpe.manage",
-      "load.view",
       "load.manage",
     ]);
 
