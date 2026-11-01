@@ -83,14 +83,16 @@ export async function cutClip(req: ClipCutRequest, onProgress: (p: number) => vo
     await import("mediabunny");
 
   // The streaming proxy requires an authenticated session; attach the current
-  // one so authorized staff (and players, for their own matches) can read.
+  // one as an Authorization header so authorized staff (and players, for
+  // their own matches) can read.
   const { supabase } = await import("@/integrations/supabase/client");
   const { data: sessionData } = await supabase.auth.getSession();
   const accessToken = sessionData.session?.access_token ?? null;
 
   const input = new Input({
     formats: ALL_FORMATS,
-    source: new UrlSource(readableClipUrl(req.url, accessToken), {
+    source: new UrlSource(readableClipUrl(req.url), {
+      fetchFn: authorizedProxyFetch(accessToken),
       // A failed range must fail this clip instead of retrying forever.
       getRetryDelay: (attempt) => (attempt < 3 ? 1 : null),
       // One sequential reader avoids duplicate large transfers on mobile.
