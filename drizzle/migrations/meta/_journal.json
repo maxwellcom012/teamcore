@@ -134,6 +134,13 @@
       "when": 1793251276492,
       "tag": "0018_fix_team_analysis_revision_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1793540678468,
+      "tag": "0019_players_view_own_match_video_sources",
+      "breakpoints": true
     }
   ]
 }
