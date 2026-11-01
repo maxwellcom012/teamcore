@@ -5,7 +5,7 @@
 // transition rows. Each view receives records filtered by the ONE shared
 // selection. Every displayed denominator is the same filtered sample.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Film, Info, Crosshair, Layers, ChartNoAxesColumn, RotateCcw } from "lucide-react";
@@ -24,7 +24,7 @@ import type { OverlayEvent } from "@/components/matches/tagging/event-selection"
 import type { HeatmapPoint } from "@/lib/player-analysis/core/heatmap";
 import { listVideoSources } from "@/lib/match-video.functions";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
-import { DEFENSIVE_OUTCOME_LABEL, DEFENSIVE_OUTCOMES, type DefensiveTransitionRow } from "@/lib/team-transitions";
+import { DEFENSIVE_OUTCOMES, type DefensiveTransitionRow } from "@/lib/team-transitions";
 import {
   MINUTE_BUCKET,
   QUICK_REGAIN_MAX_INDEX_DISTANCE,
@@ -142,7 +142,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
           <div>
             <div className="mb-1 text-xs font-medium text-muted-foreground">DEFENSIVE TRANSITIONS</div><CardTitle className="text-xl">How do we lose possession?</CardTitle>
             <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-              Same lost-possession definition as the Defending page and AI Analyst (a possession of ours that ends in a turnover, failed action, offside, foul or conceded corner). 
+              Same lost-possession definition as the Defending page and AI Analyst (a possession of ours that ends in a turnover, failed action, offside, foul or conceded corner).
             </p>
           </div>
           <div className="flex items-center gap-2"><Badge variant="outline" className="rounded-md">Tagged sample</Badge><Button size="icon" variant="ghost" aria-label="Reset loss filters" title="Reset loss filters" disabled={!cf.active} onClick={() => cf.reset()}><RotateCcw className="h-4 w-4" /></Button></div>
@@ -481,7 +481,7 @@ function Timeline({ records, selection, onPeriod, onBucket }: {
                 const on = selection.minuteFrom === b && selection.period === p;
                 return (
                   <Button variant="ghost" key={b} type="button" onClick={() => onBucket(p, b)} aria-pressed={on} aria-label={`Minute ${b}–${b + MINUTE_BUCKET - 1}: ${n}`} title={`${b}'–${b + MINUTE_BUCKET - 1}': ${n}`}
-                    className={`min-w-0 flex-1 rounded-none rounded-t-sm p-0 ${on ? "bg-primary" : "bg-chart-5/70 hover:bg-chart-5"}`} style={{ height: `${Math.max(n ? 6 : 1, (n * 100) / max)}%` }} />
+                    className={`min-h-0 min-w-0 flex-1 rounded-none rounded-t-sm p-0 ${on ? "bg-primary" : "bg-chart-5/70 hover:bg-chart-5"}`} style={{ height: `${Math.max(n ? 6 : 1, (n * 100) / max)}%` }} />
                 );
               })}
             </div>
@@ -573,6 +573,9 @@ function LossList({ records, nameOf, matchLabel, onPick }: { records: LossRecord
 
 function LossDrawer({ record, onClose, nameOf, matchLabel }: { record: LossRecord | null; onClose: () => void; nameOf: (id: string) => string; matchLabel: (id: string) => string }) {
   const clip = useMultiMatchClip();
+  const closeClip = clip?.closeClip;
+  // Closing/replacing the evidence drawer also invalidates pending source reads.
+  useEffect(() => { closeClip?.(); }, [record?.id, closeClip]);
   const fetchSources = useServerFn(listVideoSources);
   const matchId = record?.matchId ?? null;
   const needSources = !!record?.videoLinked && !!matchId;

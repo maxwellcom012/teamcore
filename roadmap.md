@@ -1,8 +1,9 @@
 ## Current possession-loss workspace completion
-- [ ] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.
-- [ ] Audit player collective statistics authorization; implement only if safe without migration, otherwise report precise blocker.
-- [ ] Repair certification gates and exact-source clips; complete shared filters and evidence disclosure.
-- [ ] Run focused regression tests and verify populated workspace interactions.
+- [x] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.
+- [ ] Player collective statistics privacy — blocked pending separate authorization for RLS and server-endpoint changes; exact proposal in docs/loss-workspace-final-verification.md.
+- [x] Repair certification gates and exact-source clips; complete shared filters and evidence disclosure.
+- [x] Run focused regression tests and verify populated workspace interactions (52 tests; desktop/mobile, combined filters, reset, empty state, drawer and source-read races).
+- [ ] Verify playable clip media — registered APS BOMET external source failed DNS/media loading in the sandbox; source registration is not playability certification.
 
 # Roadmap
 
