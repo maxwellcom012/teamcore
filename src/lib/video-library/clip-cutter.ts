@@ -44,9 +44,11 @@ export interface ExportProgress {
  * files are therefore read through our own streaming route; blob/object URLs
  * from local files are already same-origin.
  */
-export function readableClipUrl(url: string): string {
+export function readableClipUrl(url: string, accessToken?: string | null): string {
   if (/^https?:/i.test(url)) {
-    return `/api/public/video-proxy?src=${encodeURIComponent(url)}`;
+    const base = `/api/public/video-proxy?src=${encodeURIComponent(url)}`;
+    // The proxy verifies the caller's session before streaming.
+    return accessToken ? `${base}&access_token=${encodeURIComponent(accessToken)}` : base;
   }
   return url;
 }

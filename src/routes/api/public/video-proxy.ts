@@ -6,7 +6,11 @@
 // streams the bytes through our own origin instead.
 //
 // It is NOT an open proxy: the requested URL must already be registered as a
-// video source of a match in this club's database.
+// video source of a match in this club's database, AND the caller must be an
+// authenticated user authorized for that match — staff with a match-analysis
+// permission, or a player who participated in the match (players may watch
+// complete team video for their own matches; this is independent of
+// individual-stat access).
 
 import { createFileRoute } from "@tanstack/react-router";
 
@@ -35,18 +39,70 @@ const isHttpUrl = (raw: string): boolean => {
   }
 };
 
+/** Extracts the caller's Supabase access token (query param or Bearer header). */
+function callerToken(request: Request): string | null {
+  const url = new URL(request.url);
+  const fromQuery = url.searchParams.get("access_token");
+  if (fromQuery) return fromQuery;
+  const header = request.headers.get("authorization");
+  const match = header?.match(/^Bearer\s+(.+)$/i);
+  return match?.[1] ?? null;
+}
+
+/**
+ * Verifies the caller is signed in and authorized for the match that owns
+ * this video source: staff via match-analysis permissions, or a player with a
+ * participation row in that match. Runs with the privileged client because
+ * players hold no direct read policy on match_video_sources.
+ */
+async function authorizeVideoAccess(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseAdmin: any,
+  token: string,
+  matchId: string,
+): Promise<boolean> {
+  const { data: userData, error: userErr } = await supabaseAdmin.auth.getUser(token);
+  if (userErr || !userData?.user) return false;
+  const userId = userData.user.id as string;
+
+  const { data: isStaff, error: staffErr } = await supabaseAdmin.rpc("has_permission", {
+    _user_id: userId,
+    _permission_key: "match_analysis.view",
+  });
+  if (staffErr) return false;
+  if (isStaff) return true;
+
+  const { data: part, error: partErr } = await supabaseAdmin
+    .from("match_participations")
+    .select("id, player:players!inner(profile_id, deleted_at)")
+    .eq("match_id", matchId)
+    .is("deleted_at", null)
+    .limit(50);
+  if (partErr) return false;
+  return (part ?? []).some(
+    (row: { player?: { profile_id?: string; deleted_at?: string | null } }) =>
+      row.player?.profile_id === userId && row.player?.deleted_at == null,
+  );
+}
+
 async function handle(request: Request, method: "GET" | "HEAD"): Promise<Response> {
   const src = new URL(request.url).searchParams.get("src");
   if (!src || !isHttpUrl(src)) return response("Bad request", { status: 400 });
 
+  const token = callerToken(request);
+  if (!token) return response("Sign in required", { status: 401 });
+
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("match_video_sources")
-    .select("id")
+    .select("id,match_id")
     .eq("source_url", src)
     .limit(1);
   if (error) return response("Lookup failed", { status: 500 });
   if (!data || data.length === 0) return response("Unknown video source", { status: 403 });
+
+  const allowed = await authorizeVideoAccess(supabaseAdmin, token, data[0].match_id as string);
+  if (!allowed) return response("Not authorized for this video", { status: 403 });
 
   const range = request.headers.get("range");
   // Mediabunny deliberately asks for `bytes=<start>-` and aborts once it has
