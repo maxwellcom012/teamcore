@@ -354,3 +354,12 @@ main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   }
   .live-coach-report > * { break-inside: avoid; }
 }
+
+/* Loss intelligence uses a flat analytical canvas; never inherit pill/chart sizing. */
+.loss-intelligence { letter-spacing: 0; }
+.loss-intelligence h3 { border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 0.8rem; letter-spacing: 0; }
+.loss-zone:hover, .loss-zone:focus-visible { stroke: var(--pitch-ink); stroke-width: 0.8; }
+.loss-pitch { min-height: 0; aspect-ratio: 1.5; }
+.loss-intelligence table th { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+.loss-intelligence table td { padding-top: 0.65rem; padding-bottom: 0.65rem; }
+@media (prefers-reduced-motion: reduce) { .loss-intelligence * { transition: none; } }

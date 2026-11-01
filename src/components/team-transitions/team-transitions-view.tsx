@@ -88,9 +88,9 @@ export function TeamTransitionsView() {
   const f = a.attacking.funnel;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+    <div className="grid min-w-0 gap-4">
       {/* ---------- filters + scope ---------- */}
-      <div className="flex flex-col gap-3">
+      <div className="grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <TeamGlobalFilterBar />
         <Card>
           <CardHeader className="pb-2">
