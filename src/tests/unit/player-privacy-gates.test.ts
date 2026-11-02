@@ -16,6 +16,7 @@ vi.mock("@/integrations/supabase/auth-middleware", () => ({ requireSupabaseAuth:
 
 import { getPlayerStatisticsDataset } from "@/lib/player-statistics.functions";
 import { getPlayerAnalysisDataset } from "@/lib/player-analysis.functions";
+import { getDashboardOverview } from "@/lib/dashboard.functions";
 import { getReadinessOverview, getMatchReadiness } from "@/lib/analysis-readiness.functions";
 import {
   listSessionSrpe,
@@ -57,6 +58,11 @@ function supabaseWith(heldKeys: string[], ownPlayerId: string | null = null) {
 const PLAYER_KEYS = ["stats.view", "load.view", "video_library.view", "srpe.submit", "wellness.submit", "corrective.complete"];
 
 describe("player privacy gates", () => {
+  it("players cannot call the staff dashboard endpoint", async () => {
+    const supabase = supabaseWith(PLAYER_KEYS, "own-player");
+    await expect((getDashboardOverview as unknown as Handler)({ context: { userId: "caller", supabase } })).rejects.toThrow("Forbidden");
+    expect(supabase.from).not.toHaveBeenCalled();
+  });
   it("getPlayerStatisticsDataset rejects a player asking for a teammate", async () => {
     const supabase = supabaseWith(PLAYER_KEYS, "own-player");
     await expect(
