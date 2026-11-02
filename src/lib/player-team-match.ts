@@ -9,7 +9,7 @@ export function playerTeamMatchSummary(dataset: TeamStatisticsDataset) {
   const context = engine.getContext(filters);
   const shots = shotsWithXG(context.events.filter(e => e.side === "own") as XgEvent[]).map(({ event, xg }) => ({
     x: event.x_start ?? null, y: event.y_start ?? null,
-    result: classifyOutcome(event.event_type, event.outcome).shotResult,
+    result: (() => { const c = classifyOutcome(event.event_type,event.outcome); return c.countsAsGoal ? "goal" : c.countsAsBlocked ? "blocked" : c.countsAsOnTarget ? "on_target" : c.countsAsFailure ? "off_target" : "unknown"; })(),
     xg: xg.xg,
   }));
   return { statistics: engine.getTeamStatistics(filters), shots };

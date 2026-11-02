@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requirePlayerMatchAccess } from "@/lib/player-match-access";
 import { playerTeamMatchSummary } from "@/lib/player-team-match";
-import type { TeamStatisticEventRow } from "@/lib/team-statistics";
+import type { TeamStatisticEventRow, TeamStatisticMatchRow } from "@/lib/team-statistics";
 import { fetchAllRows } from "@/lib/supabase-paging";
 
 export const listMyTeamMatches = createServerFn({ method: "GET" })
@@ -26,5 +26,5 @@ export const getMyTeamMatch = createServerFn({ method: "POST" })
     ]);
     // No raw rows, identifiers, metadata, players or per-player accumulators
     // cross this boundary. No shared response cache for player results.
-    return { match, ...playerTeamMatchSummary({ matches: [match], events, participations: [] }) };
+    return { match, ...playerTeamMatchSummary({ matches: [match as unknown as TeamStatisticMatchRow], events, participations: [] }) };
   });
