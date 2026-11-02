@@ -3,10 +3,10 @@ import { EVENT_CATEGORIES, EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 /** Anonymous team video cue as returned by getMyTeamMatch (no player data). */
 export interface TeamVideoCue {
   type: string;
-  period: string | null;
-  sourceId: string | null;
-  startMs: number | null;
-  endMs: number | null;
+  period?: string | null;
+  sourceId?: string | null;
+  startMs?: number | null;
+  endMs?: number | null;
 }
 
 export type CueFilter = "all" | "goals" | "shots" | (typeof EVENT_CATEGORIES)[number]["key"];
