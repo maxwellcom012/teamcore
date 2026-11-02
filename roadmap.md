@@ -1,4 +1,5 @@
 ## Current possession-loss workspace completion
+- [ ] Close remaining privacy/video gaps and verify approved player/staff access without publishing (2 November).
 - [x] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.
 - [ ] Implement authorized player privacy at RLS/API layers; preserve own rights, staff access, anonymous collective match summaries and full team videos.
 - [ ] Verify privacy matrix with focused tests and real player/staff browser/API sessions; inspect migration/diff and document rollback.
