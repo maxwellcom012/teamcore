@@ -368,7 +368,7 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
       items: staff
         ? (items ?? [])
         : (items ?? [])
-            .filter((i) => readableMatchIds.includes(i.match_id))
+            .filter((i) => i.match_id != null && readableMatchIds.includes(i.match_id))
             .map((i) => ({ ...i, label: null })),
       events,
       matches,
