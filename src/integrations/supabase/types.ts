@@ -4335,7 +4335,12 @@ export type Database = {
         Args: { _playlist_id: string; _user_id: string }
         Returns: boolean
       }
+      my_private_match_events: { Args: { _match_id?: string }; Returns: Json }
       player_has_open_injury: { Args: { _player_id: string }; Returns: boolean }
+      player_match_access: {
+        Args: { _match_id: string; _user_id: string }
+        Returns: boolean
+      }
       presence_signals_cleanup: { Args: never; Returns: undefined }
       recompute_match_score: { Args: { _match_id: string }; Returns: undefined }
       record_login: { Args: { _user_id: string }; Returns: undefined }
