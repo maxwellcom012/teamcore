@@ -33,6 +33,21 @@ export const getDashboardOverview = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<DashboardOverview> => {
     const { supabase, userId } = context;
+    // Match the existing staff-dashboard boundary at the callable endpoint.
+    // Player dashboards already use separate self-scoped functions.
+    let staff = false;
+    for (const key of ["admin", "coach", "analyst", "staff"]) {
+      const { data: allowed, error } = await supabase.rpc("has_role", {
+        _user_id: userId,
+        _role_key: key,
+      });
+      if (error) throw new Error("Authorization unavailable");
+      if (allowed) {
+        staff = true;
+        break;
+      }
+    }
+    if (!staff) throw new Error("Forbidden: staff dashboard only");
     const today = todayIso();
 
     // Players — total (non-deleted)
@@ -226,10 +241,7 @@ export const getDashboardOverview = createServerFn({ method: "GET" })
         .eq("status", "completed")
         .order("kickoff_at", { ascending: false })
         .limit(5),
-      supabase
-        .from("srpe_submissions")
-        .select("player_id")
-        .gte("created_at", `${today}T00:00:00Z`),
+      supabase.from("srpe_submissions").select("player_id").gte("created_at", `${today}T00:00:00Z`),
     ]);
     const srpeToday = new Set((srpeTodayRes.data ?? []).map((r) => r.player_id)).size;
 

@@ -1,8 +1,8 @@
 ## Current possession-loss workspace completion
-- [ ] Close remaining privacy/video gaps and verify approved player/staff access without publishing (2 November).
+- [ ] Complete live player privacy/video verification — blocked: specific-player session minting is denied; user must sign in as a player in preview. No publication.
 - [x] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.
-- [ ] Implement authorized player privacy at RLS/API layers; preserve own rights, staff access, anonymous collective match summaries and full team videos.
-- [ ] Verify privacy matrix with focused tests and real player/staff browser/API sessions; inspect migration/diff and document rollback.
+- [x] Implement authorized player privacy at RLS/API layers, anonymous collective match summary/shot map, complete registered team videos and timed team moments; guard availability/injury RPCs and staff dashboard.
+- [ ] Verify full privacy matrix with real player session — 96 focused/related tests passed; staff populated matches and actual playback verified; migrations 0019–0022 hashes match ledger; player session unavailable.
 - [x] Repair certification gates and exact-source clips; complete shared filters and evidence disclosure.
 - [x] Run focused regression tests and verify populated workspace interactions (52 tests; desktop/mobile, combined filters, reset, empty state, drawer and source-read races).
 - [ ] Verify playable clip media — registered APS BOMET external source failed DNS/media loading in the sandbox; source registration is not playability certification.
