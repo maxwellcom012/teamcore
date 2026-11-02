@@ -23,6 +23,9 @@ import {
   type RadarScore,
 } from "@/lib/player-analysis";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
+import { requirePlayerMatchAccess } from "@/lib/player-match-access";
+import { privateAnalysisDataset } from "@/lib/player-private-data";
+import { fetchAllRows } from "@/lib/supabase-paging";
 
 export interface MyAnalysisPayload {
   playerId: string;
@@ -73,30 +76,9 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
     const template = templateForPosition(position);
     const scores = me ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
 
-    // Reduce to the caller's own rows.
-    const myParts = full.participations.filter((p) => p.player_id === playerId);
-    const myMatchIds = new Set(myParts.map((p) => p.match_id));
-    const myEvents = full.events.filter(
-      (e) =>
-        (e.player_id === playerId || e.related_player_id === playerId) &&
-        (myMatchIds.size === 0 || myMatchIds.has(e.match_id)),
-    );
-    for (const e of myEvents) myMatchIds.add(e.match_id);
-
-    // Names-only directory: the caller plus teammates referenced by their own
-    // events, so map/pass labels stay readable.
-    const referenced = new Set<string>([playerId]);
-    for (const e of myEvents) {
-      if (e.player_id) referenced.add(e.player_id);
-      if (e.related_player_id) referenced.add(e.related_player_id);
-    }
-
-    const dataset: PlayerAnalysisDataset = {
-      matches: full.matches.filter((m) => myMatchIds.has(m.id)),
-      participations: myParts,
-      events: myEvents,
-      players: full.players.filter((p) => referenced.has(p.id)),
-    };
+    const visible = await fetchAllRows<{ id: string }>((from, to) =>
+      supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to));
+    const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map(m => m.id)));
 
     return { playerId, templateId: template.id, scores, dataset };
   });
@@ -116,22 +98,12 @@ export const listMyVideoSources = createServerFn({ method: "POST" })
   .handler(async ({ data, context }): Promise<VideoSourceRow[]> => {
     const { supabase, userId } = context;
     if (!data.matchId) throw new Error("matchId required");
-    const playerId = await resolveMyPlayerId(supabase, userId);
-
-    const { data: part, error: partErr } = await supabase
-      .from("match_participations")
-      .select("id")
-      .eq("match_id", data.matchId)
-      .eq("player_id", playerId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (partErr) throw new Error(partErr.message);
-    if (!part) throw new Error("You did not participate in this match.");
+    await requirePlayerMatchAccess(supabase, userId, data.matchId);
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("match_video_sources")
-      .select("*")
+      .select("id,match_id,period,kind,source_url,file_name,file_size,mime_type,duration_ms,clock_offset_ms,label")
       .eq("match_id", data.matchId)
       .order("period", { ascending: true });
     if (error) throw new Error(error.message);

@@ -11,6 +11,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { fetchAllRows } from "@/lib/supabase-paging";
+import { requirePlayerMatchAccess } from "@/lib/player-match-access";
 
 export interface MyMapMatchListItem {
   id: string;
@@ -149,16 +150,7 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
     if (!data.matchId) throw new Error("matchId required");
     const playerId = await resolveMyPlayerId(supabase, userId);
 
-    // Participation gate: a player may only open maps for matches they played.
-    const { data: part, error: partErr } = await supabase
-      .from("match_participations")
-      .select("id")
-      .eq("match_id", data.matchId)
-      .eq("player_id", playerId)
-      .is("deleted_at", null)
-      .maybeSingle();
-    if (partErr) throw new Error(partErr.message);
-    if (!part) throw new Error("You did not participate in this match.");
+    await requirePlayerMatchAccess(supabase, userId, data.matchId);
 
     // Match info + the caller's own events. The explicit OR filter mirrors the
     // RLS policy (defense in depth): primary actor OR related actor only.
@@ -172,43 +164,16 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
         .eq("id", data.matchId)
         .is("deleted_at", null)
         .maybeSingle(),
-      // Paged: a Data API response is capped at 1,000 rows.
-      fetchAllRows<MyMatchMapEvent>((from, to) =>
-        supabase
-          .from("match_events")
-          .select(
-            "id,event_type,outcome,minute,second,period,side,player_id,related_player_id,possession_id,x_start,y_start,x_end,y_end,tags",
-          )
-          .eq("match_id", data.matchId)
-          .is("deleted_at", null)
-          .or(`player_id.eq.${playerId},related_player_id.eq.${playerId}`)
-          .order("id", { ascending: true })
-          .range(from, to),
-      ),
+      supabase.rpc("my_private_match_events", { _match_id: data.matchId }),
     ]);
     if (matchRes.error) throw new Error(matchRes.error.message);
     if (!matchRes.data) throw new Error("Match not found.");
 
-    // Squad directory for map labels — privileged read, names/numbers only,
-    // no event or performance data of teammates.
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rosterRows, error: rosterErr } = await supabaseAdmin
-      .from("match_participations")
-      .select("player:players!inner(id,full_name,jersey_number,primary_position,photo_path)")
-      .eq("match_id", data.matchId)
-      .is("deleted_at", null);
-    if (rosterErr) throw new Error(rosterErr.message);
-
-    const seen = new Set<string>();
+    if (eventsRes.error) throw new Error(eventsRes.error.message);
     const roster: MyMapRosterEntry[] = [];
-    for (const r of (rosterRows ?? []) as unknown as Array<{ player: MyMapRosterEntry }>) {
-      if (!r.player || seen.has(r.player.id)) continue;
-      seen.add(r.player.id);
-      roster.push(r.player);
-    }
     // The caller must always be present even if their participation row was
     // recorded differently.
-    if (!seen.has(playerId)) {
+    {
       const { data: me } = await supabase
         .from("players")
         .select("id,full_name,jersey_number,primary_position,photo_path")
@@ -219,7 +184,7 @@ export const getMyMatchMapData = createServerFn({ method: "GET" })
 
     return {
       match: matchRes.data as unknown as MyMatchMapInfo,
-      events: eventsRes,
+      events: (eventsRes.data ?? []) as unknown as MyMatchMapEvent[],
       roster,
     };
   });

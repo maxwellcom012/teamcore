@@ -190,7 +190,15 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+    let identity: string | null | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      const nextIdentity = session?.user.id ?? null;
+      if (event === "INITIAL_SESSION" || event === "SIGNED_OUT" || (event === "SIGNED_IN" && identity !== nextIdentity)) {
+        void queryClient.cancelQueries();
+        queryClient.clear();
+        void queryPersister.removeClient();
+      }
+      identity = nextIdentity;
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
@@ -218,7 +226,8 @@ function RootComponent() {
       persistOptions={{
         persister: queryPersister,
         maxAge: 7 * 24 * 60 * 60 * 1000,
-        buster: "shabana-fc-offline-v1",
+        buster: "shabana-fc-private-cache-v2",
+        dehydrateOptions: { shouldDehydrateQuery: () => false },
       }}
     >
       <ThemeApplier />

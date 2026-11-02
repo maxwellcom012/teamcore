@@ -16,6 +16,7 @@
 // URL, where it would leak through logs, browser history and referrers.
 
 import { createFileRoute } from "@tanstack/react-router";
+import { hasStaffVideoAccess, requirePlayerMatchAccess } from "@/lib/player-match-access";
 
 const MAX_RANGE_BYTES = 8 * 1024 * 1024;
 
@@ -49,16 +50,6 @@ function callerToken(request: Request): string | null {
   return match?.[1] ?? null;
 }
 
-/** Staff permissions that already authorize watching/cutting match video. */
-const STAFF_VIDEO_PERMISSIONS = [
-  "match_analysis.view",
-  "match_analysis.manage",
-  "match_analysis.review",
-  "match_analysis.tag",
-  "video_library.view",
-  "video_library.download",
-] as const;
-
 /**
  * Verifies the caller is signed in and authorized for the match that owns
  * this video source: staff via any match-analysis/video-library permission,
@@ -77,27 +68,11 @@ async function authorizeVideoAccess(
   if (userErr || !userData?.user) return false;
   const userId = userData.user.id as string;
 
-  for (const key of STAFF_VIDEO_PERMISSIONS) {
-    const { data: allowed, error } = await supabaseAdmin.rpc("has_permission", {
-      _user_id: userId,
-      _permission_key: key,
-    });
-    if (!error && allowed) return true;
-  }
-
-  // Canonical player match access: a non-deleted participation row whose
-  // player links to this profile. No row cap — a valid membership must never
-  // be excluded by pagination.
-  const { data: part, error: partErr } = await supabaseAdmin
-    .from("match_participations")
-    .select("id, player:players!inner(profile_id, deleted_at)")
-    .eq("match_id", matchId)
-    .eq("player.profile_id", userId)
-    .is("deleted_at", null)
-    .is("player.deleted_at", null)
-    .limit(1);
-  if (partErr) return false;
-  return (part ?? []).length > 0;
+  try {
+    if (await hasStaffVideoAccess(supabaseAdmin, userId)) return true;
+    await requirePlayerMatchAccess(supabaseAdmin, userId, matchId);
+    return true;
+  } catch { return false; }
 }
 
 async function handle(request: Request, method: "GET" | "HEAD"): Promise<Response> {
@@ -111,12 +86,14 @@ async function handle(request: Request, method: "GET" | "HEAD"): Promise<Respons
   const { data, error } = await supabaseAdmin
     .from("match_video_sources")
     .select("id,match_id")
-    .eq("source_url", src)
-    .limit(1);
+    .eq("source_url", src);
   if (error) return response("Lookup failed", { status: 500 });
   if (!data || data.length === 0) return response("Unknown video source", { status: 403 });
 
-  const allowed = await authorizeVideoAccess(supabaseAdmin, token, data[0].match_id as string);
+  let allowed = false;
+  for (const source of data) {
+    if (await authorizeVideoAccess(supabaseAdmin, token, source.match_id as string)) { allowed = true; break; }
+  }
   if (!allowed) return response("Not authorized for this video", { status: 403 });
 
   const range = request.headers.get("range");
@@ -158,7 +135,8 @@ async function handle(request: Request, method: "GET" | "HEAD"): Promise<Respons
     if (value) headers.set(key, value);
   }
   if (!headers.has("accept-ranges")) headers.set("accept-ranges", "bytes");
-  headers.set("cache-control", "private, max-age=3600");
+  headers.set("cache-control", "private, no-store");
+  headers.set("vary", "Authorization");
 
   return response(method === "HEAD" ? null : upstream.body, {
     status: upstream.status,
