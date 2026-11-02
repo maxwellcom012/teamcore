@@ -63,9 +63,7 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
     // Squad-wide read stays server-side: it exists only to build the cohort
     // benchmark for the radar (min–max across players of the same template).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { buildPlayerAnalysisDataset } = await import(
-      "@/lib/player-analysis-dataset.server"
-    );
+    const { buildPlayerAnalysisDataset } = await import("@/lib/player-analysis-dataset.server");
     const full = await buildPlayerAnalysisDataset(supabaseAdmin);
 
     const filters: AnalysisFilters = {};
@@ -77,8 +75,9 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
     const scores = me ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
 
     const visible = await fetchAllRows<{ id: string }>((from, to) =>
-      supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to));
-    const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map(m => m.id)));
+      supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to),
+    );
+    const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map((m) => m.id)));
 
     return { playerId, templateId: template.id, scores, dataset };
   });
@@ -103,7 +102,9 @@ export const listMyVideoSources = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("match_video_sources")
-      .select("id,match_id,period,kind,source_url,file_name,file_size,mime_type,duration_ms,clock_offset_ms,label")
+      .select(
+        "id,match_id,period,kind,source_url,file_name,file_size,mime_type,duration_ms,clock_offset_ms,label",
+      )
       .eq("match_id", data.matchId)
       .order("period", { ascending: true });
     if (error) throw new Error(error.message);

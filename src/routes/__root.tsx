@@ -193,7 +193,11 @@ function RootComponent() {
     let identity: string | null | undefined;
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       const nextIdentity = session?.user.id ?? null;
-      if (event === "INITIAL_SESSION" || event === "SIGNED_OUT" || (event === "SIGNED_IN" && identity !== nextIdentity)) {
+      if (
+        event === "INITIAL_SESSION" ||
+        event === "SIGNED_OUT" ||
+        (event === "SIGNED_IN" && identity !== nextIdentity)
+      ) {
         void queryClient.cancelQueries();
         queryClient.clear();
         void queryPersister.removeClient();

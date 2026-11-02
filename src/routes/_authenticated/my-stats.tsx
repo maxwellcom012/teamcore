@@ -19,14 +19,22 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
-  head: () => ({ meta: [
-    { title: "My Stats | SHABANA FC" },
-    { name: "description", content: "Your personal match statistics, individual analysis and video moments." },
-    { property: "og:title", content: "My Stats | SHABANA FC" },
-    { property: "og:description", content: "Your personal match statistics, individual analysis and video moments." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "My Stats | SHABANA FC" },
+      {
+        name: "description",
+        content: "Your personal match statistics, individual analysis and video moments.",
+      },
+      { property: "og:title", content: "My Stats | SHABANA FC" },
+      {
+        property: "og:description",
+        content: "Your personal match statistics, individual analysis and video moments.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: MyStatsPage,
 });
 
@@ -76,11 +84,7 @@ function MyStatsPage() {
   }
 
   return (
-    <MultiMatchClipProvider
-      roster={roster}
-      sourceKey="my-video-sources"
-      readSources={readSources}
-    >
+    <MultiMatchClipProvider roster={roster} sourceKey="my-video-sources" readSources={readSources}>
       <div className="flex flex-col gap-6">
         <PageHeader
           eyebrow="My Statistics"
@@ -93,7 +97,9 @@ function MyStatsPage() {
             <TabsTrigger value="numbers" className="text-xs sm:text-sm">
               My Numbers
             </TabsTrigger>
-            <TabsTrigger value="team" className="text-xs sm:text-sm">Team &amp; Video</TabsTrigger>
+            <TabsTrigger value="team" className="text-xs sm:text-sm">
+              Team &amp; Video
+            </TabsTrigger>
             <TabsTrigger value="analysis" className="text-xs sm:text-sm">
               Individual Analysis
             </TabsTrigger>
@@ -115,7 +121,9 @@ function MyStatsPage() {
             <MyMatchMaps />
             <MyClipList />
           </TabsContent>
-          <TabsContent value="team" className="mt-4"><MyTeamMatch /></TabsContent>
+          <TabsContent value="team" className="mt-4">
+            <MyTeamMatch />
+          </TabsContent>
         </Tabs>
       </div>
     </MultiMatchClipProvider>

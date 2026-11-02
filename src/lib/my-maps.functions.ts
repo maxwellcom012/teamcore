@@ -47,7 +47,6 @@ export interface MyMatchMapInfo {
   attack_direction: Record<string, "left" | "right"> | null;
 }
 
-
 export interface MyMatchMapEvent {
   id: string;
   event_type: string;
