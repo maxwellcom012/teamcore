@@ -7,9 +7,8 @@
 // to their own rows:
 //   - matches they participated in (metadata only)
 //   - their own participation rows
-//   - events where they are the actor or the related actor
-//   - the player directory entry for themselves plus teammate NAMES only
-//     (needed so a pass label can read "→ 7 Ahmed", never their numbers)
+//   - events where they are the primary actor, without cross-player references
+//   - their own directory entry only
 //
 // No teammate metric, event or minute ever leaves the server.
 
@@ -63,22 +62,21 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
     // Squad-wide read stays server-side: it exists only to build the cohort
     // benchmark for the radar (min–max across players of the same template).
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { buildPlayerAnalysisDataset } = await import(
-      "@/lib/player-analysis-dataset.server"
-    );
+    const { buildPlayerAnalysisDataset } = await import("@/lib/player-analysis-dataset.server");
     const full = await buildPlayerAnalysisDataset(supabaseAdmin);
 
-    const filters: AnalysisFilters = {};
+    const visible = await fetchAllRows<{ id: string }>((from, to) =>
+      supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to),
+    );
+    const filters: AnalysisFilters = { match_ids: visible.map((m) => m.id) };
     const engine = createPlayerAnalysisEngine(full, filters);
     const me = engine.analyse(playerId);
     const info = full.players.find((p) => p.id === playerId) ?? null;
     const position = me?.position ?? info?.primary_position ?? null;
     const template = templateForPosition(position);
-    const scores = me ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
-
-    const visible = await fetchAllRows<{ id: string }>((from, to) =>
-      supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to));
-    const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map(m => m.id)));
+    const scores =
+      me && visible.length > 0 ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
+    const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map((m) => m.id)));
 
     return { playerId, templateId: template.id, scores, dataset };
   });
@@ -103,7 +101,9 @@ export const listMyVideoSources = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("match_video_sources")
-      .select("id,match_id,period,kind,source_url,file_name,file_size,mime_type,duration_ms,clock_offset_ms,label")
+      .select(
+        "id,match_id,period,kind,source_url,file_name,file_size,mime_type,duration_ms,clock_offset_ms,label",
+      )
       .eq("match_id", data.matchId)
       .order("period", { ascending: true });
     if (error) throw new Error(error.message);

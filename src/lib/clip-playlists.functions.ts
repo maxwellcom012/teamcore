@@ -12,9 +12,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { hasStaffVideoAccess, requirePlayerMatchAccess } from "@/lib/player-match-access";
 
-const PLAYLIST_SELECT =
-  "id, name, description, is_shared, created_by, created_at, updated_at";
+const PLAYLIST_SELECT = "id, name, description, is_shared, created_by, created_at, updated_at";
 
 const ITEM_SELECT =
   "id, playlist_id, order_index, kind, match_id, event_id, sequence_id, label, in_offset_ms, out_offset_ms";
@@ -278,6 +278,7 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!playlist) throw new Error("Playlist not found");
+    const staff = await hasStaffVideoAccess(context.supabase, context.userId);
 
     const { data: items, error: itemsError } = await context.supabase
       .from("clip_playlist_items")
@@ -289,10 +290,9 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
     const eventIds = [...new Set((items ?? []).map((i) => i.event_id).filter(Boolean))] as string[];
     const matchIds = [...new Set((items ?? []).map((i) => i.match_id).filter(Boolean))] as string[];
 
-    const events = eventIds.length
-      ? ((
-          await context.supabase.from("match_events").select(EVENT_SELECT).in("id", eventIds)
-        ).data ?? [])
+    let events = eventIds.length
+      ? ((await context.supabase.from("match_events").select(EVENT_SELECT).in("id", eventIds))
+          .data ?? [])
       : [];
 
     const matches = matchIds.length
@@ -308,6 +308,35 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
     // their own moments, so the rows are read with elevated access but ONLY for
     // matches the caller could already read through their own permissions.
     const readableMatchIds = matches.map((m) => m.id);
+    if (!staff) {
+      for (const matchId of readableMatchIds)
+        await requirePlayerMatchAccess(context.supabase, context.userId, matchId);
+      // Assigned team clips retain their actual timing and full media, never
+      // the actor, outcome, coordinates or teammate contribution data.
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: cues, error: cueError } = await supabaseAdmin
+        .from("match_events")
+        .select("id,match_id,event_type,period,video_source_id,video_start_ms,video_end_ms")
+        .in("id", eventIds)
+        .in("match_id", readableMatchIds)
+        .is("deleted_at", null);
+      if (cueError) throw new Error(cueError.message);
+      events = (cues ?? []).map((e) => ({
+        ...e,
+        outcome: "neutral",
+        minute: 0,
+        second: 0,
+        side: "own" as const,
+        player_id: null,
+        related_player_id: null,
+        possession_id: null,
+        x_start: null,
+        y_start: null,
+        x_end: null,
+        y_end: null,
+        clock_ms: null,
+      }));
+    }
     let sources: ClipVideoSource[] = [];
     if (readableMatchIds.length > 0) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -336,7 +365,11 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
 
     return {
       playlist: { ...playlist, owned: playlist.created_by === context.userId },
-      items: items ?? [],
+      items: staff
+        ? (items ?? [])
+        : (items ?? [])
+            .filter((i) => i.match_id != null && readableMatchIds.includes(i.match_id))
+            .map((i) => ({ ...i, label: null })),
       events,
       matches,
       sources,
@@ -349,9 +382,7 @@ export const getPlaylistClips = createServerFn({ method: "POST" })
 /** Players a playlist was assigned to, plus the roster to pick from. */
 export const listPlaylistRecipients = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ playlist_id: z.string().uuid() }).parse(input),
-  )
+  .inputValidator((input: unknown) => z.object({ playlist_id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: rows, error } = await context.supabase
       .from("clip_playlist_recipients")
@@ -458,7 +489,12 @@ export const setPlaylistRecipients = createServerFn({ method: "POST" })
       }
     }
 
-    return { assigned: data.player_ids.length, added: addIds.length, removed: removeIds.length, notified };
+    return {
+      assigned: data.player_ids.length,
+      added: addIds.length,
+      removed: removeIds.length,
+      notified,
+    };
   });
 
 // -- Download history -----------------------------------------------------

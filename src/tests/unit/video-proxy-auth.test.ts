@@ -56,11 +56,12 @@ beforeEach(() => {
   );
   vi.stubGlobal(
     "fetch",
-    vi.fn(async () =>
-      new Response("bytes", {
-        status: 206,
-        headers: { "content-type": "video/mp4", "content-range": "bytes 0-4/10" },
-      }),
+    vi.fn(
+      async () =>
+        new Response("bytes", {
+          status: 206,
+          headers: { "content-type": "video/mp4", "content-range": "bytes 0-4/10" },
+        }),
     ),
   );
 });
@@ -98,14 +99,17 @@ describe("video proxy authorization", () => {
     "video_library.view",
     "video_library.download",
   ])("allows staff holding %s", async (key) => {
-    adminMock.rpc.mockImplementation((_n: string, args: { _permission_key: string }) =>
-      Promise.resolve({ data: args._permission_key === key, error: null }),
+    adminMock.rpc.mockImplementation((n: string, args: { _permission_key: string }) =>
+      Promise.resolve({ data: n === "has_role" || args._permission_key === key, error: null }),
     );
     const res = await handlers.GET({ request: authed(proxyUrl()) });
     expect(res.status).toBe(206);
   });
 
   it("allows a player who participated in the match", async () => {
+    adminMock.rpc.mockImplementation((n: string) =>
+      Promise.resolve({ data: n === "player_match_access", error: null }),
+    );
     adminMock.from.mockImplementation((table: string) =>
       tableChain(
         table === "match_video_sources"
@@ -120,6 +124,16 @@ describe("video proxy authorization", () => {
   it("denies a player who did not participate in the match", async () => {
     const res = await handlers.GET({ request: authed(proxyUrl()) });
     expect(res.status).toBe(403);
+  });
+  it("library.view does not bypass player membership", async () => {
+    adminMock.rpc.mockImplementation((n: string, args: { _permission_key?: string }) =>
+      Promise.resolve({
+        data: n === "has_permission" && args._permission_key === "video_library.view",
+        error: null,
+      }),
+    );
+    expect((await handlers.GET({ request: authed(proxyUrl()) })).status).toBe(403);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("denies when the session token is invalid", async () => {
@@ -140,8 +154,7 @@ describe("video proxy authorization", () => {
       headers: { authorization: "Bearer token-1", range: "bytes=1000-" },
     });
     await handlers.GET({ request: req });
-    const upstreamHeaders = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1]
-      .headers;
+    const upstreamHeaders = (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0][1].headers;
     expect(upstreamHeaders.range).toBe(`bytes=1000-${1000 + 8 * 1024 * 1024 - 1}`);
   });
 });

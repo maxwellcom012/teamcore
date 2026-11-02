@@ -10,6 +10,7 @@ import { MyMatchMaps } from "@/components/player-profile/my-match-maps";
 import { MyStatGroupsView } from "@/components/player-profile/my-stat-groups-view";
 import { MyIndividualAnalysis } from "@/components/player-profile/my-individual-analysis";
 import { MyClipList } from "@/components/player-profile/my-clip-list";
+import { MyTeamMatch } from "@/components/player-profile/my-team-match";
 import { MultiMatchClipProvider } from "@/components/matches/maps/video/multi-match-clip-provider";
 import { listMyVideoSources } from "@/lib/my-analysis.functions";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -18,18 +19,26 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 import type { VideoSourceRow } from "@/lib/matches/video-sync";
 
 export const Route = createFileRoute("/_authenticated/my-stats")({
-  head: () => ({ meta: [
-    { title: "My Stats | SHABANA FC" },
-    { name: "description", content: "Your personal match statistics, individual analysis and video moments." },
-    { property: "og:title", content: "My Stats | SHABANA FC" },
-    { property: "og:description", content: "Your personal match statistics, individual analysis and video moments." },
-    { property: "og:type", content: "website" },
-    { name: "twitter:card", content: "summary" },
-  ] }),
+  head: () => ({
+    meta: [
+      { title: "My Stats | SHABANA FC" },
+      {
+        name: "description",
+        content: "Your personal match statistics, individual analysis and video moments.",
+      },
+      { property: "og:title", content: "My Stats | SHABANA FC" },
+      {
+        property: "og:description",
+        content: "Your personal match statistics, individual analysis and video moments.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: MyStatsPage,
 });
 
-type TabKey = "numbers" | "analysis" | "maps";
+type TabKey = "numbers" | "analysis" | "maps" | "team";
 
 function MyStatsPage() {
   const { player, hasPermission, isLoading } = usePermissions();
@@ -75,11 +84,7 @@ function MyStatsPage() {
   }
 
   return (
-    <MultiMatchClipProvider
-      roster={roster}
-      sourceKey="my-video-sources"
-      readSources={readSources}
-    >
+    <MultiMatchClipProvider roster={roster} sourceKey="my-video-sources" readSources={readSources}>
       <div className="flex flex-col gap-6">
         <PageHeader
           eyebrow="My Statistics"
@@ -88,9 +93,12 @@ function MyStatsPage() {
         />
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="numbers" className="text-xs sm:text-sm">
               My Numbers
+            </TabsTrigger>
+            <TabsTrigger value="team" className="text-xs sm:text-sm">
+              Team &amp; Video
             </TabsTrigger>
             <TabsTrigger value="analysis" className="text-xs sm:text-sm">
               Individual Analysis
@@ -112,6 +120,9 @@ function MyStatsPage() {
           <TabsContent value="maps" className="mt-4 flex min-w-0 flex-col gap-6">
             <MyMatchMaps />
             <MyClipList />
+          </TabsContent>
+          <TabsContent value="team" className="mt-4">
+            <MyTeamMatch />
           </TabsContent>
         </Tabs>
       </div>

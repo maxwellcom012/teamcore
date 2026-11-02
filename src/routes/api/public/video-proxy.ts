@@ -72,7 +72,9 @@ async function authorizeVideoAccess(
     if (await hasStaffVideoAccess(supabaseAdmin, userId)) return true;
     await requirePlayerMatchAccess(supabaseAdmin, userId, matchId);
     return true;
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 async function handle(request: Request, method: "GET" | "HEAD"): Promise<Response> {
@@ -92,7 +94,10 @@ async function handle(request: Request, method: "GET" | "HEAD"): Promise<Respons
 
   let allowed = false;
   for (const source of data) {
-    if (await authorizeVideoAccess(supabaseAdmin, token, source.match_id as string)) { allowed = true; break; }
+    if (await authorizeVideoAccess(supabaseAdmin, token, source.match_id as string)) {
+      allowed = true;
+      break;
+    }
   }
   if (!allowed) return response("Not authorized for this video", { status: 403 });
 
