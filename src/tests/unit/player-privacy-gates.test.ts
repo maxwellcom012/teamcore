@@ -31,7 +31,19 @@ type Handler = (input: { data?: unknown; context: unknown }) => Promise<unknown>
 function makeChain(result: unknown) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const chain: any = {};
-  for (const m of ["select", "eq", "is", "or", "in", "order", "range", "limit", "gte", "lte", "upsert"]) {
+  for (const m of [
+    "select",
+    "eq",
+    "is",
+    "or",
+    "in",
+    "order",
+    "range",
+    "limit",
+    "gte",
+    "lte",
+    "upsert",
+  ]) {
     chain[m] = () => chain;
   }
   chain.maybeSingle = () => Promise.resolve(result);
@@ -55,12 +67,21 @@ function supabaseWith(heldKeys: string[], ownPlayerId: string | null = null) {
   return { rpc, from };
 }
 
-const PLAYER_KEYS = ["stats.view", "load.view", "video_library.view", "srpe.submit", "wellness.submit", "corrective.complete"];
+const PLAYER_KEYS = [
+  "stats.view",
+  "load.view",
+  "video_library.view",
+  "srpe.submit",
+  "wellness.submit",
+  "corrective.complete",
+];
 
 describe("player privacy gates", () => {
   it("players cannot call the staff dashboard endpoint", async () => {
     const supabase = supabaseWith(PLAYER_KEYS, "own-player");
-    await expect((getDashboardOverview as unknown as Handler)({ context: { userId: "caller", supabase } })).rejects.toThrow("Forbidden");
+    await expect(
+      (getDashboardOverview as unknown as Handler)({ context: { userId: "caller", supabase } }),
+    ).rejects.toThrow("Forbidden");
     expect(supabase.from).not.toHaveBeenCalled();
   });
   it("getPlayerStatisticsDataset rejects a player asking for a teammate", async () => {
