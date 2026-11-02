@@ -95,7 +95,10 @@ export function MyTeamMatch() {
           {s.source_url ? (
             <video
               key={`${matchId}-${s.id}`}
-              ref={element => { if (element) media.current.set(s.id, element); else media.current.delete(s.id); }}
+              ref={(element) => {
+                if (element) media.current.set(s.id, element);
+                else media.current.delete(s.id);
+              }}
               className="aspect-video w-full bg-background"
               src={s.source_url}
               controls
@@ -105,12 +108,32 @@ export function MyTeamMatch() {
           ) : (
             <p className="text-sm text-muted-foreground">Video unavailable on this device.</p>
           )}
-          <div className="mt-2 flex flex-wrap gap-2">{report.data?.videoCues.filter(c => c.sourceId === s.id && c.startMs != null && (s.duration_ms == null || c.startMs < s.duration_ms)).map((c,i) => <Button key={i} variant="outline" size="sm" onClick={() => {
-            const video = media.current.get(s.id);
-            if (!video || c.startMs == null) return;
-            video.currentTime = c.startMs / 1000;
-            void video.play().catch(() => undefined);
-          }}><Play className="mr-1 size-3" />{c.type.replace(/_/g," ")} · {Math.floor((c.startMs ?? 0)/60000)}:{String(Math.floor((c.startMs ?? 0)/1000)%60).padStart(2,"0")}</Button>)}</div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {report.data?.videoCues
+              .filter(
+                (c) =>
+                  c.sourceId === s.id &&
+                  c.startMs != null &&
+                  (s.duration_ms == null || c.startMs < s.duration_ms),
+              )
+              .map((c, i) => (
+                <Button
+                  key={i}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const video = media.current.get(s.id);
+                    if (!video || c.startMs == null) return;
+                    video.currentTime = c.startMs / 1000;
+                    void video.play().catch(() => undefined);
+                  }}
+                >
+                  <Play className="mr-1 size-3" />
+                  {c.type.replace(/_/g, " ")} · {Math.floor((c.startMs ?? 0) / 60000)}:
+                  {String(Math.floor((c.startMs ?? 0) / 1000) % 60).padStart(2, "0")}
+                </Button>
+              ))}
+          </div>
         </div>
       ))}
       {sources.isSuccess && sources.data.length === 0 && (

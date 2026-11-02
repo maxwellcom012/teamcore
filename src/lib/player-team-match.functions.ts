@@ -6,7 +6,13 @@ import { playerTeamMatchSummary } from "@/lib/player-team-match";
 import type { TeamStatisticEventRow, TeamStatisticMatchRow } from "@/lib/team-statistics";
 import { fetchAllRows } from "@/lib/supabase-paging";
 
-type VideoCueInput = { event_type: string; period?: string | null; video_source_id?: string | null; video_start_ms?: number | null; video_end_ms?: number | null };
+type VideoCueInput = {
+  event_type: string;
+  period?: string | null;
+  video_source_id?: string | null;
+  video_start_ms?: number | null;
+  video_end_ms?: number | null;
+};
 
 export const listMyTeamMatches = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -64,13 +70,28 @@ export const getMyTeamMatch = createServerFn({ method: "POST" })
         "body_part",
         "set_piece",
         "metadata",
-        "video_source_id", "video_start_ms", "video_end_ms",
+        "video_source_id",
+        "video_start_ms",
+        "video_end_ms",
       ],
     );
     // No raw rows, identifiers, metadata, players or per-player accumulators
     // cross this boundary. No shared response cache for player results.
-    const videoCues = events.filter(e => e.video_source_id && e.video_start_ms != null && Number.isFinite(e.video_start_ms) && e.video_start_ms >= 0)
-      .map(e => ({ type: e.event_type, period: e.period, sourceId: e.video_source_id, startMs: e.video_start_ms, endMs: e.video_end_ms }));
+    const videoCues = events
+      .filter(
+        (e) =>
+          e.video_source_id &&
+          e.video_start_ms != null &&
+          Number.isFinite(e.video_start_ms) &&
+          e.video_start_ms >= 0,
+      )
+      .map((e) => ({
+        type: e.event_type,
+        period: e.period,
+        sourceId: e.video_source_id,
+        startMs: e.video_start_ms,
+        endMs: e.video_end_ms,
+      }));
     return {
       match,
       videoCues,

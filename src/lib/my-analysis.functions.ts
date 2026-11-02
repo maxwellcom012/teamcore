@@ -68,13 +68,14 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
     const visible = await fetchAllRows<{ id: string }>((from, to) =>
       supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to),
     );
-    const filters: AnalysisFilters = { match_ids: visible.map(m => m.id) };
+    const filters: AnalysisFilters = { match_ids: visible.map((m) => m.id) };
     const engine = createPlayerAnalysisEngine(full, filters);
     const me = engine.analyse(playerId);
     const info = full.players.find((p) => p.id === playerId) ?? null;
     const position = me?.position ?? info?.primary_position ?? null;
     const template = templateForPosition(position);
-    const scores = me && visible.length > 0 ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
+    const scores =
+      me && visible.length > 0 ? (engine.radar([me], template).series[0]?.scores ?? []) : [];
     const dataset = privateAnalysisDataset(full, playerId, new Set(visible.map((m) => m.id)));
 
     return { playerId, templateId: template.id, scores, dataset };
