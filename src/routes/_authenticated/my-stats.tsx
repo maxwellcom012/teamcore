@@ -10,6 +10,7 @@ import { MyMatchMaps } from "@/components/player-profile/my-match-maps";
 import { MyStatGroupsView } from "@/components/player-profile/my-stat-groups-view";
 import { MyIndividualAnalysis } from "@/components/player-profile/my-individual-analysis";
 import { MyClipList } from "@/components/player-profile/my-clip-list";
+import { MyTeamMatch } from "@/components/player-profile/my-team-match";
 import { MultiMatchClipProvider } from "@/components/matches/maps/video/multi-match-clip-provider";
 import { listMyVideoSources } from "@/lib/my-analysis.functions";
 import { usePermissions } from "@/hooks/use-permissions";
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_authenticated/my-stats")({
   component: MyStatsPage,
 });
 
-type TabKey = "numbers" | "analysis" | "maps";
+type TabKey = "numbers" | "analysis" | "maps" | "team";
 
 function MyStatsPage() {
   const { player, hasPermission, isLoading } = usePermissions();
@@ -88,10 +89,11 @@ function MyStatsPage() {
         />
 
         <Tabs value={tab} onValueChange={(v) => setTab(v as TabKey)} className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid h-auto w-full grid-cols-2 sm:grid-cols-4">
             <TabsTrigger value="numbers" className="text-xs sm:text-sm">
               My Numbers
             </TabsTrigger>
+            <TabsTrigger value="team" className="text-xs sm:text-sm">Team &amp; Video</TabsTrigger>
             <TabsTrigger value="analysis" className="text-xs sm:text-sm">
               Individual Analysis
             </TabsTrigger>
@@ -113,6 +115,7 @@ function MyStatsPage() {
             <MyMatchMaps />
             <MyClipList />
           </TabsContent>
+          <TabsContent value="team" className="mt-4"><MyTeamMatch /></TabsContent>
         </Tabs>
       </div>
     </MultiMatchClipProvider>

@@ -78,7 +78,7 @@ export const getPlayerStatisticsDataset = createServerFn({ method: "GET" })
     //    OR as the related actor (e.g. assist credited via related_player_id).
     // Paged read: one Data API response is capped at 1,000 rows.
     const events = isSelf ? await (async () => {
-      const { data: rows, error } = await supabase.rpc("my_private_match_events", { _match_id: null });
+      const { data: rows, error } = await supabase.rpc("my_private_match_events", {});
       if (error) throw new Error(error.message);
       return privateEvents(rows);
     })() : await fetchAllRows<StatisticEventRow>((from, to) =>
