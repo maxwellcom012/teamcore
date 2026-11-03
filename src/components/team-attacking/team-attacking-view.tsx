@@ -23,6 +23,7 @@ import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
 import { CarriesMap } from "./carries-map";
+import { GoalFaceMap } from "./goal-face-map";
 import { GameFlowPanel } from "@/components/team-game-flow/game-flow-panels";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
@@ -196,6 +197,9 @@ export function TeamAttackingView() {
           <Panel title="Shot map" source="tagged" note="One dot per shot, at its tagged location.">
             <TeamShotMap points={a.shotPoints} />
             <ShotMapLegend />
+          </Panel>
+          <Panel title="Where shots went on goal" source="tagged" note="Goal frame seen from the shooter. Only shots with a tagged placement are counted.">
+            <GoalFaceMap shots={a.goalFace ?? []} />
           </Panel>
           <Panel
             title="Shot origin zones"
