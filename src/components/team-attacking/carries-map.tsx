@@ -21,7 +21,7 @@ export function CarriesMap({
   roster,
 }: {
   paths: readonly CarryPath[];
-  roster: Map<string, { name?: string | null; jersey?: number | null }>;
+  roster: Map<string, { full_name: string; jersey_number: number | null }>;
 }) {
   const [kinds, setKinds] = useState<Set<Kind>>(new Set(["box", "progressive", "failed"]));
   const [player, setPlayer] = useState("all");
@@ -71,8 +71,8 @@ export function CarriesMap({
             const r = roster.get(id);
             return (
               <option key={id} value={id}>
-                {r?.jersey != null ? `#${r.jersey} ` : ""}
-                {r?.name ?? "Unknown"} ({n})
+                {r?.jersey_number != null ? `#${r.jersey_number} ` : ""}
+                {r?.full_name ?? "Unknown"} ({n})
               </option>
             );
           })}
