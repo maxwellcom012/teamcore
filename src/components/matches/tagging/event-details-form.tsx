@@ -1,3 +1,4 @@
+import type { GoalPlacement } from "@/lib/matches/goal-placement";
 import { GOAL_PLACEMENT_CELLS, GOAL_PLACEMENT_MISSES, GOAL_PLACEMENT_LABEL } from "@/lib/matches/goal-placement";
 import { outcomeLabel } from "@/lib/matches/outcome-labels";
 import { useEffect, useMemo, useState } from "react";
@@ -382,7 +383,7 @@ export function EventDetailsForm({
               {shotComplete ? (
                 <span>
                   {pending.outcome ? outcomeLabel(pending.eventType, pending.outcome) + " · " : ""}
-                  {pending.goalPlacement ? GOAL_PLACEMENT_LABEL[pending.goalPlacement] : ""}
+                  {pending.goalPlacement ? GOAL_PLACEMENT_LABEL[pending.goalPlacement as GoalPlacement] : ""}
                   {" · "}{BODY_PART_OPTIONS.find((o) => o.value === pending.bodyPart)?.label}
                   {pending.setPiece ? " · " + (SET_PIECE_OPTIONS.find((o) => o.value === pending.setPiece)?.label ?? "") : ""}
                 </span>

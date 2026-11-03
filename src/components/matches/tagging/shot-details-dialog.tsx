@@ -1,3 +1,4 @@
+import type { GoalPlacement } from "@/lib/matches/goal-placement";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -144,7 +145,7 @@ export function ShotDetailsDialog({
               <div className="mx-16 h-1 bg-foreground/40" aria-hidden />
               {pending.goalPlacement && (
                 <p className="mt-1 text-center text-xs text-muted-foreground">
-                  Selected: {GOAL_PLACEMENT_LABEL[pending.goalPlacement]}{isMiss ? " (missed the frame)" : ""}
+                  Selected: {GOAL_PLACEMENT_LABEL[pending.goalPlacement as GoalPlacement]}{isMiss ? " (missed the frame)" : ""}
                 </p>
               )}
             </div>
