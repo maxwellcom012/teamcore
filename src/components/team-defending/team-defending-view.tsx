@@ -195,6 +195,23 @@ export function TeamDefendingView() {
           </Panel>
         </div>
 
+        <Panel title="Errors, set-piece fouls and second balls" source="tagged" note="Newer tagging events, counted exactly as tagged. They are not added to any total above. Success rates exclude untagged results.">
+          {analysis.extraEvents.every((r) => r.totals.attempts === 0) ? (
+            <Empty>None of these events has been tagged in the selected matches yet.</Empty>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+              {analysis.extraEvents.map((r) => (
+                <Stat
+                  key={r.type}
+                  label={r.label}
+                  value={fmt(r.totals.attempts)}
+                  hint={r.totals.successful + r.totals.attempts - r.totals.undecided - r.totals.successful > 0 || r.totals.successful > 0 ? `${r.totals.successful} successful` : undefined}
+                />
+              ))}
+            </div>
+          )}
+        </Panel>
+
         <DefensiveBenchmarkTrend actionTrends={analysis.trends} lossTrends={lossAnalysis.trends} matches={scoped.matches} labels={matchLabels} />
       </main>
     </div>

@@ -213,7 +213,24 @@ export interface TeamDefendingAnalysis {
   thirds: ThirdRow[];
   trends: DefensiveTrendRow[];
   coverage: DefendingCoverage;
+  /** Newer tagged events, counted exactly as tagged and kept outside every
+   *  existing total so historical numbers cannot change. */
+  extraEvents: ExtraEventRow[];
 }
+
+export interface ExtraEventRow {
+  type: string;
+  label: string;
+  totals: RatioTotals;
+}
+
+export const EXTRA_DEFENDING_EVENTS: { type: string; label: string }[] = [
+  { type: "error_leading_to_shot", label: "Errors leading to a shot" },
+  { type: "penalty_conceded", label: "Penalties conceded" },
+  { type: "free_kick_conceded", label: "Free kicks conceded" },
+  { type: "second_ball", label: "Second balls" },
+  { type: "sweeper_keeper", label: "Sweeper-keeper actions" },
+];
 
 const isOwn = (e: DefendEvent) => e.side !== "opponent";
 const round2 = (v: number) => Math.round(v * 100) / 100;
@@ -429,6 +446,10 @@ export function analyseTeamDefending(
 
   return {
     matches,
+    extraEvents: EXTRA_DEFENDING_EVENTS.map((d) => ({
+      ...d,
+      totals: ratioTotals(own.filter((e) => e.event_type === d.type)),
+    })),
     volume: {
       defensiveActions: defensive.length,
       tackles: own.filter((e) => e.event_type === "tackle").length,
