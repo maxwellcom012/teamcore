@@ -8,6 +8,12 @@
 // Analysis Panel shows.
 
 import { loadPdfMake, PDF } from "@/lib/pdf-design";
+import {
+  GOAL_PLACEMENT_CELLS,
+  GOAL_PLACEMENT_LABEL,
+  type GoalPlacement,
+} from "@/lib/matches/goal-placement";
+import type { GoalFaceSummary } from "@/lib/matches/goal-face-summary";
 
 import type {
   Column,
@@ -60,6 +66,14 @@ export interface ReportPlayerStatGroup {
   rows: ReportPlayerStatRow[];
 }
 
+/** Canonical match rating snapshot for one player (see lib/player-ratings). */
+export interface ReportPlayerRating {
+  value: number;
+  bandLabel: string;
+  /** e.g. "short cameo" / "minutes unknown" — null when nothing to disclose. */
+  note: string | null;
+}
+
 /** A dedicated page for one player: numbers, match radar and action map. */
 export interface MatchReportPlayerPage {
   name: string;
@@ -67,6 +81,7 @@ export interface MatchReportPlayerPage {
   position: string | null;
   minutes: number | null;
   eventCount: number;
+  rating?: ReportPlayerRating | null;
   groups: ReportPlayerStatGroup[];
   radarImage: { dataUrl: string; width: number; height: number } | null;
   mapImage: { dataUrl: string; width: number; height: number } | null;
@@ -87,6 +102,8 @@ export interface MatchReportViewModel {
   sections: MatchReportSection[];
   /** Optional per-player pages appended after the map pages. */
   playerPages?: MatchReportPlayerPage[];
+  /** Shot placement on the goal frame (3×3 + miss bands), when shots exist. */
+  goalFace?: GoalFaceSummary | null;
 }
 
 
