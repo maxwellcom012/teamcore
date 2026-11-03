@@ -27,6 +27,8 @@ export interface PendingEvent {
   yEnd?: number | null;
   /** Body part used for a shooting action (required for new attempts). */
   bodyPart?: string | null;
+  /** Optional goal-face placement for a shooting action (metadata.goal_placement). */
+  goalPlacement?: string | null;
   /** How the ball came into play for a shooting action. */
   setPiece?: string | null;
   /** Structured context for verbs with a guided form (conceded goal). */

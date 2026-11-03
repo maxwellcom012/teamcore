@@ -1,3 +1,4 @@
+import { readGoalPlacement } from "@/lib/matches/goal-placement";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -747,6 +748,7 @@ function TaggingWorkspaceInner({
           metadata: {
             ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
             ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
+            ...(p.goalPlacement ? { goal_placement: p.goalPlacement } : {}),
           },
         },
       });
@@ -821,6 +823,7 @@ function TaggingWorkspaceInner({
       metadata: {
         ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
         ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
+        ...(p.goalPlacement ? { goal_placement: p.goalPlacement } : {}),
       },
     });
 
@@ -948,6 +951,7 @@ function TaggingWorkspaceInner({
         yStart: ev.y_start ?? null,
         xEnd: ev.x_end ?? null,
         yEnd: ev.y_end ?? null,
+        goalPlacement: readGoalPlacement((ev as { metadata?: unknown }).metadata),
         videoStartMs: (ev as { video_start_ms?: number | null }).video_start_ms ?? null,
         videoEndMs: (ev as { video_end_ms?: number | null }).video_end_ms ?? null,
         conceded:

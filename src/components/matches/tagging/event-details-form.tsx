@@ -1,3 +1,4 @@
+import { GOAL_PLACEMENT_CELLS, GOAL_PLACEMENT_MISSES, GOAL_PLACEMENT_LABEL } from "@/lib/matches/goal-placement";
 import { outcomeLabel } from "@/lib/matches/outcome-labels";
 import { useMemo, useState } from "react";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
@@ -363,6 +364,42 @@ export function EventDetailsForm({
                   {outcomeLabel(pending.eventType, o)}
                 </button>
               ))}
+            </div>
+          </div>
+        )}
+
+        {needsBodyPart && (
+          <div className="space-y-1">
+            <label className="text-xs font-medium">Where on goal (optional)</label>
+            <div className="flex items-start gap-3">
+              <div className="grid w-40 grid-cols-3 gap-0.5 rounded-sm border-2 border-foreground/70 border-b-0 p-0.5" role="group" aria-label="Goal placement">
+                {GOAL_PLACEMENT_CELLS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={GOAL_PLACEMENT_LABEL[c]}
+                    aria-pressed={pending.goalPlacement === c}
+                    onClick={() => onChange({ goalPlacement: pending.goalPlacement === c ? null : c })}
+                    className={`h-7 rounded-[2px] border text-[10px] ${
+                      pending.goalPlacement === c ? "border-primary bg-primary/30" : "border-border/50 hover:bg-muted"
+                    }`}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-col gap-1">
+                {GOAL_PLACEMENT_MISSES.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => onChange({ goalPlacement: pending.goalPlacement === c ? null : c })}
+                    className={`rounded-md border px-2 py-0.5 text-xs ${
+                      pending.goalPlacement === c ? "border-primary bg-primary/15 text-primary" : "hover:bg-muted"
+                    }`}
+                  >
+                    {GOAL_PLACEMENT_LABEL[c]}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
