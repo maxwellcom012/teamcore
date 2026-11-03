@@ -187,6 +187,8 @@ export interface TeamAttackingAnalysis {
   creation: CreationRow[];
   trends: AttackingTrendRow[];
   coverage: AttackingCoverage;
+  /** Newer tagged events, counted exactly as tagged, outside every existing total. */
+  extraEvents: { type: string; label: string; totals: RatioTotals }[];
   /** Shot → goal conversion, 0-100, over canonical attempts. */
   shotConversion: number | null;
   /** Shots on target as a share of attempts, 0-100. */
@@ -467,6 +469,11 @@ export function analyseTeamAttacking(
       paths: carryPaths,
     },
     creation,
+    extraEvents: [
+      { type: "progressive_pass", label: "Progressive passes" },
+      { type: "box_entry", label: "Box entries (tagged)" },
+      { type: "penalty_won", label: "Penalties won" },
+    ].map((d) => ({ ...d, totals: ratioTotals(own.filter((e) => e.event_type === d.type)) })),
     trends,
     coverage: {
       ownEvents: own.length,

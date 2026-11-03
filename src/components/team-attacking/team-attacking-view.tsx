@@ -237,6 +237,18 @@ export function TeamAttackingView() {
           </Panel>
         </div>
 
+        <Panel title="Progression and penalties won" source="tagged" note="Newer tagging events, counted exactly as tagged. They are not added to any total on this page.">
+          {a.extraEvents.every((r) => r.totals.attempts === 0) ? (
+            <Empty>None of these events has been tagged in the selected matches yet.</Empty>
+          ) : (
+            <div className="grid gap-2 sm:grid-cols-3">
+              {a.extraEvents.map((r) => (
+                <Stat key={r.type} label={r.label} value={fmt(r.totals.attempts)} hint={r.totals.decided > 0 ? `${r.totals.successful} of ${r.totals.decided} successful` : undefined} />
+              ))}
+            </div>
+          )}
+        </Panel>
+
         {/* carries and creation */}
         <div className="grid gap-4 xl:grid-cols-2">
           <Panel
