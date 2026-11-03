@@ -34,7 +34,7 @@ import {
   isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
 import { shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
-import { touchInBox } from "@/components/matches/maps/map-engine/pitch-geometry";
+import { inPenaltyBox, touchInBox } from "@/components/matches/maps/map-engine/pitch-geometry";
 import {
   CHANNELS,
   channelOfY,
@@ -128,6 +128,21 @@ export interface CarryReport {
   progressive: number;
   measurable: number;
   unmeasurable: number;
+  /** Every dribble with both ends tagged, drawn exactly as recorded. */
+  paths: CarryPath[];
+}
+
+export interface CarryPath {
+  id: string;
+  playerId: string | null;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  completed: boolean;
+  progressive: boolean;
+  /** Completed carry that started outside the box and ended inside it. */
+  boxEntry: boolean;
 }
 
 export interface CreationRow {
@@ -303,10 +318,25 @@ export function analyseTeamAttacking(
   const dribbles = own.filter((e) => e.event_type === "dribble");
   let progressive = 0;
   let carryMeasurable = 0;
+  const carryPaths: CarryPath[] = [];
   for (const d of dribbles) {
     if (d.x_start == null || d.x_end == null) continue;
     carryMeasurable++;
-    if (isSuccessOutcome(d) && d.x_end - d.x_start >= CARRY_PROGRESSIVE_GAIN) progressive++;
+    const completed = isSuccessOutcome(d);
+    const isProg = completed && d.x_end - d.x_start >= CARRY_PROGRESSIVE_GAIN;
+    if (isProg) progressive++;
+    if (d.y_start == null || d.y_end == null) continue;
+    carryPaths.push({
+      id: d.id,
+      playerId: d.player_id,
+      x1: d.x_start,
+      y1: d.y_start,
+      x2: d.x_end,
+      y2: d.y_end,
+      completed,
+      progressive: isProg,
+      boxEntry: completed && !inPenaltyBox(d.x_start, d.y_start) && inPenaltyBox(d.x_end, d.y_end),
+    });
   }
 
   // ---------- creation (tagged pass families only) ----------
@@ -434,6 +464,7 @@ export function analyseTeamAttacking(
       progressive,
       measurable: carryMeasurable,
       unmeasurable: dribbles.length - carryMeasurable,
+      paths: carryPaths,
     },
     creation,
     trends,
