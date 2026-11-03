@@ -22,6 +22,7 @@ import { useTeamFilters, toSequenceScope } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { buildMatchLabels } from "@/components/team-profile/match-label";
 import { AttackingBenchmarkTrend } from "./attacking-benchmark-trend";
+import { CarriesMap } from "./carries-map";
 import { GameFlowPanel } from "@/components/team-game-flow/game-flow-panels";
 
 const first = <T,>(v: T | T[] | undefined): T | undefined =>
@@ -252,6 +253,9 @@ export function TeamAttackingView() {
                 value={fmt(a.carries.unmeasurable)}
                 hint="Cannot be judged as progressive"
               />
+            </div>
+            <div className="mt-3">
+              <CarriesMap paths={a.carries.paths ?? []} roster={roster} />
             </div>
           </Panel>
 
