@@ -23,8 +23,10 @@ describe("toSequenceScope", () => {
     });
   });
 
-  it("does not pin a match when several are selected", () => {
-    expect(toSequenceScope({ match_ids: ["m1", "m2"] }).matchId).toBeUndefined();
+  it("keeps every hand-picked match when several are selected", () => {
+    const s = toSequenceScope({ match_ids: ["m1", "m2"] });
+    expect(s.matchId).toBeUndefined();
+    expect(s.matchIds).toEqual(["m1", "m2"]);
   });
 
   it("expands the competition shorthands so sequences use the same match set", () => {
