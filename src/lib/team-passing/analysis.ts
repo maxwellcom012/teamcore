@@ -226,6 +226,8 @@ export interface PlayerPassingRow {
 
 export interface TeamPassingAnalysis {
   flow: ZoneFlow[];
+  sonar: ZoneSonar[];
+  boxEntries: { entries: BoxEntry[]; unmeasurable: number; unlinkable: number };
   dangerous: DangerousPass[];
   players: PlayerPassingRow[];
   matches: number;
@@ -459,6 +461,21 @@ export function analyseTeamPassing(
       });
     }
   }
+  const sonar: ZoneSonar[] = Array.from({ length: ZONE_COUNT }, (_, zone) => ({
+    zone,
+    measured: 0,
+    sectors: Array.from({ length: SONAR_SECTORS }, () => ({ attempts: 0, completed: 0 })),
+  }));
+  for (const p of passes) {
+    if (p.x_start == null || p.y_start == null || p.x_end == null || p.y_end == null) continue;
+    const from = zoneOf(p.x_start, p.y_start);
+    if (!from) continue;
+    const z = sonar[from.index]!;
+    const sec = z.sectors[sonarSectorOf(p.x_end - p.x_start, p.y_end - p.y_start)]!;
+    z.measured += 1;
+    sec.attempts += 1;
+    if (isSuccessOutcome(p)) sec.completed += 1;
+  }
   const flow: ZoneFlow[] = flowAcc.map((f, i) => ({
     zone: i,
     attempts: zoneAcc[i]!.attempts,
@@ -548,6 +565,32 @@ export function analyseTeamPassing(
     unlinkable: passes.length - linkable,
   };
 
+  const entryList: BoxEntry[] = [];
+  let entryUnlinkable = 0;
+  for (const p of passes) {
+    if (p.x_start == null || p.y_start == null || p.x_end == null || p.y_end == null) continue;
+    if (!inBox(p.x_end, p.y_end) || inBox(p.x_start, p.y_start)) continue;
+    const ok = isSuccessOutcome(p);
+    let shot = false;
+    if (ok && p.possession_id) {
+      const list = shotByPossession.get(`${p.match_id}|${p.possession_id}`);
+      shot = !!list?.some((s) => s.time >= timeOf(p));
+    } else if (ok) entryUnlinkable += 1;
+    entryList.push({
+      id: p.id,
+      playerId: p.player_id,
+      x1: p.x_start,
+      y1: p.y_start,
+      x2: p.x_end,
+      y2: p.y_end,
+      kind: boxEntryKindOf(p.event_type, p.x_start, p.x_end),
+      result: !ok ? "lost" : shot ? "shot" : "completed",
+    });
+  }
+  const unmeasurableEntries = passes.filter(
+    (p) => p.x_start != null && p.y_start != null && (p.x_end == null || p.y_end == null) && p.x_start >= FINAL_THIRD_X,
+  ).length;
+
   const coverage: PassingCoverage = {
     passes: passes.length,
     withStart: passes.filter((p) => p.x_start != null && p.y_start != null).length,
@@ -559,6 +602,8 @@ export function analyseTeamPassing(
 
   return {
     flow,
+    sonar,
+    boxEntries: { entries: entryList, unmeasurable: unmeasurableEntries, unlinkable: entryUnlinkable },
     dangerous,
     players: [...perPlayer.values()].sort((a, b) => b.attempts - a.attempts),
     matches,
