@@ -34,6 +34,7 @@ import {
   isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
 import { shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
+import { readGoalPlacement, type GoalPlacement } from "@/lib/matches/goal-placement";
 import { inPenaltyBox, touchInBox } from "@/components/matches/maps/map-engine/pitch-geometry";
 import {
   CHANNELS,
@@ -60,6 +61,7 @@ export interface AttackEvent {
   x_end?: number | null;
   y_end?: number | null;
   tags?: string[] | null;
+  metadata?: unknown;
 }
 
 export interface ShotPoint {
@@ -72,6 +74,16 @@ export interface ShotPoint {
   goal: boolean;
   onTarget: boolean;
   blocked: boolean;
+}
+
+export interface GoalFaceShot {
+  id: string;
+  /** Exactly as tagged; null when no placement was recorded. */
+  placement: GoalPlacement | null;
+  goal: boolean;
+  onTarget: boolean;
+  blocked: boolean;
+  xg: number | null;
 }
 
 export interface ShotVolume {
@@ -178,6 +190,7 @@ export interface TeamAttackingAnalysis {
   matches: number;
   shots: ShotVolume;
   shotPoints: ShotPoint[];
+  goalFace: GoalFaceShot[];
   shotZones: ShotZoneCell[];
   shotChannels: ShotChannelRow[];
   xg: XgReport;
@@ -252,6 +265,7 @@ export function analyseTeamAttacking(
   let penaltyAttempts = 0;
   let penaltyGoals = 0;
 
+  const goalFaceShots: GoalFaceShot[] = [];
   for (const { event, xg } of shots) {
     const e = event as unknown as AttackEvent;
     const goal = isGoalEvent(e);
@@ -273,6 +287,14 @@ export function analyseTeamAttacking(
       buckets.set(bucket.key, (buckets.get(bucket.key) ?? 0) + 1);
     }
 
+    goalFaceShots.push({
+      id: e.id,
+      placement: readGoalPlacement(e.metadata),
+      goal,
+      onTarget: isShotOnTarget(e),
+      blocked: isShotBlocked(e),
+      xg: xg.xg,
+    });
 
     if (e.x_start == null || e.y_start == null) continue;
     withLocation++;
@@ -469,6 +491,7 @@ export function analyseTeamAttacking(
       paths: carryPaths,
     },
     creation,
+    goalFace: goalFaceShots,
     extraEvents: [
       { type: "progressive_pass", label: "Progressive passes" },
       { type: "box_entry", label: "Box entries (tagged)" },
