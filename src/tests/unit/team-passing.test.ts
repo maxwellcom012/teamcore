@@ -149,7 +149,7 @@ describe("pass sonars & box entries", () => {
   });
   it("classifies cutbacks from the byline strip and counts failed entries as lost", () => {
     const evs = [
-      { ...base, id: "cut", x_start: 97, y_start: 25, x_end: 88, y_end: 50 },
+      { ...base, id: "cut", x_start: 97, y_start: 12, x_end: 88, y_end: 50 },
       { ...base, id: "tb", event_type: "through_ball", x_start: 70, y_start: 50, x_end: 90, y_end: 50, outcome: "failed" },
       { ...base, id: "out", x_start: 40, y_start: 50, x_end: 60, y_end: 50 },
     ] as PassAnalysisEvent[];
