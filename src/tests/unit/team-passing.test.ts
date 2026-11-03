@@ -129,3 +129,35 @@ describe("team passing analysis", () => {
     expect(a.phases.boxEntries).toBe(1);
   });
 });
+
+describe("pass sonars & box entries", () => {
+  const base = { match_id: "m", side: "own", player_id: "p1", event_type: "pass", outcome: "successful" };
+  it("sonar sector completions equal flow measured passes per zone", () => {
+    const evs = [
+      { ...base, id: "a", x_start: 10, y_start: 50, x_end: 30, y_end: 50 },
+      { ...base, id: "b", x_start: 10, y_start: 50, x_end: 10, y_end: 70 },
+      { ...base, id: "c", x_start: 10, y_start: 50, x_end: 30, y_end: 50, outcome: "failed" },
+    ] as PassAnalysisEvent[];
+    const a = analyseTeamPassing(evs, 1);
+    for (const z of a.sonar) {
+      const done = z.sectors.reduce((n, s) => n + s.completed, 0);
+      expect(done).toBe(a.flow[z.zone]!.measured);
+    }
+    const zone = zoneOf(10, 50)!.index;
+    expect(a.sonar[zone]!.measured).toBe(3);
+    expect(a.sonar[zone]!.sectors[0]!.attempts).toBe(2);
+  });
+  it("classifies cutbacks from the byline strip and counts failed entries as lost", () => {
+    const evs = [
+      { ...base, id: "cut", x_start: 97, y_start: 25, x_end: 88, y_end: 50 },
+      { ...base, id: "tb", event_type: "through_ball", x_start: 70, y_start: 50, x_end: 90, y_end: 50, outcome: "failed" },
+      { ...base, id: "out", x_start: 40, y_start: 50, x_end: 60, y_end: 50 },
+    ] as PassAnalysisEvent[];
+    const a = analyseTeamPassing(evs, 1);
+    const byId = Object.fromEntries(a.boxEntries.entries.map((e) => [e.id, e]));
+    expect(byId.cut?.kind).toBe("cutback");
+    expect(byId.tb?.kind).toBe("through_ball");
+    expect(byId.tb?.result).toBe("lost");
+    expect(byId.out).toBeUndefined();
+  });
+});
