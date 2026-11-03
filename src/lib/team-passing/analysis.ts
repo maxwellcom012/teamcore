@@ -158,6 +158,50 @@ export interface ZoneFlow {
 
 export type DangerousKind = "box" | "final_third" | "progressive";
 
+/** Pass sonar: 8 direction sectors per zone (0 = straight towards goal, clockwise in 45° steps). */
+export const SONAR_SECTORS = 8;
+export interface SonarSector {
+  attempts: number;
+  completed: number;
+}
+export interface ZoneSonar {
+  zone: number;
+  /** Passes from the zone with both ends tagged (any result). */
+  measured: number;
+  sectors: SonarSector[];
+}
+
+export type BoxEntryKind = "through_ball" | "cross" | "cutback" | "pass";
+export type BoxEntryResult = "shot" | "completed" | "lost";
+/** A pass that started outside the box and ended inside it, drawn exactly as tagged. */
+export interface BoxEntry {
+  id: string;
+  playerId: string | null;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  kind: BoxEntryKind;
+  result: BoxEntryResult;
+}
+
+/** Cutback: played from the byline strip (x ≥ this) backwards into the box. */
+export const CUTBACK_MIN_X = 94;
+
+export function sonarSectorOf(dx: number, dy: number): number {
+  // angle 0 = +x (towards goal); y grows towards our right flank.
+  const a = Math.atan2(dy, dx);
+  const step = (2 * Math.PI) / SONAR_SECTORS;
+  return ((Math.round(a / step) % SONAR_SECTORS) + SONAR_SECTORS) % SONAR_SECTORS;
+}
+
+export function boxEntryKindOf(eventType: string, x1: number, x2: number): BoxEntryKind {
+  if (x1 >= CUTBACK_MIN_X && x2 < x1) return "cutback";
+  if (eventType === "through_ball") return "through_ball";
+  if (eventType === "cross") return "cross";
+  return "pass";
+}
+
 export interface DangerousPass {
   id: string;
   playerId: string | null;
