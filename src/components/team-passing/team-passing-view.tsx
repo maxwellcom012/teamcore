@@ -19,8 +19,8 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 import { Bars, Empty, Panel, Stat, fmt, pct } from "./passing-primitives";
 import { PassZoneMap } from "./pass-zone-map";
-import { PassFlowMap } from "./pass-flow-map";
-import { DangerousPassesMap } from "./dangerous-passes-map";
+import { PassSonarMap } from "./pass-sonar-map";
+import { BoxEntriesMap } from "./box-entries-map";
 import { PlayerPassingTable } from "./player-passing-table";
 import { PassNetworkMap, type NetworkPlayer } from "./pass-network-map";
 import { PassCombinationsTable } from "./pass-combinations-table";
@@ -136,18 +136,18 @@ export function TeamPassingView() {
 
             <div className="grid gap-4 xl:grid-cols-2">
               <Panel
-                title="Pass flow by zone"
-                source="derived"
-                note="From each zone we pass from, the arrow points to where our completed passes arrive on average. Colour = completion from that zone, thickness = volume."
+                title="Pass sonars"
+                source="tagged"
+                note="One sonar per zone: each wedge is a direction we passed in (right = towards goal). Length = how often, colour = completion. Only passes with both ends tagged."
               >
-                <PassFlowMap flow={a.flow} />
+                <PassSonarMap sonar={a.sonar} />
               </Panel>
               <Panel
-                title="Dangerous passes"
+                title="Box entries & cutbacks"
                 source="tagged"
-                note="Completed passes drawn exactly as tagged: into the box, into the final third, or progressing the ball 15+ units towards goal."
+                note="Every pass from outside the box that ended inside it, drawn as tagged. Cutback = played back from the byline strip. 'Led to a shot' uses the tagged possession only."
               >
-                <DangerousPassesMap passes={a.dangerous} roster={roster} />
+                <BoxEntriesMap data={a.boxEntries} roster={roster} />
               </Panel>
             </div>
 
