@@ -62,6 +62,8 @@ export interface TeamSequenceScope {
   dateTo?: string;
   /** A single match, when the coach drills into one game. */
   matchId?: string;
+  /** Several hand-picked matches. */
+  matchIds?: readonly string[];
   /** Include matches that were never marked as played. Off by default. */
   includeUnplayed?: boolean;
 }
@@ -77,6 +79,7 @@ export function selectScopedMatchIds(
         if (!PLAYED_MATCH_STATUSES.includes(status)) return false;
       }
       if (scope.matchId && m.id !== scope.matchId) return false;
+      if (scope.matchIds && !scope.matchIds.includes(m.id)) return false;
       if (scope.seasonId && m.season_id !== scope.seasonId) return false;
       if (
         scope.competitionTypes?.length &&

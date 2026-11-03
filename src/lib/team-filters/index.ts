@@ -48,6 +48,7 @@ export function toSequenceScope(f: TeamStatisticFilters): TeamSequenceScope {
   if (f.date_from) scope.dateFrom = f.date_from.slice(0, 10);
   if (f.date_to) scope.dateTo = f.date_to.slice(0, 10);
   if (f.match_ids?.length === 1) scope.matchId = f.match_ids[0];
+  else if (f.match_ids && f.match_ids.length > 1) scope.matchIds = [...f.match_ids];
   if (f.include_unplayed) scope.includeUnplayed = true;
 
   return scope;
