@@ -118,7 +118,14 @@ export function TeamGlobalFilterBar({ showPlayer = false, vertical = false }: Te
   const seasonValue = (Array.isArray(filters.season_id) ? filters.season_id[0] : filters.season_id) ?? ALL;
   const scope = readScope(filters);
   const venue = readVenue(filters);
-  const matchValue = filters.match_ids?.length === 1 ? filters.match_ids[0] : ALL;
+  const selectedIds = filters.match_ids ?? [];
+  const setMatches = (ids: string[]) => {
+    const next: TeamStatisticFilters = { ...filters };
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) delete next.match_ids;
+    else next.match_ids = unique;
+    setFilters(next);
+  };
 
   // Match options honour the other filters, so the list never offers a match
   // the current season / competition / venue / date scope excludes.
@@ -276,28 +283,63 @@ export function TeamGlobalFilterBar({ showPlayer = false, vertical = false }: Te
       </div>
 
       <div className={field}>
-        <label className="text-xs uppercase tracking-wider text-muted-foreground">Match</label>
-        <Select
-          value={matchValue}
-          onValueChange={(v) => {
-            const next: TeamStatisticFilters = { ...filters };
-            if (v === ALL) delete next.match_ids;
-            else next.match_ids = [v];
-            setFilters(next);
-          }}
-        >
-          <SelectTrigger className={trigger}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALL}>All matches in scope</SelectItem>
-            {matchOptions.map((m) => (
-              <SelectItem key={m.id} value={m.id}>
-                {m.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <label className="text-xs uppercase tracking-wider text-muted-foreground">Matches</label>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" className={`${trigger} h-9 justify-between px-3 text-sm font-normal`}>
+              <span className="truncate">
+                {selectedIds.length === 0
+                  ? "All matches in scope"
+                  : selectedIds.length === 1
+                    ? (matchOptions.find((m) => m.id === selectedIds[0])?.label ?? "1 match selected")
+                    : `${selectedIds.length} matches selected`}
+              </span>
+              <ChevronDown className="h-4 w-4 opacity-60" />
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-80 p-0">
+            <div className="flex items-center justify-between border-b border-border/60 px-3 py-2 text-xs">
+              <button
+                type="button"
+                className="font-medium text-primary hover:underline"
+                onClick={() => setMatches(matchOptions.map((m) => m.id))}
+              >
+                Select all
+              </button>
+              <button
+                type="button"
+                className="text-muted-foreground hover:underline"
+                onClick={() => setMatches([])}
+              >
+                Clear (all in scope)
+              </button>
+            </div>
+            <div className="max-h-72 overflow-y-auto py-1">
+              {matchOptions.length === 0 ? (
+                <div className="px-3 py-4 text-xs text-muted-foreground">No matches in this scope.</div>
+              ) : (
+                matchOptions.map((m) => {
+                  const checked = selectedIds.includes(m.id);
+                  return (
+                    <label
+                      key={m.id}
+                      className="flex cursor-pointer items-center gap-2 px-3 py-1.5 text-sm hover:bg-muted/60"
+                    >
+                      <Checkbox
+                        checked={checked}
+                        onCheckedChange={(v) =>
+                          setMatches(v ? [...selectedIds, m.id] : selectedIds.filter((id) => id !== m.id))
+                        }
+                      />
+                      <span className="flex-1 truncate">{m.label}</span>
+                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{m.kind}</span>
+                    </label>
+                  );
+                })
+              )}
+            </div>
+          </PopoverContent>
+        </Popover>
       </div>
 
       {showPlayer ? (
