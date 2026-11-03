@@ -8,6 +8,12 @@
 // Analysis Panel shows.
 
 import { loadPdfMake, PDF } from "@/lib/pdf-design";
+import {
+  GOAL_PLACEMENT_CELLS,
+  GOAL_PLACEMENT_LABEL,
+  type GoalPlacement,
+} from "@/lib/matches/goal-placement";
+import type { GoalFaceSummary } from "@/lib/matches/goal-face-summary";
 
 import type {
   Column,
@@ -60,6 +66,14 @@ export interface ReportPlayerStatGroup {
   rows: ReportPlayerStatRow[];
 }
 
+/** Canonical match rating snapshot for one player (see lib/player-ratings). */
+export interface ReportPlayerRating {
+  value: number;
+  bandLabel: string;
+  /** e.g. "short cameo" / "minutes unknown" — null when nothing to disclose. */
+  note: string | null;
+}
+
 /** A dedicated page for one player: numbers, match radar and action map. */
 export interface MatchReportPlayerPage {
   name: string;
@@ -67,6 +81,7 @@ export interface MatchReportPlayerPage {
   position: string | null;
   minutes: number | null;
   eventCount: number;
+  rating?: ReportPlayerRating | null;
   groups: ReportPlayerStatGroup[];
   radarImage: { dataUrl: string; width: number; height: number } | null;
   mapImage: { dataUrl: string; width: number; height: number } | null;
@@ -87,6 +102,8 @@ export interface MatchReportViewModel {
   sections: MatchReportSection[];
   /** Optional per-player pages appended after the map pages. */
   playerPages?: MatchReportPlayerPage[];
+  /** Shot placement on the goal frame (3×3 + miss bands), when shots exist. */
+  goalFace?: GoalFaceSummary | null;
 }
 
 
@@ -244,6 +261,97 @@ function legendContent(items: ReportLegendItem[]): Content[] {
         body,
       },
       layout: noLinesLayout,
+    },
+  ];
+}
+
+// -- Goal face (shot placement) ---------------------------------------------
+
+function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string): TableCell {
+  const c = summary.cells[p];
+  const empty = c.shots === 0;
+  return {
+    stack: [
+      {
+        text: String(c.shots),
+        fontSize: 13,
+        bold: true,
+        alignment: "center",
+        color: empty ? LINE : INK,
+      },
+      {
+        text: empty ? pdfText(GOAL_PLACEMENT_LABEL[p]) : `${c.goals} goals · ${c.xg.toFixed(2)} xG`,
+        fontSize: 6.5,
+        alignment: "center",
+        color: empty ? LINE : MUTED,
+        margin: [0, 1, 0, 0],
+      },
+    ],
+    fillColor: empty ? null : "#f8fafc",
+    border: [true, true, true, true],
+    borderColor: [accent, accent, accent, accent],
+  };
+}
+
+function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): TableCell {
+  const c = summary.cells[p];
+  return {
+    stack: [
+      { text: pdfText(GOAL_PLACEMENT_LABEL[p]), fontSize: 7.5, bold: true, alignment: "center", color: MUTED },
+      {
+        text: c.shots === 0 ? "0" : `${c.shots} · ${c.goals} goals`,
+        fontSize: 8.5,
+        bold: true,
+        alignment: "center",
+        color: c.shots === 0 ? LINE : INK,
+        margin: [0, 1, 0, 0],
+      },
+    ],
+  };
+}
+
+/** Native vector 3×3 goal frame + miss bands — crisp in print, no capture. */
+function goalFaceContent(summary: GoalFaceSummary, accent: string): Content[] {
+  const rows: TableCell[][] = [];
+  for (let r = 0; r < 3; r++) {
+    rows.push(GOAL_PLACEMENT_CELLS.slice(r * 3, r * 3 + 3).map((p) => goalFaceCell(summary, p, accent)));
+  }
+  const gridWidth = 260;
+  return [
+    { text: "Shot Placement — Goal Face", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
+    {
+      columns: [
+        { width: 70, stack: [missBandCell(summary, "wide_left")], margin: [0, 18, 0, 0] },
+        {
+          width: gridWidth,
+          stack: [
+            {
+              table: { widths: ["*", "*", "*"], body: rows },
+              layout: {
+                hLineWidth: () => 1,
+                vLineWidth: () => 1,
+                hLineColor: () => accent,
+                vLineColor: () => accent,
+                paddingTop: () => 7,
+                paddingBottom: () => 7,
+              },
+            },
+          ],
+        },
+        { width: 70, stack: [missBandCell(summary, "wide_right")], margin: [0, 18, 0, 0] },
+        { width: "*", stack: [missBandCell(summary, "over")], margin: [12, 18, 0, 0] },
+      ],
+    },
+    {
+      text: pdfText(
+        `Seen from the shooter. Each frame cell shows shots, goals and xG. ${summary.total} shots in scope` +
+          (summary.untagged > 0
+            ? ` — ${summary.untagged} have no placement tagged and are not shown in the grid.`
+            : "."),
+      ),
+      fontSize: 7.5,
+      color: MUTED,
+      margin: [0, 5, 0, 0],
     },
   ];
 }
@@ -421,6 +529,9 @@ function playerPageContent(page: MatchReportPlayerPage, accent: string): Content
     page.position ?? null,
     page.minutes != null ? `${page.minutes}'` : null,
     `${page.eventCount} actions`,
+    page.rating
+      ? `Rating ${page.rating.value.toFixed(1)} (${page.rating.bandLabel}${page.rating.note ? `, ${page.rating.note}` : ""})`
+      : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -562,6 +673,7 @@ export async function downloadMatchReportPdf(
       },
       layout: mapsTableLayout(accent),
     },
+    ...(vm.goalFace && vm.goalFace.total > 0 ? goalFaceContent(vm.goalFace, accent) : []),
     ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
     ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),
 
