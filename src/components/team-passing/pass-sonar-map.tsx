@@ -12,7 +12,7 @@ const MIN_SAMPLE = 5;
 
 function tone(acc: number | null): string {
   if (acc == null) return "var(--muted-foreground)";
-  if (acc >= 80) return "var(--chart-2)";
+  if (acc >= 80) return "var(--accent)";
   if (acc >= 60) return "var(--chart-4)";
   return "var(--destructive)";
 }
@@ -61,7 +61,7 @@ export function PassSonarMap({ sonar }: { sonar: readonly ZoneSonar[] }) {
       </PitchFrame>
       <div className="flex flex-wrap items-center gap-3 text-[11px] text-muted-foreground">
         {[
-          ["80%+ completed", "var(--chart-2)"],
+          ["80%+ completed", "var(--accent)"],
           ["60–79%", "var(--chart-4)"],
           ["Under 60%", "var(--destructive)"],
         ].map(([l, c]) => (

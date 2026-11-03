@@ -14,7 +14,7 @@ const KINDS: { key: BoxEntryKind; label: string; dash?: string }[] = [
   { key: "pass", label: "Other passes" },
 ];
 const RESULTS: { key: BoxEntryResult; label: string; color: string }[] = [
-  { key: "shot", label: "Led to a shot", color: "var(--chart-2)" },
+  { key: "shot", label: "Led to a shot", color: "var(--accent)" },
   { key: "completed", label: "Completed", color: "var(--chart-1)" },
   { key: "lost", label: "Not completed", color: "var(--destructive)" },
 ];
