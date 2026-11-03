@@ -153,6 +153,7 @@ export function TeamGlobalFilterBar({ showPlayer = false, vertical = false }: Te
       .sort((a, b) => (b.kickoff_at ?? "").localeCompare(a.kickoff_at ?? ""))
       .map((m) => ({
         id: m.id,
+        kind: String(m.competition_type ?? "").replace("_", " "),
         label: `${m.opponent_name ? `vs ${m.opponent_name}` : "Match"}${
           m.kickoff_at ? ` · ${m.kickoff_at.slice(0, 10)}` : ""
         }`,
