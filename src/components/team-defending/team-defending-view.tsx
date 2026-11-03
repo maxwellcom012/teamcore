@@ -205,7 +205,7 @@ export function TeamDefendingView() {
                   key={r.type}
                   label={r.label}
                   value={fmt(r.totals.attempts)}
-                  hint={r.totals.successful + r.totals.attempts - r.totals.undecided - r.totals.successful > 0 || r.totals.successful > 0 ? `${r.totals.successful} successful` : undefined}
+                  hint={r.totals.decided > 0 ? `${r.totals.successful} of ${r.totals.decided} successful` : undefined}
                 />
               ))}
             </div>
