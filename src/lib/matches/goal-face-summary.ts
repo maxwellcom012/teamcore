@@ -3,10 +3,12 @@
 // the 3×3 frame cell (or miss band) the tagger chose via "Where on goal".
 // Placement is read exactly from match_events.metadata.goal_placement and
 // never inferred; shots without a placement are reported as untagged.
+// xG comes from the same canonical transparent model (@/lib/analytics/xg)
+// every other shot number uses, so the PDF never disagrees with the app.
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
-import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
+import { shotsWithXG } from "@/lib/analytics/xg/aggregate";
 import {
   GOAL_PLACEMENT_CELLS,
   GOAL_PLACEMENT_MISSES,
@@ -36,19 +38,18 @@ export function summarizeGoalFace(events: readonly OverlayEvent[]): GoalFaceSumm
     [...GOAL_PLACEMENT_CELLS, ...GOAL_PLACEMENT_MISSES].map((p) => [p, emptyCell()]),
   ) as Record<GoalPlacement, GoalFaceCell>;
 
-  const attempts = resolveShotAttempts(events.filter((e) => isShotAttempt(e)));
+  const attempts = shotsWithXG(events.filter((e) => isShotAttempt(e)));
   let untagged = 0;
-  for (const e of attempts) {
-    const placement = readGoalPlacement(e.metadata);
+  for (const { event, xg } of attempts) {
+    const placement = readGoalPlacement(event.metadata);
     if (!placement) {
       untagged++;
       continue;
     }
     const cell = cells[placement];
     cell.shots++;
-    if (isGoalEvent(e)) cell.goals++;
-    const xg = typeof e.xg === "number" && Number.isFinite(e.xg) ? e.xg : 0;
-    cell.xg += xg;
+    if (isGoalEvent(event)) cell.goals++;
+    cell.xg += xg.xg ?? 0;
   }
   return { cells, untagged, total: attempts.length };
 }
