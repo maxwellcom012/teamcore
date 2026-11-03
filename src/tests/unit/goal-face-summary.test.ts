@@ -18,9 +18,10 @@ const shot = (over: Partial<OverlayEvent>): OverlayEvent => ({
 describe("goal face summary", () => {
   it("counts shots, goals and xG in the tagged cell", () => {
     const s = summarizeGoalFace([
-      shot({ metadata: { goal_placement: "top_left" }, x_start: 88, y_start: 45 }),
-      shot({ metadata: { goal_placement: "top_left" }, x_start: 90, y_start: 50 }),
+      shot({ minute: 10, metadata: { goal_placement: "top_left" }, x_start: 88, y_start: 45 }),
+      shot({ minute: 25, metadata: { goal_placement: "top_left" }, x_start: 90, y_start: 50 }),
       shot({
+        minute: 60,
         event_type: "goal",
         metadata: { goal_placement: "low_right" },
         x_start: 92,
