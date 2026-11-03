@@ -1,6 +1,7 @@
 import { GOAL_PLACEMENT_CELLS, GOAL_PLACEMENT_MISSES, GOAL_PLACEMENT_LABEL } from "@/lib/matches/goal-placement";
 import { outcomeLabel } from "@/lib/matches/outcome-labels";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { ShotDetailsDialog, shotDetailsComplete } from "./shot-details-dialog";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
@@ -85,6 +86,10 @@ export function EventDetailsForm({
   const def = EVENT_DEF_MAP[pending.eventType];
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [receiverOpen, setReceiverOpen] = useState(false);
+  const [shotOpen, setShotOpen] = useState(false);
+  useEffect(() => {
+    setShotOpen(bodyPartRequired(pending.eventType));
+  }, [pending.eventType]);
 
   if (!def) return null;
 
@@ -154,7 +159,10 @@ export function EventDetailsForm({
       outcomeChoices: outcomeChoices.length,
     },
   );
-  const canSave = canSaveTag(issues);
+  const shotComplete =
+    !needsBodyPart ||
+    shotDetailsComplete(pending, { outcomeChoices: outcomeChoices.length, needsSetPiece });
+  const canSave = canSaveTag(issues) && shotComplete;
   const dirWarning = directionWarning({
     eventType: pending.eventType,
     xStart: pending.xStart,
@@ -339,7 +347,7 @@ export function EventDetailsForm({
 
 
 
-        {outcomeChoices.length > 0 && (
+        {outcomeChoices.length > 0 && !needsBodyPart && (
           <div className="mt-3 space-y-1">
             <label className="text-xs font-medium">
               Result{needsOutcome ? " *" : " (optional)"}
@@ -369,42 +377,35 @@ export function EventDetailsForm({
         )}
 
         {needsBodyPart && (
-          <div className="space-y-1">
-            <label className="text-xs font-medium">Where on goal (optional)</label>
-            <div className="flex items-start gap-3">
-              <div className="grid w-40 grid-cols-3 gap-0.5 rounded-sm border-2 border-foreground/70 border-b-0 p-0.5" role="group" aria-label="Goal placement">
-                {GOAL_PLACEMENT_CELLS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={GOAL_PLACEMENT_LABEL[c]}
-                    aria-pressed={pending.goalPlacement === c}
-                    onClick={() => onChange({ goalPlacement: pending.goalPlacement === c ? null : c })}
-                    className={`h-7 rounded-[2px] border text-[10px] ${
-                      pending.goalPlacement === c ? "border-primary bg-primary/30" : "border-border/50 hover:bg-muted"
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="flex flex-col gap-1">
-                {GOAL_PLACEMENT_MISSES.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => onChange({ goalPlacement: pending.goalPlacement === c ? null : c })}
-                    className={`rounded-md border px-2 py-0.5 text-xs ${
-                      pending.goalPlacement === c ? "border-primary bg-primary/15 text-primary" : "hover:bg-muted"
-                    }`}
-                  >
-                    {GOAL_PLACEMENT_LABEL[c]}
-                  </button>
-                ))}
-              </div>
+          <div className="mt-3 space-y-1 rounded-md border border-primary/30 bg-primary/5 p-2">
+            <div className="text-xs">
+              {shotComplete ? (
+                <span>
+                  {pending.outcome ? outcomeLabel(pending.eventType, pending.outcome) + " · " : ""}
+                  {pending.goalPlacement ? GOAL_PLACEMENT_LABEL[pending.goalPlacement] : ""}
+                  {" · "}{BODY_PART_OPTIONS.find((o) => o.value === pending.bodyPart)?.label}
+                  {pending.setPiece ? " · " + (SET_PIECE_OPTIONS.find((o) => o.value === pending.setPiece)?.label ?? "") : ""}
+                </span>
+              ) : (
+                <span className="text-amber-500">Shot details are not complete yet.</span>
+              )}
             </div>
+            <Button size="sm" variant="outline" className="w-full" onClick={() => setShotOpen(true)}>
+              {shotComplete ? "Edit shot details" : "Open shot details"}
+            </Button>
           </div>
         )}
+        <ShotDetailsDialog
+          open={needsBodyPart && shotOpen}
+          pending={pending}
+          outcomeChoices={outcomeChoices}
+          needsSetPiece={needsSetPiece}
+          onChange={onChange}
+          onConfirm={() => setShotOpen(false)}
+          onClose={() => setShotOpen(false)}
+        />
 
-        {(needsBodyPart || needsSetPiece) && (
+        {!needsBodyPart && needsSetPiece && (
           <div className="grid gap-2 sm:grid-cols-2">
             {needsBodyPart && (
               <div className="space-y-1">
