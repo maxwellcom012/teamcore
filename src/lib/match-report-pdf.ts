@@ -293,7 +293,7 @@ function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string
   };
 }
 
-function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): TableCell {
+function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): Content {
   const c = summary.cells[p];
   return {
     stack: [
