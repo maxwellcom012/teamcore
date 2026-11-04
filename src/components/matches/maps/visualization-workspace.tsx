@@ -405,7 +405,7 @@ function VisualizationWorkspaceInner({
                 onActivate={onActivateFromPlaylist}
               />
             ) : (
-            <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
+            <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
               <VizStageCard
                 map={map}
                 events={filteredEvents}
