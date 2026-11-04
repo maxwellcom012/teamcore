@@ -14,6 +14,7 @@ import {
   type GoalPlacement,
 } from "@/lib/matches/goal-placement";
 import type { GoalFaceSummary } from "@/lib/matches/goal-face-summary";
+import { goalFrameSvg, BODY_PART_LABEL, type GoalFrameData } from "@/lib/matches/goal-frame";
 
 import type {
   Column,
@@ -104,6 +105,8 @@ export interface MatchReportViewModel {
   playerPages?: MatchReportPlayerPage[];
   /** Shot placement on the goal frame (3×3 + miss bands), when shots exist. */
   goalFace?: GoalFaceSummary | null;
+  /** Per-shot goal-frame bubbles (same data as the app's Goal frame view). */
+  goalFrame?: GoalFrameData | null;
 }
 
 
@@ -350,6 +353,45 @@ function goalFaceContent(summary: GoalFaceSummary, accent: string): Content[] {
       fontSize: 7.5,
       color: MUTED,
       margin: [0, 5, 0, 0],
+    },
+  ];
+}
+
+/** Goal-frame bubble chart (xG-sized), vector SVG — same geometry as the app. */
+function goalFrameContent(d: GoalFrameData): Content[] {
+  const colors = { frame: "#475569", net: "#cbd5e1", ground: "#64748b", goal: "#dc2626", saved: "#2563eb", blocked: "#d97706", off: "#64748b", text: INK };
+  const legendDot = (fill: string, stroke: string, dash = false) => ({
+    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="${fill}" stroke="${stroke}" stroke-width="1.4"${dash ? ' stroke-dasharray="2 1.2"' : ""}/></svg>`,
+    width: 10, height: 10,
+  });
+  const body = Object.entries(d.byBodyPart).map(([k, n]) => `${BODY_PART_LABEL[k] ?? k}: ${n}`).join("   ");
+  return [
+    { text: "Shot Placement — Goal Frame", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
+    {
+      columns: [
+        { width: "*", stack: [{ text: "Goals", fontSize: 8, color: MUTED, alignment: "center" }, { text: String(d.goals), fontSize: 16, bold: true, alignment: "center", color: INK }] },
+        { width: "*", stack: [{ text: "xG (placed shots)", fontSize: 8, color: MUTED, alignment: "center" }, { text: d.xg.toFixed(2), fontSize: 16, bold: true, alignment: "center", color: INK }] },
+        { width: "*", stack: [{ text: "On target", fontSize: 8, color: MUTED, alignment: "center" }, { text: String(d.onTarget), fontSize: 16, bold: true, alignment: "center", color: INK }] },
+        { width: "*", stack: [{ text: "Shots placed", fontSize: 8, color: MUTED, alignment: "center" }, { text: `${d.shots.length}/${d.total}`, fontSize: 16, bold: true, alignment: "center", color: INK }] },
+      ],
+      margin: [0, 0, 0, 6],
+    },
+    { svg: goalFrameSvg(d, colors), width: 500, alignment: "center" },
+    {
+      columns: [
+        { width: "auto", columns: [legendDot(colors.goal, colors.goal), { text: " Goal", fontSize: 8, width: "auto" }] },
+        { width: "auto", columns: [legendDot("none", colors.saved), { text: " Saved", fontSize: 8, width: "auto" }] },
+        { width: "auto", columns: [legendDot("none", colors.blocked), { text: " Blocked", fontSize: 8, width: "auto" }] },
+        { width: "auto", columns: [legendDot("none", colors.off, true), { text: " Off target", fontSize: 8, width: "auto" }] },
+        { width: "*", text: pdfText("Bubble size = xG"), fontSize: 8, color: MUTED, alignment: "right" },
+      ],
+      columnGap: 12,
+      margin: [0, 6, 0, 0],
+    },
+    ...(body ? ([{ text: pdfText(`Body part — ${body}`), fontSize: 8, color: MUTED, margin: [0, 4, 0, 0] }] as Content[]) : []),
+    {
+      text: pdfText("Seen from the shooter. Placement is the tagged zone; spot inside a zone is spread for readability."),
+      fontSize: 7.5, color: MUTED, margin: [0, 3, 0, 0],
     },
   ];
 }
@@ -671,6 +713,7 @@ export async function downloadMatchReportPdf(
       },
       layout: mapsTableLayout(accent),
     },
+    ...(vm.goalFrame && vm.goalFrame.shots.length > 0 ? goalFrameContent(vm.goalFrame) : []),
     ...(vm.goalFace && vm.goalFace.total > 0 ? goalFaceContent(vm.goalFace, accent) : []),
     ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
     ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),

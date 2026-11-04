@@ -51,6 +51,7 @@ import { applyRadarTemplate, pickTemplateForPositions } from "@/lib/radar";
 import { positionGroup } from "@/lib/player-comparison";
 import { PLAYER_MINI_MAP_IDS, playerMiniMapDef } from "../players/player-mini-map";
 import { summarizeGoalFace } from "@/lib/matches/goal-face-summary";
+import { buildGoalFrame } from "@/lib/matches/goal-frame";
 import { matchRating, RATING_BAND_LABEL } from "@/lib/player-ratings";
 
 type TimeKey = "all" | "1h" | "2h" | "custom";
@@ -365,6 +366,7 @@ export function MatchReportDialog({
           sections,
           playerPages,
           goalFace: summarizeGoalFace(scopedEvents),
+          goalFrame: buildGoalFrame(scopedEvents),
         },
         { clubName: branding.name, theme: branding.theme, logoDataUrl },
       );
