@@ -39,6 +39,7 @@ import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
 import { VizGoalFace } from "./center/viz-goal-face";
 import { VizPassSonar } from "./center/viz-pass-sonar";
+import { VizCarries } from "./center/viz-carries";
 import {
   VizMatchHeader,
   type VizMatchInfo,
@@ -457,6 +458,9 @@ function VisualizationWorkspaceInner({
             )}
 
             {mode === "map" && map.id === "pass-map" && <VizPassSonar events={filteredEvents} />}
+            {mode === "map" && map.id === "dribbles-map" && (
+              <VizCarries events={filteredEvents} roster={rosterMap as never} />
+            )}
 
             {mode === "map" && (showHeatmaps || map.id.includes("heat-map")) && (
               <HeatmapBoard events={filteredEvents} roster={rosterMap} />

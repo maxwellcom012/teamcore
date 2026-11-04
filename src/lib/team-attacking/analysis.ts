@@ -340,28 +340,7 @@ export function analyseTeamAttacking(
 
   // ---------- carries ----------
   const dribbles = own.filter((e) => e.event_type === "dribble");
-  let progressive = 0;
-  let carryMeasurable = 0;
-  const carryPaths: CarryPath[] = [];
-  for (const d of dribbles) {
-    if (d.x_start == null || d.x_end == null) continue;
-    carryMeasurable++;
-    const completed = isSuccessOutcome(d);
-    const isProg = completed && d.x_end - d.x_start >= CARRY_PROGRESSIVE_GAIN;
-    if (isProg) progressive++;
-    if (d.y_start == null || d.y_end == null) continue;
-    carryPaths.push({
-      id: d.id,
-      playerId: d.player_id,
-      x1: d.x_start,
-      y1: d.y_start,
-      x2: d.x_end,
-      y2: d.y_end,
-      completed,
-      progressive: isProg,
-      boxEntry: completed && !inPenaltyBox(d.x_start, d.y_start) && inPenaltyBox(d.x_end, d.y_end),
-    });
-  }
+  const { paths: carryPaths, progressive, measurable: carryMeasurable } = buildCarryPaths(dribbles);
 
   // ---------- creation (tagged pass families only) ----------
   const creation: CreationRow[] = CREATION_TYPES.map(({ type, label }) => {
@@ -601,4 +580,40 @@ export function analyseAttackingSequences(
       .sort((a, b) => b.goals - a.goals || b.shots - a.shots || b.sequences - a.sequences)
       .slice(0, contributorLimit),
   };
+}
+
+/** Canonical carry classification, shared by Team Profile and the match page. */
+export function buildCarryPaths(
+  dribbles: readonly {
+    id: string;
+    player_id: string | null;
+    x_start: number | null;
+    y_start: number | null;
+    x_end: number | null;
+    y_end: number | null;
+  }[],
+): { paths: CarryPath[]; progressive: number; measurable: number } {
+  let progressive = 0;
+  let measurable = 0;
+  const paths: CarryPath[] = [];
+  for (const d of dribbles) {
+    if (d.x_start == null || d.x_end == null) continue;
+    measurable++;
+    const completed = isSuccessOutcome(d as never);
+    const isProg = completed && d.x_end - d.x_start >= CARRY_PROGRESSIVE_GAIN;
+    if (isProg) progressive++;
+    if (d.y_start == null || d.y_end == null) continue;
+    paths.push({
+      id: d.id,
+      playerId: d.player_id,
+      x1: d.x_start,
+      y1: d.y_start,
+      x2: d.x_end,
+      y2: d.y_end,
+      completed,
+      progressive: isProg,
+      boxEntry: completed && !inPenaltyBox(d.x_start, d.y_start) && inPenaltyBox(d.x_end, d.y_end),
+    });
+  }
+  return { paths, progressive, measurable };
 }
