@@ -58,7 +58,10 @@ export function PlayerAnalysisView({ initialPlayerIds = [] }: { initialPlayerIds
   const datasetQuery = useQuery({
     queryKey: ["player-analysis", "dataset"],
     queryFn: () => fetchDataset(),
-    staleTime: 0,
+    // The dataset is large; the server cache is revision-checked, so a
+    // 5-minute client stale window cannot serve stale numbers — it only
+    // avoids re-downloading the payload on every tab/player switch.
+    staleTime: 5 * 60_000,
   });
   const seasonsQuery = useQuery({
     queryKey: ["player-analysis", "seasons"],
