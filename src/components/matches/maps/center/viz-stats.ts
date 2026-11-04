@@ -305,6 +305,8 @@ function defensiveBlocks(events: OverlayEvent[]): StatBlock[] {
     { label: "Blocks", n: count("block") },
     { label: "Clearances", n: count("clearance") },
     { label: "Duels", n: count("duel") + count("aerial_duel") },
+    { label: "Second balls", n: count("second_ball") },
+    { label: "Errors leading to shot", n: count("error_leading_to_shot") },
   ]
     .filter((r) => r.n > 0)
     .map((r) => ({ label: r.label, value: String(r.n) }));
@@ -356,6 +358,12 @@ function goalkeepingBlocks(events: OverlayEvent[]): StatBlock[] {
       rows: [
         { label: "Total actions", value: String(events.length), emphasis: true },
         { label: "Saves", value: String(count("save")) },
+        ...(["penalty_save", "claim", "punch", "sweeper_keeper"] as const)
+          .filter((t) => count(t) > 0)
+          .map((t) => ({
+            label: { penalty_save: "Penalty saves", claim: "Claims", punch: "Punches", sweeper_keeper: "Sweeper actions" }[t],
+            value: String(count(t)),
+          })),
         { label: "Goal kicks", value: String(distribution.length) },
         {
           label: "Distribution completed",
