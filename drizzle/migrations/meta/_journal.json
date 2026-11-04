@@ -162,6 +162,13 @@
       "when": 1793603828166,
       "tag": "0022_private_availability_rpc_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1793790861013,
+      "tag": "0023_match_squads_analysis_revision_trigger",
+      "breakpoints": true
     }
   ]
 }
