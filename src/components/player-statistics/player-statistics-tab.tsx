@@ -75,9 +75,10 @@ export function PlayerStatisticsTab({ playerId }: PlayerStatisticsTabProps) {
         onChange={setFilters}
       />
 
-      {stats && (
+      {stats && engine && (
         <>
           <ParticipationSection stats={stats} />
+          <RatingsSection engine={engine} playerId={playerId} filters={filters} />
           <OutputSection stats={stats} />
         </>
       )}
