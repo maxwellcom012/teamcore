@@ -34,3 +34,7 @@
 - Player match/video authorization uses player_match_access (active profile, non-deleted match/player, participation or squad membership); library permissions qualify as staff only with an existing staff role, so player video grants cannot bypass membership.
 - Raw event self-read is replaced by a sanitized own-actor RPC; collective outputs are calculated server-side and projected without teammate identities, while full registered team media remains playable independently of statistics.
 - Query persistence excludes authenticated result payloads and identity transitions clear memory/persisted caches, preventing shared-device analytics leakage without deleting local offline sessions.
+
+## Architecture rules
+- Player match ratings (1.0–10.0) come only from `src/lib/player-ratings` (position-weighted, per-90 normalized, versioned `player-rating-v1`); UI badges and PDF reports consume `matchRating()`, never recompute — keeps every shown rating identical.
+- Match-level goal-face summaries come only from `src/lib/matches/goal-face-summary.ts` (exact `metadata.goal_placement` reads, canonical `calculateShotXG`); never infer placement or re-derive xG in presentation code.

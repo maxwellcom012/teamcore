@@ -133,3 +133,10 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Mounted on Team Profile → Out of Possession → Transitions
 - [ ] Later: retire legacy src/lib/team-possession-loss + possession-loss-panel (no longer mounted; still computed server-side)
 - [ ] Later: apply the pattern to Possession, Offensive/Defensive Organisation, Set Pieces, Player Analysis, Team Performance
+
+## Player match ratings + PDF shot placement — 4 November 2026
+- [x] Canonical rating engine `src/lib/player-ratings` (1.0–10.0, position-weighted, per-90, low-minutes/assumed-minutes disclosure, versioned).
+- [x] Rating badges on the Visualization Center Players board (list + detail header) and in Match Report PDF player pages.
+- [x] Native vector "Shot Placement — Goal Face" section in the Match Report PDF (3×3 grid + miss bands + xG, honest untagged disclosure) via `src/lib/matches/goal-face-summary.ts`.
+- [x] Verified end-to-end: real PDF generated for SHABANA vs COMBINED (40 pages), goal-face page and rated player pages visually inspected; 1107/1107 tests, tsgo clean, build OK.
+- [ ] Season-average rating + form trend on Player Profile and rating column in Player Comparison — not yet built; needs cross-match aggregation through the player-statistics engine.
