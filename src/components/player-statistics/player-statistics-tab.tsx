@@ -23,6 +23,7 @@ import {
 } from "./statistics-filter-bar";
 import { ParticipationSection } from "./participation-section";
 import { OutputSection } from "./output-section";
+import { RatingsSection } from "./ratings-section";
 
 export interface PlayerStatisticsTabProps {
   playerId: string;
