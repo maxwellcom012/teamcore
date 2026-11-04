@@ -35,7 +35,9 @@ export function useMyAnalysis(): MyAnalysisState {
   const q = useQuery({
     queryKey: ["my-analysis"] as const,
     queryFn: () => fetchMine(),
-    staleTime: 60_000,
+    // Server payload is revision-checked; a 5-minute stale window only avoids
+    // re-downloading on every mount, it cannot serve stale numbers.
+    staleTime: 5 * 60_000,
   });
 
   const engine = useMemo(
