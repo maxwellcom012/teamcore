@@ -49,13 +49,13 @@ interface WeightDef {
 
 // Keys are metric ids from @/lib/match-player-stats (PLAYER_METRICS).
 const WEIGHTS: Record<string, WeightDef> = {
-  goals: { per90: 1.5, family: "attacking" },
-  assists: { per90: 1.0, family: "creation" },
-  chances_created: { per90: 0.4, family: "creation" },
-  key_passes: { per90: 0.15, family: "creation", useSuccessful: true },
+  goals: { per90: 1.2, family: "attacking" },
+  assists: { per90: 0.8, family: "creation" },
+  chances_created: { per90: 0.25, family: "creation" },
+  key_passes: { per90: 0.12, family: "creation", useSuccessful: true },
   shots: { per90: 0.15, family: "attacking", useSuccessful: true }, // on-target, non-goal
-  crosses: { per90: 0.1, family: "creation", useSuccessful: true },
-  through_balls: { per90: 0.15, family: "creation", useSuccessful: true },
+  crosses: { per90: 0.06, family: "creation", useSuccessful: true },
+  through_balls: { per90: 0.12, family: "creation", useSuccessful: true },
   dribbles: { per90: 0.1, family: "attacking", useSuccessful: true },
   touches_in_box: { per90: 0.05, family: "attacking" },
   tackles: { per90: 0.15, family: "defensive", useSuccessful: true },
