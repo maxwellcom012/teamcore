@@ -18,6 +18,8 @@ import {
   playerMatchRadarInput,
   summarizeMatchPlayers,
 } from "@/lib/match-player-stats";
+import { matchRating } from "@/lib/player-ratings";
+import { RatingBadge } from "@/components/player-ratings/rating-badge";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { PlayerStatTables } from "./player-stat-tables";
