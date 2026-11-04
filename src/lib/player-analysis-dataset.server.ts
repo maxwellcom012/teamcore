@@ -154,23 +154,34 @@ export async function buildPlayerAnalysisDataset(
 
   // The Data API caps a single response at 1000 rows, so page through the event
   // table explicitly — a truncated event set silently zeroes out per-match
-  // metrics and heatmaps.
+  // metrics and heatmaps. Pages are fetched in PARALLEL: a count query first
+  // tells us how many pages exist, turning ~15 sequential round-trips into one
+  // wave. Ordering by id keeps the result deterministic across pages.
   const PAGE = 1000;
+  const EVENT_COLS =
+    "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece,tags,video_source_id,video_start_ms,video_end_ms";
+  const { count, error: cErr } = await client
+    .from("match_events")
+    .select("id", { count: "exact", head: true })
+    .in("match_id", matchIds)
+    .is("deleted_at", null);
+  if (cErr) throw new Error(cErr.message);
+  const pageCount = Math.ceil((count ?? 0) / PAGE);
+  const pageResults = await Promise.all(
+    Array.from({ length: pageCount }, (_, i) =>
+      client
+        .from("match_events")
+        .select(EVENT_COLS)
+        .in("match_id", matchIds)
+        .is("deleted_at", null)
+        .order("id", { ascending: true })
+        .range(i * PAGE, i * PAGE + PAGE - 1),
+    ),
+  );
   const eRows: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += PAGE) {
-    const { data, error } = await client
-      .from("match_events")
-      .select(
-        "id,match_id,player_id,related_player_id,event_type,outcome,side,period,minute,second,x_start,y_start,x_end,y_end,body_part,set_piece,tags,video_source_id,video_start_ms,video_end_ms",
-      )
-      .in("match_id", matchIds)
-      .is("deleted_at", null)
-      .order("id", { ascending: true })
-      .range(from, from + PAGE - 1);
-    if (error) throw new Error(error.message);
-    const page = (data ?? []) as unknown as Record<string, unknown>[];
-    eRows.push(...page);
-    if (page.length < PAGE) break;
+  for (const res of pageResults) {
+    if (res.error) throw new Error(res.error.message);
+    eRows.push(...((res.data ?? []) as unknown as Record<string, unknown>[]));
   }
 
   const events: AnalysisEvent[] = eRows.map((r) => ({
