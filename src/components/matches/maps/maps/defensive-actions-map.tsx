@@ -7,8 +7,10 @@ registerMap({
   title: "Defensive Actions Map",
   description: "Tackles, interceptions, clearances and blocks.",
   category: "defensive",
-  eventTypes: ["tackle", "interception", "clearance", "block"],
+  eventTypes: ["tackle", "interception", "clearance", "block", "second_ball", "error_leading_to_shot"],
   legend: [
+    { label: "Second ball", color: "#38bdf8", shape: "dot", match: (e) => e.event_type === "second_ball" },
+    { label: "Error → shot", color: "#ef4444", shape: "x", match: (e) => e.event_type === "error_leading_to_shot" },
     {
       label: "Tackle",
       color: CATEGORY_COLOR.defensive,

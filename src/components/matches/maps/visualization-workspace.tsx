@@ -37,6 +37,7 @@ import {
 import { VizPlaylist } from "./center/viz-playlist";
 import { VizAnalysisPanel } from "./center/viz-analysis-panel";
 import { HeatmapBoard } from "./center/heatmap-board";
+import { VizGoalFace } from "./center/viz-goal-face";
 import {
   VizMatchHeader,
   type VizMatchInfo,
@@ -405,7 +406,7 @@ function VisualizationWorkspaceInner({
                 onActivate={onActivateFromPlaylist}
               />
             ) : (
-            <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
+            <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
               <VizStageCard
                 map={map}
                 events={filteredEvents}
@@ -430,6 +431,8 @@ function VisualizationWorkspaceInner({
               />
             </div>
             )}
+
+            {mode === "map" && map.id === "shot-map" && <VizGoalFace events={filteredEvents} />}
 
             {mode === "map" && (showHeatmaps || map.id.includes("heat-map")) && (
               <HeatmapBoard events={filteredEvents} roster={rosterMap} />

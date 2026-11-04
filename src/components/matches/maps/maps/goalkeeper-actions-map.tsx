@@ -19,8 +19,12 @@ registerMap({
   title: "Goalkeeper Actions Map",
   description: "Saves, goal kicks and defensive interventions in the keeper area.",
   category: "goalkeeping",
-  eventTypes: ["save", "goal_kick", "clearance"],
+  eventTypes: ["save", "penalty_save", "claim", "punch", "sweeper_keeper", "goal_kick", "clearance"],
   legend: [
+    { label: "Penalty save", color: "#facc15", shape: "dot", match: (e) => e.event_type === "penalty_save" },
+    { label: "Claim", color: "#38bdf8", shape: "dot", match: (e) => e.event_type === "claim" },
+    { label: "Punch", color: "#f472b6", shape: "dot", match: (e) => e.event_type === "punch" },
+    { label: "Sweeper action", color: "#a78bfa", shape: "dot", match: (e) => e.event_type === "sweeper_keeper" },
     {
       label: "Save",
       color: EVENT_COLOR_OVERRIDE.save,
