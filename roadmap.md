@@ -139,4 +139,10 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Rating badges on the Visualization Center Players board (list + detail header) and in Match Report PDF player pages.
 - [x] Native vector "Shot Placement — Goal Face" section in the Match Report PDF (3×3 grid + miss bands + xG, honest untagged disclosure) via `src/lib/matches/goal-face-summary.ts`.
 - [x] Verified end-to-end: real PDF generated for SHABANA vs COMBINED (40 pages), goal-face page and rated player pages visually inspected; 1107/1107 tests, tsgo clean, build OK.
-- [ ] Season-average rating + form trend on Player Profile and rating column in Player Comparison — not yet built; needs cross-match aggregation through the player-statistics engine.
+- [x] Season-average rating + form trend on Player Profile and rating column in Player Comparison (`avg_match_rating` calculator in the player-statistics engine, ratings section, comparison row).
+
+## Page load performance — 4 November 2026
+- [x] Player Analysis dataset (staff + My Stats) served through the durable revision-checked team-analysis cache (`getCachedPlayerAnalysisDataset`); migration 0023 adds the match_squads revision trigger so squad edits invalidate it.
+- [x] Dataset build parallelized: matches+players in one wave, event pages fetched concurrently after a count query (was ~15 sequential round-trips).
+- [x] Client staleTime 5 min on `["player-analysis","dataset"]` and `["my-analysis"]` — repeat visits instant.
+- [x] Verified: Benchmarks first visit ~13s → ~3s fresh browser, instant on revisit; 21/21 related tests, tsgo clean, build OK.
