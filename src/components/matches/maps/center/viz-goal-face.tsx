@@ -58,9 +58,9 @@ export function VizGoalFace({
 
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {stat("Goals", String(d.goals))}
-        {stat("xG (placed)", d.xg.toFixed(2))}
+        {stat("xG", d.xg.toFixed(2))}
         {stat("On target", String(d.onTarget))}
-        {stat("Shots placed", String(placed))}
+        {stat("Placed", String(placed))}
       </div>
 
       {placed === 0 ? (

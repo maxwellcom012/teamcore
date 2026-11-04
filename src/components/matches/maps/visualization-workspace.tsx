@@ -132,6 +132,7 @@ function VisualizationWorkspaceInner({
   // mode. Presentation only: both narrow the same shared scope.
   const [eventFilter, setEventFilter] = useState<VizEventFilter>(EMPTY_VIZ_EVENT_FILTER);
   const [mode, setMode] = useState<"map" | "playlist">("map");
+  const [shotView, setShotView] = useState<"pitch" | "goal">("pitch");
   const onChangeMap = useCallback((id: string) => {
     setActiveId(id);
     setHidden(new Set<string>());
@@ -407,7 +408,27 @@ function VisualizationWorkspaceInner({
                 onActivate={onActivateFromPlaylist}
               />
             ) : (
+            <div className="flex min-w-0 flex-col gap-3">
+            {map.id === "shot-map" && (
+              <div className="inline-flex w-fit rounded-lg border bg-card p-1" role="tablist" aria-label="Shot view">
+                {(["pitch", "goal"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    role="tab"
+                    aria-selected={shotView === v}
+                    onClick={() => setShotView(v)}
+                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${shotView === v ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    {v === "pitch" ? "Pitch view" : "Goal frame view"}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
+              {map.id === "shot-map" && shotView === "goal" ? (
+                <VizGoalFace events={filteredEvents} roster={rosterMap} />
+              ) : (
               <VizStageCard
                 map={map}
                 events={filteredEvents}
@@ -424,6 +445,7 @@ function VisualizationWorkspaceInner({
                 totalEvents={events.length}
                 videoEvents={videoReadyCount}
               />
+              )}
               <VizAnalysisPanel
                 map={map}
                 events={filteredEvents}
@@ -431,9 +453,9 @@ function VisualizationWorkspaceInner({
                 totalEvents={events.length}
               />
             </div>
+            </div>
             )}
 
-            {mode === "map" && map.id === "shot-map" && <VizGoalFace events={filteredEvents} />}
             {mode === "map" && map.id === "pass-map" && <VizPassSonar events={filteredEvents} />}
 
             {mode === "map" && (showHeatmaps || map.id.includes("heat-map")) && (
