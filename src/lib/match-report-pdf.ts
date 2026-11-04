@@ -287,9 +287,7 @@ function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string
         margin: [0, 1, 0, 0],
       },
     ],
-    fillColor: empty ? null : "#f8fafc",
-    border: [true, true, true, true],
-    borderColor: [accent, accent, accent, accent],
+    fillColor: empty ? undefined : "#f8fafc",
   };
 }
 
