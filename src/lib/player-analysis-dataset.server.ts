@@ -22,6 +22,34 @@ function num(v: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+// Durable, revision-checked cache for the whole dataset. The revision covers
+// the roster scope plus every match id, so any event, participation, squad,
+// match or player edit invalidates automatically — no TTL guessing.
+const DATASET_CACHE_KEY = "player-analysis-dataset-v1";
+
+/**
+ * Squad-wide dataset served through the durable team-analysis cache.
+ *
+ * Always built with the privileged client so the cached payload can never be
+ * truncated by a caller's RLS visibility; access control stays in the calling
+ * server function (staff permission gate or player self-reduction), never here.
+ */
+export async function getCachedPlayerAnalysisDataset(): Promise<PlayerAnalysisDataset> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  // Cheap id listing first: the cache revision is computed from exactly these
+  // match ids, so a created or deleted match also changes the revision.
+  const { data: idRows, error: idErr } = await supabaseAdmin
+    .from("matches")
+    .select("id")
+    .is("deleted_at", null);
+  if (idErr) throw new Error(idErr.message);
+  const ids = (idRows ?? []).map((r: { id: string }) => r.id);
+  const { cachedTeamAnalysis } = await import("@/lib/team-analysis-cache.server");
+  return cachedTeamAnalysis(DATASET_CACHE_KEY, ids, () =>
+    buildPlayerAnalysisDataset(supabaseAdmin),
+  );
+}
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 export async function buildPlayerAnalysisDataset(
   client: any,

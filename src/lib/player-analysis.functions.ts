@@ -28,8 +28,8 @@ export const getPlayerAnalysisDataset = createServerFn({ method: "GET" })
       "match_analysis.review",
     ]);
 
-    const { buildPlayerAnalysisDataset } = await import(
+    const { getCachedPlayerAnalysisDataset } = await import(
       "@/lib/player-analysis-dataset.server"
     );
-    return buildPlayerAnalysisDataset(supabase);
+    return getCachedPlayerAnalysisDataset();
   });
