@@ -61,9 +61,10 @@ export const getMyAnalysis = createServerFn({ method: "GET" })
 
     // Squad-wide read stays server-side: it exists only to build the cohort
     // benchmark for the radar (min–max across players of the same template).
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { buildPlayerAnalysisDataset } = await import("@/lib/player-analysis-dataset.server");
-    const full = await buildPlayerAnalysisDataset(supabaseAdmin);
+    // Served through the durable revision-checked cache so repeat visits do
+    // not re-read every event row.
+    const { getCachedPlayerAnalysisDataset } = await import("@/lib/player-analysis-dataset.server");
+    const full = await getCachedPlayerAnalysisDataset();
 
     const visible = await fetchAllRows<{ id: string }>((from, to) =>
       supabase.from("matches").select("id").is("deleted_at", null).order("id").range(from, to),
