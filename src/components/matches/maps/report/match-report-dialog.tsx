@@ -50,6 +50,8 @@ import {
 import { applyRadarTemplate, pickTemplateForPositions } from "@/lib/radar";
 import { positionGroup } from "@/lib/player-comparison";
 import { PLAYER_MINI_MAP_IDS, playerMiniMapDef } from "../players/player-mini-map";
+import { summarizeGoalFace } from "@/lib/matches/goal-face-summary";
+import { matchRating, RATING_BAND_LABEL } from "@/lib/player-ratings";
 
 type TimeKey = "all" | "1h" | "2h" | "custom";
 
@@ -313,6 +315,18 @@ export function MatchReportDialog({
         position: c.player.position,
         minutes: c.player.minutes,
         eventCount: c.player.eventCount,
+        rating: (() => {
+          const r = matchRating(c.player.counts, c.player.minutes, c.player.position);
+          return {
+            value: r.rating,
+            bandLabel: RATING_BAND_LABEL[r.band],
+            note: r.lowMinutes
+              ? "short cameo — indicative only"
+              : r.minutesAssumed
+                ? "minutes unknown — full match assumed"
+                : null,
+          };
+        })(),
         groups: playerStatGroups(c.player.counts).map((g) => ({
           title: g.title,
           rows: g.rows.map((r) => ({
@@ -350,6 +364,7 @@ export function MatchReportDialog({
           fileName: `match-report-${slug}-${stamp}.pdf`,
           sections,
           playerPages,
+          goalFace: summarizeGoalFace(scopedEvents),
         },
         { clubName: branding.name, theme: branding.theme, logoDataUrl },
       );

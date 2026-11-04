@@ -18,6 +18,8 @@ import {
   playerMatchRadarInput,
   summarizeMatchPlayers,
 } from "@/lib/match-player-stats";
+import { matchRating } from "@/lib/player-ratings";
+import { RatingBadge } from "@/components/player-ratings/rating-badge";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import type { RosterPlayer } from "@/components/matches/squad-picker";
 import { PlayerStatTables } from "./player-stat-tables";
@@ -43,6 +45,14 @@ export function PlayerAnalysisBoard({
   const players = useMemo(
     () => summarizeMatchPlayers(events, roster, minutes),
     [events, roster, minutes],
+  );
+  // Canonical match ratings — same counts the tables show, one source.
+  const ratings = useMemo(
+    () =>
+      new Map(
+        players.map((p) => [p.playerId, matchRating(p.counts, p.minutes, p.position)]),
+      ),
+    [players],
   );
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
 
@@ -115,6 +125,9 @@ export function PlayerAnalysisBoard({
                         .join(" · ")}
                     </span>
                   </span>
+                  {ratings.get(p.playerId) && (
+                    <RatingBadge rating={ratings.get(p.playerId)!} size="sm" />
+                  )}
                   <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
                     {p.eventCount}
                   </span>
@@ -146,6 +159,18 @@ export function PlayerAnalysisBoard({
                   .join(" · ")}
               </p>
             </div>
+            {ratings.get(selected.playerId) && (
+              <span className="flex items-center gap-1.5">
+                <RatingBadge rating={ratings.get(selected.playerId)!} />
+                <span className="text-[11px] text-muted-foreground">
+                  {ratings.get(selected.playerId)!.lowMinutes
+                    ? "short cameo — indicative"
+                    : ratings.get(selected.playerId)!.minutesAssumed
+                      ? "minutes unknown"
+                      : "match rating"}
+                </span>
+              </span>
+            )}
             <Badge variant="outline" className="gap-1">
               <Shirt className="h-3 w-3" /> Match scope
             </Badge>

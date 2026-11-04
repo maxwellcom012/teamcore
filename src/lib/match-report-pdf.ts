@@ -287,13 +287,11 @@ function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string
         margin: [0, 1, 0, 0],
       },
     ],
-    fillColor: empty ? null : "#f8fafc",
-    border: [true, true, true, true],
-    borderColor: [accent, accent, accent, accent],
+    fillColor: empty ? undefined : "#f8fafc",
   };
 }
 
-function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): TableCell {
+function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): Content {
   const c = summary.cells[p];
   return {
     stack: [

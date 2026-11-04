@@ -8,7 +8,8 @@
 
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
-import { shotsWithXG } from "@/lib/analytics/xg/aggregate";
+import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
+import { calculateShotXG } from "@/lib/analytics/xg/model";
 import {
   GOAL_PLACEMENT_CELLS,
   GOAL_PLACEMENT_MISSES,
@@ -38,9 +39,9 @@ export function summarizeGoalFace(events: readonly OverlayEvent[]): GoalFaceSumm
     [...GOAL_PLACEMENT_CELLS, ...GOAL_PLACEMENT_MISSES].map((p) => [p, emptyCell()]),
   ) as Record<GoalPlacement, GoalFaceCell>;
 
-  const attempts = shotsWithXG(events.filter((e) => isShotAttempt(e)));
+  const attempts = resolveShotAttempts(events.filter((e) => isShotAttempt(e)));
   let untagged = 0;
-  for (const { event, xg } of attempts) {
+  for (const event of attempts) {
     const placement = readGoalPlacement(event.metadata);
     if (!placement) {
       untagged++;
@@ -49,7 +50,9 @@ export function summarizeGoalFace(events: readonly OverlayEvent[]): GoalFaceSumm
     const cell = cells[placement];
     cell.shots++;
     if (isGoalEvent(event)) cell.goals++;
-    cell.xg += xg.xg ?? 0;
+    cell.xg +=
+      calculateShotXG({ ...event, x_start: event.x_start ?? null, y_start: event.y_start ?? null })
+        .xg ?? 0;
   }
   return { cells, untagged, total: attempts.length };
 }
