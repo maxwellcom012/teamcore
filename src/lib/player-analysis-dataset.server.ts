@@ -54,21 +54,25 @@ export async function getCachedPlayerAnalysisDataset(): Promise<PlayerAnalysisDa
 export async function buildPlayerAnalysisDataset(
   client: any,
 ): Promise<PlayerAnalysisDataset> {
-  const { data: mRows, error: mErr } = await client
-    .from("matches")
-    .select(
-      "id,kickoff_at,opponent_name,season_id,competition_type,competition_name,venue_type,attack_direction,duration_minutes",
-    )
-    .is("deleted_at", null)
-    .order("kickoff_at", { ascending: true });
-  if (mErr) throw new Error(mErr.message);
+  // Matches and players are independent — fetch them in parallel.
+  const [mRes, plRes] = await Promise.all([
+    client
+      .from("matches")
+      .select(
+        "id,kickoff_at,opponent_name,season_id,competition_type,competition_name,venue_type,attack_direction,duration_minutes",
+      )
+      .is("deleted_at", null)
+      .order("kickoff_at", { ascending: true }),
+    client
+      .from("players")
+      .select("id,display_name,full_name,first_name,last_name,jersey_number,primary_position,secondary_position")
+      .is("deleted_at", null),
+  ]);
+  if (mRes.error) throw new Error(mRes.error.message);
+  if (plRes.error) throw new Error(plRes.error.message);
+  const mRows = mRes.data;
+  const plRows = plRes.data;
   const matches = (mRows ?? []) as unknown as AnalysisMatch[];
-
-  const { data: plRows, error: plErr } = await client
-    .from("players")
-    .select("id,display_name,full_name,first_name,last_name,jersey_number,primary_position,secondary_position")
-    .is("deleted_at", null);
-  if (plErr) throw new Error(plErr.message);
   const players: AnalysisPlayer[] = (plRows ?? []).map(
     (r: {
       id: string;
