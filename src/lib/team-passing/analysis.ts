@@ -195,6 +195,35 @@ export function sonarSectorOf(dx: number, dy: number): number {
   return ((Math.round(a / step) % SONAR_SECTORS) + SONAR_SECTORS) % SONAR_SECTORS;
 }
 
+/** Canonical pass sonar over already-oriented own-team passes (both ends tagged). */
+export function buildZoneSonar(
+  passes: ReadonlyArray<{
+    x_start?: number | null;
+    y_start?: number | null;
+    x_end?: number | null;
+    y_end?: number | null;
+    event_type: string;
+    outcome?: string | null;
+  }>,
+): ZoneSonar[] {
+  const sonar: ZoneSonar[] = Array.from({ length: ZONE_COUNT }, (_, zone) => ({
+    zone,
+    measured: 0,
+    sectors: Array.from({ length: SONAR_SECTORS }, () => ({ attempts: 0, completed: 0 })),
+  }));
+  for (const p of passes) {
+    if (p.x_start == null || p.y_start == null || p.x_end == null || p.y_end == null) continue;
+    const from = zoneOf(p.x_start, p.y_start);
+    if (!from) continue;
+    const z = sonar[from.index]!;
+    const sec = z.sectors[sonarSectorOf(p.x_end - p.x_start, p.y_end - p.y_start)]!;
+    z.measured += 1;
+    sec.attempts += 1;
+    if (isSuccessOutcome(p as Parameters<typeof isSuccessOutcome>[0])) sec.completed += 1;
+  }
+  return sonar;
+}
+
 export function boxEntryKindOf(eventType: string, x1: number, x2: number): BoxEntryKind {
   if (x1 >= CUTBACK_MIN_X && x2 < x1) return "cutback";
   if (eventType === "through_ball") return "through_ball";
@@ -461,21 +490,7 @@ export function analyseTeamPassing(
       });
     }
   }
-  const sonar: ZoneSonar[] = Array.from({ length: ZONE_COUNT }, (_, zone) => ({
-    zone,
-    measured: 0,
-    sectors: Array.from({ length: SONAR_SECTORS }, () => ({ attempts: 0, completed: 0 })),
-  }));
-  for (const p of passes) {
-    if (p.x_start == null || p.y_start == null || p.x_end == null || p.y_end == null) continue;
-    const from = zoneOf(p.x_start, p.y_start);
-    if (!from) continue;
-    const z = sonar[from.index]!;
-    const sec = z.sectors[sonarSectorOf(p.x_end - p.x_start, p.y_end - p.y_start)]!;
-    z.measured += 1;
-    sec.attempts += 1;
-    if (isSuccessOutcome(p)) sec.completed += 1;
-  }
+  const sonar = buildZoneSonar(passes);
   const flow: ZoneFlow[] = flowAcc.map((f, i) => ({
     zone: i,
     attempts: zoneAcc[i]!.attempts,
