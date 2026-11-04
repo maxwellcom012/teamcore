@@ -23,6 +23,7 @@ import {
 } from "./statistics-filter-bar";
 import { ParticipationSection } from "./participation-section";
 import { OutputSection } from "./output-section";
+import { RatingsSection } from "./ratings-section";
 
 export interface PlayerStatisticsTabProps {
   playerId: string;
@@ -74,9 +75,10 @@ export function PlayerStatisticsTab({ playerId }: PlayerStatisticsTabProps) {
         onChange={setFilters}
       />
 
-      {stats && (
+      {stats && engine && (
         <>
           <ParticipationSection stats={stats} />
+          <RatingsSection engine={engine} playerId={playerId} filters={filters} />
           <OutputSection stats={stats} />
         </>
       )}
