@@ -312,7 +312,7 @@ export function TeamSetPiecesView() {
             <Stat label="Sweeper actions" value={fmt(gk.keeperWork.sweeper)} />
             <Stat label="Penalty saves" value={fmt(gk.keeperWork.penaltySaves)} />
           </div>
-          <div className="mt-4 max-w-xl">
+          <div className="mt-4 max-w-md">
             <AerialDominanceMap aerial={gk.keeperWork.aerial} sweeper={gk.keeperWork.sweeperPoints} />
             {gk.keeperWork.aerialWithoutLocation > 0 ? (
               <div className="mt-1 text-[11px] text-muted-foreground">
