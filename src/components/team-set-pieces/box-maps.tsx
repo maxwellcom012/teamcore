@@ -30,7 +30,7 @@ function BoxFrame({ children, caption }: { children: ReactNode; caption: string 
       role="img"
       aria-label={caption}
     >
-      <text x={0} y={-1.5} fontSize={3.4} fill="currentColor" opacity={0.65}>
+      <text x={0} y={-1.5} fontSize={2.4} fill="currentColor" opacity={0.65}>
         {caption}
       </text>
       <g fill="none" stroke="currentColor" strokeWidth={0.4} opacity={0.75}>
@@ -68,7 +68,7 @@ export function CornerZonesMap({
               key={c.id}
               cx={sx(c.x)}
               cy={c.y}
-              r={1.5}
+              r={1.1}
               fill={ZONE_COLOR[c.zone]}
               fillOpacity={c.won === false ? 0.25 : 0.8}
               stroke={ZONE_COLOR[c.zone]}
@@ -152,7 +152,7 @@ export function AerialDominanceMap({
               key={p.id}
               cx={sx(m(p.x))}
               cy={my(p.y)}
-              r={1.5}
+              r={1.1}
               fill={p.kind === "claim" ? CLAIM : "none"}
               fillOpacity={0.75}
               stroke={p.kind === "claim" ? CLAIM : PUNCH}
