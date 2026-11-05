@@ -38,6 +38,8 @@ import {
 } from "@/components/matches/maps/map-engine/pitch-geometry";
 import { CHANNELS, channelOfY, type ChannelKey } from "@/components/matches/maps/map-engine/channels";
 import { readTaggedCause } from "@/lib/matches/conceded-goal";
+import { buildGoalFrame, type GoalFrameData } from "@/lib/matches/goal-frame";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { thirdOfX, THIRD_LABEL, type DefendThird } from "@/lib/team-defending";
 
 export { LONG_DELIVERY };
@@ -475,6 +477,21 @@ export interface TeamGoalkeepingAnalysis {
     basis: "squad_position";
     supported: boolean;
   };
+  /** Additional tagged keeper work (claims, punches, penalty saves, sweeping). */
+  keeperWork: {
+    claims: number;
+    punches: number;
+    penaltySaves: number;
+    sweeper: number;
+    /** Claim + punch locations; kind is the tagged event type. */
+    aerial: (DeliveryPoint & { kind: "claim" | "punch" })[];
+    sweeperPoints: DeliveryPoint[];
+    aerialWithoutLocation: number;
+    /** Share of tagged aerial interventions that were claims (held), not punches. */
+    claimShare: number | null;
+  };
+  /** Opponent shots against us drawn on the goal frame (tagged placement only). */
+  facedFrame: GoalFrameData;
   notTagged: string[];
 }
 
@@ -578,6 +595,30 @@ export function analyseTeamGoalkeeping(
       basis: "squad_position",
       supported: goalkeeperIds.size > 0,
     },
+    keeperWork: (() => {
+      const claims = own.filter(typeIs("claim"));
+      const punches = own.filter(typeIs("punch"));
+      const sweep = own.filter(typeIs("sweeper_keeper"));
+      const aerial: (DeliveryPoint & { kind: "claim" | "punch" })[] = [];
+      for (const e of [...claims, ...punches]) {
+        const p = toPoint(e);
+        if (p) aerial.push({ ...p, kind: e.event_type === "claim" ? "claim" : "punch" });
+      }
+      const aerialTotal = claims.length + punches.length;
+      return {
+        claims: claims.length,
+        punches: punches.length,
+        penaltySaves: own.filter(typeIs("penalty_save")).length,
+        sweeper: sweep.length,
+        aerial,
+        sweeperPoints: sweep.map(toPoint).filter((p): p is DeliveryPoint => p !== null),
+        aerialWithoutLocation: aerialTotal - aerial.length,
+        claimShare: aerialTotal > 0 ? (claims.length / aerialTotal) * 100 : null,
+      };
+    })(),
+    facedFrame: buildGoalFrame(
+      events.filter((e) => isOpp(e) && isShotAttempt(e)) as unknown as OverlayEvent[],
+    ),
     notTagged: [
       "Save quality (comfortable / difficult) is not part of the taxonomy.",
       "Corner delivery type (inswinger, outswinger, short) is not tagged.",

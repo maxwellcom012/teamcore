@@ -31,11 +31,17 @@ const LABEL: Record<GoalFrameOutcome, string> = {
 export function VizGoalFace({
   events,
   roster,
+  data,
+  title = "Goal frame — where shots went",
 }: {
-  events: OverlayEvent[];
+  events?: OverlayEvent[];
   roster?: Map<string, { full_name?: string | null }>;
+  /** Pre-built frame (e.g. from a server result); skips local building. */
+  data?: import("@/lib/matches/goal-frame").GoalFrameData;
+  title?: string;
 }) {
-  const d = useMemo(() => buildGoalFrame(events), [events]);
+  const built = useMemo(() => data ?? buildGoalFrame(events ?? []), [data, events]);
+  const d = built;
   const [active, setActive] = useState<GoalFrameShot | null>(null);
   const placed = d.shots.length;
   const { mouth, post, ground } = G;
@@ -50,7 +56,7 @@ export function VizGoalFace({
   return (
     <section className="rounded-2xl border bg-card p-4 shadow-sm">
       <div className="mb-3 flex min-w-0 items-baseline justify-between gap-3">
-        <h3 className="truncate text-sm font-semibold">Goal frame — where shots went</h3>
+        <h3 className="truncate text-sm font-semibold">{title}</h3>
         <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
           {placed}/{d.total} shots placed
         </span>
