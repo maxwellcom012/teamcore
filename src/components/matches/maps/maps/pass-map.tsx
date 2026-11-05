@@ -14,7 +14,7 @@ registerMap({
   title: "Pass Map",
   description: "Passing actions with direction, origin and destination.",
   category: "passing",
-  eventTypes: ["pass", "pass_key", "cross", "through_ball", "long_ball"],
+  eventTypes: ["pass", "pass_key", "cross", "through_ball", "long_ball", "progressive_pass", "box_entry"],
   legend: [
     {
       label: "Completed",

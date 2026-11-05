@@ -57,7 +57,7 @@ registerMap({
   title: "Attacking Heat Map",
   description: "Where our attacking touches concentrate on the way to goal.",
   category: "attacking",
-  eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
+  eventTypes: ["pass", "pass_key", "cross", "through_ball", "progressive_pass", "box_entry", "dribble", "shot", "goal", "penalty", "penalty_won"],
   legend: HEAT_LEGEND,
   choices: [TOUCH_FAMILY_CHOICE],
   render: () => (
@@ -77,7 +77,7 @@ registerMap({
   description: "Ball actions whose touch point is inside the penalty area.",
   category: "attacking",
   frame: "half",
-  eventTypes: ["pass", "pass_key", "cross", "through_ball", "dribble", "shot", "goal", "penalty"],
+  eventTypes: ["pass", "pass_key", "cross", "through_ball", "progressive_pass", "box_entry", "dribble", "shot", "goal", "penalty", "penalty_won"],
   filter: (e: OverlayEvent) => touchInBox(e),
 
   legend: [
