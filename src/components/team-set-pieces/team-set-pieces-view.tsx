@@ -29,6 +29,9 @@ import {
   SaveMap,
   SetPieceLocationMap,
 } from "./set-piece-maps";
+import { AerialDominanceMap, CornerZonesMap } from "./box-maps";
+import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
+import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 
@@ -46,6 +49,7 @@ const toBars = (rows: { key: string; label: string; count: number; share: number
 export function TeamSetPiecesView() {
   const { filters } = useTeamFilters();
   const [familyKey, setFamilyKey] = useState("corner_for");
+  const [section, setSection] = useState<"set-pieces" | "goalkeeper">("set-pieces");
 
   const datasetQ = useTeamAnalysis("setPieces", filters);
   const analysis = datasetQ.data?.result ?? null;
@@ -112,6 +116,15 @@ export function TeamSetPiecesView() {
 
       {/* ---------- analysis ---------- */}
       <div className="flex min-w-0 flex-col gap-4">
+        <div role="tablist" aria-label="Section" className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/40 p-1">
+          {([["set-pieces","Set pieces"],["goalkeeper","Goalkeeper hub"]] as const).map(([k,l]) => (
+            <button key={k} role="tab" aria-selected={section===k} onClick={() => setSection(k)}
+              className={`rounded-lg px-3 py-2 text-sm font-medium transition-colors ${section===k ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
+              {l}
+            </button>
+          ))}
+        </div>
+        {section === "set-pieces" ? (<>
         {/* ===== set pieces ===== */}
         <Panel
           title="Set pieces for and against"
@@ -213,6 +226,19 @@ export function TeamSetPiecesView() {
           </div>
         </Panel>
 
+        {family.key === "corner_for" || family.key === "corner_against" ? (
+          <Panel
+            title={family.key === "corner_for" ? "Corner landing zones — attacking" : "Corner landing zones — against us"}
+            source="derived"
+            note="Each corner is placed in a zone from its tagged delivery target only. Corners without a target are counted separately and never placed."
+          >
+            <CornerZonesMap
+              data={cornerDeliveryZones(family.points, family.key === "corner_against")}
+              defending={family.key === "corner_against"}
+            />
+          </Panel>
+        ) : null}
+
         {/* set-piece shots */}
         <Panel
           title="Set-piece shots and goals"
@@ -265,6 +291,36 @@ export function TeamSetPiecesView() {
           ) : null}
         </Panel>
 
+        </>) : null}
+        {section === "goalkeeper" ? (<>
+        <Panel
+          title="Shots against us on the goal frame"
+          source="tagged"
+          note="Each bubble is an opponent shot with a tagged placement, sized by the same xG model used everywhere. Shots without a placement are counted, never placed."
+        >
+          <VizGoalFace data={gk.facedFrame} title="Goal frame — shots we faced" />
+        </Panel>
+        <Panel
+          title="Aerial dominance and sweeping"
+          source="tagged"
+          note="Where our keeper claimed or punched crosses and swept behind the line, from the tagged locations only."
+        >
+          <div className="grid gap-2 sm:grid-cols-5">
+            <Stat label="Claims" value={fmt(gk.keeperWork.claims)} />
+            <Stat label="Punches" value={fmt(gk.keeperWork.punches)} />
+            <Stat label="Held, not punched" value={gk.keeperWork.claimShare == null ? "—" : pct(gk.keeperWork.claimShare)} />
+            <Stat label="Sweeper actions" value={fmt(gk.keeperWork.sweeper)} />
+            <Stat label="Penalty saves" value={fmt(gk.keeperWork.penaltySaves)} />
+          </div>
+          <div className="mt-4 max-w-xl">
+            <AerialDominanceMap aerial={gk.keeperWork.aerial} sweeper={gk.keeperWork.sweeperPoints} />
+            {gk.keeperWork.aerialWithoutLocation > 0 ? (
+              <div className="mt-1 text-[11px] text-muted-foreground">
+                {gk.keeperWork.aerialWithoutLocation} claims/punches have no location and are not drawn.
+              </div>
+            ) : null}
+          </div>
+        </Panel>
         {/* ===== goalkeeper ===== */}
         <Panel
           title="Goalkeeper actions"
@@ -404,6 +460,8 @@ export function TeamSetPiecesView() {
           )}
         </Panel>
 
+        </>) : null}
+        {section === "set-pieces" ? (<>
         {/* trend */}
         <Panel
           title="Match by match"
@@ -448,6 +506,7 @@ export function TeamSetPiecesView() {
             <Badge variant="outline">Own team only</Badge>
           </div>
         </Panel>
+        </>) : null}
       </div>
     </div>
   );
