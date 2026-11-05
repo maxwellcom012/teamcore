@@ -587,10 +587,10 @@ export function buildCarryPaths(
   dribbles: readonly {
     id: string;
     player_id: string | null;
-    x_start: number | null;
-    y_start: number | null;
-    x_end: number | null;
-    y_end: number | null;
+    x_start?: number | null;
+    y_start?: number | null;
+    x_end?: number | null;
+    y_end?: number | null;
   }[],
 ): { paths: CarryPath[]; progressive: number; measurable: number } {
   let progressive = 0;
