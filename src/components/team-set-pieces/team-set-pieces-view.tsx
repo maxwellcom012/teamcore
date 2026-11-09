@@ -298,7 +298,7 @@ export function TeamSetPiecesView() {
           source="tagged"
           note="Each bubble is an opponent shot with a tagged placement, sized by the same xG model used everywhere. Shots without a placement are counted, never placed."
         >
-          <VizGoalFace data={gk.facedFrame} title="Goal frame — shots we faced" />
+          <VizGoalFace data={gk.facedFrame} title="Goal frame — shots we faced" faced />
         </Panel>
         <Panel
           title="Aerial dominance and sweeping"

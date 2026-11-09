@@ -33,7 +33,10 @@ export function VizGoalFace({
   roster,
   data,
   title = "Goal frame — where shots went",
+  faced = false,
 }: {
+  /** Shots our keeper faced: adds save %. */
+  faced?: boolean;
   events?: OverlayEvent[];
   roster?: Map<string, { full_name?: string | null }>;
   /** Pre-built frame (e.g. from a server result); skips local building. */
@@ -66,7 +69,7 @@ export function VizGoalFace({
         {stat("Goals", String(d.goals))}
         {stat("xG", d.xg.toFixed(2))}
         {stat("On target", String(d.onTarget))}
-        {d.onTarget > 0 && d.shots.some((x) => x.xgKnown === false || x.outcome === "goal") && stat("Save %", `${Math.round(((d.onTarget - d.goals) / d.onTarget) * 100)}%`)}
+        {faced && stat("Save %", d.onTarget > 0 ? `${Math.round(((d.onTarget - d.goals) / d.onTarget) * 100)}%` : "—")}
         {stat("Placed", String(placed))}
       </div>
 
