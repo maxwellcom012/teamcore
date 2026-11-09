@@ -86,6 +86,13 @@ const squad: NavItem[] = [
     module: "match_analysis",
   },
   {
+    title: "Tactics Board",
+    url: "/tactics-board",
+    icon: ClipboardList,
+    permission: ["telestration.view", "telestration.manage"],
+    module: "telestration",
+  },
+  {
     title: "Live Game Analysis",
     url: "/live-analysis",
     icon: Radio,
