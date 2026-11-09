@@ -33,7 +33,10 @@ export function VizGoalFace({
   roster,
   data,
   title = "Goal frame — where shots went",
+  faced = false,
 }: {
+  /** Shots our keeper faced: adds save %. */
+  faced?: boolean;
   events?: OverlayEvent[];
   roster?: Map<string, { full_name?: string | null }>;
   /** Pre-built frame (e.g. from a server result); skips local building. */
@@ -62,10 +65,11 @@ export function VizGoalFace({
         </span>
       </div>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {stat("Goals", String(d.goals))}
         {stat("xG", d.xg.toFixed(2))}
         {stat("On target", String(d.onTarget))}
+        {faced && stat("Save %", d.onTarget > 0 ? `${Math.round(((d.onTarget - d.goals) / d.onTarget) * 100)}%` : "—")}
         {stat("Placed", String(placed))}
       </div>
 
@@ -113,7 +117,7 @@ export function VizGoalFace({
                   onMouseLeave={() => setActive(null)}
                   onClick={() => setActive(s)}
                 >
-                  <title>{`${LABEL[s.outcome]} · ${s.xg.toFixed(2)} xG`}</title>
+                  <title>{`${LABEL[s.outcome]} · ${s.xgKnown === false ? "xG n/a (keeper save)" : `${s.xg.toFixed(2)} xG`}`}</title>
                 </circle>
               );
             })}
@@ -125,7 +129,7 @@ export function VizGoalFace({
                 {(active.playerId && roster?.get(active.playerId)?.full_name) || "Unassigned"} · {active.minute}'
               </div>
               <div className="text-muted-foreground">
-                {LABEL[active.outcome]}{active.penalty ? " (penalty)" : ""} · {active.xg.toFixed(2)} xG
+                {LABEL[active.outcome]}{active.penalty ? " (penalty)" : ""} · {active.xgKnown === false ? "xG n/a (shot origin not tagged)" : `${active.xg.toFixed(2)} xG`}
               </div>
               <div className="text-muted-foreground">
                 {GOAL_PLACEMENT_LABEL[active.placement]} · {BODY_PART_LABEL[active.bodyPart ?? "unknown"] ?? active.bodyPart}

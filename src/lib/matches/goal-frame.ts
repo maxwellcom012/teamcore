@@ -26,6 +26,8 @@ export interface GoalFrameShot {
   minute: number;
   playerId: string | null;
   penalty: boolean;
+  /** False when no shot origin exists (keeper saves) — xG then shows as n/a. */
+  xgKnown?: boolean;
   /** Drawing position in the shared viewBox (see GOAL_FRAME_GEOMETRY). */
   cx: number;
   cy: number;
@@ -88,7 +90,40 @@ function outcomeOf(e: OverlayEvent): GoalFrameOutcome {
 }
 
 export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
-  const attempts = resolveShotAttempts(events.filter((e) => isShotAttempt(e)));
+  return frameFrom(resolveShotAttempts(events.filter((e) => isShotAttempt(e))), outcomeOf, () => true);
+}
+
+/**
+ * Shots our goalkeeper faced. Sources, each only when its placement is tagged:
+ *  - opponent-side shot attempts (canonical outcome),
+ *  - conceded goals (always "goal"; xG from the tagged shot origin),
+ *  - our keeper's saves (always "saved"). A save's location is the keeper's,
+ *    not the shooter's, so its xG is NOT computed (xgKnown = false).
+ * A save or conceded goal within 3 s of a tagged opponent shot is the same
+ * situation and is skipped so nothing is counted twice.
+ */
+export function buildFacedGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
+  const oppShots = resolveShotAttempts(events.filter((e) => e.side === "opponent" && isShotAttempt(e)));
+  const near = (e: OverlayEvent) =>
+    oppShots.some(
+      (s) => (s.period ?? "") === (e.period ?? "") && Math.abs(s.minute * 60 + s.second - (e.minute * 60 + e.second)) <= 3,
+    );
+  const extras = events.filter(
+    (e) =>
+      ((e.event_type === "conceded_goal") || (e.event_type === "save" && (e.side ?? "own") === "own")) && !near(e),
+  );
+  return frameFrom(
+    [...oppShots, ...extras],
+    (e) => (e.event_type === "conceded_goal" ? "goal" : e.event_type === "save" ? "saved" : outcomeOf(e)),
+    (e) => e.event_type !== "save",
+  );
+}
+
+function frameFrom(
+  attempts: readonly OverlayEvent[],
+  classify: (e: OverlayEvent) => GoalFrameOutcome,
+  hasShotOrigin: (e: OverlayEvent) => boolean,
+): GoalFrameData {
   const shots: GoalFrameShot[] = [];
   const byBodyPart: Record<string, number> = {};
   let untagged = 0;
@@ -98,8 +133,10 @@ export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
       untagged++;
       continue;
     }
-    const xg =
-      calculateShotXG({ ...e, x_start: e.x_start ?? null, y_start: e.y_start ?? null }).xg ?? 0;
+    const xgKnown = hasShotOrigin(e);
+    const xg = xgKnown
+      ? (calculateShotXG({ ...e, x_start: e.x_start ?? null, y_start: e.y_start ?? null }).xg ?? 0)
+      : 0;
     const meta = (e.metadata ?? {}) as { body_part?: unknown };
     const bodyPart =
       typeof (e as { body_part?: unknown }).body_part === "string"
@@ -114,8 +151,9 @@ export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
     shots.push({
       id: e.id,
       placement,
-      outcome: outcomeOf(e),
+      outcome: classify(e),
       xg,
+      xgKnown,
       bodyPart,
       minute: e.minute,
       playerId: e.player_id,
