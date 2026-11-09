@@ -1,0 +1,546 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
+  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate,
+} from "lucide-react";
+
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Slider } from "@/components/ui/slider";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
+import {
+  ballLift, emptyBoard, formationTemplate, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  type ArrowKind, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
+} from "@/lib/tactics-board/model";
+import { ArrowShape, BoardDefs, Grass, ItemShape } from "./board-canvas";
+
+type Tool = "select" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
+type Sel = { type: "item" | "arrow"; id: string } | null;
+type Cam = { k: number; x: number; y: number };
+
+const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
+  { tool: "select", label: "Select / move", icon: MousePointer2 },
+  { tool: "add:player:home", label: "Our player", icon: User },
+  { tool: "add:player:away", label: "Opponent", icon: Users },
+  { tool: "add:player:gk", label: "Goalkeeper", icon: Shield },
+  { tool: "add:ball:-", label: "Ball", icon: CircleDot },
+  { tool: "add:cone:-", label: "Cone", icon: Cone },
+  { tool: "add:pole:-", label: "Pole", icon: Minus },
+  { tool: "add:goal:-", label: "Mini goal", icon: Goal },
+  { tool: "add:text:-", label: "Text", icon: Type },
+  { tool: "arrow:run", label: "Curved run", icon: Spline },
+  { tool: "arrow:pass", label: "Pass", icon: MoveRight },
+  { tool: "arrow:line", label: "Line", icon: Minus },
+];
+
+function resolveVars(svg: string) {
+  const cs = getComputedStyle(document.documentElement);
+  return svg.replace(/var\((--[\w-]+)\)/g, (_, v) => cs.getPropertyValue(v).trim() || "black");
+}
+
+async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
+  const clone = svgEl.cloneNode(true) as SVGSVGElement;
+  clone.setAttribute("width", String(canvas.width));
+  clone.setAttribute("height", String(canvas.height));
+  const text = resolveVars(new XMLSerializer().serializeToString(clone));
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
+  await img.decode();
+  const ctx = canvas.getContext("2d")!;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+}
+
+export function TacticsStudio() {
+  const [doc, setDoc] = useState<BoardDoc>(() => formationTemplate());
+  const [stage, setStage] = useState(0);
+  const [tool, setTool] = useState<Tool>("select");
+  const [sel, setSel] = useState<Sel>(null);
+  const [cam, setCam] = useState<Cam>({ k: 1, x: 0, y: 0 });
+  const [view3d, setView3d] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState<number | null>(null);
+  const [speed, setSpeed] = useState(1);
+  const [loop, setLoop] = useState(false);
+  const [follow, setFollow] = useState(false);
+  const [deckId, setDeckId] = useState<string | null>(null);
+  const [title, setTitle] = useState("Build-up pattern");
+  const [recording, setRecording] = useState(false);
+
+  const svgRef = useRef<SVGSVGElement>(null);
+  const worldRef = useRef<SVGGElement>(null);
+  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | null>(null);
+  const trailRef = useRef<Pt[]>([]);
+  const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
+
+  const vb = viewBoxFor(doc.pitch);
+  const cur = doc.stages[stage] ?? doc.stages[0];
+  const duration = totalDuration(doc);
+  const animating = time !== null;
+
+  // ---------- coordinates ----------
+  const toWorld = (e: { clientX: number; clientY: number }): Pt => {
+    const g = worldRef.current!;
+    const m = g.getScreenCTM()!.inverse();
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    return { x: p.x, y: p.y };
+  };
+  const toRoot = (e: { clientX: number; clientY: number }): Pt => {
+    const m = svgRef.current!.getScreenCTM()!.inverse();
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    return { x: p.x, y: p.y };
+  };
+
+  // ---------- camera ----------
+  const zoomAt = useCallback((anchor: Pt, next: number) => {
+    setCam((c) => {
+      const k2 = Math.min(4, Math.max(0.6, next));
+      const r = k2 / c.k;
+      return { k: k2, x: anchor.x - (anchor.x - c.x) * r, y: anchor.y - (anchor.y - c.y) * r };
+    });
+  }, []);
+  const camRef = useRef(cam);
+  camRef.current = cam;
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+      zoomAt(toRoot(e), camRef.current.k * Math.exp(-dy * 0.0018));
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+  const centre = { x: vb.x + vb.w / 2, y: vb.y + vb.h / 2 };
+  const resetCam = () => setCam({ k: 1, x: 0, y: 0 });
+
+  // ---------- mutations ----------
+  const update = (fn: (d: BoardDoc) => BoardDoc) => setDoc((d) => fn(structuredClone(d)));
+  const setPos = (id: string, p: Pt) =>
+    update((d) => {
+      d.stages[stage].positions[id] = p;
+      return d;
+    });
+
+  const addItem = (kind: ItemKind, team: Team | undefined, p: Pt) => {
+    const id = uid();
+    update((d) => {
+      const nums = d.items.filter((i) => i.kind === "player" && i.team === team).map((i) => i.number ?? 0);
+      const item: BoardItem = { id, kind, team, number: kind === "player" ? Math.max(0, ...nums) + 1 : undefined, label: kind === "text" ? "Squeeze up" : undefined };
+      if (kind === "ball") d.items = d.items.filter((i) => i.kind !== "ball");
+      if (kind === "ball") item.id = "ball";
+      d.items.push(item);
+      d.stages.forEach((s, i) => { if (i >= stage || !s.positions[item.id]) s.positions[item.id] = p; });
+      return d;
+    });
+    setSel({ type: "item", id: kind === "ball" ? "ball" : id });
+  };
+
+  const removeSel = () => {
+    if (!sel) return;
+    update((d) => {
+      if (sel.type === "item") {
+        d.items = d.items.filter((i) => i.id !== sel.id);
+        d.stages.forEach((s) => delete s.positions[sel.id]);
+      } else d.stages.forEach((s) => (s.arrows = s.arrows.filter((a) => a.id !== sel.id)));
+      return d;
+    });
+    setSel(null);
+  };
+
+  const addStage = () => {
+    update((d) => {
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows: [] });
+      return d;
+    });
+    setStage(stage + 1);
+  };
+  const deleteStage = () => {
+    if (doc.stages.length < 2) return;
+    update((d) => { d.stages.splice(stage, 1); return d; });
+    setStage(Math.max(0, stage - 1));
+  };
+
+  // ---------- pointer ----------
+  const onBgDown = (e: React.PointerEvent) => {
+    if (animating || view3d) return;
+    const p = toWorld(e);
+    if (tool.startsWith("add:")) {
+      const [, kind, team] = tool.split(":");
+      addItem(kind as ItemKind, team === "-" ? undefined : (team as Team), p);
+      return;
+    }
+    if (tool.startsWith("arrow:")) {
+      drag.current = { mode: "arrow", from: p, id: uid() };
+      setDraftArrow({ from: p, to: p, kind: tool.split(":")[1] as ArrowKind });
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      return;
+    }
+    setSel(null);
+    drag.current = { mode: "pan", last: toRoot(e) };
+  };
+  const onItemDown = (e: React.PointerEvent, id: string) => {
+    if (animating || view3d) return;
+    e.stopPropagation();
+    if (tool.startsWith("arrow:")) return onBgDown(e);
+    setSel({ type: "item", id });
+    drag.current = { mode: "item", id };
+  };
+  const onMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    if (d.mode === "item") setPos(d.id, toWorld(e));
+    else if (d.mode === "pan") {
+      const r = toRoot(e);
+      setCam((c) => ({ ...c, x: c.x + r.x - d.last.x, y: c.y + r.y - d.last.y }));
+      d.last = r;
+    } else setDraftArrow((a) => (a ? { ...a, to: toWorld(e) } : a));
+  };
+  const onUp = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (d?.mode === "arrow" && draftArrow) {
+      const len = Math.hypot(draftArrow.to.x - draftArrow.from.x, draftArrow.to.y - draftArrow.from.y);
+      if (len > 1.5) {
+        // snap arrow start onto the nearest item so the run animates on the next stage
+        const near = Object.entries(cur.positions).find(([, p]) => Math.hypot(p.x - draftArrow.from.x, p.y - draftArrow.from.y) < 3);
+        const from = near ? near[1] : draftArrow.from;
+        const arrow = { id: d.id, kind: draftArrow.kind, from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 };
+        update((doc2) => {
+          doc2.stages[stage].arrows.push(arrow);
+          // auto-create the next stage with the item moved to the arrow tip
+          if (near) {
+            if (stage === doc2.stages.length - 1) doc2.stages.push({ positions: structuredClone(doc2.stages[stage].positions), arrows: [] });
+            doc2.stages[stage + 1].positions[near[0]] = arrow.to;
+            // a stage-(i+1) arrow drives the curved path, copy it there invisibly via positions match
+            doc2.stages[stage + 1].arrows.push({ ...arrow, id: uid(), label: "__path" });
+          }
+          return doc2;
+        });
+        setSel({ type: "arrow", id: d.id });
+      }
+      setDraftArrow(null);
+    }
+  };
+
+  // ---------- playback ----------
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = ((now - last) / 1000) * speed;
+      last = now;
+      setTime((t) => {
+        let n = (t ?? 0) + dt;
+        if (n >= duration) {
+          if (loop) { n = 0; trailRef.current = []; }
+          else { setPlaying(false); return duration; }
+        }
+        return n;
+      });
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [playing, speed, loop, duration]);
+
+  const play = () => {
+    if (duration === 0) return toast.info("Add a second stage to animate");
+    trailRef.current = [];
+    setSel(null);
+    setTime((t) => (t === null || t >= duration ? 0 : t));
+    setPlaying(true);
+  };
+  const stop = () => { setPlaying(false); setTime(null); trailRef.current = []; };
+
+  const livePos = (id: string): Pt | null => (animating ? positionAt(doc, id, time!) : cur.positions[id] ?? null);
+  const lift = animating ? ballLift(doc, time!) : 0;
+  const ballP = livePos("ball");
+  if (animating && ballP) {
+    const tr = trailRef.current;
+    const lastP = tr[tr.length - 1];
+    if (!lastP || Math.hypot(lastP.x - ballP.x, lastP.y - ballP.y) > 0.3) tr.push(ballP);
+    if (tr.length > 14) tr.shift();
+  }
+  const visibleArrows = animating
+    ? doc.stages[Math.min(Math.floor(time! / STAGE_SECONDS), doc.stages.length - 1)].arrows
+    : cur.arrows;
+
+  // camera follow ball while playing
+  const effCam = useMemo(() => {
+    if (!(follow && animating && ballP)) return cam;
+    const k = Math.max(cam.k, 1.8);
+    return { k, x: centre.x - ballP.x * k, y: centre.y - ballP.y * k };
+  }, [follow, animating, ballP?.x, ballP?.y, cam, centre.x, centre.y]);
+
+  // ---------- persistence ----------
+  const qc = useQueryClient();
+  const decks = useQuery({
+    queryKey: ["tactics-board", "decks"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("tactical_decks").select("id,title,description,updated_at").is("deleted_at", null).order("updated_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []).filter((d) => parseBoard(d.description));
+    },
+  });
+  const save = useMutation({
+    mutationFn: async () => {
+      const description = serializeBoard(doc);
+      if (deckId) {
+        const { error } = await supabase.from("tactical_decks").update({ title, description }).eq("id", deckId);
+        if (error) throw error;
+        return deckId;
+      }
+      const { data: u } = await supabase.auth.getUser();
+      const { data, error } = await supabase.from("tactical_decks").insert({ title, description, created_by: u.user!.id, is_shared: true }).select("id").single();
+      if (error) throw error;
+      return data.id as string;
+    },
+    onSuccess: (id) => { setDeckId(id); qc.invalidateQueries({ queryKey: ["tactics-board"] }); toast.success("Board saved"); },
+    onError: (e: Error) => toast.error(`Could not save: ${e.message}`),
+  });
+  const openDeck = (id: string) => {
+    const d = decks.data?.find((x) => x.id === id);
+    const parsed = parseBoard(d?.description);
+    if (!d || !parsed) return;
+    stop(); setDoc(parsed); setDeckId(d.id); setTitle(d.title); setStage(0); setSel(null); resetCam();
+  };
+
+  // ---------- export ----------
+  const exportPng = async () => {
+    const svg = svgRef.current!;
+    const c = document.createElement("canvas");
+    c.width = 1920; c.height = Math.round((1920 * vb.h) / vb.w);
+    await svgToCanvas(svg, c);
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `${title || "tactics-board"}-stage-${stage + 1}.png`;
+    a.click();
+  };
+  const exportVideo = async () => {
+    if (duration === 0) return toast.info("Add a second stage to export an animation");
+    setRecording(true); setPlaying(false); setSel(null); trailRef.current = [];
+    const c = document.createElement("canvas");
+    c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w);
+    const stream = c.captureStream(30);
+    const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm" });
+    const chunks: Blob[] = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    const done = new Promise<void>((r) => (rec.onstop = () => r()));
+    rec.start();
+    const fps = 30;
+    const frames = Math.ceil((duration + 0.6) * fps);
+    const start = performance.now();
+    for (let f = 0; f <= frames; f++) {
+      flushSync(() => setTime(Math.min(duration, f / fps)));
+      await svgToCanvas(svgRef.current!, c);
+      const wait = start + (f * 1000) / fps - performance.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    }
+    rec.stop(); await done;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+    a.download = `${title || "tactics-board"}.webm`;
+    a.click();
+    setRecording(false); setTime(null); trailRef.current = [];
+  };
+
+  // keyboard
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      if (e.key === "Delete" || e.key === "Backspace") removeSel();
+      if (e.key === " ") { e.preventDefault(); playing ? setPlaying(false) : play(); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
+  const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
+  const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
+  const patchArrow = (p: { bend?: number; label?: string }) => update((d) => { const a = d.stages[stage].arrows.find((x) => x.id === sel!.id); if (a) Object.assign(a, p); return d; });
+
+  // draw order: equipment, arrows, players, ball, text
+  const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, player: 4, ball: 5, text: 6 };
+  const items = [...doc.items].sort((a, b) => order[a.kind] - order[b.kind]);
+
+  return (
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="flex min-w-0 flex-col gap-3">
+        {/* toolbar */}
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5">
+          {TOOLS.map(({ tool: t, label, icon: Icon }) => (
+            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => setTool(t)} disabled={view3d}>
+              <Icon className="h-4 w-4" />
+            </Button>
+          ))}
+          <div className="mx-1 h-6 w-px bg-border" />
+          <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={!sel}><Trash2 className="h-4 w-4" /></Button>
+          <div className="ml-auto flex items-center gap-1">
+            <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom out" onClick={() => zoomAt(centre, cam.k / 1.25)}><ZoomOut className="h-4 w-4" /></Button>
+            <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
+            <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
+            <Button size="sm" variant={view3d ? "default" : "outline"} className="h-9 gap-1" onClick={() => { setView3d((v) => !v); setTool("select"); }}>
+              <Box className="h-4 w-4" />{view3d ? "3D" : "2D"}
+            </Button>
+          </div>
+        </div>
+
+        {/* pitch */}
+        <div className="relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]" style={{ perspective: "1400px" }}>
+          <svg
+            ref={svgRef}
+            viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+            className="mx-auto block max-h-[70vh] w-full touch-none select-none"
+            style={{
+              transform: view3d ? "rotateX(48deg) scale(1.12) translateY(-4%)" : "none",
+              transformOrigin: "50% 60%",
+              transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
+              cursor: tool === "select" ? "grab" : "crosshair",
+            }}
+            onPointerMove={onMove}
+            onPointerUp={onUp}
+            onPointerLeave={onUp}
+            role="img"
+            aria-label="Tactics board"
+          >
+            <BoardDefs />
+            <g ref={worldRef} transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`} style={{ transition: follow && animating ? "transform 120ms linear" : undefined }}>
+              <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
+              {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
+                <ArrowShape key={a.id} a={a} selected={sel?.id === a.id} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+              ))}
+              {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
+              {items.map((it) => {
+                const p = livePos(it.id);
+                if (!p) return null;
+                return (
+                  <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} />
+                  </g>
+                );
+              })}
+            </g>
+          </svg>
+          {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — switch to 2D to edit</p>}
+          {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
+        </div>
+
+        {/* timeline */}
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card p-2">
+          <Button size="sm" className="gap-1" onClick={playing ? () => setPlaying(false) : play} disabled={recording}>
+            {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{playing ? "Pause" : "Play"}
+          </Button>
+          {animating && <Button size="sm" variant="ghost" onClick={stop}>Edit</Button>}
+          <div className="min-w-40 flex-1 px-2">
+            <Slider value={[time ?? stage * STAGE_SECONDS]} min={0} max={Math.max(duration, 0.01)} step={0.01}
+              onValueChange={([v]) => { setPlaying(false); trailRef.current = []; setTime(v); }} aria-label="Animation time" />
+          </div>
+          <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))}>
+            <SelectTrigger className="h-8 w-20" aria-label="Speed"><SelectValue /></SelectTrigger>
+            <SelectContent>{[0.5, 1, 1.5, 2].map((s) => <SelectItem key={s} value={String(s)}>{s}x</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="icon" variant={loop ? "default" : "ghost"} className="h-8 w-8" aria-label="Loop" aria-pressed={loop} onClick={() => setLoop((l) => !l)}><Repeat className="h-4 w-4" /></Button>
+          <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><Switch checked={follow} onCheckedChange={setFollow} aria-label="Camera follows ball" />Follow ball</label>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {doc.stages.map((_, i) => (
+            <Button key={i} size="sm" variant={!animating && stage === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
+              Stage {i + 1}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }}><Plus className="h-4 w-4" />Stage</Button>
+          <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }} title="Duplicate current stage"><Copy className="h-4 w-4" /></Button>
+          {doc.stages.length > 1 && <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => { stop(); deleteStage(); }}>Delete stage</Button>}
+          <p className="ml-auto text-xs text-muted-foreground">Tip: draw a curved run from a player — the next stage is created and the player follows the curve.</p>
+        </div>
+      </div>
+
+      {/* side panel */}
+      <aside className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card p-4 text-sm">
+        <div className="space-y-2">
+          <Label htmlFor="board-title">Board name</Label>
+          <Input id="board-title" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <div className="grid grid-cols-2 gap-2">
+            <Button size="sm" className="gap-1" onClick={() => save.mutate()} disabled={save.isPending || !title.trim()}><Save className="h-4 w-4" />Save</Button>
+            <Button size="sm" variant="outline" className="gap-1" onClick={() => { stop(); setDoc(emptyBoard()); setDeckId(null); setTitle("New drill"); setStage(0); }}>New</Button>
+          </div>
+          <Select value={deckId ?? ""} onValueChange={openDeck}>
+            <SelectTrigger className="h-9" aria-label="Open saved board"><FolderOpen className="mr-1 h-4 w-4" /><SelectValue placeholder={decks.isLoading ? "Loading…" : "Open saved board"} /></SelectTrigger>
+            <SelectContent>
+              {(decks.data ?? []).length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No saved boards yet</div>}
+              {(decks.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label>Pitch</Label>
+          <div className="grid grid-cols-3 gap-1">
+            {(["full", "half", "drill"] as const).map((m) => (
+              <Button key={m} size="sm" variant={doc.pitch === m ? "default" : "outline"} className="capitalize" onClick={() => { update((d) => ({ ...d, pitch: m })); resetCam(); }}>{m}</Button>
+            ))}
+          </div>
+          <Label>Players</Label>
+          <div className="grid grid-cols-2 gap-1">
+            <Button size="sm" variant={doc.style === "token" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "token" }))}>3D tokens</Button>
+            <Button size="sm" variant={doc.style === "kit" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "kit" }))}>Kits</Button>
+          </div>
+          <Button size="sm" variant="ghost" className="w-full gap-1" onClick={() => { stop(); setDoc(formationTemplate()); setStage(0); }}><LayoutTemplate className="h-4 w-4" />Load 4-3-3 vs 4-4-2</Button>
+        </div>
+
+        <div className="space-y-2 border-t border-border/60 pt-3">
+          <Label>Selection</Label>
+          {!sel && <p className="text-xs text-muted-foreground">Click a player, item or arrow to edit it.</p>}
+          {selItem && (
+            <div className="space-y-2">
+              {selItem.kind === "player" && (
+                <>
+                  <div className="grid grid-cols-[4rem_1fr] gap-2">
+                    <Input type="number" aria-label="Shirt number" value={selItem.number ?? ""} onChange={(e) => patchItem({ number: Number(e.target.value) || undefined })} />
+                    <Input aria-label="Player name" placeholder="Name" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />
+                  </div>
+                  <Select value={selItem.team} onValueChange={(v) => patchItem({ team: v as Team })}>
+                    <SelectTrigger className="h-9" aria-label="Team"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="home">Our team</SelectItem><SelectItem value="away">Opponent</SelectItem><SelectItem value="gk">Goalkeeper</SelectItem></SelectContent>
+                  </Select>
+                  <label className="flex items-center justify-between text-xs">Spotlight<Switch checked={!!selItem.spotlight} onCheckedChange={(v) => patchItem({ spotlight: v })} /></label>
+                </>
+              )}
+              {selItem.kind === "text" && <Input aria-label="Text" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />}
+              {selItem.kind === "cone" && (
+                <div className="grid grid-cols-2 gap-1">
+                  <Button size="sm" variant={selItem.color !== "b" ? "default" : "outline"} onClick={() => patchItem({ color: "a" })}>Blue</Button>
+                  <Button size="sm" variant={selItem.color === "b" ? "default" : "outline"} onClick={() => patchItem({ color: "b" })}>Orange</Button>
+                </div>
+              )}
+            </div>
+          )}
+          {selArrow && (
+            <div className="space-y-2">
+              <Label className="text-xs">Curve</Label>
+              <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />
+              <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
+            </div>
+          )}
+        </div>
+
+        <div className="mt-auto grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+          <Button size="sm" variant="outline" className="gap-1" onClick={exportPng}><ImageIcon className="h-4 w-4" />Image</Button>
+          <Button size="sm" variant="outline" className={cn("gap-1")} onClick={exportVideo} disabled={recording}><Video className="h-4 w-4" />Video</Button>
+        </div>
+      </aside>
+    </div>
+  );
+}
