@@ -130,7 +130,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
           </g>
         )}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
-        {item.kind === "player" && (style === "kit" ? <Kit item={item} /> : <Token item={item} />)}
+        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" ? <Kit item={item} /> : <Token item={item} />}</g>}
         {item.kind === "player" && item.label && (
           <text y={-2.6} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
             {item.label.toUpperCase()}
