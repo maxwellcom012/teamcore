@@ -1,0 +1,154 @@
+// Tactics board model + animation maths. Pure, browser-safe, no UI.
+// Coordinates are metres on a 105 x 68 pitch (x → attacking right).
+
+export type Pt = { x: number; y: number };
+export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "text";
+export type Team = "home" | "away" | "gk";
+
+export interface BoardItem {
+  id: string;
+  kind: ItemKind;
+  team?: Team;
+  number?: number;
+  label?: string;
+  spotlight?: boolean;
+  color?: "a" | "b";
+}
+
+export type ArrowKind = "run" | "pass" | "line";
+export interface BoardArrow {
+  id: string;
+  kind: ArrowKind;
+  from: Pt;
+  to: Pt;
+  bend: number; // -1..1, perpendicular control-point offset as share of length
+  label?: string;
+}
+
+export interface BoardStage {
+  positions: Record<string, Pt>;
+  arrows: BoardArrow[];
+}
+
+export type PitchMode = "full" | "half" | "drill";
+export type PlayerStyle = "kit" | "token";
+
+export interface BoardDoc {
+  version: 1;
+  pitch: PitchMode;
+  style: PlayerStyle;
+  items: BoardItem[];
+  stages: BoardStage[];
+}
+
+export const PITCH_W = 105;
+export const PITCH_H = 68;
+export const STAGE_SECONDS = 1.6;
+
+export const uid = () => Math.random().toString(36).slice(2, 10);
+
+export function emptyBoard(): BoardDoc {
+  return { version: 1, pitch: "full", style: "token", items: [], stages: [{ positions: {}, arrows: [] }] };
+}
+
+export function viewBoxFor(p: PitchMode) {
+  if (p === "half") return { x: 50, y: -2, w: 57, h: 72 };
+  return { x: -3, y: -3, w: PITCH_W + 6, h: PITCH_H + 6 };
+}
+
+/** 4-3-3 vs 4-4-2 starter template. */
+export function formationTemplate(): BoardDoc {
+  const home: [number, number][] = [
+    [5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [36, 34], [42, 22], [42, 46], [58, 12], [62, 34], [58, 56],
+  ];
+  const away: [number, number][] = [
+    [100, 34], [84, 12], [86, 27], [86, 41], [84, 56], [70, 12], [72, 27], [72, 41], [70, 56], [58, 28], [58, 40],
+  ];
+  const nums = [1, 2, 4, 5, 3, 6, 8, 10, 7, 9, 11];
+  const items: BoardItem[] = [];
+  const positions: Record<string, Pt> = {};
+  home.forEach(([x, y], i) => {
+    const id = `h${i}`;
+    items.push({ id, kind: "player", team: i === 0 ? "gk" : "home", number: nums[i] });
+    positions[id] = { x, y };
+  });
+  away.forEach(([x, y], i) => {
+    const id = `a${i}`;
+    items.push({ id, kind: "player", team: "away", number: nums[i] });
+    positions[id] = { x: x - 4, y };
+  });
+  items.push({ id: "ball", kind: "ball" });
+  positions.ball = { x: 37.5, y: 34 };
+  return { version: 1, pitch: "full", style: "token", items, stages: [{ positions, arrows: [] }] };
+}
+
+/** Control point of a quadratic bezier between a and b with a perpendicular bend. */
+export function controlPoint(a: Pt, b: Pt, bend: number): Pt {
+  const mx = (a.x + b.x) / 2;
+  const my = (a.y + b.y) / 2;
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  return { x: mx - dy * bend, y: my + dx * bend };
+}
+
+export function bezier(a: Pt, c: Pt, b: Pt, t: number): Pt {
+  const u = 1 - t;
+  return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
+}
+
+export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+const near = (a: Pt, b: Pt, r = 3) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
+
+/**
+ * Position of an item at a global animation time (seconds).
+ * Between stage i and i+1 the item travels along an arrow of stage i+1
+ * whose start/end match its positions (curved runs stay curved), else linearly.
+ */
+export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
+  const n = doc.stages.length;
+  const seg = Math.min(Math.max(time / STAGE_SECONDS, 0), n - 1);
+  const i = Math.min(Math.floor(seg), n - 1);
+  const from = doc.stages[i]?.positions[id];
+  if (i >= n - 1 || !from) return from ?? null;
+  const to = doc.stages[i + 1].positions[id] ?? from;
+  const item = doc.items.find((x) => x.id === id);
+  const raw = seg - i;
+  const t = item?.kind === "ball" ? raw : easeInOut(raw);
+  const arrow = doc.stages[i + 1].arrows.find((a) => near(a.from, from) && near(a.to, to));
+  if (arrow && arrow.bend !== 0) {
+    return bezier(from, controlPoint(from, to, arrow.bend), to, t);
+  }
+  return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
+}
+
+/** Ball lift (0..1) during a long move — used for shadow offset / scale. */
+export function ballLift(doc: BoardDoc, time: number): number {
+  const n = doc.stages.length;
+  const seg = Math.min(Math.max(time / STAGE_SECONDS, 0), n - 1);
+  const i = Math.floor(seg);
+  if (i >= n - 1) return 0;
+  const a = doc.stages[i].positions.ball;
+  const b = doc.stages[i + 1].positions.ball;
+  if (!a || !b) return 0;
+  const d = Math.hypot(b.x - a.x, b.y - a.y);
+  if (d < 25) return 0;
+  return Math.sin((seg - i) * Math.PI) * Math.min(1, (d - 25) / 30);
+}
+
+export const totalDuration = (doc: BoardDoc) => Math.max(0, doc.stages.length - 1) * STAGE_SECONDS;
+
+const DOC_PREFIX = "tcboard:v1:";
+export function serializeBoard(doc: BoardDoc): string {
+  return DOC_PREFIX + JSON.stringify(doc);
+}
+export function parseBoard(text: string | null | undefined): BoardDoc | null {
+  if (!text || !text.startsWith(DOC_PREFIX)) return null;
+  try {
+    const d = JSON.parse(text.slice(DOC_PREFIX.length)) as BoardDoc;
+    if (d.version !== 1 || !Array.isArray(d.items) || !Array.isArray(d.stages) || d.stages.length === 0) return null;
+    return d;
+  } catch {
+    return null;
+  }
+}
