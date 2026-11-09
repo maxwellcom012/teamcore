@@ -38,7 +38,7 @@ import {
 } from "@/components/matches/maps/map-engine/pitch-geometry";
 import { CHANNELS, channelOfY, type ChannelKey } from "@/components/matches/maps/map-engine/channels";
 import { readTaggedCause } from "@/lib/matches/conceded-goal";
-import { buildGoalFrame, type GoalFrameData } from "@/lib/matches/goal-frame";
+import { buildGoalFrame, buildFacedGoalFrame, type GoalFrameData } from "@/lib/matches/goal-frame";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { thirdOfX, THIRD_LABEL, type DefendThird } from "@/lib/team-defending";
 
@@ -616,9 +616,7 @@ export function analyseTeamGoalkeeping(
         claimShare: aerialTotal > 0 ? (claims.length / aerialTotal) * 100 : null,
       };
     })(),
-    facedFrame: buildGoalFrame(
-      events.filter((e) => isOpp(e) && isShotAttempt(e)) as unknown as OverlayEvent[],
-    ),
+    facedFrame: buildFacedGoalFrame(events as unknown as OverlayEvent[]),
     notTagged: [
       "Save quality (comfortable / difficult) is not part of the taxonomy.",
       "Corner delivery type (inswinger, outswinger, short) is not tagged.",
