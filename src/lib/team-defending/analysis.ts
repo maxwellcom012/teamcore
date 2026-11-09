@@ -216,6 +216,13 @@ export interface TeamDefendingAnalysis {
   /** Newer tagged events, counted exactly as tagged and kept outside every
    *  existing total so historical numbers cannot change. */
   extraEvents: ExtraEventRow[];
+  /** Tagged second balls — exact tagged points and outcomes, outside every total. */
+  secondBalls: SecondBallReport;
+}
+
+export interface SecondBallReport extends ActionFamily {
+  /** Located second balls by pitch third, won = tagged successful. */
+  byThird: { third: DefendThird; label: string; count: number; won: number; lost: number }[];
 }
 
 export interface ExtraEventRow {
@@ -310,6 +317,25 @@ export function analyseTeamDefending(
   const families = FAMILY_DEFS.map((d) =>
     family(d.key, d.label, defensive.filter((e) => d.types.includes(e.event_type))),
   );
+
+  const secondBallFamily = family(
+    "second_ball",
+    "Second balls",
+    own.filter((e) => e.event_type === "second_ball"),
+  );
+  const secondBalls: SecondBallReport = {
+    ...secondBallFamily,
+    byThird: DEFEND_THIRDS.map((t) => {
+      const pts = secondBallFamily.points.filter((p) => thirdOfX(p.x) === t);
+      return {
+        third: t,
+        label: THIRD_LABEL[t],
+        count: pts.length,
+        won: pts.filter((p) => p.won === true).length,
+        lost: pts.filter((p) => p.won === false).length,
+      };
+    }),
+  };
 
   // ---------- channels and thirds ----------
   const channelAcc = new Map<
@@ -558,6 +584,7 @@ export function analyseTeamDefending(
         ? null
         : round2(ratioTotals(r.tackles).accuracy!),
     })),
+    secondBalls,
     coverage: {
       ownEvents: own.length,
       defensiveActions: defensive.length,

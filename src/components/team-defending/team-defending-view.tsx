@@ -165,6 +165,29 @@ export function TeamDefendingView() {
           </Panel>
         </div>
 
+        <Panel title="Pressing height & second balls" source="tagged" note="Where we win the ball back (high press = final third, mid-block = middle third, deep = our third), how often we win the first aerial contact, and what happens to the second ball. Rates use decided outcomes only.">
+          <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-6">
+            <Stat label="High-press regains" value={fmt(analysis.recovery.attackingThird)} hint={pct(analysis.recovery.byThird.find((r) => r.third === "attacking")?.recoveryShare ?? null)} />
+            <Stat label="Mid-block regains" value={fmt(analysis.recovery.middleThird)} hint={pct(analysis.recovery.byThird.find((r) => r.third === "middle")?.recoveryShare ?? null)} />
+            <Stat label="Deep regains" value={fmt(analysis.recovery.defensiveThird)} hint={pct(analysis.recovery.byThird.find((r) => r.third === "defensive")?.recoveryShare ?? null)} />
+            <Stat label="First contact (aerials)" value={pct(analysis.aerials.accuracy)} hint={`${analysis.aerials.successful} of ${analysis.aerials.decided} won`} />
+            <Stat label="Second balls won" value={pct(analysis.secondBalls.totals.accuracy)} hint={`${analysis.secondBalls.totals.successful} of ${analysis.secondBalls.totals.decided} decided`} />
+            <Stat label="Second balls tagged" value={fmt(analysis.secondBalls.totals.attempts)} hint={analysis.secondBalls.withoutLocation > 0 ? `${analysis.secondBalls.withoutLocation} unlocated` : undefined} />
+          </div>
+          <div className="mt-4 grid gap-4 xl:grid-cols-2">
+            <div>
+              <div className="mb-2 text-xs font-medium">Where second balls landed</div>
+              <ActionPointMap points={analysis.secondBalls.points} emptyText="No located second ball has been tagged yet. Tag “Second ball” in the tagging screen to fill this map." />
+              <ActionMapLegend note={`${analysis.secondBalls.totals.successful} won · ${analysis.secondBalls.totals.unsuccessful} lost · ${analysis.secondBalls.totals.undecided} not tagged`} />
+            </div>
+            <div>
+              <div className="mb-2 text-xs font-medium">Second balls by third</div>
+              <Bars rows={analysis.secondBalls.byThird.filter((r) => r.count > 0).map((r) => ({ key: r.third, label: r.label, count: r.count, hint: `${r.won} won · ${r.lost} lost` }))} />
+              {analysis.secondBalls.byThird.every((r) => r.count === 0) ? <Empty>No located second balls in this scope.</Empty> : null}
+            </div>
+          </div>
+        </Panel>
+
         {scoped?.flank ? <FlankBalancePanel balance={scoped.flank} /> : null}
 
         <Panel title="Recovery to attack" source="derived" note="What our tagged regain sequences produced; no speed or timing verdict is inferred.">
