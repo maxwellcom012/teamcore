@@ -38,7 +38,7 @@ import {
 } from "@/components/matches/maps/map-engine/pitch-geometry";
 import { CHANNELS, channelOfY, type ChannelKey } from "@/components/matches/maps/map-engine/channels";
 import { readTaggedCause } from "@/lib/matches/conceded-goal";
-import { buildGoalFrame, buildFacedGoalFrame, type GoalFrameData } from "@/lib/matches/goal-frame";
+import { buildFacedGoalFrame, type GoalFrameData } from "@/lib/matches/goal-frame";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 import { thirdOfX, THIRD_LABEL, type DefendThird } from "@/lib/team-defending";
 
