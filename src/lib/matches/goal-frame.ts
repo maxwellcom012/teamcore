@@ -104,12 +104,10 @@ export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
  */
 export function buildFacedGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
   const oppShots = resolveShotAttempts(events.filter((e) => e.side === "opponent" && isShotAttempt(e)));
-  const t = (e: OverlayEvent) => `${e.period ?? ""}|${e.minute * 60 + e.second}`;
   const near = (e: OverlayEvent) =>
     oppShots.some(
       (s) => (s.period ?? "") === (e.period ?? "") && Math.abs(s.minute * 60 + s.second - (e.minute * 60 + e.second)) <= 3,
     );
-  void t;
   const extras = events.filter(
     (e) =>
       ((e.event_type === "conceded_goal") || (e.event_type === "save" && (e.side ?? "own") === "own")) && !near(e),
