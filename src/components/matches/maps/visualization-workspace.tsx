@@ -426,7 +426,7 @@ function VisualizationWorkspaceInner({
                 ))}
               </div>
             )}
-            <div className="grid min-w-0 grid-cols-1 gap-4 xl:grid-cols-[minmax(0,64fr)_minmax(0,36fr)]">
+            <div className="grid min-w-0 grid-cols-1 items-start gap-4 xl:grid-cols-2">
               {map.id === "shot-map" && shotView === "goal" ? (
                 <VizGoalFace events={filteredEvents} roster={rosterMap} />
               ) : (

@@ -24,25 +24,28 @@ const ZONE_COLOR: Record<CornerZoneKey, string> = {
 function BoxFrame({ children, caption }: { children: ReactNode; caption: string }) {
   const sx = (x: number) => (x - X0) * W;
   return (
-    <svg
-      viewBox={`-2 -6 ${(100 - X0) * W + 6} 110`}
-      className="w-full rounded-lg bg-[var(--pitch-surface)] text-[var(--pitch-foreground)]"
-      role="img"
-      aria-label={caption}
-    >
-      <text x={0} y={-1.5} fontSize={2.4} fill="currentColor" opacity={0.65}>
-        {caption}
-      </text>
-      <g fill="none" stroke="currentColor" strokeWidth={0.4} opacity={0.75}>
-        <rect x={0} y={0} width={(100 - X0) * W} height={100} />
-        <rect x={sx(83)} y={21.1} width={sx(100) - sx(83)} height={57.8} />
-        <rect x={sx(94.5)} y={36.8} width={sx(100) - sx(94.5)} height={26.4} />
-        <circle cx={sx(88.5)} cy={50} r={0.6} fill="currentColor" />
-        <path d={`M ${sx(83)} 40 A 13 13 0 0 0 ${sx(83)} 60`} />
-      </g>
-      <rect x={sx(100)} y={44.3} width={2.4} height={11.4} fill="currentColor" opacity={0.9} />
-      {children}
-    </svg>
+    <div className="mx-auto flex h-72 w-full max-w-md items-center justify-center overflow-hidden rounded-lg bg-[var(--pitch-surface)] text-[var(--pitch-foreground)] sm:h-80">
+      <svg
+        viewBox={`-2 -6 ${(100 - X0) * W + 6} 110`}
+        className="h-full w-full"
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={caption}
+      >
+        <text x={0} y={-1.5} fontSize={2.4} fill="currentColor" opacity={0.65}>
+          {caption}
+        </text>
+        <g fill="none" stroke="currentColor" strokeWidth={0.4} opacity={0.75}>
+          <rect x={0} y={0} width={(100 - X0) * W} height={100} />
+          <rect x={sx(83)} y={21.1} width={sx(100) - sx(83)} height={57.8} />
+          <rect x={sx(94.5)} y={36.8} width={sx(100) - sx(94.5)} height={26.4} />
+          <circle cx={sx(88.5)} cy={50} r={0.6} fill="currentColor" />
+          <path d={`M ${sx(83)} 40 A 13 13 0 0 0 ${sx(83)} 60`} />
+        </g>
+        <rect x={sx(100)} y={44.3} width={2.4} height={11.4} fill="currentColor" opacity={0.9} />
+        {children}
+      </svg>
+    </div>
   );
 }
 

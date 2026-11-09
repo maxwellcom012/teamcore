@@ -277,7 +277,7 @@ function LossPitch({
   const max = Math.max(1, ...counts);
   const hi = new Set(highlight.map((r) => r.id));
   return (
-    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="loss-pitch w-full rounded-md bg-analysis-pitch" role="group" aria-label="Loss locations by zone">
+    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="loss-pitch mx-auto block max-h-[22rem] w-full max-w-2xl rounded-md bg-analysis-pitch" role="group" aria-label="Loss locations by zone">
       <text x={0} y={-2} fontSize={3.2} fill="var(--pitch-ink)" opacity={0.7}>We attack →</text>
       {counts.map((c, z) => {
         const col = z % ZONE_COLS;

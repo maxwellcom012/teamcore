@@ -80,10 +80,10 @@ export function Empty({ children }: { children: ReactNode }) {
 /** A pitch canvas with our attacking direction marked. */
 export function PitchFrame({ children }: { children: ReactNode }) {
   return (
-    <div className="w-full">
+    <div className="mx-auto w-full max-w-2xl">
       <svg
         viewBox={`-4 -8 ${PITCH_W + 8} ${PITCH_H + 12}`}
-        className="w-full rounded-lg bg-[var(--pitch-surface)] text-[var(--pitch-foreground)]"
+        className="block h-auto max-h-[22rem] w-full rounded-lg bg-[var(--pitch-surface)] text-[var(--pitch-foreground)]"
         role="img"
       >
         <text x={0} y={-2} fontSize={3.4} fill="currentColor" opacity={0.65}>
