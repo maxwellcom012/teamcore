@@ -62,7 +62,7 @@ export function CornerZonesMap({
   if (data.classified.length === 0)
     return <Empty>No corner in this scope carries a tagged delivery target.</Empty>;
   return (
-    <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-2">
       <BoxFrame caption={defending ? "Our box (drawn goal on the right)" : "Opponent box"}>
         {data.classified
           .filter((c) => c.x >= X0)

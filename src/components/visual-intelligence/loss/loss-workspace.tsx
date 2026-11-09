@@ -151,7 +151,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
         <SelectionChips chips={chips} onReset={() => { cf.reset(); setSelected(null); }} />
       </CardHeader>
 
-      <CardContent className="loss-views grid gap-x-6 gap-y-6 px-4 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <CardContent className="loss-views grid items-start gap-x-6 gap-y-6 px-4 py-5 sm:px-5 lg:grid-cols-2">
         {/* Spatial */}
         <section aria-labelledby="loss-where" className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
