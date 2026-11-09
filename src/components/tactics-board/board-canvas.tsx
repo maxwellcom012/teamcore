@@ -149,7 +149,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
         {item.kind === "ball" && (
           <g>
             <ellipse cx={0.4 + lift * 1.5} cy={0.7 + lift * 1.2} rx={0.75 - lift * 0.2} ry={0.3} fill="var(--board-shadow)" />
-            <g transform={`translate(0 ${-lift * 2}) scale(${1 + lift * 0.35})`}>
+            <g transform={`translate(0 ${-lift * 2}) scale(${1.5 * (1 + lift * 0.35)})`}>
               <defs>
                 <radialGradient id={`ballshade-${item.id}`} cx="35%" cy="30%" r="75%">
                   <stop offset="0%" stopColor="var(--board-ink)" />
