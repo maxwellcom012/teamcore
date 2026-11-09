@@ -120,7 +120,17 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
   return (
     <g>
       {item.kind === "ball" && trail && trail.length > 1 && (
-        <polyline points={trail.map((t) => `${t.x},${t.y - lift * 2}`).join(" ")} fill="none" stroke="var(--board-ink)" strokeWidth={0.7} strokeLinecap="round" opacity={0.35} />
+        <g>
+          {trail.slice(1).map((t, i, arr) => {
+            const prev = trail[i];
+            const f = (i + 1) / arr.length;
+            return <line key={`l${i}`} x1={prev.x} y1={prev.y - lift * 2} x2={t.x} y2={t.y - lift * 2} stroke="var(--board-ink)" strokeWidth={0.25 + f * 1.1} strokeLinecap="round" opacity={f * 0.45} />;
+          })}
+          {trail.filter((_, i) => i % 3 === 0).map((t, i, arr) => {
+            const f = (i + 1) / arr.length;
+            return <circle key={`g${i}`} cx={t.x} cy={t.y - lift * 2} r={0.75 * f} fill="var(--board-ink)" opacity={f * 0.18} />;
+          })}
+        </g>
       )}
       <g transform={`translate(${p.x} ${p.y})`}>
         {item.spotlight && (
@@ -139,10 +149,31 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
         {item.kind === "ball" && (
           <g>
             <ellipse cx={0.4 + lift * 1.5} cy={0.7 + lift * 1.2} rx={0.75 - lift * 0.2} ry={0.3} fill="var(--board-shadow)" />
-            <g transform={`translate(0 ${-lift * 2}) scale(${1 + lift * 0.35})`}>
-              <circle r={0.75} fill="var(--board-ink)" stroke="var(--board-shadow)" strokeWidth={0.1} />
-              <path d="M0 -0.3 L0.29 -0.09 L0.18 0.25 L-0.18 0.25 L-0.29 -0.09 Z" fill="var(--board-shorts)" />
-              <circle cx={-0.22} cy={-0.3} r={0.18} fill="var(--board-ink)" opacity={0.8} />
+            <g transform={`translate(0 ${-lift * 2}) scale(${1.5 * (1 + lift * 0.35)})`}>
+              <defs>
+                <radialGradient id={`ballshade-${item.id}`} cx="35%" cy="30%" r="75%">
+                  <stop offset="0%" stopColor="var(--board-ink)" />
+                  <stop offset="70%" stopColor="var(--board-ink)" stopOpacity={0.92} />
+                  <stop offset="100%" stopColor="var(--board-shorts)" stopOpacity={0.55} />
+                </radialGradient>
+                <clipPath id={`ballclip-${item.id}`}><circle r={0.8} /></clipPath>
+              </defs>
+              <circle r={0.8} fill={`url(#ballshade-${item.id})`} />
+              <g clipPath={`url(#ballclip-${item.id})`} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
+                {/* centre pentagon */}
+                <path d="M0 -0.26 L0.25 -0.08 L0.155 0.21 L-0.155 0.21 L-0.25 -0.08 Z" />
+                {/* edge pentagons */}
+                <path d="M0 -0.82 L0.24 -0.7 L0.17 -0.52 L-0.17 -0.52 L-0.24 -0.7 Z" />
+                <path d="M0.78 -0.27 L0.82 0.05 L0.6 0.12 L0.5 -0.15 L0.62 -0.35 Z" />
+                <path d="M-0.78 -0.27 L-0.82 0.05 L-0.6 0.12 L-0.5 -0.15 L-0.62 -0.35 Z" />
+                <path d="M0.48 0.66 L0.22 0.8 L0.12 0.56 L0.32 0.42 L0.52 0.48 Z" />
+                <path d="M-0.48 0.66 L-0.22 0.8 L-0.12 0.56 L-0.32 0.42 L-0.52 0.48 Z" />
+              </g>
+              <g stroke="var(--board-shorts)" strokeWidth={0.035} opacity={0.6} fill="none">
+                <path d="M0 -0.26 L0 -0.52 M0.25 -0.08 L0.5 -0.15 M-0.25 -0.08 L-0.5 -0.15 M0.155 0.21 L0.32 0.42 M-0.155 0.21 L-0.32 0.42" />
+              </g>
+              <circle r={0.8} fill="none" stroke="var(--board-shadow)" strokeWidth={0.07} />
+              <ellipse cx={-0.28} cy={-0.36} rx={0.22} ry={0.13} fill="var(--board-ink)" opacity={0.7} transform="rotate(-30 -0.28 -0.36)" />
             </g>
           </g>
         )}

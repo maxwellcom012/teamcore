@@ -51,8 +51,12 @@ async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
   clone.setAttribute("height", String(canvas.height));
   const text = resolveVars(new XMLSerializer().serializeToString(clone));
   const img = new Image();
-  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(text);
-  await img.decode();
+  const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml;charset=utf-8" }));
+  try {
+    await new Promise<void>((res, rej) => { img.onload = () => res(); img.onerror = () => rej(new Error("Could not draw the board frame")); img.src = url; });
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -328,30 +332,47 @@ export function TacticsStudio() {
   };
   const exportVideo = async () => {
     if (duration === 0) return toast.info("Add a second stage to export an animation");
+    if (typeof MediaRecorder === "undefined") return toast.error("This browser cannot record video. Try Chrome or Edge.");
+    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
+    if (!mime) return toast.error("This browser cannot record video. Try Chrome or Edge.");
+    const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
     setRecording(true); setPlaying(false); setSel(null); trailRef.current = [];
-    const c = document.createElement("canvas");
-    c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w);
-    const stream = c.captureStream(30);
-    const rec = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm" });
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e) => chunks.push(e.data);
-    const done = new Promise<void>((r) => (rec.onstop = () => r()));
-    rec.start();
-    const fps = 30;
-    const frames = Math.ceil((duration + 0.6) * fps);
-    const start = performance.now();
-    for (let f = 0; f <= frames; f++) {
-      flushSync(() => setTime(Math.min(duration, f / fps)));
-      await svgToCanvas(svgRef.current!, c);
-      const wait = start + (f * 1000) / fps - performance.now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const tid = toast.loading("Rendering video… 0%");
+    try {
+      const c = document.createElement("canvas");
+      c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
+      const ctx = c.getContext("2d")!;
+      ctx.fillStyle = "#1f5e3a"; ctx.fillRect(0, 0, c.width, c.height);
+      const stream = c.captureStream(30);
+      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
+      const chunks: Blob[] = [];
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      const done = new Promise<void>((r) => (rec.onstop = () => r()));
+      rec.start(250);
+      const fps = 30;
+      const frames = Math.ceil((duration + 0.6) * fps);
+      const start = performance.now();
+      for (let f = 0; f <= frames; f++) {
+        flushSync(() => setTime(Math.min(duration, f / fps)));
+        await svgToCanvas(svgRef.current!, c);
+        if (f % 10 === 0) toast.loading(`Rendering video… ${Math.round((f / frames) * 100)}%`, { id: tid });
+        const wait = start + (f * 1000) / fps - performance.now();
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      }
+      rec.stop(); await done;
+      stream.getTracks().forEach((t) => t.stop());
+      if (!chunks.length) throw new Error("No video frames were recorded");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
+      a.download = `${title || "tactics-board"}.${ext}`;
+      a.click();
+      toast.success(`Video downloaded (${ext.toUpperCase()})`, { id: tid });
+    } catch (e) {
+      toast.error(`Video export failed: ${(e as Error).message}`, { id: tid });
+    } finally {
+      setRecording(false); setTime(null); trailRef.current = [];
     }
-    rec.stop(); await done;
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
-    a.download = `${title || "tactics-board"}.webm`;
-    a.click();
-    setRecording(false); setTime(null); trailRef.current = [];
   };
 
   // keyboard
