@@ -31,6 +31,7 @@ import { isSetPieceDelivery, receiverRequired } from "@/lib/matches/receiver-req
 import { directionWarning } from "@/lib/matches/tagging-direction";
 import { Rewind, FastForward, Gauge } from "lucide-react";
 import { VideoMomentMarker } from "./video-moment-marker";
+import { GoalPlacementPicker } from "./goal-placement-picker";
 
 
 interface Step {
@@ -605,6 +606,16 @@ export function EventDetailsForm({
                 className="rounded-md border bg-background px-2 py-1 text-xs"
               />
             </label>
+          </div>
+        )}
+
+        {(isConceded || pending.eventType === "save") && (
+          <div className="mt-3 max-w-xs">
+            <GoalPlacementPicker
+              label={isConceded ? "Where the goal went in" : "Where the saved shot was going"}
+              value={pending.goalPlacement}
+              onChange={(v) => onChange({ goalPlacement: v })}
+            />
           </div>
         )}
 
