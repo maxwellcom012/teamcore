@@ -151,7 +151,7 @@ function LossWorkspaceInner({ rows, nameOf, matchLabel, rawTurnoverTags, matches
         <SelectionChips chips={chips} onReset={() => { cf.reset(); setSelected(null); }} />
       </CardHeader>
 
-      <CardContent className="loss-views grid gap-x-6 gap-y-6 px-4 py-5 sm:px-5 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <CardContent className="loss-views grid items-start gap-x-6 gap-y-6 px-4 py-5 sm:px-5 lg:grid-cols-2">
         {/* Spatial */}
         <section aria-labelledby="loss-where" className="min-w-0">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -277,7 +277,7 @@ function LossPitch({
   const max = Math.max(1, ...counts);
   const hi = new Set(highlight.map((r) => r.id));
   return (
-    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="loss-pitch w-full rounded-md bg-analysis-pitch" role="group" aria-label="Loss locations by zone">
+    <svg viewBox={`-2 -6 ${PITCH_W + 4} ${PITCH_H + 8}`} className="loss-pitch mx-auto block max-h-[22rem] w-full max-w-2xl rounded-md bg-analysis-pitch" role="group" aria-label="Loss locations by zone">
       <text x={0} y={-2} fontSize={3.2} fill="var(--pitch-ink)" opacity={0.7}>We attack →</text>
       {counts.map((c, z) => {
         const col = z % ZONE_COLS;

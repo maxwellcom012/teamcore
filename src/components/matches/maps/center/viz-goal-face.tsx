@@ -79,7 +79,7 @@ export function VizGoalFace({
         </p>
       ) : (
         <div className="relative">
-          <svg viewBox={`0 0 ${G.width} ${G.height}`} className="w-full" role="img" aria-label="Goal frame shot placement">
+          <svg viewBox={`0 0 ${G.width} ${G.height}`} className="mx-auto block w-full max-w-xl" role="img" aria-label="Goal frame shot placement">
             <defs>
               <pattern id="gf-net" width="3" height="3" patternUnits="userSpaceOnUse">
                 <path d="M3 0 L0 0 0 3" fill="none" stroke="var(--border)" strokeWidth="0.15" />

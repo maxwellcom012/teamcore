@@ -42,7 +42,8 @@ export const MapStage = forwardRef<SVGSVGElement, MapStageProps>(function MapSta
       className="relative mx-auto w-full select-none touch-none overflow-hidden rounded-xl ring-1 ring-inset ring-white/10"
       style={{
         aspectRatio: portrait ? `${base.h} / ${base.w}` : `${base.w} / ${base.h}`,
-        maxWidth: portrait ? "min(100%, 30rem)" : undefined,
+        maxWidth: portrait ? "min(100%, 22rem)" : "min(100%, 42rem)",
+        maxHeight: portrait ? "24rem" : "26rem",
         background:
           "radial-gradient(120% 100% at 50% 0%, var(--pitch-surface-2) 0%, var(--pitch-surface) 62%, var(--pitch-surface) 100%)",
         cursor: "grab",
