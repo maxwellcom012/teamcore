@@ -134,6 +134,26 @@
   --pitch-line-soft: oklch(0.97 0.01 175 / 0.18);
   --pitch-accent: oklch(0.72 0.13 80 / 0.4);
   --pitch-ink: oklch(0.97 0.01 175);
+  /* Tactics board (realistic grass + kits) */
+  --board-grass-a: oklch(0.52 0.14 140);
+  --board-grass-b: oklch(0.47 0.13 140);
+  --board-night-a: oklch(0.3 0.06 160);
+  --board-night-b: oklch(0.26 0.05 160);
+  --board-line: oklch(0.98 0 0 / 0.9);
+  --board-home: oklch(0.58 0.2 255);
+  --board-home-hi: oklch(0.8 0.12 240);
+  --board-away: oklch(0.6 0.19 35);
+  --board-away-hi: oklch(0.82 0.12 50);
+  --board-gk: oklch(0.72 0.18 145);
+  --board-shorts: oklch(0.25 0.02 260);
+  --board-ink: oklch(0.99 0 0);
+  --board-shadow: oklch(0.1 0 0 / 0.35);
+  --board-pole: oklch(0.88 0.18 100);
+  --board-cone: oklch(0.8 0.15 220);
+  --board-cone-2: oklch(0.75 0.19 50);
+  --board-run: oklch(0.95 0.02 100);
+  --board-pass: oklch(0.88 0.17 95);
+  --board-spot: oklch(0.75 0.2 40);
   --map-positive: oklch(0.78 0.17 150);
   --map-negative: oklch(0.66 0.22 25);
   --map-info: oklch(0.74 0.13 235);
