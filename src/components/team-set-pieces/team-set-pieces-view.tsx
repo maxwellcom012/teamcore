@@ -34,6 +34,7 @@ import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
 import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
+import { SetPiecesPdfButton } from "./set-pieces-pdf-button";
 
 interface RosterPlayer {
   id: string;
@@ -116,6 +117,9 @@ export function TeamSetPiecesView() {
 
       {/* ---------- analysis ---------- */}
       <div className="flex min-w-0 flex-col gap-4">
+        <div className="flex justify-end">
+          <SetPiecesPdfButton analysis={analysis} scopeLabel={`${sp.matches} played matches`} />
+        </div>
         <div role="tablist" aria-label="Section" className="grid grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/40 p-1">
           {([["set-pieces","Set pieces"],["goalkeeper","Goalkeeper hub"]] as const).map(([k,l]) => (
             <button key={k} role="tab" aria-selected={section===k} onClick={() => setSection(k)}
