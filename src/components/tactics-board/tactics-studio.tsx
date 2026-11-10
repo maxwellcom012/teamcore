@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
+  Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
   Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves,
 } from "lucide-react";
 
@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
   type ArrowKind, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, Grass, ItemShape } from "./board-canvas";
@@ -41,6 +41,8 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
   { tool: "arrow:dribble", label: "Dribble", icon: Waves },
   { tool: "arrow:pass", label: "Pass", icon: MoveRight },
   { tool: "arrow:line", label: "Line", icon: Minus },
+  { tool: "arrow:zone", label: "Shaded zone", icon: Square },
+  { tool: "arrow:measure", label: "Distance (metres)", icon: Ruler },
 ];
 
 function resolveVars(svg: string, el: Element) {
@@ -221,7 +223,7 @@ export function TacticsStudio() {
       const len = Math.hypot(draftArrow.to.x - draftArrow.from.x, draftArrow.to.y - draftArrow.from.y);
       if (len > 1.5) {
         // snap arrow start onto the nearest item so the run animates on the next stage
-        const near = Object.entries(cur.positions).find(([, p]) => Math.hypot(p.x - draftArrow.from.x, p.y - draftArrow.from.y) < 3);
+        const near = isAnnotation(draftArrow.kind) ? undefined : Object.entries(cur.positions).find(([, p]) => Math.hypot(p.x - draftArrow.from.x, p.y - draftArrow.from.y) < 3);
         const from = near ? near[1] : draftArrow.from;
         const arrow = { id: d.id, kind: draftArrow.kind, from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 };
         update((doc2) => {
@@ -451,7 +453,8 @@ export function TacticsStudio() {
             style={{
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
-              transform: view3d ? "rotateX(48deg) scale(1.12) translateY(-4%)" : "none",
+              transform: view3d ? "rotateX(55deg) scale(1.08) translateY(-6%)" : "none",
+              filter: view3d ? "drop-shadow(0 30px 30px var(--board-shadow))" : undefined,
               transformOrigin: "50% 60%",
               transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
               cursor: tool === "select" ? "grab" : "crosshair",
@@ -475,7 +478,7 @@ export function TacticsStudio() {
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}

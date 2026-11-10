@@ -55,8 +55,8 @@ export function Grass({ mode }: { mode: PitchMode }) {
         <rect x={PITCH_W - 5.5} y={24.84} width={5.5} height={18.32} />
         <path d={`M16.5 26.7 A9.15 9.15 0 0 1 16.5 41.3`} />
         <path d={`M${PITCH_W - 16.5} 26.7 A9.15 9.15 0 0 0 ${PITCH_W - 16.5} 41.3`} />
-        <rect x={-1.6} y={30.34} width={1.6} height={7.32} />
-        <rect x={PITCH_W} y={30.34} width={1.6} height={7.32} />
+        <rect x={-1.6} y={30.34} width={1.6} height={7.32} fill="url(#net)" />
+        <rect x={PITCH_W} y={30.34} width={1.6} height={7.32} fill="url(#net)" />
         {/* tactical channels (half-spaces) */}
         <g strokeDasharray="1 1.2" opacity={0.35}>
           {[13.84, 24.84, 43.16, 54.16].map((y) => <line key={y} x1={0} y1={y} x2={PITCH_W} y2={y} />)}
@@ -71,7 +71,39 @@ export function Grass({ mode }: { mode: PitchMode }) {
   );
 }
 
-export function ArrowShape({ a, selected, onPointerDown, rotated }: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean }) {
+export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean }) {
+  const { a, selected, onPointerDown, rotated } = props;
+  if (a.kind === "zone") {
+    const x = Math.min(a.from.x, a.to.x), y = Math.min(a.from.y, a.to.y);
+    const w = Math.abs(a.to.x - a.from.x), h = Math.abs(a.to.y - a.from.y);
+    const cx = x + w / 2, cy = y + h / 2;
+    return (
+      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+        <rect x={x} y={y} width={w} height={h} rx={0.6} fill="url(#hatch)" stroke="var(--board-spot)" strokeWidth={selected ? 0.45 : 0.3} strokeDasharray="1 0.6" />
+        <rect x={x} y={y} width={w} height={h} rx={0.6} fill="var(--board-spot)" opacity={0.12} />
+        {a.label && (
+          <text x={cx} y={cy} transform={rotated ? `rotate(90 ${cx} ${cy})` : undefined} textAnchor="middle" dominantBaseline="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>{a.label.toUpperCase()}</text>
+        )}
+      </g>
+    );
+  }
+  if (a.kind === "measure") {
+    const d = Math.hypot(a.to.x - a.from.x, a.to.y - a.from.y);
+    const ang = Math.atan2(a.to.y - a.from.y, a.to.x - a.from.x);
+    const nx = -Math.sin(ang) * 0.8, ny = Math.cos(ang) * 0.8;
+    const mx = (a.from.x + a.to.x) / 2, my = (a.from.y + a.to.y) / 2;
+    return (
+      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+        <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="transparent" strokeWidth={3} />
+        <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="var(--board-ink)" strokeWidth={selected ? 0.4 : 0.28} strokeDasharray="0.7 0.5" />
+        {[a.from, a.to].map((p, i) => <line key={i} x1={p.x - nx} y1={p.y - ny} x2={p.x + nx} y2={p.y + ny} stroke="var(--board-ink)" strokeWidth={0.3} />)}
+        <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""}`}>
+          <rect x={-4} y={-1.6} width={8} height={3.2} rx={1.6} fill="var(--board-shadow)" opacity={0.9} />
+          <text textAnchor="middle" dominantBaseline="middle" fontSize={2} fontWeight={800} fill="var(--board-ink)">{d.toFixed(d < 10 ? 1 : 0)} M</text>
+        </g>
+      </g>
+    );
+  }
   const c = controlPoint(a.from, a.to, a.bend);
   const end = a.to;
   const pre = bezier(a.from, c, a.to, 0.94);
@@ -140,7 +172,7 @@ function Token({ item }: { item: BoardItem }) {
   );
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both" }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both", stand = false }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const showNum = labelMode === "both" || labelMode === "number";
   const showName = labelMode === "both" || labelMode === "name";
   const shown: BoardItem = item.kind === "player" && !showNum ? { ...item, number: undefined } : item;
@@ -159,7 +191,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
           })}
         </g>
       )}
-      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}`}>
+      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${stand && item.kind !== "cone" && item.kind !== "text" ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g>
             <circle r={3.6} fill="none" stroke="var(--board-spot)" strokeWidth={0.25} opacity={0.8}>
@@ -267,6 +299,9 @@ export const BoardDefs = () => (
         <stop offset="100%" stopColor="var(--board-shorts)" />
       </radialGradient>
     ))}
+    <pattern id="hatch" width={1.4} height={1.4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1={0} y1={0} x2={0} y2={1.4} stroke="var(--board-spot)" strokeWidth={0.35} opacity={0.7} />
+    </pattern>
     <pattern id="net" width={0.5} height={0.5} patternUnits="userSpaceOnUse">
       <path d="M0 0 L0.5 0.5 M0.5 0 L0 0.5" stroke="var(--board-ink)" strokeWidth={0.05} opacity={0.8} />
     </pattern>
