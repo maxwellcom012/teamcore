@@ -528,7 +528,7 @@ export function TacticsStudio() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
-            <Button key={i} size="sm" variant={!animating && stage === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
+            <Button key={i} size="sm" variant={(animating ? shownStage : stage) === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
               Stage {i + 1}
             </Button>
           ))}

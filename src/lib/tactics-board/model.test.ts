@@ -40,3 +40,16 @@ describe("tactics board", () => {
     expect(toDisplay({ x: 105, y: 34 }, true)).toEqual({ x: 34, y: 0 });
   });
 });
+
+describe("multi-stage playback", () => {
+  it("plays every stage's move in sequence", () => {
+    const d: BoardDoc = { version: 1, pitch: "full", style: "token", items: [{ id: "p", kind: "player" }], stages: [
+      { positions: { p: { x: 0, y: 0 } }, arrows: [] },
+      { positions: { p: { x: 10, y: 0 } }, arrows: [] },
+      { positions: { p: { x: 10, y: 20 } }, arrows: [] },
+    ] };
+    expect(positionAt(d, "p", STAGE_SECONDS)).toEqual({ x: 10, y: 0 });
+    expect(positionAt(d, "p", STAGE_SECONDS * 1.5)!.y).toBeCloseTo(10);
+    expect(positionAt(d, "p", STAGE_SECONDS * 2)).toEqual({ x: 10, y: 20 });
+  });
+});
