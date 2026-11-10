@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
+  Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
   Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves,
 } from "lucide-react";
 
