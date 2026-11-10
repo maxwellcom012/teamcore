@@ -194,16 +194,18 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
       <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${stand && item.kind !== "cone" && item.kind !== "text" ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g>
-            <circle r={3.6} fill="none" stroke="var(--board-spot)" strokeWidth={0.25} opacity={0.8}>
+            <circle r={3.6} fill="none" stroke="#ffffff" strokeWidth={0.25} opacity={0.8}>
               <animate attributeName="r" values="2.6;4.4;2.6" dur="1.6s" repeatCount="indefinite" />
               <animate attributeName="opacity" values="0.9;0.1;0.9" dur="1.6s" repeatCount="indefinite" />
             </circle>
           </g>
         )}
         {spot && (
-          <g>
-            <ellipse cx={0} cy={1.2} rx={3.4} ry={1.3} fill="var(--board-spot)" opacity={0.35} />
-            <ellipse cx={0} cy={1.2} rx={3.4} ry={1.3} fill="none" stroke="var(--board-spot)" strokeWidth={0.3} />
+          <g pointerEvents="none">
+            {/* white light beam from above (2D stadium spotlight) */}
+            <polygon points="-1.1,-16 1.1,-16 3.6,1.2 -3.6,1.2" fill="url(#spot-beam)" />
+            <ellipse cx={0} cy={1.2} rx={4.2} ry={1.7} fill="url(#spot-pool)" />
+            <ellipse cx={0} cy={1.2} rx={3.6} ry={1.4} fill="none" stroke="#ffffff" strokeWidth={0.2} opacity={0.8} />
           </g>
         )}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
@@ -292,6 +294,14 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
 
 export const BoardDefs = () => (
   <defs>
+    <linearGradient id="spot-beam" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0} />
+      <stop offset="100%" stopColor="#ffffff" stopOpacity={0.55} />
+    </linearGradient>
+    <radialGradient id="spot-pool" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.75} />
+      <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+    </radialGradient>
     {(["home", "away", "gk"] as const).map((t) => (
       <radialGradient key={t} id={`g-${t}`} cx="35%" cy="30%" r="75%">
         <stop offset="0%" stopColor={teamHi(t)} />

@@ -50,10 +50,41 @@ function resolveVars(svg: string, el: Element) {
   return svg.replace(/var\((--[\w-]+)\)/g, (_, v) => cs.getPropertyValue(v).trim() || "black");
 }
 
+// Embed the app font (Montserrat) so exported images/videos use the same lettering.
+let fontCssPromise: Promise<string> | null = null;
+function embeddedFontCss(): Promise<string> {
+  if (!fontCssPromise) {
+    fontCssPromise = (async () => {
+      try {
+        const css = await (await fetch("https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap")).text();
+        const urls = [...new Set(css.match(/url\((https:[^)]+)\)/g)?.map((u) => u.slice(4, -1)) ?? [])];
+        let out = css;
+        await Promise.all(urls.map(async (u) => {
+          const buf = new Uint8Array(await (await fetch(u)).arrayBuffer());
+          let bin = "";
+          for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+          out = out.split(u).join(`data:font/woff2;base64,${btoa(bin)}`);
+        }));
+        return out;
+      } catch {
+        return "";
+      }
+    })();
+  }
+  return fontCssPromise;
+}
+
 async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("width", String(canvas.width));
   clone.setAttribute("height", String(canvas.height));
+  clone.setAttribute("font-family", "Montserrat, ui-sans-serif, system-ui, sans-serif");
+  const fontCss = await embeddedFontCss();
+  if (fontCss) {
+    const style = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    style.textContent = fontCss;
+    clone.insertBefore(style, clone.firstChild);
+  }
   const text = resolveVars(new XMLSerializer().serializeToString(clone), svgEl);
   const img = new Image();
   const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml;charset=utf-8" }));
@@ -177,7 +208,9 @@ export function TacticsStudio() {
 
   const addStage = () => {
     update((d) => {
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows: [], spotlights: d.stages[stage].spotlights ? [...d.stages[stage].spotlights!] : undefined });
+      // drawings (zones, runs, passes, lines, distances) carry into the new stage
+      const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid() }));
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows, spotlights: d.stages[stage].spotlights ? [...d.stages[stage].spotlights!] : undefined });
       return d;
     });
     setStage(stage + 1);
