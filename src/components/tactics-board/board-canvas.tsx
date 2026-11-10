@@ -172,7 +172,7 @@ function Token({ item }: { item: BoardItem }) {
   );
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both" }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both", stand = false }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const showNum = labelMode === "both" || labelMode === "number";
   const showName = labelMode === "both" || labelMode === "name";
   const shown: BoardItem = item.kind === "player" && !showNum ? { ...item, number: undefined } : item;
@@ -191,7 +191,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
           })}
         </g>
       )}
-      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}`}>
+      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${stand && item.kind !== "cone" && item.kind !== "text" ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g>
             <circle r={3.6} fill="none" stroke="var(--board-spot)" strokeWidth={0.25} opacity={0.8}>

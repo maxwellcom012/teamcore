@@ -453,7 +453,8 @@ export function TacticsStudio() {
             style={{
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
-              transform: view3d ? "rotateX(48deg) scale(1.12) translateY(-4%)" : "none",
+              transform: view3d ? "rotateX(55deg) scale(1.08) translateY(-6%)" : "none",
+              filter: view3d ? "drop-shadow(0 30px 30px rgb(0 0 0 / 0.45))" : undefined,
               transformOrigin: "50% 60%",
               transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
               cursor: tool === "select" ? "grab" : "crosshair",
@@ -477,7 +478,7 @@ export function TacticsStudio() {
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
