@@ -11,6 +11,7 @@ import {
   type PitchMode,
   type PlayerStyle,
   type Pt,
+  wavyPoints,
 } from "@/lib/tactics-board/model";
 
 const teamFill = (t?: string) => (t === "away" ? "var(--board-away)" : t === "gk" ? "var(--board-gk)" : "var(--board-home)");
@@ -63,7 +64,7 @@ export function ArrowShape({ a, selected, onPointerDown }: { a: BoardArrow; sele
   const end = a.to;
   const pre = bezier(a.from, c, a.to, 0.94);
   const ang = Math.atan2(end.y - pre.y, end.x - pre.x);
-  const color = a.kind === "pass" ? "var(--board-pass)" : a.kind === "run" ? "var(--board-run)" : "var(--board-line)";
+  const color = a.kind === "pass" ? "var(--board-pass)" : a.kind === "run" || a.kind === "dribble" ? "var(--board-run)" : "var(--board-line)";
   const head = 1.4;
   const p1 = { x: end.x - head * Math.cos(ang - 0.45), y: end.y - head * Math.sin(ang - 0.45) };
   const p2 = { x: end.x - head * Math.cos(ang + 0.45), y: end.y - head * Math.sin(ang + 0.45) };
@@ -71,6 +72,16 @@ export function ArrowShape({ a, selected, onPointerDown }: { a: BoardArrow; sele
   return (
     <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
       <path d={`M${a.from.x} ${a.from.y} Q${c.x} ${c.y} ${end.x} ${end.y}`} fill="none" stroke="transparent" strokeWidth={3} />
+      {a.kind === "dribble" ? (
+        <polyline
+          points={wavyPoints(a.from, c, a.to).map((p) => `${p.x},${p.y}`).join(" ")}
+          fill="none"
+          stroke={color}
+          strokeWidth={selected ? 0.55 : 0.4}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      ) : (
       <path
         d={`M${a.from.x} ${a.from.y} Q${c.x} ${c.y} ${pre.x} ${pre.y}`}
         fill="none"
@@ -80,6 +91,7 @@ export function ArrowShape({ a, selected, onPointerDown }: { a: BoardArrow; sele
         strokeLinecap="round"
         opacity={0.95}
       />
+      )}
       {a.kind !== "line" && <path d={`M${end.x} ${end.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} />}
       {a.label && (
         <text x={mid.x} y={mid.y - 1.4} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
@@ -188,6 +200,23 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
             <line x1={0.15} y1={0} x2={1.3} y2={0.6} stroke="var(--board-shadow)" strokeWidth={0.35} />
             <rect x={-0.15} y={-3.6} width={0.3} height={3.6} fill="var(--board-pole)" />
             <rect x={-0.15} y={-3.9} width={0.3} height={0.5} fill="var(--board-shorts)" />
+          </g>
+        )}
+        {item.kind === "mannequin" && (
+          <g>
+            <ellipse cx={0.5} cy={0.4} rx={1.4} ry={0.45} fill="var(--board-shadow)" />
+            <rect x={-0.9} y={0} width={1.8} height={0.35} rx={0.1} fill="var(--board-shorts)" />
+            <path d="M-0.7 0 L-0.8 -3.2 Q0 -3.6 0.8 -3.2 L0.7 0 Z" fill="var(--board-cone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
+            <circle cx={0} cy={-3.85} r={0.55} fill="var(--board-cone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
+            <line x1={-0.75} y1={-1.6} x2={0.75} y2={-1.6} stroke="var(--board-ink)" strokeWidth={0.12} opacity={0.6} />
+          </g>
+        )}
+        {item.kind === "hurdle" && (
+          <g>
+            <line x1={-1.4} y1={0.5} x2={1.6} y2={0.5} stroke="var(--board-shadow)" strokeWidth={0.4} />
+            <line x1={-1.5} y1={0} x2={-1.5} y2={-1.1} stroke="var(--board-ink)" strokeWidth={0.18} />
+            <line x1={1.5} y1={0} x2={1.5} y2={-1.1} stroke="var(--board-ink)" strokeWidth={0.18} />
+            <rect x={-1.6} y={-1.25} width={3.2} height={0.35} rx={0.1} fill={item.color === "b" ? "var(--board-cone-2)" : "var(--board-cone)"} />
           </g>
         )}
         {item.kind === "goal" && (

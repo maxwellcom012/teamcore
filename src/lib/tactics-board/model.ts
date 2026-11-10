@@ -2,7 +2,7 @@
 // Coordinates are metres on a 105 x 68 pitch (x → attacking right).
 
 export type Pt = { x: number; y: number };
-export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "text";
+export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "text" | "mannequin" | "hurdle";
 export type Team = "home" | "away" | "gk";
 
 export interface BoardItem {
@@ -15,7 +15,25 @@ export interface BoardItem {
   color?: "a" | "b";
 }
 
-export type ArrowKind = "run" | "pass" | "line";
+export type ArrowKind = "run" | "pass" | "line" | "dribble";
+
+/** Wavy (zig-zag) polyline along the arrow's curve — used for dribble arrows. */
+export function wavyPoints(a: Pt, c: Pt, b: Pt, amp = 0.55, endT = 0.94): Pt[] {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const steps = Math.max(12, Math.round(len * 2.2));
+  const pts: Pt[] = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * endT;
+    const p = bezier(a, c, b, t);
+    const q = bezier(a, c, b, Math.min(1, t + 0.01));
+    const dx = q.x - p.x, dy = q.y - p.y;
+    const n = Math.hypot(dx, dy) || 1;
+    const fade = Math.min(1, t / 0.08, (endT - t) / 0.08);
+    const w = Math.sin(i * 1.2) * amp * fade;
+    pts.push({ x: p.x - (dy / n) * w, y: p.y + (dx / n) * w });
+  }
+  return pts;
+}
 export interface BoardArrow {
   id: string;
   kind: ArrowKind;

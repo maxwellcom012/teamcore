@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
-  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate,
+  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -33,9 +33,12 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
   { tool: "add:ball:-", label: "Ball", icon: CircleDot },
   { tool: "add:cone:-", label: "Cone", icon: Cone },
   { tool: "add:pole:-", label: "Pole", icon: Minus },
+  { tool: "add:mannequin:-", label: "Mannequin (wall)", icon: PersonStanding },
+  { tool: "add:hurdle:-", label: "Hurdle", icon: Fence },
   { tool: "add:goal:-", label: "Mini goal", icon: Goal },
   { tool: "add:text:-", label: "Text", icon: Type },
   { tool: "arrow:run", label: "Curved run", icon: Spline },
+  { tool: "arrow:dribble", label: "Dribble", icon: Waves },
   { tool: "arrow:pass", label: "Pass", icon: MoveRight },
   { tool: "arrow:line", label: "Line", icon: Minus },
 ];
@@ -540,7 +543,7 @@ export function TacticsStudio() {
                 </>
               )}
               {selItem.kind === "text" && <Input aria-label="Text" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />}
-              {selItem.kind === "cone" && (
+              {(selItem.kind === "cone" || selItem.kind === "hurdle") && (
                 <div className="grid grid-cols-2 gap-1">
                   <Button size="sm" variant={selItem.color !== "b" ? "default" : "outline"} onClick={() => patchItem({ color: "a" })}>Blue</Button>
                   <Button size="sm" variant={selItem.color === "b" ? "default" : "outline"} onClick={() => patchItem({ color: "b" })}>Orange</Button>
