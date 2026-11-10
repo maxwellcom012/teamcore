@@ -16,13 +16,13 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
-  type ArrowKind, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
-import { ArrowShape, BoardDefs, Grass, ItemShape } from "./board-canvas";
+import { ArrowShape, BoardDefs, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 
-type Tool = "select" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
-type Sel = { type: "item" | "arrow"; id: string } | null;
+type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
+type Sel = { type: "item" | "arrow" | "marking"; id: string } | null;
 type Cam = { k: number; x: number; y: number };
 
 const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [

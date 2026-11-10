@@ -81,6 +81,8 @@ export interface BoardDoc {
   theme?: PitchTheme;
   labelMode?: LabelMode;
   items: BoardItem[];
+  /** Player-linked tactical lines/areas; positions always come from the stages. */
+  markings?: FormationMarking[];
   stages: BoardStage[];
 }
 
