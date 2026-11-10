@@ -16,8 +16,8 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, formationTemplate, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
-  type ArrowKind, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
+  ballLift, emptyBoard, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  type ArrowKind, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, Grass, ItemShape } from "./board-canvas";
 
@@ -43,8 +43,8 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
   { tool: "arrow:line", label: "Line", icon: Minus },
 ];
 
-function resolveVars(svg: string) {
-  const cs = getComputedStyle(document.documentElement);
+function resolveVars(svg: string, el: Element) {
+  const cs = getComputedStyle(el);
   return svg.replace(/var\((--[\w-]+)\)/g, (_, v) => cs.getPropertyValue(v).trim() || "black");
 }
 
@@ -52,7 +52,7 @@ async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute("width", String(canvas.width));
   clone.setAttribute("height", String(canvas.height));
-  const text = resolveVars(new XMLSerializer().serializeToString(clone));
+  const text = resolveVars(new XMLSerializer().serializeToString(clone), svgEl);
   const img = new Image();
   const url = URL.createObjectURL(new Blob([text], { type: "image/svg+xml;charset=utf-8" }));
   try {
@@ -80,6 +80,8 @@ export function TacticsStudio() {
   const [deckId, setDeckId] = useState<string | null>(null);
   const [title, setTitle] = useState("Build-up pattern");
   const [recording, setRecording] = useState(false);
+  const [homeF, setHomeF] = useState("4-3-3");
+  const [awayF, setAwayF] = useState("4-4-2");
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
@@ -87,7 +89,8 @@ export function TacticsStudio() {
   const trailRef = useRef<Pt[]>([]);
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
 
-  const vb = viewBoxFor(doc.pitch);
+  const rotated = isRotated(doc.pitch, doc.orientation);
+  const vb = viewBoxFor(doc.pitch, doc.orientation);
   const cur = doc.stages[stage] ?? doc.stages[0];
   const duration = totalDuration(doc);
   const animating = time !== null;
@@ -244,10 +247,10 @@ export function TacticsStudio() {
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      const dt = ((now - last) / 1000) * speed;
+      const dt = Math.max(0, ((now - last) / 1000) * speed);
       last = now;
       setTime((t) => {
-        let n = (t ?? 0) + dt;
+        let n = Math.max(0, (t ?? 0) + dt);
         if (n >= duration) {
           if (loop) { n = 0; trailRef.current = []; }
           else { setPlaying(false); return duration; }
@@ -279,15 +282,24 @@ export function TacticsStudio() {
     if (tr.length > 14) tr.shift();
   }
   const visibleArrows = animating
-    ? doc.stages[Math.min(Math.floor(time! / STAGE_SECONDS), doc.stages.length - 1)].arrows
+    ? doc.stages[stageIndexAt(doc, time!)].arrows
     : cur.arrows;
+  const shownStage = animating ? stageIndexAt(doc, time!) : stage;
 
   // camera follow ball while playing
   const effCam = useMemo(() => {
     if (!(follow && animating && ballP)) return cam;
-    const k = Math.max(cam.k, 1.8);
-    return { k, x: centre.x - ballP.x * k, y: centre.y - ballP.y * k };
-  }, [follow, animating, ballP?.x, ballP?.y, cam, centre.x, centre.y]);
+    // gentle broadcast follow: modest zoom, camera drifts halfway toward the ball
+    const k = Math.min(Math.max(cam.k, 1.3), 1.6);
+    const b = toDisplay(ballP, rotated);
+    const fx = centre.x + (b.x - centre.x) * 0.6;
+    const fy = centre.y + (b.y - centre.y) * 0.6;
+    const minX = vb.x + vb.w - (vb.x + vb.w) * k, maxX = vb.x - vb.x * k;
+    const minY = vb.y + vb.h - (vb.y + vb.h) * k, maxY = vb.y - vb.y * k;
+    const x = Math.min(maxX, Math.max(minX, centre.x - fx * k));
+    const y = Math.min(maxY, Math.max(minY, centre.y - fy * k));
+    return { k, x, y };
+  }, [follow, animating, ballP?.x, ballP?.y, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h]);
 
   // ---------- persistence ----------
   const qc = useQueryClient();
@@ -298,6 +310,15 @@ export function TacticsStudio() {
       if (error) throw error;
       return (data ?? []).filter((d) => parseBoard(d.description));
     },
+  });
+  const roster = useQuery({
+    queryKey: ["tactics-board", "roster"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("players").select("id,display_name,full_name,first_name,last_name,jersey_number").is("deleted_at", null).order("jersey_number", { ascending: true, nullsFirst: false });
+      if (error) throw error;
+      return (data ?? []).map((p) => ({ id: p.id, number: p.jersey_number, name: p.display_name || p.full_name || `${p.first_name} ${p.last_name}`.trim() }));
+    },
+    staleTime: 5 * 60_000,
   });
   const save = useMutation({
     mutationFn: async () => {
@@ -422,12 +443,14 @@ export function TacticsStudio() {
         </div>
 
         {/* pitch */}
-        <div className="relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]" style={{ perspective: "1400px" }}>
+        <div className={cn("relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]", `board-theme-${doc.theme ?? "night"}`)} style={{ perspective: "1400px" }}>
           <svg
             ref={svgRef}
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-            className="mx-auto block max-h-[70vh] w-full touch-none select-none"
+            className="mx-auto block max-h-[70vh] touch-none select-none"
             style={{
+              aspectRatio: `${vb.w} / ${vb.h}`,
+              width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
               transform: view3d ? "rotateX(48deg) scale(1.12) translateY(-4%)" : "none",
               transformOrigin: "50% 60%",
               transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
@@ -440,10 +463,11 @@ export function TacticsStudio() {
             aria-label="Tactics board"
           >
             <BoardDefs />
-            <g ref={worldRef} transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`} style={{ transition: follow && animating ? "transform 120ms linear" : undefined }}>
+            <g transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`} style={{ transition: follow && animating ? "transform 200ms linear" : undefined }}>
+              <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} selected={sel?.id === a.id} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
               ))}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
@@ -451,10 +475,11 @@ export function TacticsStudio() {
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} />
                   </g>
                 );
               })}
+              </g>
             </g>
           </svg>
           {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — switch to 2D to edit</p>}
@@ -516,12 +541,44 @@ export function TacticsStudio() {
               <Button key={m} size="sm" variant={doc.pitch === m ? "default" : "outline"} className="capitalize" onClick={() => { update((d) => ({ ...d, pitch: m })); resetCam(); }}>{m}</Button>
             ))}
           </div>
+          <div className="grid grid-cols-2 gap-1">
+            {(["horizontal", "vertical"] as Orientation[]).map((o) => (
+              <Button key={o} size="sm" variant={(doc.orientation ?? "horizontal") === o ? "default" : "outline"} className="capitalize" onClick={() => { update((d) => ({ ...d, orientation: o })); resetCam(); }}>{o}</Button>
+            ))}
+          </div>
+          <Label>Pitch colour</Label>
+          <div className="grid grid-cols-4 gap-1">
+            {([["emerald", "Grass"], ["night", "Night"], ["blueprint", "Blue"], ["chalk", "Chalk"]] as [PitchTheme, string][]).map(([t, l]) => (
+              <button key={t} type="button" onClick={() => update((d) => ({ ...d, theme: t }))} aria-pressed={(doc.theme ?? "night") === t}
+                className={cn(`board-theme-${t}`, "flex h-9 items-end justify-center rounded-md border-2 bg-[var(--board-night-a)] pb-0.5 text-[10px] font-semibold text-[var(--board-ink)]", (doc.theme ?? "night") === t ? "border-primary" : "border-transparent")}>{l}</button>
+            ))}
+          </div>
           <Label>Players</Label>
           <div className="grid grid-cols-2 gap-1">
             <Button size="sm" variant={doc.style === "token" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "token" }))}>3D tokens</Button>
             <Button size="sm" variant={doc.style === "kit" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "kit" }))}>Kits</Button>
           </div>
-          <Button size="sm" variant="ghost" className="w-full gap-1" onClick={() => { stop(); setDoc(formationTemplate()); setStage(0); }}><LayoutTemplate className="h-4 w-4" />Load 4-3-3 vs 4-4-2</Button>
+          <Select value={doc.labelMode ?? "both"} onValueChange={(v) => update((d) => ({ ...d, labelMode: v as LabelMode }))}>
+            <SelectTrigger className="h-9" aria-label="Player labels"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="both">Name + number</SelectItem>
+              <SelectItem value="number">Number only</SelectItem>
+              <SelectItem value="name">Name only</SelectItem>
+              <SelectItem value="none">No labels</SelectItem>
+            </SelectContent>
+          </Select>
+          <Label>Formations</Label>
+          <div className="grid grid-cols-2 gap-1">
+            <Select value={homeF} onValueChange={setHomeF}>
+              <SelectTrigger className="h-9" aria-label="Our formation"><SelectValue /></SelectTrigger>
+              <SelectContent>{FORMATION_NAMES.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+            </Select>
+            <Select value={awayF} onValueChange={setAwayF}>
+              <SelectTrigger className="h-9" aria-label="Opponent formation"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="none">No opponent</SelectItem>{FORMATION_NAMES.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+          <Button size="sm" variant="outline" className="w-full gap-1" onClick={() => { stop(); setDoc((d) => formationBoard(homeF, awayF === "none" ? null : awayF, { pitch: d.pitch, style: d.style, orientation: d.orientation, theme: d.theme, labelMode: d.labelMode })); setStage(0); setSel(null); }}><LayoutTemplate className="h-4 w-4" />Apply formations</Button>
         </div>
 
         <div className="space-y-2 border-t border-border/60 pt-3">
@@ -531,15 +588,26 @@ export function TacticsStudio() {
             <div className="space-y-2">
               {selItem.kind === "player" && (
                 <>
+                  <Select value={selItem.playerId ?? "custom"} onValueChange={(v) => {
+                    if (v === "custom") return patchItem({ playerId: undefined });
+                    const pl = roster.data?.find((r) => r.id === v);
+                    if (pl) patchItem({ playerId: pl.id, label: pl.name, number: pl.number ?? selItem.number });
+                  }}>
+                    <SelectTrigger className="h-9" aria-label="Squad player"><SelectValue placeholder="Pick from squad" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="custom">Custom player</SelectItem>
+                      {(roster.data ?? []).map((r) => <SelectItem key={r.id} value={r.id}>{r.number != null ? `#${r.number} ` : ""}{r.name}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                   <div className="grid grid-cols-[4rem_1fr] gap-2">
-                    <Input type="number" aria-label="Shirt number" value={selItem.number ?? ""} onChange={(e) => patchItem({ number: Number(e.target.value) || undefined })} />
+                    <Input type="number" min={1} max={99} aria-label="Shirt number" value={selItem.number ?? ""} onChange={(e) => { const n = Math.round(Number(e.target.value)); patchItem({ number: n >= 1 && n <= 99 ? n : undefined }); }} />
                     <Input aria-label="Player name" placeholder="Name" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />
                   </div>
                   <Select value={selItem.team} onValueChange={(v) => patchItem({ team: v as Team })}>
                     <SelectTrigger className="h-9" aria-label="Team"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="home">Our team</SelectItem><SelectItem value="away">Opponent</SelectItem><SelectItem value="gk">Goalkeeper</SelectItem></SelectContent>
                   </Select>
-                  <label className="flex items-center justify-between text-xs">Spotlight<Switch checked={!!selItem.spotlight} onCheckedChange={(v) => patchItem({ spotlight: v })} /></label>
+                  <label className="flex items-center justify-between text-xs">Highlight in stage {stage + 1}<Switch checked={isSpotlit(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setSpotlight(d, stage, selItem.id, v))} /></label>
                 </>
               )}
               {selItem.kind === "text" && <Input aria-label="Text" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />}
