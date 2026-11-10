@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formationBoard, isSpotlit, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc } from "./model";
+import { formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",

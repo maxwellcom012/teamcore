@@ -8,6 +8,7 @@ import {
   PITCH_W,
   type BoardArrow,
   type BoardItem,
+  type FormationMarkingStyle,
   type LabelMode,
   type PitchMode,
   type PlayerStyle,
