@@ -98,8 +98,8 @@ export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointer
         <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="var(--board-ink)" strokeWidth={selected ? 0.4 : 0.28} strokeDasharray="0.7 0.5" />
         {[a.from, a.to].map((p, i) => <line key={i} x1={p.x - nx} y1={p.y - ny} x2={p.x + nx} y2={p.y + ny} stroke="var(--board-ink)" strokeWidth={0.3} />)}
         <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""}`}>
-          <rect x={-3} y={-1.2} width={6} height={2.4} rx={1.2} fill="var(--board-shadow)" opacity={0.85} />
-          <text textAnchor="middle" dominantBaseline="middle" fontSize={1.5} fontWeight={800} fill="var(--board-ink)">{d.toFixed(d < 10 ? 1 : 0)} M</text>
+          <rect x={-4} y={-1.6} width={8} height={3.2} rx={1.6} fill="var(--board-shadow)" opacity={0.9} />
+          <text textAnchor="middle" dominantBaseline="middle" fontSize={2} fontWeight={800} fill="var(--board-ink)">{d.toFixed(d < 10 ? 1 : 0)} M</text>
         </g>
       </g>
     );
