@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc } from "./model";
+import { formationBoard, isSpotlit, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",
@@ -22,5 +22,21 @@ describe("tactics board", () => {
   it("round-trips saved boards", () => {
     expect(parseBoard(serializeBoard(doc))).toEqual(doc);
     expect(parseBoard("plain description")).toBeNull();
+  });
+  it("never returns an invalid stage index for out-of-range times", () => {
+    expect(stageIndexAt(doc, -0.5)).toBe(0);
+    expect(stageIndexAt(doc, 999)).toBe(1);
+    expect(stageIndexAt(doc, Number.NaN)).toBe(0);
+  });
+  it("highlights a player in one stage only", () => {
+    const d = setSpotlight(structuredClone(doc), 1, "p", true);
+    expect(isSpotlit(d, 0, "p")).toBe(false);
+    expect(isSpotlit(d, 1, "p")).toBe(true);
+  });
+  it("builds 11 v 11 formations", () => {
+    expect(formationBoard("3-5-2", "5-4-1").items.filter((i) => i.kind === "player")).toHaveLength(22);
+  });
+  it("rotates the pitch so our attack points up", () => {
+    expect(toDisplay({ x: 105, y: 34 }, true)).toEqual({ x: 34, y: 0 });
   });
 });

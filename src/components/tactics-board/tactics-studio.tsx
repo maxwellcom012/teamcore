@@ -168,7 +168,7 @@ export function TacticsStudio() {
 
   const addStage = () => {
     update((d) => {
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows: [] });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows: [], spotlights: d.stages[stage].spotlights ? [...d.stages[stage].spotlights!] : undefined });
       return d;
     });
     setStage(stage + 1);
