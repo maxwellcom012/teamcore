@@ -8,6 +8,7 @@ import {
   PITCH_W,
   type BoardArrow,
   type BoardItem,
+  type FormationMarkingStyle,
   type LabelMode,
   type PitchMode,
   type PlayerStyle,
@@ -168,6 +169,29 @@ function Token({ item }: { item: BoardItem }) {
       <circle r={1.6} fill={`url(#${gid})`} />
       <ellipse cx={-0.35} cy={-0.75} rx={1} ry={0.45} fill="var(--board-ink)" opacity={0.35} />
       <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill="var(--board-ink)">{item.number ?? ""}</text>
+    </g>
+  );
+}
+
+export function FormationMarkingShape({ points, style, selected, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+  if (points.length < 2) return null;
+  const value = points.map((p) => `${p.x},${p.y}`).join(" ");
+  const filled = style === "filled" && points.length >= 3;
+  const stroke = selected ? "var(--board-pass)" : "var(--board-spot)";
+  return (
+    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+      {filled && <polygon points={value} fill="var(--board-spot)" opacity={0.16} />}
+      {filled && <polygon points={value} fill="url(#hatch)" opacity={0.65} />}
+      {filled ? (
+        <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} />
+      ) : (
+        <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />
+      )}
+      {filled ? (
+        <polygon points={value} fill="none" stroke={stroke} strokeWidth={selected ? 0.5 : 0.34} strokeLinejoin="round" />
+      ) : (
+        <polyline points={value} fill="none" stroke={stroke} strokeWidth={selected ? 0.5 : 0.34} strokeLinecap="round" strokeLinejoin="round" />
+      )}
     </g>
   );
 }

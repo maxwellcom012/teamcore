@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formationBoard, isSpotlit, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc } from "./model";
+import { formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",
@@ -38,6 +38,33 @@ describe("tactics board", () => {
   });
   it("rotates the pitch so our attack points up", () => {
     expect(toDisplay({ x: 105, y: 34 }, true)).toEqual({ x: 34, y: 0 });
+  });
+});
+
+describe("formation marking", () => {
+  const marking: FormationMarking = { id: "back-line", itemIds: ["p", "q"], style: "line" };
+  const d: BoardDoc = {
+    ...doc,
+    items: [...doc.items, { id: "q", kind: "player" }],
+    markings: [marking],
+    stages: [
+      { positions: { p: { x: 0, y: 0 }, q: { x: 0, y: 10 } }, arrows: [] },
+      { positions: { p: { x: 10, y: 0 }, q: { x: 10, y: 10 } }, arrows: [] },
+    ],
+  };
+
+  it("keeps every linked player in the marking at each stage", () => {
+    expect(markingPoints(d, marking, 1)).toEqual([{ x: 10, y: 0 }, { x: 10, y: 10 }]);
+  });
+
+  it("moves the marking with the players during playback", () => {
+    expect(markingPoints(d, marking, 0, STAGE_SECONDS / 2)).toEqual([{ x: 5, y: 0 }, { x: 5, y: 10 }]);
+  });
+
+  it("saves the marking style without changing player positions", () => {
+    const filled = { ...d, markings: [{ ...marking, style: "filled" as const }] };
+    expect(parseBoard(serializeBoard(filled))?.markings?.[0].style).toBe("filled");
+    expect(parseBoard(serializeBoard(filled))?.stages).toEqual(d.stages);
   });
 });
 

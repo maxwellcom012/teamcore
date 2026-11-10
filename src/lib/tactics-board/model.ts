@@ -58,6 +58,14 @@ export interface BoardStage {
   spotlights?: string[];
 }
 
+export type FormationMarkingStyle = "line" | "filled";
+export interface FormationMarking {
+  id: string;
+  /** Player ids in tactical order (for example left back → centre backs → right back). */
+  itemIds: string[];
+  style: FormationMarkingStyle;
+}
+
 export type PitchMode = "full" | "half" | "drill";
 export type PlayerStyle = "kit" | "token";
 
@@ -73,6 +81,8 @@ export interface BoardDoc {
   theme?: PitchTheme;
   labelMode?: LabelMode;
   items: BoardItem[];
+  /** Player-linked tactical lines/areas; positions always come from the stages. */
+  markings?: FormationMarking[];
   stages: BoardStage[];
 }
 
