@@ -32,9 +32,16 @@ export function Grass({ mode }: { mode: PitchMode }) {
     );
   }
   const bands = 14;
+  const half = mode === "half";
   return (
     <g>
-      <rect x={-30} y={-30} width={PITCH_W + 60} height={PITCH_H + 60} fill="var(--board-night-b)" />
+      <rect x={-30} y={-30} width={PITCH_W + 60} height={PITCH_H + 60} fill="var(--board-night-b)" opacity={half ? 0.55 : 1} />
+      {half && (
+        <defs>
+          <clipPath id="half-pitch-clip"><rect x={PITCH_W / 2 - 0.2} y={-3} width={PITCH_W / 2 + 6} height={PITCH_H + 6} /></clipPath>
+        </defs>
+      )}
+      <g clipPath={half ? "url(#half-pitch-clip)" : undefined}>
       {Array.from({ length: bands }, (_, i) => (
         <rect key={i} x={(PITCH_W / bands) * i} y={0} width={PITCH_W / bands + 0.05} height={PITCH_H} fill={i % 2 ? "var(--board-night-a)" : "var(--board-night-b)"} />
       ))}
@@ -56,6 +63,10 @@ export function Grass({ mode }: { mode: PitchMode }) {
         </g>
       </g>
       <circle cx={PITCH_W / 2} cy={PITCH_H / 2} r={0.35} fill="var(--board-line)" />
+      </g>
+      {half && (
+        <rect x={PITCH_W / 2} y={0} width={PITCH_W / 2} height={PITCH_H} fill="none" stroke="var(--board-line)" strokeWidth={0.3} opacity={0.75} />
+      )}
     </g>
   );
 }
