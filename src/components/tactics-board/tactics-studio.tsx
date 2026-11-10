@@ -454,7 +454,7 @@ export function TacticsStudio() {
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
               transform: view3d ? "rotateX(55deg) scale(1.08) translateY(-6%)" : "none",
-              filter: view3d ? "drop-shadow(0 30px 30px rgb(0 0 0 / 0.45))" : undefined,
+              filter: view3d ? "drop-shadow(0 30px 30px var(--board-shadow))" : undefined,
               transformOrigin: "50% 60%",
               transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
               cursor: tool === "select" ? "grab" : "crosshair",
