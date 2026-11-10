@@ -138,7 +138,14 @@ export function TacticsStudio() {
   const update = (fn: (d: BoardDoc) => BoardDoc) => setDoc((d) => fn(structuredClone(d)));
   const setPos = (id: string, p: Pt) =>
     update((d) => {
+      const old = d.stages[stage].positions[id];
       d.stages[stage].positions[id] = p;
+      // later stages that still hold the old spot follow the drag
+      for (let s = stage + 1; old && s < d.stages.length; s++) {
+        const q = d.stages[s].positions[id];
+        if (!q || Math.hypot(q.x - old.x, q.y - old.y) > 0.01) break;
+        d.stages[s].positions[id] = p;
+      }
       return d;
     });
 
@@ -231,13 +238,26 @@ export function TacticsStudio() {
           // auto-create the next stage with the item moved to the arrow tip
           if (near) {
             if (stage === doc2.stages.length - 1) doc2.stages.push({ positions: structuredClone(doc2.stages[stage].positions), arrows: [] });
-            doc2.stages[stage + 1].positions[near[0]] = arrow.to;
+            const moveTo = (id: string, from: Pt, to: Pt) => {
+              // cascade: later stages that still hold the old spot follow the move
+              for (let s = stage + 1; s < doc2.stages.length; s++) {
+                const q = doc2.stages[s].positions[id];
+                if (s === stage + 1 || (q && Math.hypot(q.x - from.x, q.y - from.y) < 0.5)) doc2.stages[s].positions[id] = to;
+                else break;
+              }
+            };
+            moveTo(near[0], near[1], arrow.to);
+            // ball at the runner's feet travels with a run/dribble
+            const b = doc2.stages[stage].positions.ball;
+            if (near[0] !== "ball" && b && (arrow.kind === "run" || arrow.kind === "dribble") && Math.hypot(b.x - near[1].x, b.y - near[1].y) < 2.5) moveTo("ball", b, arrow.to);
             // a stage-(i+1) arrow drives the curved path, copy it there invisibly via positions match
             doc2.stages[stage + 1].arrows.push({ ...arrow, id: uid(), label: "__path" });
           }
           return doc2;
         });
         setSel({ type: "arrow", id: d.id });
+        // movement arrows advance to the next stage so the next move chains after it
+        if (near) setStage(stage + 1);
       }
       setDraftArrow(null);
     }
@@ -508,7 +528,7 @@ export function TacticsStudio() {
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
-            <Button key={i} size="sm" variant={!animating && stage === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
+            <Button key={i} size="sm" variant={(animating ? shownStage : stage) === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
               Stage {i + 1}
             </Button>
           ))}

@@ -210,7 +210,8 @@ export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
   const item = doc.items.find((x) => x.id === id);
   const raw = seg - i;
   const t = item?.kind === "ball" ? raw : easeInOut(raw);
-  const arrow = doc.stages[i + 1].arrows.find((a) => near(a.from, from) && near(a.to, to));
+  const match = (a: BoardArrow) => !isAnnotation(a.kind) && near(a.from, from) && near(a.to, to);
+  const arrow = doc.stages[i + 1].arrows.find(match) ?? doc.stages[i].arrows.find(match);
   if (arrow && arrow.bend !== 0) {
     return bezier(from, controlPoint(from, to, arrow.bend), to, t);
   }
