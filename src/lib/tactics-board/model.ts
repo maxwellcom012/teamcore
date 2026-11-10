@@ -11,6 +11,8 @@ export interface BoardItem {
   team?: Team;
   number?: number;
   label?: string;
+  /** Linked squad player (display only). */
+  playerId?: string;
   spotlight?: boolean;
   color?: "a" | "b";
 }
@@ -46,15 +48,24 @@ export interface BoardArrow {
 export interface BoardStage {
   positions: Record<string, Pt>;
   arrows: BoardArrow[];
+  /** Item ids highlighted in this stage only. */
+  spotlights?: string[];
 }
 
 export type PitchMode = "full" | "half" | "drill";
 export type PlayerStyle = "kit" | "token";
 
+export type Orientation = "horizontal" | "vertical";
+export type PitchTheme = "emerald" | "night" | "blueprint" | "chalk";
+export type LabelMode = "both" | "number" | "name" | "none";
+
 export interface BoardDoc {
   version: 1;
   pitch: PitchMode;
   style: PlayerStyle;
+  orientation?: Orientation;
+  theme?: PitchTheme;
+  labelMode?: LabelMode;
   items: BoardItem[];
   stages: BoardStage[];
 }
@@ -69,9 +80,89 @@ export function emptyBoard(): BoardDoc {
   return { version: 1, pitch: "full", style: "token", items: [], stages: [{ positions: {}, arrows: [] }] };
 }
 
-export function viewBoxFor(p: PitchMode) {
-  if (p === "half") return { x: 50, y: -2, w: 57, h: 72 };
-  return { x: -3, y: -3, w: PITCH_W + 6, h: PITCH_H + 6 };
+/**
+ * Whether the world (horizontal metres) is rotated 90° for display.
+ * Half pitch is naturally portrait, so it rotates to look landscape.
+ */
+export function isRotated(p: PitchMode, o: Orientation = "horizontal") {
+  return p === "half" ? o === "horizontal" : o === "vertical";
+}
+/** Display transform: rotated → attacking goal at the top. */
+export const ROTATE_MATRIX = `matrix(0 -1 1 0 0 ${PITCH_W})`;
+export function toDisplay(p: Pt, rotated: boolean): Pt {
+  return rotated ? { x: p.y, y: PITCH_W - p.x } : p;
+}
+
+export function viewBoxFor(p: PitchMode, o: Orientation = "horizontal") {
+  const rot = isRotated(p, o);
+  if (p === "half") return rot ? { x: -2, y: -2.5, w: PITCH_H + 4, h: 57.5 } : { x: 50, y: -2, w: 57.5, h: PITCH_H + 4 };
+  return rot ? { x: -3, y: -3, w: PITCH_H + 6, h: PITCH_W + 6 } : { x: -3, y: -3, w: PITCH_W + 6, h: PITCH_H + 6 };
+}
+
+/** Stage index shown at a global animation time (always valid). */
+export function stageIndexAt(doc: BoardDoc, time: number): number {
+  const i = Math.floor(Math.max(0, Number.isFinite(time) ? time : 0) / STAGE_SECONDS);
+  return Math.min(Math.max(i, 0), doc.stages.length - 1);
+}
+
+export function isSpotlit(doc: BoardDoc, stage: number, id: string): boolean {
+  const s = doc.stages[stage];
+  if (s?.spotlights) return s.spotlights.includes(id);
+  return !!doc.items.find((i) => i.id === id)?.spotlight;
+}
+
+/** Toggle a highlight for one stage; migrates legacy board-wide highlight to per-stage. */
+export function setSpotlight(doc: BoardDoc, stage: number, id: string, on: boolean): BoardDoc {
+  doc.stages.forEach((s, i) => {
+    if (!s.spotlights) s.spotlights = doc.items.filter((it) => it.spotlight).map((it) => it.id);
+    if (i === stage) s.spotlights = on ? [...new Set([...s.spotlights, id])] : s.spotlights.filter((x) => x !== id);
+  });
+  doc.items.forEach((it) => delete it.spotlight);
+  return doc;
+}
+
+/** Formation shapes for a team attacking right; x/y in metres, GK first. */
+export const FORMATIONS: Record<string, [number, number][]> = {
+  "4-3-3": [[5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [36, 34], [42, 22], [42, 46], [58, 12], [62, 34], [58, 56]],
+  "4-2-3-1": [[5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [34, 27], [34, 41], [48, 12], [50, 34], [48, 56], [62, 34]],
+  "4-4-2": [[5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [40, 12], [38, 27], [38, 41], [40, 56], [58, 28], [58, 40]],
+  "4-1-4-1": [[5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [32, 34], [44, 12], [44, 27], [44, 41], [44, 56], [60, 34]],
+  "3-5-2": [[5, 34], [20, 20], [19, 34], [20, 48], [40, 6], [36, 26], [34, 34], [36, 42], [40, 62], [58, 28], [58, 40]],
+  "3-4-3": [[5, 34], [20, 20], [19, 34], [20, 48], [38, 8], [36, 28], [36, 40], [38, 60], [56, 14], [60, 34], [56, 54]],
+  "5-3-2": [[5, 34], [26, 6], [19, 20], [18, 34], [19, 48], [26, 62], [38, 22], [36, 34], [38, 46], [56, 28], [56, 40]],
+  "5-4-1": [[5, 34], [24, 6], [18, 20], [17, 34], [18, 48], [24, 62], [36, 12], [35, 27], [35, 41], [36, 56], [54, 34]],
+};
+export const FORMATION_NAMES = Object.keys(FORMATIONS);
+const SHIRTS: Record<string, number[]> = {
+  "4-3-3": [1, 2, 4, 5, 3, 6, 8, 10, 7, 9, 11],
+  "4-2-3-1": [1, 2, 4, 5, 3, 6, 8, 7, 10, 11, 9],
+  "4-4-2": [1, 2, 4, 5, 3, 7, 6, 8, 11, 9, 10],
+  "4-1-4-1": [1, 2, 4, 5, 3, 6, 7, 8, 10, 11, 9],
+  "3-5-2": [1, 4, 5, 6, 2, 8, 10, 7, 3, 9, 11],
+  "3-4-3": [1, 4, 5, 6, 2, 8, 10, 3, 7, 9, 11],
+  "5-3-2": [1, 2, 4, 5, 6, 3, 8, 10, 7, 9, 11],
+  "5-4-1": [1, 2, 4, 5, 6, 3, 7, 8, 10, 11, 9],
+};
+
+/** Build a board with our formation (attacking right) vs an opponent formation (mirrored). */
+export function formationBoard(home = "4-3-3", away: string | null = "4-4-2", base?: Partial<BoardDoc>): BoardDoc {
+  const items: BoardItem[] = [];
+  const positions: Record<string, Pt> = {};
+  (FORMATIONS[home] ?? FORMATIONS["4-3-3"]).forEach(([x, y], i) => {
+    const id = `h${i}`;
+    items.push({ id, kind: "player", team: i === 0 ? "gk" : "home", number: (SHIRTS[home] ?? SHIRTS["4-3-3"])[i] });
+    positions[id] = { x: x * 0.95, y };
+  });
+  if (away) {
+    (FORMATIONS[away] ?? FORMATIONS["4-4-2"]).forEach(([x, y], i) => {
+      const id = `a${i}`;
+      items.push({ id, kind: "player", team: "away", number: (SHIRTS[away] ?? SHIRTS["4-4-2"])[i] });
+      positions[id] = { x: PITCH_W - x * 0.95, y: PITCH_H - y };
+    });
+  }
+  items.push({ id: "ball", kind: "ball" });
+  positions.ball = { x: 37.5, y: 34 };
+  return { version: 1, pitch: "full", style: "token", ...base, items, stages: [{ positions, arrows: [], spotlights: [] }] };
 }
 
 /** 4-3-3 vs 4-4-2 starter template. */
@@ -124,6 +215,7 @@ const near = (a: Pt, b: Pt, r = 3) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
  * whose start/end match its positions (curved runs stay curved), else linearly.
  */
 export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
+  if (!Number.isFinite(time)) time = 0;
   const n = doc.stages.length;
   const seg = Math.min(Math.max(time / STAGE_SECONDS, 0), n - 1);
   const i = Math.min(Math.floor(seg), n - 1);
@@ -142,10 +234,11 @@ export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
 
 /** Ball lift (0..1) during a long move — used for shadow offset / scale. */
 export function ballLift(doc: BoardDoc, time: number): number {
+  if (!Number.isFinite(time)) return 0;
   const n = doc.stages.length;
   const seg = Math.min(Math.max(time / STAGE_SECONDS, 0), n - 1);
   const i = Math.floor(seg);
-  if (i >= n - 1) return 0;
+  if (i < 0 || i >= n - 1) return 0;
   const a = doc.stages[i].positions.ball;
   const b = doc.stages[i + 1].positions.ball;
   if (!a || !b) return 0;
