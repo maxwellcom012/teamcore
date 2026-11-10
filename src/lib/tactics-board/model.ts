@@ -17,7 +17,13 @@ export interface BoardItem {
   color?: "a" | "b";
 }
 
-export type ArrowKind = "run" | "pass" | "line" | "dribble";
+export type ArrowKind = "run" | "pass" | "line" | "dribble" | "zone" | "measure";
+
+/** Non-movement annotations: never snap to players or drive animation. */
+export const isAnnotation = (k: ArrowKind) => k === "zone" || k === "measure";
+
+/** Straight-line distance in metres between two board points. */
+export const distanceM = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
 
 /** Wavy (zig-zag) polyline along the arrow's curve — used for dribble arrows. */
 export function wavyPoints(a: Pt, c: Pt, b: Pt, amp = 0.55, endT = 0.94): Pt[] {
