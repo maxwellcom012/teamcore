@@ -395,7 +395,7 @@ export function TacticsStudio() {
   const patchArrow = (p: { bend?: number; label?: string }) => update((d) => { const a = d.stages[stage].arrows.find((x) => x.id === sel!.id); if (a) Object.assign(a, p); return d; });
 
   // draw order: equipment, arrows, players, ball, text
-  const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, player: 4, ball: 5, text: 6 };
+  const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, hurdle: 2, mannequin: 3, player: 4, ball: 5, text: 6 };
   const items = [...doc.items].sort((a, b) => order[a.kind] - order[b.kind]);
 
   return (
