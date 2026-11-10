@@ -8,6 +8,7 @@ import {
   PITCH_W,
   type BoardArrow,
   type BoardItem,
+  type LabelMode,
   type PitchMode,
   type PlayerStyle,
   type Pt,
@@ -59,7 +60,7 @@ export function Grass({ mode }: { mode: PitchMode }) {
   );
 }
 
-export function ArrowShape({ a, selected, onPointerDown }: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+export function ArrowShape({ a, selected, onPointerDown, rotated }: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean }) {
   const c = controlPoint(a.from, a.to, a.bend);
   const end = a.to;
   const pre = bezier(a.from, c, a.to, 0.94);
@@ -94,7 +95,7 @@ export function ArrowShape({ a, selected, onPointerDown }: { a: BoardArrow; sele
       )}
       {a.kind !== "line" && <path d={`M${end.x} ${end.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} />}
       {a.label && (
-        <text x={mid.x} y={mid.y - 1.4} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
+        <text x={mid.x} y={mid.y - 1.4} transform={rotated ? `rotate(90 ${mid.x} ${mid.y})` : undefined} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
           {a.label.toUpperCase()}
         </text>
       )}
@@ -128,7 +129,10 @@ function Token({ item }: { item: BoardItem }) {
   );
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both" }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode }) {
+  const showNum = labelMode === "both" || labelMode === "number";
+  const showName = labelMode === "both" || labelMode === "name";
+  const shown: BoardItem = item.kind === "player" && !showNum ? { ...item, number: undefined } : item;
   return (
     <g>
       {item.kind === "ball" && trail && trail.length > 1 && (
@@ -144,16 +148,24 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected }: { item:
           })}
         </g>
       )}
-      <g transform={`translate(${p.x} ${p.y})`}>
-        {item.spotlight && (
+      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}`}>
+        {spot && (
+          <g>
+            <circle r={3.6} fill="none" stroke="var(--board-spot)" strokeWidth={0.25} opacity={0.8}>
+              <animate attributeName="r" values="2.6;4.4;2.6" dur="1.6s" repeatCount="indefinite" />
+              <animate attributeName="opacity" values="0.9;0.1;0.9" dur="1.6s" repeatCount="indefinite" />
+            </circle>
+          </g>
+        )}
+        {spot && (
           <g>
             <ellipse cx={0} cy={1.2} rx={3.4} ry={1.3} fill="var(--board-spot)" opacity={0.35} />
             <ellipse cx={0} cy={1.2} rx={3.4} ry={1.3} fill="none" stroke="var(--board-spot)" strokeWidth={0.3} />
           </g>
         )}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
-        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" ? <Kit item={item} /> : <Token item={item} />}</g>}
-        {item.kind === "player" && item.label && (
+        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" ? <Kit item={shown} /> : <Token item={shown} />}</g>}
+        {item.kind === "player" && showName && item.label && (
           <text y={-2.6} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
             {item.label.toUpperCase()}
           </text>
