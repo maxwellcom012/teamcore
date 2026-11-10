@@ -167,28 +167,7 @@ export function formationBoard(home = "4-3-3", away: string | null = "4-4-2", ba
 
 /** 4-3-3 vs 4-4-2 starter template. */
 export function formationTemplate(): BoardDoc {
-  const home: [number, number][] = [
-    [5, 34], [22, 10], [20, 26], [20, 42], [22, 58], [36, 34], [42, 22], [42, 46], [58, 12], [62, 34], [58, 56],
-  ];
-  const away: [number, number][] = [
-    [100, 34], [84, 12], [86, 27], [86, 41], [84, 56], [70, 12], [72, 27], [72, 41], [70, 56], [58, 28], [58, 40],
-  ];
-  const nums = [1, 2, 4, 5, 3, 6, 8, 10, 7, 9, 11];
-  const items: BoardItem[] = [];
-  const positions: Record<string, Pt> = {};
-  home.forEach(([x, y], i) => {
-    const id = `h${i}`;
-    items.push({ id, kind: "player", team: i === 0 ? "gk" : "home", number: nums[i] });
-    positions[id] = { x, y };
-  });
-  away.forEach(([x, y], i) => {
-    const id = `a${i}`;
-    items.push({ id, kind: "player", team: "away", number: nums[i] });
-    positions[id] = { x: x - 4, y };
-  });
-  items.push({ id: "ball", kind: "ball" });
-  positions.ball = { x: 37.5, y: 34 };
-  return { version: 1, pitch: "full", style: "token", items, stages: [{ positions, arrows: [] }] };
+  return formationBoard("4-3-3", "4-4-2");
 }
 
 /** Control point of a quadratic bezier between a and b with a perpendicular bend. */
