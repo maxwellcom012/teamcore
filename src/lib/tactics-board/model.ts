@@ -3,6 +3,7 @@
 
 export type Pt = { x: number; y: number };
 export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "text" | "mannequin" | "hurdle";
+export type TextFx = "none" | "fade" | "rise" | "type";
 export type Team = "home" | "away" | "gk";
 
 export interface BoardItem {
@@ -13,14 +14,35 @@ export interface BoardItem {
   label?: string;
   /** Linked squad player (display only). */
   playerId?: string;
+  /** Player profile photo storage path (resolved to an image at display time). */
+  photoPath?: string;
   spotlight?: boolean;
-  color?: "a" | "b";
+  /** Equipment / text colour: legacy "a" | "b" or a palette hex. */
+  color?: string;
+  /** Equipment drawing: flat marker (top-down) or tall 3D shape. */
+  variant?: "flat" | "tall";
+  /** Text options. */
+  textFx?: TextFx;
+  text3d?: boolean;
+  textSize?: number;
+  textBg?: boolean;
 }
 
-export type ArrowKind = "run" | "pass" | "line" | "dribble" | "zone" | "measure";
+/** Ten board colours for markings, equipment and text. */
+export const BOARD_COLORS = ["#ffffff", "#22d3ee", "#facc15", "#ef4444", "#10b981", "#f97316", "#a855f7", "#3b82f6", "#a3e635", "#94a3b8"] as const;
+/** Map legacy equipment colours to palette values. */
+export const equipColor = (c?: string) => (c === "b" ? "#f97316" : !c || c === "a" ? "#22d3ee" : c);
+
+export type ArrowKind = "run" | "pass" | "line" | "dribble" | "zone" | "measure" | "area";
 
 /** Non-movement annotations: never snap to players or drive animation. */
-export const isAnnotation = (k: ArrowKind) => k === "zone" || k === "measure";
+export const isAnnotation = (k: ArrowKind) => k === "zone" || k === "measure" || k === "area";
+
+/** Width × height (metres) and area of a rectangle drawn from two corners. */
+export function rectDims(a: Pt, b: Pt) {
+  const w = Math.abs(b.x - a.x), h = Math.abs(b.y - a.y);
+  return { w, h, area: w * h };
+}
 
 /** Straight-line distance in metres between two board points. */
 export const distanceM = (a: Pt, b: Pt) => Math.hypot(b.x - a.x, b.y - a.y);
@@ -49,6 +71,9 @@ export interface BoardArrow {
   to: Pt;
   bend: number; // -1..1, perpendicular control-point offset as share of length
   label?: string;
+  /** Id of the drawing this one was carried forward from (keeps reveal animation to the first stage). */
+  origin?: string;
+  color?: string;
 }
 
 export interface BoardStage {
@@ -56,6 +81,8 @@ export interface BoardStage {
   arrows: BoardArrow[];
   /** Item ids highlighted in this stage only. */
   spotlights?: string[];
+  /** Item ids with a pulsing ground ring in this stage only. */
+  pulses?: string[];
 }
 
 export type FormationMarkingStyle = "line" | "filled";
@@ -64,6 +91,7 @@ export interface FormationMarking {
   /** Player ids in tactical order (for example left back → centre backs → right back). */
   itemIds: string[];
   style: FormationMarkingStyle;
+  color?: string;
 }
 
 export type PitchMode = "full" | "half" | "drill";
@@ -71,7 +99,7 @@ export type PlayerStyle = "kit" | "token";
 
 export type Orientation = "horizontal" | "vertical";
 export type PitchTheme = "emerald" | "night" | "blueprint" | "chalk";
-export type LabelMode = "both" | "number" | "name" | "none";
+export type LabelMode = "both" | "number" | "name" | "none" | "photo" | "photo-name";
 
 export interface BoardDoc {
   version: 1;
@@ -135,6 +163,35 @@ export function setSpotlight(doc: BoardDoc, stage: number, id: string, on: boole
   });
   doc.items.forEach((it) => delete it.spotlight);
   return doc;
+}
+
+export const isPulsed = (doc: BoardDoc, stage: number, id: string) => !!doc.stages[stage]?.pulses?.includes(id);
+export function setPulse(doc: BoardDoc, stage: number, id: string, on: boolean): BoardDoc {
+  const s = doc.stages[stage];
+  if (!s) return doc;
+  const cur = s.pulses ?? [];
+  s.pulses = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id);
+  return doc;
+}
+
+/** Drawing identity across stages (carried copies share their origin). */
+export const arrowKey = (a: BoardArrow) => a.origin ?? a.id;
+/** First stage where this drawing appears — the stage its draw-in animation plays in. */
+export function arrowFirstStage(doc: BoardDoc, stage: number, a: BoardArrow): number {
+  let i = stage;
+  while (i > 0 && doc.stages[i - 1].arrows.some((b) => arrowKey(b) === arrowKey(a))) i--;
+  return i;
+}
+/** First stage where an item has a position. */
+export function itemFirstStage(doc: BoardDoc, id: string): number {
+  const i = doc.stages.findIndex((s) => s.positions[id]);
+  return i < 0 ? 0 : i;
+}
+export const REVEAL_SECONDS = 0.8;
+/** 0..1 draw-in progress for something that first appears at `first` stage, at animation time. */
+export function revealAt(first: number, time: number): number {
+  const t = (time - first * STAGE_SECONDS) / REVEAL_SECONDS;
+  return Math.min(1, Math.max(0, t));
 }
 
 /** Formation shapes for a team attacking right; x/y in metres, GK first. */

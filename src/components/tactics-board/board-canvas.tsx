@@ -4,6 +4,8 @@ import { forwardRef } from "react";
 import {
   bezier,
   controlPoint,
+  equipColor,
+  rectDims,
   PITCH_H,
   PITCH_W,
   type BoardArrow,
@@ -72,18 +74,70 @@ export function Grass({ mode }: { mode: PitchMode }) {
   );
 }
 
-export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean }) {
+const easeOut = (r: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, r)), 3);
+
+const chip = { fill: "var(--board-shadow)", opacity: 0.88 };
+
+/** Dimension ruler drawn just outside an edge: ticks at both ends, centred metre label. */
+function Ruler({ a, b, side, text, rotated, opacity = 1 }: { a: Pt; b: Pt; side: Pt; text: string; rotated?: boolean; opacity?: number }) {
+  const p1 = { x: a.x + side.x, y: a.y + side.y }, p2 = { x: b.x + side.x, y: b.y + side.y };
+  const n = Math.hypot(side.x, side.y) || 1;
+  const t = { x: (side.x / n) * 0.6, y: (side.y / n) * 0.6 };
+  const mx = (p1.x + p2.x) / 2, my = (p1.y + p2.y) / 2;
+  return (
+    <g opacity={opacity} pointerEvents="none">
+      <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="var(--board-ink)" strokeWidth={0.18} />
+      {[p1, p2].map((p, i) => <line key={i} x1={p.x - t.x} y1={p.y - t.y} x2={p.x + t.x} y2={p.y + t.y} stroke="var(--board-ink)" strokeWidth={0.22} />)}
+      <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""}`}>
+        <rect x={-text.length * 0.42 - 0.6} y={-1.05} width={text.length * 0.84 + 1.2} height={2.1} rx={1.05} {...chip} />
+        <text textAnchor="middle" dominantBaseline="central" fontSize={1.3} fontWeight={800} fill="var(--board-ink)">{text}</text>
+      </g>
+    </g>
+  );
+}
+
+const fmtM = (v: number) => `${v.toFixed(v < 10 ? 1 : 0)} m`;
+
+export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number }) {
   const { a, selected, onPointerDown, rotated } = props;
-  if (a.kind === "zone") {
+  const r = props.reveal ?? 1;
+  const e = easeOut(r);
+  const cursor = { cursor: onPointerDown ? "pointer" : undefined };
+  if (a.kind === "zone" || a.kind === "area") {
     const x = Math.min(a.from.x, a.to.x), y = Math.min(a.from.y, a.to.y);
-    const w = Math.abs(a.to.x - a.from.x), h = Math.abs(a.to.y - a.from.y);
+    const { w, h, area } = rectDims(a.from, a.to);
     const cx = x + w / 2, cy = y + h / 2;
+    const s = 0.9 + 0.1 * e;
+    const isArea = a.kind === "area";
+    const col = a.color ?? (isArea ? "var(--board-line)" : "var(--board-spot)");
+    const dims = isArea || selected;
     return (
-      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
-        <rect x={x} y={y} width={w} height={h} rx={0.6} fill="url(#hatch)" stroke="var(--board-spot)" strokeWidth={selected ? 0.45 : 0.3} strokeDasharray="1 0.6" />
-        <rect x={x} y={y} width={w} height={h} rx={0.6} fill="var(--board-spot)" opacity={0.12} />
-        {a.label && (
-          <text x={cx} y={cy} transform={rotated ? `rotate(90 ${cx} ${cy})` : undefined} textAnchor="middle" dominantBaseline="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>{a.label.toUpperCase()}</text>
+      <g onPointerDown={onPointerDown} style={cursor}>
+        <g opacity={e} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
+          {isArea ? (
+            <rect x={x} y={y} width={w} height={h} rx={0.3} fill={col} fillOpacity={0.1} stroke={col} strokeWidth={selected ? 0.4 : 0.28} />
+          ) : (
+            <>
+              <rect x={x} y={y} width={w} height={h} rx={0.6} fill="url(#hatch)" stroke={col} strokeWidth={selected ? 0.45 : 0.3} strokeDasharray="1 0.6" />
+              <rect x={x} y={y} width={w} height={h} rx={0.6} fill={col} opacity={0.12} />
+            </>
+          )}
+          {isArea && [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([px, py], i) => <circle key={i} cx={px} cy={py} r={0.35} fill={col} />)}
+          {a.label && (
+            <text x={cx} y={cy} transform={rotated ? `rotate(90 ${cx} ${cy})` : undefined} textAnchor="middle" dominantBaseline="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>{a.label.toUpperCase()}</text>
+          )}
+          {isArea && !a.label && w > 6 && h > 4 && (
+            <text x={cx} y={cy} transform={rotated ? `rotate(90 ${cx} ${cy})` : undefined} textAnchor="middle" dominantBaseline="middle" fontSize={1.4} fontWeight={700} fill="var(--board-ink)" opacity={0.8}>{Math.round(area)} m²</text>
+          )}
+        </g>
+        {r < 1 && (
+          <rect x={x} y={y} width={w} height={h} rx={0.4} pathLength={1} fill="none" stroke="var(--board-ink)" strokeWidth={0.35} strokeDasharray={`${e} 1`} opacity={1 - e * 0.6} pointerEvents="none" />
+        )}
+        {dims && (
+          <>
+            <Ruler a={{ x, y }} b={{ x: x + w, y }} side={{ x: 0, y: -1.8 }} text={fmtM(w * e)} rotated={rotated} opacity={Math.min(1, r * 2)} />
+            <Ruler a={{ x: x + w, y }} b={{ x: x + w, y: y + h }} side={{ x: 1.8, y: 0 }} text={fmtM(h * e)} rotated={rotated} opacity={Math.min(1, r * 2)} />
+          </>
         )}
       </g>
     );
@@ -92,54 +146,51 @@ export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointer
     const d = Math.hypot(a.to.x - a.from.x, a.to.y - a.from.y);
     const ang = Math.atan2(a.to.y - a.from.y, a.to.x - a.from.x);
     const nx = -Math.sin(ang) * 0.8, ny = Math.cos(ang) * 0.8;
-    const mx = (a.from.x + a.to.x) / 2, my = (a.from.y + a.to.y) / 2;
+    const end = { x: a.from.x + (a.to.x - a.from.x) * e, y: a.from.y + (a.to.y - a.from.y) * e };
+    const mx = (a.from.x + end.x) / 2, my = (a.from.y + end.y) / 2;
+    const shown = d * e;
+    const pop = Math.min(1, r * 1.6);
     return (
-      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+      <g onPointerDown={onPointerDown} style={cursor}>
         <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="transparent" strokeWidth={3} />
-        <line x1={a.from.x} y1={a.from.y} x2={a.to.x} y2={a.to.y} stroke="var(--board-ink)" strokeWidth={selected ? 0.4 : 0.28} strokeDasharray="0.7 0.5" />
-        {[a.from, a.to].map((p, i) => <line key={i} x1={p.x - nx} y1={p.y - ny} x2={p.x + nx} y2={p.y + ny} stroke="var(--board-ink)" strokeWidth={0.3} />)}
-        <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""}`}>
+        <line x1={a.from.x} y1={a.from.y} x2={end.x} y2={end.y} stroke="var(--board-ink)" strokeWidth={selected ? 0.4 : 0.28} strokeDasharray="0.7 0.5" />
+        {r < 1 && <circle cx={end.x} cy={end.y} r={0.7} fill="var(--board-ink)" opacity={0.85} />}
+        {[a.from, end].map((p, i) => <line key={i} x1={p.x - nx} y1={p.y - ny} x2={p.x + nx} y2={p.y + ny} stroke="var(--board-ink)" strokeWidth={0.3} />)}
+        <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""} scale(${0.6 + 0.4 * pop})`} opacity={pop}>
           <rect x={-4} y={-1.6} width={8} height={3.2} rx={1.6} fill="var(--board-shadow)" opacity={0.9} />
-          <text textAnchor="middle" dominantBaseline="middle" fontSize={2} fontWeight={800} fill="var(--board-ink)">{d.toFixed(d < 10 ? 1 : 0)} M</text>
+          <text textAnchor="middle" dominantBaseline="middle" fontSize={2} fontWeight={800} fill="var(--board-ink)">{shown.toFixed(d < 10 ? 1 : 0)} M</text>
         </g>
       </g>
     );
   }
   const c = controlPoint(a.from, a.to, a.bend);
-  const end = a.to;
-  const pre = bezier(a.from, c, a.to, 0.94);
-  const ang = Math.atan2(end.y - pre.y, end.x - pre.x);
-  const color = a.kind === "pass" ? "var(--board-pass)" : a.kind === "run" || a.kind === "dribble" ? "var(--board-run)" : "var(--board-line)";
+  const isLine = a.kind === "line";
+  const tEnd = (isLine ? 1 : 0.94) * e;
+  const tip = bezier(a.from, c, a.to, e);
+  const pre = bezier(a.from, c, a.to, Math.max(0, e - 0.06));
+  const ang = Math.atan2(tip.y - pre.y, tip.x - pre.x);
+  const color = a.color ?? (a.kind === "pass" ? "var(--board-pass)" : a.kind === "run" || a.kind === "dribble" ? "var(--board-run)" : "var(--board-line)");
   const head = 1.4;
-  const p1 = { x: end.x - head * Math.cos(ang - 0.45), y: end.y - head * Math.sin(ang - 0.45) };
-  const p2 = { x: end.x - head * Math.cos(ang + 0.45), y: end.y - head * Math.sin(ang + 0.45) };
+  const p1 = { x: tip.x - head * Math.cos(ang - 0.45), y: tip.y - head * Math.sin(ang - 0.45) };
+  const p2 = { x: tip.x - head * Math.cos(ang + 0.45), y: tip.y - head * Math.sin(ang + 0.45) };
   const mid = bezier(a.from, c, a.to, 0.5);
+  const steps = 36;
+  const curve = Array.from({ length: steps + 1 }, (_, i) => bezier(a.from, c, a.to, (i / steps) * tEnd));
+  const wavy = a.kind === "dribble" ? wavyPoints(a.from, c, a.to) : [];
+  const wavyShown = wavy.slice(0, Math.max(2, Math.ceil(wavy.length * e)));
+  const toPts = (ps: Pt[]) => ps.map((p) => `${p.x},${p.y}`).join(" ");
   return (
-    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
-      <path d={`M${a.from.x} ${a.from.y} Q${c.x} ${c.y} ${end.x} ${end.y}`} fill="none" stroke="transparent" strokeWidth={3} />
-      {a.kind === "dribble" ? (
-        <polyline
-          points={wavyPoints(a.from, c, a.to).map((p) => `${p.x},${p.y}`).join(" ")}
-          fill="none"
-          stroke={color}
-          strokeWidth={selected ? 0.55 : 0.4}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
+    <g onPointerDown={onPointerDown} style={cursor}>
+      <path d={`M${a.from.x} ${a.from.y} Q${c.x} ${c.y} ${a.to.x} ${a.to.y}`} fill="none" stroke="transparent" strokeWidth={3} />
+      {e > 0.01 && (a.kind === "dribble" ? (
+        <polyline points={toPts(wavyShown)} fill="none" stroke={color} strokeWidth={selected ? 0.55 : 0.4} strokeLinecap="round" strokeLinejoin="round" />
       ) : (
-      <path
-        d={`M${a.from.x} ${a.from.y} Q${c.x} ${c.y} ${pre.x} ${pre.y}`}
-        fill="none"
-        stroke={color}
-        strokeWidth={selected ? 0.6 : 0.42}
-        strokeDasharray={a.kind === "run" ? "1.1 0.9" : undefined}
-        strokeLinecap="round"
-        opacity={0.95}
-      />
-      )}
-      {a.kind !== "line" && <path d={`M${end.x} ${end.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} />}
+        <polyline points={toPts(curve)} fill="none" stroke={color} strokeWidth={selected ? 0.6 : 0.42} strokeDasharray={a.kind === "run" ? "1.1 0.9" : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
+      ))}
+      {r < 1 && e > 0.01 && <circle cx={tip.x} cy={tip.y} r={0.55} fill={color} opacity={0.9} />}
+      {!isLine && e > 0.05 && <path d={`M${tip.x} ${tip.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} opacity={Math.min(1, e * 1.5)} />}
       {a.label && (
-        <text x={mid.x} y={mid.y - 1.4} transform={rotated ? `rotate(90 ${mid.x} ${mid.y})` : undefined} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
+        <text x={mid.x} y={mid.y - 1.4} opacity={Math.max(0, (r - 0.6) / 0.4)} transform={rotated ? `rotate(90 ${mid.x} ${mid.y})` : undefined} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
           {a.label.toUpperCase()}
         </text>
       )}
@@ -160,46 +211,153 @@ function Kit({ item }: { item: BoardItem }) {
   );
 }
 
-function Token({ item }: { item: BoardItem }) {
+function Token({ item, photo }: { item: BoardItem; photo?: string }) {
   const gid = `g-${item.team ?? "home"}`;
   return (
     <g>
       <ellipse cx={0.25} cy={1.75} rx={1.9} ry={0.65} fill="var(--board-shadow)" />
       <circle r={1.85} fill="var(--board-ink)" />
       <circle r={1.6} fill={`url(#${gid})`} />
-      <ellipse cx={-0.35} cy={-0.75} rx={1} ry={0.45} fill="var(--board-ink)" opacity={0.35} />
-      <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill="var(--board-ink)">{item.number ?? ""}</text>
+      {photo ? (
+        <>
+          <defs><clipPath id={`ph-${item.id}`}><circle r={1.38} /></clipPath></defs>
+          <image href={photo} x={-1.38} y={-1.38} width={2.76} height={2.76} preserveAspectRatio="xMidYMid slice" clipPath={`url(#ph-${item.id})`} />
+          <ellipse cx={-0.35} cy={-0.8} rx={0.9} ry={0.35} fill="var(--board-ink)" opacity={0.18} />
+          {item.number != null && (
+            <g transform="translate(1.25 1.2)">
+              <circle r={0.68} fill={`url(#${gid})`} stroke="var(--board-ink)" strokeWidth={0.12} />
+              <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={800} fill="var(--board-ink)">{item.number}</text>
+            </g>
+          )}
+        </>
+      ) : (
+        <>
+          <ellipse cx={-0.35} cy={-0.75} rx={1} ry={0.45} fill="var(--board-ink)" opacity={0.35} />
+          <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill="var(--board-ink)">{item.number ?? ""}</text>
+        </>
+      )}
     </g>
   );
 }
 
-export function FormationMarkingShape({ points, style, selected, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+export function FormationMarkingShape({ points, style, selected, color, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; color?: string; onPointerDown?: (e: React.PointerEvent) => void }) {
   if (points.length < 2) return null;
   const value = points.map((p) => `${p.x},${p.y}`).join(" ");
   const filled = style === "filled" && points.length >= 3;
-  const stroke = selected ? "var(--board-pass)" : "var(--board-spot)";
+  const col = color ?? "var(--board-spot)";
+  const sw = selected ? 0.5 : 0.34;
   return (
     <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
-      {filled && <polygon points={value} fill="var(--board-spot)" opacity={0.16} />}
-      {filled && <polygon points={value} fill="url(#hatch)" opacity={0.65} />}
+      {filled && <polygon points={value} fill={col} opacity={0.18} />}
+      {filled ? <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} /> : <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />}
+      {selected && (filled ? <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinejoin="round" /> : <polyline points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinecap="round" strokeLinejoin="round" />)}
       {filled ? (
-        <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} />
+        <polygon points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinejoin="round" />
       ) : (
-        <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />
-      )}
-      {filled ? (
-        <polygon points={value} fill="none" stroke={stroke} strokeWidth={selected ? 0.5 : 0.34} strokeLinejoin="round" />
-      ) : (
-        <polyline points={value} fill="none" stroke={stroke} strokeWidth={selected ? 0.5 : 0.34} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
       )}
     </g>
   );
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rotated, labelMode = "both", stand = false }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
-  const showNum = labelMode === "both" || labelMode === "number";
-  const showName = labelMode === "both" || labelMode === "name";
-  const shown: BoardItem = item.kind === "player" && !showNum ? { ...item, number: undefined } : item;
+/** Ceiling spotlight beam in screen space: lamp at the very top of the frame, cone down onto the player. */
+export function CeilingBeam({ x, y, top, k = 1 }: { x: number; y: number; top: number; k?: number }) {
+  const bw = 4.2 * k, tw = 1.1 * k;
+  const by = y + 1.2 * k;
+  return (
+    <g pointerEvents="none" style={{ mixBlendMode: "screen" }}>
+      <polygon points={`${x - tw},${top} ${x + tw},${top} ${x + bw},${by} ${x - bw},${by}`} fill="url(#spot-beam)" filter="url(#spot-soft)" />
+      <polygon points={`${x - tw * 0.4},${top} ${x + tw * 0.4},${top} ${x + bw * 0.5},${by} ${x - bw * 0.5},${by}`} fill="url(#spot-core)" />
+      <ellipse cx={x} cy={top} rx={2.2 * k} ry={0.9 * k} fill="#ffffff" opacity={0.9} filter="url(#spot-soft)" />
+    </g>
+  );
+}
+
+function PulseRings({ clock }: { clock?: number }) {
+  const ring = (offset: number, i: number) => {
+    if (clock === undefined) {
+      return (
+        <circle key={i} r={2.6} fill="none" stroke="var(--board-ink)" strokeWidth={0.22}>
+          <animate attributeName="r" values="2.5;4.6" dur="1.5s" begin={`${offset * 1.5}s`} repeatCount="indefinite" />
+          <animate attributeName="opacity" values="0.95;0" dur="1.5s" begin={`${offset * 1.5}s`} repeatCount="indefinite" />
+        </circle>
+      );
+    }
+    const ph = ((clock / 1.5 + offset) % 1 + 1) % 1;
+    return <circle key={i} r={2.5 + ph * 2.1} fill="none" stroke="var(--board-ink)" strokeWidth={0.22} opacity={0.95 * (1 - ph)} />;
+  };
+  return (
+    <g pointerEvents="none">
+      <circle r={2.75} fill="none" stroke="var(--board-ink)" strokeWidth={0.5} opacity={0.25} filter="url(#spot-soft)" />
+      <circle r={2.65} fill="none" stroke="var(--board-ink)" strokeWidth={0.18} opacity={0.9} />
+      {ring(0, 0)}
+      {ring(0.5, 1)}
+    </g>
+  );
+}
+
+function TextItem({ item, reveal }: { item: BoardItem; reveal: number }) {
+  const fx = item.textFx ?? "none";
+  const e = fx === "none" ? 1 : easeOut(reveal);
+  const raw = (item.label || "TEXT").toUpperCase();
+  const label = fx === "type" ? raw.slice(0, Math.ceil(raw.length * Math.min(1, reveal * 1.15))) : raw;
+  const size = item.textSize ?? 2;
+  const col = item.color ?? "var(--board-pass)";
+  const op = fx === "fade" || fx === "rise" ? e : 1;
+  const dy = fx === "rise" ? (1 - e) * 2.5 : 0;
+  const w = raw.length * size * 0.66 + size;
+  const body = (
+    <>
+      {item.textBg && <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.6} rx={size * 0.35} fill="var(--board-shadow)" opacity={0.85} />}
+      {item.text3d && [4, 3, 2, 1].map((i) => (
+        <text key={i} y={i * size * 0.05} textAnchor="middle" fontSize={size} fontWeight={900} fill="var(--board-shadow)" letterSpacing={size * 0.1} opacity={0.9}>{label}</text>
+      ))}
+      <text textAnchor="middle" fontSize={size} fontWeight={item.text3d ? 900 : 800} fill={col} letterSpacing={size * 0.1} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={item.text3d ? 0.12 : 0.3}>{label}</text>
+    </>
+  );
+  return (
+    <g opacity={op} transform={`translate(0 ${dy})`}>
+      {item.text3d ? <g transform="scale(1 0.62) skewX(-14)">{body}</g> : body}
+    </g>
+  );
+}
+
+function ConeShape({ color, tall }: { color: string; tall: boolean }) {
+  if (!tall) {
+    return (
+      <g>
+        <ellipse cx={0.25} cy={0.35} rx={1.05} ry={0.75} fill="var(--board-shadow)" opacity={0.8} />
+        <circle r={0.95} fill={color} />
+        <circle r={0.95} fill="url(#eq-shade-r)" />
+        <circle r={0.62} fill="none" stroke="var(--board-shadow)" strokeWidth={0.08} opacity={0.5} />
+        <circle r={0.28} fill="var(--board-shadow)" opacity={0.85} />
+        <path d="M-0.7 -0.45 A0.85 0.85 0 0 1 0.2 -0.85" fill="none" stroke="#ffffff" strokeWidth={0.12} strokeLinecap="round" opacity={0.7} />
+      </g>
+    );
+  }
+  return (
+    <g>
+      <ellipse cx={0.6} cy={0.35} rx={1.5} ry={0.5} fill="var(--board-shadow)" opacity={0.75} />
+      <path d="M-1.15 0 L-1.15 0.32 Q0 0.75 1.15 0.32 L1.15 0 Z" fill={color} />
+      <path d="M-1.15 0 L-1.15 0.32 Q0 0.75 1.15 0.32 L1.15 0 Z" fill="url(#eq-shade-h)" />
+      <ellipse cx={0} cy={0} rx={1.15} ry={0.38} fill={color} />
+      <path d="M-0.85 0 L-0.16 -2.7 Q0 -2.82 0.16 -2.7 L0.85 0 Q0 0.32 -0.85 0 Z" fill={color} />
+      <path d="M-0.85 0 L-0.16 -2.7 Q0 -2.82 0.16 -2.7 L0.85 0 Q0 0.32 -0.85 0 Z" fill="url(#eq-shade-h)" />
+      <path d="M-0.55 -1.15 L0.55 -1.15 L0.42 -1.7 L-0.42 -1.7 Z" fill="#ffffff" opacity={0.85} />
+      <path d="M-0.38 -0.4 L-0.1 -2.4" stroke="#ffffff" strokeWidth={0.1} strokeLinecap="round" opacity={0.55} />
+    </g>
+  );
+}
+
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+  const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
+  const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
+  const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
+  const showName = labelMode === "both" || labelMode === "name" || labelMode === "photo-name";
+  const shown: BoardItem = item.kind === "player" && !showNum && !usePhoto ? { ...item, number: undefined } : usePhoto && labelMode === "photo-name" ? { ...item, number: undefined } : item;
+  const ec = equipColor(item.color);
+  const tall = item.variant === "tall" || stand;
+  const standScale = stand && !["cone", "text", "pole", "mannequin", "hurdle"].includes(item.kind);
   return (
     <g>
       {item.kind === "ball" && trail && trail.length > 1 && (
@@ -215,29 +373,18 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
           })}
         </g>
       )}
-      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${stand && item.kind !== "cone" && item.kind !== "text" ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
-        {spot && (
-          <g>
-            <circle r={3.6} fill="none" stroke="#ffffff" strokeWidth={0.25} opacity={0.8}>
-              <animate attributeName="r" values="2.6;4.4;2.6" dur="1.6s" repeatCount="indefinite" />
-              <animate attributeName="opacity" values="0.9;0.1;0.9" dur="1.6s" repeatCount="indefinite" />
-            </circle>
-          </g>
-        )}
+      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g pointerEvents="none">
-            {/* ceiling spotlight: lamp above, widening soft cone, bright floor pool */}
-            <polygon points="-0.9,-15 0.9,-15 4.2,1.2 -4.2,1.2" fill="url(#spot-beam)" filter="url(#spot-soft)" />
-            <polygon points="-0.4,-15 0.4,-15 2.2,1.2 -2.2,1.2" fill="url(#spot-core)" />
-            <ellipse cx={0} cy={-15} rx={1.1} ry={0.35} fill="#ffffff" opacity={0.95} filter="url(#spot-soft)" />
-            <ellipse cx={0} cy={1.2} rx={4.6} ry={1.8} fill="url(#spot-pool)" />
-            <ellipse cx={0} cy={1.2} rx={3.9} ry={1.5} fill="none" stroke="#ffffff" strokeWidth={0.15} opacity={0.6} />
+            <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
+            <ellipse cx={0} cy={1.2} rx={3.9} ry={1.5} fill="none" stroke="#ffffff" strokeWidth={0.12} opacity={0.5} />
           </g>
         )}
+        {pulse && <PulseRings clock={clock} />}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
-        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" ? <Kit item={shown} /> : <Token item={shown} />}</g>}
+        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" && !usePhoto ? <Kit item={shown} /> : <Token item={shown} photo={usePhoto ? photo : undefined} />}</g>}
         {item.kind === "player" && showName && item.label && (
-          <text y={-2.6} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
+          <text y={-2.9} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
             {item.label.toUpperCase()}
           </text>
         )}
@@ -255,9 +402,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
               </defs>
               <circle r={0.8} fill={`url(#ballshade-${item.id})`} />
               <g clipPath={`url(#ballclip-${item.id})`} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
-                {/* centre pentagon */}
                 <path d="M0 -0.26 L0.25 -0.08 L0.155 0.21 L-0.155 0.21 L-0.25 -0.08 Z" />
-                {/* edge pentagons */}
                 <path d="M0 -0.82 L0.24 -0.7 L0.17 -0.52 L-0.17 -0.52 L-0.24 -0.7 Z" />
                 <path d="M0.78 -0.27 L0.82 0.05 L0.6 0.12 L0.5 -0.15 L0.62 -0.35 Z" />
                 <path d="M-0.78 -0.27 L-0.82 0.05 L-0.6 0.12 L-0.5 -0.15 L-0.62 -0.35 Z" />
@@ -272,47 +417,60 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
             </g>
           </g>
         )}
-        {item.kind === "cone" && (
+        {item.kind === "cone" && <ConeShape color={ec} tall={tall} />}
+        {item.kind === "pole" && (tall ? (
           <g>
-            <circle r={0.75} fill="none" stroke={item.color === "b" ? "var(--board-cone-2)" : "var(--board-cone)"} strokeWidth={0.45} />
-            <circle r={0.2} fill={item.color === "b" ? "var(--board-cone-2)" : "var(--board-cone)"} />
+            <ellipse cx={0.9} cy={0.25} rx={1.4} ry={0.35} fill="var(--board-shadow)" opacity={0.7} />
+            <ellipse cx={0} cy={0} rx={0.7} ry={0.25} fill="var(--board-shorts)" />
+            <rect x={-0.17} y={-4.2} width={0.34} height={4.2} rx={0.12} fill={ec} />
+            <rect x={-0.17} y={-4.2} width={0.34} height={4.2} rx={0.12} fill="url(#eq-shade-h)" />
+            {[-1.2, -2.6].map((y) => <rect key={y} x={-0.17} y={y} width={0.34} height={0.4} fill="#ffffff" opacity={0.85} />)}
+            <circle cx={0} cy={-4.25} r={0.2} fill="#ffffff" />
           </g>
-        )}
-        {item.kind === "pole" && (
+        ) : (
           <g>
-            <line x1={0.15} y1={0} x2={1.3} y2={0.6} stroke="var(--board-shadow)" strokeWidth={0.35} />
-            <rect x={-0.15} y={-3.6} width={0.3} height={3.6} fill="var(--board-pole)" />
-            <rect x={-0.15} y={-3.9} width={0.3} height={0.5} fill="var(--board-shorts)" />
+            <ellipse cx={0.2} cy={0.25} rx={0.75} ry={0.55} fill="var(--board-shadow)" opacity={0.8} />
+            <circle r={0.62} fill="var(--board-shorts)" />
+            <circle r={0.42} fill={ec} />
+            <circle r={0.42} fill="url(#eq-shade-r)" />
+            <circle r={0.12} fill="#ffffff" opacity={0.9} />
           </g>
-        )}
+        ))}
         {item.kind === "mannequin" && (
           <g>
-            <ellipse cx={0.5} cy={0.4} rx={1.4} ry={0.45} fill="var(--board-shadow)" />
+            <ellipse cx={0.6} cy={0.4} rx={1.5} ry={0.45} fill="var(--board-shadow)" opacity={0.8} />
             <rect x={-0.9} y={0} width={1.8} height={0.35} rx={0.1} fill="var(--board-shorts)" />
-            <path d="M-0.7 0 L-0.8 -3.2 Q0 -3.6 0.8 -3.2 L0.7 0 Z" fill="var(--board-cone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
-            <circle cx={0} cy={-3.85} r={0.55} fill="var(--board-cone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
-            <line x1={-0.75} y1={-1.6} x2={0.75} y2={-1.6} stroke="var(--board-ink)" strokeWidth={0.12} opacity={0.6} />
+            <path d="M-0.7 0 L-0.85 -3.2 Q0 -3.65 0.85 -3.2 L0.7 0 Z" fill={ec} />
+            <path d="M-0.7 0 L-0.85 -3.2 Q0 -3.65 0.85 -3.2 L0.7 0 Z" fill="url(#eq-shade-h)" />
+            <circle cx={0} cy={-3.9} r={0.55} fill={ec} />
+            <circle cx={0} cy={-3.9} r={0.55} fill="url(#eq-shade-r)" />
+            <line x1={-0.78} y1={-1.6} x2={0.78} y2={-1.6} stroke="#ffffff" strokeWidth={0.14} opacity={0.6} />
           </g>
         )}
         {item.kind === "hurdle" && (
           <g>
-            <line x1={-1.4} y1={0.5} x2={1.6} y2={0.5} stroke="var(--board-shadow)" strokeWidth={0.4} />
-            <line x1={-1.5} y1={0} x2={-1.5} y2={-1.1} stroke="var(--board-ink)" strokeWidth={0.18} />
-            <line x1={1.5} y1={0} x2={1.5} y2={-1.1} stroke="var(--board-ink)" strokeWidth={0.18} />
-            <rect x={-1.6} y={-1.25} width={3.2} height={0.35} rx={0.1} fill={item.color === "b" ? "var(--board-cone-2)" : "var(--board-cone)"} />
+            <line x1={-1.2} y1={0.55} x2={1.9} y2={0.55} stroke="var(--board-shadow)" strokeWidth={0.45} strokeLinecap="round" opacity={0.75} />
+            {[-1.5, 1.5].map((x) => (
+              <g key={x}>
+                <rect x={x - 0.12} y={-1.15} width={0.24} height={1.15} rx={0.08} fill={ec} />
+                <rect x={x - 0.12} y={-1.15} width={0.24} height={1.15} rx={0.08} fill="url(#eq-shade-h)" />
+                <ellipse cx={x} cy={0} rx={0.35} ry={0.12} fill="var(--board-shorts)" />
+              </g>
+            ))}
+            <rect x={-1.65} y={-1.35} width={3.3} height={0.38} rx={0.12} fill={ec} />
+            <rect x={-1.65} y={-1.35} width={3.3} height={0.38} rx={0.12} fill="url(#eq-shade-v)" />
           </g>
         )}
         {item.kind === "goal" && (
           <g>
-            <rect x={-2.6} y={-1.3} width={5.2} height={2} fill="var(--board-shadow)" opacity={0.5} />
-            <rect x={-2.5} y={-1.6} width={5} height={1.8} fill="url(#net)" stroke="var(--board-ink)" strokeWidth={0.25} />
+            <path d="M-2.5 0.2 L2.5 0.2 L3.1 -1.1 L-1.9 -1.1 Z" fill="var(--board-shadow)" opacity={0.45} />
+            <path d="M-2.5 -1.8 L-1.9 -2.5 L3.1 -2.5 L2.5 -1.8 Z" fill="url(#net)" />
+            <rect x={-2.5} y={-1.8} width={5} height={2} fill="url(#net)" />
+            <path d="M-2.5 0.2 L-2.5 -1.8 L2.5 -1.8 L2.5 0.2" fill="none" stroke="#ffffff" strokeWidth={0.28} strokeLinejoin="round" />
+            <path d="M-2.5 -1.8 L-1.9 -2.5 L3.1 -2.5 L2.5 -1.8 M3.1 -2.5 L3.1 -0.7" fill="none" stroke="#ffffff" strokeWidth={0.14} opacity={0.75} />
           </g>
         )}
-        {item.kind === "text" && (
-          <text textAnchor="middle" fontSize={2} fontWeight={800} fill="var(--board-pass)" letterSpacing={0.2} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
-            {(item.label || "TEXT").toUpperCase()}
-          </text>
-        )}
+        {item.kind === "text" && <TextItem item={item} reveal={reveal} />}
       </g>
     </g>
   );
@@ -344,6 +502,21 @@ export const BoardDefs = () => (
     <pattern id="hatch" width={1.4} height={1.4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <line x1={0} y1={0} x2={0} y2={1.4} stroke="var(--board-spot)" strokeWidth={0.35} opacity={0.7} />
     </pattern>
+    <linearGradient id="eq-shade-h" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stopColor="#000000" stopOpacity={0.4} />
+      <stop offset="38%" stopColor="#ffffff" stopOpacity={0.35} />
+      <stop offset="55%" stopColor="#ffffff" stopOpacity={0.05} />
+      <stop offset="100%" stopColor="#000000" stopOpacity={0.5} />
+    </linearGradient>
+    <linearGradient id="eq-shade-v" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.45} />
+      <stop offset="100%" stopColor="#000000" stopOpacity={0.4} />
+    </linearGradient>
+    <radialGradient id="eq-shade-r" cx="35%" cy="30%" r="80%">
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.55} />
+      <stop offset="50%" stopColor="#ffffff" stopOpacity={0} />
+      <stop offset="100%" stopColor="#000000" stopOpacity={0.45} />
+    </radialGradient>
     <pattern id="net" width={0.5} height={0.5} patternUnits="userSpaceOnUse">
       <path d="M0 0 L0.5 0.5 M0.5 0 L0 0.5" stroke="var(--board-ink)" strokeWidth={0.05} opacity={0.8} />
     </pattern>
