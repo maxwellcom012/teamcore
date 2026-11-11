@@ -544,7 +544,7 @@ export function TacticsStudio() {
   const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
   const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
   const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
-  const patchArrow = (p: { bend?: number; label?: string }) => update((d) => { const a = d.stages[stage].arrows.find((x) => x.id === sel!.id); if (a) Object.assign(a, p); return d; });
+  const patchArrow = (p: { bend?: number; label?: string; color?: string }) => update((d) => { const a = d.stages[stage].arrows.find((x) => x.id === sel!.id); if (a) Object.assign(a, p); return d; });
 
   // draw order: equipment, arrows, players, ball, text
   const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, hurdle: 2, mannequin: 3, player: 4, ball: 5, text: 6 };
