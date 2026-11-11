@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, type CameraMode, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -394,33 +394,45 @@ export function TacticsStudio() {
     : cur.arrows;
   const shownStage = animating ? stageIndexAt(doc, time!) : stage;
 
-  // broadcast camera: subtle zoom, damped pan toward the target (ball, action or a fixed zone)
+  // broadcast camera: subtle zoom, damped pan toward the target. Each stage may pick its own camera.
+  const stageCamsUsed = doc.stages.some((st) => st.camera);
   const effCam = useMemo(() => {
-    if (!(follow && animating)) { smoothRef.current = null; return cam; }
-    let tx: number, ty: number, k: number;
-    const zone = cameraZone(camMode);
-    if (zone) {
-      const a = toDisplay({ x: zone.x0, y: zone.y0 }, rotated), b = toDisplay({ x: zone.x1, y: zone.y1 }, rotated);
-      const w = Math.abs(b.x - a.x) + 6, h = Math.abs(b.y - a.y) + 6;
-      k = Math.min(1.9, Math.max(1, Math.min(vb.w / w, vb.h / h)));
-      tx = (a.x + b.x) / 2; ty = (a.y + b.y) / 2;
+    if (!animating || !(follow || stageCamsUsed)) { smoothRef.current = null; return cam; }
+    const sc = stageCameraAt(doc, stageIndexAt(doc, time!), camMode);
+    const clampCam = (k: number, tx: number, ty: number) => {
+      const minX = vb.x + vb.w - (vb.x + vb.w) * k, maxX = vb.x - vb.x * k;
+      const minY = vb.y + vb.h - (vb.y + vb.h) * k, maxY = vb.y - vb.y * k;
+      return { k, x: Math.min(maxX, Math.max(minX, centre.x - tx * k)), y: Math.min(maxY, Math.max(minY, centre.y - ty * k)) };
+    };
+    let target: { k: number; x: number; y: number };
+    if (sc.mode === "custom") {
+      const d = toDisplay(sc.center!, rotated);
+      target = clampCam(Math.min(3, Math.max(1, sc.k!)), d.x, d.y);
+    } else if (sc.mode === "off") {
+      // a stage set to "wide" eases back to the full view; the board default keeps the manual view
+      target = doc.stages[stageIndexAt(doc, time!)]?.camera ? { k: 1, x: 0, y: 0 } : cam;
     } else {
-      let pts: Pt[] = ballP ? [ballP] : [];
-      if (camMode === "action") {
-        const movers = doc.items.filter((it) => it.kind === "player").map((it) => ({ p: positionAt(doc, it.id, time!), v: velocityAt(doc, it.id, time!) }))
-          .filter((m) => m.p && m.v && Math.hypot(m.v.x, m.v.y) > 1.5).map((m) => m.p!);
-        pts = pts.concat(movers);
+      const zone = cameraZone(sc.mode);
+      if (zone) {
+        const a = toDisplay({ x: zone.x0, y: zone.y0 }, rotated), b = toDisplay({ x: zone.x1, y: zone.y1 }, rotated);
+        const w = Math.abs(b.x - a.x) + 6, h = Math.abs(b.y - a.y) + 6;
+        target = clampCam(Math.min(1.9, Math.max(1, Math.min(vb.w / w, vb.h / h))), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      } else {
+        let pts: Pt[] = ballP ? [ballP] : [];
+        if (sc.mode === "action") {
+          const movers = doc.items.filter((it) => it.kind === "player").map((it) => ({ p: positionAt(doc, it.id, time!), v: velocityAt(doc, it.id, time!) }))
+            .filter((m) => m.p && m.v && Math.hypot(m.v.x, m.v.y) > 1.5).map((m) => m.p!);
+          pts = pts.concat(movers);
+        }
+        if (!pts.length) target = smoothRef.current ?? cam;
+        else {
+          const d = pts.map((q) => toDisplay(q, rotated));
+          const mx = d.reduce((s, q) => s + q.x, 0) / d.length, my = d.reduce((s, q) => s + q.y, 0) / d.length;
+          // camera drifts only part way toward the subject, like a broadcast operator
+          target = clampCam(sc.mode === "action" ? 1.12 : 1.2, centre.x + (mx - centre.x) * 0.75, centre.y + (my - centre.y) * 0.75);
+        }
       }
-      if (!pts.length) return cam;
-      const d = pts.map((q) => toDisplay(q, rotated));
-      const mx = d.reduce((s, q) => s + q.x, 0) / d.length, my = d.reduce((s, q) => s + q.y, 0) / d.length;
-      k = camMode === "action" ? 1.12 : 1.2;
-      // camera drifts only part way toward the subject, like a broadcast operator
-      tx = centre.x + (mx - centre.x) * 0.75; ty = centre.y + (my - centre.y) * 0.75;
     }
-    const minX = vb.x + vb.w - (vb.x + vb.w) * k, maxX = vb.x - vb.x * k;
-    const minY = vb.y + vb.h - (vb.y + vb.h) * k, maxY = vb.y - vb.y * k;
-    const target = { k, x: Math.min(maxX, Math.max(minX, centre.x - tx * k)), y: Math.min(maxY, Math.max(minY, centre.y - ty * k)) };
     const prev = smoothRef.current;
     const t = time!;
     if (!prev || t < prev.t || t - prev.t > 1) { smoothRef.current = { ...target, t }; return target; }
@@ -429,7 +441,15 @@ export function TacticsStudio() {
     smoothRef.current = next;
     return next;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [follow, camMode, animating, time, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h, doc]);
+  }, [follow, stageCamsUsed, camMode, animating, time, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h, doc]);
+
+  // per-stage camera editing
+  const stageCam = cur.camera;
+  const setStageCam = (c: StageCamera | undefined) => update((d) => { if (c) d.stages[stage].camera = c; else delete d.stages[stage].camera; return d; });
+  const captureView = () => {
+    const d = { x: (centre.x - cam.x) / cam.k, y: (centre.y - cam.y) / cam.k };
+    setStageCam({ mode: "custom", center: fromDisplay(d, rotated), k: Math.round(Math.min(3, Math.max(1, cam.k)) * 100) / 100 });
+  };
 
   // ---------- persistence ----------
   const qc = useQueryClient();
@@ -671,9 +691,9 @@ export function TacticsStudio() {
           </Select>
           <Button size="icon" variant={loop ? "default" : "ghost"} className="h-8 w-8" aria-label="Loop" aria-pressed={loop} onClick={() => setLoop((l) => !l)}><Repeat className="h-4 w-4" /></Button>
           <Select value={camMode} onValueChange={(v) => setCamMode(v as CameraMode)}>
-            <SelectTrigger className="h-8 w-40" aria-label="Camera"><SelectValue /></SelectTrigger>
+            <SelectTrigger className="h-8 w-48" aria-label="Default camera" title="Used by every stage that has no camera of its own"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="off">Camera: fixed</SelectItem>
+              <SelectItem value="off">Default camera: fixed</SelectItem>
               <SelectItem value="ball">Follow ball</SelectItem>
               <SelectItem value="action">Follow action</SelectItem>
               <SelectItem value="att-third">Attacking third</SelectItem>
@@ -688,12 +708,37 @@ export function TacticsStudio() {
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
             <Button key={i} size="sm" variant={(animating ? shownStage : stage) === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
-              Stage {i + 1}
+              Stage {i + 1}{doc.stages[i].camera && <Video className="ml-1 h-3 w-3" aria-label="Has its own camera" />}
             </Button>
           ))}
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }}><Plus className="h-4 w-4" />Stage</Button>
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }} title="Duplicate current stage"><Copy className="h-4 w-4" /></Button>
           {doc.stages.length > 1 && <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => { stop(); deleteStage(); }}>Delete stage</Button>}
+          <Select value={stageCam?.mode ?? "default"} onValueChange={(v) => {
+            if (v === "default") setStageCam(undefined);
+            else if (v === "custom") captureView();
+            else setStageCam({ mode: v as CameraMode });
+          }}>
+            <SelectTrigger className="h-8 w-52" aria-label={`Stage ${stage + 1} camera`}><span className="truncate">Stage {stage + 1} camera: <SelectValue /></span></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="default">Default</SelectItem>
+              <SelectItem value="off">Wide (full view)</SelectItem>
+              <SelectItem value="ball">Follow ball</SelectItem>
+              <SelectItem value="action">Follow action</SelectItem>
+              <SelectItem value="att-third">Attacking third</SelectItem>
+              <SelectItem value="mid-third">Middle third</SelectItem>
+              <SelectItem value="def-third">Defensive third</SelectItem>
+              <SelectItem value="box">Penalty box</SelectItem>
+              <SelectItem value="left">Left side</SelectItem>
+              <SelectItem value="right">Right side</SelectItem>
+              <SelectItem value="custom">Custom view (current zoom)</SelectItem>
+            </SelectContent>
+          </Select>
+          {stageCam?.mode === "custom" && (
+            <Button size="sm" variant="outline" className="h-8 gap-1" onClick={captureView} title="Zoom and pan the board, then save that framing for this stage">
+              <Video className="h-4 w-4" />Use current view
+            </Button>
+          )}
           <p className="ml-auto text-xs text-muted-foreground">Tip: draw a curved run from a player — the next stage is created and the player follows the curve.</p>
         </div>
       </div>

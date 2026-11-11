@@ -83,6 +83,15 @@ export interface BoardStage {
   spotlights?: string[];
   /** Item ids with a pulsing ground ring in this stage only. */
   pulses?: string[];
+  /** Playback camera for this stage; undefined = the board's default camera. */
+  camera?: StageCamera;
+}
+
+/** Per-stage camera: a preset mode, or a saved custom framing (world centre in metres + zoom). */
+export interface StageCamera {
+  mode: CameraMode | "custom";
+  center?: Pt;
+  k?: number;
 }
 
 export type FormationMarkingStyle = "line" | "filled";
@@ -137,6 +146,10 @@ export function isRotated(p: PitchMode, o: Orientation = "horizontal") {
 export const ROTATE_MATRIX = `matrix(0 -1 1 0 0 ${PITCH_W})`;
 export function toDisplay(p: Pt, rotated: boolean): Pt {
   return rotated ? { x: p.y, y: PITCH_W - p.x } : p;
+}
+
+export function fromDisplay(d: Pt, rotated: boolean): Pt {
+  return rotated ? { x: PITCH_W - d.y, y: d.x } : d;
 }
 
 export function viewBoxFor(p: PitchMode, o: Orientation = "horizontal") {
@@ -340,6 +353,13 @@ export function cameraZone(m: CameraMode): { x0: number; y0: number; x1: number;
     default: return null;
   }
 }
+/** Camera that applies while a stage plays: the stage's own setting, otherwise the board default. */
+export function stageCameraAt(doc: BoardDoc, stage: number, fallback: CameraMode): StageCamera {
+  const c = doc.stages[stage]?.camera;
+  if (c && (c.mode !== "custom" || (c.center && c.k))) return c;
+  return { mode: fallback };
+}
+
 /** Velocity (m/s of animation time) of an item at time t, for running motion. */
 export function velocityAt(doc: BoardDoc, id: string, t: number): Pt | null {
   const dt = 0.06;

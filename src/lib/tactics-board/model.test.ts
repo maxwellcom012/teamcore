@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
+import { fromDisplay, stageCameraAt, formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",
@@ -99,4 +99,19 @@ describe("board polish rules", () => {
     expect(revealAt(1, S2 + 5)).toBe(1);
   });
   it("drill area reports metres", () => expect(rectDims({ x: 10, y: 10 }, { x: 30, y: 25 })).toEqual({ w: 20, h: 15, area: 300 }));
+  it("each stage can keep its own camera, others use the default", () => {
+    const d: BoardDoc = { ...structuredClone(doc), stages: [
+      { positions: {}, arrows: [], camera: { mode: "box" } },
+      { positions: {}, arrows: [] },
+      { positions: {}, arrows: [], camera: { mode: "custom", center: { x: 80, y: 30 }, k: 1.6 } },
+    ] };
+    expect(stageCameraAt(d, 0, "ball").mode).toBe("box");
+    expect(stageCameraAt(d, 1, "ball").mode).toBe("ball");
+    expect(stageCameraAt(d, 2, "off")).toEqual({ mode: "custom", center: { x: 80, y: 30 }, k: 1.6 });
+    expect(serializeBoard(d)).toContain('"camera"');
+  });
+  it("display coordinates convert back to pitch metres", () => {
+    const p = { x: 70, y: 20 };
+    expect(fromDisplay(toDisplay(p, true), true)).toEqual(p);
+  });
 });
