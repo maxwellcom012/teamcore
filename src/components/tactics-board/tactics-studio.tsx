@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -194,7 +194,7 @@ export function TacticsStudio() {
     const id = uid();
     update((d) => {
       const nums = d.items.filter((i) => i.kind === "player" && i.team === team).map((i) => i.number ?? 0);
-      const item: BoardItem = { id, kind, team, number: kind === "player" ? Math.max(0, ...nums) + 1 : undefined, label: kind === "text" ? "Squeeze up" : undefined };
+      const item: BoardItem = { id, kind, team, number: kind === "player" ? Math.max(0, ...nums) + 1 : undefined, label: kind === "text" ? "Squeeze up" : undefined, textFx: kind === "text" ? "fade" : undefined };
       if (kind === "ball") d.items = d.items.filter((i) => i.kind !== "ball");
       if (kind === "ball") item.id = "ball";
       d.items.push(item);
