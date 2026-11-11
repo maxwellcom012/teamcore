@@ -143,6 +143,8 @@ export function usePlaylistMutations(playlistId?: string) {
           event_id?: string | null;
           sequence_id?: string | null;
           label?: string | null;
+          in_offset_ms?: number | null;
+          out_offset_ms?: number | null;
         }[];
       }) => addPlaylistItems({ data: vars }),
       onSuccess: invalidate,

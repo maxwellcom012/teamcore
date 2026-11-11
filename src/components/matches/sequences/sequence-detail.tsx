@@ -94,7 +94,10 @@ export function SequenceDetail({
     [events, clipStatus],
   );
   const [showEvents, setShowEvents] = useState(true);
-  const full = useFullSequenceClip(events);
+  const full = useFullSequenceClip(
+    events,
+    `Sequence #${sequence.index} · ${SEQUENCE_TYPE_LABEL[sequence.sequence_type]} → ${SEQUENCE_OUTCOME_LABEL[sequence.outcome]}`,
+  );
 
   const m = sequence.metrics;
 

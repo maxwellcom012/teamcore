@@ -65,7 +65,10 @@ export function SequenceFeedCard({
     [events, clipStatus],
   );
   const playerName = (id: string) => roster.get(id)?.full_name ?? "Unknown player";
-  const full = useFullSequenceClip(events);
+  const full = useFullSequenceClip(
+    events,
+    `Sequence #${sequence.index} · ${SEQUENCE_TYPE_LABEL[sequence.sequence_type]} → ${SEQUENCE_OUTCOME_LABEL[sequence.outcome]}`,
+  );
   const unclassified = unclassifiedReason(sequence);
   const dataEnded = sequenceEnding(sequence) === "data_ends";
 

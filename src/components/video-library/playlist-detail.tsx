@@ -156,8 +156,17 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         event,
         matchId: item.match_id,
         matchLabel: match ? matchLabelOf(match) : "Match unavailable",
-        playerName: event?.player_id ? (roster.get(event.player_id)?.full_name ?? null) : null,
-        eventLabel: def?.label ?? event?.event_type ?? item.label ?? "Moment",
+        // A full sequence is named for the whole situation, never its first action.
+        playerName:
+          item.kind === "sequence"
+            ? null
+            : event?.player_id
+              ? (roster.get(event.player_id)?.full_name ?? null)
+              : null,
+        eventLabel:
+          item.kind === "sequence"
+            ? (item.label ?? "Full sequence")
+            : (def?.label ?? event?.event_type ?? item.label ?? "Moment"),
         clip: finalClip,
         trimmed,
       };
