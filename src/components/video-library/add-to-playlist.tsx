@@ -22,19 +22,23 @@ export interface PlaylistTarget {
   eventId?: string | null;
   sequenceId?: string | null;
   label?: string | null;
+  /** Absolute video window (ms) for a whole sequence; null = tagged timing. */
+  startMs?: number | null;
+  endMs?: number | null;
 }
 
 export function AddToPlaylistButton({
   items,
   size = "sm",
   variant = "outline",
-  label = "Add to playlist",
+  label: labelProp,
 }: {
   items: PlaylistTarget[];
   size?: "sm" | "default";
   variant?: "outline" | "secondary" | "ghost";
   label?: string;
 }) {
+  const label = labelProp ?? "Add to playlist";
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -50,6 +54,8 @@ export function AddToPlaylistButton({
       event_id: i.eventId ?? null,
       sequence_id: i.sequenceId ?? null,
       label: i.label ?? null,
+      in_offset_ms: i.startMs ?? null,
+      out_offset_ms: i.endMs ?? null,
     }));
 
   const addTo = async (playlistId: string, playlistName: string) => {

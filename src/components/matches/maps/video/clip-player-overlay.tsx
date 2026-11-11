@@ -320,6 +320,8 @@ export function ClipPlayerOverlay({
   }, [ensureVideo]);
 
   const event = clip?.event;
+  const sequenceCtx =
+    (event as { __sequence?: { label: string } } | undefined)?.__sequence ?? null;
   const def = event ? EVENT_DEF_MAP[event.event_type] : undefined;
   const playerName = event?.player_id ? roster.get(event.player_id)?.full_name : null;
   const receiverName = event?.related_player_id
@@ -380,12 +382,23 @@ export function ClipPlayerOverlay({
           {matchId && event && (
               <AddToPlaylistButton
                 items={[
-                  {
-                    matchId,
-                    eventId: event.id,
-                    label: `${def?.label ?? event.event_type}${playerName ? ` — ${playerName}` : ""}`,
-                  },
+                  sequenceCtx && clip
+                    ? {
+                        kind: "sequence" as const,
+                        matchId,
+                        eventId: event.id,
+                        label: sequenceCtx.label,
+                        // The exact window watched: whole sequence + padding.
+                        startMs: Math.round(clip.playStartMs),
+                        endMs: Math.round(clip.playEndMs),
+                      }
+                    : {
+                        matchId,
+                        eventId: event.id,
+                        label: `${def?.label ?? event.event_type}${playerName ? ` — ${playerName}` : ""}`,
+                      },
                 ]}
+                label={sequenceCtx ? "Add full sequence to playlist" : undefined}
               />
           )}
           </div>

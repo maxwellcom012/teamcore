@@ -45,6 +45,9 @@ const itemInput = z.object({
   event_id: z.string().uuid().nullable().optional(),
   sequence_id: z.string().uuid().nullable().optional(),
   label: z.string().trim().max(200).nullable().optional(),
+  /** Whole-sequence window (absolute video ms). Never alters tagged timing. */
+  in_offset_ms: z.number().int().min(0).nullable().optional(),
+  out_offset_ms: z.number().int().min(0).nullable().optional(),
 });
 
 export const listPlaylists = createServerFn({ method: "GET" })
@@ -164,19 +167,32 @@ export const addPlaylistItems = createServerFn({ method: "POST" })
 
     const { data: existing, error: exError } = await context.supabase
       .from("clip_playlist_items")
-      .select("event_id, sequence_id, order_index")
+      .select("kind, event_id, sequence_id, order_index, in_offset_ms, out_offset_ms")
       .eq("playlist_id", data.playlist_id);
     if (exError) throw new Error(exError.message);
-    const haveEvents = new Set((existing ?? []).map((i) => i.event_id).filter(Boolean));
-    const haveSequences = new Set((existing ?? []).map((i) => i.sequence_id).filter(Boolean));
+    // A single action and the full sequence that starts with it are different
+    // moments; duplicates are the same reference with the same window.
+    const keyOf = (i: {
+      kind: string;
+      event_id?: string | null;
+      sequence_id?: string | null;
+      in_offset_ms?: number | null;
+      out_offset_ms?: number | null;
+    }) =>
+      i.kind === "sequence"
+        ? `s:${i.sequence_id ?? ""}:${i.event_id ?? ""}:${i.in_offset_ms ?? ""}:${i.out_offset_ms ?? ""}`
+        : `e:${i.event_id ?? ""}`;
+    const have = new Set((existing ?? []).map(keyOf));
     let next = (existing ?? []).reduce((m, i) => Math.max(m, i.order_index + 1), 0);
 
     const rows = data.items
-      .filter((i) =>
-        i.kind === "sequence"
-          ? i.sequence_id && !haveSequences.has(i.sequence_id)
-          : i.event_id && !haveEvents.has(i.event_id),
-      )
+      .filter((i) => (i.kind === "sequence" ? i.sequence_id || i.event_id : i.event_id))
+      .filter((i) => {
+        const k = keyOf(i);
+        if (have.has(k)) return false;
+        have.add(k);
+        return true;
+      })
       .map((i) => ({
         playlist_id: data.playlist_id,
         kind: i.kind,
@@ -184,6 +200,8 @@ export const addPlaylistItems = createServerFn({ method: "POST" })
         event_id: i.event_id ?? null,
         sequence_id: i.sequence_id ?? null,
         label: i.label ?? null,
+        in_offset_ms: i.kind === "sequence" ? (i.in_offset_ms ?? null) : null,
+        out_offset_ms: i.kind === "sequence" ? (i.out_offset_ms ?? null) : null,
         order_index: next++,
       }));
     if (rows.length === 0) return { added: 0 };

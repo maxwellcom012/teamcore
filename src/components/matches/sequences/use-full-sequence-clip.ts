@@ -11,7 +11,13 @@ import {
   fullSequenceClipWindow,
 } from "@/lib/sequences";
 
-export function useFullSequenceClip(events: readonly OverlayEvent[]) {
+/** Attached to the anchor event when a whole sequence is played, so the
+ *  player can save exactly that situation (not just its first action). */
+export interface SequenceClipContext {
+  label: string;
+}
+
+export function useFullSequenceClip(events: readonly OverlayEvent[], label?: string) {
   const { openClip, clipStatus } = useClipPlayer();
   const window = useMemo(
     () => fullSequenceClipWindow(events as unknown as Parameters<typeof fullSequenceClipWindow>[0]),
@@ -37,10 +43,15 @@ export function useFullSequenceClip(events: readonly OverlayEvent[]) {
   const play = useCallback(() => {
     if (window.status !== "ready" || !anchor) return;
     openClip(
-      { ...anchor, video_start_ms: window.startMs, video_end_ms: window.endMs } as OverlayEvent,
+      {
+        ...anchor,
+        video_start_ms: window.startMs,
+        video_end_ms: window.endMs,
+        __sequence: { label: label ?? "Full sequence" } satisfies SequenceClipContext,
+      } as OverlayEvent,
       { preRollMs: FULL_SEQUENCE_PRE_ROLL_MS, postRollMs: FULL_SEQUENCE_POST_ROLL_MS },
     );
-  }, [window, anchor, openClip]);
+  }, [window, anchor, openClip, label]);
 
   return { available, title, play };
 }
