@@ -152,7 +152,7 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
                 ) : (
                   <button className="min-w-0 flex-1 text-left" onClick={() => { onOpen(d.id); onOpenChange(false); }}>
                     <div className="truncate text-sm font-medium">{d.title}</div>
-                    <div className="text-xs text-muted-foreground">Updated {new Date(d.updated_at).toLocaleString()}</div>
+                    <div className="text-xs text-muted-foreground">Updated {new Date(d.updated_at).toLocaleDateString()}</div>
                   </button>
                 )}
                 <Select value={folderOf(d) || UNFILED} onValueChange={(v) => moveBoard(d.id, v === UNFILED ? "" : v)}>

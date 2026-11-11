@@ -16,11 +16,12 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, type CameraMode, totalDuration, uid, viewBoxFor,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3 } from "lucide-react";
+import { BoardsManager } from "./boards-manager";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
 type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
@@ -113,7 +114,10 @@ export function TacticsStudio() {
   const [time, setTime] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
-  const [follow, setFollow] = useState(false);
+  const [camMode, setCamMode] = useState<CameraMode>("off");
+  const follow = camMode !== "off";
+  const [libOpen, setLibOpen] = useState(false);
+  const smoothRef = useRef<{ k: number; x: number; y: number; t: number } | null>(null);
   const [deckId, setDeckId] = useState<string | null>(null);
   const [title, setTitle] = useState("Build-up pattern");
   const [recording, setRecording] = useState(false);
@@ -390,20 +394,42 @@ export function TacticsStudio() {
     : cur.arrows;
   const shownStage = animating ? stageIndexAt(doc, time!) : stage;
 
-  // camera follow ball while playing
+  // broadcast camera: subtle zoom, damped pan toward the target (ball, action or a fixed zone)
   const effCam = useMemo(() => {
-    if (!(follow && animating && ballP)) return cam;
-    // gentle broadcast follow: modest zoom, camera drifts halfway toward the ball
-    const k = Math.min(Math.max(cam.k, 1.3), 1.6);
-    const b = toDisplay(ballP, rotated);
-    const fx = centre.x + (b.x - centre.x) * 0.6;
-    const fy = centre.y + (b.y - centre.y) * 0.6;
+    if (!(follow && animating)) { smoothRef.current = null; return cam; }
+    let tx: number, ty: number, k: number;
+    const zone = cameraZone(camMode);
+    if (zone) {
+      const a = toDisplay({ x: zone.x0, y: zone.y0 }, rotated), b = toDisplay({ x: zone.x1, y: zone.y1 }, rotated);
+      const w = Math.abs(b.x - a.x) + 6, h = Math.abs(b.y - a.y) + 6;
+      k = Math.min(1.9, Math.max(1, Math.min(vb.w / w, vb.h / h)));
+      tx = (a.x + b.x) / 2; ty = (a.y + b.y) / 2;
+    } else {
+      let pts: Pt[] = ballP ? [ballP] : [];
+      if (camMode === "action") {
+        const movers = doc.items.filter((it) => it.kind === "player").map((it) => ({ p: positionAt(doc, it.id, time!), v: velocityAt(doc, it.id, time!) }))
+          .filter((m) => m.p && m.v && Math.hypot(m.v.x, m.v.y) > 1.5).map((m) => m.p!);
+        pts = pts.concat(movers);
+      }
+      if (!pts.length) return cam;
+      const d = pts.map((q) => toDisplay(q, rotated));
+      const mx = d.reduce((s, q) => s + q.x, 0) / d.length, my = d.reduce((s, q) => s + q.y, 0) / d.length;
+      k = camMode === "action" ? 1.12 : 1.2;
+      // camera drifts only part way toward the subject, like a broadcast operator
+      tx = centre.x + (mx - centre.x) * 0.75; ty = centre.y + (my - centre.y) * 0.75;
+    }
     const minX = vb.x + vb.w - (vb.x + vb.w) * k, maxX = vb.x - vb.x * k;
     const minY = vb.y + vb.h - (vb.y + vb.h) * k, maxY = vb.y - vb.y * k;
-    const x = Math.min(maxX, Math.max(minX, centre.x - fx * k));
-    const y = Math.min(maxY, Math.max(minY, centre.y - fy * k));
-    return { k, x, y };
-  }, [follow, animating, ballP?.x, ballP?.y, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h]);
+    const target = { k, x: Math.min(maxX, Math.max(minX, centre.x - tx * k)), y: Math.min(maxY, Math.max(minY, centre.y - ty * k)) };
+    const prev = smoothRef.current;
+    const t = time!;
+    if (!prev || t < prev.t || t - prev.t > 1) { smoothRef.current = { ...target, t }; return target; }
+    const a = 1 - Math.exp(-(t - prev.t) * 2.4);
+    const next = { k: prev.k + (target.k - prev.k) * a, x: prev.x + (target.x - prev.x) * a, y: prev.y + (target.y - prev.y) * a, t };
+    smoothRef.current = next;
+    return next;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [follow, camMode, animating, time, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h, doc]);
 
   // ---------- persistence ----------
   const qc = useQueryClient();
@@ -595,7 +621,7 @@ export function TacticsStudio() {
             aria-label="Tactics board"
           >
             <BoardDefs />
-            <g transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`} style={{ transition: follow && animating ? "transform 200ms linear" : undefined }}>
+            <g transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`}>
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
@@ -612,7 +638,7 @@ export function TacticsStudio() {
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={animating && it.kind === "player" ? velocityAt(doc, it.id, time!) ?? undefined : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
@@ -644,7 +670,20 @@ export function TacticsStudio() {
             <SelectContent>{[0.5, 1, 1.5, 2, 3].map((s) => <SelectItem key={s} value={String(s)}>{s}x</SelectItem>)}</SelectContent>
           </Select>
           <Button size="icon" variant={loop ? "default" : "ghost"} className="h-8 w-8" aria-label="Loop" aria-pressed={loop} onClick={() => setLoop((l) => !l)}><Repeat className="h-4 w-4" /></Button>
-          <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><Switch checked={follow} onCheckedChange={setFollow} aria-label="Camera follows ball" />Follow ball</label>
+          <Select value={camMode} onValueChange={(v) => setCamMode(v as CameraMode)}>
+            <SelectTrigger className="h-8 w-40" aria-label="Camera"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="off">Camera: fixed</SelectItem>
+              <SelectItem value="ball">Follow ball</SelectItem>
+              <SelectItem value="action">Follow action</SelectItem>
+              <SelectItem value="att-third">Attacking third</SelectItem>
+              <SelectItem value="mid-third">Middle third</SelectItem>
+              <SelectItem value="def-third">Defensive third</SelectItem>
+              <SelectItem value="box">Penalty box</SelectItem>
+              <SelectItem value="left">Left side</SelectItem>
+              <SelectItem value="right">Right side</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
@@ -668,13 +707,10 @@ export function TacticsStudio() {
             <Button size="sm" className="gap-1" onClick={() => save.mutate()} disabled={save.isPending || !title.trim()}><Save className="h-4 w-4" />Save</Button>
             <Button size="sm" variant="outline" className="gap-1" onClick={() => { stop(); setDoc(emptyBoard()); setDeckId(null); setTitle("New drill"); setStage(0); }}>New</Button>
           </div>
-          <Select value={deckId ?? ""} onValueChange={openDeck}>
-            <SelectTrigger className="h-9" aria-label="Open saved board"><FolderOpen className="mr-1 h-4 w-4" /><SelectValue placeholder={decks.isLoading ? "Loading…" : "Open saved board"} /></SelectTrigger>
-            <SelectContent>
-              {(decks.data ?? []).length === 0 && <div className="px-2 py-1.5 text-xs text-muted-foreground">No saved boards yet</div>}
-              {(decks.data ?? []).map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Button size="sm" variant="outline" className="w-full gap-1" onClick={() => setLibOpen(true)}><FolderOpen className="h-4 w-4" />Saved boards &amp; folders ({decks.data?.length ?? 0})</Button>
+          <BoardsManager open={libOpen} onOpenChange={setLibOpen} decks={decks.data ?? []} currentId={deckId} onOpen={openDeck}
+            onDeleted={(id) => { if (id === deckId) setDeckId(null); }}
+            onRenamed={(id, t, f) => { if (id === deckId) { setTitle(t); setDoc((d) => ({ ...d, folder: f || undefined })); } }} />
         </div>
 
         <div className="space-y-2">
@@ -786,7 +822,7 @@ export function TacticsStudio() {
                   <div className="grid grid-cols-3 gap-1">
                     {([["S", 1.5], ["M", 2], ["L", 3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={(selItem.textSize ?? 2) === v ? "default" : "outline"} onClick={() => patchItem({ textSize: v })}>{l}</Button>)}
                   </div>
-                  <label className="flex items-center justify-between text-xs">3D on the pitch<Switch checked={!!selItem.text3d} onCheckedChange={(v) => patchItem({ text3d: v })} /></label>
+                  <label className="flex items-center justify-between text-xs">Painted on the pitch<Switch checked={!!selItem.text3d} onCheckedChange={(v) => patchItem({ text3d: v })} /></label>
                   <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>
                   <ColorSwatches value={selItem.color} onChange={(c) => patchItem({ color: c })} />
                 </>
