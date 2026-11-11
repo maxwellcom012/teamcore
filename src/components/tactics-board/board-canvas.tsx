@@ -350,25 +350,22 @@ function ConeShape({ color, tall }: { color: string; tall: boolean }) {
   );
 }
 
-/** Running motion: speed streaks behind the player and footstep dust, scaled by speed (m/s). */
+/** Running motion: two faint, short speed streaks and a light footstep puff — kept subtle. */
 function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
   const sp = Math.hypot(v.x, v.y);
-  if (sp < 1.2) return null;
+  if (sp < 2) return null;
   const ux = v.x / sp, uy = v.y / sp;
-  const len = Math.min(6, sp * 0.55);
+  const len = Math.min(2.6, sp * 0.22);
   const nx = -uy, ny = ux;
-  const lines = [-1.1, 0, 1.1].map((o, i) => {
-    const sx = p.x - ux * 2.2 + nx * o, sy = p.y - uy * 2.2 + ny * o;
-    const l = len * (i === 1 ? 1 : 0.7);
-    return <line key={i} x1={sx} y1={sy} x2={sx - ux * l} y2={sy - uy * l} stroke="var(--board-ink)" strokeWidth={i === 1 ? 0.45 : 0.28} strokeLinecap="round" opacity={i === 1 ? 0.45 : 0.28} />;
+  const lines = [-0.55, 0.55].map((o, i) => {
+    const sx = p.x - ux * 2.3 + nx * o, sy = p.y - uy * 2.3 + ny * o;
+    return <line key={i} x1={sx} y1={sy} x2={sx - ux * len} y2={sy - uy * len} stroke="var(--board-ink)" strokeWidth={0.18} strokeLinecap="round" opacity={0.2} />;
   });
-  const step = Math.floor(clock * 7);
-  const dust = [0, 1, 2].map((k) => {
-    const age = clock * 7 - (step - k);
-    const side = (step - k) % 2 ? 0.6 : -0.6;
-    const d = 1.6 + age * 1.4;
-    return <circle key={k} cx={p.x - ux * d + nx * side} cy={p.y - uy * d + ny * side} r={0.3 + age * 0.25} fill="var(--board-ink)" opacity={Math.max(0, 0.28 - age * 0.09)} />;
-  });
+  const step = Math.floor(clock * 5);
+  const age = clock * 5 - step;
+  const side = step % 2 ? 0.45 : -0.45;
+  const d = 1.8 + age * 0.8;
+  const dust = <circle cx={p.x - ux * d + nx * side} cy={p.y - uy * d + ny * side} r={0.18 + age * 0.12} fill="var(--board-ink)" opacity={Math.max(0, 0.12 - age * 0.1)} />;
   return <g pointerEvents="none">{lines}{dust}</g>;
 }
 
@@ -397,7 +394,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
         </g>
       )}
       {item.kind === "player" && motion && <RunMotion p={p} v={motion} clock={clock ?? 0} />}
-      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 14)) * Math.min(0.35, Math.hypot(motion.x, motion.y) * 0.04) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
