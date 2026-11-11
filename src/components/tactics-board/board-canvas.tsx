@@ -309,15 +309,16 @@ function TextItem({ item, reveal }: { item: BoardItem; reveal: number }) {
   const body = (
     <>
       {item.textBg && <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.6} rx={size * 0.35} fill="var(--board-shadow)" opacity={0.85} />}
-      {item.text3d && [4, 3, 2, 1].map((i) => (
-        <text key={i} y={i * size * 0.05} textAnchor="middle" fontSize={size} fontWeight={900} fill="var(--board-shadow)" letterSpacing={size * 0.1} opacity={0.9}>{label}</text>
-      ))}
-      <text textAnchor="middle" fontSize={size} fontWeight={item.text3d ? 900 : 800} fill={col} letterSpacing={size * 0.1} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={item.text3d ? 0.12 : 0.3}>{label}</text>
+      {item.text3d ? (
+        <text textAnchor="middle" dominantBaseline="central" fontSize={size * 1.8} fontWeight={900} fill={col} letterSpacing={size * 0.18} opacity={0.6}>{label}</text>
+      ) : (
+        <text textAnchor="middle" fontSize={size} fontWeight={800} fill={col} letterSpacing={size * 0.1} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>{label}</text>
+      )}
     </>
   );
   return (
     <g opacity={op} transform={`translate(0 ${dy})`}>
-      {item.text3d ? <g transform="scale(1 0.62) skewX(-14)">{body}</g> : body}
+      {body}
     </g>
   );
 }
@@ -349,7 +350,29 @@ function ConeShape({ color, tall }: { color: string; tall: boolean }) {
   );
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false }: { item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+/** Running motion: speed streaks behind the player and footstep dust, scaled by speed (m/s). */
+function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
+  const sp = Math.hypot(v.x, v.y);
+  if (sp < 1.2) return null;
+  const ux = v.x / sp, uy = v.y / sp;
+  const len = Math.min(6, sp * 0.55);
+  const nx = -uy, ny = ux;
+  const lines = [-1.1, 0, 1.1].map((o, i) => {
+    const sx = p.x - ux * 2.2 + nx * o, sy = p.y - uy * 2.2 + ny * o;
+    const l = len * (i === 1 ? 1 : 0.7);
+    return <line key={i} x1={sx} y1={sy} x2={sx - ux * l} y2={sy - uy * l} stroke="var(--board-ink)" strokeWidth={i === 1 ? 0.45 : 0.28} strokeLinecap="round" opacity={i === 1 ? 0.45 : 0.28} />;
+  });
+  const step = Math.floor(clock * 7);
+  const dust = [0, 1, 2].map((k) => {
+    const age = clock * 7 - (step - k);
+    const side = (step - k) % 2 ? 0.6 : -0.6;
+    const d = 1.6 + age * 1.4;
+    return <circle key={k} cx={p.x - ux * d + nx * side} cy={p.y - uy * d + ny * side} r={0.3 + age * 0.25} fill="var(--board-ink)" opacity={Math.max(0, 0.28 - age * 0.09)} />;
+  });
+  return <g pointerEvents="none">{lines}{dust}</g>;
+}
+
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, motion }: { motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -373,7 +396,8 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           })}
         </g>
       )}
-      <g transform={`translate(${p.x} ${p.y})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
+      {item.kind === "player" && motion && <RunMotion p={p} v={motion} clock={clock ?? 0} />}
+      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 14)) * Math.min(0.35, Math.hypot(motion.x, motion.y) * 0.04) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
