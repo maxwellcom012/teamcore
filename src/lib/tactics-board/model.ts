@@ -112,6 +112,8 @@ export interface BoardDoc {
   /** Player-linked tactical lines/areas; positions always come from the stages. */
   markings?: FormationMarking[];
   stages: BoardStage[];
+  /** Library folder name ("" / undefined = unfiled). */
+  folder?: string;
 }
 
 export const PITCH_W = 105;
@@ -322,4 +324,28 @@ export function parseBoard(text: string | null | undefined): BoardDoc | null {
   } catch {
     return null;
   }
+}
+
+/** Camera framing presets used during playback. */
+export type CameraMode = "off" | "ball" | "action" | "att-third" | "mid-third" | "def-third" | "box" | "left" | "right";
+/** World rectangle (metres, our team attacks right) framed by a zone camera. */
+export function cameraZone(m: CameraMode): { x0: number; y0: number; x1: number; y1: number } | null {
+  switch (m) {
+    case "att-third": return { x0: 66, y0: 0, x1: PITCH_W, y1: PITCH_H };
+    case "mid-third": return { x0: 30, y0: 0, x1: 75, y1: PITCH_H };
+    case "def-third": return { x0: 0, y0: 0, x1: 39, y1: PITCH_H };
+    case "box": return { x0: 78, y0: 10, x1: PITCH_W, y1: 58 };
+    case "left": return { x0: 0, y0: 0, x1: PITCH_W, y1: 38 };
+    case "right": return { x0: 0, y0: 30, x1: PITCH_W, y1: PITCH_H };
+    default: return null;
+  }
+}
+/** Velocity (m/s of animation time) of an item at time t, for running motion. */
+export function velocityAt(doc: BoardDoc, id: string, t: number): Pt | null {
+  const dt = 0.06;
+  const a = positionAt(doc, id, Math.max(0, t - dt)), b = positionAt(doc, id, t);
+  if (!a || !b) return null;
+  const span = t - Math.max(0, t - dt);
+  if (span <= 0) return null;
+  return { x: (b.x - a.x) / span, y: (b.y - a.y) / span };
 }
