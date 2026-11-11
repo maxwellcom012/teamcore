@@ -16,10 +16,12 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, totalDuration, uid, viewBoxFor,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
-import { ArrowShape, BoardDefs, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
+import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
+import { Grid3x3 } from "lucide-react";
+import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
 type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
 type Sel = { type: "item" | "arrow" | "marking"; id: string } | null;
@@ -43,6 +45,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
   { tool: "arrow:line", label: "Line", icon: Minus },
   { tool: "arrow:zone", label: "Shaded zone", icon: Square },
   { tool: "arrow:measure", label: "Distance (metres)", icon: Ruler },
+  { tool: "arrow:area", label: "Drill area (shows metres)", icon: Grid3x3 },
   { tool: "marking", label: "Formation marking (click players)", icon: Link2 },
 ];
 
@@ -118,6 +121,10 @@ export function TacticsStudio() {
   const [awayF, setAwayF] = useState("4-4-2");
   const [markDraft, setMarkDraft] = useState<string[]>([]);
   const [markStyle, setMarkStyle] = useState<FormationMarkingStyle>("line");
+  const [markColor, setMarkColor] = useState<string>(BOARD_COLORS[0]);
+  const [intro, setIntro] = useState<Record<string, number>>({});
+  const [nowMs, setNowMs] = useState(0);
+  const seenRef = useRef<Set<string>>(new Set());
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
@@ -215,8 +222,9 @@ export function TacticsStudio() {
   const addStage = () => {
     update((d) => {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
-      const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid() }));
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(d.stages[stage].positions), arrows, spotlights: d.stages[stage].spotlights ? [...d.stages[stage].spotlights!] : undefined });
+      const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
+      const src = d.stages[stage];
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       return d;
     });
     setStage(stage + 1);
@@ -231,7 +239,7 @@ export function TacticsStudio() {
   const finishMarking = () => {
     if (markDraft.length < 2) return toast.info("Click at least two players to link them");
     const id = uid();
-    update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle }]; return d; });
+    update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle, color: markColor }]; return d; });
     setMarkDraft([]); setTool("select"); setSel({ type: "marking", id });
   };
   const onBgDown = (e: React.PointerEvent) => {
@@ -344,6 +352,30 @@ export function TacticsStudio() {
   };
   const stop = () => { setPlaying(false); setTime(null); trailRef.current = []; };
 
+  const introKeys = [...cur.arrows.map((a) => a.id), ...doc.items.filter((i) => i.kind === "text").map((i) => i.id)].join("|");
+  useEffect(() => {
+    const keys = introKeys ? introKeys.split("|") : [];
+    const seen = seenRef.current;
+    const fresh = seen.size ? keys.filter((k) => !seen.has(k)) : [];
+    keys.forEach((k) => seen.add(k));
+    if (!fresh.length) return;
+    const t0 = performance.now();
+    setIntro((m) => ({ ...m, ...Object.fromEntries(fresh.map((k) => [k, t0])) }));
+  }, [introKeys]);
+  useEffect(() => {
+    if (!Object.keys(intro).length) return;
+    let raf = 0;
+    const tick = (n: number) => {
+      setNowMs(n);
+      const live = Object.entries(intro).filter(([, t]) => n - t < 900);
+      if (live.length) raf = requestAnimationFrame(tick);
+      else setIntro({});
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [intro]);
+  const introReveal = (id: string) => (intro[id] !== undefined ? Math.min(1, Math.max(0, (nowMs - intro[id]) / 800)) : 1);
+
   const livePos = (id: string): Pt | null => (animating ? positionAt(doc, id, time!) : cur.positions[id] ?? null);
   const lift = animating ? ballLift(doc, time!) : 0;
   const ballP = livePos("ball");
@@ -386,12 +418,33 @@ export function TacticsStudio() {
   const roster = useQuery({
     queryKey: ["tactics-board", "roster"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("players").select("id,display_name,full_name,first_name,last_name,jersey_number").is("deleted_at", null).order("jersey_number", { ascending: true, nullsFirst: false });
+      const { data, error } = await supabase.from("players").select("id,display_name,full_name,first_name,last_name,jersey_number,photo_path").is("deleted_at", null).order("jersey_number", { ascending: true, nullsFirst: false });
       if (error) throw error;
-      return (data ?? []).map((p) => ({ id: p.id, number: p.jersey_number, name: p.display_name || p.full_name || `${p.first_name} ${p.last_name}`.trim() }));
+      return (data ?? []).map((p) => ({ id: p.id, number: p.jersey_number, photo: p.photo_path, name: p.display_name || p.full_name || `${p.first_name} ${p.last_name}`.trim() }));
     },
     staleTime: 5 * 60_000,
   });
+  // player photos as data URLs so they also render in downloaded pictures/videos
+  const photoPaths = [...new Set(doc.items.map((i) => i.photoPath).filter((x): x is string => !!x))].sort();
+  const photos = useQuery({
+    queryKey: ["tactics-board", "photos", photoPaths],
+    enabled: photoPaths.length > 0,
+    staleTime: 30 * 60_000,
+    queryFn: async () => {
+      const out: Record<string, string> = {};
+      await Promise.all(photoPaths.map(async (path) => {
+        try {
+          const { url } = await getPlayerPhotoSignedUrl({ data: { path } });
+          if (!url) return;
+          const blob = await (await fetch(url)).blob();
+          out[path] = await new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(blob); });
+        } catch { /* fall back to number */ }
+      }));
+      return out;
+    },
+  });
+  const photoOf = (it: BoardItem) => (it.photoPath ? photos.data?.[it.photoPath] : undefined);
+
   const save = useMutation({
     mutationFn: async () => {
       const description = serializeBoard(doc);
@@ -433,13 +486,15 @@ export function TacticsStudio() {
     const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
     if (!mime) return toast.error("This browser cannot record video. Try Chrome or Edge.");
     const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
-    setRecording(true); setPlaying(false); setSel(null); trailRef.current = [];
+    setRecording(true); setPlaying(false); setSel(null); trailRef.current = []; setIntro({});
     const tid = toast.loading("Rendering video… 0%");
     try {
       const c = document.createElement("canvas");
       c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
-      const ctx = c.getContext("2d")!;
-      ctx.fillStyle = "#1f5e3a"; ctx.fillRect(0, 0, c.width, c.height);
+      // draw the real first frame before recording starts (no blank/brown opening frame)
+      await embeddedFontCss();
+      flushSync(() => setTime(0));
+      await svgToCanvas(svgRef.current!, c);
       const stream = c.captureStream(30);
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
       const chunks: Blob[] = [];
@@ -447,10 +502,11 @@ export function TacticsStudio() {
       const done = new Promise<void>((r) => (rec.onstop = () => r()));
       rec.start(250);
       const fps = 30;
-      const frames = Math.ceil((duration + 0.6) * fps);
+      const playSpeed = speed > 0 ? speed : 1;
+      const frames = Math.ceil((duration / playSpeed + 0.8) * fps);
       const start = performance.now();
       for (let f = 0; f <= frames; f++) {
-        flushSync(() => setTime(Math.min(duration, f / fps)));
+        flushSync(() => setTime(Math.min(duration, (f / fps) * playSpeed)));
         await svgToCanvas(svgRef.current!, c);
         if (f % 10 === 0) toast.loading(`Rendering video… ${Math.round((f / frames) * 100)}%`, { id: tid });
         const wait = start + (f * 1000) / fps - performance.now();
@@ -461,8 +517,11 @@ export function TacticsStudio() {
       if (!chunks.length) throw new Error("No video frames were recorded");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
-      a.download = `${title || "tactics-board"}.${ext}`;
+      a.download = `${(title || "tactics-board").replace(/[^\w\- ]+/g, "")}-${playSpeed}x.${ext}`;
+      document.body.appendChild(a);
       a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
       toast.success(`Video downloaded (${ext.toUpperCase()})`, { id: tid });
     } catch (e) {
       toast.error(`Video export failed: ${(e as Error).message}`, { id: tid });
@@ -540,25 +599,31 @@ export function TacticsStudio() {
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
               ))}
               {(doc.markings ?? []).map((m) => (
-                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} selected={sel?.id === m.id}
+                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id}
                   onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}
-              {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} selected />}
+              {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
               </g>
             </g>
+            {items.filter((it) => isSpotlit(doc, shownStage, it.id)).map((it) => {
+              const p = livePos(it.id);
+              if (!p) return null;
+              const d = toDisplay(p, rotated);
+              return <CeilingBeam key={`beam-${it.id}`} x={d.x * effCam.k + effCam.x} y={d.y * effCam.k + effCam.y} top={vb.y} k={effCam.k} />;
+            })}
           </svg>
           {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — switch to 2D to edit</p>}
           {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
@@ -576,7 +641,7 @@ export function TacticsStudio() {
           </div>
           <Select value={String(speed)} onValueChange={(v) => setSpeed(Number(v))}>
             <SelectTrigger className="h-8 w-20" aria-label="Speed"><SelectValue /></SelectTrigger>
-            <SelectContent>{[0.5, 1, 1.5, 2].map((s) => <SelectItem key={s} value={String(s)}>{s}x</SelectItem>)}</SelectContent>
+            <SelectContent>{[0.5, 1, 1.5, 2, 3].map((s) => <SelectItem key={s} value={String(s)}>{s}x</SelectItem>)}</SelectContent>
           </Select>
           <Button size="icon" variant={loop ? "default" : "ghost"} className="h-8 w-8" aria-label="Loop" aria-pressed={loop} onClick={() => setLoop((l) => !l)}><Repeat className="h-4 w-4" /></Button>
           <label className="flex items-center gap-1.5 text-xs text-muted-foreground"><Switch checked={follow} onCheckedChange={setFollow} aria-label="Camera follows ball" />Follow ball</label>
@@ -642,6 +707,8 @@ export function TacticsStudio() {
               <SelectItem value="both">Name + number</SelectItem>
               <SelectItem value="number">Number only</SelectItem>
               <SelectItem value="name">Name only</SelectItem>
+              <SelectItem value="photo">Photo only</SelectItem>
+              <SelectItem value="photo-name">Photo + name</SelectItem>
               <SelectItem value="none">No labels</SelectItem>
             </SelectContent>
           </Select>
@@ -667,6 +734,7 @@ export function TacticsStudio() {
               <Button size="sm" variant={markStyle === "line" ? "default" : "outline"} onClick={() => setMarkStyle("line")}>Lines only</Button>
               <Button size="sm" variant={markStyle === "filled" ? "default" : "outline"} onClick={() => setMarkStyle("filled")}>Shaded</Button>
             </div>
+            <ColorSwatches value={markColor} onChange={setMarkColor} />
             <div className="grid grid-cols-2 gap-1">
               <Button size="sm" onClick={finishMarking}>Done</Button>
               <Button size="sm" variant="ghost" onClick={() => { setMarkDraft([]); setTool("select"); }}>Cancel</Button>
@@ -681,9 +749,9 @@ export function TacticsStudio() {
               {selItem.kind === "player" && (
                 <>
                   <Select value={selItem.playerId ?? "custom"} onValueChange={(v) => {
-                    if (v === "custom") return patchItem({ playerId: undefined });
+                    if (v === "custom") return patchItem({ playerId: undefined, photoPath: undefined });
                     const pl = roster.data?.find((r) => r.id === v);
-                    if (pl) patchItem({ playerId: pl.id, label: pl.name, number: pl.number ?? selItem.number });
+                    if (pl) patchItem({ playerId: pl.id, label: pl.name, number: pl.number ?? undefined, photoPath: pl.photo ?? undefined });
                   }}>
                     <SelectTrigger className="h-9" aria-label="Squad player"><SelectValue placeholder="Pick from squad" /></SelectTrigger>
                     <SelectContent>
@@ -699,15 +767,40 @@ export function TacticsStudio() {
                     <SelectTrigger className="h-9" aria-label="Team"><SelectValue /></SelectTrigger>
                     <SelectContent><SelectItem value="home">Our team</SelectItem><SelectItem value="away">Opponent</SelectItem><SelectItem value="gk">Goalkeeper</SelectItem></SelectContent>
                   </Select>
-                  <label className="flex items-center justify-between text-xs">Highlight in stage {stage + 1}<Switch checked={isSpotlit(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setSpotlight(d, stage, selItem.id, v))} /></label>
+                  <label className="flex items-center justify-between text-xs">Ceiling light in stage {stage + 1}<Switch checked={isSpotlit(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setSpotlight(d, stage, selItem.id, v))} /></label>
+                  <label className="flex items-center justify-between text-xs">Pulse ring in stage {stage + 1}<Switch checked={isPulsed(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setPulse(d, stage, selItem.id, v))} /></label>
                 </>
               )}
-              {selItem.kind === "text" && <Input aria-label="Text" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />}
-              {(selItem.kind === "cone" || selItem.kind === "hurdle") && (
-                <div className="grid grid-cols-2 gap-1">
-                  <Button size="sm" variant={selItem.color !== "b" ? "default" : "outline"} onClick={() => patchItem({ color: "a" })}>Blue</Button>
-                  <Button size="sm" variant={selItem.color === "b" ? "default" : "outline"} onClick={() => patchItem({ color: "b" })}>Orange</Button>
-                </div>
+              {selItem.kind === "text" && (
+                <>
+                  <Input aria-label="Text" value={selItem.label ?? ""} onChange={(e) => patchItem({ label: e.target.value })} />
+                  <Select value={selItem.textFx ?? "none"} onValueChange={(v) => patchItem({ textFx: v as BoardItem["textFx"] })}>
+                    <SelectTrigger className="h-9" aria-label="Text entrance"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="none">Appears instantly</SelectItem>
+                      <SelectItem value="fade">Fade in</SelectItem>
+                      <SelectItem value="rise">Rise + fade</SelectItem>
+                      <SelectItem value="type">Typewriter</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <div className="grid grid-cols-3 gap-1">
+                    {([["S", 1.5], ["M", 2], ["L", 3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={(selItem.textSize ?? 2) === v ? "default" : "outline"} onClick={() => patchItem({ textSize: v })}>{l}</Button>)}
+                  </div>
+                  <label className="flex items-center justify-between text-xs">3D on the pitch<Switch checked={!!selItem.text3d} onCheckedChange={(v) => patchItem({ text3d: v })} /></label>
+                  <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>
+                  <ColorSwatches value={selItem.color} onChange={(c) => patchItem({ color: c })} />
+                </>
+              )}
+              {(["cone", "hurdle", "pole", "mannequin"] as string[]).includes(selItem.kind) && (
+                <>
+                  {(selItem.kind === "cone" || selItem.kind === "pole") && (
+                    <div className="grid grid-cols-2 gap-1">
+                      <Button size="sm" variant={selItem.variant !== "tall" ? "default" : "outline"} onClick={() => patchItem({ variant: "flat" })}>2D marker</Button>
+                      <Button size="sm" variant={selItem.variant === "tall" ? "default" : "outline"} onClick={() => patchItem({ variant: "tall" })}>3D standing</Button>
+                    </div>
+                  )}
+                  <ColorSwatches value={equipColor(selItem.color)} onChange={(c) => patchItem({ color: c })} />
+                </>
               )}
             </div>
           )}
@@ -722,6 +815,7 @@ export function TacticsStudio() {
                   <Button size="sm" variant={m.style === "line" ? "default" : "outline"} onClick={() => setStyle("line")}>Lines only</Button>
                   <Button size="sm" variant={m.style === "filled" ? "default" : "outline"} onClick={() => setStyle("filled")}>Shaded</Button>
                 </div>
+                <ColorSwatches value={m.color ?? BOARD_COLORS[0]} onChange={(c) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.color = c; return d; })} />
               </div>
             );
           })()}
@@ -730,6 +824,7 @@ export function TacticsStudio() {
               <Label className="text-xs">Curve</Label>
               <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />
               <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
+              {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorSwatches value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
             </div>
           )}
         </div>
@@ -739,6 +834,17 @@ export function TacticsStudio() {
           <Button size="sm" variant="outline" className={cn("gap-1")} onClick={exportVideo} disabled={recording}><Video className="h-4 w-4" />Video</Button>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function ColorSwatches({ value, onChange }: { value?: string; onChange: (c: string) => void }) {
+  return (
+    <div className="grid grid-cols-10 gap-1" role="radiogroup" aria-label="Colour">
+      {BOARD_COLORS.map((c) => (
+        <button key={c} type="button" role="radio" aria-checked={value === c} aria-label={`Colour ${c}`} onClick={() => onChange(c)}
+          className={cn("h-5 w-5 rounded-full border border-border ring-offset-2 ring-offset-card", value === c && "ring-2 ring-primary")} style={{ background: c }} />
+      ))}
     </div>
   );
 }
