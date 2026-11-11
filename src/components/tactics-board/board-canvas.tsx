@@ -226,10 +226,12 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
         )}
         {spot && (
           <g pointerEvents="none">
-            {/* white light beam from above (2D stadium spotlight) */}
-            <polygon points="-1.1,-16 1.1,-16 3.6,1.2 -3.6,1.2" fill="url(#spot-beam)" />
-            <ellipse cx={0} cy={1.2} rx={4.2} ry={1.7} fill="url(#spot-pool)" />
-            <ellipse cx={0} cy={1.2} rx={3.6} ry={1.4} fill="none" stroke="#ffffff" strokeWidth={0.2} opacity={0.8} />
+            {/* ceiling spotlight: lamp above, widening soft cone, bright floor pool */}
+            <polygon points="-0.9,-15 0.9,-15 4.2,1.2 -4.2,1.2" fill="url(#spot-beam)" filter="url(#spot-soft)" />
+            <polygon points="-0.4,-15 0.4,-15 2.2,1.2 -2.2,1.2" fill="url(#spot-core)" />
+            <ellipse cx={0} cy={-15} rx={1.1} ry={0.35} fill="#ffffff" opacity={0.95} filter="url(#spot-soft)" />
+            <ellipse cx={0} cy={1.2} rx={4.6} ry={1.8} fill="url(#spot-pool)" />
+            <ellipse cx={0} cy={1.2} rx={3.9} ry={1.5} fill="none" stroke="#ffffff" strokeWidth={0.15} opacity={0.6} />
           </g>
         )}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
@@ -319,9 +321,15 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, rot
 export const BoardDefs = () => (
   <defs>
     <linearGradient id="spot-beam" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stopColor="#ffffff" stopOpacity={0} />
-      <stop offset="100%" stopColor="#ffffff" stopOpacity={0.55} />
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.5} />
+      <stop offset="60%" stopColor="#ffffff" stopOpacity={0.22} />
+      <stop offset="100%" stopColor="#ffffff" stopOpacity={0.35} />
     </linearGradient>
+    <linearGradient id="spot-core" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="#ffffff" stopOpacity={0.6} />
+      <stop offset="100%" stopColor="#ffffff" stopOpacity={0.15} />
+    </linearGradient>
+    <filter id="spot-soft" x="-50%" y="-10%" width="200%" height="120%"><feGaussianBlur stdDeviation={0.35} /></filter>
     <radialGradient id="spot-pool" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stopColor="#ffffff" stopOpacity={0.75} />
       <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />

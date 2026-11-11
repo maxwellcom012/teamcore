@@ -43,6 +43,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
   { tool: "arrow:line", label: "Line", icon: Minus },
   { tool: "arrow:zone", label: "Shaded zone", icon: Square },
   { tool: "arrow:measure", label: "Distance (metres)", icon: Ruler },
+  { tool: "marking", label: "Formation marking (click players)", icon: Link2 },
 ];
 
 function resolveVars(svg: string, el: Element) {
@@ -115,6 +116,8 @@ export function TacticsStudio() {
   const [recording, setRecording] = useState(false);
   const [homeF, setHomeF] = useState("4-3-3");
   const [awayF, setAwayF] = useState("4-4-2");
+  const [markDraft, setMarkDraft] = useState<string[]>([]);
+  const [markStyle, setMarkStyle] = useState<FormationMarkingStyle>("line");
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
@@ -200,6 +203,9 @@ export function TacticsStudio() {
       if (sel.type === "item") {
         d.items = d.items.filter((i) => i.id !== sel.id);
         d.stages.forEach((s) => delete s.positions[sel.id]);
+        d.markings = (d.markings ?? []).map((m) => ({ ...m, itemIds: m.itemIds.filter((x) => x !== sel.id) })).filter((m) => m.itemIds.length >= 2);
+      } else if (sel.type === "marking") {
+        d.markings = (d.markings ?? []).filter((m) => m.id !== sel.id);
       } else d.stages.forEach((s) => (s.arrows = s.arrows.filter((a) => a.id !== sel.id)));
       return d;
     });
@@ -222,8 +228,15 @@ export function TacticsStudio() {
   };
 
   // ---------- pointer ----------
+  const finishMarking = () => {
+    if (markDraft.length < 2) return toast.info("Click at least two players to link them");
+    const id = uid();
+    update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle }]; return d; });
+    setMarkDraft([]); setTool("select"); setSel({ type: "marking", id });
+  };
   const onBgDown = (e: React.PointerEvent) => {
     if (animating || view3d) return;
+    if (tool === "marking") return;
     const p = toWorld(e);
     if (tool.startsWith("add:")) {
       const [, kind, team] = tool.split(":");
@@ -243,6 +256,10 @@ export function TacticsStudio() {
     if (animating || view3d) return;
     e.stopPropagation();
     if (tool.startsWith("arrow:")) return onBgDown(e);
+    if (tool === "marking") {
+      if (doc.items.find((i) => i.id === id)?.kind === "player") setMarkDraft((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
+      return;
+    }
     setSel({ type: "item", id });
     drag.current = { mode: "item", id };
   };
@@ -480,7 +497,7 @@ export function TacticsStudio() {
         {/* toolbar */}
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5">
           {TOOLS.map(({ tool: t, label, icon: Icon }) => (
-            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => setTool(t)} disabled={view3d}>
+            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => { setTool(t); if (t !== "marking") setMarkDraft([]); }} disabled={view3d}>
               <Icon className="h-4 w-4" />
             </Button>
           ))}
@@ -525,13 +542,18 @@ export function TacticsStudio() {
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
                 <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
               ))}
+              {(doc.markings ?? []).map((m) => (
+                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} selected={sel?.id === m.id}
+                  onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
+              ))}
+              {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} selected />}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
@@ -637,6 +659,20 @@ export function TacticsStudio() {
           <Button size="sm" variant="outline" className="w-full gap-1" onClick={() => { stop(); setDoc((d) => formationBoard(homeF, awayF === "none" ? null : awayF, { pitch: d.pitch, style: d.style, orientation: d.orientation, theme: d.theme, labelMode: d.labelMode })); setStage(0); setSel(null); }}><LayoutTemplate className="h-4 w-4" />Apply formations</Button>
         </div>
 
+        {tool === "marking" && (
+          <div className="space-y-2 rounded-lg border border-primary/50 p-3">
+            <Label>Formation marking</Label>
+            <p className="text-xs text-muted-foreground">Click players in order (e.g. the back four). The line moves with them in every stage. Selected: {markDraft.length}</p>
+            <div className="grid grid-cols-2 gap-1">
+              <Button size="sm" variant={markStyle === "line" ? "default" : "outline"} onClick={() => setMarkStyle("line")}>Lines only</Button>
+              <Button size="sm" variant={markStyle === "filled" ? "default" : "outline"} onClick={() => setMarkStyle("filled")}>Shaded</Button>
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              <Button size="sm" onClick={finishMarking}>Done</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setMarkDraft([]); setTool("select"); }}>Cancel</Button>
+            </div>
+          </div>
+        )}
         <div className="space-y-2 border-t border-border/60 pt-3">
           <Label>Selection</Label>
           {!sel && <p className="text-xs text-muted-foreground">Click a player, item or arrow to edit it.</p>}
@@ -675,6 +711,20 @@ export function TacticsStudio() {
               )}
             </div>
           )}
+          {sel?.type === "marking" && (() => {
+            const m = doc.markings?.find((x) => x.id === sel.id);
+            if (!m) return null;
+            const setStyle = (st: FormationMarkingStyle) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.style = st; return d; });
+            return (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground">Formation marking · {m.itemIds.length} players</p>
+                <div className="grid grid-cols-2 gap-1">
+                  <Button size="sm" variant={m.style === "line" ? "default" : "outline"} onClick={() => setStyle("line")}>Lines only</Button>
+                  <Button size="sm" variant={m.style === "filled" ? "default" : "outline"} onClick={() => setStyle("filled")}>Shaded</Button>
+                </div>
+              </div>
+            );
+          })()}
           {selArrow && (
             <div className="space-y-2">
               <Label className="text-xs">Curve</Label>

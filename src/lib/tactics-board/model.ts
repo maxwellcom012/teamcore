@@ -243,6 +243,13 @@ export function ballLift(doc: BoardDoc, time: number): number {
   return Math.sin((seg - i) * Math.PI) * Math.min(1, (d - 25) / 30);
 }
 
+/** Points of a formation marking at a stage, or at an animation time (moves with players). */
+export function markingPoints(doc: BoardDoc, m: FormationMarking, stage: number, time?: number): Pt[] {
+  return m.itemIds
+    .map((id) => (time !== undefined ? positionAt(doc, id, time) : doc.stages[stage]?.positions[id] ?? null))
+    .filter((p): p is Pt => !!p);
+}
+
 export const totalDuration = (doc: BoardDoc) => Math.max(0, doc.stages.length - 1) * STAGE_SECONDS;
 
 const DOC_PREFIX = "tcboard:v1:";
