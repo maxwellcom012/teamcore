@@ -80,3 +80,23 @@ describe("multi-stage playback", () => {
     expect(positionAt(d, "p", STAGE_SECONDS * 2)).toEqual({ x: 10, y: 20 });
   });
 });
+
+import { arrowFirstStage, isPulsed, rectDims, revealAt, setPulse, STAGE_SECONDS as S2, BOARD_COLORS } from "./model";
+describe("board polish rules", () => {
+  it("offers exactly ten colours", () => expect(BOARD_COLORS.length).toBe(10));
+  it("pulse ring is per stage", () => {
+    const d = { version: 1, pitch: "full", style: "token", items: [], stages: [{ positions: {}, arrows: [] }, { positions: {}, arrows: [] }] } as never;
+    setPulse(d, 1, "p1", true);
+    expect(isPulsed(d, 1, "p1")).toBe(true);
+    expect(isPulsed(d, 0, "p1")).toBe(false);
+  });
+  it("carried drawings only animate in their first stage", () => {
+    const a = { id: "a", kind: "zone" as const, from: { x: 0, y: 0 }, to: { x: 1, y: 1 }, bend: 0 };
+    const b = { ...a, id: "b", origin: "a" };
+    const d = { version: 1, pitch: "full", style: "token", items: [], stages: [{ positions: {}, arrows: [a] }, { positions: {}, arrows: [b] }] } as never;
+    expect(arrowFirstStage(d, 1, b)).toBe(0);
+    expect(revealAt(1, S2)).toBe(0);
+    expect(revealAt(1, S2 + 5)).toBe(1);
+  });
+  it("drill area reports metres", () => expect(rectDims({ x: 10, y: 10 }, { x: 30, y: 25 })).toEqual({ w: 20, h: 15, area: 300 }));
+});
