@@ -139,3 +139,13 @@ describe("stage order, trail and lofted pass", () => {
     expect(lift2(d, STAGE_SECONDS / 2)).toBe(0);
   });
 });
+
+import { contrastInk } from "./model";
+describe("kit number contrast", () => {
+  it("dark numbers on white/yellow, white on dark blue/red", () => {
+    expect(contrastInk("#ffffff")).toBe("#0f172a");
+    expect(contrastInk("#facc15")).toBe("#0f172a");
+    expect(contrastInk("#3b82f6")).toBe("#ffffff");
+    expect(contrastInk("#ef4444")).toBe("#ffffff");
+  });
+});
