@@ -87,7 +87,12 @@ export interface BoardStage {
   pulses?: string[];
   /** Playback camera for this stage; undefined = the board's default camera. */
   camera?: StageCamera;
+  /** How each item travels from this stage to the next (independent of drawn arrows). */
+  moves?: Record<string, ItemMove>;
 }
+
+/** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
+export interface ItemMove { bend: number; lofted?: boolean }
 
 /** Per-stage camera: a preset mode, or a saved custom framing (world centre in metres + zoom). */
 export interface StageCamera {
@@ -296,10 +301,9 @@ export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
   const item = doc.items.find((x) => x.id === id);
   const raw = seg - i;
   const t = item?.kind === "ball" ? raw : easeInOut(raw);
-  const match = (a: BoardArrow) => !isAnnotation(a.kind) && near(a.from, from) && near(a.to, to);
-  const arrow = doc.stages[i + 1].arrows.find(match) ?? doc.stages[i].arrows.find(match);
-  if (arrow && arrow.bend !== 0) {
-    return bezier(from, controlPoint(from, to, arrow.bend), to, t);
+  const mv = doc.stages[i].moves?.[id];
+  if (mv && mv.bend !== 0) {
+    return bezier(from, controlPoint(from, to, mv.bend), to, t);
   }
   return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t };
 }
@@ -315,9 +319,7 @@ export function ballLift(doc: BoardDoc, time: number): number {
   const b = doc.stages[i + 1].positions.ball;
   if (!a || !b) return 0;
   const d = Math.hypot(b.x - a.x, b.y - a.y);
-  const m = (x: BoardArrow) => x.kind === "pass" && near(x.from, a) && near(x.to, b);
-  const arrow = doc.stages[i + 1].arrows.find(m) ?? doc.stages[i].arrows.find(m);
-  if (arrow?.lofted) return Math.sin((seg - i) * Math.PI) * Math.min(1.6, 0.8 + d / 50);
+  if (doc.stages[i].moves?.ball?.lofted) return Math.sin((seg - i) * Math.PI) * Math.min(1.6, 0.8 + d / 50);
   if (d < 25) return 0;
   return Math.sin((seg - i) * Math.PI) * Math.min(1, (d - 25) / 30);
 }

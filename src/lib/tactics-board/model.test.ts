@@ -15,8 +15,10 @@ describe("tactics board", () => {
     expect(positionAt(doc, "p", 0)).toEqual({ x: 0, y: 0 });
     expect(positionAt(doc, "p", STAGE_SECONDS)).toEqual({ x: 10, y: 0 });
   });
-  it("follows a curved run arrow off the straight line", () => {
-    const curved = { ...doc, stages: [doc.stages[0], { ...doc.stages[1], arrows: [{ id: "a", kind: "run" as const, from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, bend: 0.3 }] }] };
+  it("curves only when the player's own move is curved, never from a drawn arrow", () => {
+    const arrowOnly = { ...doc, stages: [doc.stages[0], { ...doc.stages[1], arrows: [{ id: "a", kind: "run" as const, from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, bend: 0.3 }] }] };
+    expect(positionAt(arrowOnly, "p", STAGE_SECONDS / 2)!.y).toBeCloseTo(0);
+    const curved = { ...doc, stages: [{ ...doc.stages[0], moves: { p: { bend: 0.3 } } }, doc.stages[1]] };
     expect(Math.abs(positionAt(curved, "p", STAGE_SECONDS / 2)!.y)).toBeGreaterThan(1);
   });
   it("round-trips saved boards", () => {
