@@ -21,7 +21,7 @@ import {
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3 } from "lucide-react";
+import { Grid3x3, Undo2, Redo2 } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
@@ -760,7 +760,6 @@ export function TacticsStudio() {
                   <line x1={a.x} y1={a.y} x2={tx} y2={ty} stroke="var(--board-pass)" strokeWidth={0.3} strokeDasharray="0.8 0.6" strokeLinecap="round" />
                   <path d={`M${tx} ${ty} L${tx - ux * h - uy * w} ${ty - uy * h + ux * w} L${tx - ux * h + uy * w} ${ty - uy * h - ux * w} Z`} fill="var(--board-pass)" />
                   <circle cx={a.x} cy={a.y} r={0.45} fill="var(--board-pass)" />
-                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 1} fontSize={1.6} textAnchor="middle" fill="var(--board-ink)" fontWeight={700}>{len.toFixed(1)} m</text>
                 </g>;
               })()}
               {selItem && !animating && (() => {
