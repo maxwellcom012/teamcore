@@ -176,6 +176,13 @@
       "when": 1794484774320,
       "tag": "0024_migration",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794485000000,
+      "tag": "0025_police_first_half_video_shift",
+      "breakpoints": true
     }
   ]
 }
