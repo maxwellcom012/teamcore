@@ -440,14 +440,14 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
                 <clipPath id={`ballclip-${item.id}`}><circle r={0.8} /></clipPath>
               </defs>
               <circle r={0.8} fill={`url(#ballshade-${item.id})`} />
-              <g clipPath={`url(#ballclip-${item.id})`} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
+              <g clipPath={`url(#ballclip-${item.id})`}><g transform={motion ? `rotate(${((clock ?? 0) * Math.hypot(motion.x, motion.y) * 25) % 360})` : undefined} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
                 <path d="M0 -0.26 L0.25 -0.08 L0.155 0.21 L-0.155 0.21 L-0.25 -0.08 Z" />
                 <path d="M0 -0.82 L0.24 -0.7 L0.17 -0.52 L-0.17 -0.52 L-0.24 -0.7 Z" />
                 <path d="M0.78 -0.27 L0.82 0.05 L0.6 0.12 L0.5 -0.15 L0.62 -0.35 Z" />
                 <path d="M-0.78 -0.27 L-0.82 0.05 L-0.6 0.12 L-0.5 -0.15 L-0.62 -0.35 Z" />
                 <path d="M0.48 0.66 L0.22 0.8 L0.12 0.56 L0.32 0.42 L0.52 0.48 Z" />
                 <path d="M-0.48 0.66 L-0.22 0.8 L-0.12 0.56 L-0.32 0.42 L-0.52 0.48 Z" />
-              </g>
+              </g></g>
               <g stroke="var(--board-shorts)" strokeWidth={0.035} opacity={0.6} fill="none">
                 <path d="M0 -0.26 L0 -0.52 M0.25 -0.08 L0.5 -0.15 M-0.25 -0.08 L-0.5 -0.15 M0.155 0.21 L0.32 0.42 M-0.155 0.21 L-0.32 0.42" />
               </g>
