@@ -799,6 +799,9 @@ export function TacticsStudio() {
               <Video className="h-4 w-4" />Use current view
             </Button>
           )}
+          <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
+          <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
+          {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
           <p className="ml-auto text-xs text-muted-foreground">Tip: draw a curved run from a player — the next stage is created and the player follows the curve.</p>
         </div>
       </div>
