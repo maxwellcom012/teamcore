@@ -185,7 +185,17 @@ export function TacticsStudio() {
   const resetCam = () => setCam({ k: 1, x: 0, y: 0 });
 
   // ---------- mutations ----------
-  const update = (fn: (d: BoardDoc) => BoardDoc) => setDoc((d) => fn(structuredClone(d)));
+  const pastRef = useRef<BoardDoc[]>([]);
+  const futureRef = useRef<BoardDoc[]>([]);
+  const docRef = useRef(doc);
+  docRef.current = doc;
+  const [, setHist] = useState(0);
+  const quietRef = useRef(false);
+  const snapshot = () => { pastRef.current = [...pastRef.current.slice(-79), docRef.current]; futureRef.current = []; setHist((n) => n + 1); };
+  const update = (fn: (d: BoardDoc) => BoardDoc) => { if (!quietRef.current) snapshot(); setDoc((d) => fn(structuredClone(d))); };
+  const undo = () => { const p = pastRef.current.pop(); if (!p) return; futureRef.current.push(docRef.current); setDoc(p); setStage((s) => Math.min(s, p.stages.length - 1)); setSel(null); setHist((n) => n + 1); };
+  const redo = () => { const n = futureRef.current.pop(); if (!n) return; pastRef.current.push(docRef.current); setDoc(n); setStage((s) => Math.min(s, n.stages.length - 1)); setSel(null); setHist((x) => x + 1); };
+  const [dragFrom, setDragFrom] = useState<{ id: string; p: Pt } | null>(null);
   const setPos = (id: string, p: Pt) =>
     update((d) => {
       const old = d.stages[stage].positions[id];
@@ -307,10 +317,13 @@ export function TacticsStudio() {
       setMulti((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, ...(sel?.type === "item" && !m.includes(sel.id) ? [sel.id] : []), id]));
       return;
     }
-    if (multi.includes(id) && multi.length > 1) { drag.current = { mode: "group", last: toWorld(e) }; return; }
+    if (multi.includes(id) && multi.length > 1) { drag.current = { mode: "group", last: toWorld(e) }; snapshot(); quietRef.current = true; return; }
     setMulti([]);
     setSel({ type: "item", id });
     drag.current = { mode: "item", id };
+    snapshot(); quietRef.current = true;
+    const start = cur.positions[id];
+    if (start) setDragFrom({ id, p: start });
   };
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -327,6 +340,8 @@ export function TacticsStudio() {
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
+    quietRef.current = false;
+    setDragFrom(null);
     if (d?.mode === "box" && box) {
       const x0 = Math.min(box.a.x, box.b.x), x1 = Math.max(box.a.x, box.b.x), y0 = Math.min(box.a.y, box.b.y), y1 = Math.max(box.a.y, box.b.y);
       setMulti(Object.entries(cur.positions).filter(([id, p]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && doc.items.some((i) => i.id === id)).map(([id]) => id));
@@ -634,6 +649,8 @@ export function TacticsStudio() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); }
       if (e.key === "Escape") setMulti([]);
       if (multi.length && e.key.startsWith("Arrow")) { e.preventDefault(); const st = e.shiftKey ? 2 : 0.5; moveMany(multi, e.key === "ArrowRight" ? st : e.key === "ArrowLeft" ? -st : 0, e.key === "ArrowDown" ? st : e.key === "ArrowUp" ? -st : 0); }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
       if (e.key === " ") { e.preventDefault(); playing ? setPlaying(false) : play(); }
     };
     window.addEventListener("keydown", onKey);
@@ -673,6 +690,8 @@ export function TacticsStudio() {
           ))}
           <div className="mx-1 h-6 w-px bg-border" />
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={!sel}><Trash2 className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="h-9 w-9" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={undo} disabled={!pastRef.current.length || animating}><Undo2 className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
           <div className="ml-auto flex items-center gap-1">
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom out" onClick={() => zoomAt(centre, cam.k / 1.25)}><ZoomOut className="h-4 w-4" /></Button>
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
@@ -719,6 +738,31 @@ export function TacticsStudio() {
               ))}
               {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
               {box && <rect x={Math.min(box.a.x, box.b.x)} y={Math.min(box.a.y, box.b.y)} width={Math.abs(box.b.x - box.a.x)} height={Math.abs(box.b.y - box.a.y)} fill="var(--board-pass)" fillOpacity={0.12} stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="1 0.6" pointerEvents="none" />}
+              {!animating && stage > 0 && items.filter((it) => it.kind === "player" || it.kind === "ball").map((it) => {
+                const a = doc.stages[stage - 1].positions[it.id], b = cur.positions[it.id];
+                if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return null;
+                const bend = doc.stages[stage - 1].moves?.[it.id]?.bend ?? 0;
+                const c = controlPoint(a, b, bend);
+                return <g key={`ghost-${it.id}`} pointerEvents="none" opacity={0.35}>
+                  <path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--board-ink)" strokeWidth={0.22} strokeDasharray="0.5 0.7" />
+                  <circle cx={a.x} cy={a.y} r={it.kind === "ball" ? 0.7 : 1.6} fill="none" stroke="var(--board-ink)" strokeWidth={0.2} strokeDasharray="0.4 0.4" />
+                </g>;
+              })}
+              {dragFrom && !animating && (() => {
+                const a = dragFrom.p, b = cur.positions[dragFrom.id];
+                if (!b) return null;
+                const len = Math.hypot(b.x - a.x, b.y - a.y);
+                if (len < 0.8) return null;
+                const ux = (b.x - a.x) / len, uy = (b.y - a.y) / len;
+                const r = 2.2, tx = b.x - ux * r, ty = b.y - uy * r;
+                const h = 1.1, w = 0.7;
+                return <g pointerEvents="none">
+                  <line x1={a.x} y1={a.y} x2={tx} y2={ty} stroke="var(--board-pass)" strokeWidth={0.3} strokeDasharray="0.8 0.6" strokeLinecap="round" />
+                  <path d={`M${tx} ${ty} L${tx - ux * h - uy * w} ${ty - uy * h + ux * w} L${tx - ux * h + uy * w} ${ty - uy * h - ux * w} Z`} fill="var(--board-pass)" />
+                  <circle cx={a.x} cy={a.y} r={0.45} fill="var(--board-pass)" />
+                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 1} fontSize={1.6} textAnchor="middle" fill="var(--board-ink)" fontWeight={700}>{len.toFixed(1)} m</text>
+                </g>;
+              })()}
               {selItem && !animating && (() => {
                 const a = cur.positions[selItem.id], b = doc.stages[stage + 1]?.positions[selItem.id];
                 if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return null;
