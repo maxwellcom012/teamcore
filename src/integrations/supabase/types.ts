@@ -4326,6 +4326,7 @@ export type Database = {
         Args: { _role_key: string; _user_id: string }
         Returns: boolean
       }
+      is_current_club_asset: { Args: { _name: string }; Returns: boolean }
       is_module_active: {
         Args: { _module: Database["public"]["Enums"]["module_key"] }
         Returns: boolean

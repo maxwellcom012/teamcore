@@ -169,6 +169,13 @@
       "when": 1793790861013,
       "tag": "0023_match_squads_analysis_revision_trigger",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794484774320,
+      "tag": "0024_migration",
+      "breakpoints": true
     }
   ]
 }
