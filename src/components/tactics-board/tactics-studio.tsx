@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -383,12 +383,8 @@ export function TacticsStudio() {
   const livePos = (id: string): Pt | null => (animating ? positionAt(doc, id, time!) : cur.positions[id] ?? null);
   const lift = animating ? ballLift(doc, time!) : 0;
   const ballP = livePos("ball");
-  if (animating && ballP) {
-    const tr = trailRef.current;
-    const lastP = tr[tr.length - 1];
-    if (!lastP || Math.hypot(lastP.x - ballP.x, lastP.y - ballP.y) > 0.3) tr.push(ballP);
-    if (tr.length > 14) tr.shift();
-  }
+  if (animating && ballP) pushTrail(trailRef.current, ballP);
+
   const visibleArrows = animating
     ? doc.stages[stageIndexAt(doc, time!)].arrows
     : cur.arrows;
@@ -587,10 +583,19 @@ export function TacticsStudio() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  const teamVars = Object.fromEntries(Object.entries(doc.teamColors ?? {}).flatMap(([t, c]) => c ? (t === "gk" ? [["--board-gk", c]] : [[`--board-${t}`, c], [`--board-${t}-hi`, lighten(c)]]) : [])) as React.CSSProperties;
   const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
   const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
   const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
-  const patchArrow = (p: { bend?: number; label?: string; color?: string }) => update((d) => { const a = d.stages[stage].arrows.find((x) => x.id === sel!.id); if (a) Object.assign(a, p); return d; });
+  const patchArrow = (p: { bend?: number; label?: string; color?: string; lofted?: boolean }) => update((d) => {
+    const a = d.stages[stage].arrows.find((x) => x.id === sel!.id);
+    if (!a) return d;
+    // the hidden path copy in the next stage drives the movement: keep its curve/height in sync
+    const twin = d.stages[stage + 1]?.arrows.find((x) => x.label === "__path" && x.kind === a.kind && Math.hypot(x.from.x - a.from.x, x.from.y - a.from.y) < 0.6 && Math.hypot(x.to.x - a.to.x, x.to.y - a.to.y) < 0.6);
+    Object.assign(a, p);
+    if (twin) { if (p.bend !== undefined) twin.bend = p.bend; if (p.lofted !== undefined) twin.lofted = p.lofted; }
+    return d;
+  });
 
   // draw order: equipment, arrows, players, ball, text
   const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, hurdle: 2, mannequin: 3, player: 4, ball: 5, text: 6 };
@@ -626,6 +631,7 @@ export function TacticsStudio() {
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
             className="mx-auto block max-h-[70vh] touch-none select-none"
             style={{
+              ...teamVars,
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
               transform: view3d ? "rotateX(55deg) scale(1.08) translateY(-6%)" : "none",
@@ -713,6 +719,10 @@ export function TacticsStudio() {
           ))}
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }}><Plus className="h-4 w-4" />Stage</Button>
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }} title="Duplicate current stage"><Copy className="h-4 w-4" /></Button>
+          {doc.stages.length > 1 && <>
+            <Button size="sm" variant="ghost" className="h-8" disabled={stage === 0} onClick={() => { stop(); update((d) => moveStage(d, stage, stage - 1)); setStage(stage - 1); }} title="Move this stage earlier" aria-label="Move stage earlier">◀ Earlier</Button>
+            <Button size="sm" variant="ghost" className="h-8" disabled={stage === doc.stages.length - 1} onClick={() => { stop(); update((d) => moveStage(d, stage, stage + 1)); setStage(stage + 1); }} title="Move this stage later" aria-label="Move stage later">Later ▶</Button>
+          </>}
           {doc.stages.length > 1 && <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => { stop(); deleteStage(); }}>Delete stage</Button>}
           <Select value={stageCam?.mode ?? "default"} onValueChange={(v) => {
             if (v === "default") setStageCam(undefined);
@@ -777,6 +787,13 @@ export function TacticsStudio() {
                 className={cn(`board-theme-${t}`, "flex h-9 items-end justify-center rounded-md border-2 bg-[var(--board-night-a)] pb-0.5 text-[10px] font-semibold text-[var(--board-ink)]", (doc.theme ?? "night") === t ? "border-primary" : "border-transparent")}>{l}</button>
             ))}
           </div>
+          <Label>Kit colours</Label>
+          {([["home", "Our team"], ["away", "Opponent"], ["gk", "Goalkeeper"]] as [Team, string][]).map(([t, l]) => (
+            <div key={t} className="space-y-1">
+              <p className="text-xs text-muted-foreground">{l}</p>
+              <ColorSwatches value={doc.teamColors?.[t]} onChange={(c) => update((d) => ({ ...d, teamColors: { ...d.teamColors, [t]: c } }))} />
+            </div>
+          ))}
           <Label>Players</Label>
           <div className="grid grid-cols-2 gap-1">
             <Button size="sm" variant={doc.style === "token" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "token" }))}>3D tokens</Button>
@@ -903,6 +920,17 @@ export function TacticsStudio() {
           {selArrow && (
             <div className="space-y-2">
               <Label className="text-xs">Curve</Label>
+              {(selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
+                <div className="grid grid-cols-3 gap-1">
+                  {([["↶ Left", -0.3], ["Straight", 0], ["Right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={Math.abs(selArrow.bend - v) < 0.01 ? "default" : "outline"} onClick={() => patchArrow({ bend: v })}>{l}</Button>)}
+                </div>
+              )}
+              {selArrow.kind === "pass" && (
+                <div className="grid grid-cols-2 gap-1">
+                  <Button size="sm" variant={!selArrow.lofted ? "default" : "outline"} onClick={() => patchArrow({ lofted: false })}>Ground pass</Button>
+                  <Button size="sm" variant={selArrow.lofted ? "default" : "outline"} onClick={() => patchArrow({ lofted: true })}>High long ball</Button>
+                </div>
+              )}
               <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />
               <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
               {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorSwatches value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
