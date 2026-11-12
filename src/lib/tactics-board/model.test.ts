@@ -115,3 +115,27 @@ describe("board polish rules", () => {
     expect(fromDisplay(toDisplay(p, true), true)).toEqual(p);
   });
 });
+
+import { moveStage, pushTrail, ballLift as lift2 } from "./model";
+describe("stage order, trail and lofted pass", () => {
+  it("moves a stage earlier", () => {
+    const d = { stages: [{ positions: { a: { x: 1, y: 0 } }, arrows: [] }, { positions: { a: { x: 2, y: 0 } }, arrows: [] }] } as never as BoardDoc;
+    moveStage(d, 1, 0);
+    expect(d.stages[0].positions.a.x).toBe(2);
+  });
+  it("trail never bridges a jump and stays empty-ish for a still ball", () => {
+    const tr = [{ x: 0, y: 34 }];
+    pushTrail(tr, { x: 40, y: 34 });
+    expect(tr).toEqual([{ x: 40, y: 34 }]);
+    pushTrail(tr, { x: 40, y: 34 });
+    expect(tr.length).toBe(1);
+  });
+  it("a high long ball rises even over a short distance", () => {
+    const a = { x: 10, y: 10 }, b = { x: 25, y: 10 };
+    const d = { version: 1, pitch: "full", style: "token", items: [{ id: "ball", kind: "ball" }], stages: [
+      { positions: { ball: a }, arrows: [{ id: "p", kind: "pass", from: a, to: b, bend: 0, lofted: true }] }, { positions: { ball: b }, arrows: [] }] } as BoardDoc;
+    expect(lift2(d, STAGE_SECONDS / 2)).toBeGreaterThan(0.5);
+    d.stages[0].arrows[0].lofted = false;
+    expect(lift2(d, STAGE_SECONDS / 2)).toBe(0);
+  });
+});
