@@ -17,7 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -719,6 +719,13 @@ export function TacticsStudio() {
               ))}
               {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
               {box && <rect x={Math.min(box.a.x, box.b.x)} y={Math.min(box.a.y, box.b.y)} width={Math.abs(box.b.x - box.a.x)} height={Math.abs(box.b.y - box.a.y)} fill="var(--board-pass)" fillOpacity={0.12} stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="1 0.6" pointerEvents="none" />}
+              {selItem && !animating && (() => {
+                const a = cur.positions[selItem.id], b = doc.stages[stage + 1]?.positions[selItem.id];
+                if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return null;
+                const bend = cur.moves?.[selItem.id]?.bend ?? 0;
+                const c = controlPoint(a, b, bend);
+                return <path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--board-ink)" strokeWidth={0.25} strokeDasharray="0.6 0.6" opacity={0.6} pointerEvents="none" />;
+              })()}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
                 const p = livePos(it.id);
@@ -739,6 +746,24 @@ export function TacticsStudio() {
               return <CeilingBeam key={`beam-${it.id}`} x={d.x * effCam.k + effCam.x} y={d.y * effCam.k + effCam.y} top={vb.y} k={effCam.k} />;
             })}
           </svg>
+          {selItem && !animating && !view3d && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
+            const mv = cur.moves?.[selItem.id] ?? { bend: 0 };
+            const setMove = (m: Partial<{ bend: number; lofted: boolean }>) => update((d) => { const st = d.stages[stage]; st.moves = { ...st.moves, [selItem.id]: { ...(st.moves?.[selItem.id] ?? { bend: 0 }), ...m } }; return d; });
+            const hasNext = stage < doc.stages.length - 1;
+            return (
+              <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Next move">
+                <span className="px-1 text-xs font-semibold text-muted-foreground">Next move</span>
+                {([["Straight", 0], ["↶ Curve left", -0.3], ["Curve right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" className="h-7 text-xs" variant={Math.abs(mv.bend - v) < 0.01 ? "default" : "ghost"} onClick={() => setMove({ bend: v })}>{l}</Button>)}
+                <div className="w-20 px-1"><Slider value={[mv.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => setMove({ bend: v })} aria-label="Move curve" /></div>
+                {selItem.kind === "ball" && <>
+                  <div className="mx-0.5 h-5 w-px bg-border" />
+                  <Button size="sm" className="h-7 text-xs" variant={!mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: false })}>Ground</Button>
+                  <Button size="sm" className="h-7 text-xs" variant={mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: true })}>High ball</Button>
+                </>}
+                {!hasNext && <span className="px-1 text-[11px] text-muted-foreground">Add a stage, then move him</span>}
+              </div>
+            );
+          })()}
           {selArrow && !animating && !view3d && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
             <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Arrow options">
               {selArrow.kind === "pass" && <>

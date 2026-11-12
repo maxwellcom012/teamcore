@@ -15,8 +15,10 @@ describe("tactics board", () => {
     expect(positionAt(doc, "p", 0)).toEqual({ x: 0, y: 0 });
     expect(positionAt(doc, "p", STAGE_SECONDS)).toEqual({ x: 10, y: 0 });
   });
-  it("follows a curved run arrow off the straight line", () => {
-    const curved = { ...doc, stages: [doc.stages[0], { ...doc.stages[1], arrows: [{ id: "a", kind: "run" as const, from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, bend: 0.3 }] }] };
+  it("curves only when the player's own move is curved, never from a drawn arrow", () => {
+    const arrowOnly = { ...doc, stages: [doc.stages[0], { ...doc.stages[1], arrows: [{ id: "a", kind: "run" as const, from: { x: 0, y: 0 }, to: { x: 10, y: 0 }, bend: 0.3 }] }] };
+    expect(positionAt(arrowOnly, "p", STAGE_SECONDS / 2)!.y).toBeCloseTo(0);
+    const curved = { ...doc, stages: [{ ...doc.stages[0], moves: { p: { bend: 0.3 } } }, doc.stages[1]] };
     expect(Math.abs(positionAt(curved, "p", STAGE_SECONDS / 2)!.y)).toBeGreaterThan(1);
   });
   it("round-trips saved boards", () => {
@@ -133,9 +135,9 @@ describe("stage order, trail and lofted pass", () => {
   it("a high long ball rises even over a short distance", () => {
     const a = { x: 10, y: 10 }, b = { x: 25, y: 10 };
     const d = { version: 1, pitch: "full", style: "token", items: [{ id: "ball", kind: "ball" }], stages: [
-      { positions: { ball: a }, arrows: [{ id: "p", kind: "pass", from: a, to: b, bend: 0, lofted: true }] }, { positions: { ball: b }, arrows: [] }] } as BoardDoc;
+      { positions: { ball: a }, arrows: [], moves: { ball: { bend: 0, lofted: true } } }, { positions: { ball: b }, arrows: [] }] } as BoardDoc;
     expect(lift2(d, STAGE_SECONDS / 2)).toBeGreaterThan(0.5);
-    d.stages[0].arrows[0].lofted = false;
+    d.stages[0].moves!.ball.lofted = false;
     expect(lift2(d, STAGE_SECONDS / 2)).toBe(0);
   });
 });

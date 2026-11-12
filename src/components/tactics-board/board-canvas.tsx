@@ -188,7 +188,6 @@ export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointer
       ) : (
         <polyline points={toPts(curve)} fill="none" stroke={color} strokeWidth={selected ? 0.6 : 0.42} strokeDasharray={a.kind === "run" ? "1.1 0.9" : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
       ))}
-      {r < 1 && e > 0.01 && <circle cx={tip.x} cy={tip.y} r={0.55} fill={color} opacity={0.9} />}
       {!isLine && e > 0.05 && <path d={`M${tip.x} ${tip.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} opacity={Math.min(1, e * 1.5)} />}
       {a.label && (
         <text x={mid.x} y={mid.y - 1.4} opacity={Math.max(0, (r - 0.6) / 0.4)} transform={rotated ? `rotate(90 ${mid.x} ${mid.y})` : undefined} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
@@ -381,6 +380,8 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
   return <g pointerEvents="none">{lines}{dust}</g>;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+const _unused = [RunMotion, FacingVisor];
 export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, motion, facing }: { facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
@@ -422,9 +423,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         );
       })()}
-      {item.kind === "player" && motion && <RunMotion p={p} v={motion} clock={clock ?? 0} />}
-      {item.kind === "player" && facing !== undefined && <FacingVisor p={p} angle={facing} />}
-      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}${item.kind === "player" && motion ? ` rotate(${Math.max(-7, Math.min(7, motion.x * 0.9)) * (rotated ? -1 : 1)})` : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
