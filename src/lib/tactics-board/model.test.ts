@@ -135,9 +135,9 @@ describe("stage order, trail and lofted pass", () => {
   it("a high long ball rises even over a short distance", () => {
     const a = { x: 10, y: 10 }, b = { x: 25, y: 10 };
     const d = { version: 1, pitch: "full", style: "token", items: [{ id: "ball", kind: "ball" }], stages: [
-      { positions: { ball: a }, arrows: [{ id: "p", kind: "pass", from: a, to: b, bend: 0, lofted: true }] }, { positions: { ball: b }, arrows: [] }] } as BoardDoc;
+      { positions: { ball: a }, arrows: [], moves: { ball: { bend: 0, lofted: true } } }, { positions: { ball: b }, arrows: [] }] } as BoardDoc;
     expect(lift2(d, STAGE_SECONDS / 2)).toBeGreaterThan(0.5);
-    d.stages[0].arrows[0].lofted = false;
+    d.stages[0].moves!.ball.lofted = false;
     expect(lift2(d, STAGE_SECONDS / 2)).toBe(0);
   });
 });
