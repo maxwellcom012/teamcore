@@ -136,7 +136,7 @@ export function TacticsStudio() {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
-  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | null>(null);
+  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | null>(null);
   const trailRef = useRef<Pt[]>([]);
   const facingRef = useRef<Record<string, number>>({});
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
@@ -196,6 +196,14 @@ export function TacticsStudio() {
   const undo = () => { const p = pastRef.current.pop(); if (!p) return; futureRef.current.push(docRef.current); setDoc(p); setStage((s) => Math.min(s, p.stages.length - 1)); setSel(null); setHist((n) => n + 1); };
   const redo = () => { const n = futureRef.current.pop(); if (!n) return; pastRef.current.push(docRef.current); setDoc(n); setStage((s) => Math.min(s, n.stages.length - 1)); setSel(null); setHist((x) => x + 1); };
   const [dragFrom, setDragFrom] = useState<{ id: string; p: Pt } | null>(null);
+  /** The movement a selected player/ball's curve edits: its move INTO this stage when it moved, else its next move. */
+  const moveSeg = (id: string): { from: number; a?: Pt; b?: Pt } => {
+    const moved = (a?: Pt, b?: Pt) => !!a && !!b && Math.hypot(b.x - a.x, b.y - a.y) >= 0.5;
+    const prev = stage > 0 ? doc.stages[stage - 1].positions[id] : undefined, here = doc.stages[stage].positions[id], next = doc.stages[stage + 1]?.positions[id];
+    if (moved(prev, here)) return { from: stage - 1, a: prev, b: here };
+    if (moved(here, next)) return { from: stage, a: here, b: next };
+    return { from: stage > 0 ? stage - 1 : stage };
+  };
   const setPos = (id: string, p: Pt) =>
     update((d) => {
       const old = d.stages[stage].positions[id];
@@ -329,6 +337,16 @@ export function TacticsStudio() {
     const d = drag.current;
     if (!d) return;
     if (d.mode === "item") setPos(d.id, toWorld(e));
+    else if (d.mode === "bend") {
+      const st = doc.stages[d.from], a = st?.positions[d.id], b = doc.stages[d.from + 1]?.positions[d.id];
+      if (!a || !b) return;
+      const w = toWorld(e), dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
+      if (L < 0.25) return;
+      // dragged handle = curve midpoint → control point = 2·handle − chord midpoint
+      const cx = 2 * w.x - (a.x + b.x) / 2 - (a.x + b.x) / 2, cy = 2 * w.y - (a.y + b.y) / 2 - (a.y + b.y) / 2;
+      const bend = Math.max(-0.6, Math.min(0.6, (cx * -dy + cy * dx) / L));
+      update((doc2) => { const s2 = doc2.stages[d.from]; s2.moves = { ...s2.moves, [d.id]: { ...(s2.moves?.[d.id] ?? { bend: 0 }), bend: Math.round(bend * 50) / 50 } }; return doc2; });
+    }
     else if (d.mode === "group") { const w = toWorld(e); moveMany(multi, w.x - d.last.x, w.y - d.last.y); d.last = w; }
     else if (d.mode === "box") { const w = toWorld(e); setBox({ a: d.from, b: w }); }
     else if (d.mode === "pan") {
@@ -762,12 +780,19 @@ export function TacticsStudio() {
                   <circle cx={a.x} cy={a.y} r={0.45} fill="var(--board-pass)" />
                 </g>;
               })()}
-              {selItem && !animating && (() => {
-                const a = cur.positions[selItem.id], b = doc.stages[stage + 1]?.positions[selItem.id];
-                if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 0.5) return null;
-                const bend = cur.moves?.[selItem.id]?.bend ?? 0;
+              {selItem && !animating && !view3d && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
+                const seg = moveSeg(selItem.id);
+                if (!seg.a || !seg.b) return null;
+                const a = seg.a, b = seg.b;
+                const bend = doc.stages[seg.from].moves?.[selItem.id]?.bend ?? 0;
                 const c = controlPoint(a, b, bend);
-                return <path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--board-ink)" strokeWidth={0.25} strokeDasharray="0.6 0.6" opacity={0.6} pointerEvents="none" />;
+                const hx = (a.x + 2 * c.x + b.x) / 4, hy = (a.y + 2 * c.y + b.y) / 4;
+                return <g>
+                  <path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke="var(--board-pass)" strokeWidth={0.3} strokeDasharray="0.8 0.6" opacity={0.85} pointerEvents="none" />
+                  <circle cx={hx} cy={hy} r={1.1} fill="var(--board-pass)" fillOpacity={0.9} stroke="var(--board-ink)" strokeWidth={0.2} style={{ cursor: "grab" }}
+                    aria-label="Drag to curve the move"
+                    onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; drag.current = { mode: "bend", id: selItem.id, from: seg.from }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
+                </g>;
               })()}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
@@ -790,12 +815,13 @@ export function TacticsStudio() {
             })}
           </svg>
           {selItem && !animating && !view3d && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
-            const mv = cur.moves?.[selItem.id] ?? { bend: 0 };
-            const setMove = (m: Partial<{ bend: number; lofted: boolean }>) => update((d) => { const st = d.stages[stage]; st.moves = { ...st.moves, [selItem.id]: { ...(st.moves?.[selItem.id] ?? { bend: 0 }), ...m } }; return d; });
-            const hasNext = stage < doc.stages.length - 1;
+            const seg = moveSeg(selItem.id);
+            const mv = doc.stages[seg.from].moves?.[selItem.id] ?? { bend: 0 };
+            const setMove = (m: Partial<{ bend: number; lofted: boolean }>) => update((d) => { const st = d.stages[seg.from]; st.moves = { ...st.moves, [selItem.id]: { ...(st.moves?.[selItem.id] ?? { bend: 0 }), ...m } }; return d; });
+            const hasNext = !!seg.a || stage > 0;
             return (
               <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Next move">
-                <span className="px-1 text-xs font-semibold text-muted-foreground">Next move</span>
+                <span className="px-1 text-xs font-semibold text-muted-foreground">{seg.a ? (seg.from < stage ? "Move into this stage" : "Next move") : "Move style"}</span>
                 {([["Straight", 0], ["↶ Curve left", -0.3], ["Curve right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" className="h-7 text-xs" variant={Math.abs(mv.bend - v) < 0.01 ? "default" : "ghost"} onClick={() => setMove({ bend: v })}>{l}</Button>)}
                 <div className="w-20 px-1"><Slider value={[mv.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => setMove({ bend: v })} aria-label="Move curve" /></div>
                 {selItem.kind === "ball" && <>
@@ -803,7 +829,7 @@ export function TacticsStudio() {
                   <Button size="sm" className="h-7 text-xs" variant={!mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: false })}>Ground</Button>
                   <Button size="sm" className="h-7 text-xs" variant={mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: true })}>High ball</Button>
                 </>}
-                {!hasNext && <span className="px-1 text-[11px] text-muted-foreground">Add a stage, then move him</span>}
+                {!hasNext && <span className="px-1 text-[11px] text-muted-foreground">Pick a curve, then drag him</span>}
               </div>
             );
           })()}
