@@ -74,6 +74,8 @@ export interface BoardArrow {
   /** Id of the drawing this one was carried forward from (keeps reveal animation to the first stage). */
   origin?: string;
   color?: string;
+  /** Pass only: high lofted ball (ball rises in an arc). */
+  lofted?: boolean;
 }
 
 export interface BoardStage {
@@ -123,6 +125,8 @@ export interface BoardDoc {
   stages: BoardStage[];
   /** Library folder name ("" / undefined = unfiled). */
   folder?: string;
+  /** Kit colours per team (palette hex); undefined = theme default. */
+  teamColors?: Partial<Record<Team, string>>;
 }
 
 export const PITCH_W = 105;
@@ -311,6 +315,9 @@ export function ballLift(doc: BoardDoc, time: number): number {
   const b = doc.stages[i + 1].positions.ball;
   if (!a || !b) return 0;
   const d = Math.hypot(b.x - a.x, b.y - a.y);
+  const m = (x: BoardArrow) => x.kind === "pass" && near(x.from, a) && near(x.to, b);
+  const arrow = doc.stages[i + 1].arrows.find(m) ?? doc.stages[i].arrows.find(m);
+  if (arrow?.lofted) return Math.sin((seg - i) * Math.PI) * Math.min(1.6, 0.8 + d / 50);
   if (d < 25) return 0;
   return Math.sin((seg - i) * Math.PI) * Math.min(1, (d - 25) / 30);
 }
@@ -368,4 +375,32 @@ export function velocityAt(doc: BoardDoc, id: string, t: number): Pt | null {
   const span = t - Math.max(0, t - dt);
   if (span <= 0) return null;
   return { x: (b.x - a.x) / span, y: (b.y - a.y) / span };
+}
+
+/** Move a stage to a new index (drawings, highlights and camera travel with it). */
+export function moveStage(doc: BoardDoc, from: number, to: number): BoardDoc {
+  if (to < 0 || to >= doc.stages.length || from === to) return doc;
+  const [st] = doc.stages.splice(from, 1);
+  doc.stages.splice(to, 0, st);
+  return doc;
+}
+
+/** Lighter shade of a hex colour for kit highlights. */
+export function lighten(hex: string, f = 0.45): string {
+  const n = parseInt(hex.slice(1), 16);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * f));
+  return "#" + c.map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+/** Ball-trail point update: resets on jumps (seek/teleport) and ignores a still ball. */
+export function pushTrail(tr: Pt[], p: Pt, max = 14): Pt[] {
+  const last = tr[tr.length - 1];
+  if (last) {
+    const d = Math.hypot(last.x - p.x, last.y - p.y);
+    if (d > 8) { tr.length = 0; tr.push(p); return tr; }
+    if (d <= 0.3) { if (tr.length > 1) tr.shift(); return tr; }
+  }
+  tr.push(p);
+  if (tr.length > max) tr.shift();
+  return tr;
 }

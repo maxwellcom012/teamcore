@@ -146,3 +146,4 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Dataset build parallelized: matches+players in one wave, event pages fetched concurrently after a count query (was ~15 sequential round-trips).
 - [x] Client staleTime 5 min on `["player-analysis","dataset"]` and `["my-analysis"]` — repeat visits instant.
 - [x] Verified: Benchmarks first visit ~13s → ~3s fresh browser, instant on revisit; 21/21 related tests, tsgo clean, build OK.
+- [ ] Tactics board: reorder stages, 10 team kit colours, curved runs/passes, lofted long ball, fix ball trail at video start
