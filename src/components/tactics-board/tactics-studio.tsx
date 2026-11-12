@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -137,6 +138,7 @@ export function TacticsStudio() {
   const worldRef = useRef<SVGGElement>(null);
   const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | null>(null);
   const trailRef = useRef<Pt[]>([]);
+  const facingRef = useRef<Record<string, number>>({});
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
 
   const rotated = isRotated(doc.pitch, doc.orientation);
@@ -362,7 +364,6 @@ export function TacticsStudio() {
         });
         setSel({ type: "arrow", id: d.id });
         // movement arrows advance to the next stage so the next move chains after it
-        if (near) setStage(stage + 1);
       }
       setDraftArrow(null);
     }
@@ -391,6 +392,7 @@ export function TacticsStudio() {
   }, [playing, speed, loop, duration]);
 
   const play = () => {
+    facingRef.current = {};
     if (duration === 0) return toast.info("Add a second stage to animate");
     trailRef.current = [];
     setSel(null);
@@ -426,7 +428,16 @@ export function TacticsStudio() {
   const livePos = (id: string): Pt | null => (animating ? positionAt(doc, id, time!) : cur.positions[id] ?? null);
   const lift = animating ? ballLift(doc, time!) : 0;
   const ballP = livePos("ball");
-  if (animating && ballP) pushTrail(trailRef.current, ballP);
+  const ballV = animating ? velocityAt(doc, "ball", time!) : null;
+  if (animating && ballP) {
+    if (ballV && Math.hypot(ballV.x, ballV.y) > 1.5) pushTrail(trailRef.current, ballP);
+    else trailRef.current = [];
+  }
+  // body facing: remember each player's last running direction so it holds after stopping
+  const facing = (id: string, v?: Pt | null) => {
+    if (v && Math.hypot(v.x, v.y) > 1) facingRef.current[id] = Math.atan2(v.y, v.x);
+    return animating ? facingRef.current[id] : undefined;
+  };
 
   const visibleArrows = animating
     ? doc.stages[stageIndexAt(doc, time!)].arrows
@@ -651,7 +662,7 @@ export function TacticsStudio() {
   const items = [...doc.items].sort((a, b) => order[a.kind] - order[b.kind]);
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_18rem]">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
       <div className="flex min-w-0 flex-col gap-3">
         {/* toolbar */}
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5">
@@ -712,9 +723,10 @@ export function TacticsStudio() {
               {items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
+                const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
@@ -727,6 +739,17 @@ export function TacticsStudio() {
               return <CeilingBeam key={`beam-${it.id}`} x={d.x * effCam.k + effCam.x} y={d.y * effCam.k + effCam.y} top={vb.y} k={effCam.k} />;
             })}
           </svg>
+          {selArrow && !animating && !view3d && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
+            <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Arrow options">
+              {selArrow.kind === "pass" && <>
+                <Button size="sm" className="h-7 text-xs" variant={!selArrow.lofted ? "default" : "ghost"} onClick={() => patchArrow({ lofted: false })}>Ground pass</Button>
+                <Button size="sm" className="h-7 text-xs" variant={selArrow.lofted ? "default" : "ghost"} onClick={() => patchArrow({ lofted: true })}>High long ball</Button>
+                <div className="mx-0.5 h-5 w-px bg-border" />
+              </>}
+              {([["↶ Left", -0.3], ["Straight", 0], ["Right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" className="h-7 text-xs" variant={Math.abs(selArrow.bend - v) < 0.01 ? "default" : "ghost"} onClick={() => patchArrow({ bend: v })}>{l}</Button>)}
+              <div className="w-24 px-1"><Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Curve amount" /></div>
+            </div>
+          )}
           {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — switch to 2D to edit</p>}
           {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
         </div>
@@ -802,12 +825,12 @@ export function TacticsStudio() {
           <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
           <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
           {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
-          <p className="ml-auto text-xs text-muted-foreground">Tip: draw a curved run from a player — the next stage is created and the player follows the curve.</p>
+          <p className="ml-auto text-xs text-muted-foreground">Tip: draw a run or pass from a player/ball, then use the options above the pitch to curve it or make it a high ball. Press Play to watch.</p>
         </div>
       </div>
 
       {/* side panel */}
-      <aside className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card p-4 text-sm">
+      <aside className="flex flex-col gap-4 rounded-xl border border-border/60 bg-card p-4 text-sm lg:sticky lg:top-2 lg:max-h-[calc(100vh-1rem)] lg:overflow-y-auto">
         <div className="space-y-2">
           <Label htmlFor="board-title">Board name</Label>
           <Input id="board-title" value={title} onChange={(e) => setTitle(e.target.value)} />
@@ -841,12 +864,11 @@ export function TacticsStudio() {
             ))}
           </div>
           <Label>Kit colours</Label>
-          {([["home", "Our team"], ["away", "Opponent"], ["gk", "Goalkeeper"]] as [Team, string][]).map(([t, l]) => (
-            <div key={t} className="space-y-1">
-              <p className="text-xs text-muted-foreground">{l}</p>
-              <ColorSwatches value={doc.teamColors?.[t]} onChange={(c) => update((d) => ({ ...d, teamColors: { ...d.teamColors, [t]: c } }))} />
-            </div>
-          ))}
+          <div className="grid grid-cols-3 gap-1">
+            {([["home", "Ours"], ["away", "Opponent"], ["gk", "GK"]] as [Team, string][]).map(([t, l]) => (
+              <ColorPick key={t} label={l} value={doc.teamColors?.[t]} fallback={`var(--board-${t})`} onChange={(c) => update((d) => ({ ...d, teamColors: { ...d.teamColors, [t]: c } }))} />
+            ))}
+          </div>
           <Label>Players</Label>
           <div className="grid grid-cols-2 gap-1">
             <Button size="sm" variant={doc.style === "token" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "token" }))}>3D tokens</Button>
@@ -885,7 +907,7 @@ export function TacticsStudio() {
               <Button size="sm" variant={markStyle === "line" ? "default" : "outline"} onClick={() => setMarkStyle("line")}>Lines only</Button>
               <Button size="sm" variant={markStyle === "filled" ? "default" : "outline"} onClick={() => setMarkStyle("filled")}>Shaded</Button>
             </div>
-            <ColorSwatches value={markColor} onChange={setMarkColor} />
+            <ColorPick label="Colour" value={markColor} onChange={setMarkColor} />
             <div className="grid grid-cols-2 gap-1">
               <Button size="sm" onClick={finishMarking}>Done</Button>
               <Button size="sm" variant="ghost" onClick={() => { setMarkDraft([]); setTool("select"); }}>Cancel</Button>
@@ -939,7 +961,7 @@ export function TacticsStudio() {
                   </div>
                   <label className="flex items-center justify-between text-xs">Painted on the pitch<Switch checked={!!selItem.text3d} onCheckedChange={(v) => patchItem({ text3d: v })} /></label>
                   <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>
-                  <ColorSwatches value={selItem.color} onChange={(c) => patchItem({ color: c })} />
+                  <ColorPick label="Colour" value={selItem.color} onChange={(c) => patchItem({ color: c })} />
                 </>
               )}
               {(["cone", "hurdle", "pole", "mannequin"] as string[]).includes(selItem.kind) && (
@@ -950,7 +972,7 @@ export function TacticsStudio() {
                       <Button size="sm" variant={selItem.variant === "tall" ? "default" : "outline"} onClick={() => patchItem({ variant: "tall" })}>3D standing</Button>
                     </div>
                   )}
-                  <ColorSwatches value={equipColor(selItem.color)} onChange={(c) => patchItem({ color: c })} />
+                  <ColorPick label="Colour" value={equipColor(selItem.color)} onChange={(c) => patchItem({ color: c })} />
                 </>
               )}
             </div>
@@ -966,7 +988,7 @@ export function TacticsStudio() {
                   <Button size="sm" variant={m.style === "line" ? "default" : "outline"} onClick={() => setStyle("line")}>Lines only</Button>
                   <Button size="sm" variant={m.style === "filled" ? "default" : "outline"} onClick={() => setStyle("filled")}>Shaded</Button>
                 </div>
-                <ColorSwatches value={m.color ?? BOARD_COLORS[0]} onChange={(c) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.color = c; return d; })} />
+                <ColorPick label="Colour" value={m.color ?? BOARD_COLORS[0]} onChange={(c) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.color = c; return d; })} />
               </div>
             );
           })()}
@@ -986,7 +1008,7 @@ export function TacticsStudio() {
               )}
               <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />
               <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
-              {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorSwatches value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
+              {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorPick label="Colour" value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
             </div>
           )}
         </div>
@@ -997,6 +1019,23 @@ export function TacticsStudio() {
         </div>
       </aside>
     </div>
+  );
+}
+
+function ColorPick({ label, value, fallback, onChange }: { label: string; value?: string; fallback?: string; onChange: (c: string) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button size="sm" variant="outline" className="h-8 justify-start gap-1.5 px-2 text-xs" aria-label={`${label} colour`}>
+          <span className="h-4 w-4 shrink-0 rounded-full border border-border" style={{ background: value ?? fallback ?? "transparent" }} />
+          <span className="truncate">{label}</span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-2" align="start">
+        <ColorSwatches value={value} onChange={(c) => { onChange(c); setOpen(false); }} />
+      </PopoverContent>
+    </Popover>
   );
 }
 

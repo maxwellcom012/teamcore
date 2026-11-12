@@ -352,6 +352,17 @@ function ConeShape({ color, tall }: { color: string; tall: boolean }) {
 }
 
 /** Running motion: two faint, short speed streaks and a light footstep puff — kept subtle. */
+/** Body facing: a soft arc + nose on the token's rim that turns with the run; the number never rotates. */
+function FacingVisor({ p, angle }: { p: Pt; angle: number }) {
+  const deg = (angle * 180) / Math.PI;
+  return (
+    <g pointerEvents="none" transform={`translate(${p.x} ${p.y}) rotate(${deg})`} style={{ transition: "transform 120ms linear" }}>
+      <path d="M1.75 -1.55 A2.35 2.35 0 0 1 1.75 1.55" fill="none" stroke="var(--board-ink)" strokeWidth={0.38} strokeLinecap="round" opacity={0.9} />
+      <path d="M2.55 -0.5 L3.25 0 L2.55 0.5 Z" fill="var(--board-ink)" opacity={0.9} />
+    </g>
+  );
+}
+
 function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
   const sp = Math.hypot(v.x, v.y);
   if (sp < 2) return null;
@@ -370,7 +381,7 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
   return <g pointerEvents="none">{lines}{dust}</g>;
 }
 
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, motion }: { motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, motion, facing }: { facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -412,7 +423,8 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
         );
       })()}
       {item.kind === "player" && motion && <RunMotion p={p} v={motion} clock={clock ?? 0} />}
-      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
+      {item.kind === "player" && facing !== undefined && <FacingVisor p={p} angle={facing} />}
+      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}${item.kind === "player" && motion ? ` rotate(${Math.max(-7, Math.min(7, motion.x * 0.9)) * (rotated ? -1 : 1)})` : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
