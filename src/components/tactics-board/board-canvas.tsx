@@ -19,6 +19,7 @@ import {
 } from "@/lib/tactics-board/model";
 
 const teamFill = (t?: string) => (t === "away" ? "var(--board-away)" : t === "gk" ? "var(--board-gk)" : "var(--board-home)");
+const teamNum = (t?: string) => `var(--board-${t === "away" ? "away" : t === "gk" ? "gk" : "home"}-num)`;
 const teamHi = (t?: string) => (t === "away" ? "var(--board-away-hi)" : t === "gk" ? "var(--board-ink)" : "var(--board-home-hi)");
 
 export function Grass({ mode }: { mode: PitchMode }) {
@@ -206,7 +207,7 @@ function Kit({ item }: { item: BoardItem }) {
       <rect x={-1.05} y={0.75} width={2.1} height={1.3} rx={0.25} fill="var(--board-shorts)" />
       <path d="M-1.1 -1.6 L-2.3 -0.9 L-1.8 0.2 L-1.15 -0.1 L-1.15 1 L1.15 1 L1.15 -0.1 L1.8 0.2 L2.3 -0.9 L1.1 -1.6 Q0 -0.9 -1.1 -1.6 Z" fill={fill} stroke="var(--board-shadow)" strokeWidth={0.12} />
       <path d="M-1.1 -1.6 Q0 -0.9 1.1 -1.6" fill="none" stroke={teamHi(item.team)} strokeWidth={0.2} />
-      <text y={0.55} textAnchor="middle" fontSize={1.25} fontWeight={800} fill="var(--board-ink)">{item.number ?? ""}</text>
+      <text y={0.55} textAnchor="middle" fontSize={1.25} fontWeight={800} fill={teamNum(item.team)}>{item.number ?? ""}</text>
     </g>
   );
 }
@@ -226,14 +227,14 @@ function Token({ item, photo }: { item: BoardItem; photo?: string }) {
           {item.number != null && (
             <g transform="translate(1.25 1.2)">
               <circle r={0.68} fill={`url(#${gid})`} stroke="var(--board-ink)" strokeWidth={0.12} />
-              <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={800} fill="var(--board-ink)">{item.number}</text>
+              <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={800} fill={teamNum(item.team)}>{item.number}</text>
             </g>
           )}
         </>
       ) : (
         <>
           <ellipse cx={-0.35} cy={-0.75} rx={1} ry={0.45} fill="var(--board-ink)" opacity={0.35} />
-          <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill="var(--board-ink)">{item.number ?? ""}</text>
+          <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill={teamNum(item.team)}>{item.number ?? ""}</text>
         </>
       )}
     </g>
@@ -393,6 +394,23 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           })}
         </g>
       )}
+      {item.kind === "ball" && motion && (() => {
+        const sp = Math.hypot(motion.x, motion.y);
+        if (sp < 3) return null;
+        const ux = -motion.x / sp, uy = -motion.y / sp;
+        const len = Math.min(3.2, sp * 0.09);
+        const o = Math.min(0.55, (sp - 3) / 25);
+        const by = p.y - lift * 2;
+        return (
+          <g pointerEvents="none">
+            {[-0.45, 0, 0.45].map((off, i) => {
+              const sx = p.x + ux * 1.3 - uy * off, sy = by + uy * 1.3 + ux * off;
+              const l = len * (i === 1 ? 1 : 0.65);
+              return <line key={i} x1={sx} y1={sy} x2={sx + ux * l} y2={sy + uy * l} stroke="var(--board-ink)" strokeWidth={i === 1 ? 0.22 : 0.14} strokeLinecap="round" opacity={o * (i === 1 ? 1 : 0.6)} />;
+            })}
+          </g>
+        );
+      })()}
       {item.kind === "player" && motion && <RunMotion p={p} v={motion} clock={clock ?? 0} />}
       <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
         {spot && (
@@ -422,14 +440,14 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
                 <clipPath id={`ballclip-${item.id}`}><circle r={0.8} /></clipPath>
               </defs>
               <circle r={0.8} fill={`url(#ballshade-${item.id})`} />
-              <g clipPath={`url(#ballclip-${item.id})`} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
+              <g clipPath={`url(#ballclip-${item.id})`}><g transform={motion ? `rotate(${((clock ?? 0) * Math.hypot(motion.x, motion.y) * 25) % 360})` : undefined} fill="var(--board-shorts)" stroke="var(--board-shorts)" strokeWidth={0.04} strokeLinejoin="round">
                 <path d="M0 -0.26 L0.25 -0.08 L0.155 0.21 L-0.155 0.21 L-0.25 -0.08 Z" />
                 <path d="M0 -0.82 L0.24 -0.7 L0.17 -0.52 L-0.17 -0.52 L-0.24 -0.7 Z" />
                 <path d="M0.78 -0.27 L0.82 0.05 L0.6 0.12 L0.5 -0.15 L0.62 -0.35 Z" />
                 <path d="M-0.78 -0.27 L-0.82 0.05 L-0.6 0.12 L-0.5 -0.15 L-0.62 -0.35 Z" />
                 <path d="M0.48 0.66 L0.22 0.8 L0.12 0.56 L0.32 0.42 L0.52 0.48 Z" />
                 <path d="M-0.48 0.66 L-0.22 0.8 L-0.12 0.56 L-0.32 0.42 L-0.52 0.48 Z" />
-              </g>
+              </g></g>
               <g stroke="var(--board-shorts)" strokeWidth={0.035} opacity={0.6} fill="none">
                 <path d="M0 -0.26 L0 -0.52 M0.25 -0.08 L0.5 -0.15 M-0.25 -0.08 L-0.5 -0.15 M0.155 0.21 L0.32 0.42 M-0.155 0.21 L-0.32 0.42" />
               </g>

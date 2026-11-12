@@ -16,7 +16,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import {
-  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail,
+  ballLift, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -108,6 +108,9 @@ export function TacticsStudio() {
   const [stage, setStage] = useState(0);
   const [tool, setTool] = useState<Tool>("select");
   const [sel, setSel] = useState<Sel>(null);
+  const [multi, setMulti] = useState<string[]>([]);
+  const [boxMode, setBoxMode] = useState(false);
+  const [box, setBox] = useState<{ a: Pt; b: Pt } | null>(null);
   const [cam, setCam] = useState<Cam>({ k: 1, x: 0, y: 0 });
   const [view3d, setView3d] = useState(false);
   const [playing, setPlaying] = useState(false);
@@ -132,7 +135,7 @@ export function TacticsStudio() {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
-  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | null>(null);
+  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | null>(null);
   const trailRef = useRef<Pt[]>([]);
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
 
@@ -193,6 +196,23 @@ export function TacticsStudio() {
       }
       return d;
     });
+
+  const moveMany = (ids: string[], dx: number, dy: number) =>
+    update((d) => {
+      for (const id of ids) {
+        const old = d.stages[stage].positions[id];
+        if (!old) continue;
+        const p = { x: old.x + dx, y: old.y + dy };
+        d.stages[stage].positions[id] = p;
+        for (let s2 = stage + 1; s2 < d.stages.length; s2++) {
+          const q = d.stages[s2].positions[id];
+          if (!q || Math.hypot(q.x - old.x, q.y - old.y) > 0.01) break;
+          d.stages[s2].positions[id] = p;
+        }
+      }
+      return d;
+    });
+  const selectAll = () => { setSel(null); setMulti(Object.keys(cur.positions).filter((id) => doc.items.some((i) => i.id === id && i.kind !== "text"))); };
 
   const addItem = (kind: ItemKind, team: Team | undefined, p: Pt) => {
     const id = uid();
@@ -262,6 +282,14 @@ export function TacticsStudio() {
       return;
     }
     setSel(null);
+    if (tool === "select" && (e.shiftKey || boxMode)) {
+      setMulti([]);
+      drag.current = { mode: "box", from: p };
+      setBox({ a: p, b: p });
+      (e.target as Element).setPointerCapture?.(e.pointerId);
+      return;
+    }
+    setMulti([]);
     drag.current = { mode: "pan", last: toRoot(e) };
   };
   const onItemDown = (e: React.PointerEvent, id: string) => {
@@ -272,6 +300,13 @@ export function TacticsStudio() {
       if (doc.items.find((i) => i.id === id)?.kind === "player") setMarkDraft((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, id]));
       return;
     }
+    if (e.shiftKey) {
+      setSel(null);
+      setMulti((m) => (m.includes(id) ? m.filter((x) => x !== id) : [...m, ...(sel?.type === "item" && !m.includes(sel.id) ? [sel.id] : []), id]));
+      return;
+    }
+    if (multi.includes(id) && multi.length > 1) { drag.current = { mode: "group", last: toWorld(e) }; return; }
+    setMulti([]);
     setSel({ type: "item", id });
     drag.current = { mode: "item", id };
   };
@@ -279,6 +314,8 @@ export function TacticsStudio() {
     const d = drag.current;
     if (!d) return;
     if (d.mode === "item") setPos(d.id, toWorld(e));
+    else if (d.mode === "group") { const w = toWorld(e); moveMany(multi, w.x - d.last.x, w.y - d.last.y); d.last = w; }
+    else if (d.mode === "box") { const w = toWorld(e); setBox({ a: d.from, b: w }); }
     else if (d.mode === "pan") {
       const r = toRoot(e);
       setCam((c) => ({ ...c, x: c.x + r.x - d.last.x, y: c.y + r.y - d.last.y }));
@@ -288,6 +325,12 @@ export function TacticsStudio() {
   const onUp = () => {
     const d = drag.current;
     drag.current = null;
+    if (d?.mode === "box" && box) {
+      const x0 = Math.min(box.a.x, box.b.x), x1 = Math.max(box.a.x, box.b.x), y0 = Math.min(box.a.y, box.b.y), y1 = Math.max(box.a.y, box.b.y);
+      setMulti(Object.entries(cur.positions).filter(([id, p]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && doc.items.some((i) => i.id === id)).map(([id]) => id));
+      setBox(null);
+      return;
+    }
     if (d?.mode === "arrow" && draftArrow) {
       const len = Math.hypot(draftArrow.to.x - draftArrow.from.x, draftArrow.to.y - draftArrow.from.y);
       if (len > 1.5) {
@@ -577,13 +620,19 @@ export function TacticsStudio() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement)?.tagName === "INPUT") return;
       if (e.key === "Delete" || e.key === "Backspace") removeSel();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); }
+      if (e.key === "Escape") setMulti([]);
+      if (multi.length && e.key.startsWith("Arrow")) { e.preventDefault(); const st = e.shiftKey ? 2 : 0.5; moveMany(multi, e.key === "ArrowRight" ? st : e.key === "ArrowLeft" ? -st : 0, e.key === "ArrowDown" ? st : e.key === "ArrowUp" ? -st : 0); }
       if (e.key === " ") { e.preventDefault(); playing ? setPlaying(false) : play(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  const teamVars = Object.fromEntries(Object.entries(doc.teamColors ?? {}).flatMap(([t, c]) => c ? (t === "gk" ? [["--board-gk", c]] : [[`--board-${t}`, c], [`--board-${t}-hi`, lighten(c)]]) : [])) as React.CSSProperties;
+  const teamVars = {
+    ...Object.fromEntries(Object.entries(doc.teamColors ?? {}).flatMap(([t, c]) => c ? (t === "gk" ? [["--board-gk", c]] : [[`--board-${t}`, c], [`--board-${t}-hi`, lighten(c)]]) : [])),
+    ...Object.fromEntries((["home", "away", "gk"] as const).map((t) => [`--board-${t}-num`, doc.teamColors?.[t] ? contrastInk(doc.teamColors[t]!) : "var(--board-ink)"])),
+  } as React.CSSProperties;
   const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
   const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
   const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
@@ -658,13 +707,14 @@ export function TacticsStudio() {
                   onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}
               {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
+              {box && <rect x={Math.min(box.a.x, box.b.x)} y={Math.min(box.a.y, box.b.y)} width={Math.abs(box.b.x - box.a.x)} height={Math.abs(box.b.y - box.a.y)} fill="var(--board-pass)" fillOpacity={0.12} stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="1 0.6" pointerEvents="none" />}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={animating && it.kind === "player" ? velocityAt(doc, it.id, time!) ?? undefined : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
                   </g>
                 );
               })}
@@ -749,6 +799,9 @@ export function TacticsStudio() {
               <Video className="h-4 w-4" />Use current view
             </Button>
           )}
+          <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
+          <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
+          {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
           <p className="ml-auto text-xs text-muted-foreground">Tip: draw a curved run from a player — the next stage is created and the player follows the curve.</p>
         </div>
       </div>
