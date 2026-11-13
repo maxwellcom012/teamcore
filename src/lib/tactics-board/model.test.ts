@@ -142,7 +142,31 @@ describe("stage order, trail and lofted pass", () => {
   });
 });
 
-import { contrastInk } from "./model";
+import { contrastInk, velocityAt } from "./model";
+describe("carrying the ball and stopping", () => {
+  it("keeps a ball at the player's feet throughout his curved run", () => {
+    const d: BoardDoc = {
+      version: 1, pitch: "full", style: "token",
+      items: [{ id: "p", kind: "player" }, { id: "ball", kind: "ball" }],
+      stages: [
+        { positions: { p: { x: 10, y: 10 }, ball: { x: 11, y: 10 } }, arrows: [], moves: { p: { bend: 0.3 } } },
+        { positions: { p: { x: 30, y: 10 }, ball: { x: 31, y: 10 } }, arrows: [] },
+      ],
+    };
+    for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+      const p = positionAt(d, "p", STAGE_SECONDS * fraction);
+      const ball = positionAt(d, "ball", STAGE_SECONDS * fraction);
+      expect(p).not.toBeNull(); expect(ball).not.toBeNull();
+      expect((ball?.x ?? NaN) - (p?.x ?? NaN)).toBeCloseTo(1);
+      expect(ball?.y).toBeCloseTo(p?.y ?? NaN);
+    }
+  });
+  it("has zero velocity after a pass arrives and at the end of playback", () => {
+    const d: BoardDoc = { ...doc, items: [{ id: "p", kind: "ball" }] };
+    expect(velocityAt(d, "p", STAGE_SECONDS * 0.9)).toEqual({ x: 0, y: 0 });
+    expect(velocityAt(d, "p", STAGE_SECONDS + 0.1)).toEqual({ x: 0, y: 0 });
+  });
+});
 describe("kit number contrast", () => {
   it("dark numbers on white/yellow, white on dark blue/red", () => {
     expect(contrastInk("#ffffff")).toBe("#0f172a");
