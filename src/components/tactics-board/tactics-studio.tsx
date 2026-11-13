@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
-  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
+  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -122,6 +122,18 @@ const ISO_TILT = 0.58;
 export function TacticsStudio() {
   const [doc, setDoc] = useState<BoardDoc>(() => formationTemplate());
   const [stage, setStage] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [isFull, setIsFull] = useState(false);
+  const [barOpacity, setBarOpacity] = useState(1);
+  useEffect(() => {
+    const on = () => setIsFull(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void rootRef.current?.requestFullscreen?.().catch(() => toast.error("Full screen is not available"));
+  };
   const [tool, setTool] = useState<Tool>("select");
   const [sel, setSel] = useState<Sel>(null);
   const [multi, setMulti] = useState<string[]>([]);
