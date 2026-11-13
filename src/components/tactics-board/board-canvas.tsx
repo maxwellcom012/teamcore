@@ -198,26 +198,29 @@ export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointer
   );
 }
 
-function Kit({ item }: { item: BoardItem }) {
+function Kit({ item, turn }: { item: BoardItem; turn?: number }) {
   const fill = teamFill(item.team);
   return (
     <g>
       <ellipse cx={0.3} cy={2.3} rx={1.9} ry={0.6} fill="var(--board-shadow)" />
+      <g transform={turn ? `rotate(${turn.toFixed(1)} 0 0.2)` : undefined}>
       <rect x={-1.05} y={0.75} width={2.1} height={1.3} rx={0.25} fill="var(--board-shorts)" />
       <path d="M-1.1 -1.6 L-2.3 -0.9 L-1.8 0.2 L-1.15 -0.1 L-1.15 1 L1.15 1 L1.15 -0.1 L1.8 0.2 L2.3 -0.9 L1.1 -1.6 Q0 -0.9 -1.1 -1.6 Z" fill={fill} stroke="var(--board-shadow)" strokeWidth={0.12} />
       <path d="M-1.1 -1.6 Q0 -0.9 1.1 -1.6" fill="none" stroke={teamHi(item.team)} strokeWidth={0.2} />
+      </g>
       <text y={0.55} textAnchor="middle" fontSize={1.25} fontWeight={800} fill={teamNum(item.team)}>{item.number ?? ""}</text>
     </g>
   );
 }
 
-function Token({ item, photo }: { item: BoardItem; photo?: string }) {
+function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: number }) {
   const gid = `g-${item.team ?? "home"}`;
   return (
     <g>
       <ellipse cx={0.25} cy={1.75} rx={1.9} ry={0.65} fill="var(--board-shadow)" />
       <circle r={1.85} fill="var(--board-ink)" />
       <circle r={1.6} fill={`url(#${gid})`} />
+      {turn !== undefined && <path transform={`rotate(${turn.toFixed(1)})`} d="M-1.15 -1.12 A1.6 1.6 0 0 1 1.15 -1.12 Q0 -0.55 -1.15 -1.12 Z" fill="var(--board-ink)" opacity={0.4} pointerEvents="none" />}
       {photo ? (
         <>
           <defs><clipPath id={`ph-${item.id}`}><circle r={1.38} /></clipPath></defs>
@@ -391,6 +394,14 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
   const ec = equipColor(item.color);
   const tall = item.variant === "tall" || stand || (item.kind === "cone" && item.variant !== "flat");
   const standScale = stand && !["cone", "text", "pole", "mannequin", "hurdle"].includes(item.kind);
+  // running gait: bounce + stride sway scaled by speed (short runs subtle, long runs a little stronger)
+  const sp = motion && item.kind === "player" ? Math.hypot(motion.x, motion.y) : 0;
+  const gait = sp > 0.4 ? Math.min(1, 0.35 + sp / 14) : 0;
+  const ph = (clock ?? 0) * (7 + Math.min(5, sp * 0.3));
+  const bob = gait ? -Math.abs(Math.sin(ph)) * (0.18 + 0.4 * gait) : 0;
+  const sway = gait ? Math.sin(ph) * (1.6 + 2 * gait) : 0;
+  // body facing: shirt / shading turns with the run; the number stays upright
+  const turn = item.kind === "player" && facing !== undefined ? (facing * 180) / Math.PI + 90 - (rotated ? 90 : 0) - sway : undefined;
   return (
     <g>
       {item.kind === "ball" && trail && trail.length > 1 && (
@@ -423,7 +434,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         );
       })()}
-      <g transform={`translate(${p.x} ${p.y + (motion && item.kind === "player" && Math.hypot(motion.x, motion.y) > 0.4 ? -Math.abs(Math.sin((clock ?? 0) * 9)) * Math.min(0.42, 0.05 + Math.hypot(motion.x, motion.y) * 0.013) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + bob})${sway ? ` rotate(${sway.toFixed(2)})` : ""}${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
@@ -432,7 +443,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
         )}
         {pulse && <PulseRings clock={clock} />}
         {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
-        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" && !usePhoto ? <Kit item={shown} /> : <Token item={shown} photo={usePhoto ? photo : undefined} />}</g>}
+        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" && !usePhoto ? <Kit item={shown} turn={turn} /> : <Token item={shown} photo={usePhoto ? photo : undefined} turn={turn} />}</g>}
         {item.kind === "player" && showName && item.label && (
           <text y={-2.9} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
             {item.label.toUpperCase()}

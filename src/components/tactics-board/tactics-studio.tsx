@@ -504,7 +504,11 @@ export function TacticsStudio() {
   }
   // body facing: remember each player's last running direction so it holds after stopping
   const facing = (id: string, v?: Pt | null) => {
-    if (v && Math.hypot(v.x, v.y) > 1) facingRef.current[id] = Math.atan2(v.y, v.x);
+    if (v && Math.hypot(v.x, v.y) > 1) {
+      const target = Math.atan2(v.y, v.x), prev = facingRef.current[id];
+      // smooth body turn along the shortest way round
+      facingRef.current[id] = prev === undefined ? target : prev + Math.atan2(Math.sin(target - prev), Math.cos(target - prev)) * 0.22;
+    }
     return animating ? facingRef.current[id] : undefined;
   };
 
