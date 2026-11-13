@@ -36,6 +36,7 @@
 - Query persistence excludes authenticated result payloads and identity transitions clear memory/persisted caches, preventing shared-device analytics leakage without deleting local offline sessions.
 
 ## Architecture rules
+- Clip overlays use ClipPlaybackBoundary for transient replay/selection stops; manual seeking releases that boundary without changing canonical event times or saved playlist trims.
 - Player match ratings (1.0–10.0) come only from `src/lib/player-ratings` (position-weighted, per-90 normalized, versioned `player-rating-v1`); UI badges and PDF reports consume `matchRating()`, never recompute — keeps every shown rating identical.
 - Match-level goal-face summaries come only from `src/lib/matches/goal-face-summary.ts` (exact `metadata.goal_placement` reads, canonical `calculateShotXG`); never infer placement or re-derive xG in presentation code.
 - Tactics Board boards are stored as a versioned JSON document (`tcboard:v1:` prefix) in `tactical_decks.description`, parsed only via src/lib/tactics-board/model.ts; animation maths lives there too, so the board UI never redefines interpolation or storage format.
