@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_authenticated/tactics-board")({
   head: () => ({
     meta: [
       { title: "Tactics Board & Drill Studio · Shabana FC" },
-      { name: "description", content: "Build animated tactical boards and training drills with players, equipment, curved runs, camera zoom and 2D/3D views." },
+      { name: "description", content: "Create 2D tactical boards and animated training drills with players, equipment, curved movement and stage cameras." },
       { property: "og:title", content: "Tactics Board & Drill Studio · Shabana FC" },
       { property: "og:description", content: "Animated tactical boards and training drills for coaching sessions." },
       { property: "og:type", content: "website" },
@@ -20,7 +20,6 @@ export const Route = createFileRoute("/_authenticated/tactics-board")({
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Tactics Board</h1>
-        <p className="text-sm text-muted-foreground">Place players and equipment, draw runs and passes, add stages and play the animation.</p>
       </div>
       <ClientOnly fallback={<div className="h-96 animate-pulse rounded-xl bg-muted" />}>
         <TacticsStudio />

@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
+  Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight, SeparatorVertical, ChevronDown,
   Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
 } from "lucide-react";
 
@@ -23,6 +23,7 @@ import {
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3, Undo2, Redo2 } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
+import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
 type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
@@ -50,7 +51,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
   { tool: "add:player:gk", label: "Goalkeeper", icon: KeeperIcon },
   { tool: "add:ball:-", label: "Ball", icon: BallIcon },
   { tool: "add:cone:-", label: "Cone", icon: Cone },
-  { tool: "add:pole:-", label: "Pole", icon: Minus },
+  { tool: "add:pole:-", label: "Pole", icon: SeparatorVertical },
   { tool: "add:mannequin:-", label: "Mannequin (wall)", icon: PersonStanding },
   { tool: "add:hurdle:-", label: "Hurdle", icon: Fence },
   { tool: "add:goal:-", label: "Mini goal", icon: Goal },
@@ -63,6 +64,13 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
   { tool: "arrow:measure", label: "Distance (metres)", icon: Ruler },
   { tool: "arrow:area", label: "Drill area (shows metres)", icon: Grid3x3 },
   { tool: "marking", label: "Formation marking (click players)", icon: Link2 },
+];
+
+const TOOL_GROUPS = [
+  { label: "Players", icon: Users, tools: ["add:player:home", "add:player:away", "add:player:gk", "add:ball:-"] },
+  { label: "Equipment", icon: Cone, tools: ["add:cone:-", "add:pole:-", "add:mannequin:-", "add:hurdle:-", "add:goal:-"] },
+  { label: "Arrows", icon: Spline, tools: ["arrow:run", "arrow:dribble", "arrow:pass", "arrow:line"] },
+  { label: "Zones", icon: Square, tools: ["arrow:zone", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
 ];
 
 function resolveVars(svg: string, el: Element) {
@@ -125,6 +133,7 @@ export function TacticsStudio() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
   const [barOpacity, setBarOpacity] = useState(1);
+  const [opacityOpen, setOpacityOpen] = useState(false);
   useEffect(() => {
     const on = () => setIsFull(document.fullscreenElement === rootRef.current);
     document.addEventListener("fullscreenchange", on);
@@ -684,14 +693,19 @@ export function TacticsStudio() {
   // keyboard
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      if (e.defaultPrevented || target?.closest("input, textarea, select, [contenteditable=true], [role=menu], [role=dialog]")) return;
+      if (e.key === "Escape") {
+        setMulti([]); setSel(null); setTool("select"); setBoxMode(false); setMarkDraft([]);
+        drag.current = null; quietRef.current = false; setDraftArrow(null); setDragFrom(null);
+        return;
+      }
       if (e.key === "Delete" || e.key === "Backspace") removeSel();
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); }
-      if (e.key === "Escape") setMulti([]);
       if (multi.length && e.key.startsWith("Arrow")) { e.preventDefault(); const st = e.shiftKey ? 2 : 0.5; moveMany(multi, e.key === "ArrowRight" ? st : e.key === "ArrowLeft" ? -st : 0, e.key === "ArrowDown" ? st : e.key === "ArrowUp" ? -st : 0); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); return; }
-      if (e.key === " ") { e.preventDefault(); playing ? setPlaying(false) : play(); }
+      if (e.key === " " && !target?.closest("button, [role=button], [role=slider], [role=combobox]")) { e.preventDefault(); playing ? setPlaying(false) : play(); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -722,24 +736,32 @@ export function TacticsStudio() {
     <div ref={rootRef} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]", isFull && "h-screen overflow-auto bg-background p-3")}>
       <div className="flex min-w-0 flex-col gap-3">
         {/* toolbar */}
-        <div className={cn("flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5 transition-opacity", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
-          {TOOLS.map(({ tool: t, label, icon: Icon }) => (
-            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => { setTool(t); if (t !== "marking") setMarkDraft([]); }}>
-              <Icon className="h-4 w-4" />
-            </Button>
-          ))}
-          <div className="mx-1 h-6 w-px bg-border" />
+        <div role="toolbar" aria-label="Board tools" className={cn("flex min-w-0 items-center gap-1 overflow-x-auto rounded-lg border border-border/60 bg-card p-1.5 transition-opacity", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
+          <ToolbarSection>
+            <Button size="icon" variant={tool === "select" ? "default" : "ghost"} className="h-9 w-9" title="Select / move" aria-label="Select / move" aria-pressed={tool === "select"} onClick={() => { setTool("select"); setMarkDraft([]); }}><MousePointer2 className="h-4 w-4" /></Button>
+            {TOOL_GROUPS.map(({ label, icon: Icon, tools }) => {
+              const entries = TOOLS.filter((entry) => tools.includes(entry.tool));
+              const active = entries.find((entry) => entry.tool === tool);
+              return <ToolMenu key={label} label={label} icon={active?.icon ?? Icon} active={active?.label} entries={entries} container={isFull ? rootRef.current : null} onSelect={(t) => { setTool(t as Tool); if (t !== "marking") setMarkDraft([]); }} />;
+            })}
+          </ToolbarSection>
+          <div className="mx-1 h-6 w-px shrink-0 bg-border" />
+          <ToolbarSection>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={!sel}><Trash2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={undo} disabled={!pastRef.current.length || animating}><Undo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
-          <div className="ml-auto flex items-center gap-1">
+          </ToolbarSection>
+          <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom out" onClick={() => zoomAt(centre, cam.k / 1.25)}><ZoomOut className="h-4 w-4" /></Button>
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" title="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
-            <select aria-label="Toolbar opacity" title="Toolbar opacity" className="h-8 rounded-md border border-border bg-background px-1 text-xs" value={barOpacity} onChange={(e) => setBarOpacity(Number(e.target.value))}>
-              {[1, 0.8, 0.6, 0.4].map((o) => <option key={o} value={o}>{Math.round(o * 100)}%</option>)}
-            </select>
+            <Popover open={opacityOpen} onOpenChange={setOpacityOpen}>
+              <PopoverTrigger asChild><Button variant="ghost" className="h-9 gap-1 px-1.5 text-xs tabular-nums" aria-label="Toolbar opacity" title="Toolbar opacity">{Math.round(barOpacity * 100)}%<ChevronDown className="h-3 w-3" /></Button></PopoverTrigger>
+              <PopoverContent className="w-40 p-1" align="end" onCloseAutoFocus={(e) => e.preventDefault()}>
+                {[1, 0.8, 0.6, 0.4].map((o) => <Button key={o} variant={barOpacity === o ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => { setBarOpacity(o); setOpacityOpen(false); }}>{Math.round(o * 100)}%</Button>)}
+              </PopoverContent>
+            </Popover>
             <Button size="icon" variant="ghost" className="h-9 w-9" title={isFull ? "Exit full screen" : "Full screen"} aria-label="Full screen" onClick={toggleFull}>{isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
           </div>
         </div>
@@ -877,7 +899,7 @@ export function TacticsStudio() {
 
         {/* timeline */}
         <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border/60 bg-card p-2">
-          <Button size="sm" className="gap-1" onClick={playing ? () => setPlaying(false) : play} disabled={recording}>
+          <Button size="sm" className="gap-1" onClick={playing ? () => setPlaying(false) : play} disabled={recording || duration === 0} title={duration === 0 ? "Add a second stage to animate" : undefined}>
             {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}{playing ? "Pause" : "Play"}
           </Button>
           {animating && <Button size="sm" variant="ghost" onClick={stop}>Edit</Button>}
@@ -934,7 +956,6 @@ export function TacticsStudio() {
           <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
           <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
           {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
-          <p className="ml-auto text-xs text-muted-foreground">Tip: draw a run or pass from a player/ball, then use the options above the pitch to curve it or make it a high ball. Press Play to watch.</p>
         </div>
       </div>
 
