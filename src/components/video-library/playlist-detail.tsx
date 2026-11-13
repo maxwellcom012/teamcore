@@ -25,7 +25,6 @@ import { setPlaylistItemTrim } from "@/lib/clip-playlists.functions";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Switch } from "@/components/ui/switch";
 import { EVENT_DEF_MAP } from "@/lib/matches/event-schema";
 import { formatVideoTime } from "@/lib/matches/video-sync";
@@ -96,6 +95,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [queueing, setQueueing] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
+  const [showAssign, setShowAssign] = useState(false);
   const qc = useQueryClient();
 
   /** Opens the player in visual trim mode for this playlist item. */
@@ -313,7 +313,14 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         )}
       </div>
 
-      {data.playlist.owned && canAssign && <PlaylistAssign playlistId={playlistId} />}
+      {data.playlist.owned && canAssign && (
+        <div>
+          <Button size="sm" variant="outline" onClick={() => setShowAssign((v) => !v)}>
+            {showAssign ? "Hide assigned players" : "Assign to players"}
+          </Button>
+          {showAssign && <div className="mt-2"><PlaylistAssign playlistId={playlistId} /></div>}
+        </div>
+      )}
 
       {isPlayerAccount && !librarySettings.players_can_download && (
         <p className="rounded-md border border-dashed p-2 text-xs text-muted-foreground">
@@ -331,7 +338,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
         <span>Select all · {selected.size} selected <span className="block sm:inline">(nothing selected downloads the whole playlist)</span></span>
       </div>
 
-      <ScrollArea className="max-h-[60vh]">
+      <div className="max-h-[65vh] overflow-y-auto overscroll-contain rounded-md">
         <div className="space-y-2 pr-2">
           {rows.map((row, index) => (
             <div
@@ -429,7 +436,7 @@ export function PlaylistDetail({ playlistId }: { playlistId: string }) {
             </p>
           )}
         </div>
-      </ScrollArea>
+      </div>
 
       <ClipPlayerOverlay
         clip={openClip}
