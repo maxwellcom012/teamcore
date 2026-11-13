@@ -382,7 +382,7 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _unused = [RunMotion, FacingVisor];
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, motion, facing }: { facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing }: { tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -423,7 +423,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         );
       })()}
-      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? " translate(0 1.5) scale(1 1.75) translate(0 -1.5)" : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />

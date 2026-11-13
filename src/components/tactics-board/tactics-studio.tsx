@@ -104,6 +104,7 @@ async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 }
 
+const ISO_TILT = 0.58;
 export function TacticsStudio() {
   const [doc, setDoc] = useState<BoardDoc>(() => formationTemplate());
   const [stage, setStage] = useState(0);
@@ -287,7 +288,7 @@ export function TacticsStudio() {
     setMarkDraft([]); setTool("select"); setSel({ type: "marking", id });
   };
   const onBgDown = (e: React.PointerEvent) => {
-    if (animating || view3d) return;
+    if (animating) return;
     if (tool === "marking") return;
     const p = toWorld(e);
     if (tool.startsWith("add:")) {
@@ -313,7 +314,7 @@ export function TacticsStudio() {
     drag.current = { mode: "pan", last: toRoot(e) };
   };
   const onItemDown = (e: React.PointerEvent, id: string) => {
-    if (animating || view3d) return;
+    if (animating) return;
     e.stopPropagation();
     if (tool.startsWith("arrow:")) return onBgDown(e);
     if (tool === "marking") {
@@ -519,7 +520,7 @@ export function TacticsStudio() {
     const prev = smoothRef.current;
     const t = time!;
     if (!prev || t < prev.t || t - prev.t > 1) { smoothRef.current = { ...target, t }; return target; }
-    const a = 1 - Math.exp(-(t - prev.t) * 2.4);
+    const a = 1 - Math.exp(-(t - prev.t) * 1.8);
     const next = { k: prev.k + (target.k - prev.k) * a, x: prev.x + (target.x - prev.x) * a, y: prev.y + (target.y - prev.y) * a, t };
     smoothRef.current = next;
     return next;
@@ -696,7 +697,7 @@ export function TacticsStudio() {
         {/* toolbar */}
         <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5">
           {TOOLS.map(({ tool: t, label, icon: Icon }) => (
-            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => { setTool(t); if (t !== "marking") setMarkDraft([]); }} disabled={view3d}>
+            <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => { setTool(t); if (t !== "marking") setMarkDraft([]); }}>
               <Icon className="h-4 w-4" />
             </Button>
           ))}
@@ -725,10 +726,6 @@ export function TacticsStudio() {
               ...teamVars,
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
-              transform: view3d ? "rotateX(55deg) scale(1.08) translateY(-6%)" : "none",
-              filter: view3d ? "drop-shadow(0 30px 30px var(--board-shadow))" : undefined,
-              transformOrigin: "50% 60%",
-              transition: "transform 600ms cubic-bezier(.2,.8,.2,1)",
               cursor: tool === "select" ? "grab" : "crosshair",
             }}
             onPointerMove={onMove}
@@ -738,15 +735,20 @@ export function TacticsStudio() {
             aria-label="Tactics board"
           >
             <BoardDefs />
+            <defs>
+              <radialGradient id="cam-vignette" cx="50%" cy="50%" r="75%"><stop offset="55%" stopColor="#000" stopOpacity={0} /><stop offset="100%" stopColor="#000" stopOpacity={0.55} /></radialGradient>
+              <linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#000" stopOpacity={0.55} /><stop offset="100%" stopColor="#000" stopOpacity={0} /></linearGradient>
+            </defs>
+            <g transform={view3d ? `translate(0 ${vb.y + vb.h * 0.56}) scale(1 ${ISO_TILT}) translate(0 ${-(vb.y + vb.h / 2)})` : undefined} style={{ transition: "transform 500ms" }}>
             <g transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`}>
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
               ))}
               {(doc.markings ?? []).map((m) => (
                 <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id}
-                  onPointerDown={animating || view3d ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
+                  onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}
               {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
               {box && <rect x={Math.min(box.a.x, box.b.x)} y={Math.min(box.a.y, box.b.y)} width={Math.abs(box.b.x - box.a.x)} height={Math.abs(box.b.y - box.a.y)} fill="var(--board-pass)" fillOpacity={0.12} stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="1 0.6" pointerEvents="none" />}
@@ -774,7 +776,7 @@ export function TacticsStudio() {
                   <circle cx={a.x} cy={a.y} r={0.45} fill="var(--board-pass)" />
                 </g>;
               })()}
-              {selItem && !animating && !view3d && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
+              {selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
                 const seg = moveSeg(selItem.id);
                 if (!seg.a || !seg.b) return null;
                 const a = seg.a, b = seg.b;
@@ -795,12 +797,15 @@ export function TacticsStudio() {
                 const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} tilt={view3d ? ISO_TILT : 1} />
                   </g>
                 );
               })}
               </g>
             </g>
+            </g>
+            {view3d && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h * 0.25} fill="url(#iso-sky)" pointerEvents="none" />}
+            {animating && effCam.k > 1.03 && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill="url(#cam-vignette)" opacity={Math.min(1, (effCam.k - 1) * 2.5)} pointerEvents="none" />}
             {items.filter((it) => isSpotlit(doc, shownStage, it.id)).map((it) => {
               const p = livePos(it.id);
               if (!p) return null;
@@ -808,7 +813,7 @@ export function TacticsStudio() {
               return <CeilingBeam key={`beam-${it.id}`} x={d.x * effCam.k + effCam.x} y={d.y * effCam.k + effCam.y} top={vb.y} k={effCam.k} />;
             })}
           </svg>
-          {selItem && !animating && !view3d && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
+          {selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
             const seg = moveSeg(selItem.id);
             const mv = doc.stages[seg.from].moves?.[selItem.id] ?? { bend: 0 };
             const setMove = (m: Partial<{ bend: number; lofted: boolean }>) => update((d) => { const st = d.stages[seg.from]; st.moves = { ...st.moves, [selItem.id]: { ...(st.moves?.[selItem.id] ?? { bend: 0 }), ...m } }; return d; });
@@ -827,7 +832,7 @@ export function TacticsStudio() {
               </div>
             );
           })()}
-          {selArrow && !animating && !view3d && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
+          {selArrow && !animating && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
             <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Arrow options">
               {selArrow.kind === "pass" && <>
                 <Button size="sm" className="h-7 text-xs" variant={!selArrow.lofted ? "default" : "ghost"} onClick={() => patchArrow({ lofted: false })}>Ground pass</Button>
@@ -838,7 +843,7 @@ export function TacticsStudio() {
               <div className="w-24 px-1"><Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Curve amount" /></div>
             </div>
           )}
-          {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — switch to 2D to edit</p>}
+          {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — fully editable</p>}
           {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
         </div>
 
@@ -857,18 +862,12 @@ export function TacticsStudio() {
             <SelectContent>{[0.5, 1, 1.5, 2, 3].map((s) => <SelectItem key={s} value={String(s)}>{s}x</SelectItem>)}</SelectContent>
           </Select>
           <Button size="icon" variant={loop ? "default" : "ghost"} className="h-8 w-8" aria-label="Loop" aria-pressed={loop} onClick={() => setLoop((l) => !l)}><Repeat className="h-4 w-4" /></Button>
-          <Select value={camMode} onValueChange={(v) => setCamMode(v as CameraMode)}>
+          <Select value={["off","ball","action"].includes(camMode) ? camMode : "action"} onValueChange={(v) => setCamMode(v as CameraMode)}>
             <SelectTrigger className="h-8 w-48" aria-label="Default camera" title="Used by every stage that has no camera of its own"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="off">Default camera: fixed</SelectItem>
+              <SelectItem value="off">Default camera: full pitch</SelectItem>
               <SelectItem value="ball">Follow ball</SelectItem>
-              <SelectItem value="action">Follow action</SelectItem>
-              <SelectItem value="att-third">Attacking third</SelectItem>
-              <SelectItem value="mid-third">Middle third</SelectItem>
-              <SelectItem value="def-third">Defensive third</SelectItem>
-              <SelectItem value="box">Penalty box</SelectItem>
-              <SelectItem value="left">Left side</SelectItem>
-              <SelectItem value="right">Right side</SelectItem>
+              <SelectItem value="action">Follow action (smart)</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -885,7 +884,7 @@ export function TacticsStudio() {
             <Button size="sm" variant="ghost" className="h-8" disabled={stage === doc.stages.length - 1} onClick={() => { stop(); update((d) => moveStage(d, stage, stage + 1)); setStage(stage + 1); }} title="Move this stage later" aria-label="Move stage later">Later ▶</Button>
           </>}
           {doc.stages.length > 1 && <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => { stop(); deleteStage(); }}>Delete stage</Button>}
-          <Select value={stageCam?.mode ?? "default"} onValueChange={(v) => {
+          <Select value={stageCam ? (["off","ball","action","custom"].includes(stageCam.mode) ? stageCam.mode : "action") : "default"} onValueChange={(v) => {
             if (v === "default") setStageCam(undefined);
             else if (v === "custom") captureView();
             else setStageCam({ mode: v as CameraMode });
@@ -893,16 +892,10 @@ export function TacticsStudio() {
             <SelectTrigger className="h-8 w-52" aria-label={`Stage ${stage + 1} camera`}><span className="truncate">Stage {stage + 1} camera: <SelectValue /></span></SelectTrigger>
             <SelectContent>
               <SelectItem value="default">Default</SelectItem>
-              <SelectItem value="off">Wide (full view)</SelectItem>
+              <SelectItem value="off">Full pitch</SelectItem>
               <SelectItem value="ball">Follow ball</SelectItem>
-              <SelectItem value="action">Follow action</SelectItem>
-              <SelectItem value="att-third">Attacking third</SelectItem>
-              <SelectItem value="mid-third">Middle third</SelectItem>
-              <SelectItem value="def-third">Defensive third</SelectItem>
-              <SelectItem value="box">Penalty box</SelectItem>
-              <SelectItem value="left">Left side</SelectItem>
-              <SelectItem value="right">Right side</SelectItem>
-              <SelectItem value="custom">Custom view (current zoom)</SelectItem>
+              <SelectItem value="action">Follow action (smart)</SelectItem>
+              <SelectItem value="custom">Custom framing (current zoom)</SelectItem>
             </SelectContent>
           </Select>
           {stageCam?.mode === "custom" && (
