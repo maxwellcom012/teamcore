@@ -302,6 +302,20 @@ export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
   const to = doc.stages[i + 1].positions[id] ?? from;
   const item = doc.items.find((x) => x.id === id);
   const raw = seg - i;
+  if (item?.kind === "ball") {
+    // carry: ball glued to a player at both ends of the stage runs with him
+    const carrier = doc.items.find((o) => {
+      if (o.kind !== "player") return false;
+      const a = doc.stages[i].positions[o.id], b = doc.stages[i + 1].positions[o.id];
+      return !!a && !!b && Math.hypot(a.x - from.x, a.y - from.y) < 3 && Math.hypot(b.x - to.x, b.y - to.y) < 3 && Math.hypot(b.x - a.x, b.y - a.y) > 0.5;
+    });
+    if (carrier) {
+      const a = doc.stages[i].positions[carrier.id]!, b = doc.stages[i + 1].positions[carrier.id]!;
+      const pp = positionAt(doc, carrier.id, time)!;
+      const k = easeInOut(raw);
+      return { x: pp.x + (from.x - a.x) * (1 - k) + (to.x - b.x) * k, y: pp.y + (from.y - a.y) * (1 - k) + (to.y - b.y) * k };
+    }
+  }
   const t = item?.kind === "ball" ? ballEase(raw) : easeInOut(raw);
   const mv = doc.stages[i].moves?.[id];
   if (mv && mv.bend !== 0) {

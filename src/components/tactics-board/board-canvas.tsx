@@ -423,7 +423,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         );
       })()}
-      <g transform={`translate(${p.x} ${p.y + (motion ? -Math.abs(Math.sin((clock ?? 0) * 11)) * Math.min(0.1, Math.hypot(motion.x, motion.y) * 0.012) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + (motion && item.kind === "player" && Math.hypot(motion.x, motion.y) > 0.4 ? -Math.abs(Math.sin((clock ?? 0) * 9)) * Math.min(0.42, 0.05 + Math.hypot(motion.x, motion.y) * 0.013) : 0)})${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
