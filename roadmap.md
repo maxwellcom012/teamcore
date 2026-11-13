@@ -9,6 +9,10 @@
 
 # Roadmap
 
+## Clip manual seeking — 13 November 2026
+- [ ] Release the clip end lock for manual seeking and resume, retain bounded replay/selection, and add full-video scrubbing.
+- [ ] Run focused timing regressions and verify the controls on an authorized populated clip without saving event changes.
+
 ## Tactics Board toolbar review — 13 November 2026
 - [x] Group tools into compact Players, Equipment, Arrows and Zones menus; distinguish pole and line icons.
 - [x] Correct Escape/fullscreen selection and disable playback until two stages exist.
