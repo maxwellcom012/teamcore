@@ -614,15 +614,15 @@ export function TacticsStudio() {
     setRecording(true); setPlaying(false); setSel(null); trailRef.current = []; setIntro({});
     const tid = toast.loading("Rendering video… 0%");
     try {
-      const mb = await import("mediabunny");
+      const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("mediabunny");
       const c = document.createElement("canvas");
       c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
       await embeddedFontCss();
-      const useMp4 = await mb.canEncodeVideo("avc", { width: c.width, height: c.height });
+      const useMp4 = await canEncodeVideo("avc", { width: c.width, height: c.height });
       const ext = useMp4 ? "mp4" : "webm";
-      const target = new mb.BufferTarget();
-      const output = new mb.Output({ format: useMp4 ? new mb.Mp4OutputFormat({ fastStart: "in-memory" }) : new mb.WebMOutputFormat(), target });
-      const src = new mb.CanvasSource(c, { codec: useMp4 ? "avc" : "vp9", bitrate: 8_000_000 });
+      const target = new BufferTarget();
+      const output = new Output({ format: useMp4 ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(), target });
+      const src = new CanvasSource(c, { codec: useMp4 ? "avc" : "vp9", bitrate: 8_000_000 });
       const fps = 30;
       output.addVideoTrack(src, { frameRate: fps });
       await output.start();
