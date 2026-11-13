@@ -9,6 +9,11 @@
 
 # Roadmap
 
+## Tactics Board toolbar review — 13 November 2026
+- [ ] Group tools into compact Players, Equipment, Arrows and Zones menus; distinguish pole and line icons.
+- [ ] Correct Escape/fullscreen selection and disable playback until two stages exist.
+- [ ] Verify populated multi-stage curved movement, ball carry, end-of-play editing and actual video export on laptop/mobile layouts.
+
 ## Event ordering — Stage B candidate chronology engine — 28 October 2026
 - [x] Build isolated candidate chronology engine (`src/tests/validation/chronology/candidate-chronology.ts`): per-period video/clock/coarse/unresolved basis contract, auditable artifact, exactly-once completeness, no forbidden evidence.
 - [x] Add 18 isolated tests incl. 300-scenario randomized completeness/determinism; full suite 880/880, tsgo clean, zero production imports (guard test).
