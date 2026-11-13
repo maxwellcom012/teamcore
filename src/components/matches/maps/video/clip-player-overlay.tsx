@@ -33,6 +33,7 @@ import { absoluteClockMs } from "@/lib/matches/video-sync";
 import type { MatchPeriod } from "@/lib/matches/clock";
 import { requestVideoPlayback } from "@/lib/matches/video-playback";
 import { VideoSeekController } from "@/lib/matches/video-seek-controller";
+import { ClipPlaybackBoundary, clampPlaybackMs } from "@/lib/matches/clip-playback-boundary";
 import {
   clipStatusMessage,
   computeClipWindow,
@@ -84,6 +85,8 @@ export function ClipPlayerOverlay({
   const workspaceRef = useRef<HTMLDivElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [currentMs, setCurrentMs] = useState(0);
+  const [durationMs, setDurationMs] = useState(0);
+  const boundaryRef = useRef(new ClipPlaybackBoundary());
   const [error, setError] = useState<string | null>(null);
   const [fullWindow, setFullWindow] = useState(false);
   const [browserFullscreen, setBrowserFullscreen] = useState(false);
@@ -220,12 +223,11 @@ export function ClipPlayerOverlay({
   const [draftIn, setDraftIn] = useState<number | null>(null);
   const [draftOut, setDraftOut] = useState<number | null>(null);
   const [savingTrim, setSavingTrim] = useState(false);
-  const selectionEndRef = useRef<number>(0);
   useEffect(() => {
     if (!clip) return;
     setDraftIn(window_.playStartMs);
     setDraftOut(window_.playEndMs);
-    selectionEndRef.current = 0;
+    boundaryRef.current.release();
   }, [clip, window_.playStartMs, window_.playEndMs]);
 
   const clipUrl = clip?.status === "ready" ? clip.url : null;
@@ -237,11 +239,12 @@ export function ClipPlayerOverlay({
       const ctl = controller();
       if (!ctl || !clipUrl) return;
       setError(null);
+      boundaryRef.current.arm(trimming ? 0 : window_.playEndMs);
       const outcome = await ctl.requestSeek({ url: clipUrl, targetMs: playStartMs, autoplay });
       if (outcome.status === "error") setError(outcome.message);
       else if (outcome.status !== "stale") setCurrentMs(outcome.positionMs);
     },
-    [controller, clipUrl, playStartMs],
+    [controller, clipUrl, playStartMs, trimming, window_.playEndMs],
   );
 
   // One effect per event click: the newest request cancels the previous one.
@@ -254,6 +257,7 @@ export function ClipPlayerOverlay({
     const el = videoRef.current;
     if (!el) return;
     setError(null);
+    boundaryRef.current.resume(Math.round(el.currentTime * 1000));
     const failure = await requestVideoPlayback(el);
     if (failure) setError(failure.message);
   }, []);
@@ -262,22 +266,23 @@ export function ClipPlayerOverlay({
     void runSeek(true);
   }, [runSeek]);
 
-  /** ±5 second seeking inside the loaded media (playback only). */
-  const nudge = useCallback((deltaSec: number) => {
+  /** Manual seeks release automatic clip/selection stopping, not saved timing. */
+  const seekManually = useCallback((targetMs: number) => {
     const el = videoRef.current;
     if (!el || !Number.isFinite(el.duration)) return;
-    const next = Math.min(Math.max(0, el.currentTime + deltaSec), el.duration);
-    el.currentTime = next;
-    setCurrentMs(Math.round(next * 1000));
+    controllerRef.current?.cancelPending();
+    boundaryRef.current.release();
+    const next = clampPlaybackMs(targetMs, el.duration * 1000);
+    el.currentTime = next / 1000;
+    setCurrentMs(Math.round(next));
   }, []);
-  const trimRef = useRef(trimming);
-  trimRef.current = trimming;
+
+  const nudge = useCallback((deltaSec: number) => {
+    const el = videoRef.current;
+    if (el) seekManually((el.currentTime + deltaSec) * 1000);
+  }, [seekManually]);
 
   // Media element listeners — attached once to the persistent element.
-  const playEndMs = window_.playEndMs;
-  const playEndRef = useRef(playEndMs);
-  // While trimming, free scrubbing is allowed; only "Play selection" auto-stops.
-  playEndRef.current = trimming ? selectionEndRef.current : playEndMs;
 
   useEffect(() => {
     const el = ensureVideo();
@@ -285,12 +290,17 @@ export function ClipPlayerOverlay({
     const onTimeUpdate = () => {
       const ms = Math.round(el.currentTime * 1000);
       setCurrentMs(ms);
-      const end = trimRef.current ? selectionEndRef.current : playEndRef.current;
-      if (end > 0 && ms >= end) {
+      const end = boundaryRef.current.stopAt(ms);
+      if (end != null) {
         el.pause();
         el.currentTime = end / 1000;
+        setCurrentMs(end);
       }
     };
+    const onDurationChange = () => {
+      setDurationMs(Number.isFinite(el.duration) ? Math.round(el.duration * 1000) : 0);
+    };
+    const onEmptied = () => setDurationMs(0);
     const onPlay = () => {
       setPlaying(true);
       setError(null);
@@ -311,11 +321,18 @@ export function ClipPlayerOverlay({
     el.addEventListener("play", onPlay);
     el.addEventListener("pause", onPause);
     el.addEventListener("error", onError);
+    el.addEventListener("loadedmetadata", onDurationChange);
+    el.addEventListener("durationchange", onDurationChange);
+    el.addEventListener("emptied", onEmptied);
+    onDurationChange();
     return () => {
       el.removeEventListener("timeupdate", onTimeUpdate);
       el.removeEventListener("play", onPlay);
       el.removeEventListener("pause", onPause);
       el.removeEventListener("error", onError);
+      el.removeEventListener("loadedmetadata", onDurationChange);
+      el.removeEventListener("durationchange", onDurationChange);
+      el.removeEventListener("emptied", onEmptied);
     };
   }, [ensureVideo]);
 
@@ -428,16 +445,31 @@ export function ClipPlayerOverlay({
               <Button size="sm" variant="outline" onClick={replay}>
                 <RotateCcw className="mr-1 h-4 w-4" /> Replay event
               </Button>
-              <Button size="sm" variant="outline" onClick={() => nudge(-5)}>
+              <Button size="sm" variant="outline" aria-label="Back 5 seconds" onClick={() => nudge(-5)}>
                 <Rewind className="mr-1 h-4 w-4" /> 5s
               </Button>
-              <Button size="sm" variant="outline" onClick={() => nudge(5)}>
+              <Button size="sm" variant="outline" aria-label="Forward 5 seconds" onClick={() => nudge(5)}>
                 <FastForward className="mr-1 h-4 w-4" /> 5s
               </Button>
               <span className="text-xs tabular-nums text-muted-foreground">
                 {formatVideoTime(currentMs)} / clip {formatVideoTime(window_.playStartMs)} –{" "}
                 {formatVideoTime(window_.playEndMs)}
               </span>
+            </div>
+            <div className="space-y-1.5">
+              <Slider
+                aria-label="Video position"
+                min={0}
+                max={Math.max(1, durationMs)}
+                step={100}
+                disabled={durationMs <= 0}
+                value={[Math.min(currentMs, Math.max(1, durationMs))]}
+                onValueChange={(value) => seekManually(value[0] ?? 0)}
+              />
+              <div className="flex justify-between text-xs tabular-nums text-muted-foreground">
+                <span>{formatVideoTime(currentMs)}</span>
+                <span>{formatVideoTime(durationMs)}</span>
+              </div>
             </div>
             {trim && (
               <TrimPanel
@@ -451,21 +483,12 @@ export function ClipPlayerOverlay({
                 outMs={draftOut}
                 saving={savingTrim}
                 hasSaved={savedStartMs != null && savedEndMs != null}
-                onSeek={(ms) => {
-                  const el = videoRef.current;
-                  if (!el) return;
-                  selectionEndRef.current = 0;
-                  el.currentTime = Math.max(0, ms) / 1000;
-                  setCurrentMs(Math.max(0, ms));
-                }}
+                onSeek={seekManually}
                 onStep={(delta) => {
                   const el = videoRef.current;
                   if (!el) return;
                   el.pause();
-                  selectionEndRef.current = 0;
-                  const next = Math.max(0, el.currentTime + delta / 1000);
-                  el.currentTime = next;
-                  setCurrentMs(Math.round(next * 1000));
+                  seekManually(el.currentTime * 1000 + delta);
                 }}
                 onSetIn={() => {
                   const ms = Math.round((videoRef.current?.currentTime ?? 0) * 1000);
@@ -480,7 +503,8 @@ export function ClipPlayerOverlay({
                 onPlaySelection={() => {
                   const el = videoRef.current;
                   if (!el || draftIn == null || draftOut == null) return;
-                  selectionEndRef.current = draftOut;
+                  controllerRef.current?.cancelPending();
+                  boundaryRef.current.arm(draftOut);
                   el.currentTime = draftIn / 1000;
                   void play();
                 }}
@@ -498,7 +522,7 @@ export function ClipPlayerOverlay({
                     ? async () => {
                         setSavingTrim(true);
                         try {
-                          await trim.onReset!();
+                          await trim.onReset?.();
                         } finally {
                           setSavingTrim(false);
                         }
