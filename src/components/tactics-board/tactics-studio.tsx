@@ -133,7 +133,6 @@ export function TacticsStudio() {
   const rootRef = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
   const [barOpacity, setBarOpacity] = useState(1);
-  const [opacityOpen, setOpacityOpen] = useState(false);
   useEffect(() => {
     const on = () => setIsFull(document.fullscreenElement === rootRef.current);
     document.addEventListener("fullscreenchange", on);
@@ -756,12 +755,7 @@ export function TacticsStudio() {
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" title="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
-            <Popover open={opacityOpen} onOpenChange={setOpacityOpen}>
-              <PopoverTrigger asChild><Button variant="ghost" className="h-9 gap-1 px-1.5 text-xs tabular-nums" aria-label="Toolbar opacity" title="Toolbar opacity">{Math.round(barOpacity * 100)}%<ChevronDown className="h-3 w-3" /></Button></PopoverTrigger>
-              <PopoverContent className="w-40 p-1" align="end" onCloseAutoFocus={(e) => e.preventDefault()}>
-                {[1, 0.8, 0.6, 0.4].map((o) => <Button key={o} variant={barOpacity === o ? "secondary" : "ghost"} className="w-full justify-start" onClick={() => { setBarOpacity(o); setOpacityOpen(false); }}>{Math.round(o * 100)}%</Button>)}
-              </PopoverContent>
-            </Popover>
+            <ToolMenu label="Toolbar opacity" icon={CircleDot} active={`${Math.round(barOpacity * 100)}%`} valueLabel={`${Math.round(barOpacity * 100)}%`} entries={[1, 0.8, 0.6, 0.4].map((o) => ({ tool: String(o), label: `${Math.round(o * 100)}%`, icon: CircleDot }))} container={isFull ? rootRef.current : null} onSelect={(o) => setBarOpacity(Number(o))} />
             <Button size="icon" variant="ghost" className="h-9 w-9" title={isFull ? "Exit full screen" : "Full screen"} aria-label="Full screen" onClick={toggleFull}>{isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
           </div>
         </div>
