@@ -389,7 +389,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
   const showName = labelMode === "both" || labelMode === "name" || labelMode === "photo-name";
   const shown: BoardItem = item.kind === "player" && !showNum && !usePhoto ? { ...item, number: undefined } : usePhoto && labelMode === "photo-name" ? { ...item, number: undefined } : item;
   const ec = equipColor(item.color);
-  const tall = item.variant === "tall" || stand;
+  const tall = item.variant === "tall" || stand || (item.kind === "cone" && item.variant !== "flat");
   const standScale = stand && !["cone", "text", "pole", "mannequin", "hurdle"].includes(item.kind);
   return (
     <g>

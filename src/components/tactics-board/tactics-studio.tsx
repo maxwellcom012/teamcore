@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
   Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight,
-  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
+  Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
 } from "lucide-react";
 
 import { supabase } from "@/integrations/supabase/client";
@@ -29,12 +29,26 @@ type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${Ar
 type Sel = { type: "item" | "arrow" | "marking"; id: string } | null;
 type Cam = { k: number; x: number; y: number };
 
-const TOOLS: { tool: Tool; label: string; icon: typeof User }[] = [
+const BallIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M12 7.2l4.2 3-1.6 4.9H9.4L7.8 10.2z" fill="currentColor" />
+    <path d="M12 7.2V2.6M16.2 10.2l4.4-1.4M14.6 15.1l2.7 3.8M9.4 15.1l-2.7 3.8M7.8 10.2L3.4 8.8" />
+  </svg>
+);
+const KeeperIcon = ({ className }: { className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round">
+    <path d="M8 3.5h8l4.5 3-2 4-2-1V20.5h-9V9.5l-2 1-2-4z" />
+    <path d="M10 3.5a2 2 0 0 0 4 0" />
+    <path d="M3.5 13.5v-2.5a1.4 1.4 0 0 1 2.8 0M20.5 13.5v-2.5a1.4 1.4 0 0 0-2.8 0" />
+  </svg>
+);
+const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[] = [
   { tool: "select", label: "Select / move", icon: MousePointer2 },
   { tool: "add:player:home", label: "Our player", icon: User },
   { tool: "add:player:away", label: "Opponent", icon: Users },
-  { tool: "add:player:gk", label: "Goalkeeper", icon: Shield },
-  { tool: "add:ball:-", label: "Ball", icon: CircleDot },
+  { tool: "add:player:gk", label: "Goalkeeper", icon: KeeperIcon },
+  { tool: "add:ball:-", label: "Ball", icon: BallIcon },
   { tool: "add:cone:-", label: "Cone", icon: Cone },
   { tool: "add:pole:-", label: "Pole", icon: Minus },
   { tool: "add:mannequin:-", label: "Mannequin (wall)", icon: PersonStanding },
@@ -108,6 +122,18 @@ const ISO_TILT = 0.58;
 export function TacticsStudio() {
   const [doc, setDoc] = useState<BoardDoc>(() => formationTemplate());
   const [stage, setStage] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [isFull, setIsFull] = useState(false);
+  const [barOpacity, setBarOpacity] = useState(1);
+  useEffect(() => {
+    const on = () => setIsFull(document.fullscreenElement === rootRef.current);
+    document.addEventListener("fullscreenchange", on);
+    return () => document.removeEventListener("fullscreenchange", on);
+  }, []);
+  const toggleFull = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void rootRef.current?.requestFullscreen?.().catch(() => toast.error("Full screen is not available"));
+  };
   const [tool, setTool] = useState<Tool>("select");
   const [sel, setSel] = useState<Sel>(null);
   const [multi, setMulti] = useState<string[]>([]);
@@ -404,6 +430,7 @@ export function TacticsStudio() {
   };
 
   // ---------- playback ----------
+  const stagesCount = doc.stages.length;
   useEffect(() => {
     if (!playing) return;
     let raf = 0;
@@ -415,7 +442,7 @@ export function TacticsStudio() {
         let n = Math.max(0, (t ?? 0) + dt);
         if (n >= duration) {
           if (loop) { n = 0; trailRef.current = []; }
-          else { setPlaying(false); return duration; }
+          else { setPlaying(false); setStage(stagesCount - 1); trailRef.current = []; return null; }
         }
         return n;
       });
@@ -423,7 +450,7 @@ export function TacticsStudio() {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, speed, loop, duration]);
+  }, [playing, speed, loop, duration, stagesCount]);
 
   const play = () => {
     facingRef.current = {};
@@ -692,10 +719,10 @@ export function TacticsStudio() {
   const items = [...doc.items].sort((a, b) => order[a.kind] - order[b.kind]);
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]">
+    <div ref={rootRef} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]", isFull && "h-screen overflow-auto bg-background p-3")}>
       <div className="flex min-w-0 flex-col gap-3">
         {/* toolbar */}
-        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5">
+        <div className={cn("flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-card p-1.5 transition-opacity", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
           {TOOLS.map(({ tool: t, label, icon: Icon }) => (
             <Button key={t} size="icon" variant={tool === t ? "default" : "ghost"} className="h-9 w-9" title={label} aria-label={label} aria-pressed={tool === t} onClick={() => { setTool(t); if (t !== "marking") setMarkDraft([]); }}>
               <Icon className="h-4 w-4" />
@@ -709,7 +736,11 @@ export function TacticsStudio() {
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom out" onClick={() => zoomAt(centre, cam.k / 1.25)}><ZoomOut className="h-4 w-4" /></Button>
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" title="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
+            <select aria-label="Toolbar opacity" title="Toolbar opacity" className="h-8 rounded-md border border-border bg-background px-1 text-xs" value={barOpacity} onChange={(e) => setBarOpacity(Number(e.target.value))}>
+              {[1, 0.8, 0.6, 0.4].map((o) => <option key={o} value={o}>{Math.round(o * 100)}%</option>)}
+            </select>
+            <Button size="icon" variant="ghost" className="h-9 w-9" title={isFull ? "Exit full screen" : "Full screen"} aria-label="Full screen" onClick={toggleFull}>{isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
           </div>
         </div>
 
