@@ -610,42 +610,36 @@ export function TacticsStudio() {
   };
   const exportVideo = async () => {
     if (duration === 0) return toast.info("Add a second stage to export an animation");
-    if (typeof MediaRecorder === "undefined") return toast.error("This browser cannot record video. Try Chrome or Edge.");
-    const types = ["video/mp4;codecs=avc1", "video/mp4", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
-    const mime = types.find((t) => MediaRecorder.isTypeSupported(t));
-    if (!mime) return toast.error("This browser cannot record video. Try Chrome or Edge.");
-    const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
+    if (typeof VideoEncoder === "undefined") return toast.error("This browser cannot export video. Try Chrome or Edge.");
     setRecording(true); setPlaying(false); setSel(null); trailRef.current = []; setIntro({});
     const tid = toast.loading("Rendering video… 0%");
     try {
+      const mb = await import("mediabunny");
       const c = document.createElement("canvas");
       c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
-      // draw the real first frame before recording starts (no blank/brown opening frame)
       await embeddedFontCss();
-      flushSync(() => setTime(0));
-      await svgToCanvas(svgRef.current!, c);
-      const stream = c.captureStream(30);
-      const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_000_000 });
-      const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      const done = new Promise<void>((r) => (rec.onstop = () => r()));
-      rec.start(250);
+      const useMp4 = await mb.canEncodeVideo("avc", { width: c.width, height: c.height });
+      const ext = useMp4 ? "mp4" : "webm";
+      const target = new mb.BufferTarget();
+      const output = new mb.Output({ format: useMp4 ? new mb.Mp4OutputFormat({ fastStart: "in-memory" }) : new mb.WebMOutputFormat(), target });
+      const src = new mb.CanvasSource(c, { codec: useMp4 ? "avc" : "vp9", bitrate: 8_000_000 });
       const fps = 30;
+      output.addVideoTrack(src, { frameRate: fps });
+      await output.start();
       const playSpeed = speed > 0 ? speed : 1;
+      // every frame gets an exact timestamp, so the file plays at the same speed as the app
       const frames = Math.ceil((duration / playSpeed + 0.8) * fps);
-      const start = performance.now();
       for (let f = 0; f <= frames; f++) {
         flushSync(() => setTime(Math.min(duration, (f / fps) * playSpeed)));
         await svgToCanvas(svgRef.current!, c);
+        await src.add(f / fps, 1 / fps);
         if (f % 10 === 0) toast.loading(`Rendering video… ${Math.round((f / frames) * 100)}%`, { id: tid });
-        const wait = start + (f * 1000) / fps - performance.now();
-        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
       }
-      rec.stop(); await done;
-      stream.getTracks().forEach((t) => t.stop());
-      if (!chunks.length) throw new Error("No video frames were recorded");
+      await output.finalize();
+      const buf = target.buffer;
+      if (!buf) throw new Error("No video frames were recorded");
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob(chunks, { type: mime.split(";")[0] }));
+      a.href = URL.createObjectURL(new Blob([buf], { type: `video/${ext}` }));
       a.download = `${(title || "tactics-board").replace(/[^\w\- ]+/g, "")}-${playSpeed}x.${ext}`;
       document.body.appendChild(a);
       a.click();

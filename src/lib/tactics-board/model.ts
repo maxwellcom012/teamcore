@@ -281,6 +281,8 @@ export function bezier(a: Pt, c: Pt, b: Pt, t: number): Pt {
   return { x: u * u * a.x + 2 * u * t * c.x + t * t * b.x, y: u * u * a.y + 2 * u * t * c.y + t * t * b.y };
 }
 
+/** Ball: struck fast, arrives at ~75% of the stage, then settles (real pass feel). */
+export const ballEase = (t: number) => { const u = Math.min(t / 0.75, 1); return 1 - Math.pow(1 - u, 2.2); };
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
 const near = (a: Pt, b: Pt, r = 3) => Math.hypot(a.x - b.x, a.y - b.y) <= r;
@@ -300,7 +302,7 @@ export function positionAt(doc: BoardDoc, id: string, time: number): Pt | null {
   const to = doc.stages[i + 1].positions[id] ?? from;
   const item = doc.items.find((x) => x.id === id);
   const raw = seg - i;
-  const t = item?.kind === "ball" ? raw : easeInOut(raw);
+  const t = item?.kind === "ball" ? ballEase(raw) : easeInOut(raw);
   const mv = doc.stages[i].moves?.[id];
   if (mv && mv.bend !== 0) {
     return bezier(from, controlPoint(from, to, mv.bend), to, t);
