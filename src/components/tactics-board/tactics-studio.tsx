@@ -735,7 +735,7 @@ export function TacticsStudio() {
     <div ref={rootRef} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]", isFull && "h-screen overflow-auto bg-background p-3")}>
       <div className="flex min-w-0 flex-col gap-3">
         {/* toolbar */}
-        <div role="toolbar" aria-label="Board tools" className={cn("flex min-w-0 items-center gap-1 overflow-x-auto rounded-lg border border-border/60 bg-card p-1.5 transition-opacity", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
+        <div role="toolbar" aria-label="Board tools" className={cn("flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-card p-1.5 transition-opacity sm:flex-nowrap sm:overflow-x-auto", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
           <ToolbarSection>
             <Button size="icon" variant={tool === "select" ? "default" : "ghost"} className="h-9 w-9" title="Select / move" aria-label="Select / move" aria-pressed={tool === "select"} onClick={() => { setTool("select"); setMarkDraft([]); }}><MousePointer2 className="h-4 w-4" /></Button>
             {TOOL_GROUPS.map(({ label, icon: Icon, tools }) => {
