@@ -114,7 +114,7 @@ export function TacticsStudio() {
   const [boxMode, setBoxMode] = useState(false);
   const [box, setBox] = useState<{ a: Pt; b: Pt } | null>(null);
   const [cam, setCam] = useState<Cam>({ k: 1, x: 0, y: 0 });
-  const [view3d, setView3d] = useState(false);
+  const view3d = false as boolean; // 3D view removed: 2D only
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -615,7 +615,7 @@ export function TacticsStudio() {
     setRecording(true); setPlaying(false); setSel(null); trailRef.current = []; setIntro({});
     const tid = toast.loading("Rendering video… 0%");
     try {
-      const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("mediabunny");
+      const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("@/lib/tactics-board/video-encoder");
       const c = document.createElement("canvas");
       c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
       await embeddedFontCss();
@@ -710,9 +710,6 @@ export function TacticsStudio() {
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
-            <Button size="sm" variant={view3d ? "default" : "outline"} className="h-9 gap-1" onClick={() => { setView3d((v) => !v); setTool("select"); }}>
-              <Box className="h-4 w-4" />{view3d ? "3D" : "2D"}
-            </Button>
           </div>
         </div>
 
