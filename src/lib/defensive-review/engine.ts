@@ -5,7 +5,7 @@
 // the 20 seconds before it, a root-cause label taken only from tagged events,
 // and the defensive aggregates used by the report maps. Nothing is inferred:
 // when no trigger is tagged the cause is "No preceding trigger tagged".
-import { isShotAttempt, isShotOnTarget, isSuccessOutcome } from "@/lib/matches/outcome-classification";
+import { isGoalEvent, isShotAttempt, isShotOnTarget, isSuccessOutcome } from "@/lib/matches/outcome-classification";
 import { calculateShotXG } from "@/lib/analytics/xg/model";
 
 export interface DREvent {
@@ -217,7 +217,7 @@ export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: 
     for (const c of kept) {
       const t = tOf(c);
       const period = c.period ?? "";
-      const isGoal = c.event_type === "conceded_goal" || (c.event_type === "goal") || (isShotAttempt(c as never) && /goal/.test(c.outcome ?? ""));
+      const isGoal = c.event_type === "conceded_goal" || (isShotAttempt(c as never) && isGoalEvent(c as never));
       const onTarget = isGoal || c.event_type === "save" || (isShotAttempt(c as never) && isShotOnTarget(c as never));
       const result: ChanceResult = isGoal ? "goal" : onTarget ? "saved" : "off_target";
       const window = sorted.filter((e) => e.id !== c.id && (e.period ?? "") === period && tOf(e) <= t && t - tOf(e) <= CHAIN_WINDOW_S && e.event_type !== "conceded_goal" && e.event_type !== "save" && !(isOpp(e) && isShotAttempt(e as never) && Math.abs(tOf(e) - t) <= 3));
