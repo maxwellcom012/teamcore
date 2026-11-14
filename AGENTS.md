@@ -41,3 +41,4 @@
 - Match-level goal-face summaries come only from `src/lib/matches/goal-face-summary.ts` (exact `metadata.goal_placement` reads, canonical `calculateShotXG`); never infer placement or re-derive xG in presentation code.
 - Tactics Board boards are stored as a versioned JSON document (`tcboard:v1:` prefix) in `tactical_decks.description`, parsed only via src/lib/tactics-board/model.ts; animation maths lives there too, so the board UI never redefines interpolation or storage format.
 - Tactics Board tool menus share the existing tool registry and portal into the fullscreen board when active, so editor tools stay accessible without duplicating tool definitions.
+- Tactics Board playback cameras are computed only in src/lib/tactics-board/camera.ts as bounded world windows framed whole (vertical boards keep both touchlines; orbit refits the rotated window), so zoom or orbit can never cut pitch boundaries.
