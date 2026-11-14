@@ -173,7 +173,8 @@ export function TacticsStudio() {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
-  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | null>(null);
+  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | { mode: "resize"; id: string; fx: number; fy: number } | null>(null);
+  const [resizing, setResizing] = useState<string | null>(null);
   const trailRef = useRef<Pt[]>([]);
   const facingRef = useRef<Record<string, number>>({});
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
@@ -374,6 +375,11 @@ export function TacticsStudio() {
     const d = drag.current;
     if (!d) return;
     if (d.mode === "item") setPos(d.id, toWorld(e));
+    else if (d.mode === "resize") {
+      const w = toWorld(e);
+      if (Math.abs(w.x - d.fx) < 1 || Math.abs(w.y - d.fy) < 1) return;
+      update((doc2) => { for (const st of doc2.stages) for (const a of st.arrows) if (a.id === d.id) { a.from = { x: d.fx, y: d.fy }; a.to = w; } return doc2; });
+    }
     else if (d.mode === "bend") {
       const st = doc.stages[d.from], a = st?.positions[d.id], b = doc.stages[d.from + 1]?.positions[d.id];
       if (!a || !b) return;
@@ -396,6 +402,7 @@ export function TacticsStudio() {
     const d = drag.current;
     drag.current = null;
     quietRef.current = false;
+    setResizing(null);
     setDragFrom(null);
     if (d?.mode === "box" && box) {
       const x0 = Math.min(box.a.x, box.b.x), x1 = Math.max(box.a.x, box.b.x), y0 = Math.min(box.a.y, box.b.y), y1 = Math.max(box.a.y, box.b.y);
@@ -794,8 +801,17 @@ export function TacticsStudio() {
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
               ))}
+              {!animating && sel?.type === "arrow" && (() => {
+                const a = visibleArrows.find((x) => x.id === sel.id);
+                if (!a || (a.kind !== "zone" && a.kind !== "area")) return null;
+                const x0 = Math.min(a.from.x, a.to.x), x1 = Math.max(a.from.x, a.to.x), y0 = Math.min(a.from.y, a.to.y), y1 = Math.max(a.from.y, a.to.y);
+                return [[x0, y0, x1, y1], [x1, y0, x0, y1], [x0, y1, x1, y0], [x1, y1, x0, y0]].map(([hx, hy, fx, fy], i) => (
+                  <circle key={i} cx={hx} cy={hy} r={0.9} fill="var(--board-ink)" stroke="var(--board-pass)" strokeWidth={0.3} style={{ cursor: "nwse-resize" }} aria-label="Resize area"
+                    onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; setResizing(a.id); drag.current = { mode: "resize", id: a.id, fx, fy }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
+                ));
+              })()}
               {(doc.markings ?? []).map((m) => (
                 <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id}
                   onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
@@ -840,7 +856,7 @@ export function TacticsStudio() {
                     onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; drag.current = { mode: "bend", id: selItem.id, from: seg.from }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
                 </g>;
               })()}
-              {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
+              {draftArrow && <ArrowShape dims a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {(() => { const goalAt = items.filter((g) => g.kind === "goal" || g.kind === "bigGoal").flatMap((g) => { const at = livePos(g.id); return at ? [{ kind: g.kind, at }] : []; }); return items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
@@ -1093,6 +1109,15 @@ export function TacticsStudio() {
                   <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>
                   <ColorPick label="Colour" value={selItem.color} onChange={(c) => patchItem({ color: c })} />
                 </>
+              )}
+              {!["player", "ball", "text"].includes(selItem.kind) && (
+                <div className="space-y-1">
+                  <Label className="text-xs">Direction · {Math.round(selItem.angle ?? 0)}°</Label>
+                  <div className="flex items-center gap-2">
+                    <Slider value={[selItem.angle ?? 0]} min={-180} max={180} step={5} onValueChange={([v]) => patchItem({ angle: v })} aria-label="Equipment direction" />
+                    <Button size="sm" variant="outline" className="h-8 px-2" onClick={() => patchItem({ angle: (((selItem.angle ?? 0) + 90 + 180) % 360) - 180 })}>+90°</Button>
+                  </div>
+                </div>
               )}
               {(["cone", "hurdle", "pole", "mannequin"] as string[]).includes(selItem.kind) && (
                 <>
