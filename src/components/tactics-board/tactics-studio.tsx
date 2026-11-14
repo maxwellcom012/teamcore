@@ -188,24 +188,20 @@ export function TacticsStudio() {
   const animating = time !== null;
 
   // ---------- coordinates ----------
-  // svg user-space point under the pointer; the broadcast view inverts its CSS perspective tilt
-  const toUser = (e: { clientX: number; clientY: number }): DOMPoint => {
+  // broadcast view: invert the CSS perspective tilt to get the flat svg pixel point (getCTM maps to these pixels)
+  const flatPx = (e: { clientX: number; clientY: number }): DOMPoint => {
     const svg = svgRef.current!;
-    if (!broadcast) return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
     const wrap = (svg.parentElement as HTMLElement).getBoundingClientRect();
     const W = svg.clientWidth, H = svg.clientHeight;
-    const cx = wrap.left + wrap.width / 2, cy = wrap.top + wrap.height / 2; // svg is centred in its frame
-    const { u, v } = unprojectTilt(e.clientX - cx, e.clientY - cy);
-    return new DOMPoint(vb.x + ((u + W / 2) * vb.w) / W, vb.y + ((v + H / 2) * vb.h) / H);
+    const { u, v } = unprojectTilt(e.clientX - (wrap.left + wrap.width / 2), e.clientY - (wrap.top + wrap.height / 2));
+    return new DOMPoint(u + W / 2, v + H / 2);
   };
-  const toWorld = (e: { clientX: number; clientY: number }): Pt => {
-    const p = toUser(e).matrixTransform(worldRef.current!.getCTM()!.inverse());
+  const mapTo = (el: SVGGraphicsElement, e: { clientX: number; clientY: number }): Pt => {
+    const p = broadcast ? flatPx(e).matrixTransform(el.getCTM()!.inverse()) : new DOMPoint(e.clientX, e.clientY).matrixTransform(el.getScreenCTM()!.inverse());
     return { x: p.x, y: p.y };
   };
-  const toRoot = (e: { clientX: number; clientY: number }): Pt => {
-    const p = toUser(e);
-    return { x: p.x, y: p.y };
-  };
+  const toWorld = (e: { clientX: number; clientY: number }): Pt => mapTo(worldRef.current!, e);
+  const toRoot = (e: { clientX: number; clientY: number }): Pt => mapTo(svgRef.current!, e);
 
   // ---------- camera ----------
   const zoomAt = useCallback((anchor: Pt, next: number) => {
