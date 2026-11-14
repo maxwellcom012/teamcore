@@ -160,3 +160,7 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Client staleTime 5 min on `["player-analysis","dataset"]` and `["my-analysis"]` — repeat visits instant.
 - [x] Verified: Benchmarks first visit ~13s → ~3s fresh browser, instant on revisit; 21/21 related tests, tsgo clean, build OK.
 - [x] Tactics board: reorder stages, 10 team kit colours, curved runs/passes, lofted long ball, fix ball trail at video start
+
+## Tactics Board goals — 14 November 2026
+- [x] Full-size 7.32 m goal in Equipment, upgraded pitch goals, ball-inside-net effect.
+- [x] Lighter running motion for players.
