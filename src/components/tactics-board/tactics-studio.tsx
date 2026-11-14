@@ -17,7 +17,7 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
-import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box, type CamView } from "@/lib/tactics-board/camera";
+import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
@@ -551,7 +551,7 @@ export function TacticsStudio() {
   // playback camera: every mode becomes a world window that is bounded (vertical boards keep both
   // touchlines) and framed whole, optionally with a slow cinematic orbit. Each stage may pick its own camera.
   const stageCamsUsed = doc.stages.some((st) => st.camera);
-  const lastWinRef = useRef<Box | null>(null);
+  const lastWinRef = useRef<ViewBox | null>(null);
   const effCam = useMemo<CamView>(() => {
     if (!animating || !(follow || stageCamsUsed || orbit)) { smoothRef.current = null; lastWinRef.current = null; return { ...cam, yaw: 0 }; }
     const t = time!;
@@ -563,7 +563,7 @@ export function TacticsStudio() {
       // the board default keeps the manual view
       target = { ...cam, yaw: 0 };
     } else {
-      let win: Box | null = null;
+      let win: ViewBox | null = null;
       const keepWidth = tall && sc.mode !== "custom";
       if (sc.mode === "custom") {
         win = windowAt(toDisplay(sc.center!, rotated), Math.min(3, Math.max(1, sc.k!)), frame);
