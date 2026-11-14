@@ -194,7 +194,7 @@ export function TacticsStudio() {
     if (!broadcast) return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
     const wrap = (svg.parentElement as HTMLElement).getBoundingClientRect();
     const W = svg.clientWidth, H = svg.clientHeight;
-    const cx = wrap.left + svg.offsetLeft + W / 2, cy = wrap.top + svg.offsetTop + H / 2;
+    const cx = wrap.left + wrap.width / 2, cy = wrap.top + wrap.height / 2; // svg is centred in its frame
     const { u, v } = unprojectTilt(e.clientX - cx, e.clientY - cy);
     return new DOMPoint(vb.x + ((u + W / 2) * vb.w) / W, vb.y + ((v + H / 2) * vb.h) / H);
   };
