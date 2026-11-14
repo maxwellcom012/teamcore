@@ -792,11 +792,12 @@ export function TacticsStudio() {
           <svg
             ref={svgRef}
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
-            className="mx-auto block max-h-[70vh] touch-none select-none"
+            className="mx-auto block touch-none select-none"
             style={{
               ...teamVars,
               aspectRatio: `${vb.w} / ${vb.h}`,
-              width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
+              maxHeight: vb.h > vb.w ? "84vh" : "72vh",
+              width: `min(100%, calc(${vb.h > vb.w ? 84 : 72}vh * ${vb.w / vb.h}))`,
               cursor: tool === "select" ? "grab" : "crosshair",
               transform: broadcast ? `rotateX(${BROADCAST_TILT_DEG}deg)` : undefined,
               transition: "transform 500ms ease",

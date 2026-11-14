@@ -1,6 +1,6 @@
 /** Broadcast (tilted) view: inverse of CSS `perspective: P` + `rotateX(deg)` about the element centre.
  * Given a screen offset (sx, sy) from the projected centre, returns the untransformed local offset. */
-export const BROADCAST_TILT_DEG = 38;
+export const BROADCAST_TILT_DEG = 28;
 export const BROADCAST_PERSPECTIVE = 1600;
 
 export function unprojectTilt(sx: number, sy: number, deg = BROADCAST_TILT_DEG, P = BROADCAST_PERSPECTIVE) {

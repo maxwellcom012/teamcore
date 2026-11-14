@@ -217,9 +217,20 @@ function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: 
   const gid = `g-${item.team ?? "home"}`;
   return (
     <g>
-      <ellipse cx={0.25} cy={1.75} rx={1.9} ry={0.65} fill="var(--board-shadow)" />
-      <circle r={1.85} fill="var(--board-ink)" />
-      <circle r={1.6} fill={`url(#${gid})`} />
+      <defs>
+        <radialGradient id={`puck-sheen-${item.id}`} cx="35%" cy="25%" r="75%">
+          <stop offset="0%" stopColor="var(--board-ink)" stopOpacity={0.55} />
+          <stop offset="35%" stopColor="var(--board-ink)" stopOpacity={0.12} />
+          <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.45} />
+        </radialGradient>
+      </defs>
+      <ellipse cx={0.35} cy={1.95} rx={2.05} ry={0.8} fill="var(--board-shadow)" opacity={0.55} />
+      <ellipse cx={0.2} cy={1.55} rx={1.7} ry={0.5} fill="var(--board-shadow)" opacity={0.7} />
+      <circle r={1.85} cy={0.22} fill="var(--board-shadow)" />
+      <circle r={1.85} fill="var(--board-ink)" opacity={0.9} />
+      <circle r={1.62} fill={`url(#${gid})`} />
+      <circle r={1.62} fill={`url(#puck-sheen-${item.id})`} pointerEvents="none" />
+      <circle r={1.73} fill="none" stroke="var(--board-ink)" strokeOpacity={0.35} strokeWidth={0.08} pointerEvents="none" />
       {turn !== undefined && <path transform={`rotate(${turn.toFixed(1)})`} d="M-1.15 -1.12 A1.6 1.6 0 0 1 1.15 -1.12 Q0 -0.55 -1.15 -1.12 Z" fill="var(--board-ink)" opacity={0.4} pointerEvents="none" />}
       {photo ? (
         <>
