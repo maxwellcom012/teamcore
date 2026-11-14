@@ -3,7 +3,7 @@ import { flushSync } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  Square, Ruler, MousePointer2, User, Users, Shield, CircleDot, Cone, Minus, Goal, Type, Spline, MoveRight, SeparatorVertical, ChevronDown,
+  Square, Ruler, MousePointer2, User, Users, Shield, Cone, Minus, Goal, Type, Spline, MoveRight, SeparatorVertical, ChevronDown,
   Trash2, Play, Pause, Plus, ZoomIn, ZoomOut, Maximize, Maximize2, Minimize2, Copy, Save, Image as ImageIcon, Video, Repeat, Box, FolderOpen, LayoutTemplate, PersonStanding, Fence, Waves, Link2,
 } from "lucide-react";
 
@@ -821,7 +821,7 @@ export function TacticsStudio() {
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} style={tool === "select" && (a.kind === "zone" || a.kind === "area") ? { cursor: "move" } : undefined} />
+                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
               ))}
               {!animating && sel?.type === "arrow" && (() => {
                 const a = visibleArrows.find((x) => x.id === sel.id);
