@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
+  ballInNet,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3, Undo2, Redo2 } from "lucide-react";
@@ -849,7 +850,7 @@ export function TacticsStudio() {
                     <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} tilt={view3d ? ISO_TILT : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} />
                   </g>
                 );
-              })}
+              }); })()}
               </g>
             </g>
             </g>
