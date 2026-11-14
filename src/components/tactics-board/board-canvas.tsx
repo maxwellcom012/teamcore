@@ -116,9 +116,13 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
       <g onPointerDown={onPointerDown} style={cursor}>
         <g opacity={e} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
           {isArea ? (
-            <rect x={x} y={y} width={w} height={h} rx={0.3} fill={col} fillOpacity={0.1} stroke={col} strokeWidth={selected ? 0.4 : 0.28} />
+            <>
+              <rect x={x} y={y} width={w} height={h} rx={0.3} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.3} pointerEvents="none" />
+              <rect x={x} y={y} width={w} height={h} rx={0.3} fill={col} fillOpacity={0.12} stroke={col} strokeWidth={selected ? 0.4 : 0.28} />
+            </>
           ) : (
             <>
+              <rect x={x} y={y} width={w} height={h} rx={0.6} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.3} pointerEvents="none" />
               <rect x={x} y={y} width={w} height={h} rx={0.6} fill="url(#hatch)" stroke={col} strokeWidth={selected ? 0.45 : 0.3} strokeDasharray="1 0.6" />
               <rect x={x} y={y} width={w} height={h} rx={0.6} fill={col} opacity={0.12} />
             </>
@@ -186,7 +190,10 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
       {e > 0.01 && (a.kind === "dribble" ? (
         <polyline points={toPts(wavyShown)} fill="none" stroke={color} strokeWidth={selected ? 0.55 : 0.4} strokeLinecap="round" strokeLinejoin="round" />
       ) : (
+        <>
+        {isLine && <polyline points={toPts(curve)} fill="none" stroke={color} strokeOpacity={0.25} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />}
         <polyline points={toPts(curve)} fill="none" stroke={color} strokeWidth={selected ? 0.6 : 0.42} strokeDasharray={a.kind === "run" ? "1.1 0.9" : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
+        </>
       ))}
       {!isLine && e > 0.05 && <path d={`M${tip.x} ${tip.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} opacity={Math.min(1, e * 1.5)} />}
       {a.label && (
@@ -263,6 +270,7 @@ export function FormationMarkingShape({ points, style, selected, color, onPointe
   return (
     <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
       {filled && <polygon points={value} fill={col} opacity={0.18} />}
+      {filled ? <polygon points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinejoin="round" pointerEvents="none" /> : <polyline points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />}
       {filled ? <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} /> : <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />}
       {selected && (filled ? <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinejoin="round" /> : <polyline points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinecap="round" strokeLinejoin="round" />)}
       {filled ? (
