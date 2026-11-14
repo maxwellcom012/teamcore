@@ -2,8 +2,7 @@
 // computed breakdown (never raw rows) and may only explain what it contains.
 import { extractJsonObject } from "@/lib/tactical-report/json-repair";
 
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
-const MODEL = "google/gemini-3.6-flash";
+import { generateResponse, GatewayError } from "@lovable.dev/ai-gateway";
 
 export interface DefensiveNarrative {
   headline: string;
@@ -24,29 +23,27 @@ Respond with ONLY JSON:
 {"headline": string, "summary": string[] (2-4 short paragraphs), "mainProblems": [{"title": string, "evidence": string}] (max 5, ordered by impact), "goalStories": [{"chanceId": string, "story": string}] (one per conceded goal, 2-3 sentences following the chain), "individual": [{"playerName": string, "note": string}] (max 5, only players listed in players)}`;
 
 export async function narrateDefensiveBreakdown(payload: unknown): Promise<DefensiveNarrative> {
-  const apiKey = process.env.LOVABLE_API_KEY;
-  if (!apiKey) throw new Error("AI is not configured");
-  const res = await fetch(GATEWAY_URL, {
-    method: "POST",
-    headers: { "Lovable-API-Key": apiKey, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
-    body: JSON.stringify({
-      model: MODEL,
-      messages: [
-        { role: "system", content: SYSTEM },
-        { role: "user", content: `Defensive breakdown data:\n${JSON.stringify(payload)}` },
-      ],
-      response_format: { type: "json_object" },
-      temperature: 0.3,
-      max_tokens: 6000,
-    }),
-  });
-  if (!res.ok) {
-    if (res.status === 402) throw new Error("AI credits exhausted — top up workspace credits and try again.");
-    if (res.status === 429) throw new Error("AI is busy — wait a moment and try again.");
-    throw new Error(`AI analysis failed (${res.status})`);
+  let text = "";
+  try {
+    const res = await generateResponse({
+      model: "openai/gpt-6-astra",
+      instructions: SYSTEM,
+      input: `Defensive breakdown data:\n${JSON.stringify(payload)}`,
+      max_output_tokens: 6000,
+    });
+    for (const item of res.output ?? []) {
+      if (item.type === "message") for (const c of item.content) if (c.type === "output_text") text += c.text;
+    }
+  } catch (e) {
+    if (e instanceof GatewayError) {
+      if (e.httpStatus === 402) throw new Error("AI credits exhausted — top up workspace credits and try again.");
+      if (e.httpStatus === 429) throw new Error("AI is busy — wait a moment and try again.");
+      console.error("defensive narrative", e.code, e.ids);
+      throw new Error("AI analysis is unavailable right now.");
+    }
+    throw e;
   }
-  const json = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const raw = extractJsonObject(json.choices?.[0]?.message?.content ?? "") as Partial<DefensiveNarrative> | null;
+  const raw = extractJsonObject(text) as Partial<DefensiveNarrative> | null;
   const arr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
   return {
     headline: typeof raw?.headline === "string" ? raw.headline : "Defensive breakdown",
