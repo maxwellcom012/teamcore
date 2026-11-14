@@ -26,6 +26,8 @@ export interface BoardItem {
   text3d?: boolean;
   textSize?: number;
   textBg?: boolean;
+  /** Equipment orientation in degrees (clockwise). */
+  angle?: number;
 }
 
 /** Ten board colours for markings, equipment and text. */

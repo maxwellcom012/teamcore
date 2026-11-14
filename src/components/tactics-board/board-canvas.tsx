@@ -99,7 +99,7 @@ function Ruler({ a, b, side, text, rotated, opacity = 1 }: { a: Pt; b: Pt; side:
 
 const fmtM = (v: number) => `${v.toFixed(v < 10 ? 1 : 0)} m`;
 
-export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number }) {
+export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number }) {
   const { a, selected, onPointerDown, rotated } = props;
   const r = props.reveal ?? 1;
   const e = easeOut(r);
@@ -111,7 +111,7 @@ export function ArrowShape(props: { a: BoardArrow; selected?: boolean; onPointer
     const s = 0.9 + 0.1 * e;
     const isArea = a.kind === "area";
     const col = a.color ?? (isArea ? "var(--board-line)" : "var(--board-spot)");
-    const dims = isArea || selected;
+    const dims = !!props.dims;
     return (
       <g onPointerDown={onPointerDown} style={cursor}>
         <g opacity={e} transform={`translate(${cx} ${cy}) scale(${s}) translate(${-cx} ${-cy})`}>
@@ -417,6 +417,16 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           })}
         </g>
       )}
+      {item.kind === "player" && motion && sp > 1.5 && (() => {
+        const ux = -motion.x / sp, uy = -motion.y / sp;
+        const gap = Math.min(1.1, 0.35 + sp * 0.05);
+        const o = Math.min(0.3, (sp - 1.5) / 20);
+        return (
+          <g pointerEvents="none">
+            {[1, 2, 3].map((k) => <circle key={k} cx={p.x + ux * gap * k} cy={p.y + uy * gap * k} r={1.75 - k * 0.22} fill="var(--board-ink)" opacity={o * (1 - k * 0.28)} />)}
+          </g>
+        );
+      })()}
       {item.kind === "ball" && motion && (() => {
         const sp = Math.hypot(motion.x, motion.y);
         if (sp < 3) return null;
@@ -434,7 +444,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         );
       })()}
-      <g transform={`translate(${p.x} ${p.y + bob})${sway ? ` rotate(${sway.toFixed(2)})` : ""}${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}`}>
+      <g transform={`translate(${p.x} ${p.y + bob})${sway ? ` rotate(${sway.toFixed(2)})` : ""}${rotated ? " rotate(90)" : ""}${standScale ? ` translate(0 1.5) scale(1 ${(1 / tilt).toFixed(3)}) translate(0 -1.5)` : ""}${item.angle && item.kind !== "player" && item.kind !== "ball" && item.kind !== "text" ? ` rotate(${item.angle})` : ""}`}>
         {spot && (
           <g pointerEvents="none">
             <ellipse cx={0} cy={1.2} rx={4.8} ry={2} fill="url(#spot-pool)" />
