@@ -204,13 +204,21 @@ export function TacticsStudio() {
   const toRoot = (e: { clientX: number; clientY: number }): Pt => mapTo(svgRef.current!, e);
 
   // ---------- camera ----------
+  // keep the zoomed pitch filling the frame: never pan past its edges, centre it when zoomed out
+  const clampCam = useCallback((c: { k: number; x: number; y: number }) => {
+    const ax = (lo: number, size: number, v: number) => {
+      const a = (lo + size) * (1 - c.k), b = lo * (1 - c.k);
+      return c.k >= 1 ? Math.min(b, Math.max(a, v)) : (a + b) / 2;
+    };
+    return { k: c.k, x: ax(vb.x, vb.w, c.x), y: ax(vb.y, vb.h, c.y) };
+  }, [vb.x, vb.y, vb.w, vb.h]);
   const zoomAt = useCallback((anchor: Pt, next: number) => {
     setCam((c) => {
-      const k2 = Math.min(4, Math.max(0.6, next));
+      const k2 = Math.min(4, Math.max(1, next));
       const r = k2 / c.k;
-      return { k: k2, x: anchor.x - (anchor.x - c.x) * r, y: anchor.y - (anchor.y - c.y) * r };
+      return clampCam({ k: k2, x: anchor.x - (anchor.x - c.x) * r, y: anchor.y - (anchor.y - c.y) * r });
     });
-  }, []);
+  }, [clampCam]);
   const camRef = useRef(cam);
   camRef.current = cam;
   useEffect(() => {
@@ -404,7 +412,7 @@ export function TacticsStudio() {
     else if (d.mode === "box") { const w = toWorld(e); setBox({ a: d.from, b: w }); }
     else if (d.mode === "pan") {
       const r = toRoot(e);
-      setCam((c) => ({ ...c, x: c.x + r.x - d.last.x, y: c.y + r.y - d.last.y }));
+      setCam((c) => clampCam({ ...c, x: c.x + r.x - d.last.x, y: c.y + r.y - d.last.y }));
       d.last = r;
     } else setDraftArrow((a) => (a ? { ...a, to: toWorld(e) } : a));
   };
