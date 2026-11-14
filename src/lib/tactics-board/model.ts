@@ -2,7 +2,7 @@
 // Coordinates are metres on a 105 x 68 pitch (x → attacking right).
 
 export type Pt = { x: number; y: number };
-export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "text" | "mannequin" | "hurdle";
+export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "bigGoal" | "text" | "mannequin" | "hurdle";
 export type TextFx = "none" | "fade" | "rise" | "type";
 export type Team = "home" | "away" | "gk";
 
@@ -428,4 +428,17 @@ export function contrastInk(hex: string): string {
   const n = parseInt(hex.slice(1), 16);
   const [r, g, b] = [n >> 16, (n >> 8) & 255, n & 255].map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.4 ? "#0f172a" : "#ffffff";
+}
+
+/** Goal frames in pitch metres (mouth width, depth behind the line) for net occlusion. */
+export const GOAL_DIMS = { goal: { w: 5, d: 1.8 }, bigGoal: { w: 7.32, d: 2.2 } } as const;
+/** True when a ball position sits inside a pitch goal or a placed goal item (presentation only). */
+export function ballInNet(p: Pt, goals: { kind: ItemKind; at: Pt }[]): boolean {
+  if (p.y >= 30.34 && p.y <= 37.66 && (p.x < -0.15 || p.x > PITCH_W + 0.15)) return true;
+  return goals.some(({ kind, at }) => {
+    const g = kind === "bigGoal" ? GOAL_DIMS.bigGoal : kind === "goal" ? GOAL_DIMS.goal : null;
+    if (!g) return false;
+    const dx = p.x - at.x, dy = p.y - at.y;
+    return Math.abs(dx) <= g.w / 2 - 0.2 && dy <= -0.3 && dy >= -g.d;
+  });
 }

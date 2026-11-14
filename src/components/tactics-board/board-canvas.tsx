@@ -59,8 +59,6 @@ export function Grass({ mode }: { mode: PitchMode }) {
         <rect x={PITCH_W - 5.5} y={24.84} width={5.5} height={18.32} />
         <path d={`M16.5 26.7 A9.15 9.15 0 0 1 16.5 41.3`} />
         <path d={`M${PITCH_W - 16.5} 26.7 A9.15 9.15 0 0 0 ${PITCH_W - 16.5} 41.3`} />
-        <rect x={-1.6} y={30.34} width={1.6} height={7.32} fill="url(#net)" />
-        <rect x={PITCH_W} y={30.34} width={1.6} height={7.32} fill="url(#net)" />
         {/* tactical channels (half-spaces) */}
         <g strokeDasharray="1 1.2" opacity={0.35}>
           {[13.84, 24.84, 43.16, 54.16].map((y) => <line key={y} x1={0} y1={y} x2={PITCH_W} y2={y} />)}
@@ -68,6 +66,8 @@ export function Grass({ mode }: { mode: PitchMode }) {
       </g>
       <circle cx={PITCH_W / 2} cy={PITCH_H / 2} r={0.35} fill="var(--board-line)" />
       </g>
+      {!half && <PitchGoal side="left" />}
+      <PitchGoal side="right" />
       {half && (
         <rect x={PITCH_W / 2} y={0} width={PITCH_W / 2} height={PITCH_H} fill="none" stroke="var(--board-line)" strokeWidth={0.3} opacity={0.75} />
       )}
@@ -385,7 +385,7 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _unused = [RunMotion, FacingVisor];
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing }: { tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing, inNet = false }: { inNet?: boolean; tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -398,8 +398,8 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
   const sp = motion && item.kind === "player" ? Math.hypot(motion.x, motion.y) : 0;
   const gait = sp > 0.4 ? Math.min(1, 0.35 + sp / 14) : 0;
   const ph = (clock ?? 0) * (7 + Math.min(5, sp * 0.3));
-  const bob = gait ? -Math.abs(Math.sin(ph)) * (0.18 + 0.4 * gait) : 0;
-  const sway = gait ? Math.sin(ph) * (1.6 + 2 * gait) : 0;
+  const bob = gait ? -Math.abs(Math.sin(ph)) * (0.07 + 0.16 * gait) : 0;
+  const sway = gait ? Math.sin(ph) * (0.7 + 1.1 * gait) : 0;
   // body facing: shirt / shading turns with the run; the number stays upright
   const turn = item.kind === "player" && facing !== undefined ? (facing * 180) / Math.PI + 90 - (rotated ? 90 : 0) - sway : undefined;
   return (
@@ -476,6 +476,12 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
               <circle r={0.8} fill="none" stroke="var(--board-shadow)" strokeWidth={0.07} />
               <ellipse cx={-0.28} cy={-0.36} rx={0.22} ry={0.13} fill="var(--board-ink)" opacity={0.7} transform="rotate(-30 -0.28 -0.36)" />
             </g>
+            {inNet && (
+              <g transform={`translate(0 ${-lift * 2})`} pointerEvents="none">
+                <circle r={1.3} fill="var(--board-shadow)" opacity={0.35} />
+                <circle r={1.45} fill="url(#net-front)" />
+              </g>
+            )}
           </g>
         )}
         {item.kind === "cone" && <ConeShape color={ec} tall={tall} />}
@@ -522,17 +528,44 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
             <rect x={-1.65} y={-1.35} width={3.3} height={0.38} rx={0.12} fill="url(#eq-shade-v)" />
           </g>
         )}
-        {item.kind === "goal" && (
-          <g>
-            <path d="M-2.5 0.2 L2.5 0.2 L3.1 -1.1 L-1.9 -1.1 Z" fill="var(--board-shadow)" opacity={0.45} />
-            <path d="M-2.5 -1.8 L-1.9 -2.5 L3.1 -2.5 L2.5 -1.8 Z" fill="url(#net)" />
-            <rect x={-2.5} y={-1.8} width={5} height={2} fill="url(#net)" />
-            <path d="M-2.5 0.2 L-2.5 -1.8 L2.5 -1.8 L2.5 0.2" fill="none" stroke="#ffffff" strokeWidth={0.28} strokeLinejoin="round" />
-            <path d="M-2.5 -1.8 L-1.9 -2.5 L3.1 -2.5 L2.5 -1.8 M3.1 -2.5 L3.1 -0.7" fill="none" stroke="#ffffff" strokeWidth={0.14} opacity={0.75} />
-          </g>
-        )}
+        {item.kind === "goal" && <GoalFrame w={5} d={1.8} />}
+        {item.kind === "bigGoal" && <GoalFrame w={7.32} d={2.2} />}
         {item.kind === "text" && <TextItem item={item} reveal={reveal} />}
       </g>
+    </g>
+  );
+}
+
+/** Free-standing goal: mouth on y=0, net depth behind (negative y), with stanchions and post shading. */
+function GoalFrame({ w, d }: { w: number; d: number }) {
+  const h = w / 2, back = -d, off = d * 0.3;
+  return (
+    <g>
+      <path d={`M${-h} 0.25 L${h} 0.25 L${h + off} ${back + 0.4} L${-h + off} ${back + 0.4} Z`} fill="var(--board-shadow)" opacity={0.45} />
+      <path d={`M${-h} 0 L${-h} ${back} L${h} ${back} L${h} 0 Z`} fill="var(--board-shadow)" opacity={0.25} />
+      <path d={`M${-h} 0 L${-h} ${back} L${h} ${back} L${h} 0 Z`} fill="url(#net)" />
+      <g stroke="#ffffff" fill="none" strokeLinecap="round" opacity={0.7} strokeWidth={0.1}>
+        <path d={`M${-h} 0 L${-h + 0.3} ${back} M${h} 0 L${h - 0.3} ${back} M${-h + 0.3} ${back} L${h - 0.3} ${back}`} />
+      </g>
+      <line x1={-h} y1={0} x2={h} y2={0} stroke="var(--board-shadow)" strokeWidth={0.42} strokeLinecap="round" opacity={0.6} />
+      <line x1={-h} y1={0} x2={h} y2={0} stroke="#ffffff" strokeWidth={0.3} strokeLinecap="round" />
+      <line x1={-h} y1={-0.06} x2={h} y2={-0.06} stroke="var(--board-shadow)" strokeWidth={0.08} opacity={0.35} />
+      {[-h, h].map((x) => <circle key={x} cx={x} cy={0} r={0.24} fill="#ffffff" stroke="var(--board-shadow)" strokeWidth={0.06} />)}
+    </g>
+  );
+}
+
+/** Pitch goal behind each goal line: posts on the line, net depth outside the pitch. */
+function PitchGoal({ side }: { side: "left" | "right" }) {
+  const top = 30.34, bot = 37.66, line = side === "left" ? 0 : PITCH_W, s = side === "left" ? -1 : 1, d = 2;
+  const bx = line + s * d;
+  return (
+    <g>
+      <rect x={Math.min(line, bx)} y={top} width={d} height={bot - top} fill="var(--board-shadow)" opacity={0.3} />
+      <rect x={Math.min(line, bx)} y={top} width={d} height={bot - top} fill="url(#net)" />
+      <path d={`M${line} ${top} L${bx} ${top + 0.35} L${bx} ${bot - 0.35} L${line} ${bot}`} fill="none" stroke="#ffffff" strokeWidth={0.1} opacity={0.7} />
+      <line x1={line} y1={top} x2={line} y2={bot} stroke="#ffffff" strokeWidth={0.3} strokeLinecap="round" />
+      {[top, bot].map((y) => <circle key={y} cx={line} cy={y} r={0.24} fill="#ffffff" stroke="var(--board-shadow)" strokeWidth={0.06} />)}
     </g>
   );
 }
@@ -578,6 +611,9 @@ export const BoardDefs = () => (
       <stop offset="50%" stopColor="#ffffff" stopOpacity={0} />
       <stop offset="100%" stopColor="#000000" stopOpacity={0.45} />
     </radialGradient>
+    <pattern id="net-front" width={0.42} height={0.42} patternUnits="userSpaceOnUse">
+      <path d="M0 0 L0.42 0.42 M0.42 0 L0 0.42" stroke="#ffffff" strokeWidth={0.06} opacity={0.85} />
+    </pattern>
     <pattern id="net" width={0.5} height={0.5} patternUnits="userSpaceOnUse">
       <path d="M0 0 L0.5 0.5 M0.5 0 L0 0.5" stroke="var(--board-ink)" strokeWidth={0.05} opacity={0.8} />
     </pattern>

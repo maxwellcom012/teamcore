@@ -55,6 +55,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
   { tool: "add:mannequin:-", label: "Mannequin (wall)", icon: PersonStanding },
   { tool: "add:hurdle:-", label: "Hurdle", icon: Fence },
   { tool: "add:goal:-", label: "Mini goal", icon: Goal },
+  { tool: "add:bigGoal:-", label: "Full-size goal (7.32 m)", icon: Goal },
   { tool: "add:text:-", label: "Text", icon: Type },
   { tool: "arrow:run", label: "Curved run", icon: Spline },
   { tool: "arrow:dribble", label: "Dribble", icon: Waves },
@@ -68,7 +69,7 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
 
 const TOOL_GROUPS = [
   { label: "Players", icon: Users, tools: ["add:player:home", "add:player:away", "add:player:gk", "add:ball:-"] },
-  { label: "Equipment", icon: Cone, tools: ["add:cone:-", "add:pole:-", "add:mannequin:-", "add:hurdle:-", "add:goal:-"] },
+  { label: "Equipment", icon: Cone, tools: ["add:cone:-", "add:pole:-", "add:mannequin:-", "add:hurdle:-", "add:goal:-", "add:bigGoal:-"] },
   { label: "Arrows", icon: Spline, tools: ["arrow:run", "arrow:dribble", "arrow:pass", "arrow:line"] },
   { label: "Zones", icon: Square, tools: ["arrow:zone", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
 ];
@@ -732,7 +733,7 @@ export function TacticsStudio() {
   });
 
   // draw order: equipment, arrows, players, ball, text
-  const order: Record<ItemKind, number> = { goal: 0, cone: 1, pole: 2, hurdle: 2, mannequin: 3, player: 4, ball: 5, text: 6 };
+  const order: Record<ItemKind, number> = { goal: 0, bigGoal: 0, cone: 1, pole: 2, hurdle: 2, mannequin: 3, player: 4, ball: 5, text: 6 };
   const items = [...doc.items].sort((a, b) => order[a.kind] - order[b.kind]);
 
   return (
@@ -839,13 +840,13 @@ export function TacticsStudio() {
                 </g>;
               })()}
               {draftArrow && <ArrowShape a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
-              {items.map((it) => {
+              {(() => { const goalAt = items.filter((g) => g.kind === "goal" || g.kind === "bigGoal").flatMap((g) => { const at = livePos(g.id); return at ? [{ kind: g.kind, at }] : []; }); return items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
                 const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} tilt={view3d ? ISO_TILT : 1} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} tilt={view3d ? ISO_TILT : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} />
                   </g>
                 );
               })}
