@@ -270,6 +270,7 @@ export function FormationMarkingShape({ points, style, selected, color, onPointe
   return (
     <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
       {filled && <polygon points={value} fill={col} opacity={0.18} />}
+      {filled ? <polygon points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinejoin="round" pointerEvents="none" /> : <polyline points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />}
       {filled ? <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} /> : <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />}
       {selected && (filled ? <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinejoin="round" /> : <polyline points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinecap="round" strokeLinejoin="round" />)}
       {filled ? (
