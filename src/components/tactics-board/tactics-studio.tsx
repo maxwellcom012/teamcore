@@ -17,13 +17,14 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
+import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box, type CamView } from "@/lib/tactics-board/camera";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2 } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, Orbit } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -158,6 +159,7 @@ export function TacticsStudio() {
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
   const [camMode, setCamMode] = useState<CameraMode>("off");
+  const [orbit, setOrbit] = useState(false);
   const follow = camMode !== "off";
   const [libOpen, setLibOpen] = useState(false);
   const smoothRef = useRef<{ k: number; x: number; y: number; t: number } | null>(null);
@@ -183,6 +185,8 @@ export function TacticsStudio() {
 
   const rotated = isRotated(doc.pitch, doc.orientation);
   const vb = viewBoxFor(doc.pitch, doc.orientation);
+  const tall = vb.h > vb.w;
+  const frame = stageFrame(vb);
   const cur = doc.stages[stage] ?? doc.stages[0];
   const duration = totalDuration(doc);
   const animating = time !== null;
@@ -544,54 +548,61 @@ export function TacticsStudio() {
     : cur.arrows;
   const shownStage = animating ? stageIndexAt(doc, time!) : stage;
 
-  // broadcast camera: subtle zoom, damped pan toward the target. Each stage may pick its own camera.
+  // playback camera: every mode becomes a world window that is bounded (vertical boards keep both
+  // touchlines) and framed whole, optionally with a slow cinematic orbit. Each stage may pick its own camera.
   const stageCamsUsed = doc.stages.some((st) => st.camera);
-  const effCam = useMemo(() => {
-    if (!animating || !(follow || stageCamsUsed)) { smoothRef.current = null; return cam; }
-    const sc = stageCameraAt(doc, stageIndexAt(doc, time!), camMode);
-    const clampCam = (k: number, tx: number, ty: number) => {
-      const minX = vb.x + vb.w - (vb.x + vb.w) * k, maxX = vb.x - vb.x * k;
-      const minY = vb.y + vb.h - (vb.y + vb.h) * k, maxY = vb.y - vb.y * k;
-      return { k, x: Math.min(maxX, Math.max(minX, centre.x - tx * k)), y: Math.min(maxY, Math.max(minY, centre.y - ty * k)) };
-    };
-    let target: { k: number; x: number; y: number };
-    if (sc.mode === "custom") {
-      const d = toDisplay(sc.center!, rotated);
-      target = clampCam(Math.min(3, Math.max(1, sc.k!)), d.x, d.y);
-    } else if (sc.mode === "off") {
-      // a stage set to "wide" eases back to the full view; the board default keeps the manual view
-      target = doc.stages[stageIndexAt(doc, time!)]?.camera ? { k: 1, x: 0, y: 0 } : cam;
+  const lastWinRef = useRef<Box | null>(null);
+  const effCam = useMemo<CamView>(() => {
+    if (!animating || !(follow || stageCamsUsed || orbit)) { smoothRef.current = null; lastWinRef.current = null; return { ...cam, yaw: 0 }; }
+    const t = time!;
+    const si = stageIndexAt(doc, t);
+    const sc = stageCameraAt(doc, si, camMode);
+    const yaw = orbit ? orbitYaw(t, duration) : 0;
+    let target: CamView;
+    if (sc.mode === "off" && !doc.stages[si]?.camera && !orbit) {
+      // the board default keeps the manual view
+      target = { ...cam, yaw: 0 };
     } else {
-      const zone = cameraZone(sc.mode);
-      if (zone) {
-        const a = toDisplay({ x: zone.x0, y: zone.y0 }, rotated), b = toDisplay({ x: zone.x1, y: zone.y1 }, rotated);
-        const w = Math.abs(b.x - a.x) + 6, h = Math.abs(b.y - a.y) + 6;
-        target = clampCam(Math.min(1.9, Math.max(1, Math.min(vb.w / w, vb.h / h))), (a.x + b.x) / 2, (a.y + b.y) / 2);
+      let win: Box | null = null;
+      const keepWidth = tall && sc.mode !== "custom";
+      if (sc.mode === "custom") {
+        win = windowAt(toDisplay(sc.center!, rotated), Math.min(3, Math.max(1, sc.k!)), frame);
+      } else if (sc.mode === "off") {
+        win = vb;
       } else {
-        let pts: Pt[] = ballP ? [ballP] : [];
-        if (sc.mode === "action") {
-          const movers = doc.items.filter((it) => it.kind === "player").map((it) => ({ p: positionAt(doc, it.id, time!), v: velocityAt(doc, it.id, time!) }))
-            .filter((m) => m.p && m.v && Math.hypot(m.v.x, m.v.y) > 1.5).map((m) => m.p!);
-          pts = pts.concat(movers);
-        }
-        if (!pts.length) target = smoothRef.current ?? cam;
-        else {
-          const d = pts.map((q) => toDisplay(q, rotated));
-          const mx = d.reduce((s, q) => s + q.x, 0) / d.length, my = d.reduce((s, q) => s + q.y, 0) / d.length;
-          // camera drifts only part way toward the subject, like a broadcast operator
-          target = clampCam(sc.mode === "action" ? 1.12 : 1.2, centre.x + (mx - centre.x) * 0.75, centre.y + (my - centre.y) * 0.75);
+        const zone = cameraZone(sc.mode);
+        if (zone) {
+          const a = toDisplay({ x: zone.x0, y: zone.y0 }, rotated), b = toDisplay({ x: zone.x1, y: zone.y1 }, rotated);
+          const w = Math.max(Math.abs(b.x - a.x) + 6, frame.w / 1.9), h = Math.max(Math.abs(b.y - a.y) + 6, frame.h / 1.9);
+          win = { x: (a.x + b.x) / 2 - w / 2, y: (a.y + b.y) / 2 - h / 2, w, h };
+        } else {
+          let pts: Pt[] = ballP ? [ballP] : [];
+          if (sc.mode === "action") {
+            const movers = doc.items.filter((it) => it.kind === "player").map((it) => ({ p: positionAt(doc, it.id, t), v: velocityAt(doc, it.id, t) }))
+              .filter((m) => m.p && m.v && Math.hypot(m.v.x, m.v.y) > 1.5).map((m) => m.p!);
+            pts = pts.concat(movers);
+          }
+          if (pts.length) {
+            const d = pts.map((q) => toDisplay(q, rotated));
+            const mx = d.reduce((s, q) => s + q.x, 0) / d.length, my = d.reduce((s, q) => s + q.y, 0) / d.length;
+            // camera drifts only part way toward the subject, like a broadcast operator
+            win = windowAt({ x: centre.x + (mx - centre.x) * 0.75, y: centre.y + (my - centre.y) * 0.75 }, sc.mode === "action" ? 1.12 : 1.2, frame);
+          } else win = lastWinRef.current ?? vb;
         }
       }
+      win = boundWindow(win, frame, vb, keepWidth);
+      lastWinRef.current = win;
+      target = frameWindow(win, frame, yaw);
     }
     const prev = smoothRef.current;
-    const t = time!;
-    if (!prev || t < prev.t || t - prev.t > 1) { smoothRef.current = { ...target, t }; return target; }
+    if (!prev || t < prev.t || t - prev.t > 1) { smoothRef.current = { k: target.k, x: target.x, y: target.y, t }; return target; }
     const a = 1 - Math.exp(-(t - prev.t) * 1.8);
     const next = { k: prev.k + (target.k - prev.k) * a, x: prev.x + (target.x - prev.x) * a, y: prev.y + (target.y - prev.y) * a, t };
     smoothRef.current = next;
-    return next;
+    return { k: next.k, x: next.x, y: next.y, yaw: target.yaw };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [follow, stageCamsUsed, camMode, animating, time, cam, centre.x, centre.y, rotated, vb.x, vb.y, vb.w, vb.h, doc]);
+  }, [follow, stageCamsUsed, orbit, camMode, animating, time, cam, centre.x, centre.y, rotated, tall, frame.x, frame.w, vb.x, vb.y, vb.w, vb.h, doc, duration]);
+  const camTransform = `${effCam.yaw ? `rotate(${effCam.yaw.toFixed(3)} ${frame.x + frame.w / 2} ${frame.y + frame.h / 2}) ` : ""}translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`;
 
   // per-stage camera editing
   const stageCam = cur.camera;
@@ -668,7 +679,7 @@ export function TacticsStudio() {
   const exportPng = async () => {
     const svg = svgRef.current!;
     const c = document.createElement("canvas");
-    c.width = 1920; c.height = Math.round((1920 * vb.h) / vb.w);
+    c.width = 1920; c.height = Math.round((1920 * frame.h) / frame.w);
     await svgToCanvas(svg, c);
     const a = document.createElement("a");
     a.href = c.toDataURL("image/png");
@@ -683,7 +694,7 @@ export function TacticsStudio() {
     try {
       const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("@/lib/tactics-board/video-encoder");
       const c = document.createElement("canvas");
-      c.width = 1280; c.height = Math.round((1280 * vb.h) / vb.w / 2) * 2;
+      c.width = 1280; c.height = Math.round((1280 * frame.h) / frame.w / 2) * 2;
       await embeddedFontCss();
       const useMp4 = await canEncodeVideo("avc", { width: c.width, height: c.height });
       const ext = useMp4 ? "mp4" : "webm";
@@ -799,18 +810,18 @@ export function TacticsStudio() {
         <div className={cn("relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]", `board-theme-${doc.theme ?? "night"}`)} style={{ perspective: `${BROADCAST_PERSPECTIVE}px`, perspectiveOrigin: "50% 50%" }}>
           <svg
             ref={svgRef}
-            viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+            viewBox={`${frame.x} ${frame.y} ${frame.w} ${frame.h}`}
             className="mx-auto block touch-none select-none"
             style={{
               ...teamVars,
-              aspectRatio: `${vb.w} / ${vb.h}`,
-              maxHeight: vb.h > vb.w ? "84vh" : "72vh",
-              width: `min(100%, calc(${vb.h > vb.w ? 84 : 72}vh * ${vb.w / vb.h}))`,
+              aspectRatio: `${frame.w} / ${frame.h}`,
+              maxHeight: tall ? "84vh" : "72vh",
+              width: `min(100%, calc(${tall ? 84 : 72}vh * ${frame.w / frame.h}))`,
               cursor: tool === "select" ? "grab" : "crosshair",
               transform: broadcast ? `rotateX(${BROADCAST_TILT_DEG}deg)` : undefined,
               transition: "transform 500ms ease",
               // zoomed pitch spills into the frame margins instead of being cut at the svg edge
-              overflow: cam.k > 1 ? "visible" : undefined,
+              overflow: cam.k > 1 && !animating ? "visible" : undefined,
             }}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -824,7 +835,7 @@ export function TacticsStudio() {
               <linearGradient id="iso-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#000" stopOpacity={0.55} /><stop offset="100%" stopColor="#000" stopOpacity={0} /></linearGradient>
             </defs>
             <g transform={view3d ? `translate(0 ${vb.y + vb.h * 0.56}) scale(1 ${ISO_TILT}) translate(0 ${-(vb.y + vb.h / 2)})` : undefined} style={{ transition: "transform 500ms" }}>
-            <g transform={`translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`}>
+            <g transform={camTransform}>
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
@@ -898,12 +909,13 @@ export function TacticsStudio() {
             </g>
             </g>
             {view3d && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h * 0.25} fill="url(#iso-sky)" pointerEvents="none" />}
-            {animating && effCam.k > 1.03 && <rect x={vb.x} y={vb.y} width={vb.w} height={vb.h} fill="url(#cam-vignette)" opacity={Math.min(1, (effCam.k - 1) * 2.5)} pointerEvents="none" />}
+            {animating && (effCam.k > 1.03 || effCam.yaw !== 0) && <rect x={frame.x} y={frame.y} width={frame.w} height={frame.h} fill="url(#cam-vignette)" opacity={effCam.yaw ? 0.8 : Math.min(1, (effCam.k - 1) * 2.5)} pointerEvents="none" />}
             {items.filter((it) => isSpotlit(doc, shownStage, it.id)).map((it) => {
               const p = livePos(it.id);
               if (!p) return null;
               const d = toDisplay(p, rotated);
-              return <CeilingBeam key={`beam-${it.id}`} x={d.x * effCam.k + effCam.x} y={d.y * effCam.k + effCam.y} top={vb.y} k={effCam.k} />;
+              const q = applyView(effCam, frame, d);
+              return <CeilingBeam key={`beam-${it.id}`} x={q.x} y={q.y} top={frame.y} k={effCam.k} />;
             })}
           </svg>
           {selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
@@ -963,6 +975,9 @@ export function TacticsStudio() {
               <SelectItem value="action">Follow action (smart)</SelectItem>
             </SelectContent>
           </Select>
+          <Button size="sm" variant={orbit ? "default" : "ghost"} className="h-8 gap-1" aria-pressed={orbit} onClick={() => setOrbit((o) => !o)} title="Slowly turn the camera around the pitch while it plays (the whole pitch stays in shot)">
+            <Orbit className="h-4 w-4" />Orbit
+          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
