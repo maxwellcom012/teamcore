@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
@@ -134,7 +135,6 @@ export function TacticsStudio() {
   const [stage, setStage] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
-  const [barOpacity, setBarOpacity] = useState(1);
   useEffect(() => {
     const on = () => setIsFull(document.fullscreenElement === rootRef.current);
     document.addEventListener("fullscreenchange", on);
@@ -150,7 +150,9 @@ export function TacticsStudio() {
   const [boxMode, setBoxMode] = useState(false);
   const [box, setBox] = useState<{ a: Pt; b: Pt } | null>(null);
   const [cam, setCam] = useState<Cam>({ k: 1, x: 0, y: 0 });
-  const view3d = false as boolean; // 3D view removed: 2D only
+  const [viewMode, setViewMode] = useState<"2d" | "broadcast">("2d");
+  const view3d = false as boolean; // legacy isometric view removed
+  const broadcast = viewMode === "broadcast";
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState<number | null>(null);
   const [speed, setSpeed] = useState(1);
@@ -173,7 +175,7 @@ export function TacticsStudio() {
 
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
-  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | { mode: "resize"; id: string; fx: number; fy: number } | null>(null);
+  const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | { mode: "resize"; id: string; fx: number; fy: number } | { mode: "areaMove"; id: string; last: Pt } | null>(null);
   const [resizing, setResizing] = useState<string | null>(null);
   const trailRef = useRef<Pt[]>([]);
   const facingRef = useRef<Record<string, number>>({});
@@ -186,15 +188,22 @@ export function TacticsStudio() {
   const animating = time !== null;
 
   // ---------- coordinates ----------
+  // svg user-space point under the pointer; the broadcast view inverts its CSS perspective tilt
+  const toUser = (e: { clientX: number; clientY: number }): DOMPoint => {
+    const svg = svgRef.current!;
+    if (!broadcast) return new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM()!.inverse());
+    const wrap = (svg.parentElement as HTMLElement).getBoundingClientRect();
+    const W = svg.clientWidth, H = svg.clientHeight;
+    const cx = wrap.left + svg.offsetLeft + W / 2, cy = wrap.top + svg.offsetTop + H / 2;
+    const { u, v } = unprojectTilt(e.clientX - cx, e.clientY - cy);
+    return new DOMPoint(vb.x + ((u + W / 2) * vb.w) / W, vb.y + ((v + H / 2) * vb.h) / H);
+  };
   const toWorld = (e: { clientX: number; clientY: number }): Pt => {
-    const g = worldRef.current!;
-    const m = g.getScreenCTM()!.inverse();
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    const p = toUser(e).matrixTransform(worldRef.current!.getCTM()!.inverse());
     return { x: p.x, y: p.y };
   };
   const toRoot = (e: { clientX: number; clientY: number }): Pt => {
-    const m = svgRef.current!.getScreenCTM()!.inverse();
-    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m);
+    const p = toUser(e);
     return { x: p.x, y: p.y };
   };
 
@@ -379,6 +388,11 @@ export function TacticsStudio() {
       const w = toWorld(e);
       if (Math.abs(w.x - d.fx) < 1 || Math.abs(w.y - d.fy) < 1) return;
       update((doc2) => { for (const st of doc2.stages) for (const a of st.arrows) if (a.id === d.id) { a.from = { x: d.fx, y: d.fy }; a.to = w; } return doc2; });
+    }
+    else if (d.mode === "areaMove") {
+      const w = toWorld(e), dx = w.x - d.last.x, dy = w.y - d.last.y;
+      d.last = w;
+      update((doc2) => { for (const st of doc2.stages) for (const a of st.arrows) if (a.id === d.id) { a.from = { x: a.from.x + dx, y: a.from.y + dy }; a.to = { x: a.to.x + dx, y: a.to.y + dy }; } return doc2; });
     }
     else if (d.mode === "bend") {
       const st = doc.stages[d.from], a = st?.positions[d.id], b = doc.stages[d.from + 1]?.positions[d.id];
@@ -748,7 +762,7 @@ export function TacticsStudio() {
     <div ref={rootRef} className={cn("grid gap-4 lg:grid-cols-[minmax(0,1fr)_17rem]", isFull && "h-screen overflow-auto bg-background p-3")}>
       <div className="flex min-w-0 flex-col gap-3">
         {/* toolbar */}
-        <div role="toolbar" aria-label="Board tools" className={cn("flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-card p-1.5 transition-opacity sm:flex-nowrap sm:overflow-x-auto", isFull && "sticky top-0 z-30")} style={{ opacity: barOpacity }} onMouseEnter={(e) => { e.currentTarget.style.opacity = "1"; }} onMouseLeave={(e) => { e.currentTarget.style.opacity = String(barOpacity); }}>
+        <div role="toolbar" aria-label="Board tools" className={cn("flex min-w-0 flex-wrap items-center gap-1 rounded-lg border border-border/60 bg-card p-1.5 transition-opacity sm:flex-nowrap sm:overflow-x-auto", isFull && "sticky top-0 z-30")}>
           <ToolbarSection>
             <Button size="icon" variant={tool === "select" ? "default" : "ghost"} className="h-9 w-9" title="Select / move" aria-label="Select / move" aria-pressed={tool === "select"} onClick={() => { setTool("select"); setMarkDraft([]); }}><MousePointer2 className="h-4 w-4" /></Button>
             {TOOL_GROUPS.map(({ label, icon: Icon, tools }) => {
@@ -768,13 +782,17 @@ export function TacticsStudio() {
             <span className="w-11 text-center text-xs tabular-nums text-muted-foreground">{Math.round(cam.k * 100)}%</span>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom in" onClick={() => zoomAt(centre, cam.k * 1.25)}><ZoomIn className="h-4 w-4" /></Button>
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Reset camera" title="Reset camera" onClick={resetCam}><Maximize className="h-4 w-4" /></Button>
-            <ToolMenu label="Toolbar opacity" icon={CircleDot} active={`${Math.round(barOpacity * 100)}%`} valueLabel={`${Math.round(barOpacity * 100)}%`} entries={[1, 0.8, 0.6, 0.4].map((o) => ({ tool: String(o), label: `${Math.round(o * 100)}%`, icon: CircleDot }))} container={isFull ? rootRef.current : null} onSelect={(o) => setBarOpacity(Number(o))} />
+            <div role="group" aria-label="Pitch view" className="ml-1 flex shrink-0 rounded-md border border-border/60 p-0.5">
+              {(["2d", "broadcast"] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={viewMode === m} onClick={() => setViewMode(m)} className={cn("rounded px-2 py-1 text-xs font-medium", viewMode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>{m === "2d" ? "2D" : "Broadcast"}</button>
+              ))}
+            </div>
             <Button size="icon" variant="ghost" className="h-9 w-9" title={isFull ? "Exit full screen" : "Full screen"} aria-label="Full screen" onClick={toggleFull}>{isFull ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
           </div>
         </div>
 
         {/* pitch */}
-        <div className={cn("relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]", `board-theme-${doc.theme ?? "night"}`)} style={{ perspective: "1400px" }}>
+        <div className={cn("relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]", `board-theme-${doc.theme ?? "night"}`)} style={{ perspective: `${BROADCAST_PERSPECTIVE}px`, perspectiveOrigin: "50% 50%" }}>
           <svg
             ref={svgRef}
             viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
@@ -784,6 +802,8 @@ export function TacticsStudio() {
               aspectRatio: `${vb.w} / ${vb.h}`,
               width: `min(100%, calc(70vh * ${vb.w / vb.h}))`,
               cursor: tool === "select" ? "grab" : "crosshair",
+              transform: broadcast ? `rotateX(${BROADCAST_TILT_DEG}deg)` : undefined,
+              transition: "transform 500ms ease",
             }}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -801,7 +821,7 @@ export function TacticsStudio() {
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); }} />
+                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} style={tool === "select" && (a.kind === "zone" || a.kind === "area") ? { cursor: "move" } : undefined} />
               ))}
               {!animating && sel?.type === "arrow" && (() => {
                 const a = visibleArrows.find((x) => x.id === sel.id);
@@ -863,7 +883,7 @@ export function TacticsStudio() {
                 const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={view3d} tilt={view3d ? ISO_TILT : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={broadcast} tilt={broadcast ? Math.cos((BROADCAST_TILT_DEG * Math.PI) / 180) : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} />
                   </g>
                 );
               }); })()}
