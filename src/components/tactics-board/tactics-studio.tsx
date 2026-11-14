@@ -809,6 +809,8 @@ export function TacticsStudio() {
               cursor: tool === "select" ? "grab" : "crosshair",
               transform: broadcast ? `rotateX(${BROADCAST_TILT_DEG}deg)` : undefined,
               transition: "transform 500ms ease",
+              // zoomed pitch spills into the frame margins instead of being cut at the svg edge
+              overflow: cam.k > 1 ? "visible" : undefined,
             }}
             onPointerMove={onMove}
             onPointerUp={onUp}
