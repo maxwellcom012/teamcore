@@ -386,6 +386,6 @@ main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 
 /* Tactics board pitch themes (override board grass/line tokens) */
 .board-theme-emerald { --board-night-a: oklch(0.56 0.14 145); --board-night-b: oklch(0.5 0.13 145); }
-.board-theme-night { --board-night-a: oklch(0.3 0.06 160); --board-night-b: oklch(0.26 0.05 160); }
+.board-theme-night { --board-night-a: oklch(0.27 0.055 158); --board-night-b: oklch(0.22 0.045 158); --board-grass-a: oklch(0.3 0.06 156); --board-grass-b: oklch(0.26 0.052 156); }
 .board-theme-blueprint { --board-night-a: oklch(0.36 0.1 250); --board-night-b: oklch(0.31 0.09 250); --board-grass-a: oklch(0.36 0.1 250); --board-grass-b: oklch(0.31 0.09 250); }
 .board-theme-chalk { --board-night-a: oklch(0.32 0.01 150); --board-night-b: oklch(0.28 0.01 150); --board-grass-a: oklch(0.32 0.01 150); --board-grass-b: oklch(0.28 0.01 150); }
