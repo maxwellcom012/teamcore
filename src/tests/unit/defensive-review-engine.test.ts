@@ -40,3 +40,16 @@ describe("defensive breakdown engine", () => {
     expect(r.chances[0].x).toBe(10);
   });
 });
+
+describe("penalty chains", () => {
+  it("anchors a penalty goal's chain on the penalty award even when the kick is much later", () => {
+    const r = buildDefensiveBreakdown([
+      ev({ event_type: "free_kick_conceded", minute: 69, second: 54, outcome: "neutral" }),
+      ev({ event_type: "clearance", minute: 69, second: 54, outcome: "unsuccessful", player_id: "p2" }),
+      ev({ event_type: "penalty_conceded", minute: 70, second: 2, outcome: "neutral" }),
+      ev({ event_type: "conceded_goal", minute: 71, second: 42 }),
+    ], 1);
+    expect(r.chances[0].cause).toBe("free_kick");
+    expect(r.chances[0].factors).toEqual(expect.arrayContaining(["failed_clearance", "penalty"]));
+  });
+});

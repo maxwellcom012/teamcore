@@ -196,7 +196,7 @@ function ReportView({ r }: { r: Review }) {
         </Card>
 
         <Card className="break-inside-avoid">
-          <CardHeader><CardTitle className="text-base">Root causes (from tagged chains, 20s before each chance)</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Root causes (from tagged chains, 25s before each chance)</CardTitle></CardHeader>
           <CardContent className="space-y-2">
             {b.causeCounts.map((c) => (
               <div key={c.cause} className="text-sm">
@@ -243,7 +243,7 @@ function ReportView({ r }: { r: Review }) {
                         <span className="tabular-nums">{s.clock}</span> {s.side === "own" ? "Us" : "Opp"} · {s.type.replace(/_/g, " ")}{s.success === false ? " (failed)" : ""}{s.side === "own" && s.playerId ? ` — ${name(s.playerId)}` : ""}
                       </li>
                     ))}
-                    {!g.chain.length && <li className="text-muted-foreground">No events tagged in the 20 seconds before.</li>}
+                    {!g.chain.length && <li className="text-muted-foreground">No events tagged in the 25 seconds before.</li>}
                   </ol>
                 </div>
               </div>
@@ -292,7 +292,7 @@ function ReportView({ r }: { r: Review }) {
           {r.narrative?.individual.map((i) => <p key={i.playerName} className="text-sm"><b>{i.playerName}:</b> {i.note}</p>)}
         </CardContent>
       </Card>
-      <p className="text-xs text-muted-foreground">Generated {new Date(r.generatedAt).toLocaleString()}. Causes use only tagged events; a chance with no tagged trigger is shown as such.</p>
+      <p className="text-xs text-muted-foreground">Generated {new Date(r.generatedAt).toLocaleString()}. Causes use only tagged events (25s window; goals from penalties go back to the penalty award). Defensive-third losses use the Defending page definition; a chance with no tagged trigger is shown as such.</p>
     </article>
   );
 }

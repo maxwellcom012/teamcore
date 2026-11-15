@@ -42,7 +42,7 @@ export const generateDefensiveReview = createServerFn({ method: "POST" })
     await requireAnyPermission(supabase, userId, PERMS);
     const { data: mRows, error } = await supabase
       .from("matches")
-      .select("id,opponent_name,competition_name,kickoff_at,attack_direction,score_own,score_opponent")
+      .select("id,opponent_name,competition_name,competition_type,season_id,status,kickoff_at,attack_direction,venue_type,score_own,score_opponent")
       .in("id", data.matchIds)
       .is("deleted_at", null);
     if (error) throw new Error(error.message);
@@ -57,7 +57,14 @@ export const generateDefensiveReview = createServerFn({ method: "POST" })
       const list = raw.filter((e) => e.match_id === m.id);
       oriented.push(...(orientEvents(list as unknown as OverlayEvent[], (m.attack_direction as never) ?? null) as unknown as DREvent[]));
     }
-    const breakdown = buildDefensiveBreakdown(oriented, matches.length);
+    // Defensive-third losses come from the canonical Defending path (never redefined here).
+    const { computeAnalystLoss } = await import("@/lib/ai-analyst/possession-loss");
+    const { thirdOfX } = await import("@/lib/team-defending");
+    const loss = computeAnalystLoss({ matches: matches as never, events: raw as never }, ids);
+    const defLosses = loss.analysis.points
+      .filter((p) => thirdOfX(p.x) === "defensive")
+      .map((p) => ({ id: p.sequenceId, matchId: p.matchId ?? "", x: p.x, y: p.y, playerId: p.playerId }));
+    const breakdown = buildDefensiveBreakdown(oriented, matches.length, defLosses);
 
     const playerIds = [...new Set([
       ...breakdown.players.map((p) => p.playerId),

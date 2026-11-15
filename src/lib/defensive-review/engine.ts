@@ -27,7 +27,9 @@ export interface DREvent {
   metadata?: unknown;
 }
 
-export const CHAIN_WINDOW_S = 20;
+export const CHAIN_WINDOW_S = 25;
+/** A penalty kick is retaken long after the foul; anchor the chain on the award. */
+export const PENALTY_LOOKBACK_S = 180;
 const PITCH_L = 105;
 const PITCH_W = 68;
 
@@ -133,7 +135,8 @@ const tOf = (e: DREvent) => (e.minute ?? 0) * 60 + (e.second ?? 0);
 const clockOf = (e: DREvent) => `${String(e.minute ?? 0).padStart(2, "0")}:${String(e.second ?? 0).padStart(2, "0")}`;
 const isOpp = (e: DREvent) => e.side === "opponent";
 const isOwn = (e: DREvent) => !isOpp(e);
-const succ = (e: DREvent): boolean | null => (e.outcome == null ? null : isSuccessOutcome(e as never));
+const succ = (e: DREvent): boolean | null =>
+  e.outcome == null || e.outcome === "neutral" ? null : isSuccessOutcome(e as never);
 
 /** Fold an opponent location onto our half (our goal at x = 0). */
 function fold(x: number | null, y: number | null): { x: number | null; y: number | null } {
@@ -178,7 +181,14 @@ const WINDOWS = [
   [0, 15], [15, 30], [30, 45], [45, 60], [60, 75], [75, 999],
 ] as const;
 
-export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: number): DefensiveBreakdown {
+/** Canonical lost possessions (Defending path) located in our defensive third. */
+export interface CanonicalLoss { id: string; matchId: string; x: number; y: number; playerId: string | null }
+
+export function buildDefensiveBreakdown(
+  events: readonly DREvent[],
+  matchCount: number,
+  canonicalDefensiveLosses?: readonly CanonicalLoss[],
+): DefensiveBreakdown {
   const byMatch = new Map<string, DREvent[]>();
   for (const e of events) {
     const l = byMatch.get(e.match_id);
@@ -220,7 +230,11 @@ export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: 
       const isGoal = c.event_type === "conceded_goal" || (isShotAttempt(c as never) && isGoalEvent(c as never));
       const onTarget = isGoal || c.event_type === "save" || (isShotAttempt(c as never) && isShotOnTarget(c as never));
       const result: ChanceResult = isGoal ? "goal" : onTarget ? "saved" : "off_target";
-      const window = sorted.filter((e) => e.id !== c.id && (e.period ?? "") === period && tOf(e) <= t && t - tOf(e) <= CHAIN_WINDOW_S && e.event_type !== "conceded_goal" && e.event_type !== "save" && !(isOpp(e) && isShotAttempt(e as never) && Math.abs(tOf(e) - t) <= 3));
+      const pen = isGoal
+        ? [...sorted].reverse().find((e) => e.event_type === "penalty_conceded" && (e.period ?? "") === period && tOf(e) <= t && t - tOf(e) <= PENALTY_LOOKBACK_S)
+        : undefined;
+      const from = pen ? tOf(pen) - CHAIN_WINDOW_S : t - CHAIN_WINDOW_S;
+      const window = sorted.filter((e) => e.id !== c.id && (e.period ?? "") === period && tOf(e) <= t && tOf(e) >= from && e.event_type !== "conceded_goal" && e.event_type !== "save" && !(isOpp(e) && isShotAttempt(e as never) && Math.abs(tOf(e) - t) <= 3));
       const factors: CauseKey[] = [];
       for (const e of window) {
         const k = causeOfStep(e);
@@ -259,12 +273,14 @@ export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: 
 
   const own = events.filter(isOwn);
   const pt = (e: DREvent): PointRow | null =>
-    e.x_start == null || e.y_start == null ? null : { id: e.id, matchId: e.match_id, x: e.x_start, y: e.y_start, playerId: e.player_id, clock: clockOf(e) };
+    e.x_start == null || e.y_start == null ? null : { id: e.id, matchId: e.match_id, x: e.x_start, y: e.y_start, playerId: e.player_id, clock: e.minute == null ? "" : clockOf(e) };
   const clearances = own.filter((e) => e.event_type === "clearance");
   const failedClr = clearances.filter((e) => succ(e) === false);
   const aerials = own.filter((e) => e.event_type === "aerial_duel");
   const aerialLost = aerials.filter((e) => succ(e) === false);
-  const defLosses = own.filter((e) => e.event_type === "turnover_lost" && e.x_start != null && e.x_start < 100 / 3);
+  const defLosses: DREvent[] = canonicalDefensiveLosses
+    ? canonicalDefensiveLosses.map((l) => ({ id: l.id, match_id: l.matchId, period: null, minute: null, second: null, event_type: "possession_lost", outcome: null, side: "own", player_id: l.playerId, x_start: l.x, y_start: l.y }))
+    : own.filter((e) => e.event_type === "turnover_lost" && e.x_start != null && e.x_start < 100 / 3);
   const cornerRows = events.filter((e) => causeOfStep(e) === "corner");
   const fkRows = events.filter((e) => causeOfStep(e) === "free_kick");
 
