@@ -38,6 +38,7 @@ import { Route as AuthenticatedRolesRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedSeasonsRouteImport } from './routes/_authenticated/seasons'
 import { Route as AuthenticatedSiteSettingsRouteImport } from './routes/_authenticated/site-settings'
 import { Route as AuthenticatedSquadIntelligenceRouteImport } from './routes/_authenticated/squad-intelligence'
+import { Route as AuthenticatedTacticalReportsRouteImport } from './routes/_authenticated/tactical-reports'
 import { Route as AuthenticatedTacticsBoardRouteImport } from './routes/_authenticated/tactics-board'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthenticatedTrainingLoadRouteImport } from './routes/_authenticated/training-load'
@@ -305,6 +306,12 @@ const AuthenticatedSquadIntelligenceRoute =
   AuthenticatedSquadIntelligenceRouteImport.update({
     id: '/squad-intelligence',
     path: '/squad-intelligence',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedTacticalReportsRoute =
+  AuthenticatedTacticalReportsRouteImport.update({
+    id: '/tactical-reports',
+    path: '/tactical-reports',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedTacticsBoardRoute =
@@ -997,6 +1004,7 @@ export interface FileRoutesByFullPath {
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/tactical-reports': typeof AuthenticatedTacticalReportsRoute
   '/tactics-board': typeof AuthenticatedTacticsBoardRoute
   '/team': typeof AuthenticatedTeamRouteWithChildren
   '/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
@@ -1130,6 +1138,7 @@ export interface FileRoutesByTo {
   '/seasons': typeof AuthenticatedSeasonsRoute
   '/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/tactical-reports': typeof AuthenticatedTacticalReportsRoute
   '/tactics-board': typeof AuthenticatedTacticsBoardRoute
   '/users': typeof AuthenticatedUsersRoute
   '/video-library': typeof AuthenticatedVideoLibraryRoute
@@ -1265,6 +1274,7 @@ export interface FileRoutesById {
   '/_authenticated/seasons': typeof AuthenticatedSeasonsRoute
   '/_authenticated/site-settings': typeof AuthenticatedSiteSettingsRoute
   '/_authenticated/squad-intelligence': typeof AuthenticatedSquadIntelligenceRoute
+  '/_authenticated/tactical-reports': typeof AuthenticatedTacticalReportsRoute
   '/_authenticated/tactics-board': typeof AuthenticatedTacticsBoardRoute
   '/_authenticated/team': typeof AuthenticatedTeamRouteWithChildren
   '/_authenticated/training-load': typeof AuthenticatedTrainingLoadRouteWithChildren
@@ -1409,6 +1419,7 @@ export interface FileRouteTypes {
     | '/seasons'
     | '/site-settings'
     | '/squad-intelligence'
+    | '/tactical-reports'
     | '/tactics-board'
     | '/team'
     | '/training-load'
@@ -1542,6 +1553,7 @@ export interface FileRouteTypes {
     | '/seasons'
     | '/site-settings'
     | '/squad-intelligence'
+    | '/tactical-reports'
     | '/tactics-board'
     | '/users'
     | '/video-library'
@@ -1676,6 +1688,7 @@ export interface FileRouteTypes {
     | '/_authenticated/seasons'
     | '/_authenticated/site-settings'
     | '/_authenticated/squad-intelligence'
+    | '/_authenticated/tactical-reports'
     | '/_authenticated/tactics-board'
     | '/_authenticated/team'
     | '/_authenticated/training-load'
@@ -2012,6 +2025,13 @@ declare module '@tanstack/react-router' {
       path: '/squad-intelligence'
       fullPath: '/squad-intelligence'
       preLoaderRoute: typeof AuthenticatedSquadIntelligenceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/tactical-reports': {
+      id: '/_authenticated/tactical-reports'
+      path: '/tactical-reports'
+      fullPath: '/tactical-reports'
+      preLoaderRoute: typeof AuthenticatedTacticalReportsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/tactics-board': {
@@ -3270,6 +3290,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSeasonsRoute: typeof AuthenticatedSeasonsRoute
   AuthenticatedSiteSettingsRoute: typeof AuthenticatedSiteSettingsRoute
   AuthenticatedSquadIntelligenceRoute: typeof AuthenticatedSquadIntelligenceRoute
+  AuthenticatedTacticalReportsRoute: typeof AuthenticatedTacticalReportsRoute
   AuthenticatedTacticsBoardRoute: typeof AuthenticatedTacticsBoardRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRouteWithChildren
   AuthenticatedTrainingLoadRoute: typeof AuthenticatedTrainingLoadRouteWithChildren
@@ -3311,6 +3332,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSeasonsRoute: AuthenticatedSeasonsRoute,
   AuthenticatedSiteSettingsRoute: AuthenticatedSiteSettingsRoute,
   AuthenticatedSquadIntelligenceRoute: AuthenticatedSquadIntelligenceRoute,
+  AuthenticatedTacticalReportsRoute: AuthenticatedTacticalReportsRoute,
   AuthenticatedTacticsBoardRoute: AuthenticatedTacticsBoardRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRouteWithChildren,
   AuthenticatedTrainingLoadRoute: AuthenticatedTrainingLoadRouteWithChildren,

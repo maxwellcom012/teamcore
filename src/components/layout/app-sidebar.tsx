@@ -86,6 +86,13 @@ const squad: NavItem[] = [
     module: "match_analysis",
   },
   {
+    title: "Tactical Reports",
+    url: "/tactical-reports",
+    icon: FileText,
+    permission: ["match_analysis.view", "match_analysis.manage", "match_analysis.review"],
+    module: "match_analysis",
+  },
+  {
     title: "Tactics Board",
     url: "/tactics-board",
     icon: ClipboardList,
