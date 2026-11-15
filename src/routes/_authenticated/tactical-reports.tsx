@@ -7,6 +7,8 @@ import { FileText, Loader2, Printer, Shield, Sparkles } from "lucide-react";
 import { generateDefensiveReview, listDefensiveReviewMatches } from "@/lib/defensive-review.functions";
 import { generateBuildupReview } from "@/lib/buildup-review.functions";
 import { BuildupReportView } from "@/components/tactical-reports/buildup-report";
+import { generateFinalThirdReview } from "@/lib/final-third-review.functions";
+import { FinalThirdReportView } from "@/components/tactical-reports/final-third-report";
 import { CAUSE_LABEL } from "@/lib/defensive-review/engine";
 import { guardRoute } from "@/lib/module-guard";
 import { HalfPitch, chainPath } from "@/components/tactical-reports/half-pitch";
@@ -27,9 +29,9 @@ export const Route = createFileRoute("/_authenticated/tactical-reports")({
     }),
   head: () => ({
     meta: [
-      { title: "Tactical Reports — Defending & Build-up · Shabana FC" },
-      { name: "description", content: "Generate a defensive breakdown for one or more matches: why we conceded goals and chances, with maps." },
-      { property: "og:title", content: "Tactical Reports — Defending & Build-up · Shabana FC" },
+      { title: "Tactical Reports — Defending, Build-up & Finishing · Shabana FC" },
+      { name: "description", content: "Generate tactical reports for one or more matches: why we conceded, how we built up, and how we created and finished chances — with maps." },
+      { property: "og:title", content: "Tactical Reports — Defending, Build-up & Finishing · Shabana FC" },
       { property: "og:description", content: "Why we conceded goals and chances, explained from tagged match data with maps." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -43,7 +45,7 @@ type Review = Awaited<ReturnType<typeof generateDefensiveReview>>;
 const PILLARS = [
   { id: "defending", label: "Defending & conceded chances", ready: true, hint: "Goals/chances against, set pieces, clearances & second balls, defensive-third turnovers, individual errors" },
   { id: "buildup", label: "Build-up & progression", ready: true, hint: "Goal kicks, playing out, losses in build-up, progressive passes/carries, final-third entries" },
-  { id: "final_third", label: "Final third & finishing", ready: false, hint: "Next phase" },
+  { id: "final_third", label: "Final third & finishing", ready: true, hint: "Shot creation & quality, xG vs goals, goal frame, crosses, entries → shots, finishers & creators" },
   { id: "counter", label: "Counter-attacks & transitions", ready: false, hint: "Next phase" },
 ];
 
@@ -55,15 +57,17 @@ function TacticalReportsPage() {
   const [leagueOnly, setLeagueOnly] = useState(false);
   const [withAi, setWithAi] = useState(true);
   const buFn = useServerFn(generateBuildupReview);
-  const [sections, setSections] = useState<string[]>(["defending", "buildup"]);
+  const ftFn = useServerFn(generateFinalThirdReview);
+  const [sections, setSections] = useState<string[]>(["defending", "buildup", "final_third"]);
   const gen = useMutation({
     mutationFn: async () => {
       const d = { data: { matchIds: selected, withAi } };
-      const [def, bu] = await Promise.all([
+      const [def, bu, ft] = await Promise.all([
         sections.includes("defending") ? genFn(d) : Promise.resolve(null),
         sections.includes("buildup") ? buFn(d) : Promise.resolve(null),
+        sections.includes("final_third") ? ftFn(d) : Promise.resolve(null),
       ]);
-      return { def, bu };
+      return { def, bu, ft };
     },
   });
 
@@ -128,6 +132,7 @@ function TacticalReportsPage() {
 
       {gen.data?.def && <ReportView r={gen.data.def} />}
       {gen.data?.bu && <BuildupReportView r={gen.data.bu} />}
+      {gen.data?.ft && <FinalThirdReportView r={gen.data.ft} />}
     </div>
   );
 }
