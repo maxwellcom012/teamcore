@@ -136,7 +136,7 @@ const clockOf = (e: DREvent) => `${String(e.minute ?? 0).padStart(2, "0")}:${Str
 const isOpp = (e: DREvent) => e.side === "opponent";
 const isOwn = (e: DREvent) => !isOpp(e);
 const succ = (e: DREvent): boolean | null =>
-  e.outcome == null || e.outcome === "neutral" ? null : isSuccessOutcome(e as never);
+  e.outcome == null || e.outcome === "neutral" || /_conceded$/.test(e.event_type ?? "") ? null : isSuccessOutcome(e as never);
 
 /** Fold an opponent location onto our half (our goal at x = 0). */
 function fold(x: number | null, y: number | null): { x: number | null; y: number | null } {
