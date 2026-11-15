@@ -5,6 +5,8 @@ import { useMemo, useState } from "react";
 import { FileText, Loader2, Printer, Shield, Sparkles } from "lucide-react";
 
 import { generateDefensiveReview, listDefensiveReviewMatches } from "@/lib/defensive-review.functions";
+import { generateBuildupReview } from "@/lib/buildup-review.functions";
+import { BuildupReportView } from "@/components/tactical-reports/buildup-report";
 import { CAUSE_LABEL } from "@/lib/defensive-review/engine";
 import { guardRoute } from "@/lib/module-guard";
 import { HalfPitch, chainPath } from "@/components/tactical-reports/half-pitch";
@@ -25,9 +27,9 @@ export const Route = createFileRoute("/_authenticated/tactical-reports")({
     }),
   head: () => ({
     meta: [
-      { title: "Tactical Reports — Defensive Breakdown · Shabana FC" },
+      { title: "Tactical Reports — Defending & Build-up · Shabana FC" },
       { name: "description", content: "Generate a defensive breakdown for one or more matches: why we conceded goals and chances, with maps." },
-      { property: "og:title", content: "Tactical Reports — Defensive Breakdown · Shabana FC" },
+      { property: "og:title", content: "Tactical Reports — Defending & Build-up · Shabana FC" },
       { property: "og:description", content: "Why we conceded goals and chances, explained from tagged match data with maps." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -40,7 +42,7 @@ type Review = Awaited<ReturnType<typeof generateDefensiveReview>>;
 
 const PILLARS = [
   { id: "defending", label: "Defending & conceded chances", ready: true, hint: "Goals/chances against, set pieces, clearances & second balls, defensive-third turnovers, individual errors" },
-  { id: "buildup", label: "Build-up & progression", ready: false, hint: "Next phase" },
+  { id: "buildup", label: "Build-up & progression", ready: true, hint: "Goal kicks, playing out, losses in build-up, progressive passes/carries, final-third entries" },
   { id: "final_third", label: "Final third & finishing", ready: false, hint: "Next phase" },
   { id: "counter", label: "Counter-attacks & transitions", ready: false, hint: "Next phase" },
 ];
@@ -52,7 +54,18 @@ function TacticalReportsPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [leagueOnly, setLeagueOnly] = useState(false);
   const [withAi, setWithAi] = useState(true);
-  const gen = useMutation({ mutationFn: () => genFn({ data: { matchIds: selected, withAi } }) });
+  const buFn = useServerFn(generateBuildupReview);
+  const [sections, setSections] = useState<string[]>(["defending", "buildup"]);
+  const gen = useMutation({
+    mutationFn: async () => {
+      const d = { data: { matchIds: selected, withAi } };
+      const [def, bu] = await Promise.all([
+        sections.includes("defending") ? genFn(d) : Promise.resolve(null),
+        sections.includes("buildup") ? buFn(d) : Promise.resolve(null),
+      ]);
+      return { def, bu };
+    },
+  });
 
   const shown = useMemo(() => (matches ?? []).filter((m) => !leagueOnly || m.competitionType === "league"), [matches, leagueOnly]);
   const toggle = (id: string) => setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= 20 ? s : [...s, id]));
@@ -93,7 +106,7 @@ function TacticalReportsPage() {
           <CardContent className="space-y-3">
             {PILLARS.map((p) => (
               <div key={p.id} className="flex items-start gap-3">
-                <Checkbox checked={p.ready} disabled />
+                <Checkbox checked={p.ready && sections.includes(p.id)} disabled={!p.ready} onCheckedChange={() => setSections((s) => (s.includes(p.id) ? s.filter((x) => x !== p.id) : [...s, p.id]))} />
                 <div>
                   <div className={`text-sm font-medium ${p.ready ? "" : "text-muted-foreground"}`}>{p.label}</div>
                   <div className="text-xs text-muted-foreground">{p.hint}</div>
@@ -104,7 +117,7 @@ function TacticalReportsPage() {
               <Switch id="ai" checked={withAi} onCheckedChange={setWithAi} />
               <Label htmlFor="ai" className="text-sm">AI written explanation</Label>
             </div>
-            <Button className="w-full" disabled={!selected.length || gen.isPending} onClick={() => gen.mutate()}>
+            <Button className="w-full" disabled={!selected.length || !sections.length || gen.isPending} onClick={() => gen.mutate()}>
               {gen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileText className="h-4 w-4" />}
               {gen.isPending ? "Analysing matches…" : "Generate report"}
             </Button>
@@ -113,7 +126,8 @@ function TacticalReportsPage() {
         </Card>
       </div>
 
-      {gen.data && <ReportView r={gen.data} />}
+      {gen.data?.def && <ReportView r={gen.data.def} />}
+      {gen.data?.bu && <BuildupReportView r={gen.data.bu} />}
     </div>
   );
 }
