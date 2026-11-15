@@ -239,7 +239,7 @@ export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: 
       const f = fold(c.x_start, c.y_start);
       let xg: number | null = null;
       if (c.event_type !== "save" && f.x != null && f.y != null) {
-        xg = calculateShotXG({ ...(c as never), x_start: 100 - f.x, y_start: 100 - f.y } as never).xg ?? null;
+        xg = calculateShotXG({ ...(c as object), x_start: 100 - f.x, y_start: 100 - f.y } as never).xg ?? null;
       }
       chances.push({
         id: c.id, matchId, period, clock: clockOf(c), minute: c.minute ?? 0, result,
@@ -278,7 +278,11 @@ export function buildDefensiveBreakdown(events: readonly DREvent[], matchCount: 
     else zones.outside++;
   }
 
-  const cornerPts = cornerRows.map((e) => { const f = fold(e.x_start, e.y_start); return f.x == null || f.y == null ? null : { id: e.id, matchId: e.match_id, x: f.x, y: f.y, playerId: null, clock: clockOf(e) }; }).filter((p): p is PointRow => !!p);
+  const cornerPts: PointRow[] = [];
+  for (const e of cornerRows) {
+    const f = fold(e.x_start, e.y_start);
+    if (f.x != null && f.y != null) cornerPts.push({ id: e.id, matchId: e.match_id, x: f.x, y: f.y, playerId: null, clock: clockOf(e) });
+  }
 
   const xgs = chances.map((c) => c.xg).filter((v): v is number => v != null);
   const causeCounts = (Object.keys(CAUSE_LABEL) as CauseKey[])
