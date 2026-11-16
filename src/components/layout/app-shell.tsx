@@ -41,7 +41,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       "matches/statistics",
       "matches/data-quality",
       "/team/",
-      "ai-analyst",
       "player-analysis",
       "players/compare",
     ].some((segment) => match.routeId.includes(segment)),
