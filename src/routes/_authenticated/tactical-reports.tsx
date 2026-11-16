@@ -134,11 +134,39 @@ function TacticalReportsPage() {
         </Card>
       </div>
 
-      {gen.data?.def && <ReportView r={gen.data.def} />}
-      {gen.data?.bu && <BuildupReportView r={gen.data.bu} />}
-      {gen.data?.ft && <FinalThirdReportView r={gen.data.ft} />}
-      {gen.data?.tr && <TransitionReportView r={gen.data.tr} />}
+      {gen.data && (
+        <div className="tactical-report-print space-y-10">
+          <ReportCover data={gen.data} />
+          {gen.data.def && <ReportView r={gen.data.def} />}
+          {gen.data.bu && <BuildupReportView r={gen.data.bu} />}
+          {gen.data.ft && <FinalThirdReportView r={gen.data.ft} />}
+          {gen.data.tr && <TransitionReportView r={gen.data.tr} />}
+        </div>
+      )}
     </div>
+  );
+}
+
+type Generated = { def: { matchLabels: Record<string, string>; generatedAt: string } | null; bu: { matchLabels: Record<string, string>; generatedAt: string } | null; ft: { matchLabels: Record<string, string>; generatedAt: string } | null; tr: { matchLabels: Record<string, string>; generatedAt: string } | null };
+const SECTION_TITLE = { def: "Defending & conceded chances", bu: "Build-up & progression", ft: "Final third & finishing", tr: "Counter-attacks & transitions" } as const;
+
+function ReportCover({ data }: { data: Generated }) {
+  const parts = (Object.keys(SECTION_TITLE) as (keyof Generated)[]).filter((k) => data[k]);
+  const first = parts.map((k) => data[k]).find(Boolean)!;
+  const labels = Object.values(first.matchLabels);
+  return (
+    <header className="report-cover rounded-xl border bg-card p-5 flex flex-wrap items-start justify-between gap-4">
+      <div className="space-y-1">
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Shabana FC · Performance analysis</p>
+        <h2 className="text-2xl font-bold">Tactical report — {labels.length === 1 ? labels[0] : `${labels.length} matches`}</h2>
+        {labels.length > 1 && <p className="text-sm text-muted-foreground">{labels.join(" · ")}</p>}
+        <ol className="text-sm flex flex-wrap gap-x-4 gap-y-1 pt-1">
+          {parts.map((k, i) => <li key={k}><span className="font-semibold text-primary">{i + 1}.</span> {SECTION_TITLE[k]}</li>)}
+        </ol>
+        <p className="text-xs text-muted-foreground pt-1">Generated {new Date(first.generatedAt).toLocaleString()} · every number comes from tagged match events; the written analysis only explains them.</p>
+      </div>
+      <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / Save PDF</Button>
+    </header>
   );
 }
 
@@ -164,13 +192,10 @@ function ReportView({ r }: { r: Review }) {
   const maxWin = Math.max(1, ...b.byWindow.map((w) => w.chances));
 
   return (
-    <article className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-xl font-bold flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /> {r.narrative?.headline ?? "Defensive breakdown"}</h2>
-          <p className="text-sm text-muted-foreground">{Object.values(r.matchLabels).join(" · ")} — {b.eventCount} tagged events</p>
-        </div>
-        <Button variant="outline" className="print:hidden" onClick={() => window.print()}><Printer className="h-4 w-4" /> Print / Save PDF</Button>
+    <article className="space-y-6 report-section">
+      <div>
+        <h2 className="text-xl font-bold flex items-center gap-2"><Shield className="h-5 w-5 text-primary" /> {r.narrative?.headline ?? "Defensive breakdown"}</h2>
+        <p className="text-sm text-muted-foreground">{Object.values(r.matchLabels).join(" · ")} — {b.eventCount} tagged events</p>
       </div>
       {r.aiError && <p className="text-sm text-destructive print:hidden">AI explanation unavailable: {r.aiError}. Data sections below are complete.</p>}
 

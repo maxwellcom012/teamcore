@@ -39,7 +39,7 @@ export function BuildupReportView({ r }: { r: R }) {
   const share = (v: number) => (totalEntries ? `${Math.round((v / totalEntries) * 100)}%` : "");
 
   return (
-    <article className="space-y-6 break-before-page">
+    <article className="space-y-6 report-section">
       <div>
         <h2 className="text-xl font-bold flex items-center gap-2"><TrendingUp className="h-5 w-5 text-primary" /> {r.narrative?.headline ?? "Build-up & progression"}</h2>
         <p className="text-sm text-muted-foreground">{Object.values(r.matchLabels).join(" · ")}</p>
