@@ -12,6 +12,8 @@ import { Badge } from "@/components/ui/badge";
 
 type R = Awaited<ReturnType<typeof generateFinalThirdReview>>;
 const n = (v: number | null | undefined, suf = "") => (v == null ? "n/a" : `${v}${suf}`);
+const pct = (v: number | null | undefined) => (v == null ? undefined : `${Math.round(v)}%`);
+const pl = (v: number, w: string) => `${v} ${w}${v === 1 ? "" : "s"}`;
 const signed = (v: number | null) => (v == null ? "n/a" : `${v > 0 ? "+" : ""}${v.toFixed(2)}`);
 
 function Kpi({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
@@ -64,13 +66,13 @@ export function FinalThirdReportView({ r }: { r: R }) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
         <Kpi label="Shots" value={k.shots} sub={`${k.shotsPerMatch} per match`} />
-        <Kpi label="On target" value={k.onTarget} sub={`${n(k.onTargetShare, "%")} of shots`} />
-        <Kpi label="Goals" value={k.goals} sub={`${n(k.shotConversion, "%")} conversion`} />
+        <Kpi label="On target" value={k.onTarget} sub={`${pct(k.onTargetShare) ?? "n/a"} of shots`} />
+        <Kpi label="Goals" value={k.goals} sub={`${pct(k.shotConversion) ?? "n/a"} conversion`} />
         <Kpi label="xG" value={n(k.xg)} sub={`non-penalty ${n(k.npxg)}`} />
         <Kpi label="Goals − xG" value={signed(k.goalsMinusXg)} sub={`xG per shot ${n(k.xgPerShot)}`} />
         <Kpi label="High-quality chances" value={k.bigChances} sub={`${k.bigChancesScored} scored · xG ≥ 0.30`} />
         <Kpi label="Touches in the box" value={k.boxTouches} />
-        <Kpi label="Crosses" value={k.crosses} sub={`${n(k.crossAccuracy, "%")} completed`} />
+        <Kpi label="Crosses" value={k.crosses} sub={`${pct(k.crossAccuracy) ?? "n/a"} completed`} />
       </div>
 
       {r.narrative && (
@@ -98,26 +100,26 @@ export function FinalThirdReportView({ r }: { r: R }) {
           <div className="flex flex-wrap gap-2">
             <FunnelStep label="Possessions" value={f.sequences} />
             <FunnelStep label="Reached final third" value={f.finalThirdEntries} />
-            <FunnelStep label="Reached the box" value={f.boxEntries} conv={f.boxEntryToShot != null ? `${f.boxEntryToShot}% → shot` : undefined} />
-            <FunnelStep label="Ended in a shot" value={f.shotProducing} conv={f.finalThirdToShot != null ? `${f.finalThirdToShot}% of final-third entries` : undefined} />
+            <FunnelStep label="Reached the box" value={f.boxEntries} conv={f.boxEntryToShot != null ? `${pct(f.boxEntryToShot)} → shot` : undefined} />
+            <FunnelStep label="Ended in a shot" value={f.shotProducing} conv={f.finalThirdToShot != null ? `${pct(f.finalThirdToShot)} of final-third entries` : undefined} />
             <FunnelStep label="Ended in a goal" value={f.goalProducing} />
           </div>
-          <p className="text-xs text-muted-foreground">Possessions from the shared sequence engine. A final-third entry is progress, not a chance. Final-third passing: {k.finalThirdPasses} passes, {n(k.finalThirdPassAccuracy, "%")} completed.</p>
+          <p className="text-xs text-muted-foreground">Possessions from the shared sequence engine. A final-third entry is progress, not a chance.{f.shotProducing > k.shots ? " Possession counts follow tagged shot rows, so a shot and its separately tagged goal can fall in two possessions; the shot total above is de-duplicated." : ""} Final-third passing: {k.finalThirdPasses} passes, {pct(k.finalThirdPassAccuracy) ?? "n/a"} completed.</p>
         </CardContent>
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="break-inside-avoid">
+        <Card className="break-inside-avoid lg:col-span-2">
           <CardHeader><CardTitle className="text-base">Our shots — location, result & quality</CardTitle></CardHeader>
-          <CardContent className="grid gap-4 md:grid-cols-2 items-start">
+          <CardContent className="grid gap-6 md:grid-cols-2 items-start">
             <div className="space-y-2">
               <AttackHalfPitch title="Shot map" shots={located.map((s) => ({ id: s.id, x: s.x!, y: s.y!, xg: s.xg, outcome: s.result }))} />
               <ShotLegend />
             </div>
             <div className="space-y-2">
-              {b.zones.map((z) => <BarRow key={z.key} label={ZONE_LABEL[z.key]} value={z.shots} max={k.shots} right={`${z.shots} shots · ${z.goals} goals · xG ${n(z.xg)}`} />)}
+              {b.zones.map((z) => <BarRow key={z.key} label={ZONE_LABEL[z.key]} value={z.shots} max={k.shots} right={`${pl(z.shots, "shot")} · ${pl(z.goals, "goal")} · xG ${n(z.xg)}`} />)}
               <div className="pt-2 text-xs font-semibold">By body part</div>
-              {b.bodyParts.map((z) => <BarRow key={z.key} label={BODY_PART_LABEL[z.key] ?? z.key} value={z.shots} max={k.shots} right={`${z.shots} · ${z.goals} goals`} />)}
+              {b.bodyParts.map((z) => <BarRow key={z.key} label={BODY_PART_LABEL[z.key] ?? z.key} value={z.shots} max={k.shots} right={`${z.shots} · ${pl(z.goals, "goal")}`} />)}
               {(k.unlocatedShots > 0 || k.unknownResult > 0) && <p className="text-xs text-muted-foreground pt-1">{k.unlocatedShots} shots without a location · {k.unknownResult} without a tagged result.</p>}
             </div>
           </CardContent>
@@ -126,7 +128,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
         <Card className="break-inside-avoid">
           <CardHeader><CardTitle className="text-base">How our shots were created</CardTitle></CardHeader>
           <CardContent className="space-y-2">
-            {b.origins.map((o) => <BarRow key={o.key} label={o.label} value={o.shots} max={maxOrigin} right={`${o.shots} shots · ${o.goals} goals · xG ${n(o.xg)}`} />)}
+            {b.origins.map((o) => <BarRow key={o.key} label={o.label} value={o.shots} max={maxOrigin} right={`${pl(o.shots, "shot")} · ${pl(o.goals, "goal")} · xG ${n(o.xg)}`} />)}
             {!b.origins.length && <p className="text-sm text-muted-foreground">No shots tagged.</p>}
             <p className="text-xs text-muted-foreground pt-1">Set pieces from the tagged set-piece field (or a corner/free kick in the 15 s before). Open play uses the last own action tagged in the 10 s before the shot — tagged order, not an assist. Set pieces: {k.setPieceShots} shots, {k.setPieceGoals} goals.</p>
             <div className="pt-3">
@@ -227,7 +229,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
         <Card className="break-inside-avoid">
           <CardHeader><CardTitle className="text-base">Finishing by player</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:align-bottom [&_td:first-child]:pl-0 [&_th:first-child]:pl-0">
               <thead className="text-muted-foreground text-xs"><tr className="text-left"><th className="py-1">Player</th><th className="text-right">Shots</th><th className="text-right">On target</th><th className="text-right">Goals</th><th className="text-right">xG</th><th className="text-right">G − xG</th><th className="text-right">Big ch. missed</th></tr></thead>
               <tbody>
                 {b.finishers.slice(0, 12).map((p) => (
@@ -240,7 +242,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
         <Card className="break-inside-avoid">
           <CardHeader><CardTitle className="text-base">Chance creation by player</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:align-bottom [&_td:first-child]:pl-0 [&_th:first-child]:pl-0">
               <thead className="text-muted-foreground text-xs"><tr className="text-left"><th className="py-1">Player</th><th className="text-right">Last action before a shot</th><th className="text-right">Key passes</th><th className="text-right">Through balls</th><th className="text-right">Crosses (completed)</th></tr></thead>
               <tbody>
                 {b.creators.slice(0, 12).map((p) => (
