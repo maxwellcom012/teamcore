@@ -57,7 +57,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
   const f = b.funnel;
 
   return (
-    <article className="space-y-6 break-before-page">
+    <article className="space-y-6 report-section">
       <div>
         <h2 className="text-xl font-bold flex items-center gap-2"><Crosshair className="h-5 w-5 text-primary" /> {r.narrative?.headline ?? "Final third & finishing"}</h2>
         <p className="text-sm text-muted-foreground">{Object.values(r.matchLabels).join(" · ")}</p>
