@@ -379,7 +379,7 @@ main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
    app chrome, keep two-column layouts on A4 and start each section on a page. */
 @media print {
   @page { size: A4; margin: 12mm 10mm; }
-  body:has(.tactical-report-print) { background: var(--background) !important; }
+  html:has(.tactical-report-print), body:has(.tactical-report-print) { background: var(--card) !important; }
   body:has(.tactical-report-print) [data-sonner-toaster] { display: none !important; }
   body:has(.tactical-report-print) * {
     animation: none !important;
@@ -416,6 +416,12 @@ main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .tactical-report-print .xl\:grid-cols-8 { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   .tactical-report-print .lg\:col-span-2 { grid-column: span 2 / span 2 !important; }
   .tactical-report-print .overflow-x-auto { overflow: visible !important; }
+  /* A two-column block inside a half-width card stacks, so maps and lists keep a readable width. */
+  .tactical-report-print .lg\:grid-cols-2 .md\:grid-cols-2,
+  .tactical-report-print .lg\:grid-cols-3 .md\:grid-cols-2 { grid-template-columns: minmax(0, 1fr) !important; }
+  .tactical-report-print table { font-size: 9px; }
+  .tactical-report-print td, .tactical-report-print th { padding-left: 3px !important; padding-right: 3px !important; }
+  .tactical-report-print figure { max-width: 100% !important; }
 }
 
 /* Loss intelligence uses a flat analytical canvas; never inherit pill/chart sizing. */
