@@ -188,6 +188,12 @@ export const getClubLogoUrl = createServerFn({ method: "GET" })
     return { url: signed?.signedUrl ?? null };
   });
 
+export const MODULE_KEYS = [
+  "attendance", "wellness", "corrective", "srpe", "training_load", "gps", "injuries",
+  "ai_assistant", "player_state", "match_analysis", "time_breakdown", "telestration",
+] as const;
+export type ModuleKey = (typeof MODULE_KEYS)[number];
+
 export type ModuleSetting = {
   module_key: string;
   display_name: string;
@@ -214,17 +220,12 @@ export const toggleModule = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator(
     (input: {
-      module_key:
-        | "attendance"
-        | "corrective"
-        | "gps"
-        | "srpe"
-        | "training_load"
-        | "wellness"
-        | "injuries"
-        | "ai_assistant";
+      module_key: ModuleKey;
       is_active: boolean;
-    }) => input,
+    }) => {
+      if (!(MODULE_KEYS as readonly string[]).includes(input.module_key)) throw new Error("Unknown module");
+      return { module_key: input.module_key, is_active: !!input.is_active };
+    },
   )
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;

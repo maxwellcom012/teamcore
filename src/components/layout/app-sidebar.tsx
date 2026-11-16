@@ -79,13 +79,6 @@ const squad: NavItem[] = [
     permission: ["players.view", "players.manage", "availability.view", "availability.manage"],
   },
   {
-    title: "AI Analyst",
-    url: "/ai-analyst",
-    icon: Sparkles,
-    permission: ["match_analysis.view", "match_analysis.manage", "match_analysis.review"],
-    module: "match_analysis",
-  },
-  {
     title: "Tactical Reports",
     url: "/tactical-reports",
     icon: FileText,

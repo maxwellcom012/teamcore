@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { listModuleSettings, toggleModule, type ModuleSetting } from "@/lib/settings.functions";
+import { listModuleSettings, toggleModule, type ModuleSetting, type ModuleKey } from "@/lib/settings.functions";
 import { qk } from "@/lib/query-keys";
 import { guardRoute } from "@/lib/module-guard";
 
@@ -43,19 +43,7 @@ function ModuleSettingsPage() {
 
   const toggle = useMutation({
     mutationFn: (v: { module_key: ModuleSetting["module_key"]; is_active: boolean }) =>
-      toggleModule({
-        data: v as {
-          module_key:
-            | "attendance"
-            | "corrective"
-            | "gps"
-            | "srpe"
-            | "training_load"
-            | "wellness"
-            | "injuries";
-          is_active: boolean;
-        },
-      }),
+      toggleModule({ data: v as { module_key: ModuleKey; is_active: boolean } }),
     onSuccess: (_r, v) => {
       qc.invalidateQueries({ queryKey: qk.settings.modules });
       qc.invalidateQueries({ queryKey: qk.me });
