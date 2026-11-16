@@ -164,3 +164,7 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 ## Tactics Board goals — 14 November 2026
 - [x] Full-size 7.32 m goal in Equipment, upgraded pitch goals, ball-inside-net effect.
 - [x] Lighter running motion for players.
+
+## Match report shot-placement layout — 16 November 2026
+- [x] Move goal-frame and goal-face visuals to one numbered page with scoped metrics, side-by-side charts and a clean cover.
+- [ ] Verify an actual match PDF and run canonical shot regressions.

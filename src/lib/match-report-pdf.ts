@@ -270,7 +270,7 @@ function legendContent(items: ReportLegendItem[]): Content[] {
 
 // -- Goal face (shot placement) ---------------------------------------------
 
-function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string): TableCell {
+function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement): TableCell {
   const c = summary.cells[p];
   const empty = c.shots === 0;
   return {
@@ -283,7 +283,7 @@ function goalFaceCell(summary: GoalFaceSummary, p: GoalPlacement, accent: string
         color: empty ? LINE : INK,
       },
       {
-        text: empty ? pdfText(GOAL_PLACEMENT_LABEL[p]) : `${c.goals} goals · ${c.xg.toFixed(2)} xG`,
+        text: empty ? pdfText(GOAL_PLACEMENT_LABEL[p]) : `${c.goals} ${c.goals === 1 ? "goal" : "goals"} · ${c.xg.toFixed(2)} xG`,
         fontSize: 6.5,
         alignment: "center",
         color: empty ? LINE : MUTED,
@@ -300,7 +300,7 @@ function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): Content {
     stack: [
       { text: pdfText(GOAL_PLACEMENT_LABEL[p]), fontSize: 7.5, bold: true, alignment: "center", color: MUTED },
       {
-        text: c.shots === 0 ? "0" : `${c.shots} · ${c.goals} goals`,
+        text: c.shots === 0 ? "0" : `${c.shots} · ${c.goals} ${c.goals === 1 ? "goal" : "goals"}`,
         fontSize: 8.5,
         bold: true,
         alignment: "center",
@@ -315,14 +315,15 @@ function missBandCell(summary: GoalFaceSummary, p: GoalPlacement): Content {
 function goalFaceContent(summary: GoalFaceSummary, accent: string): Content[] {
   const rows: TableCell[][] = [];
   for (let r = 0; r < 3; r++) {
-    rows.push(GOAL_PLACEMENT_CELLS.slice(r * 3, r * 3 + 3).map((p) => goalFaceCell(summary, p, accent)));
+    rows.push(GOAL_PLACEMENT_CELLS.slice(r * 3, r * 3 + 3).map((p) => goalFaceCell(summary, p)));
   }
-  const gridWidth = 260;
+  const gridWidth = 240;
   return [
-    { text: "Shot Placement — Goal Face", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
+    { text: "Goal Face · Zone Breakdown", fontSize: 11, bold: true, color: INK, margin: [0, 0, 0, 8] },
+    { ...missBandCell(summary, "over"), margin: [48, 0, 48, 6] },
     {
       columns: [
-        { width: 70, stack: [missBandCell(summary, "wide_left")], margin: [0, 18, 0, 0] },
+        { width: 48, stack: [missBandCell(summary, "wide_left")], margin: [0, 18, 0, 0] },
         {
           width: gridWidth,
           stack: [
@@ -339,8 +340,7 @@ function goalFaceContent(summary: GoalFaceSummary, accent: string): Content[] {
             },
           ],
         },
-        { width: 70, stack: [missBandCell(summary, "wide_right")], margin: [0, 18, 0, 0] },
-        { width: "*", stack: [missBandCell(summary, "over")], margin: [12, 18, 0, 0] },
+        { width: 48, stack: [missBandCell(summary, "wide_right")], margin: [0, 18, 0, 0] },
       ],
     },
     {
@@ -364,19 +364,9 @@ function goalFrameContent(d: GoalFrameData): Content[] {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.5" fill="${fill}" stroke="${stroke}" stroke-width="1.4"${dash ? ' stroke-dasharray="2 1.2"' : ""}/></svg>`,
     width: 10, height: 10,
   });
-  const body = Object.entries(d.byBodyPart).map(([k, n]) => `${BODY_PART_LABEL[k] ?? k}: ${n}`).join("   ");
   return [
-    { text: "Shot Placement — Goal Frame", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
-    {
-      columns: [
-        { width: "*", stack: [{ text: "Goals", fontSize: 8, color: MUTED, alignment: "center" }, { text: String(d.goals), fontSize: 16, bold: true, alignment: "center", color: INK }] },
-        { width: "*", stack: [{ text: "xG (placed shots)", fontSize: 8, color: MUTED, alignment: "center" }, { text: d.xg.toFixed(2), fontSize: 16, bold: true, alignment: "center", color: INK }] },
-        { width: "*", stack: [{ text: "On target", fontSize: 8, color: MUTED, alignment: "center" }, { text: String(d.onTarget), fontSize: 16, bold: true, alignment: "center", color: INK }] },
-        { width: "*", stack: [{ text: "Shots placed", fontSize: 8, color: MUTED, alignment: "center" }, { text: `${d.shots.length}/${d.total}`, fontSize: 16, bold: true, alignment: "center", color: INK }] },
-      ],
-      margin: [0, 0, 0, 6],
-    },
-    { svg: goalFrameSvg(d, colors), width: 500, alignment: "center" },
+    { text: "Goal Frame · Shot Outcomes", fontSize: 11, bold: true, color: INK, margin: [0, 0, 0, 8] },
+    { svg: goalFrameSvg(d, colors), width: 360, alignment: "center" },
     {
       columns: [
         { width: "auto", columns: [legendDot(colors.goal, colors.goal), { text: " Goal", fontSize: 8, width: "auto" }] },
@@ -385,14 +375,65 @@ function goalFrameContent(d: GoalFrameData): Content[] {
         { width: "auto", columns: [legendDot("none", colors.off, true), { text: " Off target", fontSize: 8, width: "auto" }] },
         { width: "*", text: pdfText("Bubble size = xG"), fontSize: 8, color: MUTED, alignment: "right" },
       ],
-      columnGap: 12,
+      columnGap: 6,
       margin: [0, 6, 0, 0],
     },
-    ...(body ? ([{ text: pdfText(`Body part — ${body}`), fontSize: 8, color: MUTED, margin: [0, 4, 0, 0] }] as Content[]) : []),
     {
       text: pdfText("Seen from the shooter. Placement is the tagged zone; spot inside a zone is spread for readability."),
       fontSize: 7.5, color: MUTED, margin: [0, 3, 0, 0],
     },
+  ];
+}
+
+/** One shared numbered header for captured maps and native shot visuals. */
+function reportSectionHeader(title: string, detail: string, index: number, accent: string): Content {
+  return {
+    pageBreak: "before",
+    table: {
+      widths: ["*", "auto"],
+      body: [[
+        { text: `${String(index + 1).padStart(2, "0")} · ${pdfText(title)}`, color: WHITE, bold: true, fontSize: 11 },
+        { text: pdfText(detail), color: WHITE, fontSize: 8, alignment: "right", margin: [0, 2, 0, 0] },
+      ]],
+    },
+    layout: {
+      hLineWidth: () => 0, vLineWidth: () => 0, fillColor: () => accent,
+      paddingTop: () => 6, paddingBottom: () => 6, paddingLeft: () => 8, paddingRight: () => 8,
+    },
+  };
+}
+
+function hasShotPlacement(vm: MatchReportViewModel): boolean {
+  return (vm.goalFrame?.shots.length ?? 0) > 0 || (vm.goalFace?.total ?? 0) > 0;
+}
+
+function shotPlacementContent(vm: MatchReportViewModel, accent: string): Content[] {
+  if (!hasShotPlacement(vm)) return [];
+  const frame = vm.goalFrame;
+  const face = vm.goalFace;
+  const columns: Column[] = [];
+  if (frame && frame.shots.length > 0) columns.push({ width: 360, stack: goalFrameContent(frame) });
+  if (face && face.total > 0) {
+    const bodyParts = frame ? Object.entries(frame.byBodyPart).map(([key, count]) => ({
+      label: BODY_PART_LABEL[key] ?? key, value: String(count),
+    })) : [];
+    columns.push({ width: "*", stack: [
+      ...goalFaceContent(face, accent),
+      ...statBlockContent({ title: "Body part · Placed shots", rows: bodyParts }, accent),
+    ] });
+  }
+  return [
+    reportSectionHeader("Shot Placement & Finishing Analysis", `${frame?.total ?? face?.total ?? 0} shots in scope`, 0, accent),
+    ...(frame && frame.shots.length > 0 ? [{
+      table: { widths: ["*", "*", "*", "*"], body: [[
+        metricCell(String(frame.goals), "GOALS · PLACED SHOTS"),
+        metricCell(frame.xg.toFixed(2), "xG · PLACED SHOTS"),
+        metricCell(`${Math.round(frame.onTarget / frame.shots.length * 100)}%`, "ON TARGET · PLACED SHOTS"),
+        metricCell(`${frame.shots.length} / ${frame.total}`, "PLACEMENT TAGGED"),
+      ]] },
+      layout: metricStripLayout, margin: [0, 10, 0, 14],
+    } as Content] : []),
+    { columns, columnGap: 24, margin: [0, 10, 0, 0], unbreakable: true },
   ];
 }
 
@@ -403,35 +444,7 @@ function sectionContent(section: MatchReportSection, index: number, accent: stri
   const fit = Math.min(maxW / section.image.width, maxH / section.image.height);
   const w = Math.round(section.image.width * fit);
   const h = Math.round(section.image.height * fit);
-  const num = String(index + 1).padStart(2, "0");
-
-  const titleBar: Content = {
-    pageBreak: "before",
-    table: {
-      widths: ["*", "auto"],
-      body: [
-        [
-          { text: `${num} · ${pdfText(section.title)}`, color: WHITE, bold: true, fontSize: 11 },
-          {
-            text: `${section.eventCount} events · ${pdfText(section.categoryLabel)}`,
-            color: WHITE,
-            fontSize: 8,
-            alignment: "right",
-            margin: [0, 2, 0, 0],
-          },
-        ],
-      ],
-    },
-    layout: {
-      hLineWidth: () => 0,
-      vLineWidth: () => 0,
-      fillColor: () => accent,
-      paddingTop: () => 6,
-      paddingBottom: () => 6,
-      paddingLeft: () => 8,
-      paddingRight: () => 8,
-    },
-  };
+  const titleBar = reportSectionHeader(section.title, `${section.eventCount} events · ${section.categoryLabel}`, index, accent);
 
   const body: Content = hasSide
     ? {
@@ -655,12 +668,18 @@ function mapsTableBody(vm: MatchReportViewModel): TableCell[][] {
     { text: "Events", fontSize: 8.5, bold: true, color: INK, alignment: "right" },
   ];
   const rows: TableCell[][] = vm.sections.map((s, i) => [
-    { text: String(i + 1).padStart(2, "0"), fontSize: 8.5, color: MUTED },
+    { text: String(i + 1 + (hasShotPlacement(vm) ? 1 : 0)).padStart(2, "0"), fontSize: 8.5, color: MUTED },
     { text: pdfText(s.title), fontSize: 8.5, color: INK },
     { text: pdfText(s.categoryLabel), fontSize: 8.5, color: MUTED },
     { text: String(s.eventCount), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
   ]);
-  return [header, ...rows];
+  const shotRow: TableCell[][] = hasShotPlacement(vm) ? [[
+    { text: "01", fontSize: 8.5, color: MUTED },
+    { text: "Shot Placement & Finishing Analysis", fontSize: 8.5, color: INK },
+    { text: "Shooting", fontSize: 8.5, color: MUTED },
+    { text: String(vm.goalFrame?.total ?? vm.goalFace?.total ?? 0), fontSize: 8.5, bold: true, color: INK, alignment: "right" },
+  ]] : [];
+  return [header, ...shotRow, ...rows];
 }
 
 export async function downloadMatchReportPdf(
@@ -713,9 +732,8 @@ export async function downloadMatchReportPdf(
       },
       layout: mapsTableLayout(accent),
     },
-    ...(vm.goalFrame && vm.goalFrame.shots.length > 0 ? goalFrameContent(vm.goalFrame) : []),
-    ...(vm.goalFace && vm.goalFace.total > 0 ? goalFaceContent(vm.goalFace, accent) : []),
-    ...vm.sections.flatMap((s, i) => sectionContent(s, i, accent)),
+    ...shotPlacementContent(vm, accent),
+    ...vm.sections.flatMap((s, i) => sectionContent(s, i + (hasShotPlacement(vm) ? 1 : 0), accent)),
     ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),
 
   ];

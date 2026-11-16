@@ -47,3 +47,5 @@
 - Tactical Reports final-third numbers come only from src/lib/final-third-review/engine.ts, which consumes canonical analyseTeamAttacking / analyseAttackingSequences / shotsWithXG (shot origins read from tagged order, never presented as assists); the AI only narrates the computed payload, so text cannot invent numbers.
 - Tactical Reports transition numbers come only from src/lib/transition-review/engine.ts, which consumes analyseTeamTransitions and the Defending-path analyseDefensivePossessionLoss (tempo only from sequence fast_attack, null = unknown); the AI only narrates, so text cannot invent numbers.
 - Tactical Reports print as one document: results render inside .tactical-report-print (cover + one .report-section per pillar) and the print CSS in src/styles.css isolates that container from the app shell, so the PDF is never cut to the visible viewport.
+
+- Match visualization PDFs share one numbered section header for captured maps and the dedicated native shot-placement page; shot metrics retain their canonical placed-shot scope so layout cannot imply whole-match totals.
