@@ -66,13 +66,13 @@ export function FinalThirdReportView({ r }: { r: R }) {
 
       <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-3">
         <Kpi label="Shots" value={k.shots} sub={`${k.shotsPerMatch} per match`} />
-        <Kpi label="On target" value={k.onTarget} sub={`${n(k.onTargetShare, "%")} of shots`} />
-        <Kpi label="Goals" value={k.goals} sub={`${n(k.shotConversion, "%")} conversion`} />
+        <Kpi label="On target" value={k.onTarget} sub={`${pct(k.onTargetShare) ?? "n/a"} of shots`} />
+        <Kpi label="Goals" value={k.goals} sub={`${pct(k.shotConversion) ?? "n/a"} conversion`} />
         <Kpi label="xG" value={n(k.xg)} sub={`non-penalty ${n(k.npxg)}`} />
         <Kpi label="Goals − xG" value={signed(k.goalsMinusXg)} sub={`xG per shot ${n(k.xgPerShot)}`} />
         <Kpi label="High-quality chances" value={k.bigChances} sub={`${k.bigChancesScored} scored · xG ≥ 0.30`} />
         <Kpi label="Touches in the box" value={k.boxTouches} />
-        <Kpi label="Crosses" value={k.crosses} sub={`${n(k.crossAccuracy, "%")} completed`} />
+        <Kpi label="Crosses" value={k.crosses} sub={`${pct(k.crossAccuracy) ?? "n/a"} completed`} />
       </div>
 
       {r.narrative && (
@@ -104,7 +104,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
             <FunnelStep label="Ended in a shot" value={f.shotProducing} conv={f.finalThirdToShot != null ? `${pct(f.finalThirdToShot)} of final-third entries` : undefined} />
             <FunnelStep label="Ended in a goal" value={f.goalProducing} />
           </div>
-          <p className="text-xs text-muted-foreground">Possessions from the shared sequence engine. A final-third entry is progress, not a chance.{f.shotProducing > k.shots ? " Possession counts follow tagged shot rows, so a shot and its separately tagged goal can fall in two possessions; the shot total above is de-duplicated." : ""} Final-third passing: {k.finalThirdPasses} passes, {n(k.finalThirdPassAccuracy, "%")} completed.</p>
+          <p className="text-xs text-muted-foreground">Possessions from the shared sequence engine. A final-third entry is progress, not a chance.{f.shotProducing > k.shots ? " Possession counts follow tagged shot rows, so a shot and its separately tagged goal can fall in two possessions; the shot total above is de-duplicated." : ""} Final-third passing: {k.finalThirdPasses} passes, {pct(k.finalThirdPassAccuracy) ?? "n/a"} completed.</p>
         </CardContent>
       </Card>
 
@@ -229,7 +229,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
         <Card className="break-inside-avoid">
           <CardHeader><CardTitle className="text-base">Finishing by player</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:align-bottom [&_td:first-child]:pl-0 [&_th:first-child]:pl-0">
               <thead className="text-muted-foreground text-xs"><tr className="text-left"><th className="py-1">Player</th><th className="text-right">Shots</th><th className="text-right">On target</th><th className="text-right">Goals</th><th className="text-right">xG</th><th className="text-right">G − xG</th><th className="text-right">Big ch. missed</th></tr></thead>
               <tbody>
                 {b.finishers.slice(0, 12).map((p) => (
@@ -242,7 +242,7 @@ export function FinalThirdReportView({ r }: { r: R }) {
         <Card className="break-inside-avoid">
           <CardHeader><CardTitle className="text-base">Chance creation by player</CardTitle></CardHeader>
           <CardContent className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm [&_td]:px-1.5 [&_th]:px-1.5 [&_th]:align-bottom [&_td:first-child]:pl-0 [&_th:first-child]:pl-0">
               <thead className="text-muted-foreground text-xs"><tr className="text-left"><th className="py-1">Player</th><th className="text-right">Last action before a shot</th><th className="text-right">Key passes</th><th className="text-right">Through balls</th><th className="text-right">Crosses (completed)</th></tr></thead>
               <tbody>
                 {b.creators.slice(0, 12).map((p) => (
