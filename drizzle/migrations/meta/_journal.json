@@ -183,6 +183,13 @@
       "when": 1794485000000,
       "tag": "0025_police_first_half_video_shift",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794934590882,
+      "tag": "0026_static_user_account_dependencies",
+      "breakpoints": true
     }
   ]
 }
