@@ -297,9 +297,8 @@ export function TacticsStudio() {
       if (kind === "ball") d.items = d.items.filter((i) => i.kind !== "ball");
       if (kind === "ball") item.id = "ball";
       d.items.push(item);
-      // text belongs to the stage it was added in only
-      if (kind === "text") d.stages[stage].positions[item.id] = p;
-      else d.stages.forEach((s, i) => { if (i >= stage || !s.positions[item.id]) s.positions[item.id] = p; });
+      // new items appear from this stage onward, never in earlier stages
+      d.stages.forEach((s, i) => { if (i >= stage) s.positions[item.id] = p; });
       return d;
     });
     setSel({ type: "item", id: kind === "ball" ? "ball" : id });
@@ -325,8 +324,7 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      const textIds = new Set(d.items.filter((i) => i.kind === "text").map((i) => i.id));
-      d.stages.splice(stage + 1, 0, { positions: Object.fromEntries(Object.entries(structuredClone(src.positions)).filter(([id]) => !textIds.has(id))), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       return d;
     });
     setStage(stage + 1);
@@ -341,7 +339,7 @@ export function TacticsStudio() {
   const finishMarking = () => {
     if (markDraft.length < 2) return toast.info("Click at least two players to link them");
     const id = uid();
-    update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle, color: markColor }]; return d; });
+    update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle, color: markColor, startStage: stage }]; return d; });
     setMarkDraft([]); setTool("select"); setSel({ type: "marking", id });
   };
   const onBgDown = (e: React.PointerEvent) => {
@@ -444,6 +442,8 @@ export function TacticsStudio() {
         const arrow = { id: d.id, kind: draftArrow.kind, from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 };
         update((doc2) => {
           doc2.stages[stage].arrows.push(arrow);
+          // zones, areas and distances continue into every later stage
+          if (isAnnotation(arrow.kind)) doc2.stages.forEach((st, i) => { if (i > stage) st.arrows.push({ ...structuredClone(arrow), id: uid(), origin: arrow.id }); });
           // auto-create the next stage with the item moved to the arrow tip
           if (near) {
             if (stage === doc2.stages.length - 1) doc2.stages.push({ positions: structuredClone(doc2.stages[stage].positions), arrows: [] });
@@ -853,7 +853,7 @@ export function TacticsStudio() {
                     onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; setResizing(a.id); drag.current = { mode: "resize", id: a.id, fx, fy }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
                 ));
               })()}
-              {(doc.markings ?? []).map((m) => (
+              {(doc.markings ?? []).filter((m) => (m.startStage ?? 0) <= shownStage).map((m) => (
                 <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id}
                   onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}

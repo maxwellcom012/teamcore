@@ -110,6 +110,8 @@ export interface FormationMarking {
   itemIds: string[];
   style: FormationMarkingStyle;
   color?: string;
+  /** First stage the marking appears in (shown from here onward). */
+  startStage?: number;
 }
 
 export type PitchMode = "full" | "half" | "drill";
