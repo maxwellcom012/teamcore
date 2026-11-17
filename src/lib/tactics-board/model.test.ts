@@ -175,3 +175,32 @@ describe("kit number contrast", () => {
     expect(contrastInk("#ef4444")).toBe("#ffffff");
   });
 });
+
+import { editArrowForward, removeArrowForward } from "./model";
+describe("drawing edits carry forward", () => {
+  const mk = () => {
+    const a = { id: "a", kind: "area" as const, from: { x: 10, y: 10 }, to: { x: 30, y: 25 }, bend: 0, color: "#fff" };
+    return { version: 1, pitch: "full", style: "token", items: [], stages: [0, 1, 2, 3, 4].map((i) => ({ positions: {}, arrows: [i === 0 ? { ...a } : { ...structuredClone(a), id: `c${i}`, origin: "a" }] })) } as unknown as BoardDoc;
+  };
+  it("colour, size and position changed in stage 1 reach stages 2-5", () => {
+    const d = mk();
+    editArrowForward(d, 0, "a", { color: "#f00", from: { x: 5, y: 5 }, to: { x: 40, y: 30 } });
+    for (const s of d.stages) expect(s.arrows[0]).toMatchObject({ color: "#f00", from: { x: 5, y: 5 }, to: { x: 40, y: 30 } });
+  });
+  it("an edit in stage 3 leaves stages 1-2 unchanged", () => {
+    const d = mk();
+    editArrowForward(d, 2, "c2", { color: "#00f" });
+    expect(d.stages.map((s) => s.arrows[0].color)).toEqual(["#fff", "#fff", "#00f", "#00f", "#00f"]);
+  });
+  it("a later stage changed on purpose keeps its own value", () => {
+    const d = mk();
+    editArrowForward(d, 3, "c3", { color: "#0f0" });
+    editArrowForward(d, 0, "a", { color: "#f00" });
+    expect(d.stages.map((s) => s.arrows[0].color)).toEqual(["#f00", "#f00", "#f00", "#0f0", "#0f0"]);
+  });
+  it("deleting in stage 2 removes it from stage 2 onward only", () => {
+    const d = mk();
+    removeArrowForward(d, 1, "c1");
+    expect(d.stages.map((s) => s.arrows.length)).toEqual([1, 0, 0, 0, 0]);
+  });
+});

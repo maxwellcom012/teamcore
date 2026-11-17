@@ -19,7 +19,7 @@ import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
-  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
 } from "@/lib/tactics-board/model";
@@ -313,7 +313,7 @@ export function TacticsStudio() {
         d.markings = (d.markings ?? []).map((m) => ({ ...m, itemIds: m.itemIds.filter((x) => x !== sel.id) })).filter((m) => m.itemIds.length >= 2);
       } else if (sel.type === "marking") {
         d.markings = (d.markings ?? []).filter((m) => m.id !== sel.id);
-      } else d.stages.forEach((s) => (s.arrows = s.arrows.filter((a) => a.id !== sel.id)));
+      } else removeArrowForward(d, stage, sel.id);
       return d;
     });
     setSel(null);
@@ -396,12 +396,12 @@ export function TacticsStudio() {
     else if (d.mode === "resize") {
       const w = toWorld(e);
       if (Math.abs(w.x - d.fx) < 1 || Math.abs(w.y - d.fy) < 1) return;
-      update((doc2) => { for (const st of doc2.stages) for (const a of st.arrows) if (a.id === d.id) { a.from = { x: d.fx, y: d.fy }; a.to = w; } return doc2; });
+      update((doc2) => editArrowForward(doc2, stage, d.id, { from: { x: d.fx, y: d.fy }, to: w }));
     }
     else if (d.mode === "areaMove") {
       const w = toWorld(e), dx = w.x - d.last.x, dy = w.y - d.last.y;
       d.last = w;
-      update((doc2) => { for (const st of doc2.stages) for (const a of st.arrows) if (a.id === d.id) { a.from = { x: a.from.x + dx, y: a.from.y + dy }; a.to = { x: a.to.x + dx, y: a.to.y + dy }; } return doc2; });
+      update((doc2) => editArrowForward(doc2, stage, d.id, (a) => ({ from: { x: a.from.x + dx, y: a.from.y + dy }, to: { x: a.to.x + dx, y: a.to.y + dy } })));
     }
     else if (d.mode === "bend") {
       const st = doc.stages[d.from], a = st?.positions[d.id], b = doc.stages[d.from + 1]?.positions[d.id];
@@ -767,7 +767,8 @@ export function TacticsStudio() {
     if (!a) return d;
     // the hidden path copy in the next stage drives the movement: keep its curve/height in sync
     const twin = d.stages[stage + 1]?.arrows.find((x) => x.label === "__path" && x.kind === a.kind && Math.hypot(x.from.x - a.from.x, x.from.y - a.from.y) < 0.6 && Math.hypot(x.to.x - a.to.x, x.to.y - a.to.y) < 0.6);
-    Object.assign(a, p);
+    // zones, areas, distances and lines: the edit carries into later stages too
+    editArrowForward(d, stage, a.id, p);
     if (twin) { if (p.bend !== undefined) twin.bend = p.bend; if (p.lofted !== undefined) twin.lofted = p.lofted; }
     return d;
   });

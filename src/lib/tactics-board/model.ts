@@ -204,6 +204,44 @@ export function setPulse(doc: BoardDoc, stage: number, id: string, on: boolean):
 
 /** Drawing identity across stages (carried copies share their origin). */
 export const arrowKey = (a: BoardArrow) => a.origin ?? a.id;
+type ArrowEdit = Partial<Pick<BoardArrow, "from" | "to" | "bend" | "label" | "color" | "lofted">>;
+const sameVal = (a: unknown, b: unknown): boolean => {
+  if (a && b && typeof a === "object" && typeof b === "object") {
+    const p = a as Pt, q = b as Pt;
+    return Math.abs(p.x - q.x) < 1e-6 && Math.abs(p.y - q.y) < 1e-6;
+  }
+  return a === b;
+};
+/**
+ * Edit a drawing in `stage` and carry the change forward: each later stage's copy of the
+ * same drawing takes the new value while it still holds the old one, so a deliberate
+ * per-stage change further on is kept and earlier stages are never touched.
+ */
+export function editArrowForward(doc: BoardDoc, stage: number, id: string, edit: ArrowEdit | ((a: BoardArrow) => ArrowEdit)): BoardDoc {
+  const base = doc.stages[stage]?.arrows.find((a) => a.id === id);
+  if (!base) return doc;
+  const patch = typeof edit === "function" ? edit(base) : edit;
+  const key = arrowKey(base);
+  for (const f of Object.keys(patch) as (keyof ArrowEdit)[]) {
+    const old = structuredClone(base[f]);
+    const next = patch[f];
+    (base as unknown as Record<string, unknown>)[f] = structuredClone(next);
+    for (let s = stage + 1; s < doc.stages.length; s++) {
+      const copy = doc.stages[s].arrows.find((a) => a.label !== "__path" && arrowKey(a) === key);
+      if (!copy || !sameVal(copy[f], old)) break;
+      (copy as unknown as Record<string, unknown>)[f] = structuredClone(next);
+    }
+  }
+  return doc;
+}
+/** Remove a drawing from `stage` and every later stage; earlier stages keep it. */
+export function removeArrowForward(doc: BoardDoc, stage: number, id: string): BoardDoc {
+  const base = doc.stages[stage]?.arrows.find((a) => a.id === id);
+  if (!base) return doc;
+  const key = arrowKey(base);
+  doc.stages.forEach((s, i) => { if (i >= stage) s.arrows = s.arrows.filter((a) => a.id !== id && !(a.label !== "__path" && arrowKey(a) === key)); });
+  return doc;
+}
 /** First stage where this drawing appears — the stage its draw-in animation plays in. */
 export function arrowFirstStage(doc: BoardDoc, stage: number, a: BoardArrow): number {
   let i = stage;
