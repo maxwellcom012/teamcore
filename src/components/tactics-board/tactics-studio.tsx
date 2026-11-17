@@ -19,7 +19,7 @@ import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
-  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
 } from "@/lib/tactics-board/model";
@@ -308,12 +308,13 @@ export function TacticsStudio() {
     if (!sel) return;
     update((d) => {
       if (sel.type === "item") {
+        delete d.stages[stage].positions[sel.id];
+        if (d.stages.some((s) => s.positions[sel.id])) return d;
         d.items = d.items.filter((i) => i.id !== sel.id);
-        d.stages.forEach((s) => delete s.positions[sel.id]);
         d.markings = (d.markings ?? []).map((m) => ({ ...m, itemIds: m.itemIds.filter((x) => x !== sel.id) })).filter((m) => m.itemIds.length >= 2);
       } else if (sel.type === "marking") {
         d.markings = (d.markings ?? []).filter((m) => m.id !== sel.id);
-      } else removeArrowForward(d, stage, sel.id);
+      } else removeArrowAt(d, stage, sel.id);
       return d;
     });
     setSel(null);

@@ -234,6 +234,12 @@ export function editArrowForward(doc: BoardDoc, stage: number, id: string, edit:
   }
   return doc;
 }
+/** Remove a drawing from `stage` only; every other stage keeps its copy. */
+export function removeArrowAt(doc: BoardDoc, stage: number, id: string): BoardDoc {
+  const s = doc.stages[stage];
+  if (s) s.arrows = s.arrows.filter((a) => a.id !== id);
+  return doc;
+}
 /** Remove a drawing from `stage` and every later stage; earlier stages keep it. */
 export function removeArrowForward(doc: BoardDoc, stage: number, id: string): BoardDoc {
   const base = doc.stages[stage]?.arrows.find((a) => a.id === id);

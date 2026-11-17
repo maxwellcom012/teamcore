@@ -49,4 +49,4 @@
 - Tactical Reports print as one document: results render inside .tactical-report-print (cover + one .report-section per pillar) and the print CSS in src/styles.css isolates that container from the app shell, so the PDF is never cut to the visible viewport.
 
 - Match visualization PDFs share one numbered section header for captured maps and the dedicated native shot-placement page; shot metrics retain their canonical placed-shot scope so layout cannot imply whole-match totals.
-- Tactics Board drawing edits (move, resize, colour, label, delete) go through editArrowForward/removeArrowForward in src/lib/tactics-board/model.ts, cascading to later stage copies by arrowKey while they still hold the old value, so earlier stages and deliberate later changes are never overwritten.
+- Tactics Board drawing edits (move, resize, colour, label, delete) go through editArrowForward/removeArrowAt in src/lib/tactics-board/model.ts (delete affects the current stage only); edits cascade to later stage copies by arrowKey while they still hold the old value, so earlier stages and deliberate later changes are never overwritten.

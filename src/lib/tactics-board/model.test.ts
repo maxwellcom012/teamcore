@@ -176,7 +176,7 @@ describe("kit number contrast", () => {
   });
 });
 
-import { editArrowForward, removeArrowForward } from "./model";
+import { editArrowForward, removeArrowForward, removeArrowAt } from "./model";
 describe("drawing edits carry forward", () => {
   const mk = () => {
     const a = { id: "a", kind: "area" as const, from: { x: 10, y: 10 }, to: { x: 30, y: 25 }, bend: 0, color: "#fff" };
@@ -202,5 +202,10 @@ describe("drawing edits carry forward", () => {
     const d = mk();
     removeArrowForward(d, 1, "c1");
     expect(d.stages.map((s) => s.arrows.length)).toEqual([1, 0, 0, 0, 0]);
+  });
+  it("deleting in stage 5 removes it from stage 5 only", () => {
+    const d = mk();
+    removeArrowAt(d, 4, "c4");
+    expect(d.stages.map((s) => s.arrows.length)).toEqual([1, 1, 1, 1, 0]);
   });
 });
