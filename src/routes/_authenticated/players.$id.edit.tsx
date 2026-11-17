@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/common/page-header";
 import { PlayerForm } from "@/components/players/player-form";
+import { PlayerPhotoEditor } from "@/components/players/player-photo-editor";
 import type { PlayerFormValues, PlayerSubmitValues } from "@/components/players/player-schema";
 import { LoadingForm } from "@/components/common/loading-state";
 import { ErrorState } from "@/components/common/error-state";
@@ -65,6 +66,7 @@ function EditPlayerPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader eyebrow="Squad" title={`Edit ${data.full_name}`} />
+      <PlayerPhotoEditor playerId={id} path={data.photo_path} name={data.full_name ?? undefined} />
       <PlayerForm
         mode="edit"
         defaultValues={initial}
