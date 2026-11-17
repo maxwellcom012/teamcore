@@ -297,7 +297,9 @@ export function TacticsStudio() {
       if (kind === "ball") d.items = d.items.filter((i) => i.kind !== "ball");
       if (kind === "ball") item.id = "ball";
       d.items.push(item);
-      d.stages.forEach((s, i) => { if (i >= stage || !s.positions[item.id]) s.positions[item.id] = p; });
+      // text belongs to the stage it was added in only
+      if (kind === "text") d.stages[stage].positions[item.id] = p;
+      else d.stages.forEach((s, i) => { if (i >= stage || !s.positions[item.id]) s.positions[item.id] = p; });
       return d;
     });
     setSel({ type: "item", id: kind === "ball" ? "ball" : id });
@@ -323,7 +325,8 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      const textIds = new Set(d.items.filter((i) => i.kind === "text").map((i) => i.id));
+      d.stages.splice(stage + 1, 0, { positions: Object.fromEntries(Object.entries(structuredClone(src.positions)).filter(([id]) => !textIds.has(id))), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       return d;
     });
     setStage(stage + 1);

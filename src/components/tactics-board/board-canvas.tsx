@@ -31,7 +31,6 @@ export function Grass({ mode }: { mode: PitchMode }) {
         {rings.map((r, i) => (
           <circle key={r} cx={PITCH_W / 2} cy={PITCH_H / 2} r={r} fill={i % 2 ? "var(--board-grass-a)" : "var(--board-grass-b)"} />
         ))}
-        <rect x={20} y={8} width={65} height={52} fill="none" stroke="var(--board-line)" strokeWidth={0.35} />
       </g>
     );
   }
