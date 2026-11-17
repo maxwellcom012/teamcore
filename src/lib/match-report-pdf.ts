@@ -320,7 +320,7 @@ function goalFaceContent(summary: GoalFaceSummary, accent: string): Content[] {
   const gridWidth = 240;
   return [
     { text: "Goal Face · Zone Breakdown", fontSize: 11, bold: true, color: INK, margin: [0, 0, 0, 8] },
-    { ...missBandCell(summary, "over"), margin: [48, 0, 48, 6] },
+    { stack: [missBandCell(summary, "over")], margin: [48, 0, 48, 6] },
     {
       columns: [
         { width: 48, stack: [missBandCell(summary, "wide_left")], margin: [0, 18, 0, 0] },
@@ -682,6 +682,30 @@ function mapsTableBody(vm: MatchReportViewModel): TableCell[][] {
   return [header, ...shotRow, ...rows];
 }
 
+function mapsIndexContent(vm: MatchReportViewModel, accent: string): Content {
+  const [header, ...rows] = mapsTableBody(vm);
+  if (!header) return { text: "" };
+  const groups = rows.length > 18
+    ? [rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))]
+    : [rows];
+  return {
+    columns: groups.map((group): Column => ({
+      width: "*",
+      table: {
+        headerRows: 1,
+        dontBreakRows: true,
+        widths: ["auto", "*", "auto", "auto"],
+        body: [header, ...group].map((row) => row.map((cell): TableCell =>
+          typeof cell === "object" && cell !== null && !Array.isArray(cell) && "text" in cell && typeof cell.text === "string"
+            ? { ...cell, fontSize: groups.length > 1 ? 7.5 : 8.5 } : cell,
+        )),
+      },
+      layout: { ...mapsTableLayout(accent), paddingTop: () => 2.5, paddingBottom: () => 2.5 },
+    })),
+    columnGap: 20,
+  };
+}
+
 export async function downloadMatchReportPdf(
   vm: MatchReportViewModel,
   branding: MatchReportBranding,
@@ -725,13 +749,7 @@ export async function downloadMatchReportPdf(
         ] as Content[])
       : []),
     { text: "Included Maps", fontSize: 11, bold: true, color: INK, margin: [0, 14, 0, 6] },
-    {
-      table: {
-        widths: ["auto", "*", "auto", "auto"],
-        body: mapsTableBody(vm),
-      },
-      layout: mapsTableLayout(accent),
-    },
+    mapsIndexContent(vm, accent),
     ...shotPlacementContent(vm, accent),
     ...vm.sections.flatMap((s, i) => sectionContent(s, i + (hasShotPlacement(vm) ? 1 : 0), accent)),
     ...(vm.playerPages ?? []).flatMap((p) => playerPageContent(p, accent)),

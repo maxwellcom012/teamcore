@@ -167,4 +167,4 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 
 ## Match report shot-placement layout — 16 November 2026
 - [x] Move goal-frame and goal-face visuals to one numbered page with scoped metrics, side-by-side charts and a clean cover.
-- [ ] Verify an actual match PDF and run canonical shot regressions.
+- [x] Verify an actual Mombasa PDF download and side-by-side shot page; five canonical shot regressions passed. Compact long map indexes into two columns to keep the cover together.
