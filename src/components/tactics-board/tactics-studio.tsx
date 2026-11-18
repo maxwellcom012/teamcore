@@ -20,13 +20,14 @@ import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
   textStyleOf,
   type TextStyle,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -70,14 +71,25 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
   { tool: "arrow:measure", label: "Distance (metres)", icon: Ruler },
   { tool: "arrow:area", label: "Drill area (shows metres)", icon: Grid3x3 },
   { tool: "marking", label: "Formation marking (click players)", icon: Link2 },
+  { tool: "overload", label: "Overload zone (click players)", icon: Hexagon },
 ];
 
 const TOOL_GROUPS = [
   { label: "Players", icon: Users, tools: ["add:player:home", "add:player:away", "add:player:gk", "add:ball:-"] },
   { label: "Equipment", icon: Cone, tools: ["add:cone:-", "add:pole:-", "add:mannequin:-", "add:hurdle:-", "add:goal:-", "add:bigGoal:-"] },
   { label: "Arrows", icon: Spline, tools: ["arrow:run", "arrow:dribble", "arrow:pass", "arrow:line"] },
-  { label: "Zones", icon: Square, tools: ["arrow:zone", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
+  { label: "Zones", icon: Square, tools: ["arrow:zone", "overload", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
 ];
+
+function MarkStylePicker({ value, onChange }: { value: FormationMarkingStyle; onChange: (s: FormationMarkingStyle) => void }) {
+  return (
+    <div className="grid grid-cols-3 gap-1">
+      {([["line", "Lines"], ["filled", "Shaded"], ["overload", "Overload"]] as const).map(([v, l]) => (
+        <Button key={v} size="sm" className="px-1" variant={value === v ? "default" : "outline"} onClick={() => onChange(v)}>{l}</Button>
+      ))}
+    </div>
+  );
+}
 
 function resolveVars(svg: string, el: Element) {
   const cs = getComputedStyle(el);
@@ -787,7 +799,7 @@ export function TacticsStudio() {
   const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
   const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
   const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
-  const patchArrow = (p: { bend?: number; label?: string; color?: string; lofted?: boolean }) => update((d) => {
+  const patchArrow = (p: { bend?: number; label?: string; color?: string; lofted?: boolean; shape?: ZoneShape; fill?: ZoneFill }) => update((d) => {
     const a = d.stages[stage].arrows.find((x) => x.id === sel!.id);
     if (!a) return d;
     // the hidden path copy in the next stage drives the movement: keep its curve/height in sync
@@ -811,8 +823,13 @@ export function TacticsStudio() {
             <Button size="icon" variant={tool === "select" ? "default" : "ghost"} className="h-9 w-9" title="Select / move" aria-label="Select / move" aria-pressed={tool === "select"} onClick={() => { setTool("select"); setMarkDraft([]); }}><MousePointer2 className="h-4 w-4" /></Button>
             {TOOL_GROUPS.map(({ label, icon: Icon, tools }) => {
               const entries = TOOLS.filter((entry) => tools.includes(entry.tool));
-              const active = entries.find((entry) => entry.tool === tool);
-              return <ToolMenu key={label} label={label} icon={active?.icon ?? Icon} active={active?.label} entries={entries} container={isFull ? rootRef.current : null} onSelect={(t) => { setTool(t as Tool); if (t !== "marking") setMarkDraft([]); }} />;
+              const shown = tool === "marking" && markStyle === "overload" ? "overload" : tool;
+              const active = entries.find((entry) => entry.tool === shown);
+              return <ToolMenu key={label} label={label} icon={active?.icon ?? Icon} active={active?.label} entries={entries} container={isFull ? rootRef.current : null} onSelect={(t) => {
+                if (t === "overload") { setTool("marking"); setMarkStyle("overload"); return; }
+                if (t === "marking") { if (markStyle === "overload") { setMarkStyle("line"); setMarkDraft([]); } setTool("marking"); return; }
+                setTool(t as Tool); setMarkDraft([]);
+              }} />;
             })}
           </ToolbarSection>
           <div className="mx-1 h-6 w-px shrink-0 bg-border" />
@@ -880,10 +897,10 @@ export function TacticsStudio() {
                 ));
               })()}
               {(doc.markings ?? []).filter((m) => (m.startStage ?? 0) <= shownStage).map((m) => (
-                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id}
+                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id} rotated={rotated} badge={m.style === "overload" && m.showCount !== false ? overloadLabel(doc, m) : undefined}
                   onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}
-              {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} selected />}
+              {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} rotated={rotated} badge={markStyle === "overload" ? overloadLabel(doc, { id: "draft", itemIds: markDraft, style: "overload" }) : undefined} selected />}
               {box && <rect x={Math.min(box.a.x, box.b.x)} y={Math.min(box.a.y, box.b.y)} width={Math.abs(box.b.x - box.a.x)} height={Math.abs(box.b.y - box.a.y)} fill="var(--board-pass)" fillOpacity={0.12} stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="1 0.6" pointerEvents="none" />}
               {!animating && stage > 0 && items.filter((it) => it.kind === "player" || it.kind === "ball").map((it) => {
                 const a = doc.stages[stage - 1].positions[it.id], b = cur.positions[it.id];
@@ -1123,12 +1140,11 @@ export function TacticsStudio() {
 
         {tool === "marking" && (
           <div className="space-y-2 rounded-lg border border-primary/50 p-3">
-            <Label>Formation marking</Label>
-            <p className="text-xs text-muted-foreground">Click players in order (e.g. the back four). The line moves with them in every stage. Selected: {markDraft.length}</p>
-            <div className="grid grid-cols-2 gap-1">
-              <Button size="sm" variant={markStyle === "line" ? "default" : "outline"} onClick={() => setMarkStyle("line")}>Lines only</Button>
-              <Button size="sm" variant={markStyle === "filled" ? "default" : "outline"} onClick={() => setMarkStyle("filled")}>Shaded</Button>
-            </div>
+            <Label>{markStyle === "overload" ? "Overload zone" : "Formation marking"}</Label>
+            <p className="text-xs text-muted-foreground">{markStyle === "overload"
+              ? "Click our players and the opponents involved. The zone wraps them, follows them in every stage and counts the overload (e.g. 3 v 2)."
+              : "Click players in order (e.g. the back four). The line moves with them in every stage."} Selected: {markDraft.length}</p>
+            <MarkStylePicker value={markStyle} onChange={setMarkStyle} />
             <ColorPick label="Colour" value={markColor} onChange={setMarkColor} />
             <div className="grid grid-cols-2 gap-1">
               <Button size="sm" onClick={finishMarking}>Done</Button>
@@ -1232,11 +1248,14 @@ export function TacticsStudio() {
             const setStyle = (st: FormationMarkingStyle) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.style = st; return d; });
             return (
               <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">Formation marking · {m.itemIds.length} players</p>
-                <div className="grid grid-cols-2 gap-1">
-                  <Button size="sm" variant={m.style === "line" ? "default" : "outline"} onClick={() => setStyle("line")}>Lines only</Button>
-                  <Button size="sm" variant={m.style === "filled" ? "default" : "outline"} onClick={() => setStyle("filled")}>Shaded</Button>
-                </div>
+                <p className="text-xs text-muted-foreground">{m.style === "overload" ? "Overload zone" : "Formation marking"} · {m.itemIds.length} players</p>
+                <MarkStylePicker value={m.style} onChange={setStyle} />
+                {m.style === "overload" && (
+                  <>
+                    <label className="flex items-center justify-between text-xs">Count badge<Switch checked={m.showCount !== false} onCheckedChange={(v) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.showCount = v; return d; })} /></label>
+                    {m.showCount !== false && <Input aria-label="Overload badge text" placeholder={`Auto: ${overloadLabel(doc, { ...m, label: undefined })}`} value={m.label ?? ""} onChange={(e) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.label = e.target.value || undefined; return d; })} />}
+                  </>
+                )}
                 <ColorPick label="Colour" value={m.color ?? BOARD_COLORS[0]} onChange={(c) => update((d) => { const x = d.markings?.find((y) => y.id === m.id); if (x) x.color = c; return d; })} />
               </div>
             );
@@ -1256,7 +1275,24 @@ export function TacticsStudio() {
                 </div>
               )}
               {!isAnnotation(selArrow.kind) && <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />}
-              <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
+              {selArrow.kind === "zone" && (
+                <>
+                  <div className="grid grid-cols-2 gap-1">
+                    <Button size="sm" variant={(selArrow.shape ?? "rect") === "rect" ? "default" : "outline"} onClick={() => patchArrow({ shape: "rect" })}>Rectangle</Button>
+                    <Button size="sm" variant={selArrow.shape === "ellipse" ? "default" : "outline"} onClick={() => patchArrow({ shape: "ellipse" })}>Ellipse</Button>
+                  </div>
+                  <Select value={selArrow.fill ?? "hatch"} onValueChange={(v) => patchArrow({ fill: v as ZoneFill })}>
+                    <SelectTrigger className="h-9" aria-label="Zone fill"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="hatch">Hatched</SelectItem>
+                      <SelectItem value="solid">Solid tint</SelectItem>
+                      <SelectItem value="outline">Dashed outline</SelectItem>
+                      <SelectItem value="glow">Soft glow</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </>
+              )}
+              <Input aria-label="Arrow label" placeholder={selArrow.kind === "zone" ? "Label e.g. Pressing trap" : "Label e.g. Curved run"} value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
               {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorPick label="Colour" value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
             </div>
           )}

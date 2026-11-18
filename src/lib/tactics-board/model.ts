@@ -98,7 +98,13 @@ export interface BoardArrow {
   color?: string;
   /** Pass only: high lofted ball (ball rises in an arc). */
   lofted?: boolean;
+  /** Shaded zone only: outline shape (default rectangle). */
+  shape?: ZoneShape;
+  /** Shaded zone only: fill treatment (default hatched). */
+  fill?: ZoneFill;
 }
+export type ZoneShape = "rect" | "ellipse";
+export type ZoneFill = "hatch" | "solid" | "outline" | "glow";
 
 export interface BoardStage {
   positions: Record<string, Pt>;
@@ -123,7 +129,8 @@ export interface StageCamera {
   k?: number;
 }
 
-export type FormationMarkingStyle = "line" | "filled";
+/** line = linked players; filled = polygon in click order; overload = rounded hull around the group. */
+export type FormationMarkingStyle = "line" | "filled" | "overload";
 export interface FormationMarking {
   id: string;
   /** Player ids in tactical order (for example left back → centre backs → right back). */
@@ -132,6 +139,10 @@ export interface FormationMarking {
   color?: string;
   /** First stage the marking appears in (shown from here onward). */
   startStage?: number;
+  /** Overload only: custom badge text; empty = automatic "3 v 2" count. */
+  label?: string;
+  /** Overload only: show the badge (default true). */
+  showCount?: boolean;
 }
 
 export type PitchMode = "full" | "half" | "drill";
@@ -224,7 +235,7 @@ export function setPulse(doc: BoardDoc, stage: number, id: string, on: boolean):
 
 /** Drawing identity across stages (carried copies share their origin). */
 export const arrowKey = (a: BoardArrow) => a.origin ?? a.id;
-type ArrowEdit = Partial<Pick<BoardArrow, "from" | "to" | "bend" | "label" | "color" | "lofted">>;
+type ArrowEdit = Partial<Pick<BoardArrow, "from" | "to" | "bend" | "label" | "color" | "lofted" | "shape" | "fill">>;
 const sameVal = (a: unknown, b: unknown): boolean => {
   if (a && b && typeof a === "object" && typeof b === "object") {
     const p = a as Pt, q = b as Pt;
@@ -413,6 +424,47 @@ export function markingPoints(doc: BoardDoc, m: FormationMarking, stage: number,
   return m.itemIds
     .map((id) => (time !== undefined ? positionAt(doc, id, time) : doc.stages[stage]?.positions[id] ?? null))
     .filter((p): p is Pt => !!p);
+}
+
+/** Convex hull (counter-clockwise, no repeated end point). */
+export function convexHull(pts: Pt[]): Pt[] {
+  const p = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  if (p.length < 3) return p;
+  const cross = (o: Pt, a: Pt, b: Pt) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const lo: Pt[] = [], hi: Pt[] = [];
+  for (const q of p) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
+  for (const q of [...p].reverse()) { while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop(); hi.push(q); }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+
+/** Rounded hull that keeps `pad` metres around every player (capsule for two, circle for one). */
+export function overloadHull(pts: Pt[], pad = 2.6, seg = 16): Pt[] {
+  if (pts.length === 0) return [];
+  const ring = pts.flatMap((c) => Array.from({ length: seg }, (_, i) => {
+    const a = (i / seg) * Math.PI * 2;
+    return { x: c.x + Math.cos(a) * pad, y: c.y + Math.sin(a) * pad };
+  }));
+  return convexHull(ring);
+}
+
+/** Players of each side inside an overload marking (goalkeeper counts with our team). */
+export function overloadCount(doc: BoardDoc, m: FormationMarking): { ours: number; theirs: number } {
+  let ours = 0, theirs = 0;
+  for (const id of m.itemIds) {
+    const it = doc.items.find((i) => i.id === id);
+    if (!it || it.kind !== "player") continue;
+    if (it.team === "away") theirs++; else ours++;
+  }
+  return { ours, theirs };
+}
+
+/** Badge text for an overload: custom label, else "3 v 2" (or "4 players" with one side only). */
+export function overloadLabel(doc: BoardDoc, m: FormationMarking): string {
+  if (m.label?.trim()) return m.label.trim();
+  const { ours, theirs } = overloadCount(doc, m);
+  if (ours && theirs) return `${ours} v ${theirs}`;
+  const n = ours + theirs;
+  return `${n} player${n === 1 ? "" : "s"}`;
 }
 
 export const totalDuration = (doc: BoardDoc) => Math.max(0, doc.stages.length - 1) * STAGE_SECONDS;

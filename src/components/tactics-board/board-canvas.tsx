@@ -8,12 +8,15 @@ import {
   textStyleOf,
   controlPoint,
   equipColor,
+  overloadHull,
   rectDims,
   PITCH_H,
   PITCH_W,
   type BoardArrow,
   type BoardItem,
   type FormationMarkingStyle,
+  type ZoneFill,
+  type ZoneShape,
   type LabelMode,
   type PitchMode,
   type PlayerStyle,
@@ -99,6 +102,44 @@ function Ruler({ a, b, side, text, rotated, opacity = 1 }: { a: Pt; b: Pt; side:
   );
 }
 
+/** Shaded-zone body: rectangle or ellipse with hatched / solid / outline / glow treatment. */
+function ZoneBody({ id, x, y, w, h, col, shape, fill, selected }: { id: string; x: number; y: number; w: number; h: number; col: string; shape: ZoneShape; fill: ZoneFill; selected?: boolean }) {
+  const geo = (p: React.SVGAttributes<SVGElement>) =>
+    shape === "ellipse" ? <ellipse cx={x + w / 2} cy={y + h / 2} rx={w / 2} ry={h / 2} {...p} /> : <rect x={x} y={y} width={w} height={h} rx={0.6} {...p} />;
+  const sw = selected ? 0.45 : 0.3;
+  const pid = `zf-${id}`;
+  return (
+    <>
+      {fill === "hatch" && (
+        <defs>
+          <pattern id={pid} width={1.4} height={1.4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <line x1={0} y1={0} x2={0} y2={1.4} stroke={col} strokeWidth={0.35} opacity={0.7} />
+          </pattern>
+        </defs>
+      )}
+      {fill === "glow" && (
+        <defs>
+          <radialGradient id={pid} cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor={col} stopOpacity={0.55} />
+            <stop offset="70%" stopColor={col} stopOpacity={0.18} />
+            <stop offset="100%" stopColor={col} stopOpacity={0} />
+          </radialGradient>
+        </defs>
+      )}
+      {fill !== "glow" && geo({ fill: "none", stroke: col, strokeOpacity: 0.22, strokeWidth: 1.3, pointerEvents: "none" })}
+      {fill === "hatch" && (
+        <>
+          {geo({ fill: `url(#${pid})`, stroke: col, strokeWidth: sw, strokeDasharray: "1 0.6" })}
+          {geo({ fill: col, opacity: 0.12, pointerEvents: "none" })}
+        </>
+      )}
+      {fill === "solid" && geo({ fill: col, fillOpacity: 0.3, stroke: col, strokeWidth: sw + 0.05 })}
+      {fill === "outline" && geo({ fill: "transparent", stroke: col, strokeWidth: sw + 0.15, strokeDasharray: "1.4 0.8", strokeLinecap: "round" })}
+      {fill === "glow" && geo({ fill: `url(#${pid})`, stroke: selected ? col : "none", strokeWidth: 0.25, strokeOpacity: 0.6 })}
+    </>
+  );
+}
+
 const fmtM = (v: number) => `${v.toFixed(v < 10 ? 1 : 0)} m`;
 
 export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number }) {
@@ -123,11 +164,7 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
               <rect x={x} y={y} width={w} height={h} rx={0.3} fill={col} fillOpacity={0.12} stroke={col} strokeWidth={selected ? 0.4 : 0.28} />
             </>
           ) : (
-            <>
-              <rect x={x} y={y} width={w} height={h} rx={0.6} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.3} pointerEvents="none" />
-              <rect x={x} y={y} width={w} height={h} rx={0.6} fill="url(#hatch)" stroke={col} strokeWidth={selected ? 0.45 : 0.3} strokeDasharray="1 0.6" />
-              <rect x={x} y={y} width={w} height={h} rx={0.6} fill={col} opacity={0.12} />
-            </>
+            <ZoneBody id={a.id} x={x} y={y} w={w} h={h} col={col} shape={a.shape ?? "rect"} fill={a.fill ?? "hatch"} selected={selected} />
           )}
           {isArea && [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(([px, py], i) => <circle key={i} cx={px} cy={py} r={0.35} fill={col} />)}
           {a.label && (
@@ -263,7 +300,35 @@ function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: 
   );
 }
 
-export function FormationMarkingShape({ points, style, selected, color, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; color?: string; onPointerDown?: (e: React.PointerEvent) => void }) {
+/** Overload / numerical-superiority zone: rounded hull around the linked players plus an optional count badge. */
+function OverloadShape({ points, selected, color, badge, rotated, onPointerDown }: { points: Pt[]; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+  if (points.length === 0) return null;
+  const hull = overloadHull(points);
+  const value = hull.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+  const col = color ?? "var(--board-spot)";
+  const ink = color?.startsWith("#") ? contrastInk(color) : "#0f172a";
+  // badge sits just outside the hull edge that faces the top of the screen
+  const top = hull.reduce((b, p) => (rotated ? p.x > b.x : p.y < b.y) ? p : b, hull[0]);
+  const at = rotated ? { x: top.x + 1.9, y: top.y } : { x: top.x, y: top.y - 1.9 };
+  const bw = badge ? badge.length * 0.95 + 1.8 : 0;
+  return (
+    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+      <polygon points={value} fill={col} fillOpacity={0.2} stroke={col} strokeOpacity={0.25} strokeWidth={1.6} strokeLinejoin="round" />
+      <polygon points={value} fill="none" stroke={col} strokeWidth={selected ? 0.5 : 0.34} strokeDasharray="1.2 0.7" strokeLinecap="round" strokeLinejoin="round" />
+      {selected && <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.3} strokeLinejoin="round" pointerEvents="none" />}
+      {badge && (
+        <g transform={`translate(${at.x} ${at.y})${rotated ? " rotate(90)" : ""}`} pointerEvents="none">
+          <rect x={-bw / 2} y={-1.15} width={bw} height={2.3} rx={1.15} fill="var(--board-shadow)" opacity={0.5} transform="translate(0.15 0.2)" />
+          <rect x={-bw / 2} y={-1.15} width={bw} height={2.3} rx={1.15} fill={col} />
+          <text textAnchor="middle" dominantBaseline="central" fontSize={1.45} fontWeight={800} fill={ink} letterSpacing={0.05}>{badge}</text>
+        </g>
+      )}
+    </g>
+  );
+}
+
+export function FormationMarkingShape({ points, style, selected, color, badge, rotated, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
+  if (style === "overload") return <OverloadShape points={points} selected={selected} color={color} badge={badge} rotated={rotated} onPointerDown={onPointerDown} />;
   if (points.length < 2) return null;
   const value = points.map((p) => `${p.x},${p.y}`).join(" ");
   const filled = style === "filled" && points.length >= 3;
