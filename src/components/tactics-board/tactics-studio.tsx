@@ -1196,7 +1196,7 @@ export function TacticsStudio() {
           })()}
           {selArrow && (
             <div className="space-y-2">
-              <Label className="text-xs">Curve</Label>
+              {(selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && <Label className="text-xs">Curve</Label>}
               {(selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
                 <div className="grid grid-cols-3 gap-1">
                   {([["↶ Left", -0.3], ["Straight", 0], ["Right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={Math.abs(selArrow.bend - v) < 0.01 ? "default" : "outline"} onClick={() => patchArrow({ bend: v })}>{l}</Button>)}
@@ -1208,7 +1208,7 @@ export function TacticsStudio() {
                   <Button size="sm" variant={selArrow.lofted ? "default" : "outline"} onClick={() => patchArrow({ lofted: true })}>High long ball</Button>
                 </div>
               )}
-              <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />
+              {!isAnnotation(selArrow.kind) && <Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Arrow curve" />}
               <Input aria-label="Arrow label" placeholder="Label e.g. Curved run" value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
               {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorPick label="Colour" value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
             </div>
