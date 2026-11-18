@@ -17,14 +17,14 @@ import { Slider } from "@/components/ui/slider";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
-import { applyView, boundWindow, frameWindow, orbitYaw, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
+import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, Orbit } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -159,7 +159,6 @@ export function TacticsStudio() {
   const [speed, setSpeed] = useState(1);
   const [loop, setLoop] = useState(false);
   const [camMode, setCamMode] = useState<CameraMode>("off");
-  const [orbit, setOrbit] = useState(false);
   const follow = camMode !== "off";
   const [libOpen, setLibOpen] = useState(false);
   const smoothRef = useRef<{ k: number; x: number; y: number; t: number } | null>(null);
@@ -553,17 +552,17 @@ export function TacticsStudio() {
   const shownStage = animating ? stageIndexAt(doc, time!) : stage;
 
   // playback camera: every mode becomes a world window that is bounded (vertical boards keep both
-  // touchlines) and framed whole, optionally with a slow cinematic orbit. Each stage may pick its own camera.
+  // touchlines) and framed whole, flat 2D only (pan + zoom, never rotated). Each stage may pick its own camera.
   const stageCamsUsed = doc.stages.some((st) => st.camera);
   const lastWinRef = useRef<ViewBox | null>(null);
   const effCam = useMemo<CamView>(() => {
-    if (!animating || !(follow || stageCamsUsed || orbit)) { smoothRef.current = null; lastWinRef.current = null; return { ...cam, yaw: 0 }; }
+    if (!animating || !(follow || stageCamsUsed)) { smoothRef.current = null; lastWinRef.current = null; return { ...cam, yaw: 0 }; }
     const t = time!;
     const si = stageIndexAt(doc, t);
     const sc = stageCameraAt(doc, si, camMode);
-    const yaw = orbit ? orbitYaw(t, duration) : 0;
+    const yaw = 0;
     let target: CamView;
-    if (sc.mode === "off" && !doc.stages[si]?.camera && !orbit) {
+    if (sc.mode === "off" && !doc.stages[si]?.camera) {
       // the board default keeps the manual view
       target = { ...cam, yaw: 0 };
     } else {
@@ -605,15 +604,27 @@ export function TacticsStudio() {
     smoothRef.current = next;
     return { k: next.k, x: next.x, y: next.y, yaw: target.yaw };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [follow, stageCamsUsed, orbit, camMode, animating, time, cam, centre.x, centre.y, rotated, tall, frame.x, frame.w, vb.x, vb.y, vb.w, vb.h, doc, duration]);
+  }, [follow, stageCamsUsed, camMode, animating, time, cam, centre.x, centre.y, rotated, tall, frame.x, frame.w, vb.x, vb.y, vb.w, vb.h, doc, duration]);
   const camTransform = `${effCam.yaw ? `rotate(${effCam.yaw.toFixed(3)} ${frame.x + frame.w / 2} ${frame.y + frame.h / 2}) ` : ""}translate(${effCam.x} ${effCam.y}) scale(${effCam.k})`;
 
   // per-stage camera editing
   const stageCam = cur.camera;
   const setStageCam = (c: StageCamera | undefined) => update((d) => { if (c) d.stages[stage].camera = c; else delete d.stages[stage].camera; return d; });
-  const captureView = () => {
-    const d = { x: (centre.x - cam.x) / cam.k, y: (centre.y - cam.y) / cam.k };
-    setStageCam({ mode: "custom", center: fromDisplay(d, rotated), k: Math.round(Math.min(3, Math.max(1, cam.k)) * 100) / 100 });
+  const saveView = (c: Cam) => {
+    const d = { x: (centre.x - c.x) / c.k, y: (centre.y - c.y) / c.k };
+    setStageCam({ mode: "custom", center: fromDisplay(d, rotated), k: Math.round(Math.min(3, Math.max(1, c.k)) * 100) / 100 });
+  };
+  const captureView = () => saveView(cam);
+  // flat 2D pan (4 directions) and zoom for this stage; the board shows the framing and saves it
+  const nudgeView = (dx: number, dy: number, zoom = 1) => {
+    stop();
+    const k2 = Math.min(3, Math.max(1, cam.k * zoom));
+    const r = k2 / cam.k;
+    let c: Cam = { k: k2, x: centre.x - (centre.x - cam.x) * r, y: centre.y - (centre.y - cam.y) * r };
+    const step = (Math.min(vb.w, vb.h) * 0.08);
+    c = clampCam({ ...c, x: c.x - dx * step, y: c.y - dy * step });
+    setCam(c);
+    saveView(c);
   };
 
   // ---------- persistence ----------
@@ -980,9 +991,6 @@ export function TacticsStudio() {
               <SelectItem value="action">Follow action (smart)</SelectItem>
             </SelectContent>
           </Select>
-          <Button size="sm" variant={orbit ? "default" : "ghost"} className="h-8 gap-1" aria-pressed={orbit} onClick={() => setOrbit((o) => !o)} title="Slowly turn the camera around the pitch while it plays (the whole pitch stays in shot)">
-            <Orbit className="h-4 w-4" />Orbit
-          </Button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           {doc.stages.map((_, i) => (
@@ -1016,6 +1024,14 @@ export function TacticsStudio() {
               <Video className="h-4 w-4" />Use current view
             </Button>
           )}
+          <div className="flex items-center gap-0.5 rounded-md border border-border/60 p-0.5" role="group" aria-label={`Stage ${stage + 1} camera pan and zoom`}>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan left" title="Pan left" onClick={() => nudgeView(-1, 0)}><ArrowLeft className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan up" title="Pan up" onClick={() => nudgeView(0, -1)}><ArrowUp className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan down" title="Pan down" onClick={() => nudgeView(0, 1)}><ArrowDown className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan right" title="Pan right" onClick={() => nudgeView(1, 0)}><ArrowRight className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom in" title="Zoom in" onClick={() => nudgeView(0, 0, 1.2)}><ZoomIn className="h-4 w-4" /></Button>
+            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom out" title="Zoom out" onClick={() => nudgeView(0, 0, 1 / 1.2)}><ZoomOut className="h-4 w-4" /></Button>
+          </div>
           <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
           <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
           {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
