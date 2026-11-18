@@ -3,6 +3,9 @@
 import { forwardRef } from "react";
 import {
   bezier,
+  contrastInk,
+  textEntrance,
+  textStyleOf,
   controlPoint,
   equipColor,
   rectDims,
@@ -319,26 +322,41 @@ function PulseRings({ clock }: { clock?: number }) {
 
 function TextItem({ item, reveal }: { item: BoardItem; reveal: number }) {
   const fx = item.textFx ?? "none";
-  const e = fx === "none" ? 1 : easeOut(reveal);
+  const style = textStyleOf(item);
+  const ent = textEntrance(fx, reveal);
   const raw = (item.label || "TEXT").toUpperCase();
   const label = fx === "type" ? raw.slice(0, Math.ceil(raw.length * Math.min(1, reveal * 1.15))) : raw;
   const size = item.textSize ?? 2;
+  const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
   const col = item.color ?? "var(--board-pass)";
-  const op = fx === "fade" || fx === "rise" ? e : 1;
-  const dy = fx === "rise" ? (1 - e) * 2.5 : 0;
   const w = raw.length * size * 0.66 + size;
-  const body = (
-    <>
-      {item.textBg && <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.6} rx={size * 0.35} fill="var(--board-shadow)" opacity={0.85} />}
-      {item.text3d ? (
-        <text textAnchor="middle" dominantBaseline="central" fontSize={size * 1.8} fontWeight={900} fill={col} letterSpacing={size * 0.18} opacity={0.6}>{label}</text>
-      ) : (
+  let body;
+  if (style === "pill" || style === "pointer" || style === "count") {
+    const ink = contrastInk(hex);
+    const h = size * 1.7;
+    const bw = style === "count" ? Math.max(w * 0.9, h * 1.6) : w + size * 0.8;
+    const rx = style === "count" ? size * 0.35 : h / 2;
+    body = (
+      <>
+        <rect x={-bw / 2 + 0.25} y={-h / 2 + 0.35} width={bw} height={h} rx={rx} fill="var(--board-shadow)" opacity={0.55} />
+        {style === "pointer" && <path d={`M${-size * 0.45} ${h / 2 - 0.05} L0 ${h / 2 + size * 0.75} L${size * 0.45} ${h / 2 - 0.05} Z`} fill={hex} />}
+        <rect x={-bw / 2} y={-h / 2} width={bw} height={h} rx={rx} fill={hex} />
+        <rect x={-bw / 2} y={-h / 2} width={bw} height={h / 2} rx={rx} fill="#ffffff" opacity={0.14} />
+        <text textAnchor="middle" dominantBaseline="central" fontSize={size} fontWeight={900} fill={ink} letterSpacing={size * 0.08}>{label}</text>
+      </>
+    );
+  } else if (style === "painted") {
+    body = <text textAnchor="middle" dominantBaseline="central" fontSize={size * 1.8} fontWeight={900} fill={col} letterSpacing={size * 0.18} opacity={0.6}>{label}</text>;
+  } else {
+    body = (
+      <>
+        {item.textBg && <rect x={-w / 2} y={-size * 0.95} width={w} height={size * 1.6} rx={size * 0.35} fill="var(--board-shadow)" opacity={0.85} />}
         <text textAnchor="middle" fontSize={size} fontWeight={800} fill={col} letterSpacing={size * 0.1} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>{label}</text>
-      )}
-    </>
-  );
+      </>
+    );
+  }
   return (
-    <g opacity={op} transform={`translate(0 ${dy})`}>
+    <g opacity={ent.op} transform={`translate(${ent.dx} ${ent.dy}) scale(${Math.max(0, ent.scale)})`}>
       {body}
     </g>
   );

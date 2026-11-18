@@ -22,6 +22,8 @@ import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
+  textStyleOf,
+  type TextStyle,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight } from "lucide-react";
@@ -1174,13 +1176,31 @@ export function TacticsStudio() {
                       <SelectItem value="fade">Fade in</SelectItem>
                       <SelectItem value="rise">Rise + fade</SelectItem>
                       <SelectItem value="type">Typewriter</SelectItem>
+                      <SelectItem value="pop">Pop</SelectItem>
+                      <SelectItem value="slide">Slide in</SelectItem>
                     </SelectContent>
                   </Select>
                   <div className="grid grid-cols-3 gap-1">
                     {([["S", 1.5], ["M", 2], ["L", 3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={(selItem.textSize ?? 2) === v ? "default" : "outline"} onClick={() => patchItem({ textSize: v })}>{l}</Button>)}
                   </div>
-                  <label className="flex items-center justify-between text-xs">Painted on the pitch<Switch checked={!!selItem.text3d} onCheckedChange={(v) => patchItem({ text3d: v })} /></label>
-                  <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>
+                  <Select value={textStyleOf(selItem)} onValueChange={(v) => patchItem({ textStyle: v as TextStyle, text3d: v === "painted" })}>
+                    <SelectTrigger className="h-9" aria-label="Text style"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="plain">Plain</SelectItem>
+                      <SelectItem value="pill">Callout pill</SelectItem>
+                      <SelectItem value="pointer">Callout + pointer</SelectItem>
+                      <SelectItem value="count">Count badge (2 v 2)</SelectItem>
+                      <SelectItem value="painted">Painted on pitch</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {["pill", "pointer", "count"].includes(textStyleOf(selItem)) && (
+                    <div className="flex gap-1" aria-label="Badge colour presets">
+                      {([["Yellow", "#facc15"], ["Red", "#ef4444"], ["Cyan", "#22d3ee"], ["Green", "#10b981"], ["Grey", "#94a3b8"]] as const).map(([n, c]) => (
+                        <button key={n} type="button" title={n} aria-label={`${n} badge`} onClick={() => patchItem({ color: c })} className={`h-7 flex-1 rounded-full border-2 ${selItem.color === c ? "border-foreground" : "border-transparent"}`} style={{ background: c }} />
+                      ))}
+                    </div>
+                  )}
+                  {textStyleOf(selItem) === "plain" && <label className="flex items-center justify-between text-xs">Dark background<Switch checked={!!selItem.textBg} onCheckedChange={(v) => patchItem({ textBg: v })} /></label>}
                   <ColorPick label="Colour" value={selItem.color} onChange={(c) => patchItem({ color: c })} />
                 </>
               )}

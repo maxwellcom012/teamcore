@@ -209,3 +209,19 @@ describe("drawing edits carry forward", () => {
     expect(d.stages.map((s) => s.arrows.length)).toEqual([1, 1, 1, 1, 0]);
   });
 });
+
+import { textEntrance, textStyleOf } from "./model";
+describe("text callout badges", () => {
+  it("legacy painted text keeps its look", () => {
+    expect(textStyleOf({ text3d: true })).toBe("painted");
+    expect(textStyleOf({})).toBe("plain");
+    expect(textStyleOf({ textStyle: "pill", text3d: false })).toBe("pill");
+  });
+  it("pop and slide start hidden and end in place", () => {
+    for (const fx of ["pop", "slide"] as const) {
+      expect(textEntrance(fx, 0).op).toBe(0);
+      const end = textEntrance(fx, 1);
+      expect(end.op).toBe(1); expect(end.scale).toBeCloseTo(1); expect(end.dx).toBeCloseTo(0);
+    }
+  });
+});

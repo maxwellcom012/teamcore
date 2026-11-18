@@ -3,7 +3,26 @@
 
 export type Pt = { x: number; y: number };
 export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "bigGoal" | "text" | "mannequin" | "hurdle";
-export type TextFx = "none" | "fade" | "rise" | "type";
+export type TextFx = "none" | "fade" | "rise" | "type" | "pop" | "slide";
+export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted";
+/** Effective text style; legacy boards with text3d render as painted. */
+export function textStyleOf(item: Pick<BoardItem, "textStyle" | "text3d">): TextStyle {
+  return item.textStyle ?? (item.text3d ? "painted" : "plain");
+}
+/** Entrance animation state for a text at reveal r (0..1): opacity, scale, x/y offset. */
+export function textEntrance(fx: TextFx, r: number): { op: number; scale: number; dx: number; dy: number } {
+  const c = Math.min(1, Math.max(0, r));
+  const e = 1 - Math.pow(1 - c, 3);
+  if (fx === "pop") {
+    const k = 1.70158;
+    const t = c - 1;
+    return { op: Math.min(1, c * 3), scale: c === 0 ? 0 : 1 + (k + 1) * t ** 3 + k * t ** 2, dx: 0, dy: 0 };
+  }
+  if (fx === "slide") return { op: e, scale: 1, dx: -(1 - e) * 6, dy: 0 };
+  if (fx === "fade") return { op: e, scale: 1, dx: 0, dy: 0 };
+  if (fx === "rise") return { op: e, scale: 1, dx: 0, dy: (1 - e) * 2.5 };
+  return { op: 1, scale: 1, dx: 0, dy: 0 };
+}
 export type Team = "home" | "away" | "gk";
 
 export interface BoardItem {
@@ -23,6 +42,7 @@ export interface BoardItem {
   variant?: "flat" | "tall";
   /** Text options. */
   textFx?: TextFx;
+  textStyle?: TextStyle;
   text3d?: boolean;
   textSize?: number;
   textBg?: boolean;
