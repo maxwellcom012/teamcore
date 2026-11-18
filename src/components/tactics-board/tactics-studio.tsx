@@ -615,6 +615,17 @@ export function TacticsStudio() {
     setStageCam({ mode: "custom", center: fromDisplay(d, rotated), k: Math.round(Math.min(3, Math.max(1, c.k)) * 100) / 100 });
   };
   const captureView = () => saveView(cam);
+  // opening a stage shows its saved framing; stages without a custom framing show the full pitch
+  useEffect(() => {
+    if (playing) return;
+    const sc = docRef.current.stages[stage]?.camera;
+    if (sc?.mode === "custom" && sc.center && sc.k) {
+      const k = Math.min(3, Math.max(1, sc.k));
+      const d = toDisplay(sc.center, rotated);
+      setCam(clampCam({ k, x: centre.x - d.x * k, y: centre.y - d.y * k }));
+    } else setCam({ k: 1, x: 0, y: 0 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage, deckId, rotated]);
   // flat 2D pan (4 directions) and zoom for this stage; the board shows the framing and saves it
   const nudgeView = (dx: number, dy: number, zoom = 1) => {
     stop();
