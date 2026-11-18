@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { requireAnyPermission, requirePermission } from "@/lib/require-permission";
+import { crossRef, parsePhotoRef } from "@/lib/photo-ref";
 
 export type PlayerListItem = {
   id: string;
@@ -381,9 +382,18 @@ export const getPlayerPhotoSignedUrl = createServerFn({ method: "GET" })
   .handler(async ({ data, context }) => {
     if (!data.path) return { url: null as string | null };
     const { supabase } = context;
+    const ref = parsePhotoRef(data.path, "player-photos");
+    if (ref.bucket === "avatars") {
+      // Player-uploaded photo: only sign it if the caller can see a player row pointing at it.
+      const { data: row } = await supabase.from("players").select("id").eq("photo_path", data.path).limit(1).maybeSingle();
+      if (!row) return { url: null };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: signed } = await supabaseAdmin.storage.from("avatars").createSignedUrl(ref.path, 60 * 60);
+      return { url: signed?.signedUrl ?? null };
+    }
     const { data: signed, error } = await supabase.storage
       .from("player-photos")
-      .createSignedUrl(data.path, 60 * 60);
+      .createSignedUrl(ref.path, 60 * 60);
     if (error) throw new Error(error.message);
     return { url: signed?.signedUrl ?? null };
   });
@@ -399,6 +409,7 @@ export const setPlayerPhoto = createServerFn({ method: "POST" })
       .update({ photo_path: data.path, updated_by: userId })
       .eq("id", data.playerId);
     if (error) throw new Error(error.message);
+    await syncLinkedAvatar(data.playerId, crossRef("player-photos", data.path));
     return { ok: true };
   });
 
@@ -417,8 +428,10 @@ export const clearPlayerPhoto = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (player?.photo_path) {
-      await supabase.storage.from("player-photos").remove([player.photo_path]);
+      const ref = parsePhotoRef(player.photo_path, "player-photos");
+      if (ref.bucket === "player-photos") await supabase.storage.from("player-photos").remove([ref.path]);
     }
+    await syncLinkedAvatar(data.playerId, null);
     const { error } = await supabase
       .from("players")
       .update({ photo_path: null, updated_by: userId })
@@ -426,3 +439,11 @@ export const clearPlayerPhoto = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+/** Mirror the player's photo onto the linked account so it is one photo everywhere. */
+async function syncLinkedAvatar(playerId: string, avatar: string | null) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: p } = await supabaseAdmin.from("players").select("profile_id").eq("id", playerId).maybeSingle();
+  if (!p?.profile_id) return;
+  await supabaseAdmin.from("profiles").update({ avatar_url: avatar }).eq("id", p.profile_id);
+}

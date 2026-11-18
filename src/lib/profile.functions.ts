@@ -1,5 +1,11 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { crossRef, parsePhotoRef } from "@/lib/photo-ref";
+
+async function syncMyPlayerPhoto(userId: string, ref: string | null) {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  await supabaseAdmin.from("players").update({ photo_path: ref, updated_by: userId }).eq("profile_id", userId).is("deleted_at", null);
+}
 
 export const updateMyProfile = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -84,6 +90,7 @@ export const setMyAvatar = createServerFn({ method: "POST" })
         .remove([prev.avatar_url])
         .catch(() => {});
     }
+    await syncMyPlayerPhoto(userId, crossRef("avatars", data.path));
 
     return { ok: true, path: data.path };
   });
@@ -105,6 +112,7 @@ export const clearMyAvatar = createServerFn({ method: "POST" })
 
     const { error } = await supabase.from("profiles").update({ avatar_url: null }).eq("id", userId);
     if (error) throw new Error(error.message);
+    await syncMyPlayerPhoto(userId, null);
     return { ok: true };
   });
 
@@ -113,10 +121,19 @@ export const getAvatarSignedUrl = createServerFn({ method: "POST" })
   .inputValidator((input: { path: string | null }) => input)
   .handler(async ({ data, context }) => {
     if (!data.path) return { url: null as string | null };
-    const { supabase } = context;
+    const { supabase, userId } = context;
+    const ref = parsePhotoRef(data.path, "avatars");
+    if (ref.bucket === "player-photos") {
+      // Staff-uploaded photo shown on the player's own account.
+      const { data: me } = await supabase.from("profiles").select("avatar_url").eq("id", userId).maybeSingle();
+      if (me?.avatar_url !== data.path) return { url: null };
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: signed } = await supabaseAdmin.storage.from("player-photos").createSignedUrl(ref.path, 60 * 60);
+      return { url: signed?.signedUrl ?? null };
+    }
     const { data: signed, error } = await supabase.storage
       .from("avatars")
-      .createSignedUrl(data.path, 60 * 60);
+      .createSignedUrl(ref.path, 60 * 60);
     if (error) return { url: null };
     return { url: signed?.signedUrl ?? null };
   });
