@@ -324,7 +324,7 @@ function TextItem({ item, reveal }: { item: BoardItem; reveal: number }) {
   const fx = item.textFx ?? "none";
   const style = textStyleOf(item);
   const ent = textEntrance(fx, reveal);
-  const raw = (item.label || "TEXT").toUpperCase();
+  const raw = style === "count" ? item.label || "2 v 2" : (item.label || "TEXT").toUpperCase();
   const label = fx === "type" ? raw.slice(0, Math.ceil(raw.length * Math.min(1, reveal * 1.15))) : raw;
   const size = item.textSize ?? 2;
   const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
