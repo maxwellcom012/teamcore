@@ -276,7 +276,14 @@ export function TacticsStudio() {
   const hudHandle = (
     <button type="button" aria-label="Drag toolbar" title="Drag to move" className="cursor-grab touch-none px-1 text-muted-foreground active:cursor-grabbing"
       onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture(e.pointerId); hudDrag.current = { sx: e.clientX, sy: e.clientY, x: hud.x, y: hud.y }; }}
-      onPointerMove={(e) => { const d = hudDrag.current; if (d) setHud({ x: d.x + e.clientX - d.sx, y: d.y + e.clientY - d.sy }); }}
+      onPointerMove={(e) => {
+        const d = hudDrag.current; if (!d) return;
+        const bar = (e.currentTarget as HTMLElement).parentElement, box = bar?.parentElement;
+        if (!bar || !box) return;
+        const bw = bar.offsetWidth, bh = bar.offsetHeight, W = box.clientWidth, H = box.clientHeight;
+        const maxX = Math.max(0, (W - bw) / 2 - 8), maxY = Math.max(0, H - bh - 16);
+        setHud({ x: Math.max(-maxX, Math.min(maxX, d.x + e.clientX - d.sx)), y: Math.max(0, Math.min(maxY, d.y + e.clientY - d.sy)) });
+      }}
       onPointerUp={() => { hudDrag.current = null; }}>⋮⋮</button>
   );
   const hudMinBtn = <button type="button" aria-label="Minimise toolbar" title="Minimise" className="px-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setHudMin(true)}>─</button>;
@@ -1216,7 +1223,7 @@ export function TacticsStudio() {
                   <div className="grid grid-cols-3 gap-1">
                     {([["S", 1.5], ["M", 2], ["L", 3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={(selItem.textSize ?? 2) === v ? "default" : "outline"} onClick={() => patchItem({ textSize: v })}>{l}</Button>)}
                   </div>
-                  <Select value={textStyleOf(selItem)} onValueChange={(v) => patchItem({ textStyle: v as TextStyle, text3d: v === "painted", ...(v === "roster" && !selItem.roster ? { roster: [], label: "Bench", textSize: 1.5, textFx: "fade" } : {}) })}>
+                  <Select value={textStyleOf(selItem)} onValueChange={(v) => patchItem({ textStyle: v as TextStyle, text3d: v === "painted", ...(v === "roster" && !selItem.roster ? { roster: [], label: "Bench", textSize: 2, textFx: "fade" } : {}) })}>
                     <SelectTrigger className="h-9" aria-label="Text style"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="plain">Plain</SelectItem>

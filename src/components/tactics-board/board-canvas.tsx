@@ -387,7 +387,7 @@ function PulseRings({ clock }: { clock?: number }) {
 }
 
 function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string, string> }) {
-  const size = item.textSize ?? 2;
+  const size = (item.textSize ?? 2) * 1.5;
   const rows = item.roster ?? [];
   const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
   const w = size * 15;
