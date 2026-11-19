@@ -225,3 +225,34 @@ describe("text callout badges", () => {
     }
   });
 });
+
+import { convexHull, overloadCount, overloadHull, overloadLabel } from "./model";
+describe("overload zones", () => {
+  const doc: BoardDoc = {
+    version: 1, pitch: "full", style: "token",
+    items: [
+      { id: "a", kind: "player", team: "home" }, { id: "b", kind: "player", team: "home" }, { id: "k", kind: "player", team: "gk" },
+      { id: "x", kind: "player", team: "away" }, { id: "y", kind: "player", team: "away" }, { id: "c", kind: "cone" },
+    ],
+    stages: [{ positions: {}, arrows: [] }],
+  };
+  const m: FormationMarking = { id: "o", itemIds: ["a", "b", "k", "x", "y", "c"], style: "overload" };
+  it("counts our players (goalkeeper included) against opponents, ignoring equipment", () => {
+    expect(overloadCount(doc, m)).toEqual({ ours: 3, theirs: 2 });
+    expect(overloadLabel(doc, m)).toBe("3 v 2");
+  });
+  it("custom badge text replaces the automatic count; one side only shows a player count", () => {
+    expect(overloadLabel(doc, { ...m, label: "Overload left" })).toBe("Overload left");
+    expect(overloadLabel(doc, { ...m, itemIds: ["a", "b"] })).toBe("2 players");
+  });
+  it("hull keeps every player inside with the padding margin", () => {
+    const pts = [{ x: 10, y: 10 }, { x: 20, y: 10 }, { x: 15, y: 18 }, { x: 15, y: 12 }];
+    expect(convexHull(pts)).toHaveLength(3);
+    const hull = overloadHull(pts, 2.6);
+    const xs = hull.map((p) => p.x), ys = hull.map((p) => p.y);
+    expect(Math.min(...xs)).toBeCloseTo(7.4, 1);
+    expect(Math.max(...xs)).toBeCloseTo(22.6, 1);
+    expect(Math.min(...ys)).toBeCloseTo(7.4, 1);
+    expect(Math.max(...ys)).toBeCloseTo(20.6, 1);
+  });
+});

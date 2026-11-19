@@ -32,7 +32,7 @@ import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
-type Tool = "select" | "marking" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
+type Tool = "select" | "marking" | "overload" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
 type Sel = { type: "item" | "arrow" | "marking"; id: string } | null;
 type Cam = { k: number; x: number; y: number };
 
