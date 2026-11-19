@@ -283,6 +283,14 @@ export function removeArrowAt(doc: BoardDoc, stage: number, id: string): BoardDo
 export function markingVisibleAt(m: FormationMarking, stage: number): boolean {
   return (m.startStage ?? 0) <= stage && !(m.hiddenStages ?? []).includes(stage);
 }
+/** 0..1 visibility of a marking during playback: draws in when it first appears in a stage, fades out before a stage that hides it. */
+export function markingRevealAt(m: FormationMarking, time: number, stageCount: number): number {
+  const s = Math.min(Math.max(0, Math.floor(Math.max(0, time) / STAGE_SECONDS)), stageCount - 1);
+  if (!markingVisibleAt(m, s)) return 0;
+  const enter = s > 0 && markingVisibleAt(m, s - 1) ? 1 : revealAt(s, time);
+  const exit = s + 1 < stageCount && !markingVisibleAt(m, s + 1) ? Math.min(1, Math.max(0, ((s + 1) * STAGE_SECONDS - time) / 0.35)) : 1;
+  return Math.min(enter, exit);
+}
 /** Delete a marking from `stage` only; it is dropped entirely once no stage shows it. */
 export function removeMarkingAt(doc: BoardDoc, stage: number, id: string): BoardDoc {
   const m = doc.markings?.find((x) => x.id === id);

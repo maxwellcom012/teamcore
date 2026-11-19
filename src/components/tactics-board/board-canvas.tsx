@@ -302,8 +302,13 @@ function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: 
 }
 
 /** Overload / numerical-superiority zone: rounded hull around the linked players plus an optional count badge. */
-function OverloadShape({ points, selected, color, badge, rotated, onPointerDown }: { points: Pt[]; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
-  if (points.length === 0) return null;
+function OverloadShape({ points, selected, color, badge, rotated, onPointerDown, reveal = 1 }: { points: Pt[]; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void; reveal?: number }) {
+  if (points.length === 0 || reveal <= 0) return null;
+  const e = easeOut(reveal);
+  const cx = points.reduce((a, p) => a + p.x, 0) / points.length, cy = points.reduce((a, p) => a + p.y, 0) / points.length;
+  const sc = 0.85 + 0.15 * e;
+  const bp = Math.min(1, Math.max(0, (reveal - 0.45) / 0.55));
+  const bs = bp <= 0 ? 0 : 1 + 0.18 * Math.sin(bp * Math.PI) * (1 - bp * 0.4);
   const hull = overloadHull(points);
   const value = hull.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
   const col = color ?? "var(--board-spot)";
@@ -313,12 +318,12 @@ function OverloadShape({ points, selected, color, badge, rotated, onPointerDown 
   const at = rotated ? { x: top.x + 1.9, y: top.y } : { x: top.x, y: top.y - 1.9 };
   const bw = badge ? badge.length * 0.95 + 1.8 : 0;
   return (
-    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
+    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }} opacity={e} transform={reveal < 1 ? `translate(${cx} ${cy}) scale(${sc}) translate(${-cx} ${-cy})` : undefined}>
       <polygon points={value} fill={col} fillOpacity={0.2} stroke={col} strokeOpacity={0.25} strokeWidth={1.6} strokeLinejoin="round" />
       <polygon points={value} fill="none" stroke={col} strokeWidth={selected ? 0.5 : 0.34} strokeDasharray="1.2 0.7" strokeLinecap="round" strokeLinejoin="round" />
       {selected && <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.3} strokeLinejoin="round" pointerEvents="none" />}
       {badge && (
-        <g transform={`translate(${at.x} ${at.y})${rotated ? " rotate(90)" : ""}`} pointerEvents="none">
+        <g transform={`translate(${at.x} ${at.y})${rotated ? " rotate(90)" : ""}${reveal < 1 ? ` scale(${bs})` : ""}`} pointerEvents="none">
           <rect x={-bw / 2} y={-1.15} width={bw} height={2.3} rx={1.15} fill="var(--board-shadow)" opacity={0.5} transform="translate(0.15 0.2)" />
           <rect x={-bw / 2} y={-1.15} width={bw} height={2.3} rx={1.15} fill={col} />
           <text textAnchor="middle" dominantBaseline="central" fontSize={1.45} fontWeight={800} fill={ink} letterSpacing={0.05}>{badge}</text>
@@ -328,23 +333,26 @@ function OverloadShape({ points, selected, color, badge, rotated, onPointerDown 
   );
 }
 
-export function FormationMarkingShape({ points, style, selected, color, badge, rotated, onPointerDown }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void }) {
-  if (style === "overload") return <OverloadShape points={points} selected={selected} color={color} badge={badge} rotated={rotated} onPointerDown={onPointerDown} />;
-  if (points.length < 2) return null;
+export function FormationMarkingShape({ points, style, selected, color, badge, rotated, onPointerDown, reveal = 1 }: { points: Pt[]; style: FormationMarkingStyle; selected?: boolean; color?: string; badge?: string; rotated?: boolean; onPointerDown?: (e: React.PointerEvent) => void; reveal?: number }) {
+  if (style === "overload") return <OverloadShape points={points} selected={selected} color={color} badge={badge} rotated={rotated} onPointerDown={onPointerDown} reveal={reveal} />;
+  if (points.length < 2 || reveal <= 0) return null;
+  const re = easeOut(reveal);
+  // lines trace player-to-player; shaded fill fades in behind the traced outline
+  const trace = reveal < 1 ? { pathLength: 1, strokeDasharray: `${re} 1` } : {};
   const value = points.map((p) => `${p.x},${p.y}`).join(" ");
   const filled = style === "filled" && points.length >= 3;
   const col = color ?? "var(--board-spot)";
   const sw = selected ? 0.5 : 0.34;
   return (
-    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }}>
-      {filled && <polygon points={value} fill={col} opacity={0.18} />}
+    <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }} opacity={Math.min(1, reveal * 3)}>
+      {filled && <polygon points={value} fill={col} opacity={0.18 * re} />}
       {filled ? <polygon points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinejoin="round" pointerEvents="none" /> : <polyline points={value} fill="none" stroke={col} strokeOpacity={0.22} strokeWidth={1.4} strokeLinecap="round" strokeLinejoin="round" pointerEvents="none" />}
       {filled ? <polygon points={value} fill="transparent" stroke="transparent" strokeWidth={2.4} /> : <polyline points={value} fill="none" stroke="transparent" strokeWidth={2.4} />}
       {selected && (filled ? <polygon points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinejoin="round" /> : <polyline points={value} fill="none" stroke="var(--board-ink)" strokeWidth={0.9} opacity={0.35} strokeLinecap="round" strokeLinejoin="round" />)}
       {filled ? (
-        <polygon points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinejoin="round" />
+        <polygon points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinejoin="round" {...trace} />
       ) : (
-        <polyline points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" />
+        <polyline points={value} fill="none" stroke={col} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" {...trace} />
       )}
     </g>
   );

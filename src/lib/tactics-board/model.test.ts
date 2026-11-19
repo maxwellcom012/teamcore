@@ -271,3 +271,15 @@ describe("marking deletion is per stage", () => {
     expect(d.markings).toEqual([]);
   });
 });
+
+describe("markingRevealAt", () => {
+  it("draws in on its first stage, stays solid across shown stages, fades before a hidden stage", async () => {
+    const { markingRevealAt, STAGE_SECONDS: S } = await import("./model");
+    const m = { id: "m", itemIds: [], style: "overload" as const, startStage: 1, hiddenStages: [3] };
+    expect(markingRevealAt(m, 0.5 * S, 5)).toBe(0);
+    expect(markingRevealAt(m, 1 * S, 5)).toBe(0);
+    expect(markingRevealAt(m, 2.1 * S, 5)).toBe(1);
+    expect(markingRevealAt(m, 3 * S - 0.01, 5)).toBeLessThan(0.1);
+    expect(markingRevealAt(m, 3.5 * S, 5)).toBe(0);
+  });
+});

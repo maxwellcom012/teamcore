@@ -19,7 +19,7 @@ import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
-  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
@@ -542,7 +542,7 @@ export function TacticsStudio() {
   };
   const stop = () => { setPlaying(false); setTime(null); trailRef.current = []; };
 
-  const introKeys = [...cur.arrows.map((a) => a.id), ...doc.items.filter((i) => i.kind === "text").map((i) => i.id)].join("|");
+  const introKeys = [...cur.arrows.map((a) => a.id), ...doc.items.filter((i) => i.kind === "text").map((i) => i.id), ...(doc.markings ?? []).map((m) => m.id)].join("|");
   useEffect(() => {
     const keys = introKeys ? introKeys.split("|") : [];
     const seen = seenRef.current;
@@ -921,7 +921,7 @@ export function TacticsStudio() {
                 ));
               })()}
               {(doc.markings ?? []).filter((m) => markingVisibleAt(m, shownStage)).map((m) => (
-                <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id} rotated={rotated} badge={m.style === "overload" && m.showCount !== false ? overloadLabel(doc, m) : undefined}
+                <FormationMarkingShape key={m.id} reveal={animating ? markingRevealAt(m, time!, doc.stages.length) : introReveal(m.id)} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id} rotated={rotated} badge={m.style === "overload" && m.showCount !== false ? overloadLabel(doc, m) : undefined}
                   onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}
               {markDraft.length > 0 && <FormationMarkingShape points={markDraft.map((id) => cur.positions[id]).filter(Boolean)} style={markStyle} color={markColor} rotated={rotated} badge={markStyle === "overload" ? overloadLabel(doc, { id: "draft", itemIds: markDraft, style: "overload" }) : undefined} selected />}
