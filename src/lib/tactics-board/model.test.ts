@@ -256,3 +256,18 @@ describe("overload zones", () => {
     expect(Math.max(...ys)).toBeCloseTo(20.6, 1);
   });
 });
+
+import { removeMarkingAt, markingVisibleAt } from "./model";
+describe("marking deletion is per stage", () => {
+  const mk = () => ({ version: 1, pitch: "full", style: "token", items: [], stages: [0, 1, 2, 3, 4].map(() => ({ positions: {}, arrows: [] })), markings: [{ id: "o", itemIds: ["a", "b"], style: "overload", startStage: 1 }] } as unknown as BoardDoc);
+  it("deleting in stages 4 and 5 keeps it in stages 2 and 3", () => {
+    const d = mk();
+    removeMarkingAt(d, 3, "o"); removeMarkingAt(d, 4, "o");
+    expect([0, 1, 2, 3, 4].map((i) => markingVisibleAt(d.markings![0], i))).toEqual([false, true, true, false, false]);
+  });
+  it("removed entirely once deleted from every stage it showed in", () => {
+    const d = mk();
+    [1, 2, 3, 4].forEach((i) => removeMarkingAt(d, i, "o"));
+    expect(d.markings).toEqual([]);
+  });
+});

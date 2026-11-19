@@ -19,7 +19,7 @@ import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
 import {
-  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
+  ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
   ballInNet,
@@ -349,7 +349,7 @@ export function TacticsStudio() {
         d.items = d.items.filter((i) => i.id !== sel.id);
         d.markings = (d.markings ?? []).map((m) => ({ ...m, itemIds: m.itemIds.filter((x) => x !== sel.id) })).filter((m) => m.itemIds.length >= 2);
       } else if (sel.type === "marking") {
-        d.markings = (d.markings ?? []).filter((m) => m.id !== sel.id);
+        removeMarkingAt(d, stage, sel.id);
       } else removeArrowAt(d, stage, sel.id);
       return d;
     });
@@ -362,13 +362,14 @@ export function TacticsStudio() {
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
       d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      markingsAfterDuplicate(d, stage);
       return d;
     });
     setStage(stage + 1);
   };
   const deleteStage = () => {
     if (doc.stages.length < 2) return;
-    update((d) => { d.stages.splice(stage, 1); return d; });
+    update((d) => { d.stages.splice(stage, 1); markingsAfterDelete(d, stage); return d; });
     setStage(Math.max(0, stage - 1));
   };
 
@@ -919,7 +920,7 @@ export function TacticsStudio() {
                     onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; setResizing(a.id); drag.current = { mode: "resize", id: a.id, fx, fy }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
                 ));
               })()}
-              {(doc.markings ?? []).filter((m) => (m.startStage ?? 0) <= shownStage).map((m) => (
+              {(doc.markings ?? []).filter((m) => markingVisibleAt(m, shownStage)).map((m) => (
                 <FormationMarkingShape key={m.id} points={markingPoints(doc, m, stage, animating ? time! : undefined)} style={m.style} color={m.color} selected={sel?.id === m.id} rotated={rotated} badge={m.style === "overload" && m.showCount !== false ? overloadLabel(doc, m) : undefined}
                   onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "marking", id: m.id }); }} />
               ))}

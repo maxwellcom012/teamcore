@@ -145,6 +145,8 @@ export interface FormationMarking {
   color?: string;
   /** First stage the marking appears in (shown from here onward). */
   startStage?: number;
+  /** Stages where this marking was deleted (hidden there only; other stages keep it). */
+  hiddenStages?: number[];
   /** Overload only: custom badge text; empty = automatic "3 v 2" count. */
   label?: string;
   /** Overload only: show the badge (default true). */
@@ -275,6 +277,36 @@ export function editArrowForward(doc: BoardDoc, stage: number, id: string, edit:
 export function removeArrowAt(doc: BoardDoc, stage: number, id: string): BoardDoc {
   const s = doc.stages[stage];
   if (s) s.arrows = s.arrows.filter((a) => a.id !== id);
+  return doc;
+}
+/** Is a player-linked marking shown in `stage`? (from startStage onward, minus stages it was deleted from) */
+export function markingVisibleAt(m: FormationMarking, stage: number): boolean {
+  return (m.startStage ?? 0) <= stage && !(m.hiddenStages ?? []).includes(stage);
+}
+/** Delete a marking from `stage` only; it is dropped entirely once no stage shows it. */
+export function removeMarkingAt(doc: BoardDoc, stage: number, id: string): BoardDoc {
+  const m = doc.markings?.find((x) => x.id === id);
+  if (!m) return doc;
+  m.hiddenStages = [...new Set([...(m.hiddenStages ?? []), stage])].sort((a, b) => a - b);
+  if (!doc.stages.some((_, i) => markingVisibleAt(m, i))) doc.markings = doc.markings!.filter((x) => x.id !== id);
+  return doc;
+}
+/** Keep marking stage indices aligned after inserting a copy of `stage` right after it. */
+export function markingsAfterDuplicate(doc: BoardDoc, stage: number): BoardDoc {
+  for (const m of doc.markings ?? []) {
+    if ((m.startStage ?? 0) > stage) m.startStage = (m.startStage ?? 0) + 1;
+    const h = (m.hiddenStages ?? []).map((i) => (i > stage ? i + 1 : i));
+    if (h.includes(stage)) h.push(stage + 1);
+    if (m.hiddenStages) m.hiddenStages = h.sort((a, b) => a - b);
+  }
+  return doc;
+}
+/** Keep marking stage indices aligned after deleting `stage`. */
+export function markingsAfterDelete(doc: BoardDoc, stage: number): BoardDoc {
+  for (const m of doc.markings ?? []) {
+    if ((m.startStage ?? 0) > stage) m.startStage = (m.startStage ?? 0) - 1;
+    if (m.hiddenStages) m.hiddenStages = m.hiddenStages.filter((i) => i !== stage).map((i) => (i > stage ? i - 1 : i));
+  }
   return doc;
 }
 /** Remove a drawing from `stage` and every later stage; earlier stages keep it. */
@@ -526,6 +558,8 @@ export function moveStage(doc: BoardDoc, from: number, to: number): BoardDoc {
   if (to < 0 || to >= doc.stages.length || from === to) return doc;
   const [st] = doc.stages.splice(from, 1);
   doc.stages.splice(to, 0, st);
+  const map = (i: number) => (i === from ? to : from < to ? (i > from && i <= to ? i - 1 : i) : (i >= to && i < from ? i + 1 : i));
+  for (const m of doc.markings ?? []) if (m.hiddenStages) m.hiddenStages = m.hiddenStages.map(map).sort((a, b) => a - b);
   return doc;
 }
 
