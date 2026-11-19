@@ -538,7 +538,7 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _unused = [RunMotion, FacingVisor];
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing, inNet = false, photos }: { photos?: Record<string, string>; inNet?: boolean; tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing, inNet = false, photos, playerScale = 1 }: { playerScale?: number; photos?: Record<string, string>; inNet?: boolean; tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -605,10 +605,10 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
           </g>
         )}
         {pulse && <PulseRings clock={clock} />}
-        {selected && <circle r={3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
-        {item.kind === "player" && <g transform="scale(1.35)">{style === "kit" && !usePhoto ? <Kit item={shown} turn={turn} /> : <Token item={shown} photo={usePhoto ? photo : undefined} turn={turn} />}</g>}
+        {selected && <circle r={item.kind === "player" ? 3 * playerScale : 3} fill="none" stroke="var(--board-pass)" strokeWidth={0.25} strokeDasharray="0.6 0.4" />}
+        {item.kind === "player" && <g transform={`scale(${(1.35 * playerScale).toFixed(3)})`}>{style === "kit" && !usePhoto ? <Kit item={shown} turn={turn} /> : <Token item={shown} photo={usePhoto ? photo : undefined} turn={turn} />}</g>}
         {item.kind === "player" && showName && item.label && (
-          <text y={-2.9} textAnchor="middle" fontSize={1.3} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
+          <text y={-2.9 * playerScale} textAnchor="middle" fontSize={1.3 * Math.max(0.75, playerScale)} fontWeight={700} fill="var(--board-ink)" style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.25}>
             {item.label.toUpperCase()}
           </text>
         )}

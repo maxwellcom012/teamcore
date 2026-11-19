@@ -971,7 +971,7 @@ export function TacticsStudio() {
                 const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={broadcast} tilt={broadcast ? Math.cos((BROADCAST_TILT_DEG * Math.PI) / 180) : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} photos={it.roster ? photos.data : undefined} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={broadcast} tilt={broadcast ? Math.cos((BROADCAST_TILT_DEG * Math.PI) / 180) : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} photos={it.roster ? photos.data : undefined} playerScale={doc.playerScale ?? 1} />
                   </g>
                 );
               }); })()}
@@ -1137,6 +1137,13 @@ export function TacticsStudio() {
           <div className="grid grid-cols-2 gap-1">
             <Button size="sm" variant={doc.style === "token" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "token" }))}>3D tokens</Button>
             <Button size="sm" variant={doc.style === "kit" ? "default" : "outline"} onClick={() => update((d) => ({ ...d, style: "kit" }))}>Kits</Button>
+          </div>
+          <div className="flex items-center justify-between text-xs text-muted-foreground"><span>Player size</span><span>{Math.round((doc.playerScale ?? 1) * 100)}%</span></div>
+          <Slider aria-label="Player size" min={50} max={150} step={5} value={[Math.round((doc.playerScale ?? 1) * 100)]} onValueChange={([v]) => update((d) => ({ ...d, playerScale: v / 100 }))} />
+          <div className="grid grid-cols-3 gap-1">
+            {([[0.7, "Small"], [1, "Normal"], [1.25, "Large"]] as [number, string][]).map(([v, l]) => (
+              <Button key={l} size="sm" variant={(doc.playerScale ?? 1) === v ? "default" : "outline"} onClick={() => update((d) => ({ ...d, playerScale: v }))}>{l}</Button>
+            ))}
           </div>
           <Select value={doc.labelMode ?? "both"} onValueChange={(v) => update((d) => ({ ...d, labelMode: v as LabelMode }))}>
             <SelectTrigger className="h-9" aria-label="Player labels"><SelectValue /></SelectTrigger>

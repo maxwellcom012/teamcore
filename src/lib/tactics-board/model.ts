@@ -167,6 +167,8 @@ export interface BoardDoc {
   orientation?: Orientation;
   theme?: PitchTheme;
   labelMode?: LabelMode;
+  /** Size multiplier for every player (0.5–1.5, default 1). */
+  playerScale?: number;
   items: BoardItem[];
   /** Player-linked tactical lines/areas; positions always come from the stages. */
   markings?: FormationMarking[];
