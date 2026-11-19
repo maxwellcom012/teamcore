@@ -21,7 +21,7 @@ import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as 
 import {
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
-  type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type ItemKind, type Pt, type Team,
+  type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
   ballInNet,
   textStyleOf,
   type TextStyle,
@@ -338,6 +338,49 @@ export function TacticsStudio() {
       return d;
     });
     setSel({ type: "item", id: kind === "ball" ? "ball" : id });
+  };
+
+  // ---------- copy / paste (works across boards via local storage) ----------
+  const CLIP_KEY = "tcboard:clipboard:v1";
+  const copySel = () => {
+    const ids = multi.length ? multi : sel?.type === "item" ? [sel.id] : [];
+    const items = doc.items.filter((i) => ids.includes(i.id) && cur.positions[i.id]).map((i) => ({ item: structuredClone(i), pos: structuredClone(cur.positions[i.id]) }));
+    const arrows = sel?.type === "arrow" ? cur.arrows.filter((a) => a.id === sel.id).map((a) => structuredClone(a)) : [];
+    const markings = (doc.markings ?? []).filter((m) => (sel?.type === "marking" && m.id === sel.id) || (ids.length > 1 && m.itemIds.every((x) => ids.includes(x)))).map((m) => structuredClone(m));
+    if (sel?.type === "marking") markings.forEach((m) => m.itemIds.forEach((x) => { const i = doc.items.find((k) => k.id === x); if (i && cur.positions[x] && !items.some((c) => c.item.id === x)) items.push({ item: structuredClone(i), pos: structuredClone(cur.positions[x]) }); }));
+    if (!items.length && !arrows.length) return toast.info("Select something to copy");
+    localStorage.setItem(CLIP_KEY, JSON.stringify({ items, arrows, markings }));
+    toast.success(`Copied ${items.length + arrows.length} element${items.length + arrows.length === 1 ? "" : "s"}`);
+  };
+  const pasteClip = () => {
+    let clip: { items: { item: BoardItem; pos: Pt }[]; arrows: BoardArrow[]; markings: FormationMarking[] } | null = null;
+    try { clip = JSON.parse(localStorage.getItem(CLIP_KEY) ?? "null"); } catch { clip = null; }
+    if (!clip || (!clip.items?.length && !clip.arrows?.length)) return toast.info("Nothing to paste");
+    const map: Record<string, string> = {};
+    const newIds: string[] = [];
+    const off = 2;
+    update((d) => {
+      for (const { item, pos } of clip!.items) {
+        if (item.kind === "ball" && d.items.some((i) => i.kind === "ball")) continue;
+        const id = item.kind === "ball" ? "ball" : uid();
+        map[item.id] = id; newIds.push(id);
+        d.items.push({ ...item, id });
+        d.stages.forEach((st, i) => { if (i >= stage) st.positions[id] = { ...pos, x: pos.x + off, y: pos.y + off }; });
+      }
+      for (const a of clip!.arrows) {
+        const first: BoardArrow = { ...a, id: uid(), origin: undefined, from: { ...a.from, x: a.from.x + off, y: a.from.y + off }, to: { ...a.to, x: a.to.x + off, y: a.to.y + off } };
+        d.stages[stage].arrows.push(first);
+        if (isAnnotation(first.kind)) d.stages.forEach((st, i) => { if (i > stage) st.arrows.push({ ...structuredClone(first), id: uid(), origin: first.id }); });
+      }
+      for (const m of clip!.markings ?? []) {
+        const itemIds = m.itemIds.map((x) => map[x]).filter(Boolean);
+        if (itemIds.length >= 2) d.markings = [...(d.markings ?? []), { ...m, id: uid(), itemIds, startStage: stage, hiddenStages: undefined }];
+      }
+      return d;
+    });
+    setSel(null); setMulti(newIds.length > 1 ? newIds : []);
+    if (newIds.length === 1) setSel({ type: "item", id: newIds[0] });
+    toast.success("Pasted");
   };
 
   const removeSel = () => {
@@ -806,6 +849,9 @@ export function TacticsStudio() {
         return;
       }
       if (e.key === "Delete" || e.key === "Backspace") removeSel();
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copySel(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") { e.preventDefault(); pasteClip(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { e.preventDefault(); copySel(); pasteClip(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAll(); }
       if (multi.length && e.key.startsWith("Arrow")) { e.preventDefault(); const st = e.shiftKey ? 2 : 0.5; moveMany(multi, e.key === "ArrowRight" ? st : e.key === "ArrowLeft" ? -st : 0, e.key === "ArrowDown" ? st : e.key === "ArrowUp" ? -st : 0); }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1089,7 +1135,7 @@ export function TacticsStudio() {
           </div>
           <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
           <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
-          {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button></span>}
+          {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button> · <button type="button" className="underline" onClick={copySel}>copy</button></span>}
         </div>
       </div>
 
