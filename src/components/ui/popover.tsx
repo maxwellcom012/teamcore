@@ -1,3 +1,4 @@
+import { useFullscreenContainer } from "@/hooks/use-fullscreen-container";
 import * as React from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 
@@ -13,7 +14,7 @@ const PopoverContent = React.forwardRef<
   React.ElementRef<typeof PopoverPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
 >(({ className, align = "center", sideOffset = 4, ...props }, ref) => (
-  <PopoverPrimitive.Portal>
+  <PopoverPrimitive.Portal container={useFullscreenContainer()}>
     <PopoverPrimitive.Content
       ref={ref}
       align={align}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useFullscreenContainer } from "@/hooks/use-fullscreen-container";
 import * as React from "react";
 import * as SelectPrimitive from "@radix-ui/react-select";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
@@ -64,7 +65,7 @@ const SelectContent = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof SelectPrimitive.Content>
 >(({ className, children, position = "popper", ...props }, ref) => (
-  <SelectPrimitive.Portal>
+  <SelectPrimitive.Portal container={useFullscreenContainer()}>
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
