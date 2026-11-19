@@ -264,6 +264,22 @@ export function TacticsStudio() {
   const undo = () => { const p = pastRef.current.pop(); if (!p) return; futureRef.current.push(docRef.current); setDoc(p); setStage((s) => Math.min(s, p.stages.length - 1)); setSel(null); setHist((n) => n + 1); };
   const redo = () => { const n = futureRef.current.pop(); if (!n) return; pastRef.current.push(docRef.current); setDoc(n); setStage((s) => Math.min(s, n.stages.length - 1)); setSel(null); setHist((x) => x + 1); };
   const [dragFrom, setDragFrom] = useState<{ id: string; p: Pt } | null>(null);
+  const [hud, setHud] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [hudMin, setHudMin] = useState(false);
+  const hudDrag = useRef<{ sx: number; sy: number; x: number; y: number } | null>(null);
+  const hudProps = (label: string) => ({
+    role: "toolbar" as const,
+    "aria-label": label,
+    style: { transform: `translate(calc(-50% + ${hud.x}px), ${hud.y}px)`, opacity: dragFrom ? 0 : undefined, pointerEvents: dragFrom ? ("none" as const) : undefined },
+    className: "absolute left-1/2 top-2 z-10 flex flex-wrap items-center gap-1 rounded-lg border border-border bg-card/60 p-1 opacity-70 shadow-lg backdrop-blur-sm transition-opacity hover:opacity-100",
+  });
+  const hudHandle = (
+    <button type="button" aria-label="Drag toolbar" title="Drag to move" className="cursor-grab touch-none px-1 text-muted-foreground active:cursor-grabbing"
+      onPointerDown={(e) => { e.stopPropagation(); (e.target as HTMLElement).setPointerCapture(e.pointerId); hudDrag.current = { sx: e.clientX, sy: e.clientY, x: hud.x, y: hud.y }; }}
+      onPointerMove={(e) => { const d = hudDrag.current; if (d) setHud({ x: d.x + e.clientX - d.sx, y: d.y + e.clientY - d.sy }); }}
+      onPointerUp={() => { hudDrag.current = null; }}>⋮⋮</button>
+  );
+  const hudMinBtn = <button type="button" aria-label="Minimise toolbar" title="Minimise" className="px-1 text-xs text-muted-foreground hover:text-foreground" onClick={() => setHudMin(true)}>─</button>;
   /** The movement a selected player/ball's curve edits: its move INTO this stage when it moved, else its next move. */
   const moveSeg = (id: string): { from: number; a?: Pt; b?: Pt } => {
     const moved = (a?: Pt, b?: Pt) => !!a && !!b && Math.hypot(b.x - a.x, b.y - a.y) >= 0.5;
@@ -665,14 +681,14 @@ export function TacticsStudio() {
   const roster = useQuery({
     queryKey: ["tactics-board", "roster"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("players").select("id,display_name,full_name,first_name,last_name,jersey_number,photo_path").is("deleted_at", null).order("jersey_number", { ascending: true, nullsFirst: false });
+      const { data, error } = await supabase.from("players").select("id,display_name,full_name,first_name,last_name,jersey_number,photo_path,primary_position").is("deleted_at", null).order("jersey_number", { ascending: true, nullsFirst: false });
       if (error) throw error;
-      return (data ?? []).map((p) => ({ id: p.id, number: p.jersey_number, photo: p.photo_path, name: p.display_name || p.full_name || `${p.first_name} ${p.last_name}`.trim() }));
+      return (data ?? []).map((p) => ({ id: p.id, number: p.jersey_number, photo: p.photo_path, position: p.primary_position as string | null, name: p.display_name || p.full_name || `${p.first_name} ${p.last_name}`.trim() }));
     },
     staleTime: 5 * 60_000,
   });
   // player photos as data URLs so they also render in downloaded pictures/videos
-  const photoPaths = [...new Set(doc.items.map((i) => i.photoPath).filter((x): x is string => !!x))].sort();
+  const photoPaths = [...new Set(doc.items.flatMap((i) => [i.photoPath, ...(i.roster ?? []).map((r) => r.photoPath)]).filter((x): x is string => !!x))].sort();
   const photos = useQuery({
     queryKey: ["tactics-board", "photos", photoPaths],
     enabled: photoPaths.length > 0,
@@ -947,7 +963,7 @@ export function TacticsStudio() {
                 const mv = animating && (it.kind === "player" || it.kind === "ball") ? velocityAt(doc, it.id, time!) ?? undefined : undefined;
                 return (
                   <g key={it.id} onPointerDown={(e) => onItemDown(e, it.id)} style={{ cursor: tool === "select" ? "move" : undefined }}>
-                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={broadcast} tilt={broadcast ? Math.cos((BROADCAST_TILT_DEG * Math.PI) / 180) : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} />
+                    <ItemShape item={it} p={p} style={doc.style} lift={it.kind === "ball" ? lift : 0} trail={it.kind === "ball" && animating ? trailRef.current : undefined} selected={sel?.id === it.id || markDraft.includes(it.id) || multi.includes(it.id)} spot={isSpotlit(doc, shownStage, it.id)} pulse={isPulsed(doc, shownStage, it.id)} clock={animating ? time! : undefined} motion={mv} facing={it.kind === "player" ? facing(it.id, mv) : undefined} photo={photoOf(it)} reveal={it.kind !== "text" ? 1 : animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id)} rotated={rotated} labelMode={doc.labelMode} stand={broadcast} tilt={broadcast ? Math.cos((BROADCAST_TILT_DEG * Math.PI) / 180) : 1} inNet={it.kind === "ball" && ballInNet(p, goalAt)} photos={it.roster ? photos.data : undefined} />
                   </g>
                 );
               }); })()}
@@ -964,13 +980,13 @@ export function TacticsStudio() {
               return <CeilingBeam key={`beam-${it.id}`} x={q.x} y={q.y} top={frame.y} k={effCam.k} />;
             })}
           </svg>
-          {selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
+          {!hudMin && selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
             const seg = moveSeg(selItem.id);
             const mv = doc.stages[seg.from].moves?.[selItem.id] ?? { bend: 0 };
             const setMove = (m: Partial<{ bend: number; lofted: boolean }>) => update((d) => { const st = d.stages[seg.from]; st.moves = { ...st.moves, [selItem.id]: { ...(st.moves?.[selItem.id] ?? { bend: 0 }), ...m } }; return d; });
             const hasNext = !!seg.a || stage > 0;
             return (
-              <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Next move">
+              <div {...hudProps("Next move")}>{hudHandle}
                 <span className="px-1 text-xs font-semibold text-muted-foreground">{seg.a ? (seg.from < stage ? "Move into this stage" : "Next move") : "Move style"}</span>
                 {([["Straight", 0], ["↶ Curve left", -0.3], ["Curve right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" className="h-7 text-xs" variant={Math.abs(mv.bend - v) < 0.01 ? "default" : "ghost"} onClick={() => setMove({ bend: v })}>{l}</Button>)}
                 <div className="w-20 px-1"><Slider value={[mv.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => setMove({ bend: v })} aria-label="Move curve" /></div>
@@ -979,21 +995,22 @@ export function TacticsStudio() {
                   <Button size="sm" className="h-7 text-xs" variant={!mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: false })}>Ground</Button>
                   <Button size="sm" className="h-7 text-xs" variant={mv.lofted ? "default" : "ghost"} onClick={() => setMove({ lofted: true })}>High ball</Button>
                 </>}
-                {!hasNext && <span className="px-1 text-[11px] text-muted-foreground">Pick a curve, then drag him</span>}
+                {!hasNext && <span className="px-1 text-[11px] text-muted-foreground">Pick a curve, then drag him</span>}{hudMinBtn}
               </div>
             );
           })()}
-          {selArrow && !animating && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
-            <div className="absolute left-1/2 top-2 z-10 flex -translate-x-1/2 flex-wrap items-center gap-1 rounded-lg border border-border bg-card/95 p-1 shadow-lg backdrop-blur" role="toolbar" aria-label="Arrow options">
+          {!hudMin && selArrow && !animating && (selArrow.kind === "run" || selArrow.kind === "pass" || selArrow.kind === "dribble") && (
+            <div {...hudProps("Arrow options")}>{hudHandle}
               {selArrow.kind === "pass" && <>
                 <Button size="sm" className="h-7 text-xs" variant={!selArrow.lofted ? "default" : "ghost"} onClick={() => patchArrow({ lofted: false })}>Ground pass</Button>
                 <Button size="sm" className="h-7 text-xs" variant={selArrow.lofted ? "default" : "ghost"} onClick={() => patchArrow({ lofted: true })}>High long ball</Button>
                 <div className="mx-0.5 h-5 w-px bg-border" />
               </>}
               {([["↶ Left", -0.3], ["Straight", 0], ["Right ↷", 0.3]] as const).map(([l, v]) => <Button key={l} size="sm" className="h-7 text-xs" variant={Math.abs(selArrow.bend - v) < 0.01 ? "default" : "ghost"} onClick={() => patchArrow({ bend: v })}>{l}</Button>)}
-              <div className="w-24 px-1"><Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Curve amount" /></div>
+              <div className="w-24 px-1"><Slider value={[selArrow.bend]} min={-0.6} max={0.6} step={0.02} onValueChange={([v]) => patchArrow({ bend: v })} aria-label="Curve amount" /></div>{hudMinBtn}
             </div>
           )}
+          {hudMin && !animating && ((selItem && (selItem.kind === "player" || selItem.kind === "ball")) || (selArrow && ["run", "pass", "dribble"].includes(selArrow.kind))) && <button type="button" onClick={() => setHudMin(false)} className="absolute right-2 top-2 z-10 rounded-md border border-border bg-card/70 px-2 py-1 text-xs font-semibold shadow backdrop-blur-sm">Move options</button>}
           {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — fully editable</p>}
           {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
         </div>
@@ -1199,7 +1216,7 @@ export function TacticsStudio() {
                   <div className="grid grid-cols-3 gap-1">
                     {([["S", 1.5], ["M", 2], ["L", 3]] as const).map(([l, v]) => <Button key={l} size="sm" variant={(selItem.textSize ?? 2) === v ? "default" : "outline"} onClick={() => patchItem({ textSize: v })}>{l}</Button>)}
                   </div>
-                  <Select value={textStyleOf(selItem)} onValueChange={(v) => patchItem({ textStyle: v as TextStyle, text3d: v === "painted" })}>
+                  <Select value={textStyleOf(selItem)} onValueChange={(v) => patchItem({ textStyle: v as TextStyle, text3d: v === "painted", ...(v === "roster" && !selItem.roster ? { roster: [], label: "Bench", textSize: 1.5, textFx: "fade" } : {}) })}>
                     <SelectTrigger className="h-9" aria-label="Text style"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="plain">Plain</SelectItem>
@@ -1207,9 +1224,33 @@ export function TacticsStudio() {
                       <SelectItem value="pointer">Callout + pointer</SelectItem>
                       <SelectItem value="count">Count badge (2 v 2)</SelectItem>
                       <SelectItem value="painted">Painted on pitch</SelectItem>
+                      <SelectItem value="roster">Squad list (lineup / bench)</SelectItem>
                     </SelectContent>
                   </Select>
-                  {["pill", "pointer", "count"].includes(textStyleOf(selItem)) && (
+                  {textStyleOf(selItem) === "roster" && (() => {
+                    const rows = selItem.roster ?? [];
+                    const has = (id: string) => rows.some((r) => r.playerId === id);
+                    const toRow = (r: NonNullable<typeof roster.data>[number]) => ({ playerId: r.id, name: r.name, number: r.number, position: r.position, photoPath: r.photo });
+                    const onPitch = new Set(doc.items.filter((i) => i.kind === "player" && i.playerId && cur.positions[i.id]).map((i) => i.playerId!));
+                    return (
+                      <div className="space-y-1.5">
+                        <div className="grid grid-cols-2 gap-1">
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: (roster.data ?? []).filter((r) => onPitch.has(r.id)).map(toRow), label: "Starting XI" })}>Players on pitch</Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: (roster.data ?? []).filter((r) => !onPitch.has(r.id)).slice(0, 12).map(toRow), label: "Bench" })}>Auto-fill bench</Button>
+                        </div>
+                        <div className="max-h-56 space-y-0.5 overflow-y-auto rounded-md border border-border p-1" aria-label="Squad list players">
+                          {(roster.data ?? []).map((r) => (
+                            <label key={r.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-muted">
+                              <input type="checkbox" checked={has(r.id)} onChange={(e) => patchItem({ roster: e.target.checked ? [...rows, toRow(r)] : rows.filter((x) => x.playerId !== r.id) })} />
+                              <span className="w-6 text-muted-foreground">{r.number ?? ""}</span><span className="flex-1 truncate">{r.name}</span><span className="text-muted-foreground">{r.position ?? ""}</span>
+                            </label>
+                          ))}
+                        </div>
+                        <p className="text-[11px] text-muted-foreground">{rows.length} players · title is the text above.</p>
+                      </div>
+                    );
+                  })()}
+                  {["pill", "pointer", "count", "roster"].includes(textStyleOf(selItem)) && (
                     <div className="flex gap-1" aria-label="Badge colour presets">
                       {([["Yellow", "#facc15"], ["Red", "#ef4444"], ["Cyan", "#22d3ee"], ["Green", "#10b981"], ["Grey", "#94a3b8"]] as const).map(([n, c]) => (
                         <button key={n} type="button" title={n} aria-label={`${n} badge`} onClick={() => patchItem({ color: c })} className={`h-7 flex-1 rounded-full border-2 ${selItem.color === c ? "border-foreground" : "border-transparent"}`} style={{ background: c }} />

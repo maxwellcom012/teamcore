@@ -4,7 +4,11 @@
 export type Pt = { x: number; y: number };
 export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "bigGoal" | "text" | "mannequin" | "hurdle";
 export type TextFx = "none" | "fade" | "rise" | "type" | "pop" | "slide";
-export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted";
+export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted" | "roster";
+/** One row of a squad list card (snapshot of the linked squad player). */
+export interface RosterRow { playerId?: string; name: string; number?: number | null; position?: string | null; photoPath?: string | null }
+/** Card height in metres for a squad list with n rows. */
+export const rosterCardHeight = (n: number, size = 2) => size * 2.2 + Math.max(1, n) * size * 1.45 + size * 0.4;
 /** Effective text style; legacy boards with text3d render as painted. */
 export function textStyleOf(item: Pick<BoardItem, "textStyle" | "text3d">): TextStyle {
   return item.textStyle ?? (item.text3d ? "painted" : "plain");
@@ -46,6 +50,8 @@ export interface BoardItem {
   text3d?: boolean;
   textSize?: number;
   textBg?: boolean;
+  /** Squad list card rows (textStyle "roster"). */
+  roster?: RosterRow[];
   /** Equipment orientation in degrees (clockwise). */
   angle?: number;
 }

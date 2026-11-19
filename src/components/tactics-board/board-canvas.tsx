@@ -6,6 +6,7 @@ import {
   contrastInk,
   textEntrance,
   textStyleOf,
+  rosterCardHeight,
   controlPoint,
   equipColor,
   overloadHull,
@@ -385,10 +386,53 @@ function PulseRings({ clock }: { clock?: number }) {
   );
 }
 
-function TextItem({ item, reveal }: { item: BoardItem; reveal: number }) {
+function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string, string> }) {
+  const size = item.textSize ?? 2;
+  const rows = item.roster ?? [];
+  const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
+  const w = size * 15;
+  const h = rosterCardHeight(rows.length, size);
+  const rh = size * 1.45;
+  const title = (item.label || "BENCH").toUpperCase();
+  return (
+    <g transform={`translate(${-w / 2} ${-h / 2})`}>
+      <rect x={0.3} y={0.4} width={w} height={h} rx={size * 0.5} fill="var(--board-shadow)" opacity={0.5} />
+      <rect width={w} height={h} rx={size * 0.5} fill="#0b1220" fillOpacity={0.86} stroke="#ffffff" strokeOpacity={0.15} strokeWidth={0.1} />
+      <rect width={size * 0.3} height={size * 2} x={size * 0.6} y={size * 0.5} rx={size * 0.1} fill={hex} />
+      <text x={size * 1.3} y={size * 1.5} fontSize={size * 0.95} fontWeight={900} fill="#ffffff" letterSpacing={size * 0.08}>{title}</text>
+      {rows.length === 0 && <text x={size * 1.3} y={size * 3.3} fontSize={size * 0.6} fill="#ffffff" opacity={0.6}>Pick players in the side panel</text>}
+      {rows.map((r, i) => {
+        const y = size * 2.6 + i * rh;
+        const cy = y + rh / 2;
+        const ph = r.photoPath ? photos?.[r.photoPath] : undefined;
+        const cid = `rc-${item.id}-${i}`;
+        const pr = rh * 0.38;
+        return (
+          <g key={i}>
+            {i > 0 && <line x1={size * 0.6} x2={w - size * 0.6} y1={y} y2={y} stroke="#ffffff" strokeOpacity={0.08} strokeWidth={0.06} />}
+            <text x={size * 1.6} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={size * 0.7} fontWeight={900} fill={hex}>{r.number ?? ""}</text>
+            <circle cx={size * 3.3} cy={cy} r={pr} fill="#334155" />
+            {ph ? (<>
+              <defs><clipPath id={cid}><circle cx={size * 3.3} cy={cy} r={pr} /></clipPath></defs>
+              <image href={ph} x={size * 3.3 - pr} y={cy - pr} width={pr * 2} height={pr * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#${cid})`} />
+            </>) : <text x={size * 3.3} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={size * 0.5} fontWeight={800} fill="#ffffff" opacity={0.8}>{r.name.slice(0, 1).toUpperCase()}</text>}
+            <text x={size * 4.4} y={cy} dominantBaseline="central" fontSize={size * 0.68} fontWeight={700} fill="#ffffff">{r.name.length > 20 ? r.name.slice(0, 19) + "…" : r.name}</text>
+            {r.position && <>
+              <rect x={w - size * 3} y={cy - size * 0.42} width={size * 2.3} height={size * 0.84} rx={size * 0.2} fill={hex} fillOpacity={0.2} stroke={hex} strokeWidth={0.06} />
+              <text x={w - size * 1.85} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={size * 0.5} fontWeight={800} fill={hex}>{r.position}</text>
+            </>}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
+
+function TextItem({ item, reveal, photos }: { item: BoardItem; reveal: number; photos?: Record<string, string> }) {
   const fx = item.textFx ?? "none";
   const style = textStyleOf(item);
   const ent = textEntrance(fx, reveal);
+  if (style === "roster") return <g opacity={ent.op} transform={`translate(${ent.dx} ${ent.dy}) scale(${Math.max(0, ent.scale)})`}><RosterCard item={item} photos={photos} /></g>;
   const raw = style === "count" ? item.label || "2 v 2" : (item.label || "TEXT").toUpperCase();
   const label = fx === "type" ? raw.slice(0, Math.ceil(raw.length * Math.min(1, reveal * 1.15))) : raw;
   const size = item.textSize ?? 2;
@@ -486,7 +530,7 @@ function RunMotion({ p, v, clock }: { p: Pt; v: Pt; clock: number }) {
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 const _unused = [RunMotion, FacingVisor];
-export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing, inNet = false }: { inNet?: boolean; tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
+export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pulse, clock, photo, reveal = 1, rotated, labelMode = "both", stand = false, tilt = 1, motion, facing, inNet = false, photos }: { photos?: Record<string, string>; inNet?: boolean; tilt?: number; facing?: number; motion?: Pt; item: BoardItem; p: Pt; style: PlayerStyle; lift?: number; trail?: Pt[]; selected?: boolean; spot?: boolean; pulse?: boolean; clock?: number; photo?: string; reveal?: number; rotated?: boolean; labelMode?: LabelMode; stand?: boolean }) {
   const wantsPhoto = labelMode === "photo" || labelMode === "photo-name";
   const usePhoto = item.kind === "player" && wantsPhoto && !!photo;
   const showNum = labelMode === "both" || labelMode === "number" || (wantsPhoto && !photo);
@@ -641,7 +685,7 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
         )}
         {item.kind === "goal" && <GoalFrame w={5} d={1.8} />}
         {item.kind === "bigGoal" && <GoalFrame w={7.32} d={2.2} />}
-        {item.kind === "text" && <TextItem item={item} reveal={reveal} />}
+        {item.kind === "text" && <TextItem item={item} reveal={reveal} photos={photos} />}
       </g>
     </g>
   );
