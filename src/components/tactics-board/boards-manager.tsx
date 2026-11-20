@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Folder, FolderOpen, FolderPlus, Pencil, Trash2, FileText, Check, X } from "lucide-react";
+import { Folder, FolderOpen, FolderPlus, Pencil, Trash2, FileText, Check, X, Copy, Search } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,8 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [newFolder, setNewFolder] = useState("");
-  const shown = decks.filter((d) => folderOf(d) === active);
+  const [q, setQ] = useState("");
+  const shown = decks.filter((d) => (q.trim() ? d.title.toLowerCase().includes(q.trim().toLowerCase()) : folderOf(d) === active));
   const refresh = () => qc.invalidateQueries({ queryKey: ["tactics-board", "decks"] });
 
   const patch = useMutation({
@@ -124,7 +125,7 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Saved boards</DialogTitle>
           <DialogDescription>Open, rename, move, duplicate or delete boards and organise them into folders.</DialogDescription>
@@ -138,35 +139,49 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
               <Button size="icon" variant="outline" className="h-8 w-8 shrink-0" aria-label="Create folder" onClick={createFolder}><FolderPlus className="h-4 w-4" /></Button>
             </div>
           </div>
-          <div className="max-h-[55vh] space-y-1.5 overflow-y-auto">
-            {shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">No boards in this folder.</p>}
+          <div className="min-w-0 space-y-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+              <Input className="h-9 pl-8" placeholder="Search all boards" value={q} onChange={(e) => setQ(e.target.value)} />
+            </div>
+            <div className="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
+            {shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{q.trim() ? "No boards match your search." : "No boards in this folder."}</p>}
             {shown.map((d) => (
-              <div key={d.id} className={cn("flex flex-wrap items-center gap-2 rounded-lg border border-border/60 p-2", d.id === currentId && "border-primary/60 bg-primary/5")}>
-                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+              <div key={d.id} className={cn("group rounded-lg border border-border/60 p-2.5 transition-colors hover:bg-muted/40", d.id === currentId && "border-primary/60 bg-primary/5")}>
                 {editing === `b:${d.id}` ? (
-                  <div className="flex flex-1 items-center gap-1">
+                  <div className="flex items-center gap-1">
                     <Input autoFocus className="h-8" value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") renameBoard(d.id, draft); if (e.key === "Escape") setEditing(null); }} />
                     <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Confirm" onClick={() => renameBoard(d.id, draft)}><Check className="h-4 w-4" /></Button>
                     <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Cancel" onClick={() => setEditing(null)}><X className="h-4 w-4" /></Button>
                   </div>
                 ) : (
-                  <button className="min-w-0 flex-1 text-left" onClick={() => { onOpen(d.id); onOpenChange(false); }}>
-                    <div className="truncate text-sm font-medium">{d.title}</div>
-                    <div className="text-xs text-muted-foreground">Updated {new Date(d.updated_at).toLocaleDateString()}</div>
-                  </button>
+                  <div className="flex items-start gap-2">
+                    <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
+                    <button className="min-w-0 flex-1 text-left" title={d.title} onClick={() => { onOpen(d.id); onOpenChange(false); }}>
+                      <div className="break-words text-sm font-medium leading-snug">{d.title}</div>
+                      <div className="mt-0.5 text-xs text-muted-foreground">
+                        Updated {new Date(d.updated_at).toLocaleDateString()}
+                        {q.trim() && <> · {folderOf(d) || "Unfiled"}</>}
+                        {d.id === currentId && <span className="ml-1 text-primary">· Open now</span>}
+                      </div>
+                    </button>
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <Select value={folderOf(d) || UNFILED} onValueChange={(v) => moveBoard(d.id, v === UNFILED ? "" : v)}>
+                        <SelectTrigger className="h-8 w-28 text-xs" aria-label="Move to folder"><Folder className="mr-1 h-3.5 w-3.5 shrink-0" /><SelectValue /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={UNFILED}>Unfiled</SelectItem>
+                          {folders.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Rename ${d.title}`} title="Rename" onClick={() => { setEditing(`b:${d.id}`); setDraft(d.title); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Duplicate ${d.title}`} title="Duplicate" onClick={() => duplicate(d)}><Copy className="h-3.5 w-3.5" /></Button>
+                      <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" aria-label={`Delete ${d.title}`} title="Delete" onClick={() => deleteBoard(d.id, d.title)}><Trash2 className="h-3.5 w-3.5" /></Button>
+                    </div>
+                  </div>
                 )}
-                <Select value={folderOf(d) || UNFILED} onValueChange={(v) => moveBoard(d.id, v === UNFILED ? "" : v)}>
-                  <SelectTrigger className="h-8 w-36" aria-label="Move to folder"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={UNFILED}>Unfiled</SelectItem>
-                    {folders.map((f) => <SelectItem key={f} value={f}>{f}</SelectItem>)}
-                  </SelectContent>
-                </Select>
-                <Button size="sm" variant="ghost" className="h-8" onClick={() => { setEditing(`b:${d.id}`); setDraft(d.title); }}><Pencil className="h-3.5 w-3.5" /></Button>
-                <Button size="sm" variant="ghost" className="h-8" onClick={() => duplicate(d)}>Duplicate</Button>
-                <Button size="sm" variant="ghost" className="h-8 text-destructive" aria-label={`Delete ${d.title}`} onClick={() => deleteBoard(d.id, d.title)}><Trash2 className="h-3.5 w-3.5" /></Button>
               </div>
             ))}
+            </div>
           </div>
         </div>
       </DialogContent>
