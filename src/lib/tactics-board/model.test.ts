@@ -308,3 +308,27 @@ describe("pitch line glow", () => {
     expect((doc as { stages: { glowLines?: string[] }[] }).stages[0]?.glowLines).toBeUndefined();
   });
 });
+
+import { offsideState as offS, type BoardItem as BI } from "./model";
+describe("offside line", () => {
+  const items: BI[] = [
+    { id: "gk2", kind: "player", team: "away" }, { id: "d1", kind: "player", team: "away" }, { id: "d2", kind: "player", team: "away" },
+    { id: "f1", kind: "player", team: "home" }, { id: "f2", kind: "player", team: "home" }, { id: "b", kind: "ball" },
+  ];
+  const pos: Record<string, { x: number; y: number }> = { gk2: { x: 103, y: 34 }, d1: { x: 80, y: 30 }, d2: { x: 76, y: 40 }, f1: { x: 82, y: 32 }, f2: { x: 78, y: 20 }, b: { x: 60, y: 34 } };
+  const at = (id: string) => pos[id] ?? null;
+  it("uses the second-last defender and flags attackers beyond it", () => {
+    const r = offS(items, at, "right");
+    expect(r?.x).toBe(80);
+    expect(r?.offside).toEqual(["f1"]);
+  });
+  it("is never behind the ball", () => {
+    const r = offS(items, (id) => (id === "b" ? { x: 90, y: 34 } : at(id)), "right");
+    expect(r?.x).toBe(90);
+    expect(r?.offside).toEqual([]);
+  });
+  it("never inside the attackers' own half", () => {
+    const r = offS(items, (id) => (id.startsWith("d") ? { x: 40, y: 34 } : id === "gk2" ? { x: 45, y: 34 } : id === "b" ? { x: 30, y: 34 } : at(id)), "right");
+    expect(r?.x).toBe(52.5);
+  });
+});

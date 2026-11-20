@@ -133,6 +133,8 @@ export interface BoardStage {
   skip?: boolean;
   /** Pitch-line ids glowing in this stage only (see PITCH_LINES). */
   glowLines?: string[];
+  /** Auto offside line for this stage: "right" = our attack (opponents defend x=105), "left" = their attack. */
+  offside?: "right" | "left";
 }
 
 /** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
@@ -686,4 +688,23 @@ export function snapToGuides(p: Pt, others: Pt[], tol = 0.7): { p: Pt; gx?: numb
   const gx = best(p.x, [...others.map((o) => o.x), ...GUIDE_X]);
   const gy = best(p.y, [...others.map((o) => o.y), ...GUIDE_Y]);
   return { p: { x: gx ?? p.x, y: gy ?? p.y }, gx, gy };
+}
+
+
+/**
+ * Offside line for one attack direction: the second-last defender, never behind the ball
+ * and never inside the attackers' own half. Returns the line x and attackers beyond it.
+ */
+export function offsideState(items: BoardItem[], posOf: (id: string) => Pt | null, side: "right" | "left"): { x: number; offside: string[] } | null {
+  const players = items.filter((it) => it.kind === "player");
+  const isDef = (t?: Team) => (side === "right" ? t === "away" : t !== "away");
+  const isAtt = (t?: Team) => (side === "right" ? t === "home" : t === "away");
+  const dir = side === "right" ? 1 : -1;
+  const depth = players.filter((it) => isDef(it.team)).map((it) => posOf(it.id)).filter((p): p is Pt => !!p).map((p) => p.x * dir).sort((a, b) => b - a);
+  if (!depth.length) return null;
+  const ball = items.find((it) => it.kind === "ball");
+  const bp = ball ? posOf(ball.id) : null;
+  const line = Math.max(depth[1] ?? depth[0]!, bp ? bp.x * dir : -Infinity, (PITCH_W / 2) * dir);
+  const offside = players.filter((it) => isAtt(it.team)).filter((it) => { const p = posOf(it.id); return !!p && p.x * dir > line + 0.05; }).map((it) => it.id);
+  return { x: line * dir, offside };
 }

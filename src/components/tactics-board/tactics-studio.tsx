@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import { playableDoc, PITCH_LINES, toggleGlowLine, snapToGuides,
+import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, snapToGuides,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -407,7 +407,7 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, offside: src.offside, pulses: src.pulses ? [...src.pulses] : undefined });
       markingsAfterDuplicate(d, stage);
       return d;
     });
@@ -925,7 +925,16 @@ export function TacticsStudio() {
           <Popover>
             <PopoverTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" title="Highlight pitch lines" aria-label="Highlight pitch lines"><Sparkles className="h-4 w-4" /></Button></PopoverTrigger>
             <PopoverContent className="w-56 space-y-1.5 p-3">
-              <p className="text-xs font-medium">Glowing lines in stage {stage + 1}</p>
+              <p className="text-xs font-medium">Offside line in stage {stage + 1}</p>
+              <Select value={doc.stages[stage]?.offside ?? "off"} onValueChange={(v) => update((d) => { const st = d.stages[stage]; if (st) st.offside = v === "off" ? undefined : (v as "right" | "left"); return d; })}>
+                <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="off">Off</SelectItem>
+                  <SelectItem value="right">Our attack (vs. opponents)</SelectItem>
+                  <SelectItem value="left">Their attack (vs. our line)</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="pt-1 text-xs font-medium">Glowing lines in stage {stage + 1}</p>
               {PITCH_LINES.map((l) => (
                 <label key={l.id} className="flex items-center justify-between text-xs">{l.label}
                   <Switch checked={(doc.stages[stage]?.glowLines ?? []).includes(l.id)} onCheckedChange={() => update((d) => toggleGlowLine(d, stage, l.id))} />
@@ -990,6 +999,23 @@ export function TacticsStudio() {
                     <path d={L.d} stroke="var(--board-ink)" strokeWidth={0.35} pathLength={1} className="board-line-trace" />
                   </g>;
                 })}
+                {(() => {
+                  const side = doc.stages[shownStage]?.offside;
+                  if (!side) return null;
+                  const o = offsideState(doc.items, livePos, side);
+                  if (!o) return null;
+                  const gx = side === "right" ? PITCH_W : 0;
+                  return <g>
+                    <rect x={Math.min(o.x, gx)} y={0} width={Math.abs(gx - o.x)} height={PITCH_H} fill="var(--destructive)" opacity={0.1} />
+                    <line x1={o.x} y1={0} x2={o.x} y2={PITCH_H} stroke="var(--destructive)" strokeWidth={1.2} opacity={0.3} />
+                    <line x1={o.x} y1={0} x2={o.x} y2={PITCH_H} stroke="var(--destructive)" strokeWidth={0.3} />
+                    <g transform={`translate(${o.x} 2.2)${rotated ? " rotate(90)" : ""}`}>
+                      <rect x={-4.6} y={-1} width={9.2} height={2} rx={1} fill="var(--destructive)" opacity={0.92} />
+                      <text textAnchor="middle" dominantBaseline="central" fontSize={1.15} fontWeight={800} fill="var(--destructive-foreground)">OFFSIDE LINE</text>
+                    </g>
+                    {o.offside.map((id) => { const p = livePos(id); return p ? <circle key={id} cx={p.x} cy={p.y} r={2.3} fill="none" stroke="var(--destructive)" strokeWidth={0.4} className="board-line-glow" /> : null; })}
+                  </g>;
+                })()}
               </g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
                 <ArrowShape key={a.id} a={a} clock={animating ? time! : undefined} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
