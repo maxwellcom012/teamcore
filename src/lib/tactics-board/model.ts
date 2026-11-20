@@ -131,6 +131,8 @@ export interface BoardStage {
   moves?: Record<string, ItemMove>;
   /** Temporarily skipped in Play and video export; kept for editing. */
   skip?: boolean;
+  /** Pitch-line ids glowing in this stage only (see PITCH_LINES). */
+  glowLines?: string[];
 }
 
 /** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
@@ -647,4 +649,41 @@ export function smoothPath(pts: Pt[]): string {
     d += ` Q${pts[i].x} ${pts[i].y} ${i === pts.length - 2 ? pts[i + 1].x : mx} ${i === pts.length - 2 ? pts[i + 1].y : my}`;
   }
   return d;
+}
+
+
+/** Highlightable pitch markings, as SVG path data in pitch metres. */
+export const PITCH_LINES: { id: string; label: string; d: string }[] = [
+  { id: "halfway", label: "Halfway line", d: `M${PITCH_W / 2} 0 L${PITCH_W / 2} ${PITCH_H}` },
+  { id: "circle", label: "Centre circle", d: `M${PITCH_W / 2 - 9.15} 34 a9.15 9.15 0 1 0 18.3 0 a9.15 9.15 0 1 0 -18.3 0` },
+  { id: "box-l", label: "Penalty box (left)", d: "M0 13.84 L16.5 13.84 L16.5 54.16 L0 54.16" },
+  { id: "box-r", label: "Penalty box (right)", d: `M${PITCH_W} 13.84 L${PITCH_W - 16.5} 13.84 L${PITCH_W - 16.5} 54.16 L${PITCH_W} 54.16` },
+  { id: "six-l", label: "Six-yard box (left)", d: "M0 24.84 L5.5 24.84 L5.5 43.16 L0 43.16" },
+  { id: "six-r", label: "Six-yard box (right)", d: `M${PITCH_W} 24.84 L${PITCH_W - 5.5} 24.84 L${PITCH_W - 5.5} 43.16 L${PITCH_W} 43.16` },
+  { id: "hs-top", label: "Half-space (top)", d: `M0 13.84 L${PITCH_W} 13.84 M0 24.84 L${PITCH_W} 24.84` },
+  { id: "hs-bot", label: "Half-space (bottom)", d: `M0 43.16 L${PITCH_W} 43.16 M0 54.16 L${PITCH_W} 54.16` },
+  { id: "touch", label: "Touchlines", d: `M0 0 L${PITCH_W} 0 M0 ${PITCH_H} L${PITCH_W} ${PITCH_H}` },
+];
+
+export function toggleGlowLine(doc: BoardDoc, stage: number, id: string): BoardDoc {
+  const st = doc.stages[stage];
+  if (!st) return doc;
+  const cur = st.glowLines ?? [];
+  st.glowLines = cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id];
+  return doc;
+}
+
+const GUIDE_X = [0, 5.5, 11, 16.5, PITCH_W / 2, PITCH_W - 16.5, PITCH_W - 11, PITCH_W - 5.5, PITCH_W];
+const GUIDE_Y = [0, 13.84, 24.84, PITCH_H / 2, 43.16, 54.16, PITCH_H];
+
+/** Smart guides: snap a dragged point onto other items' x/y or key pitch lines within `tol` metres. */
+export function snapToGuides(p: Pt, others: Pt[], tol = 0.7): { p: Pt; gx?: number; gy?: number } {
+  const best = (v: number, cands: number[]) => {
+    let hit: number | undefined, dist = tol;
+    for (const c of cands) { const d = Math.abs(c - v); if (d <= dist) { dist = d; hit = c; } }
+    return hit;
+  };
+  const gx = best(p.x, [...others.map((o) => o.x), ...GUIDE_X]);
+  const gy = best(p.y, [...others.map((o) => o.y), ...GUIDE_Y]);
+  return { p: { x: gx ?? p.x, y: gy ?? p.y }, gx, gy };
 }

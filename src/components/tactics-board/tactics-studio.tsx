@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import { playableDoc,
+import { playableDoc, PITCH_LINES, toggleGlowLine, snapToGuides,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -27,7 +27,7 @@ import { playableDoc,
   type TextStyle,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -191,6 +191,8 @@ export function TacticsStudio() {
   const svgRef = useRef<SVGSVGElement>(null);
   const worldRef = useRef<SVGGElement>(null);
   const drag = useRef<{ mode: "item"; id: string } | { mode: "pan"; last: Pt } | { mode: "arrow"; from: Pt; id: string } | { mode: "group"; last: Pt } | { mode: "box"; from: Pt } | { mode: "bend"; id: string; from: number } | { mode: "resize"; id: string; fx: number; fy: number } | { mode: "areaMove"; id: string; last: Pt } | null>(null);
+  const [guides, setGuides] = useState<{ gx?: number; gy?: number } | null>(null);
+  const [snapOn, setSnapOn] = useState(true);
   const [resizing, setResizing] = useState<string | null>(null);
   const trailRef = useRef<Pt[]>([]);
   const facingRef = useRef<Record<string, number>>({});
@@ -405,7 +407,7 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       markingsAfterDuplicate(d, stage);
       return d;
     });
@@ -474,7 +476,17 @@ export function TacticsStudio() {
   const onMove = (e: React.PointerEvent) => {
     const d = drag.current;
     if (!d) return;
-    if (d.mode === "item") setPos(d.id, toWorld(e));
+    if (d.mode === "item") {
+      const w = toWorld(e);
+      if (!snapOn || e.altKey) { setGuides(null); setPos(d.id, w); }
+      else {
+        const pos = doc.stages[stage]?.positions ?? {};
+        const others = Object.entries(pos).filter(([k]) => k !== d.id).map(([, v]) => v);
+        const r = snapToGuides(w, others);
+        setGuides(r.gx !== undefined || r.gy !== undefined ? { gx: r.gx, gy: r.gy } : null);
+        setPos(d.id, r.p);
+      }
+    }
     else if (d.mode === "resize") {
       const w = toWorld(e);
       if (Math.abs(w.x - d.fx) < 1 || Math.abs(w.y - d.fy) < 1) return;
@@ -508,6 +520,7 @@ export function TacticsStudio() {
     drag.current = null;
     quietRef.current = false;
     setResizing(null);
+    setGuides(null);
     setDragFrom(null);
     if (d?.mode === "box" && box) {
       const x0 = Math.min(box.a.x, box.b.x), x1 = Math.max(box.a.x, box.b.x), y0 = Math.min(box.a.y, box.b.y), y1 = Math.max(box.a.y, box.b.y);
@@ -908,6 +921,18 @@ export function TacticsStudio() {
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={!sel}><Trash2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={undo} disabled={!pastRef.current.length || animating}><Undo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
+          <Button size="icon" variant={snapOn ? "secondary" : "ghost"} className="h-9 w-9" title="Smart alignment guides (hold Alt to move freely)" aria-label="Smart alignment guides" aria-pressed={snapOn} onClick={() => setSnapOn((v) => !v)}><Magnet className="h-4 w-4" /></Button>
+          <Popover>
+            <PopoverTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" title="Highlight pitch lines" aria-label="Highlight pitch lines"><Sparkles className="h-4 w-4" /></Button></PopoverTrigger>
+            <PopoverContent className="w-56 space-y-1.5 p-3">
+              <p className="text-xs font-medium">Glowing lines in stage {stage + 1}</p>
+              {PITCH_LINES.map((l) => (
+                <label key={l.id} className="flex items-center justify-between text-xs">{l.label}
+                  <Switch checked={(doc.stages[stage]?.glowLines ?? []).includes(l.id)} onCheckedChange={() => update((d) => toggleGlowLine(d, stage, l.id))} />
+                </label>
+              ))}
+            </PopoverContent>
+          </Popover>
           </ToolbarSection>
           <div className="ml-auto flex shrink-0 items-center gap-0.5">
             <Button size="icon" variant="ghost" className="h-9 w-9" aria-label="Zoom out" onClick={() => zoomAt(centre, cam.k / 1.25)}><ZoomOut className="h-4 w-4" /></Button>
@@ -955,6 +980,17 @@ export function TacticsStudio() {
             <g transform={camTransform}>
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
+              <g pointerEvents="none">
+                {(doc.stages[shownStage]?.glowLines ?? []).map((id) => {
+                  const L = PITCH_LINES.find((l) => l.id === id);
+                  if (!L) return null;
+                  return <g key={id} fill="none" strokeLinecap="round" className="board-line-glow">
+                    <path d={L.d} stroke="var(--board-pass)" strokeWidth={2.4} opacity={0.18} />
+                    <path d={L.d} stroke="var(--board-pass)" strokeWidth={1.1} opacity={0.45} />
+                    <path d={L.d} stroke="var(--board-ink)" strokeWidth={0.35} pathLength={1} className="board-line-trace" />
+                  </g>;
+                })}
+              </g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
                 <ArrowShape key={a.id} a={a} clock={animating ? time! : undefined} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
               ))}
@@ -1011,6 +1047,10 @@ export function TacticsStudio() {
                     onPointerDown={(e) => { e.stopPropagation(); snapshot(); quietRef.current = true; drag.current = { mode: "bend", id: selItem.id, from: seg.from }; (e.target as Element).setPointerCapture?.(e.pointerId); }} />
                 </g>;
               })()}
+              {guides && <g pointerEvents="none" stroke="var(--board-pass)" strokeWidth={0.18} strokeDasharray="0.9 0.6" opacity={0.95}>
+                {guides.gx !== undefined && <line x1={guides.gx} y1={-3} x2={guides.gx} y2={71} />}
+                {guides.gy !== undefined && <line x1={-3} y1={guides.gy} x2={108} y2={guides.gy} />}
+              </g>}
               {draftArrow && <ArrowShape dims a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
               {items.filter((it) => it.kind === "text" && it.targetId && textStyleOf(it) === "card").map((it) => {
                 const a = livePos(it.id), b = livePos(it.targetId!);

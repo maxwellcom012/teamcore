@@ -283,3 +283,28 @@ describe("markingRevealAt", () => {
     expect(markingRevealAt(m, 3.5 * S, 5)).toBe(0);
   });
 });
+
+import { snapToGuides as snapG, toggleGlowLine as toggleG } from "./model";
+describe("smart guides", () => {
+  it("snaps onto a teammate's line within 0.7 m", () => {
+    const r = snapG({ x: 40.5, y: 20 }, [{ x: 40, y: 60 }]);
+    expect(r.p.x).toBe(40);
+    expect(r.gx).toBe(40);
+  });
+  it("does not snap beyond tolerance", () => {
+    const r = snapG({ x: 41, y: 20 }, [{ x: 40, y: 60 }]);
+    expect(r.gx).toBeUndefined();
+    expect(r.p.x).toBe(41);
+  });
+  it("snaps to halfway line", () => {
+    expect(snapG({ x: 52.9, y: 30 }, []).p.x).toBe(52.5);
+  });
+});
+describe("pitch line glow", () => {
+  it("toggles only in the given stage", () => {
+    const doc = { stages: [{ positions: {}, arrows: [] }, { positions: {}, arrows: [] }] } as never;
+    toggleG(doc, 1, "halfway");
+    expect((doc as { stages: { glowLines?: string[] }[] }).stages[1]?.glowLines).toEqual(["halfway"]);
+    expect((doc as { stages: { glowLines?: string[] }[] }).stages[0]?.glowLines).toBeUndefined();
+  });
+});

@@ -444,3 +444,10 @@ main > div { animation: page-rise 380ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .board-theme-blueprint { --board-night-a: oklch(0.36 0.1 250); --board-night-b: oklch(0.31 0.09 250); --board-grass-a: oklch(0.36 0.1 250); --board-grass-b: oklch(0.31 0.09 250); }
 .board-theme-noir { --board-night-a: oklch(0.17 0.004 120); --board-night-b: oklch(0.14 0.004 120); --board-grass-a: oklch(0.17 0.004 120); --board-grass-b: oklch(0.14 0.004 120); --board-line: oklch(0.85 0 0 / 0.55); }
 .board-theme-chalk { --board-night-a: oklch(0.32 0.01 150); --board-night-b: oklch(0.28 0.01 150); --board-grass-a: oklch(0.32 0.01 150); --board-grass-b: oklch(0.28 0.01 150); }
+
+/* Tactics Board: glowing pitch lines — laser trace then soft pulse */
+.board-line-glow { animation: board-line-pulse 1.8s ease-in-out infinite; }
+.board-line-trace { stroke-dasharray: 1; stroke-dashoffset: 1; animation: board-line-draw 0.9s ease-out forwards; }
+@keyframes board-line-pulse { 0%, 100% { opacity: 0.75; } 50% { opacity: 1; } }
+@keyframes board-line-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .board-line-glow, .board-line-trace { animation: none; stroke-dashoffset: 0; } }
