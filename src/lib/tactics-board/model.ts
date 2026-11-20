@@ -137,6 +137,10 @@ export interface BoardStage {
   offside?: "right" | "left";
   /** Player ids casting a cover shadow (blocked passing cone away from the ball) in this stage only. */
   shadows?: string[];
+  /** Player id → viewing direction in degrees (0 = towards x+, clockwise) for a scan cone, this stage only. */
+  scans?: Record<string, number>;
+  /** Player ids emitting a pressing / action shockwave in this stage only. */
+  waves?: string[];
 }
 
 /** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
@@ -731,4 +735,36 @@ export function coverShadow(ball: Pt, p: Pt, len = 18, block = 1.6): { apex: Pt;
   const half = Math.min(0.6, Math.max(0.17, Math.atan(block / d)));
   const rot = (a: number) => ({ x: p.x + (ux * Math.cos(a) - uy * Math.sin(a)) * len, y: p.y + (ux * Math.sin(a) + uy * Math.cos(a)) * len });
   return { apex: p, left: rot(-half), right: rot(half), tip: { x: p.x + ux * len, y: p.y + uy * len }, half };
+}
+
+
+export function setScan(doc: BoardDoc, stage: number, id: string, angle: number | null): BoardDoc {
+  const s = doc.stages[stage];
+  if (!s) return doc;
+  const next = { ...(s.scans ?? {}) };
+  if (angle === null) delete next[id];
+  else next[id] = ((Math.round(angle) % 360) + 360) % 360;
+  s.scans = Object.keys(next).length ? next : undefined;
+  return doc;
+}
+
+export function setWave(doc: BoardDoc, stage: number, id: string, on: boolean): BoardDoc {
+  const s = doc.stages[stage];
+  if (!s) return doc;
+  const cur = s.waves ?? [];
+  s.waves = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id);
+  return doc;
+}
+
+/** Degrees from a player towards a point (0 = x+, clockwise in pitch coordinates). */
+export function angleTo(from: Pt, to: Pt): number {
+  return ((Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 360) % 360;
+}
+
+/** Scan-cone wedge path: field of vision of `fov` degrees, `len` metres deep. */
+export function scanConePath(p: Pt, angleDeg: number, fov = 70, len = 14): string {
+  const a = (angleDeg * Math.PI) / 180, h = (fov * Math.PI) / 360;
+  const l = { x: p.x + Math.cos(a - h) * len, y: p.y + Math.sin(a - h) * len };
+  const r = { x: p.x + Math.cos(a + h) * len, y: p.y + Math.sin(a + h) * len };
+  return `M${p.x} ${p.y} L${l.x} ${l.y} A${len} ${len} 0 0 1 ${r.x} ${r.y} Z`;
 }

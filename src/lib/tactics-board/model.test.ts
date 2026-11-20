@@ -347,3 +347,17 @@ describe("cover shadow", () => {
     expect(cs({ x: 40, y: 34 }, { x: 40.5, y: 34 })).toBeNull();
   });
 });
+
+import { setScan as sScan, angleTo as aTo } from "./model";
+describe("scan cone", () => {
+  it("normalises the stored angle and removes it when off", () => {
+    const d = { stages: [{ positions: {}, arrows: [] }] } as never as { stages: { scans?: Record<string, number> }[] };
+    sScan(d as never, 0, "p1", -90);
+    expect(d.stages[0]?.scans).toEqual({ p1: 270 });
+    sScan(d as never, 0, "p1", null);
+    expect(d.stages[0]?.scans).toBeUndefined();
+  });
+  it("points towards a target", () => {
+    expect(aTo({ x: 0, y: 0 }, { x: 0, y: 5 })).toBeCloseTo(90);
+  });
+});

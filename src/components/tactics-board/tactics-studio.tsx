@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, setShadow, coverShadow, snapToGuides,
+import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, setShadow, coverShadow, setScan, setWave, angleTo, scanConePath, snapToGuides,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -407,7 +407,7 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, offside: src.offside, shadows: src.shadows ? [...src.shadows] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, offside: src.offside, shadows: src.shadows ? [...src.shadows] : undefined, scans: src.scans ? { ...src.scans } : undefined, waves: src.waves ? [...src.waves] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       markingsAfterDuplicate(d, stage);
       return d;
     });
@@ -999,6 +999,33 @@ export function TacticsStudio() {
                     <path d={L.d} stroke="var(--board-ink)" strokeWidth={0.35} pathLength={1} className="board-line-trace" />
                   </g>;
                 })}
+                {Object.entries(doc.stages[shownStage]?.scans ?? {}).map(([id, ang]) => {
+                  const p = livePos(id);
+                  if (!p) return null;
+                  const gid = `sc-${id}`;
+                  return <g key={`scan-${id}`} className="board-shadow-in">
+                    <defs>
+                      <radialGradient id={gid} gradientUnits="userSpaceOnUse" cx={p.x} cy={p.y} r={14}>
+                        <stop offset="0" stopColor="var(--board-pass)" stopOpacity={0.45} />
+                        <stop offset="1" stopColor="var(--board-pass)" stopOpacity={0} />
+                      </radialGradient>
+                    </defs>
+                    <path d={scanConePath(p, ang)} fill={`url(#${gid})`} stroke="var(--board-pass)" strokeWidth={0.12} strokeOpacity={0.5} />
+                  </g>;
+                })}
+                {(doc.stages[shownStage]?.waves ?? []).map((id) => {
+                  const p = livePos(id);
+                  if (!p) return null;
+                  return <g key={`wave-${id}`} fill="none" stroke="var(--board-pass)">
+                    {[0, 0.6, 1.2].map((delay) => (
+                      <circle key={delay} cx={p.x} cy={p.y} r={1.5} strokeWidth={0.35} opacity={0}>
+                        <animate attributeName="r" values="1.5;7" dur="1.8s" begin={`${delay}s`} repeatCount="indefinite" />
+                        <animate attributeName="opacity" values="0.9;0" dur="1.8s" begin={`${delay}s`} repeatCount="indefinite" />
+                        <animate attributeName="stroke-width" values="0.5;0.08" dur="1.8s" begin={`${delay}s`} repeatCount="indefinite" />
+                      </circle>
+                    ))}
+                  </g>;
+                })}
                 {(() => {
                   const ids = doc.stages[shownStage]?.shadows ?? [];
                   const ballIt = doc.items.find((it) => it.kind === "ball");
@@ -1012,7 +1039,7 @@ export function TacticsStudio() {
                     return <g key={id} className="board-shadow-in">
                       <defs>
                         <radialGradient id={gid} gradientUnits="userSpaceOnUse" cx={c.apex.x} cy={c.apex.y} r={18}>
-                          <stop offset="0" stopColor="var(--board-shadow)" stopOpacity={0.6} />
+                          <stop offset="0" stopColor="var(--board-shadow)" stopOpacity={0.8} />
                           <stop offset="1" stopColor="var(--board-shadow)" stopOpacity={0} />
                         </radialGradient>
                       </defs>
@@ -1369,6 +1396,22 @@ export function TacticsStudio() {
                   {selItem.kind === "player" && <label className="flex items-center justify-between text-xs">Pressure heat-spot<Switch checked={!!selItem.heat} onCheckedChange={(v) => patchItem({ heat: v })} /></label>}
                   <label className="flex items-center justify-between text-xs">Pulse ring in stage {stage + 1}<Switch checked={isPulsed(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setPulse(d, stage, selItem.id, v))} /></label>
                   {selItem.kind === "player" && <label className="flex items-center justify-between text-xs" title="Shows the passing lane this player blocks, away from the ball">Cover shadow in stage {stage + 1}<Switch checked={(doc.stages[stage]?.shadows ?? []).includes(selItem.id)} onCheckedChange={(v) => update((d) => setShadow(d, stage, selItem.id, v))} /></label>}
+                  {selItem.kind === "player" && (() => {
+                    const ang = doc.stages[stage]?.scans?.[selItem.id];
+                    const ballIt = doc.items.find((it) => it.kind === "ball");
+                    const me = cur.positions[selItem.id], bp = ballIt ? cur.positions[ballIt.id] : undefined;
+                    const towardBall = me && bp ? angleTo(me, bp) : 0;
+                    return <>
+                      <label className="flex items-center justify-between text-xs" title="Shows where the player is looking">Scan cone in stage {stage + 1}<Switch checked={ang !== undefined} onCheckedChange={(v) => update((d) => setScan(d, stage, selItem.id, v ? towardBall : null))} /></label>
+                      {ang !== undefined && <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">Looking direction {ang}°
+                          <button type="button" className="underline" onClick={() => update((d) => setScan(d, stage, selItem.id, towardBall))}>Face ball</button>
+                        </div>
+                        <Slider min={0} max={359} step={5} value={[ang]} onValueChange={([v]) => update((d) => setScan(d, stage, selItem.id, v ?? 0))} />
+                      </div>}
+                      <label className="flex items-center justify-between text-xs" title="Pulsing rings for a pressing trigger or key action">Shockwave in stage {stage + 1}<Switch checked={(doc.stages[stage]?.waves ?? []).includes(selItem.id)} onCheckedChange={(v) => update((d) => setWave(d, stage, selItem.id, v))} /></label>
+                    </>;
+                  })()}
                 </>
               )}
               {selItem.kind === "text" && (
