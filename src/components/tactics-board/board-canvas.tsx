@@ -11,6 +11,8 @@ import {
   equipColor,
   overloadHull,
   rectDims,
+  smoothPath,
+  sprintLevel,
   PITCH_H,
   PITCH_W,
   type BoardArrow,
@@ -143,7 +145,7 @@ function ZoneBody({ id, x, y, w, h, col, shape, fill, selected }: { id: string; 
 
 const fmtM = (v: number) => `${v.toFixed(v < 10 ? 1 : 0)} m`;
 
-export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number }) {
+export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: boolean; onPointerDown?: (e: React.PointerEvent) => void; rotated?: boolean; reveal?: number; clock?: number }) {
   const { a, selected, onPointerDown, rotated } = props;
   const r = props.reveal ?? 1;
   const e = easeOut(r);
@@ -235,6 +237,9 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
         <polyline points={toPts(curve)} fill="none" stroke={color} strokeWidth={selected ? 0.6 : 0.42} strokeDasharray={a.kind === "run" ? "1.1 0.9" : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={0.95} />
         </>
       ))}
+      {props.clock !== undefined && !isLine && e > 0.3 && (
+        <polyline points={toPts(a.kind === "dribble" ? wavyShown : curve)} fill="none" stroke="var(--board-ink)" strokeWidth={0.32} strokeDasharray="0.05 1.25" strokeDashoffset={-(props.clock * 3.2) % 1.3} strokeLinecap="round" opacity={0.85} pointerEvents="none" />
+      )}
       {!isLine && e > 0.05 && <path d={`M${tip.x} ${tip.y} L${p1.x} ${p1.y} L${p2.x} ${p2.y} Z`} fill={color} opacity={Math.min(1, e * 1.5)} />}
       {a.label && (
         <text x={mid.x} y={mid.y - 1.4} opacity={Math.max(0, (r - 0.6) / 0.4)} transform={rotated ? `rotate(90 ${mid.x} ${mid.y})` : undefined} textAnchor="middle" fontSize={1.9} fontWeight={800} fill="var(--board-ink)" letterSpacing={0.15} style={{ paintOrder: "stroke" }} stroke="var(--board-shadow)" strokeWidth={0.3}>
@@ -337,6 +342,20 @@ export function FormationMarkingShape({ points, style, selected, color, badge, r
   if (style === "overload") return <OverloadShape points={points} selected={selected} color={color} badge={badge} rotated={rotated} onPointerDown={onPointerDown} reveal={reveal} />;
   if (points.length < 2 || reveal <= 0) return null;
   const re = easeOut(reveal);
+  if (style === "beam") {
+    const d = smoothPath(points);
+    const col = color ?? "var(--board-spot)";
+    const tr = reveal < 1 ? { pathLength: 1, strokeDasharray: `${re} 1` } : {};
+    return (
+      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }} opacity={Math.min(1, reveal * 3)}>
+        <path d={d} fill="none" stroke="transparent" strokeWidth={2.6} />
+        <path d={d} fill="none" stroke={col} strokeOpacity={0.18} strokeWidth={2.2} strokeLinecap="round" pointerEvents="none" {...tr} />
+        <path d={d} fill="none" stroke={col} strokeOpacity={0.4} strokeWidth={1.1} strokeLinecap="round" pointerEvents="none" {...tr} />
+        <path d={d} fill="none" stroke={col} strokeWidth={selected ? 0.55 : 0.4} strokeLinecap="round" {...tr} />
+        <path d={d} fill="none" stroke="#ffffff" strokeOpacity={0.55} strokeWidth={0.12} strokeLinecap="round" pointerEvents="none" {...tr} />
+      </g>
+    );
+  }
   // lines trace player-to-player; shaded fill fades in behind the traced outline
   const trace = reveal < 1 ? { pathLength: 1, strokeDasharray: `${re} 1` } : {};
   const value = points.map((p) => `${p.x},${p.y}`).join(" ");
@@ -448,7 +467,31 @@ function TextItem({ item, reveal, photos }: { item: BoardItem; reveal: number; p
   const col = item.color ?? "var(--board-pass)";
   const w = raw.length * size * 0.66 + size;
   let body;
-  if (style === "pill" || style === "pointer" || style === "count") {
+  if (style === "card") {
+    const title = label;
+    const sub = item.subtitle ?? "";
+    const tw = Math.max(raw.length * size * 0.62, sub.length * size * 0.36) + size * 2.2;
+    const th = size * (sub ? 2.9 : 1.9);
+    body = (
+      <>
+        <rect x={-tw / 2 - 0.4} y={-th / 2 - 0.4} width={tw + 0.8} height={th + 0.8} rx={size * 0.5} fill="none" stroke={hex} strokeOpacity={0.25} strokeWidth={0.9} />
+        <rect x={-tw / 2} y={-th / 2} width={tw} height={th} rx={size * 0.4} fill="var(--board-shadow)" fillOpacity={0.88} stroke={hex} strokeWidth={0.22} />
+        <rect x={-tw / 2 + size * 0.45} y={-th / 2 + size * 0.4} width={size * 0.16} height={th - size * 0.8} rx={size * 0.08} fill={hex} />
+        <text x={-tw / 2 + size * 0.95} y={sub ? -th / 2 + size * 1.25 : 0} dominantBaseline={sub ? undefined : "central"} fontSize={size} fontWeight={900} fill={hex} letterSpacing={size * 0.04}>{title}</text>
+        {sub && <text x={-tw / 2 + size * 0.95} y={-th / 2 + size * 2.3} fontSize={size * 0.6} fontWeight={600} fill="var(--board-ink)" opacity={Math.min(1, reveal * 1.6)}>{sub}</text>}
+      </>
+    );
+  } else if (style === "status") {
+    const ink = contrastInk(hex);
+    const h = size * 1.4, bw = w;
+    body = (
+      <>
+        {item.subtitle && <text y={-h / 2 - size * 0.35} textAnchor="middle" fontSize={size * 0.5} fontWeight={700} fill="var(--board-ink)" opacity={0.7} letterSpacing={size * 0.12}>{item.subtitle.toUpperCase()}</text>}
+        <rect x={-bw / 2} y={-h / 2} width={bw} height={h} rx={size * 0.25} fill={hex} />
+        <text textAnchor="middle" dominantBaseline="central" fontSize={size * 0.85} fontWeight={900} fill={ink}>{label}</text>
+      </>
+    );
+  } else if (style === "pill" || style === "pointer" || style === "count") {
     const ink = contrastInk(hex);
     const h = size * 1.7;
     const bw = style === "count" ? Math.max(w * 0.9, h * 1.6) : w + size * 0.8;
@@ -550,13 +593,34 @@ export function ItemShape({ item, p, style, lift = 0, trail, selected, spot, pul
   // running gait: bounce + stride sway scaled by speed (short runs subtle, long runs a little stronger)
   const sp = motion && item.kind === "player" ? Math.hypot(motion.x, motion.y) : 0;
   const gait = sp > 0.4 ? Math.min(1, 0.35 + sp / 14) : 0;
-  const ph = (clock ?? 0) * (7 + Math.min(5, sp * 0.3));
+  const sprint = sprintLevel(sp);
+  const ph = (clock ?? 0) * (7 + Math.min(5, sp * 0.3) + 4 * sprintLevel(sp));
   const bob = gait ? -Math.abs(Math.sin(ph)) * (0.07 + 0.16 * gait) : 0;
   const sway = gait ? Math.sin(ph) * (0.7 + 1.1 * gait) : 0;
   // body facing: shirt / shading turns with the run; the number stays upright
   const turn = item.kind === "player" && facing !== undefined ? (facing * 180) / Math.PI + 90 - (rotated ? 90 : 0) - sway : undefined;
   return (
     <g>
+      {item.kind === "player" && item.heat && (
+        <g pointerEvents="none">
+          <circle cx={p.x} cy={p.y + 1} r={4.2 * playerScale} fill="#f97316" opacity={0.14} />
+          <circle cx={p.x} cy={p.y + 1} r={2.8 * playerScale} fill="#f97316" opacity={0.22} />
+          <circle cx={p.x} cy={p.y + 1} r={1.5 * playerScale} fill="#ef4444" opacity={0.45} />
+        </g>
+      )}
+      {item.kind === "player" && motion && sprint > 0 && (() => {
+        const ux = -motion.x / sp, uy = -motion.y / sp;
+        return (
+          <g pointerEvents="none">
+            {[1, 2, 3].map((k) => (
+              <ellipse key={`gh${k}`} cx={p.x + ux * k * 1.15} cy={p.y + uy * k * 1.15} rx={1.5 * playerScale} ry={1.1 * playerScale} transform={`rotate(${(Math.atan2(uy, ux) * 180) / Math.PI} ${p.x + ux * k * 1.15} ${p.y + uy * k * 1.15})`} fill={teamFill(item.team)} opacity={sprint * (0.3 - k * 0.08)} />
+            ))}
+            {[-0.9, 0.9].map((off, i) => (
+              <line key={`sl${i}`} x1={p.x + ux * 2 - uy * off} y1={p.y + uy * 2 + ux * off} x2={p.x + ux * (2 + 2.6 * sprint) - uy * off} y2={p.y + uy * (2 + 2.6 * sprint) + ux * off} stroke="var(--board-ink)" strokeWidth={0.16} strokeLinecap="round" opacity={0.35 * sprint} />
+            ))}
+          </g>
+        );
+      })()}
       {item.kind === "ball" && trail && trail.length > 1 && (
         <g>
           {trail.slice(1).map((t, i, arr) => {

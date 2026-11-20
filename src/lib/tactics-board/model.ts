@@ -4,7 +4,7 @@
 export type Pt = { x: number; y: number };
 export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "bigGoal" | "text" | "mannequin" | "hurdle";
 export type TextFx = "none" | "fade" | "rise" | "type" | "pop" | "slide";
-export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted" | "roster";
+export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted" | "roster" | "card" | "status";
 /** One row of a squad list card (snapshot of the linked squad player). */
 export interface RosterRow { playerId?: string; name: string; number?: number | null; position?: string | null; photoPath?: string | null }
 /** Card height in metres for a squad list with n rows. */
@@ -54,6 +54,12 @@ export interface BoardItem {
   roster?: RosterRow[];
   /** Equipment orientation in degrees (clockwise). */
   angle?: number;
+  /** Broadcast card / status pill second line. */
+  subtitle?: string;
+  /** Broadcast card: board item the dotted tether points to. */
+  targetId?: string;
+  /** Player pressure heat-spot glow underneath. */
+  heat?: boolean;
 }
 
 /** Ten board colours for markings, equipment and text. */
@@ -138,7 +144,7 @@ export interface StageCamera {
 }
 
 /** line = linked players; filled = polygon in click order; overload = rounded hull around the group. */
-export type FormationMarkingStyle = "line" | "filled" | "overload";
+export type FormationMarkingStyle = "line" | "filled" | "overload" | "beam";
 export interface FormationMarking {
   id: string;
   /** Player ids in tactical order (for example left back → centre backs → right back). */
@@ -159,7 +165,7 @@ export type PitchMode = "full" | "half" | "drill";
 export type PlayerStyle = "kit" | "token";
 
 export type Orientation = "horizontal" | "vertical";
-export type PitchTheme = "emerald" | "night" | "blueprint" | "chalk";
+export type PitchTheme = "emerald" | "night" | "blueprint" | "chalk" | "noir";
 export type LabelMode = "both" | "number" | "name" | "none" | "photo" | "photo-name";
 
 export interface BoardDoc {
@@ -623,6 +629,22 @@ export function playableDoc(doc: BoardDoc): BoardDoc {
     if (!d.stages[i]!.skip) continue;
     markingsAfterDelete(d, i);
     d.stages.splice(i, 1);
+  }
+  return d;
+}
+
+/** Sprint intensity 0..1 from speed (m/s): long fast runs (>3 m per stage) read as a sprint. */
+export function sprintLevel(speed: number): number {
+  return Math.max(0, Math.min(1, (speed - 2.2) / 4));
+}
+/** Smooth SVG path through points (quadratic midpoint spline) for curved unit beams. */
+export function smoothPath(pts: Pt[]): string {
+  if (pts.length < 2) return "";
+  if (pts.length === 2) return `M${pts[0].x} ${pts[0].y} L${pts[1].x} ${pts[1].y}`;
+  let d = `M${pts[0].x} ${pts[0].y}`;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i].x + pts[i + 1].x) / 2, my = (pts[i].y + pts[i + 1].y) / 2;
+    d += ` Q${pts[i].x} ${pts[i].y} ${i === pts.length - 2 ? pts[i + 1].x : mx} ${i === pts.length - 2 ? pts[i + 1].y : my}`;
   }
   return d;
 }

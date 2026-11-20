@@ -84,7 +84,7 @@ const TOOL_GROUPS = [
 function MarkStylePicker({ value, onChange }: { value: FormationMarkingStyle; onChange: (s: FormationMarkingStyle) => void }) {
   return (
     <div className="grid grid-cols-3 gap-1">
-      {([["line", "Lines"], ["filled", "Shaded"], ["overload", "Overload"]] as const).map(([v, l]) => (
+      {([["line", "Lines"], ["beam", "Glow beam"], ["filled", "Shaded"], ["overload", "Overload"]] as const).map(([v, l]) => (
         <Button key={v} size="sm" className="px-1" variant={value === v ? "default" : "outline"} onClick={() => onChange(v)}>{l}</Button>
       ))}
     </div>
@@ -526,8 +526,8 @@ export function TacticsStudio() {
           doc2.stages[stage].arrows.push(arrow);
           // zones, areas and distances continue into every later stage
           if (isAnnotation(arrow.kind)) doc2.stages.forEach((st, i) => { if (i > stage) st.arrows.push({ ...structuredClone(arrow), id: uid(), origin: arrow.id }); });
-          // auto-create the next stage with the item moved to the arrow tip
-          if (near) {
+          // drawn arrows are annotations only: player/ball movement is set separately by dragging the item
+          if (false as boolean && near) {
             if (stage === doc2.stages.length - 1) doc2.stages.push({ positions: structuredClone(doc2.stages[stage].positions), arrows: [] });
             const moveTo = (id: string, from: Pt, to: Pt) => {
               // cascade: later stages that still hold the old spot follow the move
@@ -956,7 +956,7 @@ export function TacticsStudio() {
               <g ref={worldRef} transform={rotated ? ROTATE_MATRIX : undefined}>
               <g onPointerDown={onBgDown}><Grass mode={doc.pitch} /></g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
+                <ArrowShape key={a.id} a={a} clock={animating ? time! : undefined} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
               ))}
               {!animating && sel?.type === "arrow" && (() => {
                 const a = visibleArrows.find((x) => x.id === sel.id);
@@ -1012,6 +1012,24 @@ export function TacticsStudio() {
                 </g>;
               })()}
               {draftArrow && <ArrowShape dims a={{ id: "draft", kind: draftArrow.kind, from: draftArrow.from, to: draftArrow.to, bend: draftArrow.kind === "run" ? 0.22 : 0 }} />}
+              {items.filter((it) => it.kind === "text" && it.targetId && textStyleOf(it) === "card").map((it) => {
+                const a = livePos(it.id), b = livePos(it.targetId!);
+                if (!a || !b) return null;
+                const col = it.color && it.color.startsWith("#") ? it.color : "#facc15";
+                const r = animating ? revealAt(itemFirstStage(doc, it.id), time!) : introReveal(it.id);
+                const e = Math.min(1, r * 1.4);
+                const ex = a.x + (b.x - a.x) * e, ey = a.y + (b.y - a.y) * e;
+                const ring = 1.6 * (doc.playerScale ?? 1);
+                return (
+                  <g key={`tether-${it.id}`} pointerEvents="none">
+                    <line x1={a.x} y1={a.y} x2={ex} y2={ey} stroke={col} strokeWidth={0.3} strokeDasharray="0.05 0.7" strokeLinecap="round" opacity={0.9} />
+                    {e >= 1 && <g opacity={Math.min(1, (r * 1.4 - 1) * 3 + 0.4)}>
+                      <circle cx={b.x} cy={b.y + 0.6} r={ring * 1.5} fill="none" stroke={col} strokeWidth={0.18} strokeDasharray="0.6 0.5" />
+                      <circle cx={b.x} cy={b.y + 0.6} r={ring} fill={col} fillOpacity={0.18} stroke={col} strokeWidth={0.25} />
+                    </g>}
+                  </g>
+                );
+              })}
               {(() => { const goalAt = items.filter((g) => g.kind === "goal" || g.kind === "bigGoal").flatMap((g) => { const at = livePos(g.id); return at ? [{ kind: g.kind, at }] : []; }); return items.map((it) => {
                 const p = livePos(it.id);
                 if (!p) return null;
@@ -1168,7 +1186,7 @@ export function TacticsStudio() {
           </div>
           <Label>Pitch colour</Label>
           <div className="grid grid-cols-4 gap-1">
-            {([["emerald", "Grass"], ["night", "Night"], ["blueprint", "Blue"], ["chalk", "Chalk"]] as [PitchTheme, string][]).map(([t, l]) => (
+            {([["emerald", "Grass"], ["night", "Night"], ["blueprint", "Blue"], ["chalk", "Chalk"], ["noir", "Noir"]] as [PitchTheme, string][]).map(([t, l]) => (
               <button key={t} type="button" onClick={() => update((d) => ({ ...d, theme: t }))} aria-pressed={(doc.theme ?? "night") === t}
                 className={cn(`board-theme-${t}`, "flex h-9 items-end justify-center rounded-md border-2 bg-[var(--board-night-a)] pb-0.5 text-[10px] font-semibold text-[var(--board-ink)]", (doc.theme ?? "night") === t ? "border-primary" : "border-transparent")}>{l}</button>
             ))}
@@ -1257,6 +1275,7 @@ export function TacticsStudio() {
                     <SelectContent><SelectItem value="home">Our team</SelectItem><SelectItem value="away">Opponent</SelectItem><SelectItem value="gk">Goalkeeper</SelectItem></SelectContent>
                   </Select>
                   <label className="flex items-center justify-between text-xs">Ceiling light in stage {stage + 1}<Switch checked={isSpotlit(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setSpotlight(d, stage, selItem.id, v))} /></label>
+                  {selItem.kind === "player" && <label className="flex items-center justify-between text-xs">Pressure heat-spot<Switch checked={!!selItem.heat} onCheckedChange={(v) => patchItem({ heat: v })} /></label>}
                   <label className="flex items-center justify-between text-xs">Pulse ring in stage {stage + 1}<Switch checked={isPulsed(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setPulse(d, stage, selItem.id, v))} /></label>
                 </>
               )}
@@ -1286,8 +1305,24 @@ export function TacticsStudio() {
                       <SelectItem value="count">Count badge (2 v 2)</SelectItem>
                       <SelectItem value="painted">Painted on pitch</SelectItem>
                       <SelectItem value="roster">Squad list (lineup / bench)</SelectItem>
+                      <SelectItem value="card">Broadcast card (title + line)</SelectItem>
+                      <SelectItem value="status">Status pill (Bench / Suspended)</SelectItem>
                     </SelectContent>
                   </Select>
+                  {(textStyleOf(selItem) === "card" || textStyleOf(selItem) === "status") && (
+                    <div className="space-y-1.5">
+                      <Input className="h-8 text-xs" placeholder={textStyleOf(selItem) === "card" ? "Second line (optional)" : "Small caption, e.g. Bench"} value={selItem.subtitle ?? ""} onChange={(e) => patchItem({ subtitle: e.target.value })} aria-label="Second line" />
+                      {textStyleOf(selItem) === "card" && (
+                        <Select value={selItem.targetId ?? "none"} onValueChange={(v) => patchItem({ targetId: v === "none" ? undefined : v })}>
+                          <SelectTrigger className="h-8 text-xs" aria-label="Point to player"><SelectValue placeholder="Point to player" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="none">No pointer line</SelectItem>
+                            {doc.items.filter((i) => i.kind === "player").map((i) => <SelectItem key={i.id} value={i.id}>{`${i.team === "away" ? "Opp" : "Our"} #${i.number ?? ""} ${i.label ?? ""}`}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    </div>
+                  )}
                   {textStyleOf(selItem) === "roster" && (() => {
                     const rows = selItem.roster ?? [];
                     const has = (id: string) => rows.some((r) => r.playerId === id);
