@@ -332,3 +332,18 @@ describe("offside line", () => {
     expect(r?.x).toBe(52.5);
   });
 });
+
+import { coverShadow as cs } from "./model";
+describe("cover shadow", () => {
+  it("points directly away from the ball", () => {
+    const r = cs({ x: 40, y: 34 }, { x: 50, y: 34 });
+    expect(r?.tip.x).toBeCloseTo(68);
+    expect(r?.tip.y).toBeCloseTo(34);
+  });
+  it("narrows with distance from the ball", () => {
+    expect(cs({ x: 40, y: 34 }, { x: 44, y: 34 })!.half).toBeGreaterThan(cs({ x: 40, y: 34 }, { x: 60, y: 34 })!.half);
+  });
+  it("is absent when the player is on the ball", () => {
+    expect(cs({ x: 40, y: 34 }, { x: 40.5, y: 34 })).toBeNull();
+  });
+});

@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, snapToGuides,
+import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, setShadow, coverShadow, snapToGuides,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -407,7 +407,7 @@ export function TacticsStudio() {
       // drawings (zones, runs, passes, lines, distances) carry into the new stage
       const arrows = d.stages[stage].arrows.filter((a) => a.label !== "__path").map((a) => ({ ...structuredClone(a), id: uid(), origin: a.origin ?? a.id }));
       const src = d.stages[stage];
-      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, offside: src.offside, pulses: src.pulses ? [...src.pulses] : undefined });
+      d.stages.splice(stage + 1, 0, { positions: structuredClone(src.positions), arrows, spotlights: src.spotlights ? [...src.spotlights] : undefined, glowLines: src.glowLines ? [...src.glowLines] : undefined, offside: src.offside, shadows: src.shadows ? [...src.shadows] : undefined, pulses: src.pulses ? [...src.pulses] : undefined });
       markingsAfterDuplicate(d, stage);
       return d;
     });
@@ -1000,6 +1000,31 @@ export function TacticsStudio() {
                   </g>;
                 })}
                 {(() => {
+                  const ids = doc.stages[shownStage]?.shadows ?? [];
+                  const ballIt = doc.items.find((it) => it.kind === "ball");
+                  const bp = ballIt ? livePos(ballIt.id) : null;
+                  if (!ids.length || !bp) return null;
+                  return ids.map((id) => {
+                    const p = livePos(id);
+                    const c = p ? coverShadow(bp, p) : null;
+                    if (!c) return null;
+                    const gid = `cs-${id}`;
+                    return <g key={id} className="board-shadow-in">
+                      <defs>
+                        <radialGradient id={gid} gradientUnits="userSpaceOnUse" cx={c.apex.x} cy={c.apex.y} r={18}>
+                          <stop offset="0" stopColor="var(--board-shadow)" stopOpacity={0.6} />
+                          <stop offset="1" stopColor="var(--board-shadow)" stopOpacity={0} />
+                        </radialGradient>
+                      </defs>
+                      <path d={`M${c.apex.x} ${c.apex.y} L${c.left.x} ${c.left.y} A18 18 0 0 1 ${c.right.x} ${c.right.y} Z`} fill={`url(#${gid})`} />
+                      <g stroke="var(--board-ink)" strokeWidth={0.15} strokeDasharray="0.6 0.6" opacity={0.45}>
+                        <line x1={c.apex.x} y1={c.apex.y} x2={c.left.x} y2={c.left.y} />
+                        <line x1={c.apex.x} y1={c.apex.y} x2={c.right.x} y2={c.right.y} />
+                      </g>
+                    </g>;
+                  });
+                })()}
+                {(() => {
                   const side = doc.stages[shownStage]?.offside;
                   if (!side) return null;
                   const o = offsideState(doc.items, livePos, side);
@@ -1343,6 +1368,7 @@ export function TacticsStudio() {
                   <label className="flex items-center justify-between text-xs">Ceiling light in stage {stage + 1}<Switch checked={isSpotlit(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setSpotlight(d, stage, selItem.id, v))} /></label>
                   {selItem.kind === "player" && <label className="flex items-center justify-between text-xs">Pressure heat-spot<Switch checked={!!selItem.heat} onCheckedChange={(v) => patchItem({ heat: v })} /></label>}
                   <label className="flex items-center justify-between text-xs">Pulse ring in stage {stage + 1}<Switch checked={isPulsed(doc, stage, selItem.id)} onCheckedChange={(v) => update((d) => setPulse(d, stage, selItem.id, v))} /></label>
+                  {selItem.kind === "player" && <label className="flex items-center justify-between text-xs" title="Shows the passing lane this player blocks, away from the ball">Cover shadow in stage {stage + 1}<Switch checked={(doc.stages[stage]?.shadows ?? []).includes(selItem.id)} onCheckedChange={(v) => update((d) => setShadow(d, stage, selItem.id, v))} /></label>}
                 </>
               )}
               {selItem.kind === "text" && (

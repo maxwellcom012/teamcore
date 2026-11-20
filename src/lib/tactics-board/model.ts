@@ -135,6 +135,8 @@ export interface BoardStage {
   glowLines?: string[];
   /** Auto offside line for this stage: "right" = our attack (opponents defend x=105), "left" = their attack. */
   offside?: "right" | "left";
+  /** Player ids casting a cover shadow (blocked passing cone away from the ball) in this stage only. */
+  shadows?: string[];
 }
 
 /** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
@@ -707,4 +709,26 @@ export function offsideState(items: BoardItem[], posOf: (id: string) => Pt | nul
   const line = Math.max(depth[1] ?? depth[0]!, bp ? bp.x * dir : -Infinity, (PITCH_W / 2) * dir);
   const offside = players.filter((it) => isAtt(it.team)).filter((it) => { const p = posOf(it.id); return !!p && p.x * dir > line + 0.05; }).map((it) => it.id);
   return { x: line * dir, offside };
+}
+
+
+export function setShadow(doc: BoardDoc, stage: number, id: string, on: boolean): BoardDoc {
+  const s = doc.stages[stage];
+  if (!s) return doc;
+  const cur = s.shadows ?? [];
+  s.shadows = on ? [...new Set([...cur, id])] : cur.filter((x) => x !== id);
+  return doc;
+}
+
+/**
+ * Cover shadow: cone behind a player, pointing away from the ball. Narrower when the
+ * player is far from the ball (the blocked angle shrinks with distance). Null when touching the ball.
+ */
+export function coverShadow(ball: Pt, p: Pt, len = 18, block = 1.6): { apex: Pt; left: Pt; right: Pt; tip: Pt; half: number } | null {
+  const dx = p.x - ball.x, dy = p.y - ball.y, d = Math.hypot(dx, dy);
+  if (d < 1.2) return null;
+  const ux = dx / d, uy = dy / d;
+  const half = Math.min(0.6, Math.max(0.17, Math.atan(block / d)));
+  const rot = (a: number) => ({ x: p.x + (ux * Math.cos(a) - uy * Math.sin(a)) * len, y: p.y + (ux * Math.sin(a) + uy * Math.cos(a)) * len });
+  return { apex: p, left: rot(-half), right: rot(half), tip: { x: p.x + ux * len, y: p.y + uy * len }, half };
 }
