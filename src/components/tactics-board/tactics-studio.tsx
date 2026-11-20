@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import {
+import { playableDoc,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -27,7 +27,7 @@ import {
   type TextStyle,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -146,7 +146,7 @@ async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
 
 const ISO_TILT = 0.58;
 export function TacticsStudio() {
-  const [doc, setDoc] = useState<BoardDoc>(() => formationTemplate());
+  const [editDoc, setDoc] = useState<BoardDoc>(() => formationTemplate());
   const [stage, setStage] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const [isFull, setIsFull] = useState(false);
@@ -196,6 +196,7 @@ export function TacticsStudio() {
   const facingRef = useRef<Record<string, number>>({});
   const [draftArrow, setDraftArrow] = useState<{ from: Pt; to: Pt; kind: ArrowKind } | null>(null);
 
+  const doc = useMemo(() => (time !== null || recording ? playableDoc(editDoc) : editDoc), [editDoc, time !== null, recording]);
   const rotated = isRotated(doc.pitch, doc.orientation);
   const vb = viewBoxFor(doc.pitch, doc.orientation);
   const tall = vb.h > vb.w;
@@ -255,8 +256,8 @@ export function TacticsStudio() {
   // ---------- mutations ----------
   const pastRef = useRef<BoardDoc[]>([]);
   const futureRef = useRef<BoardDoc[]>([]);
-  const docRef = useRef(doc);
-  docRef.current = doc;
+  const docRef = useRef(editDoc);
+  docRef.current = editDoc;
   const [, setHist] = useState(0);
   const quietRef = useRef(false);
   const snapshot = () => { pastRef.current = [...pastRef.current.slice(-79), docRef.current]; futureRef.current = []; setHist((n) => n + 1); };
@@ -565,7 +566,7 @@ export function TacticsStudio() {
         let n = Math.max(0, (t ?? 0) + dt);
         if (n >= duration) {
           if (loop) { n = 0; trailRef.current = []; }
-          else { setPlaying(false); setStage(stagesCount - 1); trailRef.current = []; return null; }
+          else { setPlaying(false); setStage(docRef.current.stages.length - 1); trailRef.current = []; return null; }
         }
         return n;
       });
@@ -1094,10 +1095,17 @@ export function TacticsStudio() {
           </Select>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          {doc.stages.map((_, i) => (
-            <Button key={i} size="sm" variant={(animating ? shownStage : stage) === i ? "default" : "outline"} className="h-8" onClick={() => { stop(); setStage(i); setSel(null); }}>
-              Stage {i + 1}{doc.stages[i].camera && <Video className="ml-1 h-3 w-3" aria-label="Has its own camera" />}
-            </Button>
+          {editDoc.stages.map((st, i) => (
+            <div key={i} className="group relative">
+              <Button size="sm" variant={!animating && stage === i ? "default" : "outline"} className={cn("h-8", st.skip && "line-through opacity-50", stage === i && !animating && "pr-7")} title={st.skip ? "Skipped in Play and video" : undefined} onContextMenu={(e) => { e.preventDefault(); stop(); update((d) => { d.stages[i]!.skip = !d.stages[i]!.skip; return d; }); }} onClick={() => { stop(); setStage(i); setSel(null); }}>
+                Stage {i + 1}{st.camera && <Video className="ml-1 h-3 w-3" aria-label="Has its own camera" />}
+              </Button>
+              {stage === i && !animating && editDoc.stages.length > 1 && (
+                <button type="button" className="absolute right-1.5 top-1/2 -translate-y-1/2 opacity-80 hover:opacity-100" aria-label={st.skip ? `Show stage ${i + 1} in playback` : `Skip stage ${i + 1} in playback`} title={st.skip ? "Show in Play and video" : "Skip in Play and video (right-click works too)"} onClick={(e) => { e.stopPropagation(); stop(); update((d) => { d.stages[i]!.skip = !d.stages[i]!.skip; return d; }); }}>
+                  {st.skip ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                </button>
+              )}
+            </div>
           ))}
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }}><Plus className="h-4 w-4" />Stage</Button>
           <Button size="sm" variant="ghost" className="h-8 gap-1" onClick={() => { stop(); addStage(); }} title="Duplicate current stage"><Copy className="h-4 w-4" /></Button>
@@ -1125,14 +1133,6 @@ export function TacticsStudio() {
               <Video className="h-4 w-4" />Use current view
             </Button>
           )}
-          <div className="flex items-center gap-0.5 rounded-md border border-border/60 p-0.5" role="group" aria-label={`Stage ${stage + 1} camera pan and zoom`}>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan left" title="Pan left" onClick={() => nudgeView(-1, 0)}><ArrowLeft className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan up" title="Pan up" onClick={() => nudgeView(0, -1)}><ArrowUp className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan down" title="Pan down" onClick={() => nudgeView(0, 1)}><ArrowDown className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Pan right" title="Pan right" onClick={() => nudgeView(1, 0)}><ArrowRight className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom in" title="Zoom in" onClick={() => nudgeView(0, 0, 1.2)}><ZoomIn className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-7 w-7" aria-label="Zoom out" title="Zoom out" onClick={() => nudgeView(0, 0, 1 / 1.2)}><ZoomOut className="h-4 w-4" /></Button>
-          </div>
           <Button size="sm" variant={boxMode ? "default" : "outline"} className="h-8" onClick={() => { setTool("select"); setBoxMode((v) => !v); }} title="Drag a box on the pitch to select several items (or hold Shift)">Box select</Button>
           <Button size="sm" variant="outline" className="h-8" onClick={() => { setTool("select"); selectAll(); }} title="Select everything (Ctrl+A)">Select all</Button>
           {multi.length > 0 && <span className="text-xs text-muted-foreground">{multi.length} selected — drag any of them to move together <button type="button" className="underline" onClick={() => setMulti([])}>clear</button> · <button type="button" className="underline" onClick={copySel}>copy</button></span>}

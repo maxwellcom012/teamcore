@@ -123,6 +123,8 @@ export interface BoardStage {
   camera?: StageCamera;
   /** How each item travels from this stage to the next (independent of drawn arrows). */
   moves?: Record<string, ItemMove>;
+  /** Temporarily skipped in Play and video export; kept for editing. */
+  skip?: boolean;
 }
 
 /** Movement style of one item between two stages: bend 0 = straight; lofted = high ball. */
@@ -611,4 +613,16 @@ export function ballInNet(p: Pt, goals: { kind: ItemKind; at: Pt }[]): boolean {
     const dx = p.x - at.x, dy = p.y - at.y;
     return Math.abs(dx) <= g.w / 2 - 0.2 && dy <= -0.3 && dy >= -g.d;
   });
+}
+
+/** The board as played/exported: skipped stages removed (at least one stage always remains). */
+export function playableDoc(doc: BoardDoc): BoardDoc {
+  if (!doc.stages.some((s) => s.skip) || doc.stages.every((s) => s.skip)) return doc;
+  const d: BoardDoc = structuredClone(doc);
+  for (let i = d.stages.length - 1; i >= 0; i--) {
+    if (!d.stages[i]!.skip) continue;
+    markingsAfterDelete(d, i);
+    d.stages.splice(i, 1);
+  }
+  return d;
 }

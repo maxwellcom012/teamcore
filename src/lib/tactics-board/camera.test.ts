@@ -54,3 +54,15 @@ describe("tactics board camera", () => {
     expect(orbitYaw(2, 0)).toBe(0);
   });
 });
+
+import { playableDoc as __playable } from "./model";
+import { describe as __d, it as __it, expect as __e } from "vitest";
+__d("skipped stages", () => {
+  __it("are removed from playback but kept in the edit board", () => {
+    const doc = { stages: [{ positions: {}, arrows: [] }, { positions: {}, arrows: [], skip: true }, { positions: {}, arrows: [] }], items: [], markings: [{ id: "m", itemIds: [], style: "line", color: "x", startStage: 2 }] } as never as Parameters<typeof __playable>[0];
+    const p = __playable(doc);
+    __e(p.stages.length).toBe(2);
+    __e(doc.stages.length).toBe(3);
+    __e(p.markings![0]!.startStage).toBe(1);
+  });
+});
