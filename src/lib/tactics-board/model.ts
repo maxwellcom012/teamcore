@@ -187,6 +187,8 @@ export interface BoardDoc {
   labelMode?: LabelMode;
   /** Size multiplier for every player (0.5–1.5, default 1). */
   playerScale?: number;
+  /** Size multiplier for the ball (0.5–2, default 1). */
+  ballScale?: number;
   items: BoardItem[];
   /** Player-linked tactical lines/areas; positions always come from the stages. */
   markings?: FormationMarking[];
