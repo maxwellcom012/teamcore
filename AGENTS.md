@@ -50,3 +50,4 @@
 
 - Match visualization PDFs share one numbered section header for captured maps and the dedicated native shot-placement page; shot metrics retain their canonical placed-shot scope so layout cannot imply whole-match totals.
 - Tactics Board drawing edits (move, resize, colour, label, delete) go through editArrowForward/removeArrowAt in src/lib/tactics-board/model.ts (delete affects the current stage only); edits cascade to later stage copies by arrowKey while they still hold the old value, so earlier stages and deliberate later changes are never overwritten.
+- Tactics Board single and group item deletion share removeItemsAt in the board model and one editor history transaction, so stage-local removal and Undo stay consistent.

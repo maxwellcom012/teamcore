@@ -1,3 +1,7 @@
+## Tactics Board group deletion — 21 November 2026
+- [x] Enable the existing trash control and Delete/Backspace for multi-selected players/equipment, using stage-local removal and one Undo transaction.
+- [x] Run focused tests and verify selection, deletion, stage isolation and Undo in the signed-in board (50 tests passed; box-selected 8 players + ball deleted together, other stage preserved, one-step Undo and Delete/Backspace verified; no saved board changed).
+
 ## Current possession-loss workspace completion
 - [ ] Complete live player privacy/video verification — blocked: specific-player session minting is denied; user must sign in as a player in preview. No publication.
 - [x] Verify latest workspace diff/data path and focused tests; repair edge cases and refine coach-facing visuals.

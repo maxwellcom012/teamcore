@@ -18,7 +18,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { BROADCAST_PERSPECTIVE, BROADCAST_TILT_DEG, unprojectTilt } from "@/lib/tactics-board/perspective";
 import { cn } from "@/lib/utils";
 import { applyView, boundWindow, frameWindow, stageFrame, windowAt, type Box as ViewBox, type CamView } from "@/lib/tactics-board/camera";
-import { playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, setShadow, coverShadow, setScan, setWave, angleTo, scanConePath, snapToGuides,
+import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLine, offsideState, setShadow, coverShadow, setScan, setWave, angleTo, scanConePath, snapToGuides,
   ballLift, controlPoint, emptyBoard, isAnnotation, formationBoard, formationTemplate, FORMATION_NAMES, isRotated, isSpotlit, equipColor, isPulsed, setPulse, arrowFirstStage, editArrowForward, removeArrowForward, removeArrowAt, removeMarkingAt, markingVisibleAt, markingRevealAt, markingsAfterDuplicate, markingsAfterDelete, itemFirstStage, revealAt, BOARD_COLORS, markingPoints, ROTATE_MATRIX, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, cameraZone, velocityAt, stageCameraAt, fromDisplay, type CameraMode, type StageCamera, totalDuration, uid, viewBoxFor, moveStage, lighten, pushTrail, contrastInk,
   overloadLabel, type ZoneFill, type ZoneShape,
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
@@ -387,19 +387,16 @@ export function TacticsStudio() {
   };
 
   const removeSel = () => {
-    if (!sel) return;
+    if (animating || recording || (!sel && !multi.length)) return;
+    const selection = sel;
+    const ids = multi.length ? multi : selection?.type === "item" ? [selection.id] : [];
     update((d) => {
-      if (sel.type === "item") {
-        delete d.stages[stage].positions[sel.id];
-        if (d.stages.some((s) => s.positions[sel.id])) return d;
-        d.items = d.items.filter((i) => i.id !== sel.id);
-        d.markings = (d.markings ?? []).map((m) => ({ ...m, itemIds: m.itemIds.filter((x) => x !== sel.id) })).filter((m) => m.itemIds.length >= 2);
-      } else if (sel.type === "marking") {
-        removeMarkingAt(d, stage, sel.id);
-      } else removeArrowAt(d, stage, sel.id);
+      if (ids.length) removeItemsAt(d, stage, ids);
+      else if (selection?.type === "marking") removeMarkingAt(d, stage, selection.id);
+      else if (selection?.type === "arrow") removeArrowAt(d, stage, selection.id);
       return d;
     });
-    setSel(null);
+    setSel(null); setMulti([]);
   };
 
   const addStage = () => {
@@ -862,7 +859,7 @@ export function TacticsStudio() {
         drag.current = null; quietRef.current = false; setDraftArrow(null); setDragFrom(null);
         return;
       }
-      if (e.key === "Delete" || e.key === "Backspace") removeSel();
+      if ((e.key === "Delete" || e.key === "Backspace") && (sel || multi.length)) { e.preventDefault(); removeSel(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copySel(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "v") { e.preventDefault(); pasteClip(); return; }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") { e.preventDefault(); copySel(); pasteClip(); return; }
@@ -918,7 +915,7 @@ export function TacticsStudio() {
           </ToolbarSection>
           <div className="mx-1 h-6 w-px shrink-0 bg-border" />
           <ToolbarSection>
-          <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={!sel}><Trash2 className="h-4 w-4" /></Button>
+          <Button size="icon" variant="ghost" className="h-9 w-9" title="Delete selected" aria-label="Delete selected" onClick={removeSel} disabled={(!sel && !multi.length) || animating || recording}><Trash2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={undo} disabled={!pastRef.current.length || animating}><Undo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant={snapOn ? "secondary" : "ghost"} className="h-9 w-9" title="Smart alignment guides (hold Alt to move freely)" aria-label="Smart alignment guides" aria-pressed={snapOn} onClick={() => setSnapOn((v) => !v)}><Magnet className="h-4 w-4" /></Button>

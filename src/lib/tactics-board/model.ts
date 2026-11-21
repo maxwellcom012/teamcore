@@ -301,6 +301,22 @@ export function removeArrowAt(doc: BoardDoc, stage: number, id: string): BoardDo
   if (s) s.arrows = s.arrows.filter((a) => a.id !== id);
   return doc;
 }
+/** Batch removal is stage-local; retain shared items while another stage uses them. */
+export function removeItemsAt(doc: BoardDoc, stage: number, ids: readonly string[]): BoardDoc {
+  const current = doc.stages[stage];
+  if (!current) return doc;
+  const removed = new Set<string>();
+  for (const id of new Set(ids)) {
+    if (!current.positions[id]) continue;
+    delete current.positions[id];
+    if (!doc.stages.some((s) => s.positions[id])) removed.add(id);
+  }
+  doc.items = doc.items.filter((item) => !removed.has(item.id));
+  doc.markings = (doc.markings ?? []).map((marking) => ({
+    ...marking, itemIds: marking.itemIds.filter((id) => !removed.has(id)),
+  })).filter((marking) => marking.itemIds.length >= 2);
+  return doc;
+}
 /** Is a player-linked marking shown in `stage`? (from startStage onward, minus stages it was deleted from) */
 export function markingVisibleAt(m: FormationMarking, stage: number): boolean {
   return (m.startStage ?? 0) <= stage && !(m.hiddenStages ?? []).includes(stage);

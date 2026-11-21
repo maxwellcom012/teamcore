@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fromDisplay, stageCameraAt, formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
+import { removeItemsAt, fromDisplay, stageCameraAt, formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",
@@ -9,6 +9,35 @@ const doc: BoardDoc = {
     { positions: { p: { x: 10, y: 0 } }, arrows: [] },
   ],
 };
+
+describe("batch item deletion", () => {
+  it("deletes selected players and equipment together without touching other stages or unselected items", () => {
+    const d = formationBoard("4-3-3", "4-4-2");
+    const player = d.items.find((i) => i.kind === "player");
+    if (!player) throw new Error("Missing formation player");
+    d.items.push({ id: "cone-test", kind: "cone" });
+    const first = d.stages[0];
+    if (!first) throw new Error("Missing stage");
+    first.positions["cone-test"] = { x: 30, y: 20 };
+    d.stages = [structuredClone(first), structuredClone(first), structuredClone(first)];
+    const before = structuredClone(d);
+    removeItemsAt(d, 1, [player.id, "cone-test"]);
+    const middle = d.stages[1];
+    expect(middle?.positions[player.id]).toBeUndefined();
+    expect(middle?.positions["cone-test"]).toBeUndefined();
+    expect(middle?.positions).toEqual(Object.fromEntries(Object.entries(first.positions).filter(([id]) => id !== player.id && id !== "cone-test")));
+    expect(d.stages[0]).toEqual(before.stages[0]);
+    expect(d.stages[2]).toEqual(before.stages[2]);
+    expect(d.items).toEqual(before.items);
+  });
+  it("removes unused shared definitions only after their final stage occurrence is deleted", () => {
+    const d = structuredClone(doc);
+    removeItemsAt(d, 0, ["p", "p", "missing"]);
+    expect(d.items).toEqual([{ id: "p", kind: "player" }]);
+    removeItemsAt(d, 1, ["p"]);
+    expect(d.items).toEqual([]);
+  });
+});
 
 describe("tactics board", () => {
   it("starts and ends exactly on stage positions", () => {
