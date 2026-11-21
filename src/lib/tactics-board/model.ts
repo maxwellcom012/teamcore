@@ -1,12 +1,30 @@
 // Tactics board model + animation maths. Pure, browser-safe, no UI.
 // Coordinates are metres on a 105 x 68 pitch (x → attacking right).
 
+import { POSITION_GROUP_ORDER, positionGroup } from "@/lib/player-comparison/core/positions";
+
 export type Pt = { x: number; y: number };
 export type ItemKind = "player" | "ball" | "cone" | "pole" | "goal" | "bigGoal" | "text" | "mannequin" | "hurdle";
 export type TextFx = "none" | "fade" | "rise" | "type" | "pop" | "slide";
 export type TextStyle = "plain" | "pill" | "pointer" | "count" | "painted" | "roster" | "card" | "status";
 /** One row of a squad list card (snapshot of the linked squad player). */
 export interface RosterRow { playerId?: string; name: string; number?: number | null; position?: string | null; photoPath?: string | null }
+
+const ROSTER_POSITION_ORDER = ["GK", "CB", "LB", "RB", "LWB", "RWB", "SW", "DF", "CDM", "DM", "CM", "LM", "RM", "CAM", "AM", "MF", "LW", "RW", "SS", "CF", "ST", "FW"] as const;
+/** Squad cards always read goalkeeper → defenders → midfielders → attackers, regardless of selection order. */
+export function sortRosterRows(rows: readonly RosterRow[]): RosterRow[] {
+  return rows.map((row, index) => ({ row, index })).sort((a, b) => {
+    const groupDiff = POSITION_GROUP_ORDER.indexOf(positionGroup(a.row.position)) - POSITION_GROUP_ORDER.indexOf(positionGroup(b.row.position));
+    if (groupDiff) return groupDiff;
+    const aPosition = ROSTER_POSITION_ORDER.indexOf((a.row.position?.trim().toUpperCase() ?? "") as typeof ROSTER_POSITION_ORDER[number]);
+    const bPosition = ROSTER_POSITION_ORDER.indexOf((b.row.position?.trim().toUpperCase() ?? "") as typeof ROSTER_POSITION_ORDER[number]);
+    const positionDiff = (aPosition < 0 ? 99 : aPosition) - (bPosition < 0 ? 99 : bPosition);
+    if (positionDiff) return positionDiff;
+    const numberDiff = (a.row.number ?? 999) - (b.row.number ?? 999);
+    if (numberDiff) return numberDiff;
+    return a.row.name.localeCompare(b.row.name) || a.index - b.index;
+  }).map(({ row }) => row);
+}
 /** Card height in metres for a squad list with n rows. */
 export const rosterCardHeight = (n: number, size = 2) => size * 2.2 + Math.max(1, n) * size * 1.45 + size * 0.4;
 /** Effective text style; legacy boards with text3d render as painted. */

@@ -7,6 +7,7 @@ import {
   textEntrance,
   textStyleOf,
   rosterCardHeight,
+  sortRosterRows,
   controlPoint,
   equipColor,
   overloadHull,
@@ -415,7 +416,7 @@ function PulseRings({ clock }: { clock?: number }) {
 
 function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string, string> }) {
   const size = (item.textSize ?? 2) * 1.5;
-  const rows = item.roster ?? [];
+  const rows = sortRosterRows(item.roster ?? []);
   const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
   const w = size * 15;
   const h = rosterCardHeight(rows.length, size);

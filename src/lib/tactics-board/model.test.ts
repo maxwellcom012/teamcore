@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { removeItemsAt, fromDisplay, stageCameraAt, formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, type BoardDoc, type FormationMarking } from "./model";
+import { removeItemsAt, fromDisplay, stageCameraAt, formationBoard, isSpotlit, markingPoints, setSpotlight, stageIndexAt, toDisplay, parseBoard, positionAt, serializeBoard, STAGE_SECONDS, sortRosterRows, type BoardDoc, type FormationMarking } from "./model";
 
 const doc: BoardDoc = {
   version: 1, pitch: "full", style: "token",
@@ -9,6 +9,22 @@ const doc: BoardDoc = {
     { positions: { p: { x: 10, y: 0 } }, arrows: [] },
   ],
 };
+
+describe("squad card ordering", () => {
+  it("orders mixed selections goalkeeper, defenders, midfielders and attackers, then by position and shirt number", () => {
+    const rows = [
+      { name: "Striker", position: "ST", number: 9 },
+      { name: "Right back", position: "RB", number: 2 },
+      { name: "Keeper", position: "GK", number: 1 },
+      { name: "Playmaker", position: "CAM", number: 10 },
+      { name: "Centre back", position: "CB", number: 5 },
+      { name: "Holding midfielder", position: "CDM", number: 6 },
+      { name: "Winger", position: "LW", number: 11 },
+    ];
+    expect(sortRosterRows(rows).map((row) => row.position)).toEqual(["GK", "CB", "RB", "CDM", "CAM", "LW", "ST"]);
+    expect(rows[0]?.position).toBe("ST");
+  });
+});
 
 describe("batch item deletion", () => {
   it("deletes selected players and equipment together without touching other stages or unselected items", () => {

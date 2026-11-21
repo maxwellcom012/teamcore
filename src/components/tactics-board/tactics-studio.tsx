@@ -24,6 +24,7 @@ import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLi
   type ArrowKind, type FormationMarkingStyle, type LabelMode, type Orientation, type PitchTheme, type BoardDoc, type BoardItem, type BoardArrow, type FormationMarking, type ItemKind, type Pt, type Team,
   ballInNet,
   textStyleOf,
+  sortRosterRows,
   type TextStyle,
 } from "@/lib/tactics-board/model";
 import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
@@ -1470,13 +1471,13 @@ export function TacticsStudio() {
                     return (
                       <div className="space-y-1.5">
                         <div className="grid grid-cols-2 gap-1">
-                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: (roster.data ?? []).filter((r) => onPitch.has(r.id)).map(toRow), label: "Starting XI" })}>Players on pitch</Button>
-                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: (roster.data ?? []).filter((r) => !onPitch.has(r.id)).slice(0, 12).map(toRow), label: "Bench" })}>Auto-fill bench</Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: sortRosterRows((roster.data ?? []).filter((r) => onPitch.has(r.id)).map(toRow)), label: "Starting XI" })}>Players on pitch</Button>
+                          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => patchItem({ roster: sortRosterRows((roster.data ?? []).filter((r) => !onPitch.has(r.id)).map(toRow)).slice(0, 12), label: "Bench" })}>Auto-fill bench</Button>
                         </div>
                         <div className="max-h-56 space-y-0.5 overflow-y-auto rounded-md border border-border p-1" aria-label="Squad list players">
                           {(roster.data ?? []).map((r) => (
                             <label key={r.id} className="flex items-center gap-2 rounded px-1 py-0.5 text-xs hover:bg-muted">
-                              <input type="checkbox" checked={has(r.id)} onChange={(e) => patchItem({ roster: e.target.checked ? [...rows, toRow(r)] : rows.filter((x) => x.playerId !== r.id) })} />
+                              <input type="checkbox" checked={has(r.id)} onChange={(e) => patchItem({ roster: sortRosterRows(e.target.checked ? [...rows, toRow(r)] : rows.filter((x) => x.playerId !== r.id)) })} />
                               <span className="w-6 text-muted-foreground">{r.number ?? ""}</span><span className="flex-1 truncate">{r.name}</span><span className="text-muted-foreground">{r.position ?? ""}</span>
                             </label>
                           ))}
