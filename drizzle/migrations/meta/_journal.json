@@ -190,6 +190,13 @@
       "when": 1794934590882,
       "tag": "0026_static_user_account_dependencies",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795277858922,
+      "tag": "0027_scope_event_taxonomy_reads",
+      "breakpoints": true
     }
   ]
 }
