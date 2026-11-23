@@ -736,7 +736,7 @@ export function TacticsStudio() {
   const decks = useQuery({
     queryKey: ["tactics-board", "decks"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("tactical_decks").select("id,title,description,updated_at").is("deleted_at", null).order("updated_at", { ascending: false });
+      const { data, error } = await supabase.from("tactical_decks").select("id,title,description,updated_at,is_shared,created_by").is("deleted_at", null).order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []).filter((d) => parseBoard(d.description));
     },

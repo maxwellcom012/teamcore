@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Folder, FolderOpen, FolderPlus, Pencil, Trash2, FileText, Check, X, Copy, Search } from "lucide-react";
+import { Folder, FolderOpen, FolderPlus, Pencil, Trash2, FileText, Check, X, Copy, Search, Lock, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { parseBoard, serializeBoard } from "@/lib/tactics-board/model";
 
-export type DeckRow = { id: string; title: string; description: string | null; updated_at: string };
+export type DeckRow = { id: string; title: string; description: string | null; updated_at: string; is_shared?: boolean; created_by?: string };
 const UNFILED = "__unfiled";
 const LS_KEY = "tcboard-folders";
 const readFolders = (): string[] => { try { return JSON.parse(localStorage.getItem(LS_KEY) || "[]"); } catch { return []; } };
@@ -30,7 +30,11 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
   const [draft, setDraft] = useState("");
   const [newFolder, setNewFolder] = useState("");
   const [q, setQ] = useState("");
-  const shown = decks.filter((d) => (q.trim() ? d.title.toLowerCase().includes(q.trim().toLowerCase()) : folderOf(d) === active));
+  const [me, setMe] = useState<string | null>(null);
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setMe(data.user?.id ?? null)); }, []);
+  const [scope, setScope] = useState<"all" | "mine" | "team">("all");
+  const inScope = (d: DeckRow) => scope === "all" || (scope === "mine" ? d.created_by === me : d.created_by !== me);
+  const shown = decks.filter(inScope).filter((d) => (q.trim() ? d.title.toLowerCase().includes(q.trim().toLowerCase()) : folderOf(d) === active));
   const refresh = () => qc.invalidateQueries({ queryKey: ["tactics-board", "decks"] });
 
   const patch = useMutation({
@@ -92,9 +96,16 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
     await patch.mutateAsync([{ id, remove: true }]);
     onDeleted(id); toast.success("Board deleted");
   };
+  const toggleShare = async (d: DeckRow) => {
+    const next = !d.is_shared;
+    const { data, error } = await supabase.from("tactical_decks").update({ is_shared: next }).eq("id", d.id).select("id");
+    if (error) return toast.error(error.message);
+    if (!data?.length) return toast.error("Only the board owner can change sharing");
+    refresh(); toast.success(next ? "Board shared with staff" : "Board is now private");
+  };
   const duplicate = async (d: DeckRow) => {
     const { data: u } = await supabase.auth.getUser();
-    const { error } = await supabase.from("tactical_decks").insert({ title: `${d.title} (copy)`, description: d.description, created_by: u.user!.id, is_shared: true });
+    const { error } = await supabase.from("tactical_decks").insert({ title: `${d.title} (copy)`, description: d.description, created_by: u.user!.id, is_shared: false });
     if (error) return toast.error(error.message);
     refresh(); toast.success("Board duplicated");
   };
@@ -144,6 +155,11 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input className="h-9 pl-8" placeholder="Search all boards" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
+            <div className="flex gap-1" role="tablist">
+              {([["all", "All boards"], ["mine", "My boards"], ["team", "Team boards"]] as const).map(([k, l]) => (
+                <Button key={k} size="sm" variant={scope === k ? "secondary" : "ghost"} className="h-7 text-xs" role="tab" aria-selected={scope === k} onClick={() => setScope(k)}>{l}</Button>
+              ))}
+            </div>
             <div className="max-h-[55vh] space-y-1.5 overflow-y-auto pr-1">
             {shown.length === 0 && <p className="py-8 text-center text-sm text-muted-foreground">{q.trim() ? "No boards match your search." : "No boards in this folder."}</p>}
             {shown.map((d) => (
@@ -162,6 +178,7 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         Updated {new Date(d.updated_at).toLocaleDateString()}
                         {q.trim() && <> · {folderOf(d) || "Unfiled"}</>}
+                        {d.created_by === me ? <> · {d.is_shared ? "Shared" : "Private"}</> : <> · Team board</>}
                         {d.id === currentId && <span className="ml-1 text-primary">· Open now</span>}
                       </div>
                     </button>
@@ -174,6 +191,7 @@ export function BoardsManager({ open, onOpenChange, decks, currentId, onOpen, on
                         </SelectContent>
                       </Select>
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Rename ${d.title}`} title="Rename" onClick={() => { setEditing(`b:${d.id}`); setDraft(d.title); }}><Pencil className="h-3.5 w-3.5" /></Button>
+                      {d.created_by === me && <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={d.is_shared ? `Make ${d.title} private` : `Share ${d.title}`} title={d.is_shared ? "Shared with staff — click to make private" : "Private — click to share with staff"} onClick={() => toggleShare(d)}>{d.is_shared ? <Users className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}</Button>}
                       <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Duplicate ${d.title}`} title="Duplicate" onClick={() => duplicate(d)}><Copy className="h-3.5 w-3.5" /></Button>
                       <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive" aria-label={`Delete ${d.title}`} title="Delete" onClick={() => deleteBoard(d.id, d.title)}><Trash2 className="h-3.5 w-3.5" /></Button>
                     </div>
