@@ -36,6 +36,7 @@
 - Query persistence excludes authenticated result payloads and identity transitions clear memory/persisted caches, preventing shared-device analytics leakage without deleting local offline sessions.
 
 ## Architecture rules
+- Set-piece penalty families and Team Statistics restart totals include own-team award tags and collapse award/kick rows only through explicit canonical parent identity per match; summaries, maps and PDFs consume the canonical families while taken-shot metrics remain separate, so awards cannot disappear or be merged by guessed timing.
 - Clip overlays use ClipPlaybackBoundary for transient replay/selection stops; manual seeking releases that boundary without changing canonical event times or saved playlist trims.
 - Player match ratings (1.0–10.0) come only from `src/lib/player-ratings` (position-weighted, per-90 normalized, versioned `player-rating-v1`); UI badges and PDF reports consume `matchRating()`, never recompute — keeps every shown rating identical.
 - Match-level goal-face summaries come only from `src/lib/matches/goal-face-summary.ts` (exact `metadata.goal_placement` reads, canonical `calculateShotXG`); never infer placement or re-derive xG in presentation code.

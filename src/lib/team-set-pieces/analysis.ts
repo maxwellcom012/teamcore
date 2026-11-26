@@ -27,7 +27,7 @@ import {
   isSuccessOutcome,
   type ClassifiableEvent,
 } from "@/lib/matches/outcome-classification";
-import { resolveShotAttempts, resolvedShotTotals } from "@/lib/matches/shot-resolution";
+import { canonicalEventId, resolveShotAttempts, resolvedShotTotals } from "@/lib/matches/shot-resolution";
 import { ratioTotals, type RatioTotals } from "@/lib/matches/action-taxonomy";
 import {
   eventLength,
@@ -295,24 +295,40 @@ const FAMILY_SPECS: readonly FamilySpec[] = [
     key: "penalty_for",
     label: "Our penalties",
     side: "attacking",
-    match: (e) => isOwn(e) && e.event_type === "penalty",
+    match: (e) => isOwn(e) && (e.event_type === "penalty" || e.event_type === "penalty_won"),
   },
   {
     key: "penalty_against",
     label: "Penalties against us",
     side: "defensive",
-    match: (e) => isOpp(e) && e.event_type === "penalty",
+    match: (e) =>
+      (isOwn(e) && e.event_type === "penalty_conceded") ||
+      (isOpp(e) && e.event_type === "penalty"),
   },
 ];
 
 const CONCEDED_GOAL = "conceded_goal";
+
+/** Only explicit parent links establish a shared penalty; never infer from clocks or actors. */
+function familyRows(events: readonly SetPieceEvent[], spec: FamilySpec): SetPieceEvent[] {
+  const rows = events.filter(spec.match);
+  if (spec.key !== "penalty_for" && spec.key !== "penalty_against") return rows;
+  const penalties = new Map<string, SetPieceEvent>();
+  for (const row of rows) {
+    const key = JSON.stringify([row.match_id, canonicalEventId(row)]);
+    // When a kick is explicitly linked to its award, retain the kick's tagged
+    // location/result. An award without a kick still counts, without a guessed result.
+    if (!penalties.has(key) || row.event_type === "penalty") penalties.set(key, row);
+  }
+  return [...penalties.values()];
+}
 
 export function analyseTeamSetPieces(
   events: readonly SetPieceEvent[],
   matchCount: number,
 ): TeamSetPieceAnalysis {
   const families: SetPieceFamily[] = FAMILY_SPECS.map((spec) => {
-    const rows = events.filter(spec.match);
+    const rows = familyRows(events, spec);
     const points = rows.map(toPoint).filter((p): p is DeliveryPoint => p !== null);
     return {
       key: spec.key,
@@ -328,7 +344,8 @@ export function analyseTeamSetPieces(
   });
 
   const count = (key: string) => families.find((f) => f.key === key)?.totals.attempts ?? 0;
-  const allRows = events.filter((e) => FAMILY_SPECS.some((s) => s.match(e)));
+  const restartIds = new Set(FAMILY_SPECS.flatMap((spec) => familyRows(events, spec).map((e) => e.id)));
+  const allRows = events.filter((e) => restartIds.has(e.id));
 
   // --- set-piece shots: only where a shot carries a tagged phase ---
   const ownShots = resolveShotAttempts(events.filter((e) => isOwn(e) && isShotAttempt(e)));

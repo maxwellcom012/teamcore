@@ -23,6 +23,63 @@ const family = (a: ReturnType<typeof analyseTeamSetPieces>, key: string) =>
   a.families.find((f) => f.key === key)!;
 
 describe("team set pieces — families", () => {
+  it("counts Mombasa's 70:02 penalty award once, independently of the 71:00 conceded goal", () => {
+    const a = analyseTeamSetPieces([
+      ...Array.from({ length: 9 }, () => ev({ event_type: "corner_conceded" })),
+      ...Array.from({ length: 7 }, () => ev({ event_type: "foul_committed" })),
+      ev({ event_type: "penalty_conceded", minute: 70, second: 2, outcome: "neutral" }),
+      ev({ event_type: "conceded_goal", side: "opponent", minute: 71, second: 0, metadata: { cause: "penalty" } }),
+    ], 1);
+    expect(a.summary.penaltiesAgainst).toBe(1);
+    expect(a.summary.setPiecesAgainst).toBe(17);
+    expect(a.defence.penaltiesAgainst).toBe(1);
+    expect(a.defence.concededFromPenalty).toBe(1);
+    expect(a.families.find(f => f.key === "penalty_against")?.totals.attempts).toBe(1);
+    expect(a.families.find(f => f.key === "penalty_against")?.totals.undecided).toBe(1);
+    expect(a.coverage.total).toBe(17);
+  });
+
+  it("counts own penalty awards and preserves standalone opponent kicks", () => {
+    const a = analyseTeamSetPieces([
+      ev({ event_type: "penalty_won", outcome: "neutral" }),
+      ev({ event_type: "penalty", side: "opponent" }),
+      ev({ event_type: "penalty_conceded", side: "opponent" }),
+      ev({ event_type: "penalty_won", side: "opponent" }),
+    ], 1);
+    expect(a.summary.penaltiesFor).toBe(1);
+    expect(a.summary.penaltiesAgainst).toBe(1);
+  });
+
+  it("counts an explicitly linked penalty award and kick once in totals and maps", () => {
+    for (const against of [false, true]) {
+      const award = ev({ event_type: against ? "penalty_conceded" : "penalty_won", outcome: "neutral" });
+      const kick = ev({ event_type: "penalty", side: against ? "opponent" : "own", parent_event_id: award.id, x_start: 12, y_start: 50 });
+      for (const rows of [[award, kick], [kick, award]]) {
+        const a = analyseTeamSetPieces(rows, 1);
+        const f = a.families.find(f => f.key === (against ? "penalty_against" : "penalty_for"));
+        expect(f?.totals.attempts).toBe(1);
+        expect(f?.points.map(p => p.id)).toEqual([kick.id]);
+        expect(a.coverage.total).toBe(1);
+      }
+    }
+  });
+
+  it("never merges unlinked penalties just because their clocks or actors match", () => {
+    const a = analyseTeamSetPieces([
+      ev({ event_type: "penalty_conceded", minute: 70, player_id: "p1" }),
+      ev({ event_type: "penalty_conceded", minute: 70, player_id: "p1" }),
+    ], 1);
+    expect(a.summary.penaltiesAgainst).toBe(2);
+  });
+
+  it("keeps penalty identities scoped to their match", () => {
+    const a = analyseTeamSetPieces([
+      ev({ event_type: "penalty_conceded", match_id: "m1", parent_event_id: "shared-parent" }),
+      ev({ event_type: "penalty_conceded", match_id: "m2", parent_event_id: "shared-parent" }),
+    ], 2);
+    expect(a.summary.penaltiesAgainst).toBe(2);
+  });
+
   it("counts restarts for and against us from tagged events only", () => {
     const a = analyseTeamSetPieces(
       [

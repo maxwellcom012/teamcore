@@ -1,3 +1,9 @@
+## Mombasa set-piece penalties — 26 November 2026
+- [x] Count tagged penalty awards in the canonical set-piece families, collapse explicitly linked award/attempt rows, and invalidate stale analytical results without changing stored events.
+- [x] Run focused regressions and verify Mombasa shows one penalty against and 17 restarts against in the signed-in page.
+
+Rule: a tagged penalty award must appear in restart counts, without being mistaken for another kick or another goal. Code audit: Set Pieces summary, defence totals, family maps and PDF share the corrected family calculation; Team Statistics restart calculator also omitted own penalty awards and is now corrected (including durable rollups). Defending extra events and Tactical Reports already read penalty_conceded; concession maps read the explicit penalty cause. Attacking/player penalty-shot metrics and xG deliberately count taken shots, not awards; game-flow follow-up deliberately covers corner/free-kick deliveries only. Intelligence consumes the canonical set-piece result. Match report consumes precomputed metrics; the database recompute_match_score function counts converted kicks/conceded goals, not awards, and is unchanged. No records, scores, permissions or settings modified. Verification: 42 focused tests passed; signed-in Mombasa summary 1 penalty / 17 restarts, penalty family 1 undecided tagged award with its stored location; no browser errors; automatic build OK. No publication.
+
 ## Tactics Board group deletion — 21 November 2026
 - [x] Enable the existing trash control and Delete/Backspace for multi-selected players/equipment, using stage-local removal and one Undo transaction.
 - [x] Run focused tests and verify selection, deletion, stage isolation and Undo in the signed-in board (50 tests passed; box-selected 8 players + ball deleted together, other stage preserved, one-step Undo and Delete/Backspace verified; no saved board changed).

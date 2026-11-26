@@ -8,15 +8,22 @@
 
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import { countType, opponentEvents, ownEvents } from "./_helpers";
+import { canonicalEventId } from "@/lib/matches/shot-resolution";
 
-const SET_PIECE_TYPES = ["corner_won", "free_kick", "throw_in", "goal_kick", "penalty"];
+const SET_PIECE_TYPES = ["corner_won", "free_kick", "throw_in", "goal_kick"];
 
 registerTeamStatistic({
   id: "set_pieces",
   label: "Set Pieces",
   category: "set_piece",
   description: "Tagged restarts in our favour: corners, free kicks, throw-ins, goal kicks, penalties.",
-  compute: (ctx) => countType(ownEvents(ctx.events), ...SET_PIECE_TYPES),
+  compute: (ctx) => {
+    const own = ownEvents(ctx.events);
+    const penalties = new Set(own
+      .filter(e => e.event_type === "penalty" || e.event_type === "penalty_won")
+      .map(e => JSON.stringify([e.match_id, canonicalEventId(e)])));
+    return countType(own, ...SET_PIECE_TYPES) + penalties.size;
+  },
 });
 
 registerTeamStatistic({

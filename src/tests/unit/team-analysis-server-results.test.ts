@@ -15,6 +15,21 @@ const seq = { matches: dataset.matches, events: dataset.events } as unknown as T
 const players = [{ id: "p1", full_name: "Test player", primary_position: "CM", jersey_number: 8 }];
 
 describe("canonical server result contracts", () => {
+  it("includes penalty awards in restart totals without turning an award into a taken shot", () => {
+    const base = dataset.events[0];
+    if (!base) throw new Error("Missing event fixture");
+    const data: TeamStatisticsDataset = { ...dataset, events: [
+      { ...base, id: "award", event_type: "penalty_won", outcome: "neutral" },
+      { ...base, id: "kick", event_type: "penalty", parent_event_id: "award" },
+      { ...base, id: "unplayed-award", event_type: "penalty_won", outcome: "neutral" },
+    ] };
+    const stats = createTeamStatisticsEngine(data).getTeamStatistics();
+    expect(stats.set_pieces?.raw).toBe(2);
+    expect(stats.penalties_taken?.raw).toBe(1);
+    const rollups = data.matches.map(match => buildTeamMatchRollup({ ...data, matches: [match], events: data.events.filter(e => e.match_id === match.id) }));
+    expect(mergeTeamMatchRollups(rollups).stats.set_pieces?.raw).toBe(2);
+  });
+
   it("preserves all canonical statistics rather than averaging match percentages", () => {
     const bundle = computeTeamAnalysis(dataset, seq, {}, players);
     expect(bundle.statistics.stats).toEqual(createTeamStatisticsEngine(dataset).getTeamStatistics());
