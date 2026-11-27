@@ -33,6 +33,7 @@ import {
   isShotOnTarget,
   isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
+import { isProgressiveCarry } from "@/lib/player-analysis/core/metrics";
 import { shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
 import { readGoalPlacement, type GoalPlacement } from "@/lib/matches/goal-placement";
 import { inPenaltyBox, touchInBox } from "@/components/matches/maps/map-engine/pitch-geometry";
@@ -209,6 +210,7 @@ export interface TeamAttackingAnalysis {
 }
 
 /** Forward gain (normalized units) before a carry counts as progressive. */
+/** @deprecated legacy 5-unit threshold; carries use isProgressiveCarry. */
 export const CARRY_PROGRESSIVE_GAIN = 5;
 
 const XG_BUCKETS: readonly { key: string; label: string; max: number }[] = [
@@ -600,7 +602,7 @@ export function buildCarryPaths(
     if (d.x_start == null || d.x_end == null) continue;
     measurable++;
     const completed = isSuccessOutcome(d as never);
-    const isProg = completed && d.x_end - d.x_start >= CARRY_PROGRESSIVE_GAIN;
+    const isProg = completed && isProgressiveCarry(d.x_start, d.y_start, d.x_end, d.y_end);
     if (isProg) progressive++;
     if (d.y_start == null || d.y_end == null) continue;
     paths.push({

@@ -15,7 +15,8 @@ import {
   TOUCH_FAMILY_CHOICE,
   PitchLayer,
 } from "../map-engine/layers";
-import { isProgressive, touchInBox } from "../map-engine/pitch-geometry";
+import { touchInBox } from "../map-engine/pitch-geometry";
+import { isProgressiveCarry } from "@/lib/player-analysis/core/metrics";
 import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 
 import { CATEGORY_COLOR, OUTCOME_COLOR } from "@/components/matches/tagging/event-colors";
@@ -126,7 +127,9 @@ registerMap({
       label: "Progressive carry",
       color: CATEGORY_COLOR.attacking,
       shape: "arrow",
-      match: (e: OverlayEvent) => isProgressive(e),
+      match: (e: OverlayEvent) =>
+        isSuccessOutcome(e) && e.x_start != null && e.x_end != null &&
+        isProgressiveCarry(e.x_start, e.y_start, e.x_end, e.y_end),
     },
   ],
   render: () => (

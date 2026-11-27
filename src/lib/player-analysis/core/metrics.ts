@@ -50,6 +50,14 @@ export function isProgressivePass(xs: number, ys: number | null | undefined, xe:
   const d0 = goalDistM(xs, y0);
   return d0 > 0 && goalDistM(xe, y1) <= d0 * (1 - PROGRESSIVE_GOAL_REDUCTION);
 }
+/**
+ * Canonical progressive carry test: same international rule as passes
+ * (exclude carries inside our first 35%, >= 25% closer to goal or box entry).
+ * Caller decides success scope.
+ */
+export function isProgressiveCarry(xs: number, ys: number | null | undefined, xe: number, ye: number | null | undefined): boolean {
+  return isProgressivePass(xs, ys, xe, ye);
+}
 export const FORWARD_GAIN = 2;
 
 // ---------------------------------------------------------------------------
