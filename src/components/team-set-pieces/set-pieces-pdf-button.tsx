@@ -117,7 +117,7 @@ function Capture({ analysis, scopeLabel, onDone }: { analysis: Analysis; scopeLa
             body: [
               kpiGrid([
                 { label: "Saves", value: n(gk.actions.saves) },
-                { label: "Save rate", value: p(gk.saves.saveRate) },
+                { label: "Save rate", value: p(gk.saves.keeperSaveRate) },
                 { label: "Claims", value: n(gk.keeperWork.claims) },
                 { label: "Punches", value: n(gk.keeperWork.punches) },
                 { label: "Held, not punched", value: p(gk.keeperWork.claimShare) },

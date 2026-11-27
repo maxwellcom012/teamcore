@@ -1,3 +1,4 @@
+import { readGoalPlacement } from "@/lib/matches/goal-placement";
 // Team Set Piece & Goalkeeper Analysis — Phase 8.8.
 //
 // Own-team analysis of tagged restarts and tagged goalkeeping actions. The
@@ -479,6 +480,19 @@ export interface TeamGoalkeepingAnalysis {
     shotsOnTargetFaced: number | null;
     goalsConceded: number;
     saveRate: number | null;
+    /** Keeper-faced on-target balls: tagged saves + conceded goals (own goals excluded). */
+    keeperFaced: number;
+    /** Saves / (saves + goals conceded excluding own goals); null when neither exists. */
+    keeperSaveRate: number | null;
+    ownGoalsExcluded: number;
+  };
+  /** Save vs goal by tagged "Where on goal" cell; never inferred. */
+  placement: {
+    cells: { key: string; height: "top" | "mid" | "low"; side: "left" | "center" | "right"; saves: number; goals: number }[];
+    byHeight: { key: "top" | "mid" | "low"; label: string; saves: number; goals: number; saveRate: number | null }[];
+    bySide: { key: "left" | "center" | "right"; label: string; saves: number; goals: number; saveRate: number | null }[];
+    savesWithoutPlacement: number;
+    goalsWithoutPlacement: number;
   };
   distribution: {
     all: GoalkeepingDistribution;
@@ -549,6 +563,44 @@ function distributionOf(rows: readonly SetPieceEvent[]): GoalkeepingDistribution
   };
 }
 
+function goalkeeperPlacement(
+  saves: readonly SetPieceEvent[],
+  goals: readonly SetPieceEvent[],
+): TeamGoalkeepingAnalysis["placement"] {
+  const H = ["top", "mid", "low"] as const;
+  const S = ["left", "center", "right"] as const;
+  const cells = H.flatMap((height) =>
+    S.map((side) => ({ key: `${height}_${side}`, height, side, saves: 0, goals: 0 })),
+  );
+  let savesWithoutPlacement = 0;
+  let goalsWithoutPlacement = 0;
+  const add = (e: SetPieceEvent, kind: "saves" | "goals") => {
+    const p = readGoalPlacement(e.metadata);
+    const cell = p ? cells.find((c) => c.key === p) : undefined;
+    if (cell) cell[kind] += 1;
+    else if (kind === "saves") savesWithoutPlacement += 1;
+    else goalsWithoutPlacement += 1;
+  };
+  saves.forEach((e) => add(e, "saves"));
+  goals.forEach((e) => add(e, "goals"));
+  const rate = (sv: number, g: number) => (sv + g > 0 ? (sv / (sv + g)) * 100 : null);
+  const sum = (pick: (c: (typeof cells)[number]) => boolean) => {
+    const sel = cells.filter(pick);
+    const sv = sel.reduce((a, c) => a + c.saves, 0);
+    const g = sel.reduce((a, c) => a + c.goals, 0);
+    return { saves: sv, goals: g, saveRate: rate(sv, g) };
+  };
+  const HL = { top: "High", mid: "Middle height", low: "Low / ground" } as const;
+  const SL = { left: "Left side", center: "Centre", right: "Right side" } as const;
+  return {
+    cells,
+    byHeight: H.map((key) => ({ key, label: HL[key], ...sum((c) => c.height === key) })),
+    bySide: S.map((key) => ({ key, label: SL[key], ...sum((c) => c.side === key) })),
+    savesWithoutPlacement,
+    goalsWithoutPlacement,
+  };
+}
+
 export function analyseTeamGoalkeeping(
   events: readonly SetPieceEvent[],
   matchCount: number,
@@ -566,7 +618,13 @@ export function analyseTeamGoalkeeping(
   );
 
   const faced = resolvedShotTotals(events.filter((e) => isOpp(e) && isShotAttempt(e)));
-  const goalsConceded = events.filter((e) => e.event_type === CONCEDED_GOAL).length;
+  const concededRows = events.filter((e) => e.event_type === CONCEDED_GOAL);
+  const goalsConceded = concededRows.length;
+  const isOwnGoal = (e: SetPieceEvent) =>
+    (e.metadata as { cause?: unknown } | null | undefined)?.cause === "own_goal";
+  const keeperGoals = concededRows.filter((e) => !isOwnGoal(e));
+  const keeperFaced = saves.length + keeperGoals.length;
+  const placement = goalkeeperPlacement(saves, keeperGoals);
 
   const savePoints = saves.map(toPoint).filter((p): p is DeliveryPoint => p !== null);
   const gkPasses = own.filter(
@@ -599,7 +657,11 @@ export function analyseTeamGoalkeeping(
       shotsOnTargetFaced: faced.onTarget === 0 ? null : faced.onTarget,
       goalsConceded,
       saveRate: faced.onTarget > 0 ? (saves.length / faced.onTarget) * 100 : null,
+      keeperFaced,
+      keeperSaveRate: keeperFaced > 0 ? (saves.length / keeperFaced) * 100 : null,
+      ownGoalsExcluded: goalsConceded - keeperGoals.length,
     },
+    placement,
     distribution: {
       all: distributionOf([...goalKicks, ...clearances]),
       goalKicks: distributionOf(goalKicks),

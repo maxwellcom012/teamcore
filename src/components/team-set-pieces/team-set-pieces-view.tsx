@@ -342,14 +342,15 @@ export function TeamSetPiecesView() {
             />
             <Stat
               label="Save rate"
-              value={gk.saves.saveRate == null ? "Not available" : pct(gk.saves.saveRate)}
+              value={gk.saves.keeperSaveRate == null ? "Not available" : pct(gk.saves.keeperSaveRate)}
               hint={
-                gk.saves.shotsOnTargetFaced == null
-                  ? "No shots on target against us were tagged"
-                  : `${gk.saves.shotsOnTargetFaced} on target faced`
+                gk.saves.keeperFaced === 0
+                  ? "No saves or goals conceded tagged"
+                  : `${gk.actions.saves} saves of ${gk.saves.keeperFaced} on target faced (saves + goals${gk.saves.ownGoalsExcluded ? `, ${gk.saves.ownGoalsExcluded} own goals excluded` : ""})`
               }
             />
           </div>
+          <KeeperPlacement placement={gk.placement} />
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <div>
               <div className="mb-2 text-xs font-medium">Save locations</div>
@@ -512,6 +513,69 @@ export function TeamSetPiecesView() {
         </Panel>
         </>) : null}
       </div>
+    </div>
+  );
+}
+
+function KeeperPlacement({
+  placement,
+}: {
+  placement: import("@/lib/team-set-pieces/analysis").TeamGoalkeepingAnalysis["placement"];
+}) {
+  const rows = ["top", "mid", "low"] as const;
+  const cols = ["left", "center", "right"] as const;
+  const rateText = (s: number, g: number) => (s + g ? `${Math.round((s / (s + g)) * 100)}%` : "—");
+  const Breakdown = ({ title, items }: { title: string; items: { key: string; label: string; saves: number; goals: number }[] }) => (
+    <div>
+      <div className="mb-2 text-xs font-medium">{title}</div>
+      <div className="space-y-1.5">
+        {items.map((r) => (
+          <div key={r.key} className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 rounded-md border px-2 py-1.5 text-xs">
+            <span className="min-w-0 truncate">{r.label}</span>
+            <span className="tabular-nums">
+              <span className="text-emerald-600">{r.saves} saved</span> · <span className="text-red-600">{r.goals} goals</span> · <b>{rateText(r.saves, r.goals)}</b>
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <div className="mt-4 rounded-lg border p-3">
+      <div className="mb-1 text-sm font-semibold">Where the keeper saves and concedes</div>
+      <div className="mb-3 text-[11px] text-muted-foreground">
+        From the tagged "Where on goal" of each save and goal conceded, seen from the shooter. Own goals are excluded.
+      </div>
+      <div className="grid gap-4 lg:grid-cols-3">
+        <div>
+          <div className="mb-2 text-xs font-medium">Goal frame — saved / conceded</div>
+          <div className="grid grid-cols-3 gap-1 rounded-md border-4 border-b-0 border-foreground/70 p-1">
+            {rows.flatMap((h) =>
+              cols.map((sd) => {
+                const c = placement.cells.find((x) => x.key === `${h}_${sd}`)!;
+                const t = c.saves + c.goals;
+                const bad = t > 0 && c.goals / t >= 0.5;
+                return (
+                  <div
+                    key={c.key}
+                    className={`rounded px-1 py-2 text-center text-[11px] ${t === 0 ? "bg-muted/40 text-muted-foreground" : bad ? "bg-red-500/15" : "bg-emerald-500/15"}`}
+                  >
+                    <div className="font-semibold tabular-nums">{c.saves} / {c.goals}</div>
+                    <div className="text-[10px] text-muted-foreground">{rateText(c.saves, c.goals)}</div>
+                  </div>
+                );
+              }),
+            )}
+          </div>
+        </div>
+        <Breakdown title="By height" items={placement.byHeight} />
+        <Breakdown title="By side" items={placement.bySide} />
+      </div>
+      {placement.savesWithoutPlacement + placement.goalsWithoutPlacement > 0 ? (
+        <div className="mt-2 text-[11px] text-muted-foreground">
+          Without a tagged placement (not shown): {placement.savesWithoutPlacement} saves, {placement.goalsWithoutPlacement} goals. Tag "Where on goal" on every save and goal to complete this view.
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -258,3 +258,24 @@ describe("team goalkeeping", () => {
     expect(text.length).toBeGreaterThan(0);
   });
 });
+
+describe("keeper save rate and placement", () => {
+  it("rates saves against saves + conceded goals, excluding own goals, by tagged placement", () => {
+    const a = analyseTeamGoalkeeping(
+      [
+        ev({ id: "s1", event_type: "save", metadata: { goal_placement: "low_left" } }),
+        ev({ id: "s2", event_type: "save", metadata: { goal_placement: "low_left" } }),
+        ev({ id: "s3", event_type: "save" }),
+        ev({ id: "g1", event_type: "conceded_goal", metadata: { goal_placement: "top_right" } }),
+        ev({ id: "g2", event_type: "conceded_goal", metadata: { cause: "own_goal" } }),
+      ],
+      1,
+    );
+    expect(a.saves.keeperFaced).toBe(4);
+    expect(a.saves.keeperSaveRate).toBe(75);
+    expect(a.saves.ownGoalsExcluded).toBe(1);
+    expect(a.placement.byHeight.find((r) => r.key === "low")).toMatchObject({ saves: 2, goals: 0 });
+    expect(a.placement.byHeight.find((r) => r.key === "top")).toMatchObject({ saves: 0, goals: 1, saveRate: 0 });
+    expect(a.placement.savesWithoutPlacement).toBe(1);
+  });
+});

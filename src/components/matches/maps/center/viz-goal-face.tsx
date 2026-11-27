@@ -160,7 +160,8 @@ export function VizGoalFace({
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-muted-foreground">
+      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+        {Object.keys(d.byBodyPart).length > 0 && <span className="font-medium text-foreground">Body part:</span>}
         {Object.entries(d.byBodyPart).map(([k, n]) => (
           <span key={k} className="rounded-full border px-2 py-0.5">
             {BODY_PART_LABEL[k] ?? k}: <span className="font-semibold text-foreground">{n}</span>
