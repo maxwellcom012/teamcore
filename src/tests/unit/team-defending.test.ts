@@ -236,3 +236,21 @@ describe("team defending — recovery to attack", () => {
     expect(r.toGoal).toBeNull();
   });
 });
+
+describe("team defending — pressing territory", () => {
+  it("counts opponent-half work from our own located events only", () => {
+    const a = analyseTeamDefending(
+      [
+        ev({ id: "1", event_type: "interception", x_start: 60, y_start: 50 }),
+        ev({ id: "2", event_type: "tackle", x_start: 30, y_start: 50 }),
+        ev({ id: "3", event_type: "pass", x_start: 80, y_start: 50 }),
+        ev({ id: "4", event_type: "tackle", side: "opponent", x_start: 90, y_start: 50 }),
+      ],
+      2,
+    );
+    expect(a.pressing.oppHalfDefensiveActions).toBe(1);
+    expect(a.pressing.oppHalfDefensiveShare).toBe(50);
+    expect(a.pressing.finalThirdActions).toBe(1);
+    expect(a.pressing.locatedActions).toBe(3);
+  });
+});
