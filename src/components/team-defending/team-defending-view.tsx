@@ -188,6 +188,14 @@ export function TeamDefendingView() {
           </div>
         </Panel>
 
+        <Panel title="Pressing territory" source="derived" note="Where our own tagged work happens. These are honest proxies from our events only — not PPDA or Field Tilt, which need opponent passes we do not tag. Opponent half = beyond the halfway line (we attack right).">
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Stat label="Regains in opponent half" value={fmt(analysis.pressing.oppHalfRegains)} hint={`${analysis.pressing.oppHalfRegainsPerMatch ?? "—"} per match · ${pct(analysis.pressing.oppHalfRegainShare)} of located regains`} />
+            <Stat label="Defensive actions in opponent half" value={fmt(analysis.pressing.oppHalfDefensiveActions)} hint={`${pct(analysis.pressing.oppHalfDefensiveShare)} of located defensive actions`} />
+            <Stat label="Our actions in final third" value={fmt(analysis.pressing.finalThirdActions)} hint={`${pct(analysis.pressing.finalThirdActionShare)} of ${analysis.pressing.locatedActions} located actions`} />
+          </div>
+        </Panel>
+
         {scoped?.flank ? <FlankBalancePanel balance={scoped.flank} /> : null}
 
         <Panel title="Recovery to attack" source="derived" note="What our tagged regain sequences produced; no speed or timing verdict is inferred.">

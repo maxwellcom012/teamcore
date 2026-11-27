@@ -218,6 +218,23 @@ export interface TeamDefendingAnalysis {
   extraEvents: ExtraEventRow[];
   /** Tagged second balls — exact tagged points and outcomes, outside every total. */
   secondBalls: SecondBallReport;
+  /** Honest pressing-territory proxies from our own tagged events (not PPDA / Field Tilt). */
+  pressing: PressingTerritory;
+}
+
+export interface PressingTerritory {
+  /** Located recoveries in the opponent half (x >= 50, we attack right). */
+  oppHalfRegains: number;
+  oppHalfRegainsPerMatch: number | null;
+  /** Share of located recoveries won in the opponent half, 0-100. */
+  oppHalfRegainShare: number | null;
+  /** Located defensive actions in the opponent half. */
+  oppHalfDefensiveActions: number;
+  oppHalfDefensiveShare: number | null;
+  /** Located own events in the final third, and their share of all located own events. */
+  finalThirdActions: number;
+  locatedActions: number;
+  finalThirdActionShare: number | null;
 }
 
 export interface SecondBallReport extends ActionFamily {
@@ -585,6 +602,23 @@ export function analyseTeamDefending(
         : round2(ratioTotals(r.tackles).accuracy!),
     })),
     secondBalls,
+    pressing: (() => {
+      const oppRegains = recoveryPoints.filter((p) => p.x >= 50).length;
+      const defPts = toPoints(defensive);
+      const oppDef = defPts.filter((p) => p.x >= 50).length;
+      const ownPts = toPoints(own);
+      const ft = ownPts.filter((p) => thirdOfX(p.x) === "attacking").length;
+      return {
+        oppHalfRegains: oppRegains,
+        oppHalfRegainsPerMatch: matches > 0 ? round2(oppRegains / matches) : null,
+        oppHalfRegainShare: share(oppRegains, recoveryPoints.length),
+        oppHalfDefensiveActions: oppDef,
+        oppHalfDefensiveShare: share(oppDef, defPts.length),
+        finalThirdActions: ft,
+        locatedActions: ownPts.length,
+        finalThirdActionShare: share(ft, ownPts.length),
+      };
+    })(),
     coverage: {
       ownEvents: own.length,
       defensiveActions: defensive.length,

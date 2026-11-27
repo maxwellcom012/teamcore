@@ -7,7 +7,8 @@ import type { TeamStatisticCalculator } from "../core/statistic-types";
 const registry = new Map<string, TeamStatisticCalculator>();
 
 export function registerTeamStatistic(calc: TeamStatisticCalculator): void {
-  if (registry.has(calc.id)) {
+  // Hot reload re-runs calculator modules; replace instead of failing the page.
+  if (registry.has(calc.id) && !import.meta.hot) {
     throw new Error(`Team statistic already registered: ${calc.id}`);
   }
   registry.set(calc.id, calc);
