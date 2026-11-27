@@ -25,7 +25,7 @@ import {
   BOX_Y_MAX,
   FINAL_THIRD_X,
   FORWARD_GAIN,
-  PROGRESSIVE_GAIN,
+  isProgressivePass,
   canonicalId,
 } from "./metrics";
 import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
@@ -44,7 +44,7 @@ const isForward = (e: AnalysisEvent) =>
   hasEnd(e) && (e.x_end as number) > (e.x_start ?? 0) + FORWARD_GAIN;
 
 const isProgressive = (e: AnalysisEvent) =>
-  ok(e) && hasEnd(e) && (e.x_end as number) - (e.x_start ?? 0) >= PROGRESSIVE_GAIN;
+  ok(e) && hasEnd(e) && e.x_start != null && isProgressivePass(e.x_start, e.y_start, e.x_end as number, e.y_end);
 
 const intoFinalThird = (e: AnalysisEvent) => hasEnd(e) && (e.x_end as number) >= FINAL_THIRD_X;
 

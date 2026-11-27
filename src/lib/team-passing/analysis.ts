@@ -30,7 +30,7 @@ import {
   isSuccessOutcome,
 } from "@/lib/matches/outcome-classification";
 import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
-import { PROGRESSIVE_GAIN } from "@/lib/player-analysis/core/metrics";
+import { isProgressivePass } from "@/lib/player-analysis/core/metrics";
 import {
   BOX_X,
   BOX_Y_MAX,
@@ -392,7 +392,7 @@ export function analyseTeamPassing(
 
     if (isSuccessOutcome(p)) {
       measurable += 1;
-      if (dx >= PROGRESSIVE_GAIN) progressive += 1;
+      if (isProgressivePass(p.x_start, p.y_start, p.x_end, p.y_end)) progressive += 1;
     }
   }
 
@@ -470,7 +470,7 @@ export function analyseTeamPassing(
     }
     const box = inBox(p.x_end!, p.y_end) && !inBox(p.x_start!, p.y_start);
     const ft = p.x_start! < FINAL_THIRD_X && p.x_end! >= FINAL_THIRD_X;
-    const prog = dx >= PROGRESSIVE_GAIN;
+    const prog = isProgressivePass(p.x_start!, p.y_start, p.x_end!, p.y_end);
     const kind: DangerousKind | null = box ? "box" : ft ? "final_third" : prog ? "progressive" : null;
     if (p.player_id) {
       const r = rowOf(p.player_id);

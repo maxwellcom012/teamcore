@@ -13,7 +13,7 @@
 
 import { passTotals } from "@/lib/matches/action-taxonomy";
 import { isSuccessOutcome } from "@/lib/matches/outcome-classification";
-import { PROGRESSIVE_GAIN } from "@/lib/player-analysis/core/metrics";
+import { isProgressivePass } from "@/lib/player-analysis/core/metrics";
 import { registerTeamStatistic } from "../registry/statistic-registry";
 import type { TeamStatisticEventRow } from "../core/statistic-types";
 import { countSuccessful, countType, decidedOf, ofType, ownEvents, ratio } from "./_helpers";
@@ -22,7 +22,7 @@ const hasBothEnds = (e: TeamStatisticEventRow) =>
   e.x_start != null && e.x_end != null;
 
 const isProgressive = (e: TeamStatisticEventRow) =>
-  hasBothEnds(e) && (e.x_end as number) - (e.x_start as number) >= PROGRESSIVE_GAIN;
+  hasBothEnds(e) && isProgressivePass(e.x_start as number, e.y_start, e.x_end as number, e.y_end);
 
 const PASS_LIKE = ["pass", "pass_key", "cross", "through_ball", "long_ball"];
 
@@ -30,7 +30,7 @@ registerTeamStatistic({
   id: "progressive_passes",
   label: "Progressive Passes",
   category: "passing",
-  description: `Successful passes advancing the ball ${PROGRESSIVE_GAIN}+ units towards goal. Passes without a tagged end point cannot be measured and are excluded.`,
+  description: `Successful passes moving the ball at least 25% closer to the opponent goal or into the box (excluding passes kept inside our first 35%). Passes without a tagged end point cannot be measured and are excluded.`,
   compute: (ctx) => {
     const passes = ofType(ownEvents(ctx.events), ...PASS_LIKE);
     const measurable = passes.filter(hasBothEnds);

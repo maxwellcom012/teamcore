@@ -1,3 +1,4 @@
+import { isProgressivePass } from "@/lib/player-analysis/core/metrics";
 // Build-up & Progression engine — pure and deterministic.
 // Input: oriented events (our team attacks +x, 0–100 both axes, y < 50 = left
 // as used by the defensive report) and canonical possession-loss points from
@@ -37,7 +38,8 @@ export const thirdOf = (x: number) => (x < MIDDLE_THIRD_X ? "defensive" : x < FI
 export function isProgressive(e: BUEvent): boolean {
   if (e.event_type === "progressive_pass" || e.event_type === "progressive_carry") return true;
   if (!has(e.x_start) || !has(e.x_end)) return false;
-  return e.x_end - e.x_start >= PROGRESSIVE_GAIN && e.x_end >= 50;
+  if (CARRY_TYPES.has(e.event_type)) return e.x_end - e.x_start >= PROGRESSIVE_GAIN && e.x_end >= 50;
+  return isProgressivePass(e.x_start, e.y_start, e.x_end, e.y_end);
 }
 
 export interface Line { id: string; x1: number; y1: number; x2: number; y2: number; ok: boolean; playerId: string | null }

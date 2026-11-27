@@ -4,10 +4,10 @@ import { buildBuildupBreakdown, channelOf, isProgressive, type BUEvent } from ".
 const ev = (o: Partial<BUEvent>): BUEvent => ({ id: Math.random().toString(), match_id: "m", period: "1", minute: 1, second: 0, event_type: "pass", outcome: "successful", side: "own", player_id: "p1", x_start: 20, y_start: 50, x_end: 30, y_end: 50, ...o });
 
 describe("build-up engine", () => {
-  it("progressive = tagged, or ≥25 forward ending in opponent half", () => {
+  it("progressive = tagged, or international pass rule", () => {
     expect(isProgressive(ev({ x_start: 30, x_end: 55 }))).toBe(true);
     expect(isProgressive(ev({ x_start: 10, x_end: 34 }))).toBe(false);
-    expect(isProgressive(ev({ x_start: 5, x_end: 45 }))).toBe(false);
+    expect(isProgressive(ev({ x_start: 5, x_end: 45 }))).toBe(true);
     expect(isProgressive(ev({ event_type: "progressive_pass", x_end: 21 }))).toBe(true);
   });
   it("channels split pitch width in thirds", () => {

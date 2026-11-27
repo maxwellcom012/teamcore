@@ -53,3 +53,4 @@
 - Tactics Board drawing edits (move, resize, colour, label, delete) go through editArrowForward/removeArrowAt in src/lib/tactics-board/model.ts (delete affects the current stage only); edits cascade to later stage copies by arrowKey while they still hold the old value, so earlier stages and deliberate later changes are never overwritten.
 - Tactics Board single and group item deletion share removeItemsAt in the board model and one editor history transaction, so stage-local removal and Undo stay consistent.
 - Goalkeeper save rate = saves/(saves + non-own-goal conceded goals) and save/goal placement come only from analyseTeamGoalkeeping (tagged goal_placement, never inferred), so screen and PDF cannot disagree.
+- Progressive passes use only isProgressivePass in src/lib/player-analysis/core/metrics.ts (international rule: exclude our first 35%, ≥25% closer to goal or box entry); every engine, map and PDF consumes it so counts cannot diverge.

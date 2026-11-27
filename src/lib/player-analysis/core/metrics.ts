@@ -30,7 +30,26 @@ export const FINAL_THIRD_X = 200 / 3;
 export const BOX_X = 83.5;
 export const BOX_Y_MIN = 21;
 export const BOX_Y_MAX = 79;
+/** @deprecated legacy horizontal threshold; use isProgressivePass. */
 export const PROGRESSIVE_GAIN = 15;
+/** International (Wyscout/Opta-style) progressive pass rule. */
+export const PROGRESSIVE_OWN_ZONE_X = 35;
+export const PROGRESSIVE_GOAL_REDUCTION = 0.25;
+const goalDistM = (x: number, y: number) => Math.hypot((100 - x) * 1.05, (50 - y) * 0.68);
+/**
+ * Canonical progressive pass test (normalized coords, our team attacks right):
+ * excluded when start and end are both inside our first 35%; otherwise the pass
+ * must cut the distance to the opponent goal by >= 25%, or end inside the box.
+ * Missing y is treated as the centre line. Caller decides success scope.
+ */
+export function isProgressivePass(xs: number, ys: number | null | undefined, xe: number, ye: number | null | undefined): boolean {
+  if (xs < PROGRESSIVE_OWN_ZONE_X && xe < PROGRESSIVE_OWN_ZONE_X) return false;
+  const y0 = ys ?? 50, y1 = ye ?? 50;
+  if (xe <= xs) return false;
+  if (xe >= BOX_X && y1 >= BOX_Y_MIN && y1 <= BOX_Y_MAX && !(xs >= BOX_X && y0 >= BOX_Y_MIN && y0 <= BOX_Y_MAX)) return true;
+  const d0 = goalDistM(xs, y0);
+  return d0 > 0 && goalDistM(xe, y1) <= d0 * (1 - PROGRESSIVE_GOAL_REDUCTION);
+}
 export const FORWARD_GAIN = 2;
 
 // ---------------------------------------------------------------------------
@@ -247,7 +266,7 @@ export const METRICS: MetricDefinition[] = [
     section: "passing",
     kind: "count",
     referenceMax: 10,
-    description: "Successful pass gaining at least 15 pitch units upfield.",
+    description: "Successful pass (not starting and ending in our first 35%) that moves the ball at least 25% closer to the opponent goal, or enters the box.",
     compute: (ctx) =>
       passCount(
         ctx,
@@ -255,7 +274,7 @@ export const METRICS: MetricDefinition[] = [
           ok(e) &&
           e.x_start != null &&
           e.x_end != null &&
-          e.x_end - e.x_start >= PROGRESSIVE_GAIN,
+          isProgressivePass(e.x_start, e.y_start, e.x_end, e.y_end),
       ),
   },
   {
