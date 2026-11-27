@@ -3,6 +3,7 @@
 
 import { distance, type Point } from "./geometry";
 import { OPP_GOAL } from "./zones";
+import { isProgressivePass } from "@/lib/player-analysis/core/metrics";
 
 // Lateral tolerance (in normalized units) below which an action is considered
 // neither forward nor backward. ~5% of pitch length ≈ 5 metres.
@@ -25,17 +26,10 @@ export function distanceTowardsGoal(from: Point, to: Point): number {
   return distance(from, OPP_GOAL) - distance(to, OPP_GOAL);
 }
 
-// StatsBomb-style progressive action: gained meaningful ground toward goal.
-// Thresholds (as % of pitch length) mirror common definitions:
-//   own half → own half:      >= 30% closer to goal
-//   own half → opponent half: >= 15% closer
-//   opponent half:            >= 10% closer
+// Progressive action = the canonical international rule (isProgressivePass /
+// isProgressiveCarry in player-analysis/core/metrics). Points here are
+// normalized with length on y (attacking toward y=100) and width on x, so the
+// axes are swapped into the canonical (length, width) order.
 export function isProgressiveAction(from: Point, to: Point): boolean {
-  const gain = distanceTowardsGoal(from, to);
-  if (gain <= 0) return false;
-  const bothOwn = from.y < 50 && to.y < 50;
-  const bothOpp = from.y >= 50 && to.y >= 50;
-  if (bothOwn) return gain >= 30;
-  if (bothOpp) return gain >= 10;
-  return gain >= 15;
+  return isProgressivePass(from.y, from.x, to.y, to.x);
 }
