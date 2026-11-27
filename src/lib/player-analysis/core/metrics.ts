@@ -30,8 +30,6 @@ export const FINAL_THIRD_X = 200 / 3;
 export const BOX_X = 83.5;
 export const BOX_Y_MIN = 21;
 export const BOX_Y_MAX = 79;
-/** @deprecated legacy horizontal threshold; use isProgressivePass. */
-export const PROGRESSIVE_GAIN = 15;
 /** International (Wyscout/Opta-style) progressive pass rule. */
 export const PROGRESSIVE_OWN_ZONE_X = 35;
 export const PROGRESSIVE_GOAL_REDUCTION = 0.25;

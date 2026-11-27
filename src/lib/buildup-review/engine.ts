@@ -22,8 +22,6 @@ export interface LossPoint { id: string; matchId: string; x: number; y: number; 
 
 export const PASS_TYPES = new Set(["pass", "long_ball", "through_ball", "cross", "progressive_pass", "pass_key"]);
 export const CARRY_TYPES = new Set(["dribble", "progressive_carry", "carry"]);
-/** Forward gain (in % of pitch length, 10 ≈ 10.5 m) that makes a pass/carry progressive when not tagged as such. */
-export const PROGRESSIVE_GAIN = 25;
 export const FINAL_THIRD_X = 100 * (2 / 3);
 export const MIDDLE_THIRD_X = 100 / 3;
 const LONG_GOAL_KICK_X = 35;

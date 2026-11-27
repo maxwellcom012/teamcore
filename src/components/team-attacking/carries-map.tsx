@@ -108,7 +108,7 @@ export function CarriesMap({
         })}
       </PitchFrame>
       <p className="text-[11px] text-muted-foreground">
-        {shown.length} shown. Dashed lines are runs with the ball; progressive means at least 5 units gained towards goal.
+        {shown.length} shown. Dashed lines are runs with the ball; progressive means finishing at least 25% closer to the opponent goal, or carrying the ball into the box (runs starting and ending inside our own first 35% do not count).
       </p>
     </div>
   );

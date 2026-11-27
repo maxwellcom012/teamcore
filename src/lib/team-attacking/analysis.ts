@@ -209,10 +209,6 @@ export interface TeamAttackingAnalysis {
   onTargetShare: number | null;
 }
 
-/** Forward gain (normalized units) before a carry counts as progressive. */
-/** @deprecated legacy 5-unit threshold; carries use isProgressiveCarry. */
-export const CARRY_PROGRESSIVE_GAIN = 5;
-
 const XG_BUCKETS: readonly { key: string; label: string; max: number }[] = [
   { key: "b1", label: "Under 0.05", max: 0.05 },
   { key: "b2", label: "0.05 – 0.10", max: 0.1 },

@@ -2,8 +2,9 @@
 //
 // Definitions are shared, never local:
 //  * pass family + success/decided semantics  → action-taxonomy
-//  * progression threshold (15 units towards goal) → player-analysis metrics,
-//    the same constant the Player Profile and the event maps use
+//  * progression rule (international: >=25% closer to the opponent goal, or a
+//    box entry, excluding moves inside our own first 35%) → player-analysis
+//    metrics, the same rule the Player Profile and the event maps use
 //  * coordinates are already oriented by the engine context (we attack +x), so
 //    "forward" means the same thing here as on every map.
 //
