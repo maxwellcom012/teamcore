@@ -28,6 +28,10 @@ export interface GoalFrameShot {
   penalty: boolean;
   /** False when no shot origin exists (keeper saves) — xG then shows as n/a. */
   xgKnown?: boolean;
+  /** Match the shot belongs to, when the source rows carry it (multi-match views). */
+  matchId?: string | null;
+  /** Minimal event copy so a view can open the canonical video clip. */
+  clip?: Omit<OverlayEvent, "metadata">;
   /** Drawing position in the shared viewBox (see GOAL_FRAME_GEOMETRY). */
   cx: number;
   cy: number;
@@ -167,6 +171,13 @@ function frameFrom(
       minute: e.minute,
       playerId: e.player_id,
       penalty: e.event_type === "penalty",
+      matchId: (e as { match_id?: string | null }).match_id ?? null,
+      clip: {
+        id: e.id, event_type: e.event_type, outcome: e.outcome, minute: e.minute, second: e.second,
+        period: e.period, side: e.side ?? null, player_id: e.player_id, related_player_id: e.related_player_id ?? null,
+        possession_id: e.possession_id ?? null, clock_ms: e.clock_ms ?? null,
+        video_source_id: e.video_source_id ?? null, video_start_ms: e.video_start_ms ?? null, video_end_ms: e.video_end_ms ?? null,
+      },
       cx: box.x + padX + hash01(e.id, 1) * Math.max(0, box.w - 2 * padX),
       cy: box.y + padY + hash01(e.id, 2) * Math.max(0, box.h - 2 * padY),
       r,

@@ -35,6 +35,22 @@ import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
 import { SetPiecesPdfButton } from "./set-pieces-pdf-button";
+import { MultiMatchClipProvider, useMultiMatchClip } from "@/components/matches/maps/video/multi-match-clip-provider";
+import type { GoalFrameData } from "@/lib/matches/goal-frame";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
+
+function FacedGoalFrame({ data, matchLabel }: { data: GoalFrameData; matchLabel: Map<string, string> }) {
+  const clips = useMultiMatchClip();
+  return (
+    <VizGoalFace
+      data={data}
+      title="Goal frame — shots we faced"
+      faced
+      matchLabel={matchLabel}
+      onOpenShot={(s) => { if (clips && s.matchId && s.clip) clips.openClip(s.matchId, s.clip as OverlayEvent); }}
+    />
+  );
+}
 
 interface RosterPlayer {
   id: string;
@@ -59,7 +75,7 @@ export function TeamSetPiecesView() {
     const m = new Map<string, string>();
     for (const row of datasetQ.data?.matches ?? []) {
       const date = row.kickoff_at ? row.kickoff_at.slice(0, 10) : "";
-      m.set(row.id, `${row.opponent_name ?? "Opponent"} · ${date}`);
+      m.set(row.id, `vs ${row.opponent_name ?? "Opponent"}${date ? ` · ${date}` : ""}`);
     }
     return m;
   }, [datasetQ.data]);
@@ -302,7 +318,9 @@ export function TeamSetPiecesView() {
           source="tagged"
           note="Each bubble is an opponent shot with a tagged placement, sized by the same xG model used everywhere. Shots without a placement are counted, never placed."
         >
-          <VizGoalFace data={gk.facedFrame} title="Goal frame — shots we faced" faced />
+          <MultiMatchClipProvider roster={new Map()}>
+            <FacedGoalFrame data={gk.facedFrame} matchLabel={matchLabel} />
+          </MultiMatchClipProvider>
         </Panel>
         <Panel
           title="Aerial dominance and sweeping"

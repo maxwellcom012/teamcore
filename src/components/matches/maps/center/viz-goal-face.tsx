@@ -34,7 +34,13 @@ export function VizGoalFace({
   data,
   title = "Goal frame — where shots went",
   faced = false,
+  matchLabel,
+  onOpenShot,
 }: {
+  /** Multi-match views: label each shot with its match (e.g. "vs Police FC · 2026-10-12"). */
+  matchLabel?: Map<string, string>;
+  /** When set, clicking a bubble opens that shot's video clip. */
+  onOpenShot?: (shot: GoalFrameShot) => void;
   /** Shots our keeper faced: adds save %. */
   faced?: boolean;
   events?: OverlayEvent[];
@@ -115,7 +121,7 @@ export function VizGoalFace({
                   className="cursor-pointer transition-[stroke-width]"
                   onMouseEnter={() => setActive(s)}
                   onMouseLeave={() => setActive(null)}
-                  onClick={() => setActive(s)}
+                  onClick={() => { setActive(s); onOpenShot?.(s); }}
                 >
                   <title>{`${LABEL[s.outcome]} · ${s.xgKnown === false ? "xG n/a (keeper save)" : `${s.xg.toFixed(2)} xG`}`}</title>
                 </circle>
@@ -126,14 +132,19 @@ export function VizGoalFace({
           {active && (
             <div className="pointer-events-none absolute right-2 top-2 rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
               <div className="font-semibold">
-                {(active.playerId && roster?.get(active.playerId)?.full_name) || "Unassigned"} · {active.minute}'
+                {(active.matchId && matchLabel?.get(active.matchId)) ||
+                  (active.playerId && roster?.get(active.playerId)?.full_name) ||
+                  (faced ? "Opponent shot" : "Unassigned")}{" "}
+                · {active.minute}'
               </div>
               <div className="text-muted-foreground">
                 {LABEL[active.outcome]}{active.penalty ? " (penalty)" : ""} · {active.xgKnown === false ? "xG n/a (shot origin not tagged)" : `${active.xg.toFixed(2)} xG`}
               </div>
               <div className="text-muted-foreground">
-                {GOAL_PLACEMENT_LABEL[active.placement]} · {BODY_PART_LABEL[active.bodyPart ?? "unknown"] ?? active.bodyPart}
+                {GOAL_PLACEMENT_LABEL[active.placement]}
+                {active.bodyPart && active.bodyPart !== "unknown" ? ` · ${BODY_PART_LABEL[active.bodyPart] ?? active.bodyPart}` : ""}
               </div>
+              {onOpenShot && active.clip && <div className="mt-1 font-medium text-primary">Click to watch the clip</div>}
             </div>
           )}
         </div>
