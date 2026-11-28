@@ -99,6 +99,8 @@ export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
  *  - conceded goals (always "goal"; xG from the tagged shot origin),
  *  - our keeper's saves (always "saved"). A save's location is the keeper's,
  *    not the shooter's, so its xG is NOT computed (xgKnown = false).
+ * Inputs are already oriented with our team attacking right. Faced shot
+ * origins therefore target x=0 and must be rotated for the canonical xG model.
  * A save or conceded goal within 3 s of a tagged opponent shot is the same
  * situation and is skipped so nothing is counted twice.
  */
@@ -116,6 +118,7 @@ export function buildFacedGoalFrame(events: readonly OverlayEvent[]): GoalFrameD
     [...oppShots, ...extras],
     (e) => (e.event_type === "conceded_goal" ? "goal" : e.event_type === "save" ? "saved" : outcomeOf(e)),
     (e) => e.event_type !== "save",
+    "left",
   );
 }
 
@@ -123,6 +126,7 @@ function frameFrom(
   attempts: readonly OverlayEvent[],
   classify: (e: OverlayEvent) => GoalFrameOutcome,
   hasShotOrigin: (e: OverlayEvent) => boolean,
+  targetGoal: "left" | "right" = "right",
 ): GoalFrameData {
   const shots: GoalFrameShot[] = [];
   const byBodyPart: Record<string, number> = {};
@@ -133,10 +137,15 @@ function frameFrom(
       untagged++;
       continue;
     }
-    const xgKnown = hasShotOrigin(e);
-    const xg = xgKnown
-      ? (calculateShotXG({ ...e, x_start: e.x_start ?? null, y_start: e.y_start ?? null }).xg ?? 0)
-      : 0;
+    const computedXg = hasShotOrigin(e)
+      ? calculateShotXG({
+          ...e,
+          x_start: e.x_start == null ? null : targetGoal === "left" ? 100 - e.x_start : e.x_start,
+          y_start: e.y_start == null ? null : targetGoal === "left" ? 100 - e.y_start : e.y_start,
+        }).xg
+      : null;
+    const xgKnown = computedXg !== null;
+    const xg = computedXg ?? 0;
     const meta = (e.metadata ?? {}) as { body_part?: unknown };
     const bodyPart =
       typeof (e as { body_part?: unknown }).body_part === "string"

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildFacedGoalFrame } from "./goal-frame";
+import { buildFacedGoalFrame, buildGoalFrame } from "./goal-frame";
+import { calculateShotXG } from "@/lib/analytics/xg/model";
 const ev = (o: Record<string, unknown>) => ({ id: String(Math.random()), outcome: "successful", minute: 10, second: 0, period: "first_half", player_id: null, related_player_id: null, possession_id: null, ...o }) as never;
 describe("buildFacedGoalFrame", () => {
   it("counts placed saves as saved and conceded goals as goals", () => {
@@ -16,5 +17,30 @@ describe("buildFacedGoalFrame", () => {
   it("ignores our own shots", () => {
     const d = buildFacedGoalFrame([ev({ event_type: "shot", side: "own", metadata: { goal_placement: "mid_center" } })]);
     expect(d.shots.length).toBe(0);
+  });
+  it("values a conceded goal 10 pitch units from our goal using the opposite target", () => {
+    const event = ev({ event_type: "conceded_goal", side: "opponent", x_start: 10, y_start: 35, metadata: { goal_placement: "top_right" } });
+    const d = buildFacedGoalFrame([event]);
+    const expected = calculateShotXG({ id: "reference", event_type: "conceded_goal", x_start: 90, y_start: 65 }).xg;
+    expect(d.xg).toBeCloseTo(expected ?? -1, 12);
+    expect(d.xg).toBeGreaterThan(0.01);
+    expect(d.shots[0]?.xgKnown).toBe(true);
+    expect(buildGoalFrame([event]).xg).not.toBeCloseTo(d.xg, 2);
+  });
+  it("uses the same opposite target for already-normalized second-half shots", () => {
+    const first = ev({ event_type: "shot", side: "opponent", outcome: "on_target", x_start: 12, y_start: 40, metadata: { goal_placement: "mid_center" } });
+    const second = ev({ event_type: "shot", side: "opponent", outcome: "on_target", period: "second_half", x_start: 12, y_start: 40, metadata: { goal_placement: "mid_center" } });
+    expect(buildFacedGoalFrame([second]).xg).toBeCloseTo(buildFacedGoalFrame([first]).xg, 12);
+  });
+  it("does not estimate save xG from the keeper location", () => {
+    const d = buildFacedGoalFrame([ev({ event_type: "save", side: "own", x_start: 2, y_start: 50, metadata: { goal_placement: "low_left" } })]);
+    expect(d.xg).toBe(0);
+    expect(d.shots[0]?.xgKnown).toBe(false);
+  });
+  it("keeps a placed conceded goal without a shot origin unknown", () => {
+    const d = buildFacedGoalFrame([ev({ event_type: "conceded_goal", side: "opponent", metadata: { goal_placement: "low_left" } })]);
+    expect(d.goals).toBe(1);
+    expect(d.xg).toBe(0);
+    expect(d.shots[0]?.xgKnown).toBe(false);
   });
 });

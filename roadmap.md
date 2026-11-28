@@ -1,3 +1,7 @@
+## Goalkeeper goal-frame xG — 28 November 2026
+- [x] Correct the faced-shot target direction in the shared calculation and invalidate stale analytical results; retain unknown save origins.
+- [x] Run focused regressions and verify the populated Goalkeeper hub: 36 tests passed, automatic build OK; signed-in current scope shows 1.78 xG for six placed goals, eight saves retain unknown xG, and no browser errors. No publication or stored-event changes.
+
 ## Mombasa set-piece penalties — 26 November 2026
 - [x] Count tagged penalty awards in the canonical set-piece families, collapse explicitly linked award/attempt rows, and invalidate stale analytical results without changing stored events.
 - [x] Run focused regressions and verify Mombasa shows one penalty against and 17 restarts against in the signed-in page.
