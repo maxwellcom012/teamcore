@@ -36,3 +36,11 @@ describe("compareHalves", () => {
     expect(r.halves.first_half.events + r.halves.second_half.events).toBe(0);
   });
 });
+
+describe("compareHalves timing", () => {
+  it("hides 15-minute windows when most events have no match minute", () => {
+    const r = compareHalves([ev({ minute: 0, second: 0 }), ev({ minute: 0, second: 0 }), ev({ minute: 20 })]);
+    expect(r.timingReliable).toBe(false);
+    expect(r.windows).toEqual([]);
+  });
+});

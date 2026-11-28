@@ -21,7 +21,7 @@ function MiniPitch({ title, defensive, recoveries }: { title: string; defensive:
   return (
     <figure className="break-inside-avoid">
       <figcaption className="mb-1 text-xs font-semibold">{title}</figcaption>
-      <svg viewBox="-2 -2 109 72" className="w-full rounded-md bg-emerald-900">
+      <svg viewBox="-2 -2 109 76" className="w-full rounded-md bg-emerald-900">
         <g fill="none" stroke="rgba(255,255,255,.55)" strokeWidth=".35">
           <rect x="0" y="0" width="105" height="68" />
           <line x1="52.5" y1="0" x2="52.5" y2="68" />
@@ -37,7 +37,7 @@ function MiniPitch({ title, defensive, recoveries }: { title: string; defensive:
         {recoveries.map((p) => (
           <circle key={`r${p.id}`} cx={X(p.x)} cy={Y(p.y)} r="1.3" fill="#facc15" stroke="#111" strokeWidth=".2" />
         ))}
-        <text x="1" y="71" fontSize="2.6" fill="rgba(255,255,255,.8)">Our goal ←   → Attacking</text>
+        <text x="1" y="72.5" fontSize="2.6" fill="rgba(255,255,255,.8)">Our goal ←   → Attacking</text>
       </svg>
     </figure>
   );
@@ -74,6 +74,8 @@ const ROWS: { label: string; get: (s: HalfSummary) => string; higherIsWorse?: bo
   { label: "Our shots / on target", get: (s) => `${s.shots} / ${s.shotsOnTarget}`, num: (s) => s.shots },
   { label: "Our goals / xG", get: (s) => `${s.goals} / ${s.xg.toFixed(2)}`, num: (s) => s.xg },
   { label: "Shots against us / on target", get: (s) => `${s.concededShots} / ${s.concededShotsOnTarget}`, num: (s) => s.concededShots, higherIsWorse: true },
+  { label: "Corners conceded", get: (s) => `${s.cornersConceded}`, num: (s) => s.cornersConceded, higherIsWorse: true },
+  { label: "Free kicks conceded", get: (s) => `${s.freeKicksConceded}`, num: (s) => s.freeKicksConceded, higherIsWorse: true },
   { label: "Goals conceded", get: (s) => `${s.concededGoals}`, num: (s) => s.concededGoals, higherIsWorse: true },
 ];
 
@@ -132,7 +134,7 @@ export function HalfComparisonBoard({ events, title }: { events: readonly Overla
         <table className="w-full text-sm">
           <thead><tr className="border-b text-xs text-muted-foreground"><th className="py-1 text-left">Metric</th><th className="text-right">1st half</th><th className="text-right">2nd half</th></tr></thead>
           <tbody>
-            {ROWS.map((row) => (
+            {ROWS.filter((row) => row.label !== "Shots against us / on target" || a.concededShots + b.concededShots > 0).map((row) => (
               <tr key={row.label} className="border-b last:border-0">
                 <td className="py-1">{row.label}</td>
                 <td className="text-right tabular-nums">{row.get(a)}</td>
@@ -146,6 +148,9 @@ export function HalfComparisonBoard({ events, title }: { events: readonly Overla
 
       <section className="break-inside-avoid rounded-xl border bg-card p-3">
         <h3 className="mb-2 text-sm font-semibold">15-minute windows — when the block dropped</h3>
+        {!r.timingReliable && (
+          <p className="text-xs text-muted-foreground">Many events in this match were tagged without a match minute, so 15-minute windows cannot be shown honestly.</p>
+        )}
         <div className="flex flex-col gap-1.5">
           {r.windows.map((w) => (
             <div key={w.from} className="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] items-center gap-2 text-xs">
@@ -154,7 +159,7 @@ export function HalfComparisonBoard({ events, title }: { events: readonly Overla
                 <div className="h-4 rounded bg-red-500/80" style={{ width: `${(w.defensiveActions * 100) / maxActions}%` }} />
               </div>
               <span className="tabular-nums text-muted-foreground">
-                {w.defensiveActions} actions · {fmt(w.deepActionShare, "%")} own third · {w.concededShots} shots vs · {w.concededGoals} goals vs
+                {w.defensiveActions} actions · {fmt(w.deepActionShare, "%")} own third · {w.concededGoals} goals vs
               </span>
             </div>
           ))}

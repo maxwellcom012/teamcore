@@ -70,6 +70,11 @@ export interface HalfSummary {
   concededShots: number;
   concededShotsOnTarget: number;
   concededGoals: number;
+  /** Our tagged concessions that hand the opponent a set piece. */
+  cornersConceded: number;
+  freeKicksConceded: number;
+  /** Events tagged at minute 0 after the first 2 minutes of play are impossible to place in a window. */
+  untimedEvents: number;
   recoveryPoints: HalfPoint[];
   defensivePoints: HalfPoint[];
   concededShotPoints: HalfPoint[];
@@ -89,6 +94,8 @@ export interface WindowRow {
 
 export interface HalfComparison {
   halves: Record<HalfKey, HalfSummary>;
+  /** False when too many events carry no real match minute for 15-minute windows. */
+  timingReliable: boolean;
   windows: WindowRow[];
   /** Plain statements built only from the numbers above. */
   findings: string[];
@@ -163,6 +170,9 @@ function summarise(half: HalfKey, events: readonly HalfEvent[]): HalfSummary {
     concededShots: conceded.length,
     concededShotsOnTarget: conceded.filter((s) => isShotOnTarget(s as never)).length,
     concededGoals: d.concession.goals,
+    cornersConceded: own.filter((e) => e.event_type === "corner_conceded").length,
+    freeKicksConceded: own.filter((e) => e.event_type === "free_kick_conceded").length,
+    untimedEvents: half === "first_half" ? events.filter((e) => e.minute === 0 && e.second === 0).length : events.filter((e) => e.minute <= 45 && e.second === 0).length,
     recoveryPoints: recPts.map((p) => ({ id: p.id, x: p.x, y: p.y })),
     defensivePoints: defPts,
     concededShotPoints: conceded
@@ -220,8 +230,13 @@ function findingsOf(a: HalfSummary, b: HalfSummary): string[] {
     out.push(`Passes went from ${a.passes} to ${b.passes} (${b.passes > a.passes ? "+" : ""}${Math.round(((b.passes - a.passes) * 100) / a.passes)}%).`);
   }
   if (b.clearances !== a.clearances) out.push(`Clearances: ${a.clearances} → ${b.clearances}.`);
+  if (b.cornersConceded !== a.cornersConceded) out.push(`Corners conceded: ${a.cornersConceded} → ${b.cornersConceded}.`);
   if (b.concededShots !== a.concededShots || b.concededGoals !== a.concededGoals) {
-    out.push(`Chances against us: ${a.concededShots} shots / ${a.concededGoals} goals in the 1st half, ${b.concededShots} shots / ${b.concededGoals} goals in the 2nd.`);
+    out.push(
+      a.concededShots + b.concededShots > 0
+        ? `Chances against us: ${a.concededShots} shots / ${a.concededGoals} goals in the 1st half, ${b.concededShots} shots / ${b.concededGoals} goals in the 2nd.`
+        : `Goals conceded: ${a.concededGoals} in the 1st half, ${b.concededGoals} in the 2nd.`,
+    );
   }
   return out;
 }
@@ -235,7 +250,10 @@ export function compareHalves(events: readonly HalfEvent[]): HalfComparison {
     first_half: summarise("first_half", byHalf.first_half),
     second_half: summarise("second_half", byHalf.second_half),
   };
-  return { halves, windows: windowsOf(byHalf), findings: findingsOf(halves.first_half, halves.second_half) };
+  const untimed = halves.first_half.untimedEvents + halves.second_half.untimedEvents;
+  const total = halves.first_half.events + halves.second_half.events;
+  const timingReliable = total === 0 || untimed / total <= 0.1;
+  return { halves, timingReliable, windows: timingReliable ? windowsOf(byHalf) : [], findings: findingsOf(halves.first_half, halves.second_half) };
 }
 
 export { thirdOfX };

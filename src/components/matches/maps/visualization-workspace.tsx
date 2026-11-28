@@ -47,6 +47,7 @@ import {
 } from "./center/viz-match-header";
 import { PlayerAnalysisBoard } from "./players/player-analysis-board";
 import { MatchReportDialog } from "./report/match-report-dialog";
+import { HalfComparisonBoard } from "./half-comparison/half-comparison-board";
 import { useWorkspaceStore } from "@/components/matches/tagging/workspace-store";
 import { WorkspacePanel } from "@/components/matches/tagging/workspace-panel";
 import { FocusModeBar } from "@/components/matches/tagging/focus-mode-bar";
@@ -114,7 +115,7 @@ function VisualizationWorkspaceInner({
   const [activeId, setActiveId] = useState<string>(() => sortMaps(listMaps())[0]?.id ?? "pass-map");
   const map = getMap(activeId) ?? sortMaps(listMaps())[0];
 
-  const [view, setView] = useState<"maps" | "players">("maps");
+  const [view, setView] = useState<"maps" | "players" | "halves">("maps");
   const [showHeatmaps, setShowHeatmaps] = useState(false);
   // Phase 2 — configured defaults (Match & Analysis settings) seed the first
   // render only; the analyst stays in control afterwards.
@@ -289,6 +290,18 @@ function VisualizationWorkspaceInner({
             >
               <Users className="mr-1 inline h-3.5 w-3.5" /> Players
             </button>
+            <button
+              type="button"
+              onClick={() => setView("halves")}
+              aria-pressed={view === "halves"}
+              className={
+                view === "halves"
+                  ? "h-8 bg-primary px-3 text-xs font-semibold text-primary-foreground"
+                  : "h-8 px-3 text-xs font-semibold text-muted-foreground hover:bg-muted"
+              }
+            >
+              Half vs Half
+            </button>
             {/* Event maps stay about single events; whole possessions live in the
                 dedicated Sequence Analysis workspace. */}
             <Link
@@ -364,6 +377,13 @@ function VisualizationWorkspaceInner({
       </div>
 
       <FocusModeBar store={store} roster={roster} possessions={possessions} />
+
+      {view === "halves" && (
+        <HalfComparisonBoard
+          events={scope.oriented}
+          {...(match?.opponent ? { title: `vs ${match.opponent}` } : {})}
+        />
+      )}
 
       {view === "players" && (
         <PlayerAnalysisBoard events={playerScopedEvents} roster={roster} minutes={minutes} />
