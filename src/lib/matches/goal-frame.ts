@@ -116,12 +116,12 @@ export function buildFacedGoalFrame(events: readonly OverlayEvent[]): GoalFrameD
     );
   const extras = events.filter(
     (e) =>
-      ((e.event_type === "conceded_goal") || (e.event_type === "save" && (e.side ?? "own") === "own")) && !near(e),
+      ((e.event_type === "conceded_goal") || ((e.event_type === "save" || e.event_type === "penalty_save") && (e.side ?? "own") === "own")) && !near(e),
   );
   return frameFrom(
     [...oppShots, ...extras],
-    (e) => (e.event_type === "conceded_goal" ? "goal" : e.event_type === "save" ? "saved" : outcomeOf(e)),
-    (e) => e.event_type !== "save",
+    (e) => (e.event_type === "conceded_goal" ? "goal" : e.event_type === "save" || e.event_type === "penalty_save" ? "saved" : outcomeOf(e)),
+    (e) => e.event_type !== "save" && e.event_type !== "penalty_save",
     "left",
   );
 }
@@ -170,7 +170,7 @@ function frameFrom(
       bodyPart,
       minute: e.minute,
       playerId: e.player_id,
-      penalty: e.event_type === "penalty",
+      penalty: e.event_type === "penalty" || e.event_type === "penalty_save",
       matchId: (e as { match_id?: string | null }).match_id ?? null,
       clip: {
         id: e.id, event_type: e.event_type, outcome: e.outcome, minute: e.minute, second: e.second,

@@ -44,3 +44,12 @@ describe("buildFacedGoalFrame", () => {
     expect(d.shots[0]?.xgKnown).toBe(false);
   });
 });
+describe("penalty saves on the faced goal frame", () => {
+  it("draws a placed penalty save as a saved penalty without xG", () => {
+    const d = buildFacedGoalFrame([ev({ event_type: "penalty_save", side: "own", metadata: { goal_placement: "low_right" } })]);
+    expect(d.shots.length).toBe(1);
+    expect(d.shots[0]?.outcome).toBe("saved");
+    expect(d.shots[0]?.penalty).toBe(true);
+    expect(d.shots[0]?.xgKnown).toBe(false);
+  });
+});

@@ -608,7 +608,8 @@ export function analyseTeamGoalkeeping(
   goalkeeperIds: ReadonlySet<string> = new Set(),
 ): TeamGoalkeepingAnalysis {
   const own = events.filter(isOwn);
-  const saves = own.filter(typeIs("save"));
+  // Penalty saves are keeper saves too: they count in saves, placement and save rate.
+  const saves = own.filter(typeIs("save", "penalty_save"));
   const goalKicks = own.filter(typeIs("goal_kick"));
   // Only clearances made by a listed goalkeeper belong to keeper work; when no
   // keeper is identified the family stays empty rather than borrowing outfield
