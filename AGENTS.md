@@ -56,3 +56,4 @@
 - Faced goal-frame xG rotates already own-team-oriented shot origins toward the canonical model's right-hand goal in buildFacedGoalFrame; keeper save locations never supply shot origins, so goal risk is direction-correct without fabricated xG.
 - Progressive passes use only isProgressivePass in src/lib/player-analysis/core/metrics.ts (international rule: exclude our first 35%, ≥25% closer to goal or box entry); every engine, map and PDF consumes it so counts cannot diverge.
 - Progressive carries use only isProgressiveCarry (same metrics.ts, same international 25% rule as passes); attacking, build-up, maps and the analytics/football-context isProgressiveAction (axis-swapped wrapper) all consume it so counts cannot diverge.
+- Second Ball uses the existing configurable `second_ball` event with stable `successful`/`unsuccessful` outcome keys; display labels may be Won/Lost, so settings never fork the analytics or Live Analysis taxonomy.

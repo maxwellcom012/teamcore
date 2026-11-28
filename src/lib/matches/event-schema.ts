@@ -25,6 +25,7 @@ export type MatchEventType =
   | "save"
   | "duel"
   | "aerial_duel"
+  | "second_ball"
   | "turnover_won"
   | "turnover_lost"
   | "foul_committed"
@@ -347,6 +348,19 @@ export const EVENT_DEFS: EventDef[] = [
     needsPlayer: true,
     outcomes: NEUTRAL_ONLY,
     colorClass: "bg-green-500/15 text-green-700 dark:text-green-300 border-green-500/30",
+  },
+  {
+    type: "second_ball",
+    label: "Second Ball",
+    category: "duels",
+    needsStart: true,
+    needsEnd: false,
+    needsReceiver: false,
+    needsPlayer: true,
+    outcomes: PASS,
+    outcomeRequired: true,
+    outcomeLabels: { successful: "Won", unsuccessful: "Lost" },
+    colorClass: "bg-accent text-accent-foreground border-border",
   },
   {
     type: "turnover_lost",
