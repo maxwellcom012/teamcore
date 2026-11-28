@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ShotDetailsDialog, shotDetailsComplete } from "./shot-details-dialog";
 import { Check, ChevronDown, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { EVENT_DEF_MAP, type MatchOutcome } from "@/lib/matches/event-schema";
+import { EVENT_DEF_MAP, EVENT_DEFS, type MatchOutcome } from "@/lib/matches/event-schema";
 import {
   CONCESSION_CAUSES,
   EMPTY_CONCEDED_META,
@@ -265,9 +265,23 @@ export function EventDetailsForm({
       >
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
-          <span className={cn("rounded-md border px-2 py-0.5 text-xs", def.colorClass)}>
-            {def.label}
-          </span>
+          <select
+            aria-label="Event type"
+            value={pending.eventType}
+            onChange={(e) =>
+              onChange({
+                eventType: e.target.value as never,
+                outcome: defaultOutcome(e.target.value) as never,
+              })
+            }
+            className={cn("h-7 max-w-[60%] rounded-md border px-2 text-xs", def.colorClass)}
+          >
+            {EVENT_DEFS.map((d) => (
+              <option key={d.type} value={d.type} className="bg-background text-foreground">
+                {d.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         {/* Compact horizontal progress */}

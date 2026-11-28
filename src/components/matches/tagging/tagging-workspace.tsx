@@ -166,6 +166,7 @@ function TaggingWorkspaceInner({
   const [queuedCount, setQueuedCount] = useState(() => readOutbox(matchId).length);
   const [sequenceChoiceType, setSequenceChoiceType] = useState<string | null>(null);
   const [substitutionOpen, setSubstitutionOpen] = useState(false);
+  const [editUnlocked, setEditUnlocked] = useState(false);
   const store = useTaggingStore(matchId, cached ?? undefined);
   const { state, elapsedMs, minute, second } = store;
 
@@ -1123,7 +1124,9 @@ function TaggingWorkspaceInner({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.pending?.eventType]);
 
-  const readOnly = status === "completed";
+  // Completed matches stay locked until an analyst explicitly unlocks
+  // corrections; the server still enforces edit permission on every save.
+  const readOnly = status === "completed" && !editUnlocked;
   const timelinePoss = possessionsIndexed.map((p) => ({
     id: p.id,
     team: p.team,
@@ -1152,6 +1155,24 @@ function TaggingWorkspaceInner({
               <div className="flex flex-wrap items-center gap-2">
                 {/* Change history — recover any earlier version of an event, or
                     events deleted by mistake. Read-only for the data itself. */}
+                {status === "completed" && (
+                  <Button
+                    size="sm"
+                    variant={editUnlocked ? "default" : "outline"}
+                    className="h-7 px-2 text-xs"
+                    onClick={() => {
+                      setEditUnlocked((v) => !v);
+                      if (editUnlocked) {
+                        store.setState((s) => ({ ...s, pending: null }));
+                        setEditingEventId(null);
+                      } else {
+                        toast.message("Editing unlocked — click any event on the timeline to edit it");
+                      }
+                    }}
+                  >
+                    {editUnlocked ? "Done editing" : "Edit events"}
+                  </Button>
+                )}
                 <EventHistoryDialog matchId={matchId} readOnly={readOnly} />
                 {/* Period coverage — every tagged period with its event count, so a
                     locked view never hides work silently. Clicking switches the clock. */}
