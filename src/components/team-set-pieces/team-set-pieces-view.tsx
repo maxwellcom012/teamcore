@@ -369,6 +369,11 @@ export function TeamSetPiecesView() {
             />
           </div>
           <KeeperPlacement placement={gk.placement} />
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            <Stat label="Saved shots xG" value={gk.saves.xg == null ? "Not available" : gk.saves.xg.toFixed(2)} hint="Pre-shot chance quality; not PSxG or goals prevented." />
+            <Stat label="Saves with xG" value={`${gk.saves.xgKnown}/${gk.actions.saves}`} />
+            <Stat label="Missing shot origin" value={fmt(gk.saves.xgUnknown)} />
+          </div>
           <div className="mt-4 grid gap-4 xl:grid-cols-2">
             <div>
               <div className="mb-2 text-xs font-medium">Save locations</div>

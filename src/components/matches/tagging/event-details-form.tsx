@@ -32,6 +32,7 @@ import { directionWarning } from "@/lib/matches/tagging-direction";
 import { Rewind, FastForward, Gauge } from "lucide-react";
 import { VideoMomentMarker } from "./video-moment-marker";
 import { GoalPlacementPicker } from "./goal-placement-picker";
+import { isKeeperSave, taggingEventDef } from "@/lib/matches/save-geometry";
 
 
 interface Step {
@@ -85,7 +86,7 @@ export function EventDetailsForm({
   onPlaybackRate?: (rate: number) => void;
 }) {
 
-  const def = EVENT_DEF_MAP[pending.eventType];
+  const def = taggingEventDef(pending.eventType, pending.saveShotOriginConfirmed);
   const rosterMap = useMemo(() => new Map(roster.map((r) => [r.id, r])), [roster]);
   const [receiverOpen, setReceiverOpen] = useState(false);
   const [shotOpen, setShotOpen] = useState(false);
@@ -96,6 +97,7 @@ export function EventDetailsForm({
   if (!def) return null;
 
   const isConceded = pending.eventType === "conceded_goal";
+  const isSave = isKeeperSave(pending.eventType);
   const meta: ConcededGoalMeta = pending.conceded ?? EMPTY_CONCEDED_META;
   const derivedChannel = pending.yStart != null ? channelOfY(pending.yStart).key : null;
   const channelValue = meta.channel ?? derivedChannel ?? "";
@@ -182,14 +184,14 @@ export function EventDetailsForm({
   if (def.needsStart)
     steps.push({
       key: "start",
-      label: isConceded ? "Origin" : "Start",
+      label: isSave && pending.saveShotOriginConfirmed ? "Shot origin" : isConceded ? "Origin" : "Start",
       done: pending.xStart != null,
       required: true,
     });
   if (def.needsEnd)
     steps.push({
       key: "end",
-      label: isConceded ? "Shot" : "End",
+      label: isSave ? "Save location" : isConceded ? "Shot" : "End",
       done: pending.xEnd != null,
       required: true,
     });
@@ -261,7 +263,7 @@ export function EventDetailsForm({
     <div className="flex min-h-0 flex-1 flex-col border-t">
       {/* The workspace gives editing its full rail height; never trap it in an inner scroller. */}
       <div
-        className={cn("min-h-0 flex-1 p-3", isConceded ? "overflow-y-auto" : "overflow-hidden")}
+        className={cn("min-h-0 flex-1 p-3", isConceded || isSave ? "overflow-y-auto" : "overflow-hidden")}
       >
         <div className="flex items-center justify-between gap-2">
           <div className="text-xs font-semibold uppercase text-muted-foreground">Event details</div>
@@ -272,6 +274,7 @@ export function EventDetailsForm({
               onChange({
                 eventType: e.target.value as never,
                 outcome: defaultOutcome(e.target.value) as never,
+                saveShotOriginConfirmed: false,
               })
             }
             className={cn("h-7 max-w-[60%] rounded-md border px-2 text-xs", def.colorClass)}
@@ -623,7 +626,42 @@ export function EventDetailsForm({
           </div>
         )}
 
-        {(isConceded || pending.eventType === "save") && (
+        {isSave && (
+          <div className="mt-3 space-y-2">
+            {!pending.saveShotOriginConfirmed && (
+              <Button size="sm" variant="outline" className="w-full" onClick={() => onChange({
+                saveShotOriginConfirmed: true,
+                xStart: null, yStart: null,
+                xEnd: pending.xStart ?? null, yEnd: pending.yStart ?? null,
+              })}>Tag shot origin and save location</Button>
+            )}
+            {pending.saveShotOriginConfirmed && (
+              <div className="grid grid-cols-2 gap-2">
+                {pending.eventType !== "penalty_save" && (
+                  <Button size="sm" variant="outline" onClick={() => onChange({ xStart: null, yStart: null })}>
+                    Shot origin {pending.xStart != null ? "✓" : "—"}
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={() => onChange({ xEnd: null, yEnd: null })}>
+                  Save location {pending.xEnd != null ? "✓" : "—"}
+                </Button>
+              </div>
+            )}
+            <label className="flex flex-col gap-1 text-xs">Shooter body part
+              <select aria-label="Shooter body part" className="h-8 rounded-md border bg-background px-2" value={pending.bodyPart ?? ""} onChange={(e) => onChange({ bodyPart: e.target.value || null })}>
+                <option value="">Unknown</option>
+                {BODY_PART_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1 text-xs">Shot context
+              <select aria-label="Shot context" className="h-8 rounded-md border bg-background px-2" value={pending.eventType === "penalty_save" ? "penalty" : pending.setPiece ?? ""} disabled={pending.eventType === "penalty_save"} onChange={(e) => onChange({ setPiece: e.target.value || null })}>
+                <option value="">Unknown</option>
+                {SET_PIECE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </label>
+          </div>
+        )}
+        {(isConceded || isSave) && (
           <div className="mt-3 max-w-xs">
             <GoalPlacementPicker
               label={isConceded ? "Where the goal went in" : "Where the saved shot was going"}
@@ -656,14 +694,14 @@ export function EventDetailsForm({
           {def.needsStart && (
             <div className="rounded border px-2 py-1">
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-red-500 align-middle" />
-              {isConceded ? "Origin" : "Start"}:{" "}
+              {isSave && pending.saveShotOriginConfirmed ? "Shot origin" : isConceded ? "Origin" : "Start"}:{" "}
               {pending.xStart != null ? `${pending.xStart}, ${pending.yStart}` : "—"}
             </div>
           )}
           {def.needsEnd && (
             <div className="rounded border px-2 py-1">
               <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-yellow-400 align-middle" />
-              {isConceded ? "Shot" : "End"}:{" "}
+              {isSave ? "Save location" : isConceded ? "Shot" : "End"}:{" "}
               {pending.xEnd != null ? `${pending.xEnd}, ${pending.yEnd}` : "—"}
             </div>
           )}

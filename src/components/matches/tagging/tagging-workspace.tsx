@@ -1,4 +1,5 @@
 import { readGoalPlacement } from "@/lib/matches/goal-placement";
+import { hasSaveShotOrigin, saveGeometryMetadata, taggingEventDef } from "@/lib/matches/save-geometry";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -651,7 +652,7 @@ function TaggingWorkspaceInner({
   async function commitPending() {
     const p = state.pending;
     if (!p) return;
-    const def = EVENT_DEF_MAP[p.eventType];
+    const def = taggingEventDef(p.eventType, p.saveShotOriginConfirmed);
     if (!def) return;
     // Automatic timing: fill any moment the analyst did not adjust by hand from
     // the live media position. The action's own end is "now" on the video.
@@ -726,8 +727,8 @@ function TaggingWorkspaceInner({
           y_start: p.yStart ?? null,
           x_end: p.xEnd ?? null,
           y_end: p.yEnd ?? null,
-          ...(p.bodyPart ? { body_part: p.bodyPart } : {}),
-          ...(p.setPiece ? { set_piece: p.setPiece } : {}),
+          body_part: p.bodyPart ?? null,
+          set_piece: p.eventType === "penalty_save" ? "penalty" : p.setPiece ?? null,
           ...(videoDriven && p.videoStartMs != null
             ? (() => {
                 const el = videoMsToElapsedMs(
@@ -747,6 +748,9 @@ function TaggingWorkspaceInner({
               })()
             : {}),
           metadata: {
+            ...p.originalMetadata,
+            save_geometry: null,
+            ...saveGeometryMetadata(p.eventType, p.saveShotOriginConfirmed),
             ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
             ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
             ...(p.goalPlacement ? { goal_placement: p.goalPlacement } : {}),
@@ -818,10 +822,11 @@ function TaggingWorkspaceInner({
       x_end: p.xEnd ?? null,
       y_end: p.yEnd ?? null,
       body_part: p.bodyPart ?? null,
-      set_piece: p.setPiece ?? defaultSetPiece(p.eventType),
+      set_piece: p.eventType === "penalty_save" ? "penalty" : p.setPiece ?? defaultSetPiece(p.eventType),
       possession_id: possId ?? null,
       tags: [],
       metadata: {
+        ...saveGeometryMetadata(p.eventType, p.saveShotOriginConfirmed),
         ...(p.eventType === "conceded_goal" ? writeConcededMeta(resolveConceded(p)) : {}),
         ...((p.note ?? "").trim() ? { note: p.note!.trim() } : {}),
         ...(p.goalPlacement ? { goal_placement: p.goalPlacement } : {}),
@@ -953,6 +958,10 @@ function TaggingWorkspaceInner({
         xEnd: ev.x_end ?? null,
         yEnd: ev.y_end ?? null,
         goalPlacement: readGoalPlacement((ev as { metadata?: unknown }).metadata),
+        saveShotOriginConfirmed: hasSaveShotOrigin(ev.metadata),
+        originalMetadata: ev.metadata && typeof ev.metadata === "object" && !Array.isArray(ev.metadata) ? ev.metadata as Record<string, unknown> : {},
+        bodyPart: ev.body_part ?? null,
+        setPiece: ev.set_piece ?? null,
         videoStartMs: (ev as { video_start_ms?: number | null }).video_start_ms ?? null,
         videoEndMs: (ev as { video_end_ms?: number | null }).video_end_ms ?? null,
         conceded:
@@ -1375,9 +1384,9 @@ function TaggingWorkspaceInner({
                     : null
                 }
                 needsStart={
-                  state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsStart : false
+                  state.pending ? taggingEventDef(state.pending.eventType, state.pending.saveShotOriginConfirmed)?.needsStart : false
                 }
-                needsEnd={state.pending ? EVENT_DEF_MAP[state.pending.eventType]?.needsEnd : false}
+                needsEnd={state.pending ? taggingEventDef(state.pending.eventType, state.pending.saveShotOriginConfirmed)?.needsEnd : false}
                 lockStart={Boolean(seqMode && chain && !chain.closed && chain.lastPoint)}
                 onStartPick={(p) => store.updatePending({ xStart: p.x, yStart: p.y })}
                 onEndPick={(p) => store.updatePending({ xEnd: p.x, yEnd: p.y })}

@@ -1,3 +1,8 @@
+## Save tagging and xG — 30 November 2026
+- [ ] Add explicit shot origin, save location and goal placement; preserve uncertified historical coordinates.
+- [ ] Value penalty saves through the canonical 0.79 penalty rule and confirmed save origins through canonical xG, never fabricate PSxG or Goals Prevented.
+- [ ] Run focused regressions and verify authenticated editing and readback without publication.
+
 ## Goalkeeper goal-frame xG — 28 November 2026
 - [x] Correct the faced-shot target direction in the shared calculation and invalidate stale analytical results; retain unknown save origins.
 - [x] Run focused regressions and verify the populated Goalkeeper hub: 36 tests passed, automatic build OK; signed-in current scope shows 1.78 xG for six placed goals, eight saves retain unknown xG, and no browser errors. No publication or stored-event changes.

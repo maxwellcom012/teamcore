@@ -8,6 +8,14 @@ import type { RosterPlayer } from "@/components/matches/squad-picker";
 
 export const Route = createFileRoute("/_authenticated/matches/$id/tag")({
   component: TagPage,
+  head: () => ({ meta: [
+    { title: "Match Tagging — TeamCore" },
+    { name: "description", content: "Tag match events, shot origins, goalkeeper saves and goal placement in TeamCore." },
+    { property: "og:title", content: "Match Tagging — TeamCore" },
+    { property: "og:description", content: "Match event and goalkeeper save tagging with recorded video moments." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
 });
 
 function TagPage() {

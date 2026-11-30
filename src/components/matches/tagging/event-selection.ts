@@ -20,6 +20,8 @@ export interface OverlayEvent {
   x_end?: number | null;
   y_end?: number | null;
   tags?: string[] | null;
+  body_part?: string | null;
+  set_piece?: string | null;
   /** Structured extras (e.g. conceded-goal analysis). See lib/matches/conceded-goal.ts. */
   metadata?: unknown;
   /** Absolute milliseconds from kickoff recorded by the tagging clock. */

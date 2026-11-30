@@ -14,6 +14,7 @@ import {
 import { resolveShotAttempts } from "@/lib/matches/shot-resolution";
 import { calculateShotXG } from "@/lib/analytics/xg/model";
 import { readGoalPlacement, type GoalPlacement } from "@/lib/matches/goal-placement";
+import { hasSaveShotOrigin, isKeeperSave, facedSaveXG } from "./save-geometry";
 
 export type GoalFrameOutcome = "goal" | "saved" | "blocked" | "off_target";
 
@@ -102,7 +103,8 @@ export function buildGoalFrame(events: readonly OverlayEvent[]): GoalFrameData {
  *  - opponent-side shot attempts (canonical outcome),
  *  - conceded goals (always "goal"; xG from the tagged shot origin),
  *  - our keeper's saves (always "saved"). A save's location is the keeper's,
- *    not the shooter's, so its xG is NOT computed (xgKnown = false).
+ *    not the shooter's, unless explicitly certified by save_geometry. Penalty
+ *    saves use the canonical penalty rule regardless of coordinate coverage.
  * Inputs are already oriented with our team attacking right. Faced shot
  * origins therefore target x=0 and must be rotated for the canonical xG model.
  * A save or conceded goal within 3 s of a tagged opponent shot is the same
@@ -121,7 +123,7 @@ export function buildFacedGoalFrame(events: readonly OverlayEvent[]): GoalFrameD
   return frameFrom(
     [...oppShots, ...extras],
     (e) => (e.event_type === "conceded_goal" ? "goal" : e.event_type === "save" || e.event_type === "penalty_save" ? "saved" : outcomeOf(e)),
-    (e) => e.event_type !== "save" && e.event_type !== "penalty_save",
+    (e) => e.event_type === "penalty_save" || e.event_type !== "save" || hasSaveShotOrigin(e.metadata),
     "left",
   );
 }
@@ -141,9 +143,12 @@ function frameFrom(
       untagged++;
       continue;
     }
-    const computedXg = hasShotOrigin(e)
+    const computedXg = targetGoal === "left" && isKeeperSave(e.event_type)
+      ? facedSaveXG({ ...e, x_start: e.x_start ?? null, y_start: e.y_start ?? null })
+      : hasShotOrigin(e)
       ? calculateShotXG({
           ...e,
+          event_type: e.event_type === "penalty_save" ? "penalty" : e.event_type,
           x_start: e.x_start == null ? null : targetGoal === "left" ? 100 - e.x_start : e.x_start,
           y_start: e.y_start == null ? null : targetGoal === "left" ? 100 - e.y_start : e.y_start,
         }).xg

@@ -1,4 +1,5 @@
 import { readGoalPlacement } from "@/lib/matches/goal-placement";
+import { facedSaveXG, hasSaveShotOrigin } from "@/lib/matches/save-geometry";
 // Team Set Piece & Goalkeeper Analysis — Phase 8.8.
 //
 // Own-team analysis of tagged restarts and tagged goalkeeping actions. The
@@ -485,6 +486,9 @@ export interface TeamGoalkeepingAnalysis {
     /** Saves / (saves + goals conceded excluding own goals); null when neither exists. */
     keeperSaveRate: number | null;
     ownGoalsExcluded: number;
+    xg: number | null;
+    xgKnown: number;
+    xgUnknown: number;
   };
   /** Save vs goal by tagged "Where on goal" cell; never inferred. */
   placement: {
@@ -627,7 +631,12 @@ export function analyseTeamGoalkeeping(
   const keeperFaced = saves.length + keeperGoals.length;
   const placement = goalkeeperPlacement(saves, keeperGoals);
 
-  const savePoints = saves.map(toPoint).filter((p): p is DeliveryPoint => p !== null);
+  const savePoints = saves.map((e) => hasSaveShotOrigin(e.metadata)
+    ? toPoint({ ...e, x_start: e.x_end ?? null, y_start: e.y_end ?? null, x_end: null, y_end: null })
+    : toPoint(e)).filter((p): p is DeliveryPoint => p !== null);
+  const saveXgValues = saves.map((e) => facedSaveXG({
+    ...e, x_start: e.x_start ?? null, y_start: e.y_start ?? null,
+  })).filter((v): v is number => v !== null);
   const gkPasses = own.filter(
     (e) => e.event_type === "pass" && !!e.player_id && goalkeeperIds.has(e.player_id),
   );
@@ -661,6 +670,9 @@ export function analyseTeamGoalkeeping(
       keeperFaced,
       keeperSaveRate: keeperFaced > 0 ? (saves.length / keeperFaced) * 100 : null,
       ownGoalsExcluded: goalsConceded - keeperGoals.length,
+      xg: saveXgValues.length ? saveXgValues.reduce((sum, v) => sum + v, 0) : null,
+      xgKnown: saveXgValues.length,
+      xgUnknown: saves.length - saveXgValues.length,
     },
     placement,
     distribution: {

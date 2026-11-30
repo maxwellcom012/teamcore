@@ -45,11 +45,21 @@ describe("buildFacedGoalFrame", () => {
   });
 });
 describe("penalty saves on the faced goal frame", () => {
-  it("draws a placed penalty save as a saved penalty without xG", () => {
+  it("draws a placed penalty save using the canonical 0.79 penalty rule", () => {
     const d = buildFacedGoalFrame([ev({ event_type: "penalty_save", side: "own", metadata: { goal_placement: "low_right" } })]);
     expect(d.shots.length).toBe(1);
     expect(d.shots[0]?.outcome).toBe("saved");
     expect(d.shots[0]?.penalty).toBe(true);
-    expect(d.shots[0]?.xgKnown).toBe(false);
+    expect(d.shots[0]?.xgKnown).toBe(true);
+    expect(d.shots[0]?.xg).toBe(0.79);
+  });
+});
+describe("certified save shot origins", () => {
+  it("computes save xG from the shooter, not the save endpoint", () => {
+    const d = buildFacedGoalFrame([ev({ event_type: "save", side: "own", x_start: 12, y_start: 40, x_end: 2, y_end: 50, metadata: { save_geometry: "shot-origin-and-save:v1", goal_placement: "low_left" } })]);
+    const expected = calculateShotXG({ id: "ref", event_type: "shot", x_start: 88, y_start: 60 }).xg;
+    expect(d.shots[0]?.xgKnown).toBe(true);
+    expect(d.xg).toBeCloseTo(expected ?? -1, 12);
+    expect(d.xg).not.toBeCloseTo(calculateShotXG({ id: "keeper", event_type: "shot", x_start: 98, y_start: 50 }).xg ?? -1, 6);
   });
 });

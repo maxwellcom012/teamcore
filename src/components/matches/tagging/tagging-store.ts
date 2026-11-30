@@ -9,6 +9,7 @@ import {
 } from "@/lib/matches/clock";
 import type { MatchEventType, MatchOutcome, PossessionPhase } from "@/lib/matches/event-schema";
 import type { ConcededGoalMeta } from "@/lib/matches/conceded-goal";
+import { isKeeperSave } from "@/lib/matches/save-geometry";
 
 // Local, per-match tagging workspace state. Not persisted server-side; only
 // the CURRENT wizard progress + undo stack + clock are mirrored to
@@ -29,6 +30,9 @@ export interface PendingEvent {
   bodyPart?: string | null;
   /** Optional goal-face placement for a shooting action (metadata.goal_placement). */
   goalPlacement?: string | null;
+  /** Start is the shooter, end is the save; false for historical keeper-only points. */
+  saveShotOriginConfirmed?: boolean;
+  originalMetadata?: Record<string, unknown>;
   /** How the ball came into play for a shooting action. */
   setPiece?: string | null;
   /** Structured context for verbs with a guided form (conceded goal). */
@@ -215,7 +219,7 @@ export function useTaggingStore(matchId: string, initial?: TaggingLocalState) {
     },
 
     startEvent(t: MatchEventType) {
-      setState((s) => ({ ...s, pending: { eventType: t } }));
+      setState((s) => ({ ...s, pending: { eventType: t, saveShotOriginConfirmed: isKeeperSave(t) } }));
     },
     updatePending(patch: Partial<PendingEvent>) {
       setState((s) => (s.pending ? { ...s, pending: { ...s.pending, ...patch } } : s));
