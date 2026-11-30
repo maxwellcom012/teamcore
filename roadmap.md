@@ -1,7 +1,9 @@
 ## Save tagging and xG — 30 November 2026
-- [ ] Add explicit shot origin, save location and goal placement; preserve uncertified historical coordinates.
-- [ ] Value penalty saves through the canonical 0.79 penalty rule and confirmed save origins through canonical xG, never fabricate PSxG or Goals Prevented.
-- [ ] Run focused regressions and verify authenticated editing and readback without publication.
+- [x] Add explicit shot origin, save location and goal placement; preserve uncertified historical coordinates.
+- [x] Value penalty saves through the canonical 0.79 penalty rule and confirmed save origins through canonical xG, never fabricate PSxG or Goals Prevented.
+- [x] Run focused regressions and verify authenticated editing and readback without publication.
+
+Verification: 30 focused tests passed; automatic build OK. Signed-in AFC editing exposed the penalty goal grid and new save two-point/body-part/context controls. Saved the AFC penalty save's existing keeper coordinates into its explicit endpoint, reloaded and confirmed persistence without assigning a goal placement; Goalkeeper hub displays 0.79 saved-shot xG with 1/86 coverage in the current all-match scope. No runtime errors. Ordinary historical save shot origins and the AFC goal placement still need video-based tagging; PSxG/Goals Prevented are not available from the existing pre-shot model and 3×3 placement alone. No publication.
 
 ## Goalkeeper goal-frame xG — 28 November 2026
 - [x] Correct the faced-shot target direction in the shared calculation and invalidate stale analytical results; retain unknown save origins.
