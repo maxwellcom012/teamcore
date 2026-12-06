@@ -32,6 +32,7 @@ import {
 import { AerialDominanceMap, CornerZonesMap } from "./box-maps";
 import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
 import { CornerTacticsBoard } from "./corner-tactics-board";
+import { FreeKickBoard } from "./free-kick-board";
 import { SetPieceTakers } from "./set-piece-takers";
 import { SetPieceGoalsAgainst, SetPieceShotMap } from "./set-piece-threat";
 import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
@@ -196,6 +197,15 @@ export function TeamSetPiecesView() {
               >
                 <MultiMatchClipProvider roster={new Map()}>
                   <CornerTacticsBoard points={cf?.points ?? []} />
+                </MultiMatchClipProvider>
+              </Panel>
+              <Panel
+                title="Attacking free kicks — start, target and outcome"
+                source="derived"
+                note="Every free kick we took in the attacking half: where it was taken, the tagged target, and whether it was won, became a shot (on/off target, blocked) or a goal. Click any free kick to watch it."
+              >
+                <MultiMatchClipProvider roster={new Map()}>
+                  <FreeKickBoard points={sp.families.find((f) => f.key === "free_kick_for")?.points ?? []} shots={analysis.threat?.shots ?? []} name={playerName} />
                 </MultiMatchClipProvider>
               </Panel>
               <Panel

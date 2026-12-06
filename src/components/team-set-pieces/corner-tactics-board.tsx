@@ -47,14 +47,12 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
   if (points.length === 0) return <Empty>No attacking corner in this scope.</Empty>;
 
   const shown = data.zones.filter((z) => z.count > 0);
-  const centroid = (k: TacticalZone) => {
-    const c = data.corners.filter((p) => p.zone === k);
-    if (c.length === 0) return null;
-    return {
-      x: SX(c.reduce((s, p) => s + p.endY, 0) / c.length),
-      y: SY(c.reduce((s, p) => s + p.endX, 0) / c.length),
-    };
-  };
+  // Isolate the chosen zone; lost/untagged first so won deliveries sit on top.
+  const rank = (w: boolean | null) => (w === true ? 2 : w === null ? 1 : 0);
+  const visible = data.corners
+    .filter((c) => !focus || c.zone === focus)
+    .sort((p, q) => rank(p.won) - rank(q.won));
+  const focusSummary = focus ? data.zones.find((z) => z.key === focus) ?? null : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -79,6 +77,15 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="overflow-hidden rounded-xl bg-[#0f1a17] p-2 shadow-inner">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-2 text-[11px] text-white/80">
+            <span className="font-semibold text-white">{focusSummary ? focusSummary.label : "All zones"}</span>
+            <span className="tabular-nums">{visible.length} shown</span>
+            {focusSummary ? (
+              <span className="tabular-nums">
+                {focusSummary.won} won · {focusSummary.lost} lost{focusSummary.winRate == null ? "" : ` · ${focusSummary.winRate.toFixed(0)}%`}
+              </span>
+            ) : null}
+          </div>
           {data.corners.length === 0 ? (
             <div className="flex h-64 items-center justify-center text-xs text-white/60">
               No corner on this side carries a tagged delivery target.
@@ -105,29 +112,22 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
                 <circle cx={34} cy={SY(88.5)} r={0.35} fill="#e2e8f0" />
               </g>
               <rect x={SX(44.6)} y={-1.6} width={SX(55.4) - SX(44.6)} height={1.6} fill="#e2e8f0" opacity={0.85} />
-              {data.corners.map((c) => {
-                const dim = focus && focus !== c.zone;
-                return (
-                  <g key={c.id} opacity={dim ? 0.08 : c.won === false ? 0.35 : 1} className="cursor-pointer" onClick={() => open(c.id)}>
-                    <title>{`${c.minute ?? "?"}' · ${c.won === true ? "Won" : c.won === false ? "Lost" : "Result not tagged"} · Click to watch`}</title>
-                    <path d={curve(c)} fill="none" stroke="transparent" strokeWidth={2.5} />
-                    <path d={curve(c)} fill="none" stroke={ZONE_COLOR[c.zone]} strokeWidth={0.4} markerEnd={`url(#ct-a-${c.zone})`} filter={c.won === true ? "url(#ct-glow)" : undefined} strokeDasharray={c.won === null ? "1 0.8" : undefined} />
-                    <circle cx={SX(c.endY)} cy={SY(c.endX)} r={0.9} fill={c.won === true ? ZONE_COLOR[c.zone] : "#0f1a17"} stroke={ZONE_COLOR[c.zone]} strokeWidth={0.35} />
-                  </g>
-                );
-              })}
-              {shown.map((z) => {
-                const p = centroid(z.key);
-                if (!p || (focus && focus !== z.key)) return null;
-                return (
-                  <g key={z.key} transform={`translate(${Math.min(60, Math.max(8, p.x))} ${Math.max(4, p.y + 4)})`}>
-                    <rect x={-7.5} y={-2.4} width={15} height={4.4} rx={2.2} fill="#0b1220" fillOpacity={0.85} stroke={ZONE_COLOR[z.key]} strokeWidth={0.3} />
-                    <text textAnchor="middle" y={0.6} fontSize={2} fill="#f8fafc" fontWeight={600}>
-                      {z.won}W · {z.lost}L{z.winRate == null ? "" : ` · ${z.winRate.toFixed(0)}%`}
-                    </text>
-                  </g>
-                );
-              })}
+              {focus ? (
+                <g pointerEvents="none">
+                  {visible.map((c) => (
+                    <circle key={`h-${c.id}`} cx={SX(c.endY)} cy={SY(c.endX)} r={3.2} fill={ZONE_COLOR[c.zone]} opacity={0.14} />
+                  ))}
+                </g>
+              ) : null}
+              {visible.map((c) => (
+                <g key={c.id} opacity={c.won === false ? 0.55 : 1} className="cursor-pointer" onClick={() => open(c.id)} data-testid="corner-delivery">
+                  <title>{`${c.minute ?? "?"}' · ${c.won === true ? "Won" : c.won === false ? "Lost" : "Result not tagged"} · Click to watch`}</title>
+                  <path d={curve(c)} fill="none" stroke="transparent" strokeWidth={3.5} pointerEvents="stroke" />
+                  <path d={curve(c)} fill="none" stroke={ZONE_COLOR[c.zone]} strokeWidth={0.45} markerEnd={`url(#ct-a-${c.zone})`} filter={c.won === true ? "url(#ct-glow)" : undefined} strokeDasharray={c.won === null ? "1 0.8" : undefined} pointerEvents="none" />
+                  <circle cx={SX(c.endY)} cy={SY(c.endX)} r={2.4} fill="transparent" />
+                  <circle cx={SX(c.endY)} cy={SY(c.endX)} r={0.9} fill={c.won === true ? ZONE_COLOR[c.zone] : "#0f1a17"} stroke={ZONE_COLOR[c.zone]} strokeWidth={0.35} pointerEvents="none" />
+                </g>
+              ))}
             </svg>
           )}
           <div className="flex flex-wrap gap-x-3 gap-y-1 px-1 pt-2 text-[10px] text-white/60">
@@ -139,6 +139,7 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
         </div>
 
         <div className="flex flex-col gap-2">
+          <p className="text-[11px] text-muted-foreground">Click a zone to show only its deliveries.</p>
           {shown.length === 0 ? <Empty>No tagged delivery target on this side.</Empty> : null}
           {shown.map((z) => {
             const decided = z.won + z.lost;
@@ -147,6 +148,7 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
                 key={z.key}
                 type="button"
                 onClick={() => setFocus(focus === z.key ? null : z.key)}
+                aria-pressed={focus === z.key}
                 className={`rounded-lg border p-2.5 text-left transition-colors ${focus === z.key ? "border-foreground/60 bg-muted/60" : "border-border/60 hover:bg-muted/40"}`}
               >
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs">

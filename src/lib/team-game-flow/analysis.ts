@@ -5,7 +5,7 @@
 // Opponent rows are situations against us, never opponent-team analysis.
 
 import { isBallLoss } from "@/lib/matches/action-taxonomy";
-import { isGoalEvent, isShotAttempt } from "@/lib/matches/outcome-classification";
+import { isGoalEvent, isShotAttempt, isShotBlocked, isShotOnTarget, isShotOutcomeKnown } from "@/lib/matches/outcome-classification";
 import { shotsWithXG, type XgEvent } from "@/lib/analytics/xg";
 import { CONCEDED_GOAL_TYPE } from "@/lib/matches/conceded-goal";
 import { CHANNELS, channelOfY, type ChannelKey } from "@/components/matches/maps/map-engine/channels";
@@ -494,6 +494,10 @@ export interface SetPieceShotPoint {
   id: string; matchId: string; playerId: string | null; minute: number | null;
   x: number; y: number; goal: boolean; header: boolean; xg: number | null;
   phase: "corner" | "free_kick"; clip: SetPieceClip;
+  /** Our delivery it followed within the follow-up window; null when linked only by tag. */
+  deliveryId: string | null;
+  /** Canonical shot result; "unknown" when the outcome was never tagged. */
+  result: "goal" | "on_target" | "blocked" | "off_target" | "unknown";
 }
 
 export interface SetPieceGoalAgainst {
@@ -530,6 +534,7 @@ export function analyseSetPieceThreat(events: readonly FlowEvent[]): SetPieceThr
     const shots = list.filter((e) => xg.has(e.id));
     const conceded = list.filter(isConceded);
     const phase = new Map<string, "corner" | "free_kick">();
+    const shotLink = new Map<string, string>();
     const goalLink = new Map<string, { sp: FlowEvent; dt: number }>();
     for (const sp of list) {
       if (!DELIVERY_TYPES.has(sp.event_type)) continue;
@@ -541,7 +546,7 @@ export function analyseSetPieceThreat(events: readonly FlowEvent[]): SetPieceThr
         return c != null && e.period === sp.period && c >= t && c - t <= SET_PIECE_FOLLOW_SECONDS;
       };
       if (takenByUs(sp)) {
-        for (const s of shots.filter(within)) if (!phase.has(s.id)) phase.set(s.id, kind);
+        for (const s of shots.filter(within)) if (!phase.has(s.id)) { phase.set(s.id, kind); shotLink.set(s.id, sp.id); }
       } else {
         for (const g of conceded.filter(within)) if (!goalLink.has(g.id)) goalLink.set(g.id, { sp, dt: clock(g)! - t });
       }
@@ -554,6 +559,8 @@ export function analyseSetPieceThreat(events: readonly FlowEvent[]): SetPieceThr
         id: s.id, matchId: s.match_id, playerId: s.player_id ?? null, minute: s.minute ?? null,
         x: s.x_start, y: s.y_start, goal: isGoalEvent(s), header: s.body_part === "head",
         xg: xg.get(s.id) ?? null, phase: p, clip: clipOf(s),
+        deliveryId: shotLink.get(s.id) ?? null,
+        result: isGoalEvent(s) ? "goal" : isShotOnTarget(s) ? "on_target" : isShotBlocked(s) ? "blocked" : isShotOutcomeKnown(s) ? "off_target" : "unknown",
       });
     }
     for (const g of conceded) {
