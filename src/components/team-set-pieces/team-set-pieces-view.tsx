@@ -31,7 +31,6 @@ import {
 } from "./set-piece-maps";
 import { AerialDominanceMap, CornerZonesMap } from "./box-maps";
 import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
-import { setPieceTakers } from "@/lib/team-set-pieces/corner-tactics";
 import { CornerTacticsBoard } from "./corner-tactics-board";
 import { SetPieceTakers } from "./set-piece-takers";
 import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
@@ -187,8 +186,7 @@ export function TeamSetPiecesView() {
 
         {(() => {
           const cf = sp.families.find((f) => f.key === "corner_for");
-          const fk = sp.families.find((f) => f.key === "free_kick_for");
-          return (
+                    return (
             <>
               <Panel
                 title="Attacking corners — delivery zones"
@@ -198,11 +196,11 @@ export function TeamSetPiecesView() {
                 <CornerTacticsBoard points={cf?.points ?? []} />
               </Panel>
               <Panel
-                title="Set-piece takers"
-                source="tagged"
-                note="Who takes our corners and free kicks, and how often the tagged result was won."
+                title="Set-piece contributors"
+                source="derived"
+                note="Our own players only. Deliverers: corners and free kicks taken, deliveries into the box, and deliveries followed by our shot or goal within 10 seconds. Finishers: shots, headers and goals from a set piece, and second balls won after our delivery."
               >
-                <SetPieceTakers rows={setPieceTakers(cf?.points ?? [], (fk?.points ?? []).filter((p) => p.eventType === "free_kick"))} name={playerName} />
+                <SetPieceTakers rows={analysis.contributors ?? []} name={playerName} />
               </Panel>
             </>
           );
@@ -281,9 +279,9 @@ export function TeamSetPiecesView() {
           </div>
         </Panel>
 
-        {family.key === "corner_for" || family.key === "corner_against" ? (
+        {family.key === "corner_against" ? (
           <Panel
-            title={family.key === "corner_for" ? "Corner landing zones — attacking" : "Corner landing zones — against us"}
+            title="Corner landing zones — against us"
             source="derived"
             note="Each corner is placed in a zone from its tagged delivery target only. Corners without a target are counted separately and never placed."
           >

@@ -4,7 +4,7 @@ import { analyseTeamPassing, type PassAnalysisEvent } from "@/lib/team-passing";
 import { analyseTeamAttacking, analyseAttackingSequences, type AttackEvent } from "@/lib/team-attacking";
 import { analyseTeamDefending, analyseDefensivePossessionLoss, analyseDefensiveTransitions, type DefendEvent } from "@/lib/team-defending";
 import { analyseTeamSetPieces, analyseTeamGoalkeeping, type SetPieceEvent } from "@/lib/team-set-pieces";
-import { analyseGameFlow, analyseFlankBalance, analyseSetPieceFollowUp, type FlowEvent } from "@/lib/team-game-flow";
+import { analyseGameFlow, analyseFlankBalance, analyseSetPieceFollowUp, analyseSetPieceContributors, type FlowEvent } from "@/lib/team-game-flow";
 import { analyseTeamTransitions, type TransitionEvent } from "@/lib/team-transitions";
 import { analysePossessionLoss } from "@/lib/team-possession-loss";
 import { buildSequenceDataset } from "@/lib/sequences/sequence-dataset";
@@ -46,7 +46,7 @@ export function computeTeamAnalysis(dataset: TeamStatisticsDataset, sequenceData
     passing,
     attacking: { analysis: attacking, flow: analyseGameFlow(ctx.events as unknown as FlowEvent[]), sequenceReport: attackingSequences },
     defending: { analysis: defending, flank: analyseFlankBalance(ctx.events as unknown as FlowEvent[]), transition: transitions, recoveryToAttack: analyseDefensiveTransitions(sequences), lossAnalysis: analyseDefensivePossessionLoss(transitions.defensive.rows) },
-    setPieces: { sp: setPieces, gk: analyseTeamGoalkeeping(ctx.events as unknown as SetPieceEvent[], ctx.totalMatches, new Set(players.filter(p => p.primary_position === "GK").map(p => p.id))), follow: analyseSetPieceFollowUp(ctx.events as unknown as FlowEvent[]) },
+    setPieces: { sp: setPieces, gk: analyseTeamGoalkeeping(ctx.events as unknown as SetPieceEvent[], ctx.totalMatches, new Set(players.filter(p => p.primary_position === "GK").map(p => p.id))), follow: analyseSetPieceFollowUp(ctx.events as unknown as FlowEvent[]), contributors: analyseSetPieceContributors(ctx.events as unknown as FlowEvent[]) },
     transitions: { analysis: transitions, lossAnalysis: analysePossessionLoss({ sequences, eventsByMatch: eventsByMatch as never, orientationByMatch: new Map([...built.orientationByMatch].map(([id, o]) => [id, o.config])) }), labels: built.contexts.map(c => [c.matchId, c.label] as [string, string]) },
     intelligence: buildTeamIntelligence({ matchIds, matches: ctx.totalMatches, passing, attacking, defending, setPieces, attackingSequences, transitions: analyseTeamTransitions(sequences, ctx.events as unknown as TransitionEvent[], ctx.totalMatches), sequences: analyseTeamSequences({ sequences: built.sequences, contexts: built.contexts, matches: sequenceDataset.matches, scope }) }, { nameOf }),
   };

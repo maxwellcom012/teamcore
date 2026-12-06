@@ -24,6 +24,9 @@ export interface FlowEvent {
   x_end?: number | null;
   y_end?: number | null;
   tags?: string[] | null;
+  player_id?: string | null;
+  body_part?: string | null;
+  set_piece?: string | null;
 }
 
 /** Minutes above this are tagging errors: kept out and counted, never moved. */
@@ -371,4 +374,95 @@ export function analyseSetPieceFollowUp(events: readonly FlowEvent[]): SetPieceF
     }
   }
   return out;
+}
+
+// ---------------- 5. set-piece contributors ----------------
+
+export interface SetPieceContributor {
+  playerId: string;
+  /** Corners / free kicks this player delivered. */
+  corners: number;
+  freeKicks: number;
+  /** Deliveries whose tagged target is inside the opponent box. */
+  intoBox: number;
+  /** Deliveries followed by our shot / goal within the follow-up window. */
+  shotsCreated: number;
+  goalsCreated: number;
+  /** Shots this player took from a set piece (window or tagged phase). */
+  shots: number;
+  goals: number;
+  headers: number;
+  xg: number;
+  /** Own second balls won within the window after our delivery. */
+  secondBallsWon: number;
+  secondBallsLost: number;
+}
+
+const SP_PHASES = new Set(["corner", "free_kick"]);
+const inOppBox = (x: number, y: number) => x >= 83 && y >= 21.1 && y <= 78.9;
+
+/**
+ * Who delivers, who shoots and who wins second balls from our corners and
+ * free kicks. Uses the same delivery set and follow-up window as
+ * analyseSetPieceFollowUp, so both views count identically.
+ */
+export function analyseSetPieceContributors(events: readonly FlowEvent[]): SetPieceContributor[] {
+  const rows = new Map<string, SetPieceContributor>();
+  const get = (id: string) => {
+    let r = rows.get(id);
+    if (!r) {
+      r = { playerId: id, corners: 0, freeKicks: 0, intoBox: 0, shotsCreated: 0, goalsCreated: 0, shots: 0, goals: 0, headers: 0, xg: 0, secondBallsWon: 0, secondBallsLost: 0 };
+      rows.set(id, r);
+    }
+    return r;
+  };
+  const byMatch = new Map<string, FlowEvent[]>();
+  for (const e of events) {
+    const l = byMatch.get(e.match_id);
+    if (l) l.push(e);
+    else byMatch.set(e.match_id, [e]);
+  }
+  for (const list of byMatch.values()) {
+    const xg = xgById(list.filter((e) => isOwn(e) && isShotRow(e)));
+    const shots = list.filter((e) => xg.has(e.id));
+    const seconds = list.filter((e) => isOwn(e) && e.event_type === "second_ball" && clock(e) != null);
+    const spShots = new Set<string>();
+    const spSeconds = new Set<string>();
+    for (const sp of list) {
+      if (!DELIVERY_TYPES.has(sp.event_type) || !takenByUs(sp)) continue;
+      const taker = sp.player_id ? get(sp.player_id) : null;
+      if (taker) {
+        if (sp.event_type === "free_kick") taker.freeKicks++;
+        else taker.corners++;
+        if (sp.x_end != null && sp.y_end != null && inOppBox(sp.x_end, sp.y_end)) taker.intoBox++;
+      }
+      const t = clock(sp);
+      if (t == null) continue;
+      const within = (e: FlowEvent) =>
+        e.period === sp.period && clock(e)! >= t && clock(e)! - t <= SET_PIECE_FOLLOW_SECONDS;
+      const follow = shots.filter((s) => clock(s) != null && within(s));
+      for (const s of follow) spShots.add(s.id);
+      for (const b of seconds.filter(within)) spSeconds.add(b.id);
+      if (taker && follow.length > 0) taker.shotsCreated++;
+      if (taker && follow.some(isGoalEvent)) taker.goalsCreated++;
+    }
+    for (const s of shots) if (s.set_piece && SP_PHASES.has(s.set_piece)) spShots.add(s.id);
+    for (const s of shots) {
+      if (!spShots.has(s.id) || !s.player_id) continue;
+      const r = get(s.player_id);
+      r.shots++;
+      if (isGoalEvent(s)) r.goals++;
+      if (s.body_part === "head") r.headers++;
+      r.xg += xg.get(s.id) ?? 0;
+    }
+    for (const b of seconds) {
+      if (!spSeconds.has(b.id) || !b.player_id) continue;
+      const r = get(b.player_id);
+      if (b.outcome === "successful") r.secondBallsWon++;
+      else if (b.outcome === "unsuccessful") r.secondBallsLost++;
+    }
+  }
+  return [...rows.values()]
+    .map((r) => ({ ...r, xg: Math.round(r.xg * 100) / 100 }))
+    .sort((a, b) => b.goals + b.goalsCreated - (a.goals + a.goalsCreated) || b.shotsCreated + b.shots - (a.shotsCreated + a.shots) || b.intoBox - a.intoBox);
 }
