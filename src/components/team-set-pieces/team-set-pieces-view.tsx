@@ -31,6 +31,9 @@ import {
 } from "./set-piece-maps";
 import { AerialDominanceMap, CornerZonesMap } from "./box-maps";
 import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
+import { setPieceTakers } from "@/lib/team-set-pieces/corner-tactics";
+import { CornerTacticsBoard } from "./corner-tactics-board";
+import { SetPieceTakers } from "./set-piece-takers";
 import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
@@ -69,6 +72,15 @@ export function TeamSetPiecesView() {
   const [section, setSection] = useState<"set-pieces" | "goalkeeper">("set-pieces");
 
   const datasetQ = useTeamAnalysis("setPieces", filters);
+  const rosterQ = useQuery({
+    queryKey: ["players", "list", { status: "all", pageSize: 200 }] as const,
+    queryFn: () => listPlayers({ data: { status: "all", page: 1, pageSize: 200 } }),
+  });
+  const playerName = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const p of rosterQ.data?.rows ?? []) m.set(p.id, p.jersey_number != null ? `#${p.jersey_number} ${p.full_name}` : p.full_name);
+    return (id: string) => m.get(id) ?? "Unknown player";
+  }, [rosterQ.data]);
   const analysis = datasetQ.data?.result ?? null;
 
   const matchLabel = useMemo(() => {
@@ -172,6 +184,29 @@ export function TeamSetPiecesView() {
             <Stat label="All restarts against us" value={fmt(sp.summary.setPiecesAgainst)} />
           </div>
         </Panel>
+
+        {(() => {
+          const cf = sp.families.find((f) => f.key === "corner_for");
+          const fk = sp.families.find((f) => f.key === "free_kick_for");
+          return (
+            <>
+              <Panel
+                title="Attacking corners — delivery zones"
+                source="derived"
+                note="Every tagged delivery from the corner flag to its target, split by side and by Front / Centre / Back zone. Click a zone to isolate it."
+              >
+                <CornerTacticsBoard points={cf?.points ?? []} />
+              </Panel>
+              <Panel
+                title="Set-piece takers"
+                source="tagged"
+                note="Who takes our corners and free kicks, and how often the tagged result was won."
+              >
+                <SetPieceTakers rows={setPieceTakers(cf?.points ?? [], (fk?.points ?? []).filter((p) => p.eventType === "free_kick"))} name={playerName} />
+              </Panel>
+            </>
+          );
+        })()}
 
         {/* family picker + maps */}
         {analysis?.follow ? <SetPieceFollowUpPanel data={analysis.follow} /> : null}

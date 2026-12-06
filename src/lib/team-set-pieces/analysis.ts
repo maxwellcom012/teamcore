@@ -80,6 +80,8 @@ export interface DeliveryPoint {
   won: boolean | null;
   /** null when there is no end point to measure. */
   long: boolean | null;
+  /** Tagged event type, e.g. separates a taken free kick from a foul won. */
+  eventType?: string;
 }
 
 export interface DistributionRow {
@@ -112,6 +114,7 @@ function toPoint(e: SetPieceEvent): DeliveryPoint | null {
     endY: e.y_end ?? null,
     won: isSuccessOutcome(e) ? true : e.outcome && e.outcome !== "neutral" ? false : null,
     long: isLongDelivery(eventLength(e as never)),
+    eventType: e.event_type,
   };
 }
 
