@@ -33,6 +33,7 @@ import { AerialDominanceMap, CornerZonesMap } from "./box-maps";
 import { cornerDeliveryZones } from "@/lib/team-set-pieces/corner-zones";
 import { CornerTacticsBoard } from "./corner-tactics-board";
 import { SetPieceTakers } from "./set-piece-takers";
+import { SetPieceGoalsAgainst, SetPieceShotMap } from "./set-piece-threat";
 import { VizGoalFace } from "@/components/matches/maps/center/viz-goal-face";
 import { useTeamFilters } from "@/lib/team-filters";
 import { TeamGlobalFilterBar } from "@/components/team-profile/team-filter-bar";
@@ -193,7 +194,9 @@ export function TeamSetPiecesView() {
                 source="derived"
                 note="Every tagged delivery from the corner flag to its target, split by side and by Front / Centre / Back zone. Click a zone to isolate it."
               >
-                <CornerTacticsBoard points={cf?.points ?? []} />
+                <MultiMatchClipProvider roster={new Map()}>
+                  <CornerTacticsBoard points={cf?.points ?? []} />
+                </MultiMatchClipProvider>
               </Panel>
               <Panel
                 title="Set-piece contributors"
@@ -205,6 +208,17 @@ export function TeamSetPiecesView() {
             </>
           );
         })()}
+
+        {analysis.threat ? (
+          <MultiMatchClipProvider roster={new Map()}>
+            <Panel title="Set-piece shot map — attacking" source="derived" note="Where our set-piece shots came from, who took them, headers vs foot and xG.">
+              <SetPieceShotMap data={analysis.threat} name={playerName} />
+            </Panel>
+            <Panel title="Why we concede from set pieces" source="derived" note="Opponent corners by landing zone with the goals that followed within 10 seconds, and every conceded set-piece goal with its video.">
+              <SetPieceGoalsAgainst data={analysis.threat} corners={sp.families.find((f) => f.key === "corner_against")?.points ?? []} matchLabel={matchLabel} />
+            </Panel>
+          </MultiMatchClipProvider>
+        ) : null}
 
         {/* family picker + maps */}
         {analysis?.follow ? <SetPieceFollowUpPanel data={analysis.follow} /> : null}

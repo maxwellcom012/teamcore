@@ -1,3 +1,5 @@
+import { useMultiMatchClip } from "@/components/matches/maps/video/multi-match-clip-provider";
+import type { OverlayEvent } from "@/components/matches/tagging/event-selection";
 // Attacking corner tactics board — presentation only. Every number comes from
 // @/lib/team-set-pieces/corner-tactics; points arrive oriented (attack → x=100).
 
@@ -34,6 +36,9 @@ function curve(c: { x: number; y: number; endX: number; endY: number }) {
 }
 
 export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[] }) {
+  const clips = useMultiMatchClip();
+  const byId = new Map(points.map((p) => [p.id, p]));
+  const open = (id: string) => { const p = byId.get(id); if (clips && p?.clip) clips.openClip(p.matchId, p.clip as unknown as OverlayEvent); };
   const [side, setSide] = useState<CornerSide | "all">("all");
   const [focus, setFocus] = useState<TacticalZone | null>(null);
   const data = useMemo(() => analyseCornerTactics(points, side), [points, side]);
@@ -103,7 +108,9 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
               {data.corners.map((c) => {
                 const dim = focus && focus !== c.zone;
                 return (
-                  <g key={c.id} opacity={dim ? 0.08 : c.won === false ? 0.35 : 1}>
+                  <g key={c.id} opacity={dim ? 0.08 : c.won === false ? 0.35 : 1} className="cursor-pointer" onClick={() => open(c.id)}>
+                    <title>{`${c.minute ?? "?"}' · ${c.won === true ? "Won" : c.won === false ? "Lost" : "Result not tagged"} · Click to watch`}</title>
+                    <path d={curve(c)} fill="none" stroke="transparent" strokeWidth={2.5} />
                     <path d={curve(c)} fill="none" stroke={ZONE_COLOR[c.zone]} strokeWidth={0.4} markerEnd={`url(#ct-a-${c.zone})`} filter={c.won === true ? "url(#ct-glow)" : undefined} strokeDasharray={c.won === null ? "1 0.8" : undefined} />
                     <circle cx={SX(c.endY)} cy={SY(c.endX)} r={0.9} fill={c.won === true ? ZONE_COLOR[c.zone] : "#0f1a17"} stroke={ZONE_COLOR[c.zone]} strokeWidth={0.35} />
                   </g>
@@ -127,6 +134,7 @@ export function CornerTacticsBoard({ points }: { points: readonly DeliveryPoint[
             <span>Solid glowing line: won</span>
             <span>Faded: lost</span>
             <span>Dashed: result not tagged</span>
+            <span>Click a delivery to watch it</span>
           </div>
         </div>
 

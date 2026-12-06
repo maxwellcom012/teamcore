@@ -466,3 +466,106 @@ export function analyseSetPieceContributors(events: readonly FlowEvent[]): SetPi
     .map((r) => ({ ...r, xg: Math.round(r.xg * 100) / 100 }))
     .sort((a, b) => b.goals + b.goalsCreated - (a.goals + a.goalsCreated) || b.shotsCreated + b.shots - (a.shotsCreated + a.shots) || b.intoBox - a.intoBox);
 }
+
+// ---------------- 6. set-piece threat (shots for, goals against) ----------------
+
+/** Minimal event copy so a view can open the canonical video clip. */
+export interface SetPieceClip {
+  id: string; event_type: string; outcome: string; minute: number; second: number;
+  period?: string; side: string | null; player_id: string | null; related_player_id: string | null;
+  possession_id: string | null; clock_ms: number | null; video_source_id: string | null;
+  video_start_ms: number | null; video_end_ms: number | null;
+}
+
+export const clipOf = (e: FlowEvent): SetPieceClip => {
+  const r = e as FlowEvent & Record<string, unknown>;
+  const n = (v: unknown) => (typeof v === "number" ? v : null);
+  const s = (v: unknown) => (typeof v === "string" ? v : null);
+  return {
+    id: e.id, event_type: e.event_type, outcome: e.outcome, minute: e.minute ?? 0, second: e.second ?? 0,
+    period: e.period ?? undefined, side: e.side ?? null, player_id: e.player_id ?? null,
+    related_player_id: s(r["related_player_id"]), possession_id: s(r["possession_id"]),
+    clock_ms: n(r["clock_ms"]), video_source_id: s(r["video_source_id"]),
+    video_start_ms: n(r["video_start_ms"]), video_end_ms: n(r["video_end_ms"]),
+  };
+};
+
+export interface SetPieceShotPoint {
+  id: string; matchId: string; playerId: string | null; minute: number | null;
+  x: number; y: number; goal: boolean; header: boolean; xg: number | null;
+  phase: "corner" | "free_kick"; clip: SetPieceClip;
+}
+
+export interface SetPieceGoalAgainst {
+  id: string; matchId: string; minute: number | null;
+  phase: "corner" | "free_kick";
+  /** The opponent delivery it followed, when linked by the follow-up window. */
+  deliveryId: string | null;
+  /** How long after the delivery, seconds (null when linked only by tag). */
+  secondsAfter: number | null;
+  clip: SetPieceClip;
+}
+
+export interface SetPieceThreat {
+  shots: SetPieceShotPoint[];
+  shotsWithoutLocation: number;
+  goalsAgainst: SetPieceGoalAgainst[];
+}
+
+/**
+ * Our set-piece shots (followed one of our corners/free kicks within the
+ * follow-up window, or tagged with that phase) and goals we conceded after an
+ * opponent corner/free kick. Same delivery set and window as the follow-up.
+ */
+export function analyseSetPieceThreat(events: readonly FlowEvent[]): SetPieceThreat {
+  const out: SetPieceThreat = { shots: [], shotsWithoutLocation: 0, goalsAgainst: [] };
+  const byMatch = new Map<string, FlowEvent[]>();
+  for (const e of events) {
+    const l = byMatch.get(e.match_id);
+    if (l) l.push(e);
+    else byMatch.set(e.match_id, [e]);
+  }
+  for (const list of byMatch.values()) {
+    const xg = xgById(list.filter((e) => isOwn(e) && isShotRow(e)));
+    const shots = list.filter((e) => xg.has(e.id));
+    const conceded = list.filter(isConceded);
+    const phase = new Map<string, "corner" | "free_kick">();
+    const goalLink = new Map<string, { sp: FlowEvent; dt: number }>();
+    for (const sp of list) {
+      if (!DELIVERY_TYPES.has(sp.event_type)) continue;
+      const t = clock(sp);
+      if (t == null) continue;
+      const kind = sp.event_type === "free_kick" ? "free_kick" : "corner";
+      const within = (e: FlowEvent) => {
+        const c = clock(e);
+        return c != null && e.period === sp.period && c >= t && c - t <= SET_PIECE_FOLLOW_SECONDS;
+      };
+      if (takenByUs(sp)) {
+        for (const s of shots.filter(within)) if (!phase.has(s.id)) phase.set(s.id, kind);
+      } else {
+        for (const g of conceded.filter(within)) if (!goalLink.has(g.id)) goalLink.set(g.id, { sp, dt: clock(g)! - t });
+      }
+    }
+    for (const s of shots) {
+      const p = phase.get(s.id) ?? (s.set_piece === "corner" || s.set_piece === "free_kick" ? s.set_piece : null);
+      if (!p) continue;
+      if (s.x_start == null || s.y_start == null) { out.shotsWithoutLocation++; continue; }
+      out.shots.push({
+        id: s.id, matchId: s.match_id, playerId: s.player_id ?? null, minute: s.minute ?? null,
+        x: s.x_start, y: s.y_start, goal: isGoalEvent(s), header: s.body_part === "head",
+        xg: xg.get(s.id) ?? null, phase: p, clip: clipOf(s),
+      });
+    }
+    for (const g of conceded) {
+      const link = goalLink.get(g.id);
+      const tagged = g.set_piece === "corner" || g.set_piece === "free_kick" ? g.set_piece : null;
+      if (!link && !tagged) continue;
+      out.goalsAgainst.push({
+        id: g.id, matchId: g.match_id, minute: g.minute ?? null,
+        phase: link ? (link.sp.event_type === "free_kick" ? "free_kick" : "corner") : tagged!,
+        deliveryId: link?.sp.id ?? null, secondsAfter: link ? link.dt : null, clip: clipOf(g),
+      });
+    }
+  }
+  return out;
+}
