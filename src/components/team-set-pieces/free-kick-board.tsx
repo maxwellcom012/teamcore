@@ -101,11 +101,12 @@ export function FreeKickBoard({
         </select>
       </div>
 
-      <div className="overflow-hidden rounded-xl bg-[#0f1a17] p-2 shadow-inner">
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div className="mx-auto w-full max-w-[620px] overflow-hidden rounded-xl bg-[#0f1a17] p-2 shadow-inner">
         <svg viewBox={`-3 -3 ${W + 7} ${68 * 0.68 + 6}`} className="h-auto w-full" role="img" aria-label="Attacking free-kick map, goal on the right">
           <defs>
             {(Object.keys(OUTCOME) as Outcome[]).map((k) => (
-              <marker key={k} id={`fk-a-${k}`} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="3" markerHeight="3" orient="auto">
+              <marker key={k} id={`fk-a-${k}`} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4" markerHeight="4" orient="auto">
                 <path d="M0,1 L7,4 L0,7 z" fill={OUTCOME[k].color} />
               </marker>
             ))}
@@ -130,15 +131,15 @@ export function FreeKickBoard({
                 {ex != null && ey != null ? (
                   <>
                     <line x1={sx} y1={sy} x2={ex} y2={ey} stroke="transparent" strokeWidth={3.5} />
-                    <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={c} strokeWidth={0.45} markerEnd={`url(#fk-a-${outcome})`} strokeDasharray={outcome === "unknown" ? "1 0.8" : undefined} opacity={outcome === "lost" ? 0.6 : 1} pointerEvents="none" />
+                    <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={c} strokeWidth={0.28} markerEnd={`url(#fk-a-${outcome})`} strokeDasharray={outcome === "unknown" ? "1 0.8" : undefined} opacity={outcome === "lost" || outcome === "unknown" ? 0.45 : 0.95} pointerEvents="none" />
                   </>
                 ) : null}
                 <circle cx={sx} cy={sy} r={2.2} fill="transparent" />
-                <circle cx={sx} cy={sy} r={0.9} fill="#0f1a17" stroke={c} strokeWidth={0.4} pointerEvents="none" />
+                <circle cx={sx} cy={sy} r={0.55} fill="#0f1a17" stroke={c} strokeWidth={0.25} pointerEvents="none" />
                 {shot && shot.x >= X0 ? (
                   <>
                     {ex != null && ey != null ? <line x1={ex} y1={ey} x2={PX(shot.x)} y2={PY(shot.y)} stroke={c} strokeWidth={0.25} strokeDasharray="0.6 0.6" pointerEvents="none" /> : null}
-                    <circle cx={PX(shot.x)} cy={PY(shot.y)} r={0.6 + (shot.xg ?? 0.05) * 4} fill={c} fillOpacity={0.85} stroke="#0f1a17" strokeWidth={0.25} />
+                    <circle cx={PX(shot.x)} cy={PY(shot.y)} r={0.5 + (shot.xg ?? 0.05) * 2.5} fill={c} fillOpacity={0.85} stroke="#0f1a17" strokeWidth={0.25} />
                   </>
                 ) : null}
               </g>
@@ -153,6 +154,27 @@ export function FreeKickBoard({
           ))}
           <span>Ring = where it was taken · arrow = tagged target · filled dot = shot (size = xG)</span>
         </div>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {(Object.keys(OUTCOME) as Outcome[]).map((k) => {
+          const n = scoped.filter((r) => r.outcome === k).length;
+          if (n === 0) return null;
+          return (
+            <div key={k} className="rounded-lg border border-border/60 p-2 text-xs">
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+                <span className="inline-flex min-w-0 items-center gap-1.5 font-medium">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: OUTCOME[k].color }} />
+                  <span className="truncate">{OUTCOME[k].label}</span>
+                </span>
+                <span className="tabular-nums text-muted-foreground">{n} · {((n / scoped.length) * 100).toFixed(0)}%</span>
+              </div>
+              <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className="h-full" style={{ width: `${(n / scoped.length) * 100}%`, backgroundColor: OUTCOME[k].color }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
       </div>
       <p className="text-[11px] text-muted-foreground">
         Shots are linked when we shot within 10 seconds of the free kick in the same half. Free kicks without a tagged target show only where they were taken.
