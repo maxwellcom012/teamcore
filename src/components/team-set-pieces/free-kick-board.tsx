@@ -103,7 +103,7 @@ export function FreeKickBoard({
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <div className="mx-auto w-full max-w-[620px] overflow-hidden rounded-xl bg-[#0f1a17] p-2 shadow-inner">
-        <svg viewBox={`-3 -3 ${W + 7} ${68 * 0.68 + 6}`} className="h-auto w-full" role="img" aria-label="Attacking free-kick map, goal on the right">
+        <svg viewBox={`-3 -3 ${W + 7} ${PY(100) + 6}`} className="h-auto w-full" role="img" aria-label="Attacking free-kick map, goal on the right">
           <defs>
             {(Object.keys(OUTCOME) as Outcome[]).map((k) => (
               <marker key={k} id={`fk-a-${k}`} viewBox="0 0 8 8" refX="6" refY="4" markerWidth="4" markerHeight="4" orient="auto">
