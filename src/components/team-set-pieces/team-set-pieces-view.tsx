@@ -205,7 +205,7 @@ export function TeamSetPiecesView() {
                 note="Every free kick we took in the attacking half: where it was taken, the tagged target, and whether it was won, became a shot (on/off target, blocked) or a goal. Click any free kick to watch it."
               >
                 <MultiMatchClipProvider roster={new Map()}>
-                  <FreeKickBoard points={sp.families.find((f) => f.key === "free_kick_for")?.points ?? []} shots={analysis.threat?.shots ?? []} name={playerName} />
+                  <FreeKickBoard points={sp.families.find((f) => f.key === "free_kick_for")?.points ?? []} shots={analysis.threat?.shots ?? []} name={(id) => (id ? playerName(id) : "Unknown player")} />
                 </MultiMatchClipProvider>
               </Panel>
               <Panel
