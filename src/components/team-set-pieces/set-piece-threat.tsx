@@ -38,7 +38,7 @@ export function SetPieceShotMap({ data, name }: { data: SetPieceThreat; name: (i
             const open = () => { if (clips) clips.openClip(s.matchId, s.clip as unknown as OverlayEvent); };
             const title = `${s.playerId ? name(s.playerId) : "Unknown player"} · ${s.minute ?? "?"}' · ${s.goal ? "Goal" : "Shot"} · ${s.header ? "Header" : "Foot"} · ${s.xg == null ? "xG —" : `${s.xg.toFixed(2)} xG`}${clips ? " · Click to watch" : ""}`;
             return s.header ? (
-              <rect key={s.id} x={px(s.x) - r} y={py(s.y) - r} width={r * 2} height={r * 2} rotate={45}
+              <rect key={s.id} x={px(s.x) - r} y={py(s.y) - r} width={r * 2} height={r * 2}
                 fill={color} fillOpacity={s.goal ? 0.9 : 0.45} stroke={color} strokeWidth={0.4}
                 transform={`rotate(45 ${px(s.x)} ${py(s.y)})`} className="cursor-pointer" onClick={open}><title>{title}</title></rect>
             ) : (

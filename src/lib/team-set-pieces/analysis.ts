@@ -1,3 +1,4 @@
+import { clipOf, type SetPieceClip } from "@/lib/team-game-flow/analysis";
 import { readGoalPlacement } from "@/lib/matches/goal-placement";
 import { facedSaveXG, hasSaveShotOrigin } from "@/lib/matches/save-geometry";
 // Team Set Piece & Goalkeeper Analysis — Phase 8.8.
@@ -83,7 +84,7 @@ export interface DeliveryPoint {
   /** Tagged event type, e.g. separates a taken free kick from a foul won. */
   eventType?: string;
   /** Minimal event copy so a view can open the canonical video clip. */
-  clip?: Record<string, unknown>;
+  clip?: SetPieceClip;
 }
 
 export interface DistributionRow {
@@ -117,16 +118,7 @@ function toPoint(e: SetPieceEvent): DeliveryPoint | null {
     won: isSuccessOutcome(e) ? true : e.outcome && e.outcome !== "neutral" ? false : null,
     long: isLongDelivery(eventLength(e as never)),
     eventType: e.event_type,
-    clip: (() => {
-      const r = e as unknown as Record<string, unknown>;
-      return {
-        id: e.id, event_type: e.event_type, outcome: e.outcome, minute: e.minute ?? 0, second: e.second ?? 0,
-        period: r["period"] ?? undefined, side: e.side, player_id: e.player_id ?? null,
-        related_player_id: e.related_player_id ?? null, possession_id: r["possession_id"] ?? null,
-        clock_ms: r["clock_ms"] ?? null, video_source_id: r["video_source_id"] ?? null,
-        video_start_ms: r["video_start_ms"] ?? null, video_end_ms: r["video_end_ms"] ?? null,
-      };
-    })(),
+    clip: clipOf(e as never),
   };
 }
 

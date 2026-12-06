@@ -18,3 +18,18 @@ describe("analyseSetPieceContributors", () => {
     expect(rows.find((r) => r.playerId === "mid")!.secondBallsWon).toBe(1);
   });
 });
+
+import { analyseSetPieceThreat } from "./analysis";
+describe("analyseSetPieceThreat", () => {
+  it("maps our corner shots and links a conceded goal to the opponent corner before it", () => {
+    const t = analyseSetPieceThreat([
+      ev({ id: "c1", event_type: "corner_won", minute: 5, second: 0, x_start: 100, y_start: 0 }),
+      ev({ id: "h1", event_type: "shot", minute: 5, second: 4, x_start: 93, y_start: 48, body_part: "head" }),
+      ev({ id: "op", event_type: "shot", minute: 40, second: 0, x_start: 80, y_start: 50 }),
+      ev({ id: "cc", event_type: "corner_conceded", minute: 60, second: 0, x_start: 0, y_start: 100 }),
+      ev({ id: "g1", event_type: "conceded_goal", minute: 60, second: 6 }),
+    ]);
+    expect(t.shots.map((s) => [s.id, s.header, s.phase])).toEqual([["h1", true, "corner"]]);
+    expect(t.goalsAgainst.map((g) => [g.id, g.deliveryId, g.secondsAfter])).toEqual([["g1", "cc", 6]]);
+  });
+});
