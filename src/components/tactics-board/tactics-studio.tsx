@@ -27,13 +27,13 @@ import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLi
   sortRosterRows,
   type TextStyle,
 } from "@/lib/tactics-board/model";
-import { ArrowShape, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
+import { ArrowShape, SpotlightLayer, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
 
-type Tool = "select" | "marking" | "overload" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
+type Tool = "select" | "marking" | "overload" | "man" | `add:${ItemKind}:${Team | "-"}` | `arrow:${ArrowKind}`;
 type Sel = { type: "item" | "arrow" | "marking"; id: string } | null;
 type Cam = { k: number; x: number; y: number };
 
@@ -73,19 +73,21 @@ const TOOLS: { tool: Tool; label: string; icon: typeof User | typeof BallIcon }[
   { tool: "arrow:area", label: "Drill area (shows metres)", icon: Grid3x3 },
   { tool: "marking", label: "Formation marking (click players)", icon: Link2 },
   { tool: "overload", label: "Overload zone (click players)", icon: Hexagon },
+  { tool: "man", label: "Man-to-man marking (marker, then opponent)", icon: Link2 },
+  { tool: "arrow:light", label: "Spotlight (darken the rest)", icon: Sparkles },
 ];
 
 const TOOL_GROUPS = [
   { label: "Players", icon: Users, tools: ["add:player:home", "add:player:away", "add:player:gk", "add:ball:-"] },
   { label: "Equipment", icon: Cone, tools: ["add:cone:-", "add:pole:-", "add:mannequin:-", "add:hurdle:-", "add:goal:-", "add:bigGoal:-"] },
   { label: "Arrows", icon: Spline, tools: ["arrow:run", "arrow:dribble", "arrow:pass", "arrow:line"] },
-  { label: "Zones", icon: Square, tools: ["arrow:zone", "overload", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
+  { label: "Zones", icon: Square, tools: ["arrow:zone", "arrow:light", "overload", "man", "arrow:measure", "arrow:area", "marking", "add:text:-"] },
 ];
 
 function MarkStylePicker({ value, onChange }: { value: FormationMarkingStyle; onChange: (s: FormationMarkingStyle) => void }) {
   return (
     <div className="grid grid-cols-3 gap-1">
-      {([["line", "Lines"], ["beam", "Glow beam"], ["filled", "Shaded"], ["overload", "Overload"]] as const).map(([v, l]) => (
+      {([["line", "Lines"], ["beam", "Glow beam"], ["filled", "Shaded"], ["overload", "Overload"], ["man", "Man-to-man"]] as const).map(([v, l]) => (
         <Button key={v} size="sm" className="px-1" variant={value === v ? "default" : "outline"} onClick={() => onChange(v)}>{l}</Button>
       ))}
     </div>
@@ -420,6 +422,7 @@ export function TacticsStudio() {
   // ---------- pointer ----------
   const finishMarking = () => {
     if (markDraft.length < 2) return toast.info("Click at least two players to link them");
+    if (markStyle === "man" && markDraft.length % 2) return toast.info("Click the marker, then the player he marks (pairs)");
     const id = uid();
     update((d) => { d.markings = [...(d.markings ?? []), { id, itemIds: markDraft, style: markStyle, color: markColor, startStage: stage }]; return d; });
     setMarkDraft([]); setTool("select"); setSel({ type: "marking", id });
@@ -881,7 +884,7 @@ export function TacticsStudio() {
   const selItem = sel?.type === "item" ? doc.items.find((i) => i.id === sel.id) : undefined;
   const selArrow = sel?.type === "arrow" ? cur.arrows.find((a) => a.id === sel.id) : undefined;
   const patchItem = (p: Partial<BoardItem>) => update((d) => { const it = d.items.find((i) => i.id === sel!.id); if (it) Object.assign(it, p); return d; });
-  const patchArrow = (p: { bend?: number; label?: string; color?: string; lofted?: boolean; shape?: ZoneShape; fill?: ZoneFill }) => update((d) => {
+  const patchArrow = (p: { bend?: number; label?: string; color?: string; lofted?: boolean; shape?: ZoneShape; fill?: ZoneFill; to?: Pt; dim?: number }) => update((d) => {
     const a = d.stages[stage].arrows.find((x) => x.id === sel!.id);
     if (!a) return d;
     // the hidden path copy in the next stage drives the movement: keep its curve/height in sync
@@ -905,11 +908,11 @@ export function TacticsStudio() {
             <Button size="icon" variant={tool === "select" ? "default" : "ghost"} className="h-9 w-9" title="Select / move" aria-label="Select / move" aria-pressed={tool === "select"} onClick={() => { setTool("select"); setMarkDraft([]); }}><MousePointer2 className="h-4 w-4" /></Button>
             {TOOL_GROUPS.map(({ label, icon: Icon, tools }) => {
               const entries = TOOLS.filter((entry) => tools.includes(entry.tool));
-              const shown = tool === "marking" && markStyle === "overload" ? "overload" : tool;
+              const shown = tool === "marking" && (markStyle === "overload" || markStyle === "man") ? markStyle : tool;
               const active = entries.find((entry) => entry.tool === shown);
               return <ToolMenu key={label} label={label} icon={active?.icon ?? Icon} active={active?.label} entries={entries} container={isFull ? rootRef.current : null} onSelect={(t) => {
-                if (t === "overload") { setTool("marking"); setMarkStyle("overload"); return; }
-                if (t === "marking") { if (markStyle === "overload") { setMarkStyle("line"); setMarkDraft([]); } setTool("marking"); return; }
+                if (t === "overload" || t === "man") { setTool("marking"); setMarkStyle(t); setMarkDraft([]); return; }
+                if (t === "marking") { if (markStyle === "overload" || markStyle === "man") { setMarkStyle("line"); setMarkDraft([]); } setTool("marking"); return; }
                 setTool(t as Tool); setMarkDraft([]);
               }} />;
             })}
@@ -1068,7 +1071,7 @@ export function TacticsStudio() {
                 })()}
               </g>
               {visibleArrows.filter((a) => a.label !== "__path").map((a) => (
-                <ArrowShape key={a.id} a={a} clock={animating ? time! : undefined} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
+                <ArrowShape key={a.id} a={a} clock={animating ? time! : undefined} dims={resizing === a.id} rotated={rotated} selected={sel?.id === a.id && !animating} reveal={animating ? revealAt(arrowFirstStage(doc, shownStage, a), time!) : introReveal(a.id)} onPointerDown={animating ? undefined : (e) => { e.stopPropagation(); setSel({ type: "arrow", id: a.id }); if (tool === "select" && (a.kind === "zone" || a.kind === "area" || a.kind === "light")) { snapshot(); quietRef.current = true; drag.current = { mode: "areaMove", id: a.id, last: toWorld(e) }; } }} />
               ))}
               {!animating && sel?.type === "arrow" && (() => {
                 const a = visibleArrows.find((x) => x.id === sel.id);
@@ -1156,6 +1159,7 @@ export function TacticsStudio() {
                   </g>
                 );
               }); })()}
+              <SpotlightLayer lights={visibleArrows.filter((a) => a.kind === "light")} />
               </g>
             </g>
             </g>
@@ -1359,8 +1363,10 @@ export function TacticsStudio() {
 
         {tool === "marking" && (
           <div className="space-y-2 rounded-lg border border-primary/50 p-3">
-            <Label>{markStyle === "overload" ? "Overload zone" : "Formation marking"}</Label>
-            <p className="text-xs text-muted-foreground">{markStyle === "overload"
+            <Label>{markStyle === "overload" ? "Overload zone" : markStyle === "man" ? "Man-to-man marking" : "Formation marking"}</Label>
+            <p className="text-xs text-muted-foreground">{markStyle === "man"
+              ? "Click a defender, then the opponent he marks. Add more pairs if you like. The link follows both players and shows the live distance."
+              : markStyle === "overload"
               ? "Click our players and the opponents involved. The zone wraps them, follows them in every stage and counts the overload (e.g. 3 v 2)."
               : "Click players in order (e.g. the back four). The line moves with them in every stage."} Selected: {markDraft.length}</p>
             <MarkStylePicker value={markStyle} onChange={setMarkStyle} />
@@ -1569,7 +1575,17 @@ export function TacticsStudio() {
                   </Select>
                 </>
               )}
-              <Input aria-label="Arrow label" placeholder={selArrow.kind === "zone" ? "Label e.g. Pressing trap" : "Label e.g. Curved run"} value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />
+              {selArrow.kind === "light" && (() => {
+                const rr = Math.round(Math.hypot(selArrow.to.x - selArrow.from.x, selArrow.to.y - selArrow.from.y));
+                return <>
+                  <Label className="text-xs">Light size · {rr} m</Label>
+                  <Slider value={[rr]} min={3} max={40} step={1} onValueChange={([v]) => patchArrow({ to: { x: selArrow.from.x + (v ?? rr), y: selArrow.from.y } })} aria-label="Light size" />
+                  <Label className="text-xs">Darkness · {Math.round((selArrow.dim ?? 0.6) * 100)}%</Label>
+                  <Slider value={[selArrow.dim ?? 0.6]} min={0.2} max={0.85} step={0.05} onValueChange={([v]) => patchArrow({ dim: v ?? 0.6 })} aria-label="Darkness" />
+                  <p className="text-xs text-muted-foreground">Drag the light to move it.</p>
+                </>;
+              })()}
+              {selArrow.kind !== "light" && <Input aria-label="Arrow label" placeholder={selArrow.kind === "zone" ? "Label e.g. Pressing trap" : "Label e.g. Curved run"} value={selArrow.label ?? ""} onChange={(e) => patchArrow({ label: e.target.value })} />}
               {(selArrow.kind === "zone" || selArrow.kind === "area" || selArrow.kind === "line") && <ColorPick label="Colour" value={selArrow.color} onChange={(c) => patchArrow({ color: c })} />}
             </div>
           )}

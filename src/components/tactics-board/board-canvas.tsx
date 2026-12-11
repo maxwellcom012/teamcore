@@ -12,6 +12,8 @@ import {
   equipColor,
   overloadHull,
   rectDims,
+  lightRadius,
+  manPairs,
   smoothPath,
   sprintLevel,
   PITCH_H,
@@ -173,6 +175,15 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
   const r = props.reveal ?? 1;
   const e = easeOut(r);
   const cursor = { cursor: onPointerDown ? "pointer" : undefined };
+  if (a.kind === "light") {
+    const rr = lightRadius(a);
+    return (
+      <g onPointerDown={onPointerDown} style={cursor}>
+        <circle cx={a.from.x} cy={a.from.y} r={rr * 0.7} fill="transparent" />
+        {selected && <circle cx={a.from.x} cy={a.from.y} r={rr * 0.7} fill="none" stroke="var(--board-ink)" strokeOpacity={0.5} strokeWidth={0.2} strokeDasharray="0.8 0.6" pointerEvents="none" />}
+      </g>
+    );
+  }
   if (a.kind === "zone" || a.kind === "area") {
     const x = Math.min(a.from.x, a.to.x), y = Math.min(a.from.y, a.to.y);
     const { w, h, area } = rectDims(a.from, a.to);
@@ -382,6 +393,29 @@ export function FormationMarkingShape({ points, style, selected, color, badge, r
   if (style === "overload") return <OverloadShape points={points} selected={selected} color={color} badge={badge} rotated={rotated} onPointerDown={onPointerDown} reveal={reveal} />;
   if (points.length < 2 || reveal <= 0) return null;
   const re = easeOut(reveal);
+  if (style === "man") {
+    const col = color ?? "#facc15";
+    return (
+      <g onPointerDown={onPointerDown} style={{ cursor: onPointerDown ? "pointer" : undefined }} opacity={Math.min(1, reveal * 3)}>
+        {manPairs(points).map(([m, t], i) => {
+          const len = Math.hypot(t.x - m.x, t.y - m.y);
+          const mx = (m.x + t.x) / 2, my = (m.y + t.y) / 2;
+          return (
+            <g key={i}>
+              <line x1={m.x} y1={m.y} x2={t.x} y2={t.y} stroke="transparent" strokeWidth={2.4} />
+              <line x1={m.x} y1={m.y} x2={m.x + (t.x - m.x) * re} y2={m.y + (t.y - m.y) * re} stroke={col} strokeOpacity={0.25} strokeWidth={1} strokeLinecap="round" pointerEvents="none" />
+              <line x1={m.x} y1={m.y} x2={m.x + (t.x - m.x) * re} y2={m.y + (t.y - m.y) * re} stroke={col} strokeWidth={selected ? 0.42 : 0.3} strokeDasharray="0.9 0.55" strokeLinecap="round" />
+              <circle cx={t.x} cy={t.y} r={2.2} fill="none" stroke={col} strokeWidth={0.28} strokeDasharray="0.5 0.45" pointerEvents="none" />
+              <g transform={`translate(${mx} ${my})${rotated ? " rotate(90)" : ""}`} pointerEvents="none" opacity={re}>
+                <rect x={-2.3} y={-0.85} width={4.6} height={1.7} rx={0.85} fill="#0b0f14" fillOpacity={0.82} stroke={col} strokeWidth={0.15} />
+                <text textAnchor="middle" dominantBaseline="central" fontSize={1} fontWeight={800} fill="#ffffff">{len.toFixed(1)} m</text>
+              </g>
+            </g>
+          );
+        })}
+      </g>
+    );
+  }
   if (style === "beam") {
     const d = smoothPath(points);
     const col = color ?? "var(--board-spot)";
@@ -926,3 +960,26 @@ export const BoardDefs = () => (
 export const BoardSvg = forwardRef<SVGSVGElement, React.SVGProps<SVGSVGElement>>(function BoardSvg(props, ref) {
   return <svg ref={ref} {...props} />;
 });
+
+/** Cinematic spotlight: darkens the whole pitch except soft-edged pools of light (no hard border). */
+export function SpotlightLayer({ lights, reveal = 1 }: { lights: BoardArrow[]; reveal?: number }) {
+  if (!lights.length) return null;
+  const dim = Math.max(...lights.map((l) => l.dim ?? 0.6)) * reveal;
+  return (
+    <g pointerEvents="none">
+      <defs>
+        <radialGradient id="light-hole">
+          <stop offset="0" stopColor="#000" stopOpacity={1} />
+          <stop offset="0.4" stopColor="#000" stopOpacity={0.97} />
+          <stop offset="0.7" stopColor="#000" stopOpacity={0.55} />
+          <stop offset="1" stopColor="#000" stopOpacity={0} />
+        </radialGradient>
+        <mask id="light-mask" maskUnits="userSpaceOnUse" x={-40} y={-40} width={190} height={150}>
+          <rect x={-40} y={-40} width={190} height={150} fill="#fff" />
+          {lights.map((l) => { const r = lightRadius(l); return <circle key={l.id} cx={l.from.x} cy={l.from.y} r={r} fill="url(#light-hole)" />; })}
+        </mask>
+      </defs>
+      <rect x={-40} y={-40} width={190} height={150} fill="#020407" opacity={dim} mask="url(#light-mask)" />
+    </g>
+  );
+}

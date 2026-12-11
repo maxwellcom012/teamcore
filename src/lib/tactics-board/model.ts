@@ -85,10 +85,14 @@ export const BOARD_COLORS = ["#ffffff", "#22d3ee", "#facc15", "#ef4444", "#10b98
 /** Map legacy equipment colours to palette values. */
 export const equipColor = (c?: string) => (c === "b" ? "#f97316" : !c || c === "a" ? "#22d3ee" : c);
 
-export type ArrowKind = "run" | "pass" | "line" | "dribble" | "zone" | "measure" | "area";
+export type ArrowKind = "run" | "pass" | "line" | "dribble" | "zone" | "measure" | "area" | "light";
 
 /** Non-movement annotations: never snap to players or drive animation. */
-export const isAnnotation = (k: ArrowKind) => k === "zone" || k === "measure" || k === "area";
+export const isAnnotation = (k: ArrowKind) => k === "zone" || k === "measure" || k === "area" || k === "light";
+/** Spotlight only: radius in metres = distance from centre (from) to edge handle (to). */
+export const lightRadius = (a: { from: Pt; to: Pt }) => Math.max(2, Math.hypot(a.to.x - a.from.x, a.to.y - a.from.y));
+/** Man-to-man marking: consecutive clicked players form marker → marked pairs. */
+export function manPairs<T>(points: T[]): [T, T][] { const out: [T, T][] = []; for (let i = 0; i + 1 < points.length; i += 2) out.push([points[i]!, points[i + 1]!]); return out; }
 
 /** Width × height (metres) and area of a rectangle drawn from two corners. */
 export function rectDims(a: Pt, b: Pt) {
@@ -132,6 +136,8 @@ export interface BoardArrow {
   shape?: ZoneShape;
   /** Shaded zone only: fill treatment (default hatched). */
   fill?: ZoneFill;
+  /** Spotlight only: how dark the rest of the pitch gets (0.2–0.85, default 0.6). */
+  dim?: number;
 }
 export type ZoneShape = "rect" | "ellipse";
 export type ZoneFill = "hatch" | "solid" | "outline" | "glow";
@@ -172,7 +178,7 @@ export interface StageCamera {
 }
 
 /** line = linked players; filled = polygon in click order; overload = rounded hull around the group. */
-export type FormationMarkingStyle = "line" | "filled" | "overload" | "beam";
+export type FormationMarkingStyle = "line" | "filled" | "overload" | "beam" | "man";
 export interface FormationMarking {
   id: string;
   /** Player ids in tactical order (for example left back → centre backs → right back). */
@@ -283,7 +289,7 @@ export function setPulse(doc: BoardDoc, stage: number, id: string, on: boolean):
 
 /** Drawing identity across stages (carried copies share their origin). */
 export const arrowKey = (a: BoardArrow) => a.origin ?? a.id;
-type ArrowEdit = Partial<Pick<BoardArrow, "from" | "to" | "bend" | "label" | "color" | "lofted" | "shape" | "fill">>;
+type ArrowEdit = Partial<Pick<BoardArrow, "from" | "to" | "bend" | "label" | "color" | "lofted" | "shape" | "fill" | "dim">>;
 const sameVal = (a: unknown, b: unknown): boolean => {
   if (a && b && typeof a === "object" && typeof b === "object") {
     const p = a as Pt, q = b as Pt;
