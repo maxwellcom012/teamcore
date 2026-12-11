@@ -252,16 +252,34 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
 }
 
 function Kit({ item, turn }: { item: BoardItem; turn?: number }) {
-  const fill = teamFill(item.team);
+  const team = item.team ?? "home";
+  const shirt = "M-1.08 -1.15 L-2.12 -0.62 L-1.72 0.35 L-1.12 0.08 L-1.03 1.05 Q0 1.28 1.03 1.05 L1.12 0.08 L1.72 0.35 L2.12 -0.62 L1.08 -1.15 Q0 -0.62 -1.08 -1.15 Z";
   return (
     <g>
-      <ellipse cx={0.3} cy={2.3} rx={1.9} ry={0.6} fill="var(--board-shadow)" />
-      <g transform={turn ? `rotate(${turn.toFixed(1)} 0 0.2)` : undefined}>
-      <rect x={-1.05} y={0.75} width={2.1} height={1.3} rx={0.25} fill="var(--board-shorts)" />
-      <path d="M-1.1 -1.6 L-2.3 -0.9 L-1.8 0.2 L-1.15 -0.1 L-1.15 1 L1.15 1 L1.15 -0.1 L1.8 0.2 L2.3 -0.9 L1.1 -1.6 Q0 -0.9 -1.1 -1.6 Z" fill={fill} stroke="var(--board-shadow)" strokeWidth={0.12} />
-      <path d="M-1.1 -1.6 Q0 -0.9 1.1 -1.6" fill="none" stroke={teamHi(item.team)} strokeWidth={0.2} />
+      {/* Two-layer contact/cast shadow gives the figure height without a costly filter. */}
+      <ellipse cx={0.55} cy={2.05} rx={2.15} ry={0.72} fill="var(--board-shadow)" opacity={0.42} />
+      <ellipse cx={0.12} cy={1.7} rx={1.45} ry={0.45} fill="var(--board-shadow)" opacity={0.72} />
+      <g transform={turn !== undefined ? `rotate(${turn.toFixed(1)} 0 0.2)` : undefined}>
+        {/* Legs, boots and arms sit behind the shirt, like a top-down broadcast figurine. */}
+        <path d="M-0.58 1.25 L-0.72 2.12 M0.58 1.25 L0.72 2.12" fill="none" stroke="var(--board-skin)" strokeWidth={0.52} strokeLinecap="round" />
+        <path d="M-0.92 2.25 L-0.5 2.25 M0.5 2.25 L0.92 2.25" fill="none" stroke="var(--board-boot)" strokeWidth={0.42} strokeLinecap="round" />
+        <path d="M-1.82 -0.25 L-2.22 0.72 M1.82 -0.25 L2.22 0.72" fill="none" stroke="var(--board-skin)" strokeWidth={0.48} strokeLinecap="round" />
+        <path d="M-1.02 0.72 L-0.92 1.65 Q0 1.9 0.92 1.65 L1.02 0.72 Z" fill="var(--board-shorts)" stroke="var(--board-shadow)" strokeWidth={0.1} />
+        <path d="M0 0.85 L0 1.72" stroke="var(--board-ink)" strokeOpacity={0.16} strokeWidth={0.09} />
+        <path d={shirt} fill={`url(#kit-${team})`} stroke="var(--board-shadow)" strokeWidth={0.13} strokeLinejoin="round" />
+        <path d={shirt} fill="url(#kit-fabric)" pointerEvents="none" />
+        {/* Sleeve cuffs, shoulder seams and a real recessed collar. */}
+        <path d="M-2.02 -0.48 L-1.65 0.23 M2.02 -0.48 L1.65 0.23" fill="none" stroke={teamHi(item.team)} strokeWidth={0.16} strokeLinecap="round" opacity={0.85} />
+        <path d="M-1.02 -1.08 L-0.68 -0.55 M1.02 -1.08 L0.68 -0.55" fill="none" stroke="var(--board-ink)" strokeOpacity={0.22} strokeWidth={0.1} />
+        <path d="M-0.62 -1.08 Q0 -0.42 0.62 -1.08 Q0 -0.72 -0.62 -1.08 Z" fill="var(--board-shadow)" opacity={0.8} />
+        <path d="M-0.58 -1.12 Q0 -0.55 0.58 -1.12" fill="none" stroke={teamHi(item.team)} strokeWidth={0.15} strokeLinecap="round" />
+        <path d="M-0.88 -0.55 Q-0.65 0.25 -0.72 0.85" fill="none" stroke="var(--board-ink)" strokeOpacity={0.2} strokeWidth={0.13} strokeLinecap="round" />
+        <circle cx={0} cy={-1.55} r={0.61} fill="url(#skin-tone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
+        <path d="M-0.5 -1.7 Q0 -2.28 0.5 -1.7 Q0 -1.98 -0.5 -1.7 Z" fill="var(--board-boot)" opacity={0.85} />
+        <ellipse cx={-0.2} cy={-1.78} rx={0.2} ry={0.12} fill="var(--board-skin-hi)" opacity={0.55} />
       </g>
-      <text y={0.55} textAnchor="middle" fontSize={1.25} fontWeight={800} fill={teamNum(item.team)}>{item.number ?? ""}</text>
+      {/* The number never rotates with the body and keeps a fine contrast keyline. */}
+      <text y={0.55} textAnchor="middle" dominantBaseline="central" fontSize={1.12} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.1} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
     </g>
   );
 }
@@ -270,38 +288,34 @@ function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: 
   const gid = `g-${item.team ?? "home"}`;
   return (
     <g>
-      <defs>
-        <radialGradient id={`puck-sheen-${item.id}`} cx="35%" cy="25%" r="75%">
-          <stop offset="0%" stopColor="var(--board-ink)" stopOpacity={0.55} />
-          <stop offset="35%" stopColor="var(--board-ink)" stopOpacity={0.12} />
-          <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.45} />
-        </radialGradient>
-      </defs>
-      <ellipse cx={0.35} cy={1.95} rx={2.05} ry={0.8} fill="var(--board-shadow)" opacity={0.55} />
-      <ellipse cx={0.2} cy={1.55} rx={1.7} ry={0.5} fill="var(--board-shadow)" opacity={0.7} />
-      <circle r={1.85} cy={0.22} fill="var(--board-shadow)" />
-      <circle r={1.85} fill="var(--board-ink)" opacity={0.9} />
-      <circle r={1.62} fill={`url(#${gid})`} />
-      <circle r={1.62} fill={`url(#puck-sheen-${item.id})`} pointerEvents="none" />
-      <circle r={1.73} fill="none" stroke="var(--board-ink)" strokeOpacity={0.35} strokeWidth={0.08} pointerEvents="none" />
-      {turn !== undefined && <path transform={`rotate(${turn.toFixed(1)})`} d="M-1.15 -1.12 A1.6 1.6 0 0 1 1.15 -1.12 Q0 -0.55 -1.15 -1.12 Z" fill="var(--board-ink)" opacity={0.4} pointerEvents="none" />}
+      <ellipse cx={0.48} cy={1.82} rx={2.2} ry={0.82} fill="var(--board-shadow)" opacity={0.42} />
+      <ellipse cx={0.12} cy={1.5} rx={1.72} ry={0.5} fill="var(--board-shadow)" opacity={0.72} />
+      {/* Visible lower wall + bevelled metal rim make a physical embossed puck. */}
+      <circle cy={0.3} r={1.92} fill="var(--board-shadow)" />
+      <circle cy={0.18} r={1.9} fill="url(#token-metal)" stroke="var(--board-ink)" strokeOpacity={0.3} strokeWidth={0.08} />
+      <circle r={1.72} fill="var(--board-shadow)" opacity={0.9} />
+      <circle r={1.61} fill={`url(#${gid})`} />
+      <circle r={1.61} fill="url(#token-glass)" pointerEvents="none" />
+      <circle r={1.73} fill="none" stroke="var(--board-ink)" strokeOpacity={0.5} strokeWidth={0.1} pointerEvents="none" />
+      <path d="M-1.38 -0.98 A1.7 1.7 0 0 1 0.82 -1.5" fill="none" stroke="var(--board-ink)" strokeWidth={0.16} strokeLinecap="round" opacity={0.72} pointerEvents="none" />
+      <path d="M-1.25 1.18 A1.72 1.72 0 0 0 1.28 1.15" fill="none" stroke="var(--board-shadow)" strokeWidth={0.18} strokeLinecap="round" opacity={0.8} pointerEvents="none" />
+      {turn !== undefined && <path transform={`rotate(${turn.toFixed(1)})`} d="M-1.15 -1.12 A1.6 1.6 0 0 1 1.15 -1.12 Q0 -0.55 -1.15 -1.12 Z" fill="var(--board-ink)" opacity={0.38} pointerEvents="none" />}
       {photo ? (
         <>
-          <defs><clipPath id={`ph-${item.id}`}><circle r={1.38} /></clipPath></defs>
-          <image href={photo} x={-1.38} y={-1.38} width={2.76} height={2.76} preserveAspectRatio="xMidYMid slice" clipPath={`url(#ph-${item.id})`} />
-          <ellipse cx={-0.35} cy={-0.8} rx={0.9} ry={0.35} fill="var(--board-ink)" opacity={0.18} />
+          <defs><clipPath id={`ph-${item.id}`}><circle r={1.4} /></clipPath></defs>
+          <image href={photo} x={-1.4} y={-1.4} width={2.8} height={2.8} preserveAspectRatio="xMidYMid slice" clipPath={`url(#ph-${item.id})`} />
+          <circle r={1.4} fill="url(#token-glass)" opacity={0.42} pointerEvents="none" />
+          <circle r={1.43} fill="none" stroke="var(--board-ink)" strokeOpacity={0.42} strokeWidth={0.09} />
           {item.number != null && (
-            <g transform="translate(1.25 1.2)">
+            <g transform="translate(1.25 1.15)">
+              <circle cy={0.08} r={0.72} fill="var(--board-shadow)" />
               <circle r={0.68} fill={`url(#${gid})`} stroke="var(--board-ink)" strokeWidth={0.12} />
-              <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={800} fill={teamNum(item.team)}>{item.number}</text>
+              <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.06} style={{ paintOrder: "stroke" }}>{item.number}</text>
             </g>
           )}
         </>
       ) : (
-        <>
-          <ellipse cx={-0.35} cy={-0.75} rx={1} ry={0.45} fill="var(--board-ink)" opacity={0.35} />
-          <text y={0.6} textAnchor="middle" fontSize={1.55} fontWeight={800} fill={teamNum(item.team)}>{item.number ?? ""}</text>
-        </>
+        <text y={0.08} textAnchor="middle" dominantBaseline="central" fontSize={1.5} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.1} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
       )}
     </g>
   );
@@ -821,6 +835,38 @@ export const BoardDefs = () => (
         <stop offset="100%" stopColor="var(--board-shorts)" />
       </radialGradient>
     ))}
+    {(["home", "away", "gk"] as const).map((t) => (
+      <linearGradient key={`kit-${t}`} id={`kit-${t}`} x1="0" y1="0" x2="1" y2="0.85">
+        <stop offset="0%" stopColor={teamHi(t)} />
+        <stop offset="34%" stopColor={teamFill(t)} />
+        <stop offset="72%" stopColor={teamFill(t)} />
+        <stop offset="100%" stopColor="var(--board-shorts)" />
+      </linearGradient>
+    ))}
+    <linearGradient id="kit-fabric" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stopColor="var(--board-shadow)" stopOpacity={0.65} />
+      <stop offset="28%" stopColor="var(--board-ink)" stopOpacity={0.18} />
+      <stop offset="52%" stopColor="var(--board-ink)" stopOpacity={0.03} />
+      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.75} />
+    </linearGradient>
+    <linearGradient id="token-metal" x1="0" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stopColor="var(--board-ink)" />
+      <stop offset="22%" stopColor="var(--board-ink)" stopOpacity={0.55} />
+      <stop offset="48%" stopColor="var(--board-shadow)" stopOpacity={0.9} />
+      <stop offset="72%" stopColor="var(--board-ink)" stopOpacity={0.72} />
+      <stop offset="100%" stopColor="var(--board-shadow)" />
+    </linearGradient>
+    <radialGradient id="token-glass" cx="32%" cy="22%" r="78%">
+      <stop offset="0%" stopColor="var(--board-ink)" stopOpacity={0.58} />
+      <stop offset="30%" stopColor="var(--board-ink)" stopOpacity={0.13} />
+      <stop offset="66%" stopColor="var(--board-ink)" stopOpacity={0} />
+      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.52} />
+    </radialGradient>
+    <radialGradient id="skin-tone" cx="32%" cy="25%" r="78%">
+      <stop offset="0%" stopColor="var(--board-skin-hi)" />
+      <stop offset="62%" stopColor="var(--board-skin)" />
+      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.7} />
+    </radialGradient>
     <pattern id="hatch" width={1.4} height={1.4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <line x1={0} y1={0} x2={0} y2={1.4} stroke="var(--board-spot)" strokeWidth={0.35} opacity={0.7} />
     </pattern>
