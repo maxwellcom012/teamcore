@@ -285,37 +285,40 @@ function Kit({ item, turn }: { item: BoardItem; turn?: number }) {
 }
 
 function Token({ item, photo, turn }: { item: BoardItem; photo?: string; turn?: number }) {
+  // Broadcast puck: team-coloured aura on the turf, dark polished glass core,
+  // bright team ring and a sleek facing chevron, clean at full-pitch scale.
   const gid = `g-${item.team ?? "home"}`;
+  const col = teamFill(item.team);
   return (
     <g>
-      <ellipse cx={0.48} cy={1.82} rx={2.2} ry={0.82} fill="var(--board-shadow)" opacity={0.42} />
-      <ellipse cx={0.12} cy={1.5} rx={1.72} ry={0.5} fill="var(--board-shadow)" opacity={0.72} />
-      {/* Visible lower wall + bevelled metal rim make a physical embossed puck. */}
-      <circle cy={0.3} r={1.92} fill="var(--board-shadow)" />
-      <circle cy={0.18} r={1.9} fill="url(#token-metal)" stroke="var(--board-ink)" strokeOpacity={0.3} strokeWidth={0.08} />
-      <circle r={1.72} fill="var(--board-shadow)" opacity={0.9} />
-      <circle r={1.61} fill={`url(#${gid})`} />
-      <circle r={1.61} fill="url(#token-glass)" pointerEvents="none" />
-      <circle r={1.73} fill="none" stroke="var(--board-ink)" strokeOpacity={0.5} strokeWidth={0.1} pointerEvents="none" />
-      <path d="M-1.38 -0.98 A1.7 1.7 0 0 1 0.82 -1.5" fill="none" stroke="var(--board-ink)" strokeWidth={0.16} strokeLinecap="round" opacity={0.72} pointerEvents="none" />
-      <path d="M-1.25 1.18 A1.72 1.72 0 0 0 1.28 1.15" fill="none" stroke="var(--board-shadow)" strokeWidth={0.18} strokeLinecap="round" opacity={0.8} pointerEvents="none" />
-      {turn !== undefined && <path transform={`rotate(${turn.toFixed(1)})`} d="M-1.15 -1.12 A1.6 1.6 0 0 1 1.15 -1.12 Q0 -0.55 -1.15 -1.12 Z" fill="var(--board-ink)" opacity={0.38} pointerEvents="none" />}
+      <ellipse cx={0.35} cy={1.55} rx={2.05} ry={0.7} fill="var(--board-shadow)" opacity={0.5} />
+      <circle r={2.25} fill={col} opacity={0.16} pointerEvents="none" />
+      <circle r={2.02} fill="none" stroke={col} strokeOpacity={0.45} strokeWidth={0.12} pointerEvents="none" />
+      {turn !== undefined && (
+        <path transform={`rotate(${turn.toFixed(1)})`} d="M-0.62 -2.02 L0 -2.72 L0.62 -2.02 L0 -2.24 Z" fill={col} stroke="var(--board-shadow)" strokeWidth={0.06} strokeLinejoin="round" pointerEvents="none" />
+      )}
+      <circle cy={0.16} r={1.74} fill="var(--board-shadow)" />
+      <circle r={1.74} fill="url(#token-metal)" />
+      <circle r={1.56} fill={col} />
+      <circle r={1.38} fill="var(--board-shadow)" opacity={0.88} />
+      <circle r={1.38} fill={`url(#${gid})`} opacity={0.32} />
+      <circle r={1.38} fill="url(#token-glass)" pointerEvents="none" />
+      <path d="M-1.05 -0.78 A1.32 1.32 0 0 1 0.62 -1.22" fill="none" stroke="var(--board-ink)" strokeWidth={0.12} strokeLinecap="round" opacity={0.55} pointerEvents="none" />
       {photo ? (
         <>
-          <defs><clipPath id={`ph-${item.id}`}><circle r={1.4} /></clipPath></defs>
-          <image href={photo} x={-1.4} y={-1.4} width={2.8} height={2.8} preserveAspectRatio="xMidYMid slice" clipPath={`url(#ph-${item.id})`} />
-          <circle r={1.4} fill="url(#token-glass)" opacity={0.42} pointerEvents="none" />
-          <circle r={1.43} fill="none" stroke="var(--board-ink)" strokeOpacity={0.42} strokeWidth={0.09} />
+          <defs><clipPath id={`ph-${item.id}`}><circle r={1.3} /></clipPath></defs>
+          <image href={photo} x={-1.3} y={-1.3} width={2.6} height={2.6} preserveAspectRatio="xMidYMid slice" clipPath={`url(#ph-${item.id})`} />
+          <circle r={1.3} fill="url(#token-glass)" opacity={0.35} pointerEvents="none" />
           {item.number != null && (
-            <g transform="translate(1.25 1.15)">
-              <circle cy={0.08} r={0.72} fill="var(--board-shadow)" />
-              <circle r={0.68} fill={`url(#${gid})`} stroke="var(--board-ink)" strokeWidth={0.12} />
+            <g transform="translate(1.3 1.2)">
+              <circle cy={0.08} r={0.7} fill="var(--board-shadow)" />
+              <circle r={0.66} fill={col} stroke="var(--board-ink)" strokeWidth={0.1} />
               <text textAnchor="middle" dominantBaseline="central" fontSize={0.72} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.06} style={{ paintOrder: "stroke" }}>{item.number}</text>
             </g>
           )}
         </>
       ) : (
-        <text y={0.08} textAnchor="middle" dominantBaseline="central" fontSize={1.5} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.1} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
+        <text y={0.08} textAnchor="middle" dominantBaseline="central" fontSize={1.45} fontWeight={900} fill="var(--board-ink)" stroke="var(--board-shadow)" strokeWidth={0.1} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
       )}
     </g>
   );
