@@ -253,33 +253,33 @@ export function ArrowShape(props: { a: BoardArrow; dims?: boolean; selected?: bo
 
 function Kit({ item, turn }: { item: BoardItem; turn?: number }) {
   const team = item.team ?? "home";
-  const shirt = "M-1.08 -1.15 L-2.12 -0.62 L-1.72 0.35 L-1.12 0.08 L-1.03 1.05 Q0 1.28 1.03 1.05 L1.12 0.08 L1.72 0.35 L2.12 -0.62 L1.08 -1.15 Q0 -0.62 -1.08 -1.15 Z";
+  const clipId = `kit-clip-${item.id}`;
+  const shirt = "M-0.88 -1.38 L-1.36 -1.25 C-1.72 -1.16 -2.02 -0.94 -2.24 -0.66 L-2.58 0.18 Q-2.61 0.35 -2.43 0.46 L-1.7 0.92 L-1.25 0.5 L-1.12 1.42 Q0 1.66 1.12 1.42 L1.25 0.5 L1.7 0.92 L2.43 0.46 Q2.61 0.35 2.58 0.18 L2.24 -0.66 C2.02 -0.94 1.72 -1.16 1.36 -1.25 L0.88 -1.38 Q0 -0.78 -0.88 -1.38 Z";
   return (
     <g>
-      {/* Two-layer contact/cast shadow gives the figure height without a costly filter. */}
-      <ellipse cx={0.55} cy={2.05} rx={2.15} ry={0.72} fill="var(--board-shadow)" opacity={0.42} />
-      <ellipse cx={0.12} cy={1.7} rx={1.45} ry={0.45} fill="var(--board-shadow)" opacity={0.72} />
-      <g transform={turn !== undefined ? `rotate(${turn.toFixed(1)} 0 0.2)` : undefined}>
-        {/* Legs, boots and arms sit behind the shirt, like a top-down broadcast figurine. */}
-        <path d="M-0.58 1.25 L-0.72 2.12 M0.58 1.25 L0.72 2.12" fill="none" stroke="var(--board-skin)" strokeWidth={0.52} strokeLinecap="round" />
-        <path d="M-0.92 2.25 L-0.5 2.25 M0.5 2.25 L0.92 2.25" fill="none" stroke="var(--board-boot)" strokeWidth={0.42} strokeLinecap="round" />
-        <path d="M-1.82 -0.25 L-2.22 0.72 M1.82 -0.25 L2.22 0.72" fill="none" stroke="var(--board-skin)" strokeWidth={0.48} strokeLinecap="round" />
-        <path d="M-1.02 0.72 L-0.92 1.65 Q0 1.9 0.92 1.65 L1.02 0.72 Z" fill="var(--board-shorts)" stroke="var(--board-shadow)" strokeWidth={0.1} />
-        <path d="M0 0.85 L0 1.72" stroke="var(--board-ink)" strokeOpacity={0.16} strokeWidth={0.09} />
-        <path d={shirt} fill={`url(#kit-${team})`} stroke="var(--board-shadow)" strokeWidth={0.13} strokeLinejoin="round" />
-        <path d={shirt} fill="url(#kit-fabric)" pointerEvents="none" />
-        {/* Sleeve cuffs, shoulder seams and a real recessed collar. */}
-        <path d="M-2.02 -0.48 L-1.65 0.23 M2.02 -0.48 L1.65 0.23" fill="none" stroke={teamHi(item.team)} strokeWidth={0.16} strokeLinecap="round" opacity={0.85} />
-        <path d="M-1.02 -1.08 L-0.68 -0.55 M1.02 -1.08 L0.68 -0.55" fill="none" stroke="var(--board-ink)" strokeOpacity={0.22} strokeWidth={0.1} />
-        <path d="M-0.62 -1.08 Q0 -0.42 0.62 -1.08 Q0 -0.72 -0.62 -1.08 Z" fill="var(--board-shadow)" opacity={0.8} />
-        <path d="M-0.58 -1.12 Q0 -0.55 0.58 -1.12" fill="none" stroke={teamHi(item.team)} strokeWidth={0.15} strokeLinecap="round" />
-        <path d="M-0.88 -0.55 Q-0.65 0.25 -0.72 0.85" fill="none" stroke="var(--board-ink)" strokeOpacity={0.2} strokeWidth={0.13} strokeLinecap="round" />
-        <circle cx={0} cy={-1.55} r={0.61} fill="url(#skin-tone)" stroke="var(--board-shadow)" strokeWidth={0.1} />
-        <path d="M-0.5 -1.7 Q0 -2.28 0.5 -1.7 Q0 -1.98 -0.5 -1.7 Z" fill="var(--board-boot)" opacity={0.85} />
-        <ellipse cx={-0.2} cy={-1.78} rx={0.2} ry={0.12} fill="var(--board-skin-hi)" opacity={0.55} />
+      {/* A compact broadcast jersey: dimensional fabric, no distracting body parts. */}
+      <ellipse cx={0.42} cy={1.62} rx={2.25} ry={0.64} fill="var(--board-shadow)" opacity={0.38} />
+      <ellipse cx={0.08} cy={1.42} rx={1.5} ry={0.38} fill="var(--board-shadow)" opacity={0.66} />
+      <g transform={turn !== undefined ? `rotate(${turn.toFixed(1)} 0 0.1)` : undefined}>
+        <path d={shirt} transform="translate(0.14 0.24)" fill="var(--board-shadow)" opacity={0.72} />
+        <path d={shirt} fill={`url(#kit-${team})`} stroke="var(--board-shadow)" strokeWidth={0.14} strokeLinejoin="round" />
+        <defs><clipPath id={clipId}><path d={shirt} /></clipPath></defs>
+        <g clipPath={`url(#${clipId})`} pointerEvents="none">
+          <path d={shirt} fill="url(#kit-fabric)" />
+          <rect x={-2.7} y={-1.55} width={5.4} height={1.75} fill="url(#kit-sheen)" />
+          <path d="M-1.22 -0.12 Q-0.82 0.52 -0.96 1.42 M1.22 -0.12 Q0.82 0.52 0.96 1.42" fill="none" stroke="var(--board-shadow)" strokeWidth={0.2} strokeLinecap="round" opacity={0.48} />
+          <path d="M-0.72 -0.5 Q-0.5 0.1 -0.58 1.32 M0.72 -0.5 Q0.5 0.1 0.58 1.32" fill="none" stroke="var(--board-ink)" strokeWidth={0.1} strokeLinecap="round" opacity={0.13} />
+          <path d="M-1.2 1.18 Q0 1.46 1.2 1.18 L1.2 1.65 L-1.2 1.65 Z" fill="var(--board-shadow)" opacity={0.2} />
+        </g>
+        {/* Fine shoulder seams, cuff piping and a recessed collar keep it premium at full-pitch scale. */}
+        <path d="M-0.92 -1.31 Q-1.25 -0.82 -1.38 -0.35 M0.92 -1.31 Q1.25 -0.82 1.38 -0.35" fill="none" stroke="var(--board-ink)" strokeWidth={0.11} strokeLinecap="round" opacity={0.25} />
+        <path d="M-2.45 0.3 L-1.73 0.79 M2.45 0.3 L1.73 0.79" fill="none" stroke={teamHi(item.team)} strokeWidth={0.16} strokeLinecap="round" opacity={0.88} />
+        <path d="M-0.88 -1.38 Q0 -0.78 0.88 -1.38" fill="none" stroke="var(--board-shadow)" strokeWidth={0.34} strokeLinecap="round" />
+        <path d="M-0.84 -1.4 Q0 -0.87 0.84 -1.4" fill="none" stroke={teamHi(item.team)} strokeWidth={0.15} strokeLinecap="round" />
+        <path d="M-1.08 1.35 Q0 1.57 1.08 1.35" fill="none" stroke={teamHi(item.team)} strokeWidth={0.1} strokeLinecap="round" opacity={0.32} />
       </g>
-      {/* The number never rotates with the body and keeps a fine contrast keyline. */}
-      <text y={0.55} textAnchor="middle" dominantBaseline="central" fontSize={1.12} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.1} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
+      {/* The squad number stays upright and dominant while the shirt turns with the run. */}
+      <text y={0.48} textAnchor="middle" dominantBaseline="central" fontSize={1.32} fontWeight={900} fill={teamNum(item.team)} stroke="var(--board-shadow)" strokeWidth={0.12} style={{ paintOrder: "stroke" }}>{item.number ?? ""}</text>
     </g>
   );
 }
@@ -844,10 +844,17 @@ export const BoardDefs = () => (
       </linearGradient>
     ))}
     <linearGradient id="kit-fabric" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stopColor="var(--board-shadow)" stopOpacity={0.65} />
-      <stop offset="28%" stopColor="var(--board-ink)" stopOpacity={0.18} />
-      <stop offset="52%" stopColor="var(--board-ink)" stopOpacity={0.03} />
-      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.75} />
+      <stop offset="0%" stopColor="var(--board-shadow)" stopOpacity={0.78} />
+      <stop offset="18%" stopColor="var(--board-ink)" stopOpacity={0.1} />
+      <stop offset="40%" stopColor="var(--board-ink)" stopOpacity={0.24} />
+      <stop offset="62%" stopColor="var(--board-ink)" stopOpacity={0.03} />
+      <stop offset="82%" stopColor="var(--board-shadow)" stopOpacity={0.2} />
+      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.8} />
+    </linearGradient>
+    <linearGradient id="kit-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stopColor="var(--board-ink)" stopOpacity={0.4} />
+      <stop offset="45%" stopColor="var(--board-ink)" stopOpacity={0.1} />
+      <stop offset="100%" stopColor="var(--board-ink)" stopOpacity={0} />
     </linearGradient>
     <linearGradient id="token-metal" x1="0" y1="0" x2="0.85" y2="1">
       <stop offset="0%" stopColor="var(--board-ink)" />
@@ -861,11 +868,6 @@ export const BoardDefs = () => (
       <stop offset="30%" stopColor="var(--board-ink)" stopOpacity={0.13} />
       <stop offset="66%" stopColor="var(--board-ink)" stopOpacity={0} />
       <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.52} />
-    </radialGradient>
-    <radialGradient id="skin-tone" cx="32%" cy="25%" r="78%">
-      <stop offset="0%" stopColor="var(--board-skin-hi)" />
-      <stop offset="62%" stopColor="var(--board-skin)" />
-      <stop offset="100%" stopColor="var(--board-shadow)" stopOpacity={0.7} />
     </radialGradient>
     <pattern id="hatch" width={1.4} height={1.4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <line x1={0} y1={0} x2={0} y2={1.4} stroke="var(--board-spot)" strokeWidth={0.35} opacity={0.7} />
