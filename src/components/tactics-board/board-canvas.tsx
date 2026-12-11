@@ -55,9 +55,47 @@ export function Grass({ mode }: { mode: PitchMode }) {
         </defs>
       )}
       <g clipPath={half ? "url(#half-pitch-clip)" : undefined}>
+      <defs>
+        <linearGradient id="turf-stripe-a" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stopColor="var(--board-night-a)" />
+          <stop offset="50%" stopColor="var(--board-night-a)" stopOpacity={0.92} />
+          <stop offset="100%" stopColor="var(--board-night-a)" />
+        </linearGradient>
+        <pattern id="turf-check" width={PITCH_W / bands * 2} height={PITCH_H / 6} patternUnits="userSpaceOnUse">
+          <rect width={PITCH_W / bands} height={PITCH_H / 12} fill="#ffffff" opacity={0.035} />
+          <rect x={PITCH_W / bands} y={PITCH_H / 12} width={PITCH_W / bands} height={PITCH_H / 12} fill="#ffffff" opacity={0.035} />
+          <rect x={PITCH_W / bands} width={PITCH_W / bands} height={PITCH_H / 12} fill="#000000" opacity={0.03} />
+          <rect y={PITCH_H / 12} width={PITCH_W / bands} height={PITCH_H / 12} fill="#000000" opacity={0.03} />
+        </pattern>
+        <filter id="turf-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency={1.6} numOctaves={2} seed={7} result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.11 0" />
+        </filter>
+        <radialGradient id="flood-pool" cx="50%" cy="46%" r="62%">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity={0.13} />
+          <stop offset="45%" stopColor="#ffffff" stopOpacity={0.04} />
+          <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
+        </radialGradient>
+        <radialGradient id="flood-vignette" cx="50%" cy="50%" r="72%">
+          <stop offset="60%" stopColor="#000000" stopOpacity={0} />
+          <stop offset="100%" stopColor="#000000" stopOpacity={0.38} />
+        </radialGradient>
+        {[[0, 0], [PITCH_W, 0], [0, PITCH_H], [PITCH_W, PITCH_H]].map(([cx, cy], i) => (
+          <radialGradient key={i} id={`flood-corner-${i}`} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={48}>
+            <stop offset="0%" stopColor="#fffbe8" stopOpacity={0.1} />
+            <stop offset="100%" stopColor="#fffbe8" stopOpacity={0} />
+          </radialGradient>
+        ))}
+      </defs>
       {Array.from({ length: bands }, (_, i) => (
-        <rect key={i} x={(PITCH_W / bands) * i} y={0} width={PITCH_W / bands + 0.05} height={PITCH_H} fill={i % 2 ? "var(--board-night-a)" : "var(--board-night-b)"} />
+        <rect key={i} x={(PITCH_W / bands) * i} y={0} width={PITCH_W / bands + 0.05} height={PITCH_H} fill={i % 2 ? "url(#turf-stripe-a)" : "var(--board-night-b)"} />
       ))}
+      <g pointerEvents="none">
+        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} fill="url(#turf-check)" />
+        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} filter="url(#turf-grain)" opacity={0.9} />
+        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} fill="url(#flood-pool)" />
+        {[0, 1, 2, 3].map((i) => <rect key={i} x={0} y={0} width={PITCH_W} height={PITCH_H} fill={`url(#flood-corner-${i})`} />)}
+      </g>
       <g fill="none" stroke="var(--board-line)" strokeWidth={0.3} opacity={0.75}>
         <rect x={0} y={0} width={PITCH_W} height={PITCH_H} />
         <line x1={PITCH_W / 2} y1={0} x2={PITCH_W / 2} y2={PITCH_H} />
@@ -74,6 +112,8 @@ export function Grass({ mode }: { mode: PitchMode }) {
         </g>
       </g>
       <circle cx={PITCH_W / 2} cy={PITCH_H / 2} r={0.35} fill="var(--board-line)" />
+      {[11, PITCH_W - 11].map((x) => <circle key={x} cx={x} cy={PITCH_H / 2} r={0.3} fill="var(--board-line)" />)}
+      <rect x={-30} y={-30} width={PITCH_W + 60} height={PITCH_H + 60} fill="url(#flood-vignette)" pointerEvents="none" />
       </g>
       {!half && <PitchGoal side="left" />}
       <PitchGoal side="right" />
@@ -802,14 +842,16 @@ function GoalFrame({ w, d }: { w: number; d: number }) {
 
 /** Pitch goal behind each goal line: posts on the line, net depth outside the pitch. */
 function PitchGoal({ side }: { side: "left" | "right" }) {
-  const top = 30.34, bot = 37.66, line = side === "left" ? 0 : PITCH_W, s = side === "left" ? -1 : 1, d = 2;
+  const top = 30.34, bot = 37.66, line = side === "left" ? 0 : PITCH_W, s = side === "left" ? -1 : 1, d = 2.2;
   const bx = line + s * d;
   return (
     <g>
       <rect x={Math.min(line, bx)} y={top} width={d} height={bot - top} fill="var(--board-shadow)" opacity={0.3} />
       <rect x={Math.min(line, bx)} y={top} width={d} height={bot - top} fill="url(#net)" />
       <path d={`M${line} ${top} L${bx} ${top + 0.35} L${bx} ${bot - 0.35} L${line} ${bot}`} fill="none" stroke="#ffffff" strokeWidth={0.1} opacity={0.7} />
-      <line x1={line} y1={top} x2={line} y2={bot} stroke="#ffffff" strokeWidth={0.3} strokeLinecap="round" />
+      <rect x={Math.min(line, bx) + s * 0.5} y={top + 0.5} width={d} height={bot - top} fill="#000000" opacity={0.22} />
+      <line x1={line} y1={top} x2={line} y2={bot} stroke="var(--board-shadow)" strokeWidth={0.42} strokeLinecap="round" opacity={0.5} transform={`translate(${s * 0.18} 0.22)`} />
+      <line x1={line} y1={top} x2={line} y2={bot} stroke="#ffffff" strokeWidth={0.32} strokeLinecap="round" />
       {[top, bot].map((y) => <circle key={y} cx={line} cy={y} r={0.24} fill="#ffffff" stroke="var(--board-shadow)" strokeWidth={0.06} />)}
     </g>
   );
