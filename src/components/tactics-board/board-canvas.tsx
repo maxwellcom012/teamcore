@@ -61,41 +61,21 @@ export function Grass({ mode }: { mode: PitchMode }) {
           <stop offset="50%" stopColor="var(--board-night-a)" stopOpacity={0.92} />
           <stop offset="100%" stopColor="var(--board-night-a)" />
         </linearGradient>
-        <pattern id="turf-check" width={PITCH_W / bands * 2} height={PITCH_H / 6} patternUnits="userSpaceOnUse">
-          <rect width={PITCH_W / bands} height={PITCH_H / 12} fill="#ffffff" opacity={0.035} />
-          <rect x={PITCH_W / bands} y={PITCH_H / 12} width={PITCH_W / bands} height={PITCH_H / 12} fill="#ffffff" opacity={0.035} />
-          <rect x={PITCH_W / bands} width={PITCH_W / bands} height={PITCH_H / 12} fill="#000000" opacity={0.03} />
-          <rect y={PITCH_H / 12} width={PITCH_W / bands} height={PITCH_H / 12} fill="#000000" opacity={0.03} />
-        </pattern>
-        <filter id="turf-grain" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency={1.6} numOctaves={2} seed={7} result="n" />
-          <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.11 0" />
-        </filter>
-        <radialGradient id="flood-pool" cx="50%" cy="46%" r="62%">
-          <stop offset="0%" stopColor="#ffffff" stopOpacity={0.13} />
-          <stop offset="45%" stopColor="#ffffff" stopOpacity={0.04} />
-          <stop offset="100%" stopColor="#ffffff" stopOpacity={0} />
-        </radialGradient>
+        <linearGradient id="turf-sheen" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="#ffffff" stopOpacity={0.05} />
+          <stop offset="50%" stopColor="#ffffff" stopOpacity={0} />
+          <stop offset="100%" stopColor="#000000" stopOpacity={0.08} />
+        </linearGradient>
         <radialGradient id="flood-vignette" cx="50%" cy="50%" r="72%">
-          <stop offset="60%" stopColor="#000000" stopOpacity={0} />
-          <stop offset="100%" stopColor="#000000" stopOpacity={0.38} />
+          <stop offset="70%" stopColor="#000000" stopOpacity={0} />
+          <stop offset="100%" stopColor="#000000" stopOpacity={0.22} />
         </radialGradient>
-        {[[0, 0], [PITCH_W, 0], [0, PITCH_H], [PITCH_W, PITCH_H]].map(([cx, cy], i) => (
-          <radialGradient key={i} id={`flood-corner-${i}`} gradientUnits="userSpaceOnUse" cx={cx} cy={cy} r={48}>
-            <stop offset="0%" stopColor="#fffbe8" stopOpacity={0.1} />
-            <stop offset="100%" stopColor="#fffbe8" stopOpacity={0} />
-          </radialGradient>
-        ))}
       </defs>
+      <rect x={-4} y={-4} width={PITCH_W + 8} height={PITCH_H + 8} fill="var(--board-night-b)" />
       {Array.from({ length: bands }, (_, i) => (
         <rect key={i} x={(PITCH_W / bands) * i} y={0} width={PITCH_W / bands + 0.05} height={PITCH_H} fill={i % 2 ? "url(#turf-stripe-a)" : "var(--board-night-b)"} />
       ))}
-      <g pointerEvents="none">
-        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} fill="url(#turf-check)" />
-        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} filter="url(#turf-grain)" opacity={0.9} />
-        <rect x={0} y={0} width={PITCH_W} height={PITCH_H} fill="url(#flood-pool)" />
-        {[0, 1, 2, 3].map((i) => <rect key={i} x={0} y={0} width={PITCH_W} height={PITCH_H} fill={`url(#flood-corner-${i})`} />)}
-      </g>
+      <rect x={0} y={0} width={PITCH_W} height={PITCH_H} fill="url(#turf-sheen)" pointerEvents="none" />
       <g fill="none" stroke="var(--board-line)" strokeWidth={0.3} opacity={0.75}>
         <rect x={0} y={0} width={PITCH_W} height={PITCH_H} />
         <line x1={PITCH_W / 2} y1={0} x2={PITCH_W / 2} y2={PITCH_H} />
@@ -106,6 +86,8 @@ export function Grass({ mode }: { mode: PitchMode }) {
         <rect x={PITCH_W - 5.5} y={24.84} width={5.5} height={18.32} />
         <path d={`M16.5 26.7 A9.15 9.15 0 0 1 16.5 41.3`} />
         <path d={`M${PITCH_W - 16.5} 26.7 A9.15 9.15 0 0 0 ${PITCH_W - 16.5} 41.3`} />
+        {/* corner arcs (1 m) */}
+        <path d={`M1 0 A1 1 0 0 1 0 1 M${PITCH_W - 1} 0 A1 1 0 0 0 ${PITCH_W} 1 M0 ${PITCH_H - 1} A1 1 0 0 1 1 ${PITCH_H} M${PITCH_W} ${PITCH_H - 1} A1 1 0 0 0 ${PITCH_W - 1} ${PITCH_H}`} />
         {/* tactical channels (half-spaces) */}
         <g strokeDasharray="1 1.2" opacity={0.35}>
           {[13.84, 24.84, 43.16, 54.16].map((y) => <line key={y} x1={0} y1={y} x2={PITCH_W} y2={y} />)}
