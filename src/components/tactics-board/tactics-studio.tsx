@@ -28,6 +28,7 @@ import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLi
   type TextStyle,
 } from "@/lib/tactics-board/model";
 import { LaserLayer } from "./laser-pointer";
+import { useVideoCompanion, VideoCompanionButton, VideoPip, VideoSplit } from "./video-companion";
 import { ArrowShape, SpotlightLayer, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
 import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet, Highlighter, Footprints } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
@@ -241,6 +242,7 @@ export function TacticsStudio() {
   };
   const [laser, setLaser] = useState(false);
   const [ghosts, setGhosts] = useState(true);
+  const companion = useVideoCompanion();
   const toWorld = (e: { clientX: number; clientY: number }): Pt => mapTo(worldRef.current!, e);
   const toRoot = (e: { clientX: number; clientY: number }): Pt => mapTo(svgRef.current!, e);
 
@@ -945,6 +947,7 @@ export function TacticsStudio() {
           <Button size="icon" variant={snapOn ? "secondary" : "ghost"} className="h-9 w-9" title="Smart alignment guides (hold Alt to move freely)" aria-label="Smart alignment guides" aria-pressed={snapOn} onClick={() => setSnapOn((v) => !v)}><Magnet className="h-4 w-4" /></Button>
           <Button size="icon" variant={laser ? "secondary" : "ghost"} className="h-9 w-9" title="Laser pointer – draw to explain, it fades by itself (L)" aria-label="Laser pointer" aria-pressed={laser} onClick={() => setLaser((v) => !v)} disabled={recording}><Highlighter className="h-4 w-4" /></Button>
           <Button size="icon" variant={ghosts ? "secondary" : "ghost"} className="h-9 w-9" title="Ghost players – show where a player left from during playback" aria-label="Ghost players" aria-pressed={ghosts} onClick={() => setGhosts((v) => !v)}><Footprints className="h-4 w-4" /></Button>
+          <VideoCompanionButton v={companion} />
           <Popover>
             <PopoverTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" title="Highlight pitch lines" aria-label="Highlight pitch lines"><Sparkles className="h-4 w-4" /></Button></PopoverTrigger>
             <PopoverContent className="w-56 space-y-1.5 p-3">
@@ -981,6 +984,7 @@ export function TacticsStudio() {
         </div>
 
         {/* pitch */}
+        <div className={companion.url && companion.mode === "split" ? "grid items-stretch gap-3 lg:grid-cols-2" : undefined}>
         <div className={cn("relative overflow-hidden rounded-xl border border-border/60 bg-[var(--board-night-b)]", `board-theme-${doc.theme ?? "night"}`)} style={{ perspective: `${BROADCAST_PERSPECTIVE}px`, perspectiveOrigin: "50% 50%" }}>
           <svg
             ref={svgRef}
@@ -1247,6 +1251,9 @@ export function TacticsStudio() {
           {hudMin && !animating && ((selItem && (selItem.kind === "player" || selItem.kind === "ball")) || (selArrow && ["run", "pass", "dribble"].includes(selArrow.kind))) && <button type="button" onClick={() => setHudMin(false)} className="absolute right-2 top-2 z-10 rounded-md border border-border bg-card/70 px-2 py-1 text-xs font-semibold shadow backdrop-blur-sm">Move options</button>}
           {view3d && <p className="pointer-events-none absolute bottom-2 left-3 text-xs text-[var(--board-ink)] opacity-70">3D broadcast view — fully editable</p>}
           {recording && <p className="absolute right-3 top-2 rounded bg-destructive px-2 py-0.5 text-xs font-semibold text-destructive-foreground">Recording…</p>}
+          <VideoPip v={companion} />
+        </div>
+        <VideoSplit v={companion} />
         </div>
 
         {/* timeline */}
