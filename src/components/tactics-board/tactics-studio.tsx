@@ -29,7 +29,7 @@ import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLi
 } from "@/lib/tactics-board/model";
 import { LaserLayer } from "./laser-pointer";
 import { ArrowShape, SpotlightLayer, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet, Highlighter } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet, Highlighter, Footprints } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -240,6 +240,7 @@ export function TacticsStudio() {
     return { x: p.x, y: p.y };
   };
   const [laser, setLaser] = useState(false);
+  const [ghosts, setGhosts] = useState(true);
   const toWorld = (e: { clientX: number; clientY: number }): Pt => mapTo(worldRef.current!, e);
   const toRoot = (e: { clientX: number; clientY: number }): Pt => mapTo(svgRef.current!, e);
 
@@ -943,6 +944,7 @@ export function TacticsStudio() {
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant={snapOn ? "secondary" : "ghost"} className="h-9 w-9" title="Smart alignment guides (hold Alt to move freely)" aria-label="Smart alignment guides" aria-pressed={snapOn} onClick={() => setSnapOn((v) => !v)}><Magnet className="h-4 w-4" /></Button>
           <Button size="icon" variant={laser ? "secondary" : "ghost"} className="h-9 w-9" title="Laser pointer – draw to explain, it fades by itself (L)" aria-label="Laser pointer" aria-pressed={laser} onClick={() => setLaser((v) => !v)} disabled={recording}><Highlighter className="h-4 w-4" /></Button>
+          <Button size="icon" variant={ghosts ? "secondary" : "ghost"} className="h-9 w-9" title="Ghost players – show where a player left from during playback" aria-label="Ghost players" aria-pressed={ghosts} onClick={() => setGhosts((v) => !v)}><Footprints className="h-4 w-4" /></Button>
           <Popover>
             <PopoverTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" title="Highlight pitch lines" aria-label="Highlight pitch lines"><Sparkles className="h-4 w-4" /></Button></PopoverTrigger>
             <PopoverContent className="w-56 space-y-1.5 p-3">
@@ -1118,6 +1120,24 @@ export function TacticsStudio() {
                   <circle cx={a.x} cy={a.y} r={it.kind === "ball" ? 0.7 : 1.6} fill="none" stroke="var(--board-ink)" strokeWidth={0.2} strokeDasharray="0.4 0.4" />
                 </g>;
               })}
+              {animating && ghosts && (() => {
+                // playback ghost: a faded copy stays where the player started this phase,
+                // tied to his destination, so the space he vacated is obvious
+                const i = shownStage, from = doc.stages[i], to = doc.stages[i + 1];
+                if (!from || !to) return null;
+                const local = Math.min(1, Math.max(0, time! / STAGE_SECONDS - i));
+                const fade = local < 0.15 ? local / 0.15 : 1;
+                return items.filter((it) => it.kind === "player").map((it) => {
+                  const a = from.positions[it.id], b = to.positions[it.id];
+                  if (!a || !b || Math.hypot(b.x - a.x, b.y - a.y) < 2) return null;
+                  const c = controlPoint(a, b, from.moves?.[it.id]?.bend ?? 0);
+                  const col = it.team === "away" ? "var(--board-away)" : "var(--board-home)";
+                  return <g key={`pghost-${it.id}`} pointerEvents="none" opacity={0.55 * fade}>
+                    <path d={`M${a.x} ${a.y} Q${c.x} ${c.y} ${b.x} ${b.y}`} fill="none" stroke={col} strokeWidth={0.25} strokeDasharray="0.6 0.6" />
+                    <circle cx={a.x} cy={a.y} r={1.7} fill={col} fillOpacity={0.22} stroke={col} strokeWidth={0.22} strokeDasharray="0.45 0.35" />
+                  </g>;
+                });
+              })()}
               {dragFrom && !animating && (() => {
                 const a = dragFrom.p, b = cur.positions[dragFrom.id];
                 if (!b) return null;
