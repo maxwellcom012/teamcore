@@ -123,10 +123,17 @@ function embeddedFontCss(): Promise<string> {
   return fontCssPromise;
 }
 
-async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
+async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement, fit16x9 = false) {
+  // TV export: the board keeps its true proportions, centred in a 16:9 frame whose
+  // side bars are a soft blurred extension of the same pitch (no black bars, no stretching)
+  const vb = svgEl.viewBox.baseVal;
+  const aspect = vb && vb.width > 0 && vb.height > 0 ? vb.width / vb.height : canvas.width / canvas.height;
+  const scale = fit16x9 ? Math.min(canvas.width / aspect, canvas.height) : 0;
+  const dw = fit16x9 ? Math.round(scale * aspect) : canvas.width;
+  const dh = fit16x9 ? Math.round(scale) : canvas.height;
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
-  clone.setAttribute("width", String(canvas.width));
-  clone.setAttribute("height", String(canvas.height));
+  clone.setAttribute("width", String(dw));
+  clone.setAttribute("height", String(dh));
   clone.setAttribute("font-family", "Montserrat, ui-sans-serif, system-ui, sans-serif");
   const fontCss = await embeddedFontCss();
   if (fontCss) {
@@ -144,7 +151,15 @@ async function svgToCanvas(svgEl: SVGSVGElement, canvas: HTMLCanvasElement) {
   }
   const ctx = canvas.getContext("2d")!;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  if (!fit16x9) { ctx.drawImage(img, 0, 0, canvas.width, canvas.height); return; }
+  const cover = Math.max(canvas.width / dw, canvas.height / dh) * 1.15;
+  ctx.fillStyle = "#0b1a12";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.filter = "blur(28px) brightness(0.55)";
+  ctx.drawImage(img, (canvas.width - dw * cover) / 2, (canvas.height - dh * cover) / 2, dw * cover, dh * cover);
+  ctx.restore();
+  ctx.drawImage(img, (canvas.width - dw) / 2, (canvas.height - dh) / 2, dw, dh);
 }
 
 const ISO_TILT = 0.58;
@@ -816,14 +831,15 @@ export function TacticsStudio() {
     try {
       const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("@/lib/tactics-board/video-encoder");
       const c = document.createElement("canvas");
-      c.width = 1280; c.height = Math.round((1280 * frame.h) / frame.w / 2) * 2;
+      // Full HD 16:9 so the file fills TVs and projectors edge to edge
+      c.width = 1920; c.height = 1080;
       await embeddedFontCss();
-      const useMp4 = await canEncodeVideo("avc", { width: c.width, height: c.height });
+      const useMp4 = await canEncodeVideo("avc", { width: c.width, height: c.height, bitrate: 12_000_000 });
       const ext = useMp4 ? "mp4" : "webm";
       const target = new BufferTarget();
       const output = new Output({ format: useMp4 ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat(), target });
-      const src = new CanvasSource(c, { codec: useMp4 ? "avc" : "vp9", bitrate: 8_000_000 });
-      const fps = 30;
+      const src = new CanvasSource(c, { codec: useMp4 ? "avc" : "vp9", bitrate: 12_000_000 });
+      const fps = 60;
       output.addVideoTrack(src, { frameRate: fps });
       await output.start();
       const playSpeed = speed > 0 ? speed : 1;
@@ -831,9 +847,9 @@ export function TacticsStudio() {
       const frames = Math.ceil((duration / playSpeed + 0.8) * fps);
       for (let f = 0; f <= frames; f++) {
         flushSync(() => setTime(Math.min(duration, (f / fps) * playSpeed)));
-        await svgToCanvas(svgRef.current!, c);
+        await svgToCanvas(svgRef.current!, c, true);
         await src.add(f / fps, 1 / fps);
-        if (f % 10 === 0) toast.loading(`Rendering video… ${Math.round((f / frames) * 100)}%`, { id: tid });
+        if (f % 20 === 0) toast.loading(`Rendering video… ${Math.round((f / frames) * 100)}%`, { id: tid });
       }
       await output.finalize();
       const buf = target.buffer;
