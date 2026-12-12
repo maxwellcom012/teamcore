@@ -27,8 +27,9 @@ import { removeItemsAt, playableDoc, PITCH_W, PITCH_H, PITCH_LINES, toggleGlowLi
   sortRosterRows,
   type TextStyle,
 } from "@/lib/tactics-board/model";
+import { LaserLayer } from "./laser-pointer";
 import { ArrowShape, SpotlightLayer, BoardDefs, CeilingBeam, FormationMarkingShape, Grass, ItemShape } from "./board-canvas";
-import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet } from "lucide-react";
+import { Grid3x3, Undo2, Redo2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, Hexagon, Eye, EyeOff, Sparkles, Magnet, Highlighter } from "lucide-react";
 import { BoardsManager } from "./boards-manager";
 import { ToolMenu, ToolbarSection } from "./tool-menu";
 import { getPlayerPhotoSignedUrl } from "@/lib/players.functions";
@@ -238,6 +239,7 @@ export function TacticsStudio() {
     const p = broadcast ? flatPx(e).matrixTransform(el.getCTM()!.inverse()) : new DOMPoint(e.clientX, e.clientY).matrixTransform(el.getScreenCTM()!.inverse());
     return { x: p.x, y: p.y };
   };
+  const [laser, setLaser] = useState(false);
   const toWorld = (e: { clientX: number; clientY: number }): Pt => mapTo(worldRef.current!, e);
   const toRoot = (e: { clientX: number; clientY: number }): Pt => mapTo(svgRef.current!, e);
 
@@ -874,6 +876,7 @@ export function TacticsStudio() {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target instanceof HTMLElement ? e.target : null;
       if (e.defaultPrevented || target?.closest("input, textarea, select, [contenteditable=true], [role=menu], [role=dialog]")) return;
+      if (e.key.toLowerCase() === "l" && !e.ctrlKey && !e.metaKey) { setLaser((v) => !v); return; }
       if (e.key === "Escape") {
         setMulti([]); setSel(null); setTool("select"); setBoxMode(false); setMarkDraft([]);
         drag.current = null; quietRef.current = false; setDraftArrow(null); setDragFrom(null);
@@ -939,6 +942,7 @@ export function TacticsStudio() {
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Undo (Ctrl+Z)" aria-label="Undo" onClick={undo} disabled={!pastRef.current.length || animating}><Undo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant="ghost" className="h-9 w-9" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" onClick={redo} disabled={!futureRef.current.length || animating}><Redo2 className="h-4 w-4" /></Button>
           <Button size="icon" variant={snapOn ? "secondary" : "ghost"} className="h-9 w-9" title="Smart alignment guides (hold Alt to move freely)" aria-label="Smart alignment guides" aria-pressed={snapOn} onClick={() => setSnapOn((v) => !v)}><Magnet className="h-4 w-4" /></Button>
+          <Button size="icon" variant={laser ? "secondary" : "ghost"} className="h-9 w-9" title="Laser pointer – draw to explain, it fades by itself (L)" aria-label="Laser pointer" aria-pressed={laser} onClick={() => setLaser((v) => !v)} disabled={recording}><Highlighter className="h-4 w-4" /></Button>
           <Popover>
             <PopoverTrigger asChild><Button size="icon" variant="ghost" className="h-9 w-9" title="Highlight pitch lines" aria-label="Highlight pitch lines"><Sparkles className="h-4 w-4" /></Button></PopoverTrigger>
             <PopoverContent className="w-56 space-y-1.5 p-3">
@@ -1188,6 +1192,7 @@ export function TacticsStudio() {
               const q = applyView(effCam, frame, d);
               return <CeilingBeam key={`beam-${it.id}`} x={q.x} y={q.y} top={frame.y} k={effCam.k} />;
             })}
+            {laser && !recording && <LaserLayer svgRef={svgRef} x={vb.x} y={vb.y} w={vb.w} h={vb.h} />}
           </svg>
           {!hudMin && selItem && !animating && (selItem.kind === "player" || selItem.kind === "ball") && (() => {
             const seg = moveSeg(selItem.id);
