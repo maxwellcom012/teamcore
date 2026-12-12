@@ -487,7 +487,8 @@ function PulseRings({ clock }: { clock?: number }) {
   );
 }
 
-function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string, string> }) {
+function RosterCard({ item, photos, reveal = 1 }: { item: BoardItem; photos?: Record<string, string>; reveal?: number }) {
+  const ease = (t: number) => { const c = Math.min(1, Math.max(0, t)); return 1 - Math.pow(1 - c, 3); };
   const size = (item.textSize ?? 2) * 1.5;
   const rows = sortRosterRows(item.roster ?? []);
   const hex = item.color && item.color.startsWith("#") ? item.color : "#facc15";
@@ -497,10 +498,17 @@ function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string,
   const title = (item.label || "BENCH").toUpperCase();
   return (
     <g transform={`translate(${-w / 2} ${-h / 2})`}>
-      <rect x={0.3} y={0.4} width={w} height={h} rx={size * 0.5} fill="var(--board-shadow)" opacity={0.5} />
-      <rect width={w} height={h} rx={size * 0.5} fill="#0b1220" fillOpacity={0.86} stroke="#ffffff" strokeOpacity={0.15} strokeWidth={0.1} />
-      <rect width={size * 0.3} height={size * 2} x={size * 0.6} y={size * 0.5} rx={size * 0.1} fill={hex} />
-      <text x={size * 1.3} y={size * 1.5} fontSize={size * 0.95} fontWeight={900} fill="#ffffff" letterSpacing={size * 0.08}>{title}</text>
+      <rect x={0.3} y={0.4} width={w} height={h} rx={size * 0.5} fill="var(--board-shadow)" opacity={0.5 * ease(reveal * 4)} />
+      <rect x={-0.35} y={-0.35} width={w + 0.7} height={h + 0.7} rx={size * 0.5 + 0.35} fill="none" stroke={hex} strokeOpacity={0.22 * ease(reveal * 3)} strokeWidth={0.7} filter="url(#spot-soft)" />
+      <g opacity={ease(reveal * 4)}>
+        <rect width={w} height={h} rx={size * 0.5} fill="#0b1220" fillOpacity={0.88} stroke={hex} strokeOpacity={0.45} strokeWidth={0.12} />
+        <rect x={0.15} y={0.15} width={w - 0.3} height={size * 1.2} rx={size * 0.45} fill="#ffffff" opacity={0.05} />
+      </g>
+      <rect x={0} y={0} width={w * ease(reveal * 3)} height={size * 0.14} rx={size * 0.07} fill={hex} opacity={0.9} />
+      <g opacity={ease((reveal - 0.08) * 5)} transform={`translate(${-size * 1.5 * (1 - ease((reveal - 0.08) * 5))} 0)`}>
+        <rect width={size * 0.3} height={size * 2} x={size * 0.6} y={size * 0.5} rx={size * 0.1} fill={hex} />
+        <text x={size * 1.3} y={size * 1.5} fontSize={size * 0.95} fontWeight={900} fill="#ffffff" letterSpacing={size * 0.08}>{title}</text>
+      </g>
       {rows.length === 0 && <text x={size * 1.3} y={size * 3.3} fontSize={size * 0.6} fill="#ffffff" opacity={0.6}>Pick players in the side panel</text>}
       {rows.map((r, i) => {
         const y = size * 2.6 + i * rh;
@@ -508,8 +516,10 @@ function RosterCard({ item, photos }: { item: BoardItem; photos?: Record<string,
         const ph = r.photoPath ? photos?.[r.photoPath] : undefined;
         const cid = `rc-${item.id}-${i}`;
         const pr = rh * 0.38;
+        const span = 0.55 / Math.max(1, rows.length);
+        const t = ease((reveal - 0.2 - i * span) / 0.22);
         return (
-          <g key={i}>
+          <g key={i} opacity={t} transform={`translate(${-size * 2 * (1 - t)} 0)`}>
             {i > 0 && <line x1={size * 0.6} x2={w - size * 0.6} y1={y} y2={y} stroke="#ffffff" strokeOpacity={0.08} strokeWidth={0.06} />}
             <text x={size * 1.6} y={cy} textAnchor="middle" dominantBaseline="central" fontSize={size * 0.7} fontWeight={900} fill={hex}>{r.number ?? ""}</text>
             <circle cx={size * 3.3} cy={cy} r={pr} fill="#334155" />
@@ -533,7 +543,7 @@ function TextItem({ item, reveal, photos }: { item: BoardItem; reveal: number; p
   const fx = item.textFx ?? "none";
   const style = textStyleOf(item);
   const ent = textEntrance(fx, reveal);
-  if (style === "roster") return <g opacity={ent.op} transform={`translate(${ent.dx} ${ent.dy}) scale(${Math.max(0, ent.scale)})`}><RosterCard item={item} photos={photos} /></g>;
+  if (style === "roster") return <RosterCard item={item} photos={photos} reveal={reveal} />;
   const raw = style === "count" ? item.label || "2 v 2" : (item.label || "TEXT").toUpperCase();
   const label = fx === "type" ? raw.slice(0, Math.ceil(raw.length * Math.min(1, reveal * 1.15))) : raw;
   const size = item.textSize ?? 2;
