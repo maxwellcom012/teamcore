@@ -90,4 +90,6 @@ export interface MediaProcessor {
   makeProxy(file: LocalMediaFile, height: number): Promise<Result<LocalMediaFile>>;
   cutClip(file: LocalMediaFile, startSeconds: number, endSeconds: number): Promise<Result<LocalMediaFile>>;
   extractFrame(file: LocalMediaFile, frame: number, frameRate: number): Promise<Result<Uint8Array>>;
+  /** Converts a cached WebM capture to a user-chosen H.264 MP4 with audio. */
+  convertWebmToMp4(cachePath: string, suggestedName: string): Promise<Result<string>>;
 }

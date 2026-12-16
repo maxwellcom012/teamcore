@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioRuntime } from "../runtime";
 import type {
+  CompositeRequest,
+  ExportQuality,
   LocalMediaFile,
   MediaProcessorStatus,
   StudioSession,
   VideoEngine,
 } from "../core/contracts";
+import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
+import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
+import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
+import { ChromaKeyPanel } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
@@ -32,6 +38,13 @@ export function Studio({
   const [processor, setProcessor] = useState<MediaProcessorStatus | null>(null);
   const [freezeMs, setFreezeMs] = useState(1000);
   const [fullscreen, setFullscreen] = useState(false);
+  const [chroma, setChroma] = useState(DEFAULT_CHROMA_KEY);
+  const [exportStart, setExportStart] = useState(0);
+  const [exportEnd, setExportEnd] = useState(15);
+  const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
+  const [exporting, setExporting] = useState(false);
+  const [exportProgress, setExportProgress] = useState(0);
+  const [exportMessage, setExportMessage] = useState<string | null>(null);
   const recent = useSyncExternalStore(runtime.mediaIndex.subscribe, () => runtime.mediaIndex.list());
 
   useEffect(() => {
@@ -127,6 +140,9 @@ export function Studio({
       if (known.lastPositionSeconds > 0) await engine.seek(known.lastPositionSeconds);
     }
     const state = engine.store.get();
+    setExportStart(0);
+    setExportEnd(Math.min(15, state.durationSeconds));
+    setExportMessage(null);
     runtime.mediaIndex.upsert({
       key,
       path: picked.path,
@@ -171,23 +187,29 @@ export function Studio({
     return () => document.removeEventListener("fullscreenchange", sync);
   }, [runtime]);
 
-  usePlayerShortcuts(engine, freezeMs, () => void toggleFullscreen());
+  usePlayerShortcuts(exporting ? null : engine, freezeMs, () => void toggleFullscreen());
+
+  const getOverlay = useCallback((size: { width: number; height: number }) => {
+    const stage = stageRef.current;
+    if (!stage || stage.width() === 0) return null;
+    const ui = stage.findOne(".ui");
+    ui?.hide();
+    const canvas = stage.toCanvas({ pixelRatio: size.width / stage.width() });
+    ui?.show();
+    return canvas;
+  }, []);
+
+  const captureVideo = useCallback((request: CompositeRequest) => {
+    const element = videoRef.current;
+    if (!engine || !element) {
+      return Promise.resolve(fail(new StudioError("export", "No open video", "Open a video before exporting.")));
+    }
+    return captureAnnotatedVideo(engine, element, getOverlay, request, setExportProgress);
+  }, [engine, getOverlay]);
 
   const exporter = useMemo(
-    () =>
-      createStillExportEngine(
-        () => engine?.frameSource() ?? null,
-        (size) => {
-          const stage = stageRef.current;
-          if (!stage || stage.width() === 0) return null;
-          const ui = stage.findOne(".ui");
-          ui?.hide();
-          const canvas = stage.toCanvas({ pixelRatio: size.width / stage.width() });
-          ui?.show();
-          return canvas;
-        },
-      ),
-    [runtime, engine],
+    () => createStillExportEngine(() => engine?.frameSource() ?? null, getOverlay, captureVideo),
+    [engine, getOverlay, captureVideo],
   );
 
   const exportStill = async () => {
@@ -201,6 +223,42 @@ export function Studio({
     else runtime.logger.info("Exported still", { path: saved.value, frame: clock.frame });
   };
 
+  const exportVideo = async () => {
+    if (!engine || !file || exporting) return;
+    const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
+    if (rangeError) return setError(rangeError);
+    if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
+    setExporting(true);
+    setExportProgress(0);
+    setExportMessage(null);
+    setError(null);
+    try {
+      const result = await exporter.exportVideo({
+        timeSeconds: exportStart,
+        startTime: exportStart,
+        endTime: exportEnd,
+        size: exportDimensions(exportQuality),
+        quality: exportQuality,
+      });
+      if (!result.ok) return setError(result.error.userMessage);
+      const cachePath = `exports/annotated-${Date.now()}.webm`;
+      const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
+      if (!written.ok) return setError(written.error.userMessage);
+      setExportProgress(0.92);
+      const converted = await runtime.mediaProcessor.convertWebmToMp4(
+        cachePath,
+        `${file.name.replace(/\.[^.]+$/, "")}-annotated-${exportQuality}-60fps.mp4`,
+      );
+      if (!converted.ok) return setError(converted.error.userMessage);
+      setExportMessage(converted.value ? `MP4 saved: ${converted.value}` : "Save cancelled; no MP4 was created.");
+      setExportProgress(1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Video export failed.");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const capabilities = runtime.shell.capabilities();
 
   // Phase 4: SAM 2 tracked players become the real foreground layer.
@@ -210,11 +268,21 @@ export function Studio({
   const [trackSel, setTrackSel] = useState<string | null>(null);
   const [trackSession, setTrackSession] = useState<TrackerSession | null>(null);
   const trackVersion = useSyncExternalStore(tracks.subscribe, tracks.version);
+  const chromaRef = useRef(chroma);
+  chromaRef.current = chroma;
+  const chromaForeground = useMemo(
+    () => createChromaKeyForeground(() => engine?.frameSource() ?? null, () => chromaRef.current),
+    [engine],
+  );
   const foreground = useMemo(
-    () => (trackSession ? createTrackedForeground(tracks, () => engine?.frameSource() ?? null) : runtime.foreground),
+    () => trackSession
+      ? createTrackedForeground(tracks, () => engine?.frameSource() ?? null)
+      : chroma.enabled
+        ? chromaForeground
+        : runtime.foreground,
     // version: repaint when masks change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [trackSession, tracks, engine, runtime, trackVersion],
+    [trackSession, tracks, engine, runtime, trackVersion, chroma.enabled, chromaForeground],
   );
 
   return (

@@ -33,7 +33,11 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+      "targets": "all",
+      "externalBin": [
+        "binaries/ffmpeg",
+        "binaries/ffprobe"
+      ],
     "publisher": "TechStation",
     "category": "Sports",
     "shortDescription": "TeamCore Desktop Studio",

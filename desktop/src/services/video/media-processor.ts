@@ -1,5 +1,10 @@
-import { fail, StudioError, type Result } from "../../core/errors";
-import type { MediaProcessor, MediaProcessorStatus } from "../../core/contracts";
+import { attempt, fail, ok, StudioError, type Result } from "../../core/errors";
+import type {
+  LocalMediaFile,
+  MediaProcessor,
+  MediaProcessorStatus,
+  VideoClipInfo,
+} from "../../core/contracts";
 import type { Logger } from "../../core/logger";
 import { runningInTauri } from "../shell/tauri-shell";
 
@@ -8,23 +13,29 @@ interface HostInfo {
   ffmpeg_version: string | null;
 }
 
-/**
- * FFmpeg slot. The native shell reports whether FFmpeg is installed; the
- * processing commands (probe, proxy, cut, frame extract) land in the export
- * phase. Until then every call says so plainly instead of pretending.
- */
+function desktopOnly<T>(): Result<T> {
+  return fail(new StudioError(
+    "export",
+    "Native processing unavailable",
+    "Open the installed TeamCore Desktop Studio to process and export MP4 video.",
+  ));
+}
+
+/** Real local FFmpeg sidecars: no uploads and no system installation required. */
 export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
   const log = logger.child("media-processor");
   let cached: MediaProcessorStatus | null = null;
 
-  const notReady = <T,>(): Result<T> =>
-    fail(
-      new StudioError(
-        "export",
-        "FFmpeg processing not implemented yet",
-        "Video processing (clips, proxies, video export) is not available yet.",
-      ),
-    );
+  const nativeFile = async (path: string, name: string): Promise<LocalMediaFile> => {
+    const { convertFileSrc } = await import("@tauri-apps/api/core");
+    return {
+      path,
+      name,
+      sourceUrl: convertFileSrc(path),
+      sizeBytes: 0,
+      modifiedAt: Date.now(),
+    };
+  };
 
   return {
     id: "ffmpeg-media-processor",
@@ -39,16 +50,67 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
         const info = await invoke<HostInfo>("host_info");
         cached = info.ffmpeg
           ? { available: true, version: info.ffmpeg_version, reason: null }
-          : { available: false, version: null, reason: "FFmpeg is not installed on this computer." };
+          : { available: false, version: null, reason: "The bundled video processor could not be found." };
       } catch (cause) {
         log.warn("host_info failed", cause);
-        cached = { available: false, version: null, reason: "Could not check for FFmpeg." };
+        cached = { available: false, version: null, reason: "Could not start the bundled video processor." };
       }
       return cached;
     },
-    probe: async () => notReady(),
-    makeProxy: async () => notReady(),
-    cutClip: async () => notReady(),
-    extractFrame: async () => notReady(),
+
+    async probe(file) {
+      if (!runningInTauri()) return desktopOnly();
+      return attempt("video", "The video metadata could not be read.", async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        return invoke<VideoClipInfo>("probe_media", { path: file.path });
+      });
+    },
+
+    async makeProxy(file, height) {
+      if (!runningInTauri()) return desktopOnly();
+      return attempt("video", "The playback proxy could not be created.", async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const path = await invoke<string>("make_proxy", { inputPath: file.path, height });
+        log.info("Created video proxy", { height });
+        return nativeFile(path, `${file.name.replace(/\.[^.]+$/, "")}-proxy.mp4`);
+      });
+    },
+
+    async cutClip(file, startSeconds, endSeconds) {
+      if (!runningInTauri()) return desktopOnly();
+      if (endSeconds <= startSeconds) {
+        return fail(new StudioError("export", "Invalid clip range", "The clip end must be after its start."));
+      }
+      return attempt("export", "The clip could not be cut.", async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const path = await invoke<string>("cut_clip", { inputPath: file.path, startSeconds, endSeconds });
+        return nativeFile(path, `${file.name.replace(/\.[^.]+$/, "")}-clip.mp4`);
+      });
+    },
+
+    async extractFrame(file, frame, frameRate) {
+      if (!runningInTauri()) return desktopOnly();
+      return attempt("video", "The frame could not be extracted.", async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const bytes = await invoke<number[]>("extract_frame", { inputPath: file.path, frame, frameRate });
+        return new Uint8Array(bytes);
+      });
+    },
+
+    async convertWebmToMp4(cachePath, suggestedName) {
+      if (!runningInTauri()) return desktopOnly();
+      const { save } = await import("@tauri-apps/plugin-dialog");
+      const outputPath = await save({
+        defaultPath: suggestedName,
+        filters: [{ name: "MP4 video", extensions: ["mp4"] }],
+      });
+      if (!outputPath) return ok("");
+      return attempt("export", "FFmpeg could not create the MP4 file.", async () => {
+        const { invoke } = await import("@tauri-apps/api/core");
+        const path = await invoke<string>("convert_webm_to_mp4", { cachePath, outputPath });
+        log.info("Exported annotated MP4", { path });
+        return path;
+      });
+    },
   };
 }

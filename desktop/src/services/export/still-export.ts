@@ -32,6 +32,7 @@ export function createStillExportEngine(
   getVideoFrameSource: () => CanvasImageSource | null,
   /** Annotation layers already composited in order (ground → players → above → screen). */
   getOverlay: (size: { width: number; height: number }) => CanvasImageSource | null,
+  videoExporter?: (request: CompositeRequest) => Promise<Result<ExportedArtifact>>,
 ): ExportEngine {
   return {
     id: "still-export",
@@ -61,16 +62,13 @@ export function createStillExportEngine(
       });
     },
     videoExportAvailable() {
-      return false;
+      return Boolean(videoExporter);
     },
-    async exportVideo(): Promise<Result<ExportedArtifact>> {
-      return fail(
-        new StudioError(
-          "export",
-          "Video export requires FFmpeg",
-          "Video export is not available yet. Export a still image for now.",
-        ),
-      );
+    async exportVideo(request): Promise<Result<ExportedArtifact>> {
+      if (!videoExporter) {
+        return fail(new StudioError("export", "No video exporter", "Video export is unavailable."));
+      }
+      return videoExporter(request);
     },
   };
 }

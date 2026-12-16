@@ -139,9 +139,11 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 
 ## TeamCore Desktop Studio (Tauri + React, folder `desktop/`)
 - [x] Phase 1 foundation: desktop shell, video engine, telestration engine, segmentation contract, cloud sync, export engine, config, logging, error handling, tests.
+- [ ] Production core: local-only videos/projects, existing-account sign-in, GPU chroma key, full drawing/text tools, trimmed 1080p60 MP4 export with audio.
+- [ ] Bundle FFmpeg and produce signed-ready Windows `.exe` and macOS `.dmg` through native GitHub runners; inspect actual artifacts when a run is available.
+- [ ] Add multi-clip ordered timeline and one-file annotated sequence export.
 - [ ] Connect a real player instance-segmentation runtime (local GPU or service) with tracking between keyframes.
-- [ ] Add the FFmpeg media processor (proxies, clip cutting, video export) and local frame/mask caching.
-- [ ] Bring the full drawing toolset and Tactical Decks into the desktop studio.
+- [ ] Add local frame/mask caching and Tactical Decks interchange with the web studio.
 
 ## Defending decision dashboard
 - [x] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.
