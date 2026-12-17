@@ -1,0 +1,30 @@
+import type { ToolId } from "../editor/tools";
+
+type IconName = ToolId | "undo" | "redo" | "duplicate" | "delete" | "film" | "import" | "export" | "settings" | "layers";
+const paths: Record<IconName, string> = {
+  select: "M5 3v16l4-4 3 6 3-1-3-6h6L5 3Z",
+  arrow: "M4 20 20 4M10 4h10v10",
+  curved_arrow: "M4 20C4 9 12 7 20 7M15 2l5 5-5 5",
+  dashed_arrow: "M4 20l3-3m3-3 3-3m3-3 4-4M12 4h8v8",
+  pen: "m4 16 12-12 4 4L8 20H4v-4Zm10-10 4 4",
+  rectangle: "M4 5h16v14H4V5Z",
+  ellipse: "M20 12a8 5 0 1 1-16 0 8 5 0 1 1 16 0Z",
+  polygon: "m12 3 9 7-4 11H5L3 9l9-6Z",
+  line: "M4 20 20 4",
+  spotlight: "M12 3v2m7 1-2 2M5 6l2 2M3 12h2m14 0h2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM8 21h8",
+  text: "M4 5h16M12 5v15M8 20h8M4 5v3m16-3v3",
+  measurement: "m3 15 12-12 6 6L9 21l-6-6Zm6-6 3 3m0-6 3 3m-9 3 3 3",
+  label: "M4 4h11l6 8-6 8H4V4Zm4 5h3m-3 6h7",
+  undo: "m8 4-5 5 5 5M3 9h11a7 7 0 0 1 0 14",
+  redo: "m16 4 5 5-5 5m5-5H10a7 7 0 0 0 0 14",
+  duplicate: "M9 9h12v12H9V9ZM5 15H3V3h12v2",
+  delete: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
+  film: "M3 4h18v16H3V4Zm0 4h18M3 16h18M7 4v16M17 4v16",
+  import: "M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6",
+  export: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
+  settings: "M4 7h16M4 17h16M8 4v6m8 4v6",
+  layers: "m12 3 10 6-10 6L2 9l10-6Zm-10 10 10 6 10-6M2 17l10 6 10-6",
+};
+export function StudioIcon({ name, size = 18 }: { name: IconName; size?: number }) {
+  return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;
+}

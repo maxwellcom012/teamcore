@@ -5,6 +5,7 @@ import { useVideoState } from "../ui/player";
 import { duplicate, remove, reorder, setLayerVisible, update, type EditorStore } from "./document";
 import { useEditorState } from "./editor-stage";
 import { PALETTE, TOOLS, type ToolId } from "./tools";
+import { StudioIcon } from "../ui/studio-icon";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
 
@@ -13,15 +14,15 @@ export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: Too
   return (
     <div className="toolbar" role="toolbar" aria-label="Drawing tools">
       {TOOLS.map((t) => (
-        <button key={t.id} type="button" className={tool === t.id ? "active" : ""} onClick={() => onTool(t.id)} title={`${t.label} (${t.key.toUpperCase()})`}>
-          {t.label}
+        <button key={t.id} type="button" aria-label={t.label} aria-pressed={tool === t.id} className={`tool-button ${tool === t.id ? "active" : ""}`} onClick={() => onTool(t.id)} title={`${t.label} (${t.key.toUpperCase()})`}>
+          <StudioIcon name={t.id} /><span className="tool-caption">{t.label}</span>
         </button>
       ))}
       <span className="sep" />
-      <button type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)">Undo</button>
-      <button type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)">Redo</button>
-      <button type="button" disabled={selection.length === 0} onClick={() => dup(store)} title="Duplicate (Ctrl+D)">Duplicate</button>
-      <button type="button" disabled={selection.length === 0} onClick={() => store.apply(remove(selection))} title="Delete (Del)">Delete</button>
+      <button className="icon-button" aria-label="Undo" type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)"><StudioIcon name="undo" /></button>
+      <button className="icon-button" aria-label="Redo" type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)"><StudioIcon name="redo" /></button>
+      <button className="icon-button" aria-label="Duplicate" type="button" disabled={selection.length === 0} onClick={() => dup(store)} title="Duplicate (Ctrl+D)"><StudioIcon name="duplicate" /></button>
+      <button className="icon-button" aria-label="Delete" type="button" disabled={selection.length === 0} onClick={() => store.apply(remove(selection))} title="Delete (Del)"><StudioIcon name="delete" /></button>
     </div>
   );
 }

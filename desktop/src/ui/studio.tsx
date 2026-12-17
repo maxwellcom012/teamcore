@@ -14,7 +14,9 @@ import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
 import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
-import { addSequenceClip, moveSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
+import { addSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
+import { StudioIcon } from "./studio-icon";
+import { EditTimeline } from "./edit-timeline";
 import { ChromaKeyPanel } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
@@ -22,7 +24,7 @@ import { formatClock } from "../core/video/timecode";
 import { createPlayerTracker, type TrackerSession } from "../services/segmentation/player-tracker";
 import { createTrackStore, createTrackedForeground } from "../services/segmentation/track-store";
 import { TrackingOverlay, TrackingPanel, type TrackMode } from "./tracking";
-import { FrameRatePanel, PeriodPanel, Timeline, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
+import { FrameRatePanel, PeriodPanel, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
 
 export function Studio({
   runtime,
@@ -41,6 +43,7 @@ export function Studio({
   const [processor, setProcessor] = useState<MediaProcessorStatus | null>(null);
   const [freezeMs, setFreezeMs] = useState(1000);
   const [fullscreen, setFullscreen] = useState(false);
+  const [panel, setPanel] = useState<"inspector" | "effects" | "settings" | "export">("inspector");
   const [chroma, setChroma] = useState(DEFAULT_CHROMA_KEY);
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState(15);
@@ -331,28 +334,27 @@ export function Studio({
   return (
     <div className={`shell ${fullscreen ? "theater" : ""}`} ref={shellRef}>
       <header className="topbar">
-        <span className="brand">TeamCore Studio</span>
+        <div className="brand">TEAMCORE <span>STUDIO</span><small>VIDEO TELESTRATION</small></div>
+        <span className="header-divider" />
         <button type="button" onClick={() => void openFile()} disabled={!engine || exporting}>
-          Open local video
+          <StudioIcon name="import" size={16} /> Import video
         </button>
+        <span className="local-pill"><span className="dot on" /> LOCAL WORKSPACE</span>
         <span className="spacer" />
-        <span style={{ fontSize: 11, color: "var(--muted)" }}>{session.email ?? session.userId}</span>
+        <button className="primary export-top" disabled={!file || exporting} onClick={() => setPanel("export")}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
+        <span className="account-label" style={{ fontSize: 11, color: "var(--muted)" }}>{session.email ?? session.userId}</span>
         <button type="button" onClick={onSignOut} disabled={exporting}>
           Sign out
         </button>
       </header>
 
       <div className="body">
-        <aside className="sidebar">
+        <aside className="media-sidebar">
+          <div className="panel-heading"><StudioIcon name="film" /><span>Media library</span><span className="muted">{recent.length}</span></div>
+          <button className="import-tile" disabled={!engine || exporting} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>Import match footage</strong><span>Browse files on this computer</span></button>
           {engine && <ClipCard engine={engine} />}
-          {engine && file && <PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} />}
-          {engine && file && <LayersPanel store={editor} engine={engine} />}
-          {engine && <PeriodPanel engine={engine} />}
-          {engine && <FrameRatePanel engine={engine} />}
-          <ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} />
-
           <div className="card">
-            <div className="label">Recent videos</div>
+            <div className="label">Local sources</div>
             {recent.length === 0 ? (
               <p className="hint">Videos you open are remembered here with their halves and last position.</p>
             ) : (
@@ -364,7 +366,7 @@ export function Studio({
                     onClick={() => void reopen(entry.path)}
                     title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
                   >
-                    {entry.name}
+                    <span className="media-thumb"><StudioIcon name="film" size={22} /></span><span className="media-name">{entry.name}</span>
                   </button>
                   <span className="muted">
                     {formatClock(entry.lastPositionSeconds)} / {formatClock(entry.durationSeconds)}
@@ -374,7 +376,14 @@ export function Studio({
             )}
           </div>
 
-          {engine && (
+          <div className="local-note"><span className="dot on" /><div><strong>Your footage stays yours.</strong><p>Videos and projects stay on this computer. Nothing is uploaded.</p></div></div>
+        </aside>
+
+        <aside className="inspector-sidebar">
+          <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
+          <div className="panel-content" role="tabpanel" aria-label={panel}>
+          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} /><LayersPanel store={editor} engine={engine} /></>}
+          {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} /><details className="advanced"><summary>Advanced player isolation</summary>          {engine && (
             <TrackingPanel
               tracker={tracker}
               store={tracks}
@@ -389,6 +398,9 @@ export function Studio({
             />
           )}
 
+</details></>}
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export remains 16:9 at 60 fps.</p></>}
+          {panel === "export" && <>
           <div className="card">
             <div className="label">Export MP4 · 16:9 · 60 fps</div>
             <label className="field">Start (seconds)<input type="number" min="0" max={video.durationSeconds} value={exportStart} disabled={exporting} onChange={(e) => setExportStart(Number(e.target.value))} /></label>
@@ -396,7 +408,7 @@ export function Studio({
             <div className="row"><button disabled={!file || exporting} onClick={() => setExportStart(video.currentTime)}>Set start here</button><button disabled={!file || exporting} onClick={() => setExportEnd(video.currentTime)}>Set end here</button></div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
             <button type="button" disabled={!file || exporting} onClick={addToSequence}>Add range to sequence</button>
-            {sequence.length > 0 && <div className="sequence"><p className="hint">{sequence.length} clips · {formatClock(sequenceDuration(sequence))}</p>{sequence.map((c, index) => <div className="sequence-row" key={c.id}><span>{index + 1}. {c.file.name}<small>{formatClock(c.start)} → {formatClock(c.end)}</small></span><button disabled={exporting || index === 0} aria-label={`Move clip ${index + 1} earlier`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, -1))}>↑</button><button disabled={exporting || index === sequence.length - 1} aria-label={`Move clip ${index + 1} later`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, 1))}>↓</button><button disabled={exporting} aria-label={`Remove clip ${index + 1}`} onClick={() => setSequence(sequence.filter(x => x.id !== c.id))}>×</button></div>)}</div>}
+            {sequence.length > 0 && <p className="hint">Exporting {sequence.length} clips · {formatClock(sequenceDuration(sequence))}. Arrange clips in the timeline.</p>}
             <p className="hint">Frame-by-frame rendering; audio comes from the original trimmed sources. Keep the window visible. Lower-rate sources retain their original motion detail.</p>
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
@@ -410,12 +422,15 @@ export function Studio({
             </div>
           </div>
 
-          {error && <p className="notice error">{error}</p>}
+          </>}
+          {error && <p className="notice error" role="alert">{error}</p>}
           {engine && <EngineError engine={engine} />}
+          </div>
         </aside>
 
         <main className={`stage ${exporting ? "exporting" : ""}`}>
-          {engine && file && <ToolBar tool={tool} onTool={setTool} store={editor} />}
+          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div><span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
+          <div className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -455,14 +470,18 @@ export function Studio({
           >
             {!file && (
               <div className="empty">
-                <div>Open a match video from this computer to start.</div>
+                <StudioIcon name="film" size={44} />
+                <span className="section-title">YOUR NEXT TACTICAL STORY</span>
+                <h1>A clearer view of the game.</h1>
+                <div>Import match footage. Draw the detail. Share the insight.</div>
+                <button className="primary" disabled={!engine} onClick={() => void openFile()}><StudioIcon name="import" size={16} /> Import local video</button>
                 <div className="muted">Large files stream from disk — nothing is copied into memory.</div>
               </div>
             )}
           </Viewer>
           {engine && (
             <div className="controls">
-              <Timeline engine={engine} />
+              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} onStart={setExportStart} onEnd={setExportEnd} clips={sequence} onClips={setSequence} onAdd={addToSequence} disabled={exporting} />
               <Transport
                 engine={engine}
                 fullscreen={fullscreen}
