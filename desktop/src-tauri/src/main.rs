@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -328,13 +328,21 @@ async fn convert_webm_to_mp4(
     Ok(output.to_string_lossy().into_owned())
 }
 
+#[derive(Deserialize)]
+struct SourceAudioTrim {
+    path: String,
+    start: f64,
+    end: f64,
+}
+
 #[tauri::command]
 async fn convert_sequence_to_mp4(
     app: AppHandle,
     cache_paths: Vec<String>,
+    audio_sources: Vec<SourceAudioTrim>,
     output_path: String,
 ) -> Result<String, String> {
-    if cache_paths.is_empty() {
+    if cache_paths.is_empty() || cache_paths.len() != audio_sources.len() {
         return Err("The sequence is empty".into());
     }
     let directory = app
@@ -344,7 +352,14 @@ async fn convert_sequence_to_mp4(
         .join("sequence");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let mut segments = Vec::new();
-    for relative in &cache_paths {
+    for (relative, audio) in cache_paths.iter().zip(audio_sources.iter()) {
+        if !audio.start.is_finite()
+            || !audio.end.is_finite()
+            || audio.start < 0.0
+            || audio.end <= audio.start
+        {
+            return Err("Invalid original audio trim".into());
+        }
         let input = cached_input(&app, relative)?;
         let bytes = run_sidecar(
             &app,
@@ -358,7 +373,7 @@ async fn convert_sequence_to_mp4(
                 "stream=index".into(),
                 "-of".into(),
                 "json".into(),
-                input.to_string_lossy().into_owned(),
+                audio.path.clone(),
             ],
         )
         .await?;
@@ -373,7 +388,16 @@ async fn convert_sequence_to_mp4(
             "-i".into(),
             input.to_string_lossy().into_owned(),
         ];
-        if !has_audio {
+        if has_audio {
+            args.extend([
+                "-ss".into(),
+                audio.start.to_string(),
+                "-t".into(),
+                (audio.end - audio.start).to_string(),
+                "-i".into(),
+                audio.path.clone(),
+            ]);
+        } else {
             args.extend([
                 "-f".into(),
                 "lavfi".into(),
@@ -386,7 +410,10 @@ async fn convert_sequence_to_mp4(
             "-map".into(),
             "0:v:0".into(),
             "-map".into(),
-            if has_audio { "0:a:0" } else { "1:a:0" }.into(),
+            "1:a:0".into(),
+            "-af".into(),
+            "apad".into(),
+            "-shortest".into(),
             "-c:v".into(),
             "libx264".into(),
             "-preset".into(),

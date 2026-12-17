@@ -290,7 +290,7 @@ export function Studio({
         await engine.seek(original.currentTime);
       }
       setExportProgress(0.92);
-      const converted = await runtime.mediaProcessor.convertSequenceToMp4(cachePaths, `TeamCore-${exportQuality}-60fps.mp4`);
+      const converted = await runtime.mediaProcessor.convertSequenceToMp4(cachePaths, `TeamCore-${exportQuality}-60fps.mp4`, entries.map(e => ({path:e.file.path,start:e.start,end:e.end})));
       if (!converted.ok) return setError(converted.error.userMessage);
       setExportMessage(converted.value ? `MP4 saved: ${converted.value}` : "Save cancelled; no MP4 was created.");
       setExportProgress(1);
@@ -397,7 +397,7 @@ export function Studio({
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
             <button type="button" disabled={!file || exporting} onClick={addToSequence}>Add range to sequence</button>
             {sequence.length > 0 && <div className="sequence"><p className="hint">{sequence.length} clips · {formatClock(sequenceDuration(sequence))}</p>{sequence.map((c, index) => <div className="sequence-row" key={c.id}><span>{index + 1}. {c.file.name}<small>{formatClock(c.start)} → {formatClock(c.end)}</small></span><button disabled={exporting || index === 0} aria-label={`Move clip ${index + 1} earlier`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, -1))}>↑</button><button disabled={exporting || index === sequence.length - 1} aria-label={`Move clip ${index + 1} later`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, 1))}>↓</button><button disabled={exporting} aria-label={`Remove clip ${index + 1}`} onClick={() => setSequence(sequence.filter(x => x.id !== c.id))}>×</button></div>)}</div>}
-            <p className="hint">Capture runs in real time. Keep the window visible. 60 fps output does not add detail to lower-rate sources.</p>
+            <p className="hint">Frame-by-frame rendering; audio comes from the original trimmed sources. Keep the window visible. Lower-rate sources retain their original motion detail.</p>
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">

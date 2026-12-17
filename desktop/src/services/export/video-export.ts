@@ -19,58 +19,16 @@ export function exportRangeError(startTime: number, endTime: number, duration: n
   return null;
 }
 
-interface AudioGraph {
-  readonly context: AudioContext;
-  readonly source: MediaElementAudioSourceNode;
-}
-const audioGraphs = new WeakMap<HTMLVideoElement, AudioGraph>();
-
-async function audioTrack(video: HTMLVideoElement): Promise<{ track: MediaStreamTrack | null; cleanup: () => void }> {
-  try {
-    let graph = audioGraphs.get(video);
-    if (!graph) {
-      const context = new AudioContext();
-      const source = context.createMediaElementSource(video);
-      source.connect(context.destination);
-      graph = { context, source };
-      audioGraphs.set(video, graph);
-    }
-    await graph.context.resume();
-    const destination = graph.context.createMediaStreamDestination();
-    graph.source.connect(destination);
-    return {
-      track: destination.stream.getAudioTracks()[0] ?? null,
-      cleanup: () => {
-        graph?.source.disconnect(destination);
-        for (const track of destination.stream.getTracks()) track.stop();
-      },
-    };
-  } catch (cause) {
-    throw new Error(`Audio capture could not start: ${String(cause)}`);
-  }
-}
-
-export function recorderMimeType(supported = (mime: string) => MediaRecorder.isTypeSupported(mime)): string {
-  const candidates = [
-    "video/webm;codecs=vp9,opus",
-    "video/webm;codecs=vp8,opus",
-    "video/webm",
-    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
-    "video/mp4",
-  ];
-  return candidates.find((type) => supported(type)) ?? "";
-}
 
 export function sameCaptureSource(expected: string, actual: string): boolean { return expected === actual; }
-
+export function exportFrameCount(start: number, end: number): number { return Math.ceil((end - start) * EXPORT_FRAME_RATE); }
 export function fitExportFrame(sourceWidth: number, sourceHeight: number, width: number, height: number) {
   const scale = Math.min(width / sourceWidth, height / sourceHeight);
-  const w = sourceWidth * scale;
-  const h = sourceHeight * scale;
+  const w = sourceWidth * scale, h = sourceHeight * scale;
   return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
 }
 
-/** Real-time capture; failures and excessive buffering stop rather than silently losing media. */
+/** Frame-by-frame video rendering. FFmpeg joins the original trimmed audio natively afterwards. */
 export async function captureAnnotatedVideo(
   engine: VideoEngine,
   video: HTMLVideoElement,
@@ -83,82 +41,49 @@ export async function captureAnnotatedVideo(
   const sourceIdentity = video.src;
   const previousTime = video.currentTime;
   const previousRate = video.playbackRate;
-  let stream: MediaStream | null = null;
-  let recorder: MediaRecorder | null = null;
-  let audio: Awaited<ReturnType<typeof audioTrack>> | null = null;
-  let animationFrame = 0;
-  let watchdog: ReturnType<typeof setTimeout> | undefined;
-  let stopped = false;
+  let cancel: (() => Promise<void>) | undefined;
   try {
-    if (typeof MediaRecorder === "undefined") throw new Error("This device cannot capture annotated video.");
+    const { canEncodeVideo, BufferTarget, Output, Mp4OutputFormat, WebMOutputFormat, CanvasSource } = await import("mediabunny");
     engine.pause();
-    const seeked = await engine.seek(request.startTime);
-    if (!seeked.ok) throw seeked.error;
-    engine.setRate(1);
     const canvas = document.createElement("canvas");
-    canvas.width = request.size.width;
-    canvas.height = request.size.height;
+    canvas.width = request.size.width; canvas.height = request.size.height;
     const context = canvas.getContext("2d", { alpha: false });
     if (!context) throw new Error("The video canvas could not be created.");
+    const bitrate = request.quality === "1080p" ? 24_000_000 : 14_000_000;
+    const useMp4 = await canEncodeVideo("avc", { width: canvas.width, height: canvas.height, bitrate });
+    if (!useMp4 && !await canEncodeVideo("vp9", { width: canvas.width, height: canvas.height, bitrate })) throw new Error("This device has no compatible video encoder.");
+    const target = new BufferTarget();
+    const output = new Output({ target, format: useMp4 ? new Mp4OutputFormat({ fastStart: "in-memory" }) : new WebMOutputFormat() });
+    const source = new CanvasSource(canvas, { codec: useMp4 ? "avc" : "vp9", bitrate });
+    output.addVideoTrack(source, { frameRate: EXPORT_FRAME_RATE });
+    cancel = () => output.cancel();
+    await output.start();
     const fit = fitExportFrame(video.videoWidth, video.videoHeight, canvas.width, canvas.height);
-    stream = canvas.captureStream(EXPORT_FRAME_RATE);
-    audio = await audioTrack(video);
-    if (audio.track) stream.addTrack(audio.track);
-    const mimeType = recorderMimeType();
-    if (!mimeType) throw new Error("This WebView cannot record video. No file was created.");
-    const chunks: Blob[] = [];
-    recorder = new MediaRecorder(stream, { mimeType,
-      videoBitsPerSecond: request.quality === "1080p" ? 24_000_000 : 14_000_000, audioBitsPerSecond: 192_000 });
-    let bufferedBytes = 0;
-    let rejectCapture: (error: Error) => void = () => undefined;
-    const completed = new Promise<void>((resolve, reject) => {
-      rejectCapture = reject;
-      recorder!.onstop = () => resolve();
-      recorder!.onerror = () => reject(new Error("The device video recorder failed."));
-    });
-    recorder.ondataavailable = (event) => {
-      if (event.data.size) { chunks.push(event.data); bufferedBytes += event.data.size; }
-      if (bufferedBytes > 512 * 1024 * 1024) rejectCapture(new Error("This capture exceeded the memory limit. Use shorter clips."));
-    };
-    watchdog = setTimeout(() => rejectCapture(new Error("Capture stalled. Keep the window visible and try again.")), (request.endTime - request.startTime) * 2000 + 30000);
-    const draw = () => {
-      if (stopped) return;
-      try {
-        if (!sameCaptureSource(sourceIdentity, video.src)) throw new Error("The video source changed during capture. No finished video was created.");
-        context.fillStyle = "#05090c";
-        context.fillRect(0, 0, canvas.width, canvas.height);
-        context.drawImage(video, fit.x, fit.y, fit.width, fit.height);
-        const overlay = getOverlay({ width: fit.width, height: fit.height });
-        if (overlay) context.drawImage(overlay, fit.x, fit.y, fit.width, fit.height);
-        onProgress(Math.min(0.85, Math.max(0, (video.currentTime - request.startTime) / (request.endTime - request.startTime)) * 0.85));
-        if (video.currentTime >= request.endTime - 1 / EXPORT_FRAME_RATE || video.ended) {
-          stopped = true;
-          video.pause();
-          if (recorder!.state !== "inactive") recorder!.stop();
-          return;
-        }
-        animationFrame = requestAnimationFrame(draw);
-      } catch (cause) { rejectCapture(new Error(String(cause))); }
-    };
-    recorder.start(1000);
-    await video.play();
-    draw();
-    await completed;
-    const blob = new Blob(chunks, { type: mimeType });
-    if (!blob.size) throw new Error("The recorder produced an empty file.");
-    onProgress(0.88);
-    return ok({ kind: "video", mimeType, bytes: new Uint8Array(await blob.arrayBuffer()) });
+    const frames = exportFrameCount(request.startTime, request.endTime);
+    for (let frame = 0; frame < frames; frame++) {
+      if (!sameCaptureSource(sourceIdentity, video.src)) throw new Error("The source changed during export; no completed video was created.");
+      const time = request.startTime + frame / EXPORT_FRAME_RATE;
+      if (Math.abs(video.currentTime - time) > 0.00001) {
+        const sought = await engine.seek(time);
+        if (!sought.ok) throw sought.error;
+      }
+      context.fillStyle = "#05090c"; context.fillRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(video, fit.x, fit.y, fit.width, fit.height);
+      // React annotation/foreground effects settle before the shared canvas is captured.
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const overlay = getOverlay({ width: fit.width, height: fit.height });
+      if (overlay) context.drawImage(overlay, fit.x, fit.y, fit.width, fit.height);
+      await source.add(frame / EXPORT_FRAME_RATE, Math.min(1 / EXPORT_FRAME_RATE, request.endTime - time));
+      onProgress((frame + 1) / frames * 0.88);
+    }
+    await output.finalize(); cancel = undefined;
+    if (!target.buffer?.byteLength) throw new Error("The encoder produced no video data.");
+    return ok({ kind: "video", mimeType: useMp4 ? "video/mp4" : "video/webm", bytes: new Uint8Array(target.buffer) });
   } catch (cause) {
-    return fail(new StudioError("export", String(cause), `Video capture failed. ${cause instanceof Error ? cause.message : String(cause)}`, cause));
+    return fail(new StudioError("export", String(cause), `Video rendering failed. ${cause instanceof Error ? cause.message : String(cause)}`, cause));
   } finally {
-    stopped = true;
-    clearTimeout(watchdog);
-    cancelAnimationFrame(animationFrame);
-    if (recorder && recorder.state !== "inactive") recorder.stop();
-    for (const track of stream?.getTracks() ?? []) track.stop();
-    audio?.cleanup();
-    engine.pause();
-    engine.setRate(previousRate);
-    await engine.seek(previousTime);
+    if (cancel) await cancel().catch(() => undefined);
+    engine.pause(); engine.setRate(previousRate);
+    if (sameCaptureSource(sourceIdentity, video.src)) await engine.seek(previousTime);
   }
 }

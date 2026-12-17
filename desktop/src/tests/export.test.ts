@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { chromaForegroundAlpha } from '../services/video/chroma-key';
-import { EXPORT_FRAME_RATE, exportDimensions, exportRangeError, fitExportFrame, recorderMimeType, sameCaptureSource } from '../services/export/video-export';
+import { EXPORT_FRAME_RATE, exportDimensions, exportRangeError, fitExportFrame, exportFrameCount, sameCaptureSource } from '../services/export/video-export';
 import { addSequenceClip, moveSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from '../services/export/sequence';
 const clip = (id: string, start = 0, end = 3): SequenceClip => ({ id, start, end, duration: 10, file: { path: id, name: id, sourceUrl: id } });
 describe('local high-quality export rules', () => {
   it('rejects an unexpected capture source switch', () => { expect(sameCaptureSource('a.mp4','a.mp4')).toBe(true); expect(sameCaptureSource('a.mp4','b.mp4')).toBe(false); });
-  it('allows MP4-only WebViews rather than requiring WebM', () => { expect(recorderMimeType(mime => mime === 'video/mp4')).toBe('video/mp4'); expect(recorderMimeType(() => false)).toBe(''); });
+  it('renders every output frame at exact 60 fps timestamps', () => { expect(exportFrameCount(2,4)).toBe(120); expect(exportFrameCount(0,1.01)).toBe(61); });
   it('uses exact 16:9 Full HD and 60 fps', () => { expect(exportDimensions('1080p')).toEqual({ width: 1920, height: 1080 }); expect(EXPORT_FRAME_RATE).toBe(60); });
   it('never stretches source geometry', () => { expect(fitExportFrame(800, 600, 1920, 1080)).toEqual({x:240,y:0,width:1440,height:1080}); });
   it('rejects reversed, non-finite and out-of-source trims', () => { for (const [a,b] of [[5,2],[NaN,3],[0,11],[-1,2]]) expect(exportRangeError(a!,b!,10)).not.toBeNull(); expect(exportRangeError(2,5,10)).toBeNull(); });

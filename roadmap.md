@@ -139,12 +139,16 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 
 ## TeamCore Desktop Studio (Tauri + React, folder `desktop/`)
 - [x] Phase 1 foundation: desktop shell, video engine, telestration engine, segmentation contract, cloud sync, export engine, config, logging, error handling, tests.
-- [ ] Production core: local-only videos/projects, existing-account sign-in, GPU chroma key, full drawing/text tools, trimmed 1080p60 MP4 export with audio.
+- [x] Local desktop source handling, GPU chroma-key effect, drawing/text tools, trimmed frame-by-frame 1080p60 video rendering and original-audio mux path.
+- [ ] Verify real existing-account sign-in/permissions and native export on Windows/macOS — awaits native runner/device execution; browser UI sign-in test was mocked.
+- [ ] Implement desktop model-based 3D calibration/presentation after validating the native foundation; not included in this pass.
 - [ ] Signing certificates unavailable: prepare unsigned builds; Windows/macOS security warnings remain until certificates are supplied.
-- [ ] Bundle FFmpeg and produce signed-ready Windows `.exe` and macOS `.dmg` through native GitHub runners; inspect actual artifacts when a run is available.
-- [ ] Add multi-clip ordered timeline and one-file annotated sequence export.
-- [ ] Connect a real player instance-segmentation runtime (local GPU or service) with tracking between keyframes.
-- [ ] Add local frame/mask caching and Tactical Decks interchange with the web studio.
+- [x] Configure Windows/macOS native build workflows with FFmpeg/ffprobe sidecars; macOS transitive dylibs are copied and loader paths rewritten (native runner verification still required).
+- [ ] Produce and inspect `.exe`/`.dmg` artifacts — awaits running the repository workflows on Windows/macOS; no installers have been generated here.
+- [x] Add ordered local multi-source ranges, per-account native autosave and one-file sequence conversion.
+- [ ] Verify native multi-source export end to end — awaits native runner/device; single rendered segment with original audio was verified locally.
+- [ ] Optional later: instance-segmentation runtime with tracking; current chroma key is only a colour effect, not player identification.
+- [ ] Optional later: frame/mask cache and Tactical Decks interchange, excluded from the essential local production scope.
 
 ## Defending decision dashboard
 - [x] Replace low-value defensive totals with loss-location, loss-cause, player-loss, response, and match-trend analysis.

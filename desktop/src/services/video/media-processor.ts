@@ -97,14 +97,14 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
       });
     },
 
-    async convertSequenceToMp4(cachePaths, suggestedName) {
+    async convertSequenceToMp4(cachePaths, suggestedName, audioSources) {
       if (!runningInTauri()) return desktopOnly();
       const { save } = await import("@tauri-apps/plugin-dialog");
       const outputPath = await save({ defaultPath: suggestedName, filters: [{ name: "MP4 video", extensions: ["mp4"] }] });
       if (!outputPath) return ok("");
       return attempt("export", "The sequence could not be exported to MP4.", async () => {
         const { invoke } = await import("@tauri-apps/api/core");
-        return invoke<string>("convert_sequence_to_mp4", { cachePaths, outputPath });
+        return invoke<string>("convert_sequence_to_mp4", { cachePaths, outputPath, audioSources });
       });
     },
 
