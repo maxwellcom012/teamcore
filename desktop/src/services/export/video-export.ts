@@ -50,14 +50,18 @@ async function audioTrack(video: HTMLVideoElement): Promise<{ track: MediaStream
   }
 }
 
-function recorderMimeType(): string {
+export function recorderMimeType(supported = (mime: string) => MediaRecorder.isTypeSupported(mime)): string {
   const candidates = [
     "video/webm;codecs=vp9,opus",
     "video/webm;codecs=vp8,opus",
     "video/webm",
+    "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+    "video/mp4",
   ];
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
+  return candidates.find((type) => supported(type)) ?? "";
 }
+
+export function sameCaptureSource(expected: string, actual: string): boolean { return expected === actual; }
 
 export function fitExportFrame(sourceWidth: number, sourceHeight: number, width: number, height: number) {
   const scale = Math.min(width / sourceWidth, height / sourceHeight);
@@ -76,6 +80,7 @@ export async function captureAnnotatedVideo(
 ): Promise<Result<ExportedArtifact>> {
   const rangeError = exportRangeError(request.startTime, request.endTime, engine.store.get().durationSeconds);
   if (rangeError) return fail(new StudioError("export", rangeError, rangeError));
+  const sourceIdentity = video.src;
   const previousTime = video.currentTime;
   const previousRate = video.playbackRate;
   let stream: MediaStream | null = null;
@@ -100,7 +105,7 @@ export async function captureAnnotatedVideo(
     audio = await audioTrack(video);
     if (audio.track) stream.addTrack(audio.track);
     const mimeType = recorderMimeType();
-    if (!mimeType) throw new Error("This WebView cannot record WebM. No file was created.");
+    if (!mimeType) throw new Error("This WebView cannot record video. No file was created.");
     const chunks: Blob[] = [];
     recorder = new MediaRecorder(stream, { mimeType,
       videoBitsPerSecond: request.quality === "1080p" ? 24_000_000 : 14_000_000, audioBitsPerSecond: 192_000 });
@@ -119,6 +124,7 @@ export async function captureAnnotatedVideo(
     const draw = () => {
       if (stopped) return;
       try {
+        if (!sameCaptureSource(sourceIdentity, video.src)) throw new Error("The video source changed during capture. No finished video was created.");
         context.fillStyle = "#05090c";
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(video, fit.x, fit.y, fit.width, fit.height);
@@ -141,7 +147,7 @@ export async function captureAnnotatedVideo(
     const blob = new Blob(chunks, { type: mimeType });
     if (!blob.size) throw new Error("The recorder produced an empty file.");
     onProgress(0.88);
-    return ok({ kind: "video", mimeType: "video/webm", bytes: new Uint8Array(await blob.arrayBuffer()) });
+    return ok({ kind: "video", mimeType, bytes: new Uint8Array(await blob.arrayBuffer()) });
   } catch (cause) {
     return fail(new StudioError("export", String(cause), `Video capture failed. ${cause instanceof Error ? cause.message : String(cause)}`, cause));
   } finally {

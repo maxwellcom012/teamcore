@@ -24,3 +24,18 @@ export function moveSequenceClip(clips: readonly SequenceClip[], id: string, dir
 export function sequenceDuration(clips: readonly SequenceClip[]): number {
   return clips.reduce((total, c) => total + c.end - c.start, 0);
 }
+
+/** Persist only reopenable native file references, never footage bytes. */
+export function restoreSequence(raw: string): SequenceClip[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) throw new Error("Invalid saved sequence");
+  return parsed.map((value: unknown) => {
+    if (!value || typeof value !== "object") throw new Error("Invalid saved clip");
+    const c = value as Record<string, unknown>;
+    const f = c.file as Record<string, unknown> | undefined;
+    if (typeof c.id !== "string" || typeof c.start !== "number" || typeof c.end !== "number" || typeof c.duration !== "number" || !f || typeof f.path !== "string" || typeof f.name !== "string" || typeof f.sourceUrl !== "string") throw new Error("Invalid saved source");
+    const clip: SequenceClip = { id: c.id, start: c.start, end: c.end, duration: c.duration, file: { path: f.path, name: f.name, sourceUrl: f.sourceUrl } };
+    addSequenceClip([], clip);
+    return clip;
+  });
+}

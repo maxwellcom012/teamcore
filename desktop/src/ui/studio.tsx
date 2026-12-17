@@ -14,7 +14,7 @@ import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
 import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
-import { addSequenceClip, moveSequenceClip, sequenceDuration, type SequenceClip } from "../services/export/sequence";
+import { addSequenceClip, moveSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
 import { ChromaKeyPanel } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
@@ -47,6 +47,7 @@ export function Studio({
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
   const [sequence, setSequence] = useState<SequenceClip[]>([]);
   const [exporting, setExporting] = useState(false);
+  const captureActive = useRef(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const recent = useSyncExternalStore(runtime.mediaIndex.subscribe, () => runtime.mediaIndex.list());
@@ -75,6 +76,20 @@ export function Studio({
   const stageRef = useRef<Konva.Stage | null>(null);
   const textRef = useRef<HTMLInputElement | null>(null);
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
+  const [sequenceReady, setSequenceReady] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    if (!runtime.native) { setSequenceReady(true); return; }
+    void kv.read(`sequences/${session.userId}.json`).then(raw => {
+      if (cancelled) return;
+      if (raw) { try { setSequence(restoreSequence(raw)); } catch { setError("Saved sequence could not be read; select the clips again."); } }
+      setSequenceReady(true);
+    }).catch(() => { if (!cancelled) { setError("Saved sequence could not be loaded."); setSequenceReady(true); } });
+    return () => { cancelled = true; };
+  }, [kv, runtime.native, session.userId]);
+  useEffect(() => {
+    if (runtime.native && sequenceReady) void kv.write(`sequences/${session.userId}.json`, JSON.stringify(sequence)).catch(() => setError("The sequence could not be saved on this computer."));
+  }, [sequence, sequenceReady, runtime.native, kv, session.userId]);
   const clipKey = file && video.status === "ready" ? mediaKey(file) : null;
 
   useEffect(() => {
@@ -167,15 +182,17 @@ export function Studio({
   };
 
   const openFile = async () => {
+    if (captureActive.current) return;
     const picked = await runtime.shell.pickVideoFile();
     if (!picked.ok) return setError(picked.error.userMessage);
-    if (picked.value) await openMedia(picked.value);
+    if (picked.value && !captureActive.current) await openMedia(picked.value);
   };
 
   const reopen = async (path: string) => {
+    if (captureActive.current) return;
     const picked = await runtime.shell.openPath(path);
     if (!picked.ok) return setError(picked.error.userMessage);
-    await openMedia(picked.value);
+    if (!captureActive.current) await openMedia(picked.value);
   };
 
   const toggleFullscreen = useCallback(async () => {
@@ -196,7 +213,7 @@ export function Studio({
   usePlayerShortcuts(exporting ? null : engine, freezeMs, () => void toggleFullscreen());
 
   const getOverlay = useCallback((size: { width: number; height: number }) => {
-    if (engine && exporting) flushSync(() => engine.store.set({ currentTime: videoRef.current?.currentTime ?? engine.currentTime() }));
+    if (engine && captureActive.current) flushSync(() => engine.store.set({ currentTime: videoRef.current?.currentTime ?? engine.currentTime() }));
     const stage = stageRef.current;
     if (!stage || stage.width() === 0) return null;
     const ui = stage.findOne(".ui");
@@ -242,6 +259,7 @@ export function Studio({
     const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
     if (!sequence.length && rangeError) return setError(rangeError);
     if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
+    captureActive.current = true;
     setExporting(true);
     setExportProgress(0);
     setExportMessage(null);
@@ -260,7 +278,8 @@ export function Studio({
           }
           const result = await exporter.exportVideo({ timeSeconds: entry.start, startTime: entry.start, endTime: entry.end, size: exportDimensions(exportQuality), quality: exportQuality });
           if (!result.ok) throw result.error;
-          const cachePath = `exports/annotated-${Date.now()}-${index}.webm`;
+          const extension = result.value.mimeType.startsWith("video/mp4") ? "mp4" : "webm";
+          const cachePath = `exports/annotated-${Date.now()}-${index}.${extension}`;
           const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
           if (!written.ok) throw written.error;
           cachePaths.push(cachePath);
@@ -278,6 +297,7 @@ export function Studio({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Video export failed.");
     } finally {
+      captureActive.current = false;
       setExporting(false);
     }
   };
@@ -340,7 +360,7 @@ export function Studio({
                 <div className="recent" key={entry.key}>
                   <button
                     type="button"
-                    disabled={!runtime.shell.canReopenByPath()}
+                    disabled={exporting || !runtime.shell.canReopenByPath()}
                     onClick={() => void reopen(entry.path)}
                     title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
                   >

@@ -59,7 +59,10 @@ fn cached_input(app: &AppHandle, relative: &str) -> Result<PathBuf, String> {
     {
         return Err("Invalid cache path".into());
     }
-    let root = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let root = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?;
     let input = root.join(path);
     if !input.is_file() {
         return Err("The captured video is missing from the local cache".into());
@@ -92,10 +95,15 @@ async fn probe_media(app: AppHandle, path: String) -> Result<ClipInfo, String> {
         &app,
         "ffprobe",
         vec![
-            "-v".into(), "error".into(),
-            "-select_streams".into(), "v:0".into(),
-            "-show_entries".into(), "stream=width,height,avg_frame_rate,duration,codec_name:format=duration".into(),
-            "-of".into(), "json".into(), path,
+            "-v".into(),
+            "error".into(),
+            "-select_streams".into(),
+            "v:0".into(),
+            "-show_entries".into(),
+            "stream=width,height,avg_frame_rate,duration,codec_name:format=duration".into(),
+            "-of".into(),
+            "json".into(),
+            path,
         ],
     )
     .await?;
@@ -104,22 +112,39 @@ async fn probe_media(app: AppHandle, path: String) -> Result<ClipInfo, String> {
         .as_array()
         .and_then(|streams| streams.first())
         .ok_or("No video stream found")?;
-    let number = |value: &Value| value.as_f64().or_else(|| value.as_str()?.parse::<f64>().ok());
+    let number = |value: &Value| {
+        value
+            .as_f64()
+            .or_else(|| value.as_str()?.parse::<f64>().ok())
+    };
     let duration = number(&stream["duration"])
         .or_else(|| number(&value["format"]["duration"]))
         .unwrap_or(0.0);
     let rate = stream["avg_frame_rate"].as_str().unwrap_or("0/1");
     let mut parts = rate.split('/');
-    let numerator = parts.next().and_then(|part| part.parse::<f64>().ok()).unwrap_or(0.0);
-    let denominator = parts.next().and_then(|part| part.parse::<f64>().ok()).unwrap_or(1.0);
+    let numerator = parts
+        .next()
+        .and_then(|part| part.parse::<f64>().ok())
+        .unwrap_or(0.0);
+    let denominator = parts
+        .next()
+        .and_then(|part| part.parse::<f64>().ok())
+        .unwrap_or(1.0);
     Ok(ClipInfo {
         duration_seconds: duration,
         width: stream["width"].as_u64().unwrap_or(0) as u32,
         height: stream["height"].as_u64().unwrap_or(0) as u32,
-        video_codec: stream["codec_name"].as_str().unwrap_or("unknown").to_owned(),
+        video_codec: stream["codec_name"]
+            .as_str()
+            .unwrap_or("unknown")
+            .to_owned(),
         audio_codec: None,
         keyframe_interval_seconds: None,
-        frame_rate: if denominator > 0.0 { numerator / denominator } else { 0.0 },
+        frame_rate: if denominator > 0.0 {
+            numerator / denominator
+        } else {
+            0.0
+        },
     })
 }
 
@@ -128,57 +153,138 @@ async fn make_proxy(app: AppHandle, input_path: String, height: u32) -> Result<S
     if !(240..=2160).contains(&height) {
         return Err("Proxy height must be between 240 and 2160".into());
     }
-    let directory = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("proxies");
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
+        .join("proxies");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let output = unique_path(&directory, "proxy", "mp4");
-    run_sidecar(&app, "ffmpeg", vec![
-        "-y".into(), "-i".into(), input_path,
-        "-vf".into(), format!("scale=-2:{height}"),
-        "-c:v".into(), "libx264".into(), "-preset".into(), "veryfast".into(), "-crf".into(), "23".into(),
-        "-c:a".into(), "aac".into(), "-b:a".into(), "128k".into(),
-        "-movflags".into(), "+faststart".into(), output.to_string_lossy().into_owned(),
-    ]).await?;
+    run_sidecar(
+        &app,
+        "ffmpeg",
+        vec![
+            "-y".into(),
+            "-i".into(),
+            input_path,
+            "-vf".into(),
+            format!("scale=-2:{height}"),
+            "-c:v".into(),
+            "libx264".into(),
+            "-preset".into(),
+            "veryfast".into(),
+            "-crf".into(),
+            "23".into(),
+            "-c:a".into(),
+            "aac".into(),
+            "-b:a".into(),
+            "128k".into(),
+            "-movflags".into(),
+            "+faststart".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    )
+    .await?;
     Ok(output.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
-async fn cut_clip(app: AppHandle, input_path: String, start_seconds: f64, end_seconds: f64) -> Result<String, String> {
-    if !start_seconds.is_finite() || !end_seconds.is_finite() || start_seconds < 0.0 || end_seconds <= start_seconds {
+async fn cut_clip(
+    app: AppHandle,
+    input_path: String,
+    start_seconds: f64,
+    end_seconds: f64,
+) -> Result<String, String> {
+    if !start_seconds.is_finite()
+        || !end_seconds.is_finite()
+        || start_seconds < 0.0
+        || end_seconds <= start_seconds
+    {
         return Err("Invalid clip range".into());
     }
-    let directory = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("cuts");
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
+        .join("cuts");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let output = unique_path(&directory, "clip", "mp4");
-    run_sidecar(&app, "ffmpeg", vec![
-        "-y".into(), "-i".into(), input_path,
-        "-ss".into(), start_seconds.to_string(), "-to".into(), end_seconds.to_string(),
-        "-c:v".into(), "libx264".into(), "-preset".into(), "medium".into(), "-crf".into(), "18".into(),
-        "-c:a".into(), "aac".into(), "-b:a".into(), "192k".into(),
-        "-movflags".into(), "+faststart".into(), output.to_string_lossy().into_owned(),
-    ]).await?;
+    run_sidecar(
+        &app,
+        "ffmpeg",
+        vec![
+            "-y".into(),
+            "-i".into(),
+            input_path,
+            "-ss".into(),
+            start_seconds.to_string(),
+            "-to".into(),
+            end_seconds.to_string(),
+            "-c:v".into(),
+            "libx264".into(),
+            "-preset".into(),
+            "medium".into(),
+            "-crf".into(),
+            "18".into(),
+            "-c:a".into(),
+            "aac".into(),
+            "-b:a".into(),
+            "192k".into(),
+            "-movflags".into(),
+            "+faststart".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    )
+    .await?;
     Ok(output.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
-async fn extract_frame(app: AppHandle, input_path: String, frame: u64, frame_rate: f64) -> Result<Vec<u8>, String> {
+async fn extract_frame(
+    app: AppHandle,
+    input_path: String,
+    frame: u64,
+    frame_rate: f64,
+) -> Result<Vec<u8>, String> {
     if !frame_rate.is_finite() || frame_rate <= 0.0 {
         return Err("Invalid frame rate".into());
     }
-    let directory = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("frames");
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
+        .join("frames");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let output = unique_path(&directory, "frame", "jpg");
     let time = frame as f64 / frame_rate;
-    run_sidecar(&app, "ffmpeg", vec![
-        "-y".into(), "-ss".into(), time.to_string(), "-i".into(), input_path,
-        "-frames:v".into(), "1".into(), "-q:v".into(), "2".into(), output.to_string_lossy().into_owned(),
-    ]).await?;
+    run_sidecar(
+        &app,
+        "ffmpeg",
+        vec![
+            "-y".into(),
+            "-ss".into(),
+            time.to_string(),
+            "-i".into(),
+            input_path,
+            "-frames:v".into(),
+            "1".into(),
+            "-q:v".into(),
+            "2".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    )
+    .await?;
     let bytes = fs::read(&output).map_err(|error| error.to_string())?;
     let _ = fs::remove_file(output);
     Ok(bytes)
 }
 
 #[tauri::command]
-async fn convert_webm_to_mp4(app: AppHandle, cache_path: String, output_path: String) -> Result<String, String> {
+async fn convert_webm_to_mp4(
+    app: AppHandle,
+    cache_path: String,
+    output_path: String,
+) -> Result<String, String> {
     let input = cached_input(&app, &cache_path)?;
     let mut output = PathBuf::from(output_path);
     if output.extension().is_none() {
@@ -187,47 +293,168 @@ async fn convert_webm_to_mp4(app: AppHandle, cache_path: String, output_path: St
     if let Some(parent) = output.parent() {
         fs::create_dir_all(parent).map_err(|error| error.to_string())?;
     }
-    run_sidecar(&app, "ffmpeg", vec![
-        "-y".into(), "-i".into(), input.to_string_lossy().into_owned(),
-        "-map".into(), "0:v:0".into(), "-map".into(), "0:a?".into(),
-        "-c:v".into(), "libx264".into(), "-preset".into(), "slow".into(), "-crf".into(), "17".into(),
-        "-pix_fmt".into(), "yuv420p".into(), "-r".into(), "60".into(),
-        "-c:a".into(), "aac".into(), "-b:a".into(), "192k".into(),
-        "-movflags".into(), "+faststart".into(), output.to_string_lossy().into_owned(),
-    ]).await?;
+    run_sidecar(
+        &app,
+        "ffmpeg",
+        vec![
+            "-y".into(),
+            "-i".into(),
+            input.to_string_lossy().into_owned(),
+            "-map".into(),
+            "0:v:0".into(),
+            "-map".into(),
+            "0:a?".into(),
+            "-c:v".into(),
+            "libx264".into(),
+            "-preset".into(),
+            "slow".into(),
+            "-crf".into(),
+            "17".into(),
+            "-pix_fmt".into(),
+            "yuv420p".into(),
+            "-r".into(),
+            "60".into(),
+            "-c:a".into(),
+            "aac".into(),
+            "-b:a".into(),
+            "192k".into(),
+            "-movflags".into(),
+            "+faststart".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    )
+    .await?;
     let _ = fs::remove_file(input);
     Ok(output.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
-async fn convert_sequence_to_mp4(app: AppHandle, cache_paths: Vec<String>, output_path: String) -> Result<String, String> {
-    if cache_paths.is_empty() { return Err("The sequence is empty".into()); }
-    let directory = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("sequence");
+async fn convert_sequence_to_mp4(
+    app: AppHandle,
+    cache_paths: Vec<String>,
+    output_path: String,
+) -> Result<String, String> {
+    if cache_paths.is_empty() {
+        return Err("The sequence is empty".into());
+    }
+    let directory = app
+        .path()
+        .app_cache_dir()
+        .map_err(|error| error.to_string())?
+        .join("sequence");
     fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
     let mut segments = Vec::new();
     for relative in &cache_paths {
         let input = cached_input(&app, relative)?;
-        let bytes = run_sidecar(&app, "ffprobe", vec!["-v".into(), "error".into(), "-select_streams".into(), "a".into(), "-show_entries".into(), "stream=index".into(), "-of".into(), "json".into(), input.to_string_lossy().into_owned()]).await?;
+        let bytes = run_sidecar(
+            &app,
+            "ffprobe",
+            vec![
+                "-v".into(),
+                "error".into(),
+                "-select_streams".into(),
+                "a".into(),
+                "-show_entries".into(),
+                "stream=index".into(),
+                "-of".into(),
+                "json".into(),
+                input.to_string_lossy().into_owned(),
+            ],
+        )
+        .await?;
         let probe: Value = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
-        let has_audio = probe["streams"].as_array().map(|v| !v.is_empty()).unwrap_or(false);
+        let has_audio = probe["streams"]
+            .as_array()
+            .map(|v| !v.is_empty())
+            .unwrap_or(false);
         let segment = unique_path(&directory, "segment", "mp4");
-        let mut args: Vec<String> = vec!["-y".into(), "-i".into(), input.to_string_lossy().into_owned()];
-        if !has_audio { args.extend(["-f".into(), "lavfi".into(), "-i".into(), "anullsrc=r=48000:cl=stereo".into(), "-shortest".into()]); }
-        args.extend(["-map".into(), "0:v:0".into(), "-map".into(), if has_audio {"0:a:0"} else {"1:a:0"}.into(),
-            "-c:v".into(), "libx264".into(), "-preset".into(), "medium".into(), "-crf".into(), "17".into(),
-            "-pix_fmt".into(), "yuv420p".into(), "-r".into(), "60".into(), "-c:a".into(), "aac".into(), "-ar".into(), "48000".into(), "-ac".into(), "2".into(), "-b:a".into(), "192k".into(), segment.to_string_lossy().into_owned()]);
+        let mut args: Vec<String> = vec![
+            "-y".into(),
+            "-i".into(),
+            input.to_string_lossy().into_owned(),
+        ];
+        if !has_audio {
+            args.extend([
+                "-f".into(),
+                "lavfi".into(),
+                "-i".into(),
+                "anullsrc=r=48000:cl=stereo".into(),
+                "-shortest".into(),
+            ]);
+        }
+        args.extend([
+            "-map".into(),
+            "0:v:0".into(),
+            "-map".into(),
+            if has_audio { "0:a:0" } else { "1:a:0" }.into(),
+            "-c:v".into(),
+            "libx264".into(),
+            "-preset".into(),
+            "medium".into(),
+            "-crf".into(),
+            "17".into(),
+            "-pix_fmt".into(),
+            "yuv420p".into(),
+            "-r".into(),
+            "60".into(),
+            "-c:a".into(),
+            "aac".into(),
+            "-ar".into(),
+            "48000".into(),
+            "-ac".into(),
+            "2".into(),
+            "-b:a".into(),
+            "192k".into(),
+            segment.to_string_lossy().into_owned(),
+        ]);
         run_sidecar(&app, "ffmpeg", args).await?;
         segments.push(segment);
     }
     let list = unique_path(&directory, "inputs", "txt");
-    let contents = segments.iter().map(|p| format!("file '{}'\n", p.to_string_lossy().replace('\\', "/").replace('\'', "'\\''"))).collect::<String>();
+    let contents = segments
+        .iter()
+        .map(|p| {
+            format!(
+                "file '{}'\n",
+                p.to_string_lossy()
+                    .replace('\\', "/")
+                    .replace('\'', "'\\''")
+            )
+        })
+        .collect::<String>();
     fs::write(&list, contents).map_err(|error| error.to_string())?;
     let mut output = PathBuf::from(output_path);
-    if output.extension().is_none() { output.set_extension("mp4"); }
-    run_sidecar(&app, "ffmpeg", vec!["-y".into(), "-f".into(), "concat".into(), "-safe".into(), "0".into(), "-i".into(), list.to_string_lossy().into_owned(), "-c".into(), "copy".into(), "-movflags".into(), "+faststart".into(), output.to_string_lossy().into_owned()]).await?;
-    for path in segments { let _ = fs::remove_file(path); }
+    if output.extension().is_none() {
+        output.set_extension("mp4");
+    }
+    run_sidecar(
+        &app,
+        "ffmpeg",
+        vec![
+            "-y".into(),
+            "-f".into(),
+            "concat".into(),
+            "-safe".into(),
+            "0".into(),
+            "-i".into(),
+            list.to_string_lossy().into_owned(),
+            "-c".into(),
+            "copy".into(),
+            "-movflags".into(),
+            "+faststart".into(),
+            output.to_string_lossy().into_owned(),
+        ],
+    )
+    .await?;
+    for path in segments {
+        let _ = fs::remove_file(path);
+    }
     let _ = fs::remove_file(list);
-    for relative in cache_paths { if let Ok(path) = cached_input(&app, &relative) { let _ = fs::remove_file(path); } }
+    for relative in cache_paths {
+        if let Ok(path) = cached_input(&app, &relative) {
+            let _ = fs::remove_file(path);
+        }
+    }
     Ok(output.to_string_lossy().into_owned())
 }
 

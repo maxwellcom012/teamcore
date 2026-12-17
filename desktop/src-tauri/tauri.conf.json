@@ -38,6 +38,7 @@
         "binaries/ffmpeg",
         "binaries/ffprobe"
       ],
+    "resources": { "ffmpeg-libs/": "ffmpeg-libs/" },
     "publisher": "TechStation",
     "category": "Sports",
     "shortDescription": "TeamCore Desktop Studio",

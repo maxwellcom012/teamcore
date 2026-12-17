@@ -40,6 +40,12 @@ jobs:
       - run: bunx --package @typescript/native-preview tsgo --noEmit
       - run: bun run test --maxWorkers=2
       - run: bun run tauri build --target ${{ matrix.target }} --bundles dmg
+      - name: Verify bundled processors start without Homebrew search paths
+        run: |
+          for app in src-tauri/target/${{ matrix.target }}/release/bundle/macos/*.app; do
+            env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH "$app/Contents/MacOS/ffmpeg" -version
+            env -u DYLD_LIBRARY_PATH -u DYLD_FALLBACK_LIBRARY_PATH "$app/Contents/MacOS/ffprobe" -version
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: teamcore-desktop-studio-macos-${{ matrix.target }}-unsigned
