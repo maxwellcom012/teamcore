@@ -381,7 +381,7 @@ export function Studio({
 
         <aside className="inspector-sidebar">
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
-          <div className="panel-content" role="tabpanel" aria-label={panel}>
+          <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
           {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} /><LayersPanel store={editor} engine={engine} /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} /><details className="advanced"><summary>Advanced player isolation</summary>          {engine && (
             <TrackingPanel
@@ -413,7 +413,7 @@ export function Studio({
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
-              <button type="button" onClick={() => void exportStill()} disabled={!file}>
+              <button type="button" onClick={() => void exportStill()} disabled={!file || exporting}>
                 Export still
               </button>
               <button type="button" onClick={() => void exportVideo()} disabled={!file || exporting || !processor?.available} title={processor?.reason ?? "Export local MP4"}>

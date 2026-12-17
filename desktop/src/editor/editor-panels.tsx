@@ -179,7 +179,7 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
                 <span>{LAYER_LABEL[layer]}</span>
                 <button type="button" onClick={() => store.apply(setLayerVisible(layer, !shown))}>{shown ? "Hide" : "Show"}</button>
               </div>
-              {layer === "above" && <div className="obj slot">Player foreground (not connected)</div>}
+              {layer === "above" && <div className="obj slot">Player foreground · configure in Effects</div>}
               {items.map((a) => {
                 const onFrame = frame >= a.startFrame && (a.endFrame == null || frame <= a.endFrame);
                 return (
