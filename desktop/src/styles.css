@@ -290,3 +290,16 @@ input {
 .obj.slot { display: block; font-size: 11px; color: var(--muted); font-style: italic; cursor: default; border: 1px dashed var(--line); }
 .obj .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dotc { width: 9px; height: 9px; border-radius: 50%; }
+
+.range-label { display: grid; gap: 5px; font-size: 11px; margin-top: 10px; color: var(--muted); }
+.range-label input { padding: 0; accent-color: var(--accent); }
+.row.spread { justify-content: space-between; }
+select { background: var(--bg); color: var(--text); border: 1px solid var(--line); padding: 8px; border-radius: 6px; }
+progress { width: 100%; accent-color: var(--accent); }
+.stage.exporting { pointer-events: none; }
+.stage { min-width: 0; }
+
+.sequence-row { display: grid; grid-template-columns: minmax(0,1fr) auto auto auto; gap: 3px; align-items: center; margin: 6px 0; font-size: 11px; }
+.sequence-row span { overflow-wrap: anywhere; }
+.sequence-row small { display: block; color: var(--muted); }
+.sequence-row button { padding: 4px; }

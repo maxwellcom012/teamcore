@@ -22,7 +22,7 @@ the UI. `src/runtime.ts` is the single composition root.
 
 ## Player isolation policy
 
-- No grass / chroma-key colour detection. Ever.
+- Optional GPU grass chroma key is a colour-based presentation effect, not player segmentation. Green kits and grass-like objects can be keyed too. All frames remain on device.
 - No fake or approximated automatic masks.
 - When no segmentation service is configured the app says so plainly and offers the
   manual player mask, which is always available.
@@ -40,21 +40,21 @@ presentation only, and export uses the same path so occlusion is preserved.
 ```bash
 cd desktop
 cp .env.example .env.development   # fill in the TeamCore connection values
-npm install
-npm run dev            # React UI in the browser, for fast UI work
-npm run desktop:dev    # native window (needs Rust + platform WebView)
-npm run desktop:build  # installers for Windows / macOS
+bun install
+bun run dev            # React UI in the browser, for fast UI work
+bun run desktop:dev    # native window (needs Rust + platform WebView)
+bun run desktop:build  # installers for Windows / macOS
 ```
 
-`npm run desktop:*` requires a local Rust toolchain and the platform WebView, so run
+`bun run desktop:*` requires a local Rust toolchain and the platform WebView, so run
 those on Windows or macOS, not in a headless container.
 
 ## Checks
 
 ```bash
-npm run typecheck
-npm run test
-npm run build
+bun run typecheck
+bun run test
+bun run build
 ```
 
 ## Next phases
@@ -63,3 +63,13 @@ npm run build
 2. FFmpeg media processor: proxies, clip cutting, video export.
 3. Local cache of frames and masks plus background job progress in the status bar.
 4. Full drawing toolset and Tactical Decks shared with the web platform.
+
+## Current production-core status
+
+Videos and projects stay on the computer. Account sign-in uses the existing TeamCore account; no footage/scene upload is enabled. Drawings autosave per source in the app cache. Sequence ranges are session-only for now.
+
+The Export panel trims and orders local ranges from multiple sources, captures the annotations and GPU chroma-key layers in real time, then uses bundled FFmpeg to normalize H.264/AAC segments and join one 16:9 MP4 at 1080p60 (or 720p60). Keep the app visible during capture. This is not a frame-perfect offline renderer or a GPU-encoder performance guarantee; lower-rate footage remains lower temporal detail. 3D camera calibration/model rendering is not implemented in this desktop editor.
+
+Windows and macOS workflows build native installers on their corresponding GitHub runners. They are unsigned and not notarized; Windows unknown-publisher and macOS Gatekeeper warnings remain. These workflows have not been run or the installers tested here. FFmpeg sidecar dependencies must be packaged and native builds verified before distributing a production release. No `.exe` or `.dmg` artifact is supplied yet.
+
+For local native build, install FFmpeg/ffprobe on the build machine, run `bun run prepare:ffmpeg`, then `bun run desktop:build`. End-user packaging is intended to include those sidecars, not require a separate FFmpeg install.

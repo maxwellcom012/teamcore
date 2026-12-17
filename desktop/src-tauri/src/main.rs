@@ -21,6 +21,9 @@ struct ClipInfo {
     width: u32,
     height: u32,
     frame_rate: f64,
+    video_codec: String,
+    audio_codec: Option<String>,
+    keyframe_interval_seconds: Option<f64>,
 }
 
 async fn run_sidecar(app: &AppHandle, program: &str, args: Vec<String>) -> Result<Vec<u8>, String> {
@@ -91,7 +94,7 @@ async fn probe_media(app: AppHandle, path: String) -> Result<ClipInfo, String> {
         vec![
             "-v".into(), "error".into(),
             "-select_streams".into(), "v:0".into(),
-            "-show_entries".into(), "stream=width,height,avg_frame_rate,duration:format=duration".into(),
+            "-show_entries".into(), "stream=width,height,avg_frame_rate,duration,codec_name:format=duration".into(),
             "-of".into(), "json".into(), path,
         ],
     )
@@ -113,6 +116,9 @@ async fn probe_media(app: AppHandle, path: String) -> Result<ClipInfo, String> {
         duration_seconds: duration,
         width: stream["width"].as_u64().unwrap_or(0) as u32,
         height: stream["height"].as_u64().unwrap_or(0) as u32,
+        video_codec: stream["codec_name"].as_str().unwrap_or("unknown").to_owned(),
+        audio_codec: None,
+        keyframe_interval_seconds: None,
         frame_rate: if denominator > 0.0 { numerator / denominator } else { 0.0 },
     })
 }
@@ -193,6 +199,38 @@ async fn convert_webm_to_mp4(app: AppHandle, cache_path: String, output_path: St
     Ok(output.to_string_lossy().into_owned())
 }
 
+#[tauri::command]
+async fn convert_sequence_to_mp4(app: AppHandle, cache_paths: Vec<String>, output_path: String) -> Result<String, String> {
+    if cache_paths.is_empty() { return Err("The sequence is empty".into()); }
+    let directory = app.path().app_cache_dir().map_err(|error| error.to_string())?.join("sequence");
+    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
+    let mut segments = Vec::new();
+    for relative in &cache_paths {
+        let input = cached_input(&app, relative)?;
+        let bytes = run_sidecar(&app, "ffprobe", vec!["-v".into(), "error".into(), "-select_streams".into(), "a".into(), "-show_entries".into(), "stream=index".into(), "-of".into(), "json".into(), input.to_string_lossy().into_owned()]).await?;
+        let probe: Value = serde_json::from_slice(&bytes).map_err(|error| error.to_string())?;
+        let has_audio = probe["streams"].as_array().map(|v| !v.is_empty()).unwrap_or(false);
+        let segment = unique_path(&directory, "segment", "mp4");
+        let mut args: Vec<String> = vec!["-y".into(), "-i".into(), input.to_string_lossy().into_owned()];
+        if !has_audio { args.extend(["-f".into(), "lavfi".into(), "-i".into(), "anullsrc=r=48000:cl=stereo".into(), "-shortest".into()]); }
+        args.extend(["-map".into(), "0:v:0".into(), "-map".into(), if has_audio {"0:a:0"} else {"1:a:0"}.into(),
+            "-c:v".into(), "libx264".into(), "-preset".into(), "medium".into(), "-crf".into(), "17".into(),
+            "-pix_fmt".into(), "yuv420p".into(), "-r".into(), "60".into(), "-c:a".into(), "aac".into(), "-ar".into(), "48000".into(), "-ac".into(), "2".into(), "-b:a".into(), "192k".into(), segment.to_string_lossy().into_owned()]);
+        run_sidecar(&app, "ffmpeg", args).await?;
+        segments.push(segment);
+    }
+    let list = unique_path(&directory, "inputs", "txt");
+    let contents = segments.iter().map(|p| format!("file '{}'\n", p.to_string_lossy().replace('\\', "/").replace('\'', "'\\''"))).collect::<String>();
+    fs::write(&list, contents).map_err(|error| error.to_string())?;
+    let mut output = PathBuf::from(output_path);
+    if output.extension().is_none() { output.set_extension("mp4"); }
+    run_sidecar(&app, "ffmpeg", vec!["-y".into(), "-f".into(), "concat".into(), "-safe".into(), "0".into(), "-i".into(), list.to_string_lossy().into_owned(), "-c".into(), "copy".into(), "-movflags".into(), "+faststart".into(), output.to_string_lossy().into_owned()]).await?;
+    for path in segments { let _ = fs::remove_file(path); }
+    let _ = fs::remove_file(list);
+    for relative in cache_paths { if let Ok(path) = cached_input(&app, &relative) { let _ = fs::remove_file(path); } }
+    Ok(output.to_string_lossy().into_owned())
+}
+
 fn main() {
     tauri::Builder::default()
         .plugin(tauri_plugin_log::Builder::new().build())
@@ -205,7 +243,8 @@ fn main() {
             make_proxy,
             cut_clip,
             extract_frame,
-            convert_webm_to_mp4
+            convert_webm_to_mp4,
+            convert_sequence_to_mp4
         ])
         .run(tauri::generate_context!())
         .expect("error while running TeamCore Desktop Studio");

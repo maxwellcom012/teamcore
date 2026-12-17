@@ -4,6 +4,7 @@ import type {
   CompositeRequest,
   ExportEngine,
   ExportedArtifact,
+  ExportVideoRequest,
   JobQueue,
 } from "../../core/contracts";
 
@@ -32,7 +33,7 @@ export function createStillExportEngine(
   getVideoFrameSource: () => CanvasImageSource | null,
   /** Annotation layers already composited in order (ground → players → above → screen). */
   getOverlay: (size: { width: number; height: number }) => CanvasImageSource | null,
-  videoExporter?: (request: CompositeRequest) => Promise<Result<ExportedArtifact>>,
+  videoExporter?: (request: ExportVideoRequest) => Promise<Result<ExportedArtifact>>,
 ): ExportEngine {
   return {
     id: "still-export",

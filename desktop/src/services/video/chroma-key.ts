@@ -137,7 +137,7 @@ export function createChromaKeyForeground(
 
   return {
     id: "gpu-grass-chroma-key",
-    available: true,
+    get available() { return initialise(); },
     get reason() {
       return failure;
     },
@@ -157,6 +157,7 @@ export function createChromaKeyForeground(
       gl.uniform1f(gl.getUniformLocation(program, "uThreshold"), settings.threshold);
       gl.uniform1f(gl.getUniformLocation(program, "uSoftness"), Math.max(0.005, settings.softness));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.finish();
       return canvas;
     },
   };

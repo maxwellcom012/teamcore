@@ -1,7 +1,9 @@
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioRuntime } from "../runtime";
 import type {
-  CompositeRequest,
+  ExportVideoRequest,
+  ExportedArtifact,
   ExportQuality,
   LocalMediaFile,
   MediaProcessorStatus,
@@ -12,6 +14,7 @@ import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
 import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
+import { addSequenceClip, moveSequenceClip, sequenceDuration, type SequenceClip } from "../services/export/sequence";
 import { ChromaKeyPanel } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
@@ -42,6 +45,7 @@ export function Studio({
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState(15);
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
+  const [sequence, setSequence] = useState<SequenceClip[]>([]);
   const [exporting, setExporting] = useState(false);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
@@ -132,6 +136,8 @@ export function Studio({
       setError(opened.error.userMessage);
       return;
     }
+    const probed = processor?.available ? await runtime.mediaProcessor.probe(picked) : null;
+    if (probed?.ok && probed.value.frameRate > 0) engine.setFrameRate(probed.value.frameRate, "probed");
     const key = mediaKey(picked);
     const known = runtime.mediaIndex.get(key);
     if (known) {
@@ -190,6 +196,7 @@ export function Studio({
   usePlayerShortcuts(exporting ? null : engine, freezeMs, () => void toggleFullscreen());
 
   const getOverlay = useCallback((size: { width: number; height: number }) => {
+    if (engine && exporting) flushSync(() => engine.store.set({ currentTime: videoRef.current?.currentTime ?? engine.currentTime() }));
     const stage = stageRef.current;
     if (!stage || stage.width() === 0) return null;
     const ui = stage.findOne(".ui");
@@ -197,12 +204,12 @@ export function Studio({
     const canvas = stage.toCanvas({ pixelRatio: size.width / stage.width() });
     ui?.show();
     return canvas;
-  }, []);
+  }, [engine, exporting]);
 
-  const captureVideo = useCallback((request: CompositeRequest) => {
+  const captureVideo = useCallback((request: ExportVideoRequest) => {
     const element = videoRef.current;
     if (!engine || !element) {
-      return Promise.resolve(fail(new StudioError("export", "No open video", "Open a video before exporting.")));
+      return Promise.resolve(fail<ExportedArtifact>(new StudioError("export", "No open video", "Open a video before exporting.")));
     }
     return captureAnnotatedVideo(engine, element, getOverlay, request, setExportProgress);
   }, [engine, getOverlay]);
@@ -223,32 +230,48 @@ export function Studio({
     else runtime.logger.info("Exported still", { path: saved.value, frame: clock.frame });
   };
 
+  const addToSequence = () => {
+    if (!file) return;
+    try {
+      setSequence(addSequenceClip(sequence, { id: crypto.randomUUID(), file, start: exportStart, end: exportEnd, duration: video.durationSeconds }));
+    } catch (cause) { setError(String(cause)); }
+  };
+
   const exportVideo = async () => {
     if (!engine || !file || exporting) return;
     const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
-    if (rangeError) return setError(rangeError);
+    if (!sequence.length && rangeError) return setError(rangeError);
     if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
     setExporting(true);
     setExportProgress(0);
     setExportMessage(null);
     setError(null);
     try {
-      const result = await exporter.exportVideo({
-        timeSeconds: exportStart,
-        startTime: exportStart,
-        endTime: exportEnd,
-        size: exportDimensions(exportQuality),
-        quality: exportQuality,
-      });
-      if (!result.ok) return setError(result.error.userMessage);
-      const cachePath = `exports/annotated-${Date.now()}.webm`;
-      const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
-      if (!written.ok) return setError(written.error.userMessage);
+      const entries = sequence.length ? sequence : [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }];
+      const cachePaths: string[] = [];
+      const original = engine.store.get();
+      try {
+        for (const [index, entry] of entries.entries()) {
+          if (engine.store.get().file?.path !== entry.file.path) {
+            await openMedia(entry.file);
+            if (engine.store.get().status !== "ready") throw new Error("A sequence source could not be opened.");
+            editor.load(await loadScene(kv, mediaKey(entry.file), runtime.logger));
+            await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+          }
+          const result = await exporter.exportVideo({ timeSeconds: entry.start, startTime: entry.start, endTime: entry.end, size: exportDimensions(exportQuality), quality: exportQuality });
+          if (!result.ok) throw result.error;
+          const cachePath = `exports/annotated-${Date.now()}-${index}.webm`;
+          const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
+          if (!written.ok) throw written.error;
+          cachePaths.push(cachePath);
+          setExportProgress((index + 1) / entries.length * 0.9);
+        }
+      } finally {
+        if (original.file && engine.store.get().file?.path !== original.file.path) await openMedia(original.file);
+        await engine.seek(original.currentTime);
+      }
       setExportProgress(0.92);
-      const converted = await runtime.mediaProcessor.convertWebmToMp4(
-        cachePath,
-        `${file.name.replace(/\.[^.]+$/, "")}-annotated-${exportQuality}-60fps.mp4`,
-      );
+      const converted = await runtime.mediaProcessor.convertSequenceToMp4(cachePaths, `TeamCore-${exportQuality}-60fps.mp4`);
       if (!converted.ok) return setError(converted.error.userMessage);
       setExportMessage(converted.value ? `MP4 saved: ${converted.value}` : "Save cancelled; no MP4 was created.");
       setExportProgress(1);
@@ -282,19 +305,19 @@ export function Studio({
         : runtime.foreground,
     // version: repaint when masks change
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [trackSession, tracks, engine, runtime, trackVersion, chroma.enabled, chromaForeground],
+    [trackSession, tracks, engine, runtime, trackVersion, chroma, chromaForeground],
   );
 
   return (
     <div className={`shell ${fullscreen ? "theater" : ""}`} ref={shellRef}>
       <header className="topbar">
         <span className="brand">TeamCore Studio</span>
-        <button type="button" onClick={() => void openFile()} disabled={!engine}>
+        <button type="button" onClick={() => void openFile()} disabled={!engine || exporting}>
           Open local video
         </button>
         <span className="spacer" />
         <span style={{ fontSize: 11, color: "var(--muted)" }}>{session.email ?? session.userId}</span>
-        <button type="button" onClick={onSignOut}>
+        <button type="button" onClick={onSignOut} disabled={exporting}>
           Sign out
         </button>
       </header>
@@ -306,6 +329,7 @@ export function Studio({
           {engine && file && <LayersPanel store={editor} engine={engine} />}
           {engine && <PeriodPanel engine={engine} />}
           {engine && <FrameRatePanel engine={engine} />}
+          <ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} />
 
           <div className="card">
             <div className="label">Recent videos</div>
@@ -346,13 +370,22 @@ export function Studio({
           )}
 
           <div className="card">
-            <div className="label">Export</div>
+            <div className="label">Export MP4 · 16:9 · 60 fps</div>
+            <label className="field">Start (seconds)<input type="number" min="0" max={video.durationSeconds} value={exportStart} disabled={exporting} onChange={(e) => setExportStart(Number(e.target.value))} /></label>
+            <label className="field">End (seconds)<input type="number" min="0" max={video.durationSeconds} value={exportEnd} disabled={exporting} onChange={(e) => setExportEnd(Number(e.target.value))} /></label>
+            <div className="row"><button disabled={!file || exporting} onClick={() => setExportStart(video.currentTime)}>Set start here</button><button disabled={!file || exporting} onClick={() => setExportEnd(video.currentTime)}>Set end here</button></div>
+            <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
+            <button type="button" disabled={!file || exporting} onClick={addToSequence}>Add range to sequence</button>
+            {sequence.length > 0 && <div className="sequence"><p className="hint">{sequence.length} clips · {formatClock(sequenceDuration(sequence))}</p>{sequence.map((c, index) => <div className="sequence-row" key={c.id}><span>{index + 1}. {c.file.name}<small>{formatClock(c.start)} → {formatClock(c.end)}</small></span><button disabled={exporting || index === 0} aria-label={`Move clip ${index + 1} earlier`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, -1))}>↑</button><button disabled={exporting || index === sequence.length - 1} aria-label={`Move clip ${index + 1} later`} onClick={() => setSequence(moveSequenceClip(sequence, c.id, 1))}>↓</button><button disabled={exporting} aria-label={`Remove clip ${index + 1}`} onClick={() => setSequence(sequence.filter(x => x.id !== c.id))}>×</button></div>)}</div>}
+            <p className="hint">Capture runs in real time. Keep the window visible. 60 fps output does not add detail to lower-rate sources.</p>
+            {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
+            {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
               <button type="button" onClick={() => void exportStill()} disabled={!file}>
                 Export still
               </button>
-              <button type="button" disabled title={processor?.reason ?? "Needs the video processor"}>
-                Export video
+              <button type="button" onClick={() => void exportVideo()} disabled={!file || exporting || !processor?.available} title={processor?.reason ?? "Export local MP4"}>
+                {exporting ? "Exporting…" : "Export video"}
               </button>
             </div>
           </div>
@@ -361,7 +394,7 @@ export function Studio({
           {engine && <EngineError engine={engine} />}
         </aside>
 
-        <main className="stage">
+        <main className={`stage ${exporting ? "exporting" : ""}`}>
           {engine && file && <ToolBar tool={tool} onTool={setTool} store={editor} />}
           <Viewer
             engine={engine ?? PLACEHOLDER}
@@ -430,7 +463,7 @@ export function Studio({
         <span>·</span>
         <span>Video processing {processor?.available ? `ready (${processor.version ?? "FFmpeg"})` : "not installed"}</span>
         <span>·</span>
-        <span>Pending uploads {runtime.sync.pendingCount()}</span>
+        <span>Videos and projects: this computer only</span>
       </footer>
     </div>
   );

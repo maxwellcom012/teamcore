@@ -140,6 +140,7 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 ## TeamCore Desktop Studio (Tauri + React, folder `desktop/`)
 - [x] Phase 1 foundation: desktop shell, video engine, telestration engine, segmentation contract, cloud sync, export engine, config, logging, error handling, tests.
 - [ ] Production core: local-only videos/projects, existing-account sign-in, GPU chroma key, full drawing/text tools, trimmed 1080p60 MP4 export with audio.
+- [ ] Signing certificates unavailable: prepare unsigned builds; Windows/macOS security warnings remain until certificates are supplied.
 - [ ] Bundle FFmpeg and produce signed-ready Windows `.exe` and macOS `.dmg` through native GitHub runners; inspect actual artifacts when a run is available.
 - [ ] Add multi-clip ordered timeline and one-file annotated sequence export.
 - [ ] Connect a real player instance-segmentation runtime (local GPU or service) with tracking between keyframes.

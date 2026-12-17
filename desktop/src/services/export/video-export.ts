@@ -1,6 +1,6 @@
 import { fail, ok, StudioError, type Result } from "../../core/errors";
 import type {
-  CompositeRequest,
+  ExportVideoRequest,
   ExportedArtifact,
   ExportQuality,
   VideoEngine,
@@ -25,7 +25,7 @@ interface AudioGraph {
 }
 const audioGraphs = new WeakMap<HTMLVideoElement, AudioGraph>();
 
-function audioTrack(video: HTMLVideoElement): { track: MediaStreamTrack | null; cleanup: () => void } {
+async function audioTrack(video: HTMLVideoElement): Promise<{ track: MediaStreamTrack | null; cleanup: () => void }> {
   try {
     let graph = audioGraphs.get(video);
     if (!graph) {
@@ -35,7 +35,7 @@ function audioTrack(video: HTMLVideoElement): { track: MediaStreamTrack | null; 
       graph = { context, source };
       audioGraphs.set(video, graph);
     }
-    void graph.context.resume();
+    await graph.context.resume();
     const destination = graph.context.createMediaStreamDestination();
     graph.source.connect(destination);
     return {
@@ -45,9 +45,8 @@ function audioTrack(video: HTMLVideoElement): { track: MediaStreamTrack | null; 
         for (const track of destination.stream.getTracks()) track.stop();
       },
     };
-  } catch {
-    // Silent videos and restricted audio devices still export their picture.
-    return { track: null, cleanup: () => undefined };
+  } catch (cause) {
+    throw new Error(`Audio capture could not start: ${String(cause)}`);
   }
 }
 
@@ -60,98 +59,98 @@ function recorderMimeType(): string {
   return candidates.find((type) => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
-/** Captures the exact viewer composite, including chroma-keyed ground layers. */
+export function fitExportFrame(sourceWidth: number, sourceHeight: number, width: number, height: number) {
+  const scale = Math.min(width / sourceWidth, height / sourceHeight);
+  const w = sourceWidth * scale;
+  const h = sourceHeight * scale;
+  return { x: (width - w) / 2, y: (height - h) / 2, width: w, height: h };
+}
+
+/** Real-time capture; failures and excessive buffering stop rather than silently losing media. */
 export async function captureAnnotatedVideo(
   engine: VideoEngine,
   video: HTMLVideoElement,
   getOverlay: (size: { width: number; height: number }) => CanvasImageSource | null,
-  request: CompositeRequest,
+  request: ExportVideoRequest,
   onProgress: (progress: number) => void,
 ): Promise<Result<ExportedArtifact>> {
   const rangeError = exportRangeError(request.startTime, request.endTime, engine.store.get().durationSeconds);
   if (rangeError) return fail(new StudioError("export", rangeError, rangeError));
-  if (typeof MediaRecorder === "undefined") {
-    return fail(new StudioError("export", "MediaRecorder unavailable", "This device cannot capture annotated video."));
-  }
-
   const previousTime = video.currentTime;
   const previousRate = video.playbackRate;
-  engine.pause();
-  const seeked = await engine.seek(request.startTime);
-  if (!seeked.ok) return fail(seeked.error);
-  engine.setRate(1);
-  video.playbackRate = 1;
-
-  const canvas = document.createElement("canvas");
-  canvas.width = request.size.width;
-  canvas.height = request.size.height;
-  const context = canvas.getContext("2d", { alpha: false });
-  if (!context) return fail(new StudioError("export", "No 2D context", "The video canvas could not be created."));
-  context.fillStyle = "#000";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const stream = canvas.captureStream(EXPORT_FRAME_RATE);
-  const audio = audioTrack(video);
-  if (audio.track) stream.addTrack(audio.track);
-  const mimeType = recorderMimeType();
-  const chunks: Blob[] = [];
-  const recorder = new MediaRecorder(stream, {
-    mimeType: mimeType || undefined,
-    videoBitsPerSecond: request.quality === "1080p" ? 24_000_000 : 14_000_000,
-    audioBitsPerSecond: 192_000,
-  });
-  recorder.ondataavailable = (event) => {
-    if (event.data.size) chunks.push(event.data);
-  };
-
+  let stream: MediaStream | null = null;
+  let recorder: MediaRecorder | null = null;
+  let audio: Awaited<ReturnType<typeof audioTrack>> | null = null;
   let animationFrame = 0;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
-  const duration = request.endTime - request.startTime;
-  const draw = () => {
-    if (stopped) return;
-    context.drawImage(video, 0, 0, canvas.width, canvas.height);
-    const overlay = getOverlay(request.size);
-    if (overlay) context.drawImage(overlay, 0, 0, canvas.width, canvas.height);
-    onProgress(Math.min(0.85, Math.max(0, (video.currentTime - request.startTime) / duration) * 0.85));
-    if (video.currentTime >= request.endTime - 1 / EXPORT_FRAME_RATE || video.ended) {
-      stopped = true;
-      video.pause();
-      if (recorder.state !== "inactive") recorder.stop();
-      return;
-    }
-    animationFrame = requestAnimationFrame(draw);
-  };
-
   try {
+    if (typeof MediaRecorder === "undefined") throw new Error("This device cannot capture annotated video.");
+    engine.pause();
+    const seeked = await engine.seek(request.startTime);
+    if (!seeked.ok) throw seeked.error;
+    engine.setRate(1);
+    const canvas = document.createElement("canvas");
+    canvas.width = request.size.width;
+    canvas.height = request.size.height;
+    const context = canvas.getContext("2d", { alpha: false });
+    if (!context) throw new Error("The video canvas could not be created.");
+    const fit = fitExportFrame(video.videoWidth, video.videoHeight, canvas.width, canvas.height);
+    stream = canvas.captureStream(EXPORT_FRAME_RATE);
+    audio = await audioTrack(video);
+    if (audio.track) stream.addTrack(audio.track);
+    const mimeType = recorderMimeType();
+    if (!mimeType) throw new Error("This WebView cannot record WebM. No file was created.");
+    const chunks: Blob[] = [];
+    recorder = new MediaRecorder(stream, { mimeType,
+      videoBitsPerSecond: request.quality === "1080p" ? 24_000_000 : 14_000_000, audioBitsPerSecond: 192_000 });
+    let bufferedBytes = 0;
+    let rejectCapture: (error: Error) => void = () => undefined;
     const completed = new Promise<void>((resolve, reject) => {
-      recorder.onstop = () => resolve();
-      recorder.onerror = () => reject(new Error("The device video recorder failed."));
+      rejectCapture = reject;
+      recorder!.onstop = () => resolve();
+      recorder!.onerror = () => reject(new Error("The device video recorder failed."));
     });
+    recorder.ondataavailable = (event) => {
+      if (event.data.size) { chunks.push(event.data); bufferedBytes += event.data.size; }
+      if (bufferedBytes > 512 * 1024 * 1024) rejectCapture(new Error("This capture exceeded the memory limit. Use shorter clips."));
+    };
+    watchdog = setTimeout(() => rejectCapture(new Error("Capture stalled. Keep the window visible and try again.")), (request.endTime - request.startTime) * 2000 + 30000);
+    const draw = () => {
+      if (stopped) return;
+      try {
+        context.fillStyle = "#05090c";
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(video, fit.x, fit.y, fit.width, fit.height);
+        const overlay = getOverlay({ width: fit.width, height: fit.height });
+        if (overlay) context.drawImage(overlay, fit.x, fit.y, fit.width, fit.height);
+        onProgress(Math.min(0.85, Math.max(0, (video.currentTime - request.startTime) / (request.endTime - request.startTime)) * 0.85));
+        if (video.currentTime >= request.endTime - 1 / EXPORT_FRAME_RATE || video.ended) {
+          stopped = true;
+          video.pause();
+          if (recorder!.state !== "inactive") recorder!.stop();
+          return;
+        }
+        animationFrame = requestAnimationFrame(draw);
+      } catch (cause) { rejectCapture(new Error(String(cause))); }
+    };
     recorder.start(1000);
-    draw();
     await video.play();
+    draw();
     await completed;
-    const blob = new Blob(chunks, { type: mimeType || "video/webm" });
+    const blob = new Blob(chunks, { type: mimeType });
     if (!blob.size) throw new Error("The recorder produced an empty file.");
     onProgress(0.88);
-    return ok({
-      kind: "video",
-      mimeType: "video/webm",
-      bytes: new Uint8Array(await blob.arrayBuffer()),
-    });
+    return ok({ kind: "video", mimeType: "video/webm", bytes: new Uint8Array(await blob.arrayBuffer()) });
   } catch (cause) {
-    return fail(new StudioError(
-      "export",
-      cause instanceof Error ? cause.message : String(cause),
-      "The annotated video could not be captured. Keep the app visible and try a shorter range.",
-      cause,
-    ));
+    return fail(new StudioError("export", String(cause), `Video capture failed. ${cause instanceof Error ? cause.message : String(cause)}`, cause));
   } finally {
     stopped = true;
+    clearTimeout(watchdog);
     cancelAnimationFrame(animationFrame);
-    if (recorder.state !== "inactive") recorder.stop();
-    for (const track of stream.getTracks()) track.stop();
-    audio.cleanup();
+    if (recorder && recorder.state !== "inactive") recorder.stop();
+    for (const track of stream?.getTracks() ?? []) track.stop();
+    audio?.cleanup();
     engine.pause();
     engine.setRate(previousRate);
     await engine.seek(previousTime);

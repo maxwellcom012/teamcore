@@ -59,3 +59,5 @@
 - Second Ball uses the existing configurable `second_ball` event with stable `successful`/`unsuccessful` outcome keys; display labels may be Won/Lost, so settings never fork the analytics or Live Analysis taxonomy.
 - Half vs Half comparison numbers come only from src/lib/half-comparison/engine.ts, which splits oriented events by period and reuses analyseTeamDefending / shotsWithXG; 15-minute windows hide when match minutes are missing, so the view cannot disagree with Team Defending or invent timing.
 - Attacking corner zones (Front/Centre/Back by side) come only from src/lib/team-set-pieces/corner-tactics.ts (canonical cornerZoneOf); set-piece contributors (deliverers, finishers, second balls) come only from analyseSetPieceContributors in src/lib/team-game-flow, sharing the follow-up window with analyseSetPieceFollowUp so counts cannot disagree.
+
+- Desktop Studio remains a separate Tauri module under `desktop/`; native video processing uses bundled FFmpeg sidecars and local cache only, keeping desktop media out of the web deployment.

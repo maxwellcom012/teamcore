@@ -7,6 +7,12 @@ export interface CompositeRequest {
 
 export type ExportQuality = "720p" | "1080p";
 
+export interface ExportVideoRequest extends CompositeRequest {
+  readonly startTime: number;
+  readonly endTime: number;
+  readonly quality: ExportQuality;
+}
+
 export interface ExportedArtifact {
   readonly kind: "image" | "video";
   readonly path?: string;
@@ -24,7 +30,7 @@ export interface ExportEngine {
   exportStill(request: CompositeRequest): Promise<Result<ExportedArtifact>>;
   videoExportAvailable(): boolean;
   exportVideo(
-    request: CompositeRequest & { endTimeSeconds: number; quality: ExportQuality },
+    request: ExportVideoRequest,
   ): Promise<Result<ExportedArtifact>>;
 }
 
