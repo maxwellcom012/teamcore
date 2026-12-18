@@ -530,7 +530,7 @@ export function Studio({
             </div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
             <p className="hint">Drawings are rendered into every clip and the original sound is kept. Keep this window visible while it renders.</p>
- aria-label="Export progress" max="1" value={exportProgress} />}
+            {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
               <button type="button" onClick={() => void exportStill()} disabled={!file || exporting}>

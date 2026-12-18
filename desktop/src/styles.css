@@ -320,7 +320,7 @@ progress { width: 100%; accent-color: var(--accent); }
 .local-pill { display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 9px; letter-spacing: .09em; }
 .account-label { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .export-top { padding: 9px 17px; font-weight: 650; }
-.body { grid-template-columns: 252px minmax(0, 1fr) 290px; }
+.body { grid-template-columns: 240px minmax(0, 1fr) 280px; }
 .media-sidebar { grid-column: 1; grid-row: 1; padding: 16px 12px; border-right: 1px solid var(--line); overflow: auto; background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
 .inspector-sidebar { grid-column: 3; grid-row: 1; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .panel-content { overflow: auto; padding: 14px 12px; min-height: 0; }

@@ -198,3 +198,12 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 ## Match report shot-placement layout — 16 November 2026
 - [x] Move goal-frame and goal-face visuals to one numbered page with scoped metrics, side-by-side charts and a clean cover.
 - [x] Verify an actual Mombasa PDF download and side-by-side shot page; five canonical shot regressions passed. Compact long map indexes into two columns to keep the cover together.
+
+## Desktop Studio — clip workflow, formation line, pitch-matched isolation — 18 December 2026
+- [x] Export no longer fails with "tainted sources": local video frames are readable for rendering and keying.
+- [x] Clip folders (Build-up, High press, Defensive line, Transition, Set pieces + custom): mark IN/OUT, save to a folder, tick clips or folders, export as one video or separate files; destination is asked before rendering.
+- [x] Formation line tool (N): click players, Enter to finish; glowing link with ground rings.
+- [x] Grass isolation matches the real pitch colour from the current frame (shade-aware), with a range control.
+- [x] Checked in the browser preview (folders, ticking, formation, pitch match) and 46 desktop tests; real export must be confirmed in the installed Windows/macOS build.
+- [ ] Waiting on user: rebuild the installer from GitHub Actions and confirm export on a real match file.
+- [ ] Later: faster export for long clips (native FFmpeg frame pipeline), 3D perspective rings, player-aware isolation.

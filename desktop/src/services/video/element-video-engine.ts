@@ -33,6 +33,7 @@ export interface MediaElement extends EventTarget {
   readonly readyState: number;
   playbackRate: number;
   preload: string;
+  crossOrigin?: string | null;
   src: string;
   readonly buffered?: TimeRanges;
   load(): void;

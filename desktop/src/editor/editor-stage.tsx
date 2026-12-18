@@ -266,7 +266,13 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       onTouchMove={onStageMove}
       onMouseUp={onStageUp}
       onTouchEnd={onStageUp}
-      onDblClick={() => draft && def.mode === "polygon" && finish(draft.slice(0, -1).length >= minimumPoints(tool) ? draft.slice(0, -1) : draft)}
+      onDblClick={() => {
+        if (!draft || def.mode !== "polygon") return;
+        // Two quick clicks on different players are two points, not a finish.
+        const last = draft[draft.length - 1], before = draft[draft.length - 2];
+        if (!last || !before || Math.hypot((last.x - before.x) * W, (last.y - before.y) * H) > 8) return;
+        finish(draft.slice(0, -1).length >= minimumPoints(tool) ? draft.slice(0, -1) : draft);
+      }}
     >
       {LAYERS.flatMap((layer) => {
         const layerNode = (
