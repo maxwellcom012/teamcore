@@ -386,6 +386,12 @@ export function Studio({
     }
   };
 
+  // Development-only handle so the browser check can render a real export and inspect it.
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+    (window as unknown as { __studioCheck?: unknown }).__studioCheck = { exporter, engine, editor };
+  }, [exporter, engine, editor]);
+
   const capabilities = runtime.shell.capabilities();
 
   // Phase 4: SAM 2 tracked players become the real foreground layer.
