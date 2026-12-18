@@ -231,6 +231,8 @@ export function createElementVideoEngine(
       return attempt("video", "This video could not be opened. Check that it is a supported MP4 file.", async () => {
         // Metadata only: the element streams the rest with range requests.
         video.preload = "metadata";
+        // Local asset URLs are another origin for the webview: without this the frame cannot be read for export or keying.
+        video.crossOrigin = "anonymous";
         video.src = file.sourceUrl;
         video.load();
         await waitForMetadata();

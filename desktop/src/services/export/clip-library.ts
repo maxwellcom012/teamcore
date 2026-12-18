@@ -1,0 +1,148 @@
+import type { LocalMediaFile } from "../../core/contracts";
+import { exportRangeError } from "./video-export";
+import type { SequenceClip } from "./sequence";
+
+/** A tactical folder (Build-up, High press…) that groups saved clips. */
+export interface ClipFolder {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** A saved range of a local video. Only the file reference is stored, never footage. */
+export interface LibraryClip extends SequenceClip {
+  readonly folderId: string;
+  readonly name: string;
+  /** Ticked for the next export. */
+  readonly selected: boolean;
+}
+
+export interface ClipLibrary {
+  readonly folders: readonly ClipFolder[];
+  readonly clips: readonly LibraryClip[];
+}
+
+export type ExportMode = "merged" | "separate";
+
+export const DEFAULT_FOLDERS: readonly ClipFolder[] = [
+  { id: "build-up", name: "Build-up" },
+  { id: "high-press", name: "High press" },
+  { id: "defensive-line", name: "Defensive line" },
+  { id: "transition", name: "Transition" },
+  { id: "set-pieces", name: "Set pieces" },
+];
+
+export const EMPTY_LIBRARY: ClipLibrary = { folders: DEFAULT_FOLDERS, clips: [] };
+
+export function addFolder(library: ClipLibrary, id: string, name: string): ClipLibrary {
+  const clean = name.trim();
+  if (!clean) throw new Error("Give the folder a name.");
+  if (library.folders.some((f) => f.name.toLowerCase() === clean.toLowerCase())) throw new Error("A folder with this name already exists.");
+  return { ...library, folders: [...library.folders, { id, name: clean }] };
+}
+
+/** Removing a folder removes its clips too (the caller confirms first). */
+export function removeFolder(library: ClipLibrary, folderId: string): ClipLibrary {
+  return { folders: library.folders.filter((f) => f.id !== folderId), clips: library.clips.filter((c) => c.folderId !== folderId) };
+}
+
+export function addClip(
+  library: ClipLibrary,
+  clip: { id: string; file: LocalMediaFile; start: number; end: number; duration: number; folderId: string; name?: string },
+): ClipLibrary {
+  const error = exportRangeError(clip.start, clip.end, clip.duration);
+  if (error) throw new Error(error);
+  const folder = library.folders.find((f) => f.id === clip.folderId);
+  if (!folder) throw new Error("Choose a folder for this clip.");
+  const index = library.clips.filter((c) => c.folderId === folder.id).length + 1;
+  const name = clip.name?.trim() || `${folder.name} ${String(index).padStart(2, "0")}`;
+  return { ...library, clips: [...library.clips, { ...clip, name, selected: true }] };
+}
+
+export function patchClip(library: ClipLibrary, id: string, patch: Partial<Pick<LibraryClip, "name" | "folderId" | "selected">>): ClipLibrary {
+  return { ...library, clips: library.clips.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
+}
+
+export function removeClip(library: ClipLibrary, id: string): ClipLibrary {
+  return { ...library, clips: library.clips.filter((c) => c.id !== id) };
+}
+
+/** Tick or untick every clip, or every clip of one folder. */
+export function selectClips(library: ClipLibrary, selected: boolean, folderId?: string): ClipLibrary {
+  return { ...library, clips: library.clips.map((c) => (folderId == null || c.folderId === folderId ? { ...c, selected } : c)) };
+}
+
+export function selectedClips(library: ClipLibrary): LibraryClip[] {
+  return library.clips.filter((c) => c.selected);
+}
+
+/** Moves a ticked clip one place among the ticked clips; unticked clips keep their slots. */
+export function moveSelectedClip(library: ClipLibrary, id: string, direction: -1 | 1): ClipLibrary {
+  const slots = library.clips.map((c, i) => (c.selected ? i : -1)).filter((i) => i >= 0);
+  const at = slots.findIndex((i) => library.clips[i]!.id === id);
+  const from = slots[at];
+  const to = slots[at + direction];
+  if (from == null || to == null) return library;
+  const clips = [...library.clips];
+  [clips[from], clips[to]] = [clips[to]!, clips[from]!];
+  return { ...library, clips };
+}
+
+export interface ExportJob {
+  /** File name without folders, always ending in .mp4. */
+  readonly fileName: string;
+  readonly clips: readonly SequenceClip[];
+}
+
+function safeName(value: string): string {
+  return value.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "Clip";
+}
+
+/** One merged file, or one file per clip with unique, folder-prefixed names. */
+export function exportJobs(library: ClipLibrary, mode: ExportMode, quality: string): ExportJob[] {
+  const clips = selectedClips(library);
+  if (!clips.length) return [];
+  if (mode === "merged") return [{ fileName: `TeamCore-${quality}-60fps.mp4`, clips }];
+  const used = new Set<string>();
+  return clips.map((clip, index) => {
+    const folder = library.folders.find((f) => f.id === clip.folderId)?.name ?? "Clips";
+    const base = safeName(`${String(index + 1).padStart(2, "0")} ${folder} - ${clip.name}`);
+    let name = base;
+    for (let n = 2; used.has(name.toLowerCase()); n += 1) name = `${base} (${n})`;
+    used.add(name.toLowerCase());
+    return { fileName: `${name}.mp4`, clips: [clip] };
+  });
+}
+
+export function joinPath(directory: string, fileName: string): string {
+  const separator = directory.includes("\\") ? "\\" : "/";
+  return directory.endsWith(separator) ? directory + fileName : directory + separator + fileName;
+}
+
+/** Reads a saved library; throws on anything that is not a valid local reference. */
+export function restoreLibrary(raw: string): ClipLibrary {
+  const parsed: unknown = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object") throw new Error("Invalid saved library");
+  const data = parsed as Record<string, unknown>;
+  if (!Array.isArray(data["folders"]) || !Array.isArray(data["clips"])) throw new Error("Invalid saved library");
+  const folders = data["folders"].map((value: unknown) => {
+    const f = value as Record<string, unknown> | null;
+    if (!f || typeof f["id"] !== "string" || typeof f["name"] !== "string") throw new Error("Invalid saved folder");
+    return { id: f["id"], name: f["name"] };
+  });
+  let library: ClipLibrary = { folders, clips: [] };
+  for (const value of data["clips"] as unknown[]) {
+    const c = value as Record<string, unknown> | null;
+    const f = c?.["file"] as Record<string, unknown> | undefined;
+    if (
+      !c || !f || typeof c["id"] !== "string" || typeof c["start"] !== "number" || typeof c["end"] !== "number" ||
+      typeof c["duration"] !== "number" || typeof c["folderId"] !== "string" || typeof c["name"] !== "string" ||
+      typeof f["path"] !== "string" || typeof f["name"] !== "string" || typeof f["sourceUrl"] !== "string"
+    ) throw new Error("Invalid saved clip");
+    library = addClip(library, {
+      id: c["id"], start: c["start"], end: c["end"], duration: c["duration"], folderId: c["folderId"], name: c["name"],
+      file: { path: f["path"], name: f["name"], sourceUrl: f["sourceUrl"] },
+    });
+    library = patchClip(library, c["id"], { selected: c["selected"] !== false });
+  }
+  return library;
+}

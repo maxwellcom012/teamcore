@@ -21,6 +21,7 @@ export type ToolId =
   | "spotlight"
   | "text"
   | "measurement"
+  | "formation"
   | "label";
 
 export interface ToolDef {
@@ -41,6 +42,7 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "rectangle", label: "Rectangle", key: "r", mode: "box" },
   { id: "ellipse", label: "Ellipse", key: "e", mode: "box" },
   { id: "polygon", label: "Zone", key: "g", mode: "polygon" },
+  { id: "formation", label: "Formation line", key: "n", mode: "polygon" },
   { id: "spotlight", label: "Spotlight", key: "o", mode: "box" },
   { id: "measurement", label: "Measure", key: "m", mode: "segment" },
   { id: "text", label: "Text", key: "t", mode: "place" },
@@ -69,6 +71,7 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   spotlight: "Spotlight",
   text: "Text",
   measurement: "Measurement",
+  formation: "Formation line",
   label: "Label",
 };
 
@@ -96,6 +99,11 @@ function base(kind: AnnotationKind, ctx: CreateContext) {
 }
 
 /** Builds the annotation for a tool from normalised points gathered while drawing. */
+/** Fewest clicked points a click-by-click tool needs before it can be finished. */
+export function minimumPoints(tool: ToolId): number {
+  return tool === "formation" ? 2 : 3;
+}
+
 export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
   const a = points[0];
   const b = points[points.length - 1];
@@ -118,6 +126,8 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
       return points.length < 2 ? null : { ...base("pen", ctx), kind: "pen", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "polygon":
       return points.length < 3 ? null : { ...base("polygon", ctx), kind: "polygon", points: [...points], style: { ...style, arrowHeads: "none" } };
+    case "formation":
+      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "rectangle":
     case "ellipse":
     case "spotlight": {
@@ -158,5 +168,6 @@ export function largeEnough(tool: ToolId, points: readonly Point[], minSize = 0.
   if (!a || !b) return false;
   if (tool === "text" || tool === "label") return true;
   if (tool === "polygon") return points.length >= 3;
+  if (tool === "formation") return points.length >= 2;
   return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= minSize;
 }

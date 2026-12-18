@@ -21,6 +21,7 @@ export type AnnotationKind =
   | "spotlight"
   | "text"
   | "measurement"
+  | "formation"
   | "label";
 
 export type DashStyle = "solid" | "dashed" | "dotted";
@@ -64,7 +65,7 @@ interface BaseAnnotation {
 
 /** arrow, line, measurement: [start, end]. pen / polygon: any number of points. */
 export interface PointAnnotation extends BaseAnnotation {
-  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon";
+  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation";
   readonly points: readonly Point[];
 }
 

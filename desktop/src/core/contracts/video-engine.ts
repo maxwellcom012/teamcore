@@ -91,6 +91,10 @@ export interface MediaProcessor {
   cutClip(file: LocalMediaFile, startSeconds: number, endSeconds: number): Promise<Result<LocalMediaFile>>;
   extractFrame(file: LocalMediaFile, frame: number, frameRate: number): Promise<Result<Uint8Array>>;
   /** Converts a cached WebM capture to a user-chosen H.264 MP4 with audio. */
-  convertSequenceToMp4(cachePaths: string[], suggestedName: string, audioSources: { path: string; start: number; end: number }[]): Promise<Result<string>>;
+  convertSequenceToMp4(cachePaths: string[], suggestedName: string, audioSources: { path: string; start: number; end: number }[], outputPath?: string): Promise<Result<string>>;
+  /** Asks where one exported file should be saved; null when cancelled. */
+  pickExportFile(suggestedName: string): Promise<Result<string | null>>;
+  /** Asks where separate clip files should be written; null when cancelled. */
+  pickExportFolder(): Promise<Result<string | null>>;
   convertWebmToMp4(cachePath: string, suggestedName: string): Promise<Result<string>>;
 }

@@ -14,7 +14,8 @@ import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
 import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
-import { addSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
+import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
+import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, restoreLibrary, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
 import { EditTimeline } from "./edit-timeline";
 import { ChromaKeyPanel } from "./chroma-key-panel";
@@ -48,7 +49,13 @@ export function Studio({
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState(15);
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
-  const [sequence, setSequence] = useState<SequenceClip[]>([]);
+  const [library, setLibrary] = useState<ClipLibrary>(EMPTY_LIBRARY);
+  const [saveFolder, setSaveFolder] = useState<string>(EMPTY_LIBRARY.folders[0]!.id);
+  const [exportMode, setExportMode] = useState<ExportMode>("merged");
+  const [closedFolders, setClosedFolders] = useState<readonly string[]>([]);
+  const [activeClip, setActiveClip] = useState<string | null>(null);
+  const [newFolder, setNewFolder] = useState("");
+  const ticked = useMemo(() => selectedClips(library), [library]);
   const [exporting, setExporting] = useState(false);
   const captureActive = useRef(false);
   const [exportProgress, setExportProgress] = useState(0);
@@ -79,20 +86,35 @@ export function Studio({
   const stageRef = useRef<Konva.Stage | null>(null);
   const textRef = useRef<HTMLInputElement | null>(null);
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
-  const [sequenceReady, setSequenceReady] = useState(false);
+  const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    if (!runtime.native) { setSequenceReady(true); return; }
-    void kv.read(`sequences/${session.userId}.json`).then(raw => {
-      if (cancelled) return;
-      if (raw) { try { setSequence(restoreSequence(raw)); } catch { setError("Saved sequence could not be read; select the clips again."); } }
-      setSequenceReady(true);
-    }).catch(() => { if (!cancelled) { setError("Saved sequence could not be loaded."); setSequenceReady(true); } });
+    if (!runtime.native) { setLibraryReady(true); return; }
+    void (async () => {
+      try {
+        const raw = await kv.read(`library/${session.userId}.json`);
+        if (cancelled) return;
+        if (raw) setLibrary(restoreLibrary(raw));
+        else {
+          // Clips saved by the earlier single-sequence version move into the first folder.
+          const old = await kv.read(`sequences/${session.userId}.json`);
+          if (cancelled || !old) return;
+          setLibrary(restoreSequence(old).reduce((lib, clip) => addClip(lib, { ...clip, folderId: lib.folders[0]!.id }), EMPTY_LIBRARY));
+        }
+      } catch {
+        if (!cancelled) setError("Saved clips could not be read on this computer.");
+      } finally {
+        if (!cancelled) setLibraryReady(true);
+      }
+    })();
     return () => { cancelled = true; };
   }, [kv, runtime.native, session.userId]);
   useEffect(() => {
-    if (runtime.native && sequenceReady) void kv.write(`sequences/${session.userId}.json`, JSON.stringify(sequence)).catch(() => setError("The sequence could not be saved on this computer."));
-  }, [sequence, sequenceReady, runtime.native, kv, session.userId]);
+    if (runtime.native && libraryReady) void kv.write(`library/${session.userId}.json`, JSON.stringify(library)).catch(() => setError("Your clips could not be saved on this computer."));
+  }, [library, libraryReady, runtime.native, kv, session.userId]);
+  useEffect(() => {
+    if (!library.folders.some((f) => f.id === saveFolder)) setSaveFolder(library.folders[0]?.id ?? "");
+  }, [library.folders, saveFolder]);
   const clipKey = file && video.status === "ready" ? mediaKey(file) : null;
 
   useEffect(() => {
@@ -250,32 +272,82 @@ export function Studio({
     else runtime.logger.info("Exported still", { path: saved.value, frame: clock.frame });
   };
 
-  const addToSequence = () => {
+  const message = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback);
+
+  const saveClip = () => {
     if (!file) return;
     try {
-      setSequence(addSequenceClip(sequence, { id: crypto.randomUUID(), file, start: exportStart, end: exportEnd, duration: video.durationSeconds }));
-    } catch (cause) { setError(String(cause)); }
+      setLibrary(addClip(library, { id: crypto.randomUUID(), file, start: exportStart, end: exportEnd, duration: video.durationSeconds, folderId: saveFolder }));
+      setClosedFolders((closed) => closed.filter((id) => id !== saveFolder));
+      setError(null);
+    } catch (cause) { setError(message(cause, "The clip could not be saved.")); }
   };
+
+  /** Opens a saved clip for drawing: its source, its range, parked on its first frame. */
+  const openClip = async (clip: LibraryClip) => {
+    if (!engine || captureActive.current) return;
+    if (engine.store.get().file?.path !== clip.file.path) {
+      await openMedia(clip.file);
+      if (engine.store.get().status !== "ready") return;
+    }
+    await engine.seek(clip.start);
+    setExportStart(clip.start);
+    setExportEnd(clip.end);
+    setActiveClip(clip.id);
+  };
+
+  const createFolder = () => {
+    try {
+      const id = crypto.randomUUID();
+      setLibrary(addFolder(library, id, newFolder));
+      setSaveFolder(id);
+      setNewFolder("");
+      setError(null);
+    } catch (cause) { setError(message(cause, "The folder could not be added.")); }
+  };
+
+  // [ and ] mark the clip start and end at the playhead.
+  useEffect(() => {
+    if (!engine) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (captureActive.current || (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))) return;
+      if (event.key === "[") setExportStart(engine.currentTime());
+      if (event.key === "]") setExportEnd(engine.currentTime());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [engine]);
 
   const exportVideo = async () => {
     if (!engine || !file || exporting) return;
+    const jobs: ExportJob[] = ticked.length
+      ? exportJobs(library, exportMode, exportQuality)
+      : [{ fileName: `TeamCore-${exportQuality}-60fps.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
     const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
-    if (!sequence.length && rangeError) return setError(rangeError);
+    if (!ticked.length && rangeError) return setError(rangeError);
     if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
+    // Ask where to save before any rendering starts.
+    const separate = ticked.length > 0 && exportMode === "separate";
+    const destination = separate ? await runtime.mediaProcessor.pickExportFolder() : await runtime.mediaProcessor.pickExportFile(jobs[0]!.fileName);
+    if (!destination.ok) return setError(destination.error.userMessage);
+    if (!destination.value) return setExportMessage("Export cancelled; nothing was created.");
+    const target = destination.value;
     captureActive.current = true;
     setExporting(true);
     setExportProgress(0);
     setExportMessage(null);
     setError(null);
     try {
-      const entries = sequence.length ? sequence : [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }];
-      const cachePaths: string[] = [];
+      const entries: SequenceClip[] = jobs.flatMap((job) => [...job.clips]);
+      const rendered = new Map<string, string>();
       const original = engine.store.get();
       try {
         for (const [index, entry] of entries.entries()) {
+          setExportMessage(`Rendering clip ${index + 1} of ${entries.length}…`);
           if (engine.store.get().file?.path !== entry.file.path) {
             await openMedia(entry.file);
-            if (engine.store.get().status !== "ready") throw new Error("A sequence source could not be opened.");
+            if (engine.store.get().status !== "ready") throw new Error("A clip source could not be opened. Check that the video is still in the same place.");
             editor.load(await loadScene(kv, mediaKey(entry.file), runtime.logger));
             await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
           }
@@ -285,20 +357,29 @@ export function Studio({
           const cachePath = `exports/annotated-${Date.now()}-${index}.${extension}`;
           const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
           if (!written.ok) throw written.error;
-          cachePaths.push(cachePath);
+          rendered.set(entry.id, cachePath);
           setExportProgress((index + 1) / entries.length * 0.9);
         }
       } finally {
         if (original.file && engine.store.get().file?.path !== original.file.path) await openMedia(original.file);
         await engine.seek(original.currentTime);
       }
-      setExportProgress(0.92);
-      const converted = await runtime.mediaProcessor.convertSequenceToMp4(cachePaths, `TeamCore-${exportQuality}-60fps.mp4`, entries.map(e => ({path:e.file.path,start:e.start,end:e.end})));
-      if (!converted.ok) return setError(converted.error.userMessage);
-      setExportMessage(converted.value ? `MP4 saved: ${converted.value}` : "Save cancelled; no MP4 was created.");
+      for (const [index, job] of jobs.entries()) {
+        setExportMessage(separate ? `Saving file ${index + 1} of ${jobs.length}…` : "Joining the clips…");
+        const converted = await runtime.mediaProcessor.convertSequenceToMp4(
+          job.clips.map((c) => rendered.get(c.id)!),
+          job.fileName,
+          job.clips.map((c) => ({ path: c.file.path, start: c.start, end: c.end })),
+          separate ? joinPath(target, job.fileName) : target,
+        );
+        if (!converted.ok) throw new Error(converted.error.userMessage);
+        setExportProgress(0.9 + (index + 1) / jobs.length * 0.1);
+      }
+      setExportMessage(separate ? `${jobs.length} clips saved in ${target}` : `Video saved: ${target}`);
       setExportProgress(1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Video export failed.");
+      setExportMessage(null);
+      setError(cause instanceof Error ? cause.message : cause instanceof StudioError ? cause.userMessage : "Video export failed.");
     } finally {
       captureActive.current = false;
       setExporting(false);
@@ -352,26 +433,61 @@ export function Studio({
         <aside className="media-sidebar">
           <div className="panel-heading"><StudioIcon name="film" /><span>Media library</span><span className="muted">{recent.length}</span></div>
           <button className="import-tile" disabled={!engine || exporting} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>Import match footage</strong><span>Browse files on this computer</span></button>
-          {engine && <ClipCard engine={engine} />}
-          <div className="card">
-            <div className="label">Local sources</div>
-            {recent.length === 0 ? (
-              <p className="hint">Videos you open are remembered here with their halves and last position.</p>
-            ) : (
-              recent.slice(0, 8).map((entry) => (
-                <div className="recent" key={entry.key}>
-                  <button
-                    type="button"
-                    disabled={exporting || !runtime.shell.canReopenByPath()}
-                    onClick={() => void reopen(entry.path)}
-                    title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
-                  >
-                    <span className="media-thumb"><StudioIcon name="film" size={22} /></span><span className="media-name">{entry.name}</span>
-                  </button>
-                  <span className="muted">
-                    {formatClock(entry.lastPositionSeconds)} / {formatClock(entry.durationSeconds)}
-                  </span>
+          <section className="clip-library" aria-label="Clip folders">
+            <div className="panel-heading"><StudioIcon name="layers" /><span>Clip folders</span><span className="muted">{ticked.length}/{library.clips.length} ticked</span></div>
+            <div className="row library-actions">
+              <button type="button" disabled={exporting || !library.clips.length} onClick={() => setLibrary(selectClips(library, true))}>Select all</button>
+              <button type="button" disabled={exporting || !ticked.length} onClick={() => setLibrary(selectClips(library, false))}>Clear</button>
+            </div>
+            {library.folders.map((folder) => {
+              const clips = library.clips.filter((c) => c.folderId === folder.id);
+              const open = !closedFolders.includes(folder.id);
+              return (
+                <div className="folder" key={folder.id}>
+                  <div className="folder-head">
+                    <input type="checkbox" aria-label={`Select folder ${folder.name}`} checked={clips.length > 0 && clips.every((c) => c.selected)} disabled={exporting || !clips.length} onChange={(e) => setLibrary(selectClips(library, e.target.checked, folder.id))} />
+                    <button type="button" className="folder-name" aria-expanded={open} onClick={() => setClosedFolders(open ? [...closedFolders, folder.id] : closedFolders.filter((id) => id !== folder.id))}>
+                      <span className="chevron">{open ? "▾" : "▸"}</span>{folder.name}
+                    </button>
+                    <span className="muted">{clips.length}</span>
+                    {!clips.length && library.folders.length > 1 && <button type="button" className="ghost" aria-label={`Delete folder ${folder.name}`} disabled={exporting} onClick={() => setLibrary(removeFolder(library, folder.id))}>×</button>}
+                  </div>
+                  {open && clips.map((clip) => (
+                    <div className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id}>
+                      <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
+                      <button type="button" className="clip-open" disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
+                        <strong>{clip.name}</strong>
+                        <small>{formatClock(clip.start)} → {formatClock(clip.end)}</small>
+                      </button>
+                      <button type="button" className="ghost" aria-label={`Remove ${clip.name}`} disabled={exporting} onClick={() => setLibrary(removeClip(library, clip.id))}>×</button>
+                    </div>
+                  ))}
+                  {open && !clips.length && <p className="folder-empty">No clips yet</p>}
                 </div>
+              );
+            })}
+            <form className="new-folder" onSubmit={(e) => { e.preventDefault(); createFolder(); }}>
+              <input aria-label="New folder name" placeholder="New folder…" value={newFolder} disabled={exporting} onChange={(e) => setNewFolder(e.target.value)} />
+              <button type="submit" disabled={exporting || !newFolder.trim()}>Add</button>
+            </form>
+          </section>
+
+          <div className="card">
+            <div className="label">Match videos</div>
+            {recent.length === 0 ? (
+              <p className="hint">Videos you open are remembered here.</p>
+            ) : (
+              recent.slice(0, 6).map((entry) => (
+                <button
+                  key={entry.key}
+                  type="button"
+                  className={`source-row ${file?.path === entry.path ? "active" : ""}`}
+                  disabled={exporting || !runtime.shell.canReopenByPath()}
+                  onClick={() => void reopen(entry.path)}
+                  title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
+                >
+                  <StudioIcon name="film" size={15} /><span className="media-name">{entry.name}</span><span className="muted">{formatClock(entry.durationSeconds)}</span>
+                </button>
               ))
             )}
           </div>
@@ -383,7 +499,7 @@ export function Studio({
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
           {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} /><LayersPanel store={editor} engine={engine} /></>}
-          {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} /><details className="advanced"><summary>Advanced player isolation</summary>          {engine && (
+          {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /><details className="advanced"><summary>Advanced player isolation</summary>          {engine && (
             <TrackingPanel
               tracker={tracker}
               store={tracks}
@@ -403,14 +519,18 @@ export function Studio({
           {panel === "export" && <>
           <div className="card">
             <div className="label">Export MP4 · 16:9 · 60 fps</div>
-            <label className="field">Start (seconds)<input type="number" min="0" max={video.durationSeconds} value={exportStart} disabled={exporting} onChange={(e) => setExportStart(Number(e.target.value))} /></label>
-            <label className="field">End (seconds)<input type="number" min="0" max={video.durationSeconds} value={exportEnd} disabled={exporting} onChange={(e) => setExportEnd(Number(e.target.value))} /></label>
-            <div className="row"><button disabled={!file || exporting} onClick={() => setExportStart(video.currentTime)}>Set start here</button><button disabled={!file || exporting} onClick={() => setExportEnd(video.currentTime)}>Set end here</button></div>
+            <p className="export-summary" role="status">
+              {ticked.length
+                ? <><strong>{ticked.length} {ticked.length === 1 ? "clip" : "clips"}</strong> ticked · {formatClock(sequenceDuration(ticked))}</>
+                : <>No clips ticked. The current IN → OUT range ({formatClock(exportStart)} → {formatClock(exportEnd)}) will be exported.</>}
+            </p>
+            <div className="mode-choice" role="radiogroup" aria-label="Export as">
+              <label className={exportMode === "merged" ? "active" : ""}><input type="radio" name="export-mode" checked={exportMode === "merged"} disabled={exporting || !ticked.length} onChange={() => setExportMode("merged")} /><span><strong>One video</strong><small>All ticked clips joined in order</small></span></label>
+              <label className={exportMode === "separate" ? "active" : ""}><input type="radio" name="export-mode" checked={exportMode === "separate"} disabled={exporting || !ticked.length} onChange={() => setExportMode("separate")} /><span><strong>Separate files</strong><small>One MP4 per clip, named by folder</small></span></label>
+            </div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
-            <button type="button" disabled={!file || exporting} onClick={addToSequence}>Add range to sequence</button>
-            {sequence.length > 0 && <p className="hint">Exporting {sequence.length} clips · {formatClock(sequenceDuration(sequence))}. Arrange clips in the timeline.</p>}
-            <p className="hint">Frame-by-frame rendering; audio comes from the original trimmed sources. Keep the window visible. Lower-rate sources retain their original motion detail.</p>
-            {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
+            <p className="hint">Drawings are rendered into every clip and the original sound is kept. Keep this window visible while it renders.</p>
+ aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
               <button type="button" onClick={() => void exportStill()} disabled={!file || exporting}>
@@ -481,7 +601,7 @@ export function Studio({
           </Viewer>
           {engine && (
             <div className="controls">
-              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} onStart={setExportStart} onEnd={setExportEnd} clips={sequence} onClips={setSequence} onAdd={addToSequence} disabled={exporting} />
+              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} onStart={setExportStart} onEnd={setExportEnd} clips={ticked} folders={library.folders} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} disabled={exporting} />
               <Transport
                 engine={engine}
                 fullscreen={fullscreen}
@@ -504,25 +624,6 @@ export function Studio({
         <span>·</span>
         <span>Videos and projects: this computer only</span>
       </footer>
-    </div>
-  );
-}
-
-function ClipCard({ engine }: { engine: VideoEngine }) {
-  const state = useVideoState(engine.store);
-  return (
-    <div className="card">
-      <div className="label">Clip</div>
-      {state.file && state.status === "ready" ? (
-        <p style={{ fontSize: 12, margin: 0, lineHeight: 1.6 }}>
-          {state.file.name}
-          <br />
-          {state.width}×{state.height} · {formatClock(state.durationSeconds)}
-          {state.file.sizeBytes ? ` · ${state.file.sizeBytes >= 1024 ** 3 ? `${(state.file.sizeBytes / 1024 ** 3).toFixed(2)} GB` : `${Math.round(state.file.sizeBytes / 1024 ** 2)} MB`}` : ""}
-        </p>
-      ) : (
-        <p className="hint">{state.status === "loading" ? "Reading video…" : "No video open yet."}</p>
-      )}
     </div>
   );
 }

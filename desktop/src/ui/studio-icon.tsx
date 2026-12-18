@@ -11,6 +11,7 @@ const paths: Record<IconName, string> = {
   ellipse: "M20 12a8 5 0 1 1-16 0 8 5 0 1 1 16 0Z",
   polygon: "m12 3 9 7-4 11H5L3 9l9-6Z",
   line: "M4 20 20 4",
+  formation: "M5.5 15.5 10 9m3.6 0 4.9 6.5M6 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm8-10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm8 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z",
   spotlight: "M12 3v2m7 1-2 2M5 6l2 2M3 12h2m14 0h2M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM8 21h8",
   text: "M4 5h16M12 5v15M8 20h8M4 5v3m16-3v3",
   measurement: "m3 15 12-12 6 6L9 21l-6-6Zm6-6 3 3m0-6 3 3m-9 3 3 3",

@@ -15,7 +15,7 @@ import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { add, translate, update, type EditorStore } from "./document";
 import { arrowHead, cubicAt, dashArray, distance, simplify } from "./geometry";
-import { createAnnotation, largeEnough, TOOLS, type ToolId } from "./tools";
+import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 
 export function useEditorState(store: EditorStore) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -123,11 +123,11 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
         event.stopImmediatePropagation();
         setDraft(null);
       }
-      if (event.key === "Enter" && draft && tool === "polygon") finish(draft);
+      if (event.key === "Enter" && draft && def.mode === "polygon") finish(draft);
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [draft, tool, finish]);
+  }, [draft, def.mode, finish]);
 
   useEffect(() => setDraft(null), [tool]);
 
@@ -266,7 +266,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       onTouchMove={onStageMove}
       onMouseUp={onStageUp}
       onTouchEnd={onStageUp}
-      onDblClick={() => draft && tool === "polygon" && finish(draft.slice(0, -1).length >= 3 ? draft.slice(0, -1) : draft)}
+      onDblClick={() => draft && def.mode === "polygon" && finish(draft.slice(0, -1).length >= minimumPoints(tool) ? draft.slice(0, -1) : draft)}
     >
       {LAYERS.flatMap((layer) => {
         const layerNode = (
@@ -485,6 +485,19 @@ export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, dra
           hitStrokeWidth={hit}
           {...glow}
         />
+      </Group>
+    );
+  }
+
+  if (a.kind === "formation") {
+    // Players of one unit linked by a glowing line, each standing on a flat ground ring.
+    const ring = Math.max(10, sw * 3.4);
+    return (
+      <Group {...common}>
+        <Line points={a.points.flatMap(px)} stroke={s.stroke} strokeWidth={sw} dash={dash} lineCap="round" lineJoin="round" hitStrokeWidth={hit} shadowColor={selected ? HANDLE : s.stroke} shadowBlur={selected ? 10 : sw * 2.5} shadowOpacity={0.9} />
+        {a.points.map((p, i) => (
+          <Ellipse key={i} x={p.x * W} y={p.y * H} radiusX={ring} radiusY={ring * 0.42} stroke={s.stroke} strokeWidth={Math.max(2, sw * 0.6)} fill={rgba(s.stroke, Math.max(0.12, s.fillOpacity))} shadowColor={s.stroke} shadowBlur={sw * 2} shadowOpacity={0.7} listening={false} />
+        ))}
       </Group>
     );
   }

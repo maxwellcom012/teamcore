@@ -97,10 +97,30 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
       });
     },
 
-    async convertSequenceToMp4(cachePaths, suggestedName, audioSources) {
+    async pickExportFile(suggestedName) {
       if (!runningInTauri()) return desktopOnly();
-      const { save } = await import("@tauri-apps/plugin-dialog");
-      const outputPath = await save({ defaultPath: suggestedName, filters: [{ name: "MP4 video", extensions: ["mp4"] }] });
+      return attempt("export", "The export file could not be chosen.", async () => {
+        const { save } = await import("@tauri-apps/plugin-dialog");
+        return save({ defaultPath: suggestedName, filters: [{ name: "MP4 video", extensions: ["mp4"] }] });
+      });
+    },
+
+    async pickExportFolder() {
+      if (!runningInTauri()) return desktopOnly();
+      return attempt("export", "The export folder could not be chosen.", async () => {
+        const { open } = await import("@tauri-apps/plugin-dialog");
+        const picked = await open({ directory: true, multiple: false, title: "Choose a folder for the exported clips" });
+        return typeof picked === "string" ? picked : null;
+      });
+    },
+
+    async convertSequenceToMp4(cachePaths, suggestedName, audioSources, chosenPath) {
+      if (!runningInTauri()) return desktopOnly();
+      let outputPath = chosenPath ?? null;
+      if (!outputPath) {
+        const { save } = await import("@tauri-apps/plugin-dialog");
+        outputPath = await save({ defaultPath: suggestedName, filters: [{ name: "MP4 video", extensions: ["mp4"] }] });
+      }
       if (!outputPath) return ok("");
       return attempt("export", "The sequence could not be exported to MP4.", async () => {
         const { invoke } = await import("@tauri-apps/api/core");
