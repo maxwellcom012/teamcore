@@ -1,4 +1,4 @@
-import { copyFileSync, chmodSync, mkdirSync, existsSync } from "node:fs";
+import { copyFileSync, chmodSync, mkdirSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -20,6 +20,43 @@ mkdirSync(output, { recursive: true });
 // Tauri preserves these resources inside Contents/Resources/ffmpeg-libs on macOS.
 const libraries = path.join(root, "src-tauri", "ffmpeg-libs");
 mkdirSync(libraries, { recursive: true });
+// Keeps the bundled resource folder non-empty on platforms with self-contained FFmpeg builds.
+writeFileSync(path.join(libraries, "README.txt"), "Shared libraries required by the bundled FFmpeg tools.\n");
+
+// Chocolatey puts small launcher shims on PATH that only work on the build machine;
+// the installer must ship the real program, so look it up inside the package folder.
+const MIN_REAL_BINARY_BYTES = 1024 * 1024;
+function findLargest(directory, filename) {
+  let best = null;
+  for (const entry of readdirSync(directory, { withFileTypes: true })) {
+    const full = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      const nested = findLargest(full, filename);
+      if (nested && (!best || nested.size > best.size)) best = nested;
+    } else if (entry.name.toLowerCase() === filename.toLowerCase()) {
+      const size = statSync(full).size;
+      if (!best || size > best.size) best = { file: full, size };
+    }
+  }
+  return best;
+}
+function resolveWindowsBinary(found, executable) {
+  if (statSync(found).size >= MIN_REAL_BINARY_BYTES) return found;
+  const chocolatey = process.env.ChocolateyInstall || "C:\\ProgramData\\chocolatey";
+  const packages = path.join(chocolatey, "lib");
+  let best = null;
+  if (existsSync(packages)) {
+    for (const entry of readdirSync(packages, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.toLowerCase().startsWith("ffmpeg")) continue;
+      const candidate = findLargest(path.join(packages, entry.name), executable);
+      if (candidate && (!best || candidate.size > best.size)) best = candidate;
+    }
+  }
+  if (!best || best.size < MIN_REAL_BINARY_BYTES) {
+    throw new Error(`${executable} on PATH is a launcher shim and the real program was not found`);
+  }
+  return best.file;
+}
 const visited = new Set();
 const librarySources = new Map();
 function macDependencies(file) {
@@ -65,11 +102,12 @@ function bundleMacDependencies(source, destination, isExecutable) {
 for (const name of ["ffmpeg", "ffprobe"]) {
   const executable = process.platform === "win32" ? `${name}.exe` : name;
   const locator = process.platform === "win32" ? "where" : "which";
-  const source = execFileSync(locator, [executable], { encoding: "utf8" })
+  const located = execFileSync(locator, [executable], { encoding: "utf8" })
     .split(/\r?\n/)
     .map((line) => line.trim())
     .find(Boolean);
-  if (!source) throw new Error(`${executable} was not found on PATH`);
+  if (!located) throw new Error(`${executable} was not found on PATH`);
+  const source = process.platform === "win32" ? resolveWindowsBinary(located, executable) : located;
   const suffix = process.platform === "win32" ? ".exe" : "";
   const destination = path.join(output, `${name}-${triple}${suffix}`);
   copyFileSync(source, destination);
