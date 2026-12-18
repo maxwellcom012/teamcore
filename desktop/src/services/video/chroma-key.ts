@@ -15,41 +15,71 @@ export interface ChromaKeySettings {
 export const DEFAULT_CHROMA_KEY: ChromaKeySettings = {
   enabled: false,
   threshold: 0.045,
-  softness: 0.085,
+  softness: 0.1,
   keyColor: null,
-  tolerance: 0.06,
+  tolerance: 0.12,
 };
 
 type Rgb = readonly [number, number, number];
 const luma = (c: Rgb) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
 const cb = (c: Rgb) => -0.169 * c[0] - 0.331 * c[1] + 0.5 * c[2];
 const cr = (c: Rgb) => 0.5 * c[0] - 0.419 * c[1] - 0.081 * c[2];
+/** Below this brightness colour is unreliable: hair, boots and black kits stay in front. */
+const DARK_FLOOR = 0.05;
+const DARK_CEILING = 0.11;
 
-/**
- * Sampled-grass key: compares colour (not brightness) with the sampled pitch,
- * scaling the reference with brightness so shaded and sunlit grass both key.
- * Returns how much of the pixel is kept (1 = player, 0 = grass).
- */
-export function sampledForegroundAlpha(pixel: Rgb, key: Rgb, tolerance: number, softness: number): number {
-  const scale = Math.min(1.6, Math.max(0.4, luma(pixel) / Math.max(0.00001, luma(key))));
-  const d = Math.hypot(cb(pixel) - cb(key) * scale, cr(pixel) - cr(key) * scale);
-  return smoothstep(tolerance, tolerance + Math.max(0.005, softness), d);
+/** How far a pixel's hue is from the sampled grass, independent of brightness. */
+function grassDistance(pixel: Rgb, key: Rgb): number {
+  const py = Math.max(DARK_FLOOR, luma(pixel));
+  const ky = Math.max(DARK_FLOOR, luma(key));
+  return Math.hypot(cb(pixel) / py - cb(key) / ky, cr(pixel) / py - cr(key) / ky);
 }
 
 /**
- * Finds this pitch's grass colour: the median of the green-dominant pixels of a
- * frame (RGBA bytes). Null when too little of the frame is grass to trust it.
+ * Sampled-grass key: compares hue (colour divided by brightness) with the
+ * sampled pitch, so shaded and sunlit grass both key while white lines, dark
+ * skin, hair and black kits stay. Returns how much of the pixel is kept
+ * (1 = player, 0 = grass).
  */
-export function sampleGrassColor(rgba: Uint8ClampedArray | Uint8Array): [number, number, number] | null {
-  const reds: number[] = [], greens: number[] = [], blues: number[] = [];
+export function sampledForegroundAlpha(pixel: Rgb, key: Rgb, tolerance: number, softness: number): number {
+  const grass = 1 - smoothstep(tolerance, tolerance + Math.max(0.005, softness), grassDistance(pixel, key));
+  return 1 - grass * smoothstep(DARK_FLOOR, DARK_CEILING, luma(pixel));
+}
+
+export interface GrassSample {
+  readonly color: [number, number, number];
+  /** Colour range that covers this pitch's own light and shade. */
+  readonly tolerance: number;
+}
+
+/**
+ * Reads this pitch from a frame (RGBA bytes, row by row): the median of the
+ * green pixels in the lower part of the picture, where the pitch is, plus how
+ * much that grass varies. Null when too little of the frame is grass.
+ */
+export function sampleGrass(rgba: Uint8ClampedArray | Uint8Array): GrassSample | null {
   const total = Math.floor(rgba.length / 4);
-  for (let i = 0; i < total; i += 1) {
-    const r = rgba[i * 4]!, g = rgba[i * 4 + 1]!, b = rgba[i * 4 + 2]!;
-    if (g > r * 1.08 && g > b * 1.08 && g > 40) { reds.push(r); greens.push(g); blues.push(b); }
-  }
-  if (!total || reds.length / total < 0.15) return null;
-  const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)]! / 255;
-  return [median(reds), median(greens), median(blues)];
+  const collect = (from: number) => {
+    const reds: number[] = [], greens: number[] = [], blues: number[] = [];
+    for (let i = from; i < total; i += 1) {
+      const r = rgba[i * 4]!, g = rgba[i * 4 + 1]!, b = rgba[i * 4 + 2]!;
+      if (g > r * 1.02 && g > b * 1.15 && g > 40) { reds.push(r); greens.push(g); blues.push(b); }
+    }
+    return { reds, greens, blues, share: total > from ? reds.length / (total - from) : 0 };
+  };
+  // Trees and stands sit at the top of a match picture; prefer the lower part.
+  let found = collect(Math.floor(total * 0.35));
+  if (found.share < 0.15) found = collect(0);
+  if (!total || found.share < 0.15) return null;
+  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]! / 255;
+  const color: [number, number, number] = [median(found.reds), median(found.greens), median(found.blues)];
+  const distances = found.reds.map((r, i) => grassDistance([r / 255, found.greens[i]! / 255, found.blues[i]! / 255], color)).sort((a, b) => a - b);
+  const spread = distances[Math.floor(distances.length * 0.95)] ?? 0.1;
+  return { color, tolerance: Math.min(0.24, Math.max(0.08, spread * 1.1)) };
+}
+
+export function sampleGrassColor(rgba: Uint8ClampedArray | Uint8Array): [number, number, number] | null {
+  return sampleGrass(rgba)?.color ?? null;
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
@@ -86,6 +116,7 @@ precision highp float;
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uFrame;
+uniform vec2 uTexel;
 uniform float uThreshold;
 uniform float uSoftness;
 uniform float uSampled;
@@ -97,22 +128,39 @@ float smoothUnit(float a, float b, float v) {
   float t = clamp((v - a) / max(0.00001, b - a), 0.0, 1.0);
   return t * t * (3.0 - 2.0 * t);
 }
+// 1 = grass, 0 = keep.
+float grassAt(vec2 uv) {
+  vec3 c = texture(uFrame, uv).rgb;
+  float y = lumaOf(c);
+  float keyed;
+  if (uSampled > 0.5) {
+    float d = distance(chromaOf(c) / max(${DARK_FLOOR}, y), chromaOf(uKey) / max(${DARK_FLOOR}, lumaOf(uKey)));
+    keyed = 1.0 - smoothUnit(uTolerance, uTolerance + uSoftness, d);
+  } else {
+    float maxOther = max(c.r, c.b);
+    keyed = smoothUnit(uThreshold, uThreshold + uSoftness, c.g - maxOther)
+      * smoothUnit(1.01, 1.12, c.g / max(0.00001, maxOther));
+  }
+  return keyed * smoothUnit(${DARK_FLOOR}, ${DARK_CEILING}, y);
+}
 void main() {
   vec4 source = texture(uFrame, vUv);
-  float maxOther = max(source.r, source.b);
-  float excess = source.g - maxOther;
-  float dominance = source.g / max(0.00001, maxOther);
-  float keyed = smoothUnit(uThreshold, uThreshold + uSoftness, excess)
-    * smoothUnit(1.01, 1.12, dominance);
-  if (uSampled > 0.5) {
-    float scale = clamp(lumaOf(source.rgb) / max(0.00001, lumaOf(uKey)), 0.4, 1.6);
-    float d = distance(chromaOf(source.rgb), chromaOf(uKey) * scale);
-    keyed = 1.0 - smoothUnit(uTolerance, uTolerance + uSoftness, d);
+  // Neighbourhood vote: removes grass-texture speckle and pinholes inside players.
+  float centre = grassAt(vUv);
+  float sum = centre;
+  for (int dy = -1; dy <= 1; dy++) {
+    for (int dx = -1; dx <= 1; dx++) {
+      if (dx == 0 && dy == 0) continue;
+      sum += grassAt(vUv + vec2(float(dx), float(dy)) * uTexel);
+    }
   }
+  float keyed = smoothUnit(0.3, 0.7, 0.4 * centre + 0.6 * (sum / 9.0));
   // Suppress green fringe only in the feathered edge; player colours stay intact.
   float edge = keyed * (1.0 - keyed) * 4.0;
-  source.g = mix(source.g, min(source.g, maxOther * 1.08), edge);
-  outColor = vec4(source.rgb, source.a * (1.0 - keyed));
+  source.g = mix(source.g, min(source.g, max(source.r, source.b) * 1.08), edge);
+  float alpha = source.a * (1.0 - keyed);
+  // Premultiplied: a keyed pixel must add nothing to the picture underneath.
+  outColor = vec4(source.rgb * alpha, alpha);
 }`;
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -192,8 +240,11 @@ export function createChromaKeyForeground(
     async foregroundAt(_clock, size) {
       const source = getSource();
       if (!source || size.width < 1 || size.height < 1 || !initialise() || !canvas || !gl || !program) return null;
-      canvas.width = Math.max(1, Math.round(size.width));
-      canvas.height = Math.max(1, Math.round(size.height));
+      // Key at the video's own resolution so distant players keep their edges when exported.
+      const native = source as { videoWidth?: number; videoHeight?: number };
+      const scale = native.videoWidth && native.videoHeight ? Math.min(1, 1920 / native.videoWidth) : 0;
+      canvas.width = Math.max(1, Math.round(scale ? native.videoWidth! * scale : size.width));
+      canvas.height = Math.max(1, Math.round(scale ? native.videoHeight! * scale : size.height));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -202,6 +253,7 @@ export function createChromaKeyForeground(
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
       const settings = getSettings();
       gl.useProgram(program);
+      gl.uniform2f(gl.getUniformLocation(program, "uTexel"), 1 / canvas.width, 1 / canvas.height);
       gl.uniform1f(gl.getUniformLocation(program, "uThreshold"), settings.threshold);
       gl.uniform1f(gl.getUniformLocation(program, "uSoftness"), Math.max(0.005, settings.softness));
       const key = settings.keyColor;

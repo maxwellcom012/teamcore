@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { sampleGrassColor, type ChromaKeySettings } from "../services/video/chroma-key";
+import { sampleGrass, type ChromaKeySettings, type GrassSample } from "../services/video/chroma-key";
 
 /** Reads the current frame at a small size and returns this pitch's grass colour. */
-function sampleFrame(source: CanvasImageSource | null): [number, number, number] | null {
+function sampleFrame(source: CanvasImageSource | null): GrassSample | null {
   if (!source) return null;
   const canvas = document.createElement("canvas");
-  canvas.width = 192;
-  canvas.height = 108;
+  canvas.width = 480;
+  canvas.height = 270;
   const context = canvas.getContext("2d", { willReadFrequently: true });
   if (!context) return null;
   context.drawImage(source, 0, 0, canvas.width, canvas.height);
-  return sampleGrassColor(context.getImageData(0, 0, canvas.width, canvas.height).data);
+  return sampleGrass(context.getImageData(0, 0, canvas.width, canvas.height).data);
 }
 
 export function ChromaKeyPanel({
@@ -27,10 +27,10 @@ export function ChromaKeyPanel({
   const [note, setNote] = useState<string | null>(null);
   const match = () => {
     try {
-      const color = sampleFrame(getFrame());
-      if (!color) return setNote("Not enough grass in this frame. Move to a wide shot of the pitch and try again.");
+      const sample = sampleFrame(getFrame());
+      if (!sample) return setNote("Not enough grass in this frame. Move to a wide shot of the pitch and try again.");
       setNote(null);
-      onChange({ ...settings, enabled: true, keyColor: color });
+      onChange({ ...settings, enabled: true, keyColor: sample.color, tolerance: sample.tolerance });
     } catch {
       setNote("This frame could not be read.");
     }
@@ -67,7 +67,7 @@ export function ChromaKeyPanel({
           {settings.keyColor ? (
             <label className="range-label">
               Grass range
-              <input aria-label="Grass colour range" type="range" min="0.02" max="0.16" step="0.005" value={settings.tolerance} onChange={(event) => onChange({ ...settings, tolerance: Number(event.target.value) })} />
+              <input aria-label="Grass colour range" type="range" min="0.04" max="0.3" step="0.005" value={settings.tolerance} onChange={(event) => onChange({ ...settings, tolerance: Number(event.target.value) })} />
             </label>
           ) : (
             <label className="range-label">
@@ -80,7 +80,7 @@ export function ChromaKeyPanel({
             <input aria-label="Chroma edge softness" type="range" min="0.02" max="0.16" step="0.005" value={settings.softness} onChange={(event) => onChange({ ...settings, softness: Number(event.target.value) })} />
           </label>
           {settings.keyColor && <button type="button" disabled={disabled} onClick={() => onChange({ ...settings, keyColor: null })}>Use generic green</button>}
-          <p className="hint">Kits close to the grass colour can still become see-through; narrow the range if a player fades.</p>
+          <p className="hint">The range is set from this pitch automatically. Narrow it if a green kit fades; widen it if patches of grass stay in front.</p>
         </>
       )}
     </div>

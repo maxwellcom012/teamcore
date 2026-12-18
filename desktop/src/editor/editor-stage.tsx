@@ -56,6 +56,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   const [cursor, setCursor] = useState<Point | null>(null);
   const [fgImage, setFgImage] = useState<CanvasImageSource | null>(null);
   const trRef = useRef<Konva.Transformer | null>(null);
+  const fgLayerRef = useRef<Konva.Layer | null>(null);
   const dragOrigins = useRef(new Map<string, { x: number; y: number }>());
   const def = TOOLS.find((t) => t.id === tool)!;
   const W = width;
@@ -70,7 +71,10 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     }
     let cancelled = false;
     void foreground.foregroundAt(engine.frameClock(), { width: W, height: H }).then((img) => {
-      if (!cancelled) setFgImage(img);
+      if (cancelled) return;
+      setFgImage(img);
+      // The provider reuses one canvas, so the layer must be told its pixels changed.
+      fgLayerRef.current?.batchDraw();
     });
     return () => {
       cancelled = true;
@@ -301,7 +305,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
         if (layer !== "ground") return [layerNode];
         return [
           layerNode,
-          <Layer key="player_foreground" name="player_foreground" listening={false}>
+          <Layer key="player_foreground" name="player_foreground" listening={false} ref={fgLayerRef}>
             {fgImage && <KImage image={fgImage as HTMLCanvasElement} width={W} height={H} />}
           </Layer>,
         ];

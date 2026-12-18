@@ -205,5 +205,8 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Formation line tool (N): click players, Enter to finish; glowing link with ground rings.
 - [x] Grass isolation matches the real pitch colour from the current frame (shade-aware), with a range control.
 - [x] Checked in the browser preview (folders, ticking, formation, pitch match) and 46 desktop tests; real export must be confirmed in the installed Windows/macOS build.
-- [ ] Waiting on user: rebuild the installer from GitHub Actions and confirm export on a real match file.
-- [ ] Later: faster export for long clips (native FFmpeg frame pipeline), 3D perspective rings, player-aware isolation.
+- [x] Isolation rebuilt and checked on the user's real match clip (1080p, 50 fps): hue-based key that keeps hair, dark skin, black kits, the ball and pitch lines; range set automatically from the pitch; pitch detection now accepts sunlit yellowish grass; cut-out rendered at video resolution.
+- [x] Fixed two isolation faults seen on the real clip: turning it on tinted the whole pitch, and the cut-out stayed frozen on old player positions during playback.
+- [x] All 13 drawing tools drawn on the real clip with isolation on; a real 1920x1080 60 fps H.264 file was rendered in the preview and its frames inspected (drawings stay behind moving players). 48 desktop tests.
+- [ ] Waiting on user: rebuild the installer from GitHub Actions and confirm save-to-disk, audio and multi-clip joining in the installed Windows/macOS build (those steps cannot run in the preview).
+- [ ] Later: drawings that follow the camera when it pans (pitch tracking), faster export for long clips (native FFmpeg frame pipeline), kits the same green as the grass (needs player-aware isolation).

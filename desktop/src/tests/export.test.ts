@@ -18,7 +18,7 @@ describe('local high-quality export rules', () => {
 import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, restoreLibrary, selectClips, selectedClips } from '../services/export/clip-library';
 import { createAnnotation, largeEnough } from '../editor/tools';
 import { DEFAULT_STYLE } from '../editor/tools';
-import { sampledForegroundAlpha, sampleGrassColor } from '../services/video/chroma-key';
+import { sampledForegroundAlpha, sampleGrass, sampleGrassColor } from '../services/video/chroma-key';
 
 describe('clip folders', () => {
   const file = { path: 'match.mp4', name: 'match.mp4', sourceUrl: 'u' };
@@ -81,6 +81,22 @@ describe('sampled grass key', () => {
     expect(sampledForegroundAlpha([0.9, 0.9, 0.9], grass, 0.06, 0.08)).toBeGreaterThan(0.5);
     expect(sampledForegroundAlpha([0.8, 0.1, 0.1], grass, 0.06, 0.08)).toBe(1);
     expect(sampledForegroundAlpha([0.1, 0.2, 0.7], grass, 0.06, 0.08)).toBe(1);
+  });
+  it('keeps dark hair, dark skin, black kit and white lines on a real sunlit pitch', () => {
+    const pitch: [number, number, number] = [0.51, 0.569, 0.153];
+    expect(sampledForegroundAlpha([0.2, 0.24, 0.07], pitch, 0.12, 0.1)).toBe(0); // player's shadow on the grass
+    expect(sampledForegroundAlpha([0.06, 0.05, 0.05], pitch, 0.12, 0.1)).toBe(1); // hair / boots
+    expect(sampledForegroundAlpha([0.1, 0.1, 0.1], pitch, 0.12, 0.1)).toBe(1); // black kit
+    expect(sampledForegroundAlpha([0.36, 0.22, 0.15], pitch, 0.12, 0.1)).toBe(1); // dark skin
+    expect(sampledForegroundAlpha([0.95, 0.95, 0.9], pitch, 0.12, 0.1)).toBe(1); // pitch line
+  });
+  it('reads the pitch from the lower picture and sets a range from its own variation', () => {
+    const frame = new Uint8ClampedArray(4000);
+    for (let i = 0; i < 1000; i++) frame.set(i < 350 ? [20, 90, 30, 255] : i % 2 ? [130, 145, 40, 255] : [124, 150, 44, 255], i * 4);
+    const sample = sampleGrass(frame)!;
+    expect(sample.color[1]).toBeGreaterThan(0.5); // the pitch, not the dark trees above it
+    expect(sample.tolerance).toBeGreaterThanOrEqual(0.08);
+    expect(sample.tolerance).toBeLessThanOrEqual(0.24);
   });
   it('samples the pitch colour and refuses frames with too little grass', () => {
     const frame = new Uint8ClampedArray(400);
