@@ -37,7 +37,8 @@ jobs:
       - run: bun run prepare:ffmpeg
         env:
           TAURI_TARGET_TRIPLE: ${{ matrix.target }}
-      - run: bunx --package @typescript/native-preview tsgo --noEmit
+      - name: Typecheck desktop
+        run: bun run typecheck
       - run: bun run test --maxWorkers=2
       - run: bun run tauri build --target ${{ matrix.target }} --bundles dmg
       - name: Verify bundled processors start without Homebrew search paths

@@ -1,6 +1,6 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // The desktop shell loads the built bundle from the local filesystem,
 // so asset URLs must stay relative.
@@ -9,7 +9,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@desktop": path.resolve(__dirname, "./src"),
+      "@desktop": fileURLToPath(new URL("./src", import.meta.url)),
     },
   },
   server: {

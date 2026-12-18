@@ -138,6 +138,7 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [ ] Replace telestration chroma/background masking with instance masks, tracking, manual refinement, reliable erasing, and full-window video drawing.
 
 ## TeamCore Desktop Studio (Tauri + React, folder `desktop/`)
+- [x] Fix clean-runner desktop configuration type errors: explicit Node typings, ESM configuration paths and named project typecheck steps in both native workflows. Verified frozen-lockfile install, desktop typecheck, all 38 tests and Vite production packaging in a standalone temporary directory without parent-project dependencies; native installer generation still requires GitHub Actions. Retain the supported macos-15-intel runner (macos-13 is retired).
 - [x] Redesign the desktop workspace with a visual tool dock, organized media/inspector panels and a trim/sequence timeline; verified local import, drawing/style, trim synchronization, sequence reorder/removal and panel switching with mocked browser sign-in at 1280×1800, 1280×800 and 1100×700. 38 desktop tests, desktop typecheck and interface build passed; real native account/export and installers remain pending below.
 - [x] Phase 1 foundation: desktop shell, video engine, telestration engine, segmentation contract, cloud sync, export engine, config, logging, error handling, tests.
 - [x] Local desktop source handling, GPU chroma-key effect, drawing/text tools, trimmed frame-by-frame 1080p60 video rendering and original-audio mux path.
