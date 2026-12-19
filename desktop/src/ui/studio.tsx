@@ -13,12 +13,18 @@ import type {
 import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
-import { createChromaKeyForeground, DEFAULT_CHROMA_KEY } from "../services/video/chroma-key";
+import { createChromaKeyForeground, DEFAULT_CHROMA_KEY, modelFor } from "../services/video/chroma-key";
+import { edgeRamp, haldClut, HALD_SIDE, samplePitch, type FramePixels } from "../services/video/pitch-model";
+import { encoderCandidates } from "../services/export/native-export";
+import { ExportCancelled, runExport } from "../services/export/export-runner";
+import { renderAnnotationsPng } from "../editor/offscreen-render";
+import { addButton, buttonForKey, defaultBoard, finishTag, restoreBoard, startTag, type ActiveTag, type TagBoard, type TagButton } from "../services/tagging/board";
+import { TaggingBoard } from "./tagging-board";
 import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
-import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, restoreLibrary, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
+import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
 import { EditTimeline } from "./edit-timeline";
-import { ChromaKeyPanel } from "./chroma-key-panel";
+import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
@@ -58,6 +64,16 @@ export function Studio({
   const ticked = useMemo(() => selectedClips(library), [library]);
   const [exporting, setExporting] = useState(false);
   const captureActive = useRef(false);
+  const cancelExport = useRef(false);
+  const [board, setBoard] = useState<TagBoard>(() => defaultBoard(EMPTY_LIBRARY.folders));
+  const [boardReady, setBoardReady] = useState(false);
+  const [activeTags, setActiveTags] = useState<readonly ActiveTag[]>([]);
+  const boardRef = useRef(board);
+  boardRef.current = board;
+  const activeTagsRef = useRef(activeTags);
+  activeTagsRef.current = activeTags;
+  const activeClipRef = useRef(activeClip);
+  activeClipRef.current = activeClip;
   const [exportProgress, setExportProgress] = useState(0);
   const [exportMessage, setExportMessage] = useState<string | null>(null);
   const recent = useSyncExternalStore(runtime.mediaIndex.subscribe, () => runtime.mediaIndex.list());
@@ -117,6 +133,108 @@ export function Studio({
   }, [library.folders, saveFolder]);
   const clipKey = file && video.status === "ready" ? mediaKey(file) : null;
 
+  // Tagging board layout: read once the folders are known, saved shortly after every change.
+  useEffect(() => {
+    if (!libraryReady) return;
+    let cancelled = false;
+    void kv.read(`tagging/${session.userId}.json`).catch(() => null).then((raw) => {
+      if (cancelled) return;
+      setBoard(restoreBoard(raw, library.folders));
+      setBoardReady(true);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kv, libraryReady, session.userId]);
+  useEffect(() => {
+    if (!boardReady) return;
+    const timer = setTimeout(() => void kv.write(`tagging/${session.userId}.json`, JSON.stringify(board)).catch(() => undefined), 400);
+    return () => clearTimeout(timer);
+  }, [board, boardReady, kv, session.userId]);
+
+  // An event belongs to one video: opening another video drops unfinished recordings.
+  useEffect(() => setActiveTags([]), [file?.path]);
+
+  /** Ends the given recordings and saves each as a clip in its button's folder. */
+  const finishTags = useCallback((tags: readonly ActiveTag[], discard = false) => {
+    if (!engine || !tags.length) return;
+    const state = engine.store.get();
+    const time = engine.currentTime();
+    setActiveTags((current) => current.filter((t) => !tags.includes(t)));
+    const source = state.file;
+    if (discard || !source) return;
+    setLibrary((lib) => {
+      let next = lib;
+      for (const tag of tags) {
+        const button = boardRef.current.buttons.find((b) => b.id === tag.buttonId);
+        const range = button ? finishTag(tag, button, time, state.durationSeconds) : null;
+        if (!button || !range) continue;
+        try {
+          if (!next.folders.some((f) => f.id === button.folderId)) next = addFolder(next, button.folderId, button.label);
+          next = addClip(next, { id: crypto.randomUUID(), file: source, ...range, duration: state.durationSeconds, folderId: button.folderId });
+        } catch { /* an invalid range is simply not saved */ }
+      }
+      return next;
+    });
+  }, [engine]);
+
+  /** First press starts recording the event at the playhead; the second press ends it. */
+  const pressTag = useCallback((button: TagButton) => {
+    if (!engine || captureActive.current || engine.store.get().status !== "ready") return;
+    (document.activeElement as HTMLElement | null)?.blur();
+    const running = activeTagsRef.current.find((t) => t.buttonId === button.id);
+    if (running) return finishTags([running]);
+    setActiveTags((current) => [...current, startTag(button, engine.currentTime())]);
+    if (!engine.store.get().playing) void engine.play();
+  }, [engine, finishTags]);
+
+  // Space ends the running events, Esc discards them, a button's key presses it.
+  useEffect(() => {
+    if (!engine) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (captureActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      const tags = activeTagsRef.current;
+      if (tags.length && (event.key === " " || event.key === "Escape")) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        finishTags(tags, event.key === "Escape");
+        return;
+      }
+      const button = buttonForKey(boardRef.current, event.key);
+      if (button && engine.store.get().status === "ready") {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        pressTag(button);
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [engine, finishTags, pressTag]);
+
+  const addTagButton = () => {
+    const id = crypto.randomUUID();
+    let n = library.folders.length + 1;
+    while (library.folders.some((f) => f.name.toLowerCase() === `event ${n}`)) n += 1;
+    setLibrary(addFolder(library, id, `Event ${n}`));
+    setBoard(addButton(board, { id: `tag-${id}`, label: `Event ${n}`, folderId: id }));
+  };
+
+  /** A renamed button renames its folder while the two still share a name. */
+  const updateBoard = useCallback((next: TagBoard) => {
+    const previous = boardRef.current;
+    setBoard(next);
+    for (const button of next.buttons) {
+      const before = previous.buttons.find((b) => b.id === button.id);
+      if (!before || before.label === button.label || !button.label.trim()) continue;
+      setLibrary((lib) => {
+        const folder = lib.folders.find((f) => f.id === button.folderId);
+        if (!folder || folder.name !== before.label) return lib;
+        try { return renameFolder(lib, folder.id, button.label); } catch { return lib; }
+      });
+    }
+  }, []);
+
   useEffect(() => {
     if (!clipKey) {
       editor.load(emptyScene("none"));
@@ -136,7 +254,7 @@ export function Studio({
   }, [clipKey, editor, kv, runtime]);
 
   useEditorShortcuts(editor, setTool);
-  const onSize = useCallback((size: { width: number; height: number }) => setBox(size), []);
+  const onSize = useCallback((size: { width: number; height: number }) => { sizeRef.current = size; setBox(size); }, []);
 
   // Keep the local index in step with the engine (marks, fps, last position).
   useEffect(() => {
@@ -312,8 +430,18 @@ export function Studio({
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (captureActive.current || (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))) return;
-      if (event.key === "[") setExportStart(engine.currentTime());
-      if (event.key === "]") setExportEnd(engine.currentTime());
+      if (event.key !== "[" && event.key !== "]") return;
+      const time = engine.currentTime();
+      if (event.key === "[") setExportStart(time);
+      else setExportEnd(time);
+      // With a saved clip open, the same keys move that clip's start and end.
+      const clipId = activeClipRef.current;
+      if (!clipId) return;
+      setLibrary((lib) => {
+        const clip = lib.clips.find((c) => c.id === clipId);
+        if (!clip || clip.file.path !== engine.store.get().file?.path) return lib;
+        try { return retimeClip(lib, clipId, event.key === "[" ? { start: time } : { end: time }); } catch { return lib; }
+      });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -323,7 +451,7 @@ export function Studio({
     if (!engine || !file || exporting) return;
     const jobs: ExportJob[] = ticked.length
       ? exportJobs(library, exportMode, exportQuality)
-      : [{ fileName: `TeamCore-${exportQuality}-60fps.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
+      : [{ fileName: `TeamCore-${exportQuality}.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
     const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
     if (!ticked.length && rangeError) return setError(rangeError);
     if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
@@ -334,56 +462,79 @@ export function Studio({
     if (!destination.value) return setExportMessage("Export cancelled; nothing was created.");
     const target = destination.value;
     captureActive.current = true;
+    cancelExport.current = false;
     setExporting(true);
     setExportProgress(0);
     setExportMessage(null);
     setError(null);
     try {
-      const entries: SequenceClip[] = jobs.flatMap((job) => [...job.clips]);
-      const rendered = new Map<string, string>();
-      const original = engine.store.get();
-      try {
-        for (const [index, entry] of entries.entries()) {
-          setExportMessage(`Rendering clip ${index + 1} of ${entries.length}…`);
-          if (engine.store.get().file?.path !== entry.file.path) {
-            await openMedia(entry.file);
-            if (engine.store.get().status !== "ready") throw new Error("A clip source could not be opened. Check that the video is still in the same place.");
-            editor.load(await loadScene(kv, mediaKey(entry.file), runtime.logger));
-            await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-          }
-          const result = await exporter.exportVideo({ timeSeconds: entry.start, startTime: entry.start, endTime: entry.end, size: exportDimensions(exportQuality), quality: exportQuality });
-          if (!result.ok) throw result.error;
-          const extension = result.value.mimeType.startsWith("video/mp4") ? "mp4" : "webm";
-          const cachePath = `exports/annotated-${Date.now()}-${index}.${extension}`;
-          const written = await runtime.shell.writeBinary(cachePath, result.value.bytes ?? new Uint8Array());
-          if (!written.ok) throw written.error;
-          rendered.set(entry.id, cachePath);
-          setExportProgress((index + 1) / entries.length * 0.9);
-        }
-      } finally {
-        if (original.file && engine.store.get().file?.path !== original.file.path) await openMedia(original.file);
-        await engine.seek(original.currentTime);
-      }
-      for (const [index, job] of jobs.entries()) {
-        setExportMessage(separate ? `Saving file ${index + 1} of ${jobs.length}…` : "Joining the clips…");
-        const converted = await runtime.mediaProcessor.convertSequenceToMp4(
-          job.clips.map((c) => rendered.get(c.id)!),
-          job.fileName,
-          job.clips.map((c) => ({ path: c.file.path, start: c.start, end: c.end })),
-          separate ? joinPath(target, job.fileName) : target,
-        );
-        if (!converted.ok) throw new Error(converted.error.userMessage);
-        setExportProgress(0.9 + (index + 1) / jobs.length * 0.1);
-      }
-      setExportMessage(separate ? `${jobs.length} clips saved in ${target}` : `Video saved: ${target}`);
+      const cache = await runtime.shell.cacheDirectory();
+      if (!cache.ok) throw new Error(cache.error.userMessage);
+      const workPath = (name: string) => joinPath(joinPath(cache.value, "exports"), name);
+      const writeWorkFile = async (name: string, bytes: Uint8Array) => {
+        const written = await runtime.shell.writeBinary(`exports/${name}`, bytes);
+        if (!written.ok) throw new Error(written.error.userMessage);
+        return workPath(name);
+      };
+      await writeWorkFile("export.txt", new TextEncoder().encode(new Date().toISOString()));
+      const settings = chromaRef.current;
+      const openPath = file.path;
+      const outcome = await runExport(
+        jobs,
+        { frame: exportDimensions(exportQuality), outputFor: (job) => (separate ? joinPath(target, job.fileName) : target), encoders: encoderCandidates(navigator.userAgent) },
+        {
+          runTool: async (tool, args, onLine) => {
+            const result = await runtime.mediaProcessor.runTool(tool, args, onLine);
+            if (!result.ok) throw new Error(result.error.userMessage);
+            return result.value;
+          },
+          writeWorkFile,
+          workPath,
+          sceneFor: async (source, info) => {
+            if (source.path === openPath) return { scene: editor.get().scene, frameRate: engine.store.get().frameRate };
+            const described = await runtime.shell.openPath(source.path);
+            const key = mediaKey(described.ok ? described.value : source);
+            return { scene: await loadScene(kv, key, runtime.logger), frameRate: runtime.mediaIndex.get(key)?.frameRate ?? (info.frameRate || 30) };
+          },
+          renderOverlay: (annotations, picture) => {
+            // Drawings keep the thickness they have in the preview monitor.
+            const width = sizeRef.current.width || 1280;
+            return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture);
+          },
+          pitchTable: async (source, times) => {
+            if (!settings.enabled) return null;
+            // Each clip reads its own pitch, so light and camera changes between clips do not matter.
+            const frames: FramePixels[] = [];
+            for (const time of times) {
+              const jpeg = await runtime.mediaProcessor.extractFrame(source, Math.round(time * 1000), 1000);
+              if (!jpeg.ok) continue;
+              const bitmap = await createImageBitmap(new Blob([jpeg.value as BlobPart], { type: "image/jpeg" }));
+              const pixels = framePixels(bitmap);
+              bitmap.close();
+              if (pixels) frames.push(pixels);
+            }
+            const model = modelFor({ pitch: samplePitch(frames) ?? settings.pitch, sensitivity: settings.sensitivity });
+            return { bytes: haldClut(model), side: HALD_SIDE, cleanup: Math.round(settings.cleanup), ramp: edgeRamp(settings.softness) };
+          },
+          onProgress: (fraction, text) => { setExportProgress(fraction); setExportMessage(text); },
+          cancelled: () => cancelExport.current,
+        },
+      );
+      const took = outcome.seconds < 90 ? `${Math.max(1, Math.round(outcome.seconds))} seconds` : `${(outcome.seconds / 60).toFixed(1)} minutes`;
+      setExportMessage(`${separate ? `${jobs.length} clips saved in ${target}` : `Video saved: ${target}`} · rendered in ${took} on this computer (${outcome.encoder.label}).`);
       setExportProgress(1);
     } catch (cause) {
-      setExportMessage(null);
-      setError(cause instanceof Error ? cause.message : cause instanceof StudioError ? cause.userMessage : "Video export failed.");
+      setExportMessage(cause instanceof ExportCancelled ? "Export cancelled." : null);
+      if (!(cause instanceof ExportCancelled)) setError(cause instanceof StudioError ? cause.userMessage : cause instanceof Error ? cause.message : "Video export failed.");
     } finally {
       captureActive.current = false;
       setExporting(false);
     }
+  };
+
+  const stopExport = () => {
+    cancelExport.current = true;
+    void runtime.mediaProcessor.stopTools();
   };
 
   // Development-only handle so the browser check can render a real export and inspect it.
@@ -407,6 +558,15 @@ export function Studio({
     () => createChromaKeyForeground(() => engine?.frameSource() ?? null, () => chromaRef.current),
     [engine],
   );
+  // With isolation on, every newly opened video gets its own pitch read once it shows a frame.
+  useEffect(() => {
+    if (!clipKey || !engine || !chromaRef.current.enabled) return;
+    const timer = setTimeout(() => {
+      const pitch = readPitch(engine.frameSource());
+      if (pitch) setChroma((current) => ({ ...current, pitch }));
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [clipKey, engine]);
   const foreground = useMemo(
     () => trackSession
       ? createTrackedForeground(tracks, () => engine?.frameSource() ?? null)
@@ -521,10 +681,10 @@ export function Studio({
           )}
 
 </details></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export remains 16:9 at 60 fps.</p></>}
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export is 16:9 at the footage's own frame rate.</p></>}
           {panel === "export" && <>
           <div className="card">
-            <div className="label">Export MP4 · 16:9 · 60 fps</div>
+            <div className="label">Export MP4 · 16:9 · rendered on this computer</div>
             <p className="export-summary" role="status">
               {ticked.length
                 ? <><strong>{ticked.length} {ticked.length === 1 ? "clip" : "clips"}</strong> ticked · {formatClock(sequenceDuration(ticked))}</>
@@ -535,16 +695,17 @@ export function Studio({
               <label className={exportMode === "separate" ? "active" : ""}><input type="radio" name="export-mode" checked={exportMode === "separate"} disabled={exporting || !ticked.length} onChange={() => setExportMode("separate")} /><span><strong>Separate files</strong><small>One MP4 per clip, named by folder</small></span></label>
             </div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
-            <p className="hint">Drawings are rendered into every clip and the original sound is kept. Keep this window visible while it renders.</p>
+            <p className="hint">Each clip is cut, drawn on and encoded by this computer in one pass, using the graphics card when it has a video encoder. Original sound and frame rate are kept.</p>
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
               <button type="button" onClick={() => void exportStill()} disabled={!file || exporting}>
                 Export still
               </button>
-              <button type="button" onClick={() => void exportVideo()} disabled={!file || exporting || !processor?.available} title={processor?.reason ?? "Export local MP4"}>
+              <button type="button" className="primary" onClick={() => void exportVideo()} disabled={!file || exporting || !processor?.available} title={processor?.reason ?? "Export local MP4"}>
                 {exporting ? "Exporting…" : "Export video"}
               </button>
+              {exporting && <button type="button" onClick={stopExport}>Cancel</button>}
             </div>
           </div>
 
@@ -594,6 +755,10 @@ export function Studio({
               ) : null
             }
           >
+            {activeTags.map((tag) => {
+              const button = board.buttons.find((b) => b.id === tag.buttonId);
+              return <div className="badge rec" key={tag.buttonId} role="status"><span className="rec-dot" />REC · {button?.label ?? "Event"} <span className="time">{formatClock(Math.max(0, video.currentTime - tag.start))}</span></div>;
+            })}
             {!file && (
               <div className="empty">
                 <StudioIcon name="film" size={44} />
@@ -607,7 +772,7 @@ export function Studio({
           </Viewer>
           {engine && (
             <div className="controls">
-              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} onStart={setExportStart} onEnd={setExportEnd} clips={ticked} folders={library.folders} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} disabled={exporting} />
+              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} disabled={exporting} />
               <Transport
                 engine={engine}
                 fullscreen={fullscreen}
@@ -619,6 +784,20 @@ export function Studio({
           )}
         </main>
       </div>
+
+      {file && boardReady && (
+        <TaggingBoard
+          board={board}
+          onBoard={updateBoard}
+          folders={library.folders}
+          active={activeTags}
+          now={video.currentTime}
+          counts={Object.fromEntries(library.folders.map((f) => [f.id, library.clips.filter((c) => c.folderId === f.id && c.file.path === file.path).length]))}
+          disabled={exporting}
+          onPress={pressTag}
+          onAdd={addTagButton}
+        />
+      )}
 
       <footer className="statusbar">
         <span className={`dot ${runtime.native ? "on" : ""}`} />

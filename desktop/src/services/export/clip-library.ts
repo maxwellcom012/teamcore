@@ -40,6 +40,13 @@ export function addFolder(library: ClipLibrary, id: string, name: string): ClipL
   return { ...library, folders: [...library.folders, { id, name: clean }] };
 }
 
+export function renameFolder(library: ClipLibrary, folderId: string, name: string): ClipLibrary {
+  const clean = name.trim();
+  if (!clean) throw new Error("Give the folder a name.");
+  if (library.folders.some((f) => f.id !== folderId && f.name.toLowerCase() === clean.toLowerCase())) throw new Error("A folder with this name already exists.");
+  return { ...library, folders: library.folders.map((f) => (f.id === folderId ? { ...f, name: clean } : f)) };
+}
+
 /** Removing a folder removes its clips too (the caller confirms first). */
 export function removeFolder(library: ClipLibrary, folderId: string): ClipLibrary {
   return { folders: library.folders.filter((f) => f.id !== folderId), clips: library.clips.filter((c) => c.folderId !== folderId) };
