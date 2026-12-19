@@ -290,8 +290,6 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
                   a={a}
                   W={W}
                   H={H}
-                  videoWidth={video.width}
-                  videoHeight={video.height}
                   selected={selection.includes(a.id)}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
@@ -315,7 +313,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       <Layer name="ui">
         {draftAnnotation && (
           <Group opacity={0.8} listening={false}>
-            <AnnotationNode a={draftAnnotation} W={W} H={H} videoWidth={video.width} videoHeight={video.height} selected={false} draggable={false} />
+            <AnnotationNode a={draftAnnotation} W={W} H={H} selected={false} draggable={false} />
           </Group>
         )}
         {def.mode === "polygon" &&
@@ -403,8 +401,6 @@ interface NodeProps {
   a: Annotation;
   W: number;
   H: number;
-  videoWidth: number;
-  videoHeight: number;
   selected: boolean;
   draggable: boolean;
   onDown?: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
