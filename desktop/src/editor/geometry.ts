@@ -52,3 +52,52 @@ export function dashArray(style: "solid" | "dashed" | "dotted", strokeWidth: num
   if (style === "dotted") return [0.1, strokeWidth * 2.2];
   return undefined;
 }
+
+/** Point on a curve that leaves `start`, passes through `apex` at its middle and lands on `end`. */
+export function arcAt(start: Point, apex: Point, end: Point, t: number): Point {
+  const cx = 2 * apex.x - (start.x + end.x) / 2;
+  const cy = 2 * apex.y - (start.y + end.y) / 2;
+  const u = 1 - t;
+  return { x: u * u * start.x + 2 * u * t * cx + t * t * end.x, y: u * u * start.y + 2 * u * t * cy + t * t * end.y };
+}
+
+/**
+ * Outline of a tapered arrow that follows `path` (pixels): thin at the tail,
+ * wide at the front, closed by an arrowhead. Returns a flat polygon.
+ */
+export function ribbonOutline(path: readonly Point[], tailWidth: number, frontWidth: number, headLength: number, headWidth: number): number[] {
+  if (path.length < 2) return [];
+  const lengths = [0];
+  for (let i = 1; i < path.length; i += 1) lengths.push(lengths[i - 1]! + distance(path[i - 1]!, path[i]!));
+  const total = lengths[lengths.length - 1]!;
+  if (total <= 0) return [];
+  const bodyEnd = Math.max(total * 0.2, total - headLength);
+  const left: number[] = [];
+  const right: number[] = [];
+  let base = path[0]!;
+  let normal = { x: 0, y: 0 };
+  for (let i = 0; i < path.length; i += 1) {
+    if (lengths[i]! > bodyEnd && i > 0) break;
+    const a = path[Math.max(0, i - 1)]!, b = path[Math.min(path.length - 1, i + 1)]!;
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    normal = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
+    const half = (tailWidth + (frontWidth - tailWidth) * (lengths[i]! / total)) / 2;
+    base = path[i]!;
+    left.push(base.x + normal.x * half, base.y + normal.y * half);
+    right.unshift(base.x - normal.x * half, base.y - normal.y * half);
+  }
+  const tip = path[path.length - 1]!;
+  return [
+    ...left,
+    base.x + normal.x * (headWidth / 2), base.y + normal.y * (headWidth / 2),
+    tip.x, tip.y,
+    base.x - normal.x * (headWidth / 2), base.y - normal.y * (headWidth / 2),
+    ...right,
+  ];
+}
+
+/** "10 RODRIGUEZ" -> shirt number and name; no leading number -> name only. */
+export function splitPlayerTag(text: string): { number: string | null; name: string } {
+  const match = /^\s*(\d{1,3})\s+(.*)$/.exec(text);
+  return match ? { number: match[1]!, name: match[2]!.trim() } : { number: null, name: text.trim() };
+}

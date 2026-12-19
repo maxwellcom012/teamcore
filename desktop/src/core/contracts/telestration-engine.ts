@@ -22,7 +22,13 @@ export type AnnotationKind =
   | "text"
   | "measurement"
   | "formation"
-  | "label";
+  | "label"
+  | "lofted_arrow"
+  | "ribbon_arrow"
+  | "chevron_arrow"
+  | "ring"
+  | "player_tag"
+  | "pitch_text";
 
 export type DashStyle = "solid" | "dashed" | "dotted";
 export type ArrowHeads = "none" | "end" | "both";
@@ -48,6 +54,8 @@ export interface AnnotationStyle {
   readonly fillOpacity: number;
   readonly dash: DashStyle;
   readonly arrowHeads: ArrowHeads;
+  /** How far a 3D object leans back onto the pitch, 0..1 (pitch text). */
+  readonly depth?: number;
 }
 
 interface BaseAnnotation {
@@ -63,10 +71,15 @@ interface BaseAnnotation {
   readonly endFrame: number | null;
 }
 
-/** arrow, line, measurement: [start, end]. pen / polygon: any number of points. */
+/**
+ * arrow, line, measurement, ribbon and chevron arrows: [start, end].
+ * lofted_arrow: [start, highest point of the flight, landing]. pen / polygon: any number of points.
+ */
 export interface PointAnnotation extends BaseAnnotation {
-  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation";
+  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation" | "lofted_arrow" | "ribbon_arrow" | "chevron_arrow";
   readonly points: readonly Point[];
+  /** Typed label (a distance link shows it on the line). */
+  readonly text?: string;
 }
 
 /** Cubic Bézier: start, control 1, control 2, end — all user-editable. */
@@ -76,7 +89,7 @@ export interface CurveAnnotation extends BaseAnnotation {
 }
 
 export interface BoxAnnotation extends BaseAnnotation {
-  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label";
+  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label" | "ring" | "player_tag" | "pitch_text";
   readonly box: Box;
   readonly text?: string;
 }

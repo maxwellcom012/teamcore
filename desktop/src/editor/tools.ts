@@ -22,7 +22,13 @@ export type ToolId =
   | "text"
   | "measurement"
   | "formation"
-  | "label";
+  | "label"
+  | "lofted_arrow"
+  | "ribbon_arrow"
+  | "chevron_arrow"
+  | "ring"
+  | "player_tag"
+  | "pitch_text";
 
 export interface ToolDef {
   readonly id: ToolId;
@@ -37,14 +43,20 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "arrow", label: "Arrow", key: "a", mode: "segment" },
   { id: "curved_arrow", label: "Curved arrow", key: "c", mode: "segment" },
   { id: "dashed_arrow", label: "Dashed arrow", key: "d", mode: "segment" },
+  { id: "lofted_arrow", label: "Long ball (arc + shadow)", key: "b", mode: "segment" },
+  { id: "ribbon_arrow", label: "Broadcast arrow", key: "w", mode: "segment" },
+  { id: "chevron_arrow", label: "Run arrow", key: "h", mode: "segment" },
   { id: "line", label: "Line", key: "l", mode: "segment" },
   { id: "pen", label: "Pen", key: "p", mode: "freehand" },
   { id: "rectangle", label: "Rectangle", key: "r", mode: "box" },
   { id: "ellipse", label: "Ellipse", key: "e", mode: "box" },
   { id: "polygon", label: "Zone", key: "g", mode: "polygon" },
   { id: "formation", label: "Formation line", key: "n", mode: "polygon" },
+  { id: "ring", label: "Player ring", key: "i", mode: "box" },
   { id: "spotlight", label: "Spotlight", key: "o", mode: "box" },
-  { id: "measurement", label: "Measure", key: "m", mode: "segment" },
+  { id: "measurement", label: "Distance link", key: "m", mode: "segment" },
+  { id: "player_tag", label: "Player tag", key: "j", mode: "place" },
+  { id: "pitch_text", label: "Pitch text (3D)", key: "x", mode: "place" },
   { id: "text", label: "Text", key: "t", mode: "place" },
   { id: "label", label: "Label", key: "k", mode: "place" },
 ];
@@ -70,14 +82,20 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   line: "Line",
   spotlight: "Spotlight",
   text: "Text",
-  measurement: "Measurement",
+  measurement: "Distance",
+  lofted_arrow: "Long ball",
+  ribbon_arrow: "Broadcast arrow",
+  chevron_arrow: "Run arrow",
+  ring: "Player ring",
+  player_tag: "Player tag",
+  pitch_text: "Pitch text",
   formation: "Formation line",
   label: "Label",
 };
 
 /** Ground-level by default (future: drawn behind players); text sits above. */
 function defaultLayer(kind: AnnotationKind): AnnotationLayer {
-  return kind === "text" || kind === "label" ? "above" : "ground";
+  return kind === "text" || kind === "label" || kind === "player_tag" || kind === "lofted_arrow" ? "above" : "ground";
 }
 
 export interface CreateContext {
@@ -117,7 +135,16 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "line":
       return { ...base("line", ctx), kind: "line", points: [a, b], style: { ...style, arrowHeads: "none" } };
     case "measurement":
-      return { ...base("measurement", ctx), kind: "measurement", points: [a, b], style: { ...style, arrowHeads: "none", dash: "solid" } };
+      return { ...base("measurement", ctx), kind: "measurement", points: [a, b], text: "10 m", style: { ...style, arrowHeads: "none", dash: "solid" } };
+    case "lofted_arrow": {
+      // The middle point is the top of the flight; it starts well above the straight line.
+      const lift = Math.max(0.08, Math.hypot(b.x - a.x, b.y - a.y) * 0.45);
+      const apex = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift };
+      return { ...base("lofted_arrow", ctx), kind: "lofted_arrow", points: [a, apex, b], style: { ...style, arrowHeads: "end", dash: "solid" } };
+    }
+    case "ribbon_arrow":
+    case "chevron_arrow":
+      return { ...base(tool, ctx), kind: tool, points: [a, b], style: { ...style, arrowHeads: "end", dash: "solid" } };
     case "curved_arrow": {
       const [c1, c2] = defaultControls(a, b);
       return { ...base("curved_arrow", ctx), kind: "curved_arrow", points: [a, c1, c2, b], style: { ...style, arrowHeads: "end" } };
@@ -130,6 +157,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
       return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "rectangle":
     case "ellipse":
+    case "ring":
     case "spotlight": {
       const box = {
         x: Math.min(a.x, b.x),
@@ -147,6 +175,22 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
         box: { x: a.x, y: a.y, width: 0.2, height: 0.05, rotation: 0 },
         text: "Text",
         style: { ...style, arrowHeads: "none" },
+      };
+    case "player_tag":
+      return {
+        ...base("player_tag", ctx),
+        kind: "player_tag",
+        box: { x: a.x - 0.075, y: a.y - 0.07, width: 0.15, height: 0.042, rotation: 0 },
+        text: "10 PLAYER",
+        style: { ...style, arrowHeads: "none" },
+      };
+    case "pitch_text":
+      return {
+        ...base("pitch_text", ctx),
+        kind: "pitch_text",
+        box: { x: a.x, y: a.y, width: 0.26, height: 0.09, rotation: -8 },
+        text: "ZONE",
+        style: { ...style, arrowHeads: "none", depth: 0.6 },
       };
     case "label":
       return {
@@ -166,7 +210,7 @@ export function largeEnough(tool: ToolId, points: readonly Point[], minSize = 0.
   const a = points[0];
   const b = points[points.length - 1];
   if (!a || !b) return false;
-  if (tool === "text" || tool === "label") return true;
+  if (tool === "text" || tool === "label" || tool === "player_tag" || tool === "pitch_text") return true;
   if (tool === "polygon") return points.length >= 3;
   if (tool === "formation") return points.length >= 2;
   return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= minSize;

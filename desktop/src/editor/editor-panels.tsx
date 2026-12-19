@@ -108,6 +108,12 @@ export function PropertiesPanel({
         ))}
       </div>
 
+      {(first ? first.kind === "pitch_text" : false) && (
+        <label className="field">
+          3D lean {Math.round((current.depth ?? 0.6) * 100)}%
+          <input type="range" min={0} max={100} value={Math.round((current.depth ?? 0.6) * 100)} {...sliderProps} onChange={(e) => liveStyle({ depth: Number(e.target.value) / 100 })} />
+        </label>
+      )}
       {first && (
         <>
           {"text" in first && selected.length === 1 && (

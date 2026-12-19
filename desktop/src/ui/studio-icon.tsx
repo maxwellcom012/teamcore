@@ -1,6 +1,6 @@
 import type { ToolId } from "../editor/tools";
 
-type IconName = ToolId | "undo" | "redo" | "duplicate" | "delete" | "film" | "import" | "export" | "settings" | "layers";
+type IconName = ToolId | "record" | "board" | "undo" | "redo" | "duplicate" | "delete" | "film" | "import" | "export" | "settings" | "layers";
 const paths: Record<IconName, string> = {
   select: "M5 3v16l4-4 3 6 3-1-3-6h6L5 3Z",
   arrow: "M4 20 20 4M10 4h10v10",
@@ -16,6 +16,14 @@ const paths: Record<IconName, string> = {
   text: "M4 5h16M12 5v15M8 20h8M4 5v3m16-3v3",
   measurement: "m3 15 12-12 6 6L9 21l-6-6Zm6-6 3 3m0-6 3 3m-9 3 3 3",
   label: "M4 4h11l6 8-6 8H4V4Zm4 5h3m-3 6h7",
+  lofted_arrow: "M3 19C6 5 15 4 20 12M20 6v6h-6M3 21h18",
+  ribbon_arrow: "M3 13l10-3V6l8 6-8 6v-4L3 13Z",
+  chevron_arrow: "m3 7 5 5-5 5m6-10 5 5-5 5m6-10 5 5-5 5",
+  ring: "M21 14a9 4.5 0 1 1-18 0 9 4.5 0 1 1 18 0ZM12 3v6m-3-3 3 3 3-3",
+  player_tag: "M3 5h18v10h-6l-3 4-3-4H3V5Zm4 3v4m3-4h7m-7 4h5",
+  pitch_text: "M7 8h13l-3 9H4L7 8Zm3 3-1 3m5-3-1 3m-4-1.5h4",
+  record: "M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
+  board: "M3 4h18v16H3V4Zm0 6h18M9 4v16m6-16v16",
   undo: "m8 4-5 5 5 5M3 9h11a7 7 0 0 1 0 14",
   redo: "m16 4 5 5-5 5m5-5H10a7 7 0 0 0 0 14",
   duplicate: "M9 9h12v12H9V9ZM5 15H3V3h12v2",

@@ -14,8 +14,9 @@ import {
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { add, translate, update, type EditorStore } from "./document";
-import { arrowHead, cubicAt, dashArray, distance, simplify } from "./geometry";
+import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
+import { BroadcastShape, isBroadcastKind } from "./broadcast-shapes";
 
 export function useEditorState(store: EditorStore) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -414,7 +415,7 @@ interface NodeProps {
 }
 
 /** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick }: NodeProps) {
+export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick }: NodeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
@@ -433,6 +434,15 @@ export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, dra
     onDblTap: onDblClick,
   };
   const px = (p: Point) => [p.x * W, p.y * H];
+
+  if (isBroadcastKind(a.kind)) {
+    const position = "box" in a ? { x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation } : {};
+    return (
+      <Group {...common} {...position}>
+        <BroadcastShape a={a} W={W} H={H} selected={selected} />
+      </Group>
+    );
+  }
 
   if (a.kind === "curved_arrow") {
     const [p0, c1, c2, p1] = a.points;
@@ -518,8 +528,8 @@ export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, dra
     const angle = Math.atan2(y1 - y0, x1 - x0);
     const tx = Math.sin(angle) * (sw * 2.5);
     const ty = -Math.cos(angle) * (sw * 2.5);
-    const videoPx = Math.round(distance({ x: p0.x * videoWidth, y: p0.y * videoHeight }, { x: p1.x * videoWidth, y: p1.y * videoHeight }));
-    const label = `${videoPx} px`;
+    const label = ("text" in a ? a.text ?? "" : "").trim();
+    const plate = Math.max(40, label.length * 8 + 16);
     const mx = (x0 + x1) / 2;
     const my = (y0 + y1) / 2;
     return (
@@ -527,10 +537,12 @@ export function AnnotationNode({ a, W, H, videoWidth, videoHeight, selected, dra
         <Line points={[x0, y0, x1, y1]} stroke={s.stroke} strokeWidth={sw} dash={dash} hitStrokeWidth={hit} {...glow} />
         <Line points={[x0 - tx, y0 - ty, x0 + tx, y0 + ty]} stroke={s.stroke} strokeWidth={sw} />
         <Line points={[x1 - tx, y1 - ty, x1 + tx, y1 + ty]} stroke={s.stroke} strokeWidth={sw} />
-        <Group x={mx} y={my - 12 - sw}>
-          <Rect x={-30} y={-9} width={60} height={18} cornerRadius={4} fill="rgba(5,9,12,0.8)" />
-          <Text x={-30} y={-9} width={60} height={18} text={label} fontSize={11} fontStyle="bold" fill={s.stroke} align="center" verticalAlign="middle" />
-        </Group>
+        {label && (
+          <Group x={mx} y={my}>
+            <Rect x={-plate / 2} y={-11} width={plate} height={22} cornerRadius={11} fill="rgba(5,9,12,0.92)" stroke={s.stroke} strokeWidth={1} />
+            <Text x={-plate / 2} y={-11} width={plate} height={22} text={label} fontSize={12} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" />
+          </Group>
+        )}
       </Group>
     );
   }
