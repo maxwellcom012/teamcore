@@ -25,6 +25,7 @@ function desktopOnly<T>(): Result<T> {
 export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
   const log = logger.child("media-processor");
   let cached: MediaProcessorStatus | null = null;
+  const running = new Set<{ kill(): Promise<void> }>();
 
   const nativeFile = async (path: string, name: string): Promise<LocalMediaFile> => {
     const { convertFileSrc } = await import("@tauri-apps/api/core");
@@ -126,6 +127,34 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
         const { invoke } = await import("@tauri-apps/api/core");
         return invoke<string>("convert_sequence_to_mp4", { cachePaths, outputPath, audioSources });
       });
+    },
+
+    async runTool(tool, args, onLine) {
+      if (!runningInTauri()) return desktopOnly();
+      return attempt("export", "The bundled video processor could not be started.", async () => {
+        const { Command } = await import("@tauri-apps/plugin-shell");
+        const command = Command.sidecar(`binaries/${tool}`, [...args]);
+        let stdout = "";
+        let stderr = "";
+        command.stdout.on("data", (line) => {
+          const text = String(line).replace(/[\r\n]+$/, "");
+          if (stdout.length < 2_000_000) stdout += `${text}\n`;
+          onLine?.(text);
+        });
+        command.stderr.on("data", (line) => { stderr = (stderr + String(line).replace(/[\r\n]+$/, "") + "\n").slice(-6000); });
+        return new Promise<{ code: number | null; stdout: string; stderr: string }>((resolve, reject) => {
+          let child: { kill(): Promise<void> } | null = null;
+          const done = () => { if (child) running.delete(child); };
+          command.on("close", (payload) => { done(); resolve({ code: payload.code, stdout, stderr }); });
+          command.on("error", (reason) => { done(); reject(new Error(String(reason))); });
+          command.spawn().then((spawned) => { child = spawned; running.add(spawned); }, reject);
+        });
+      });
+    },
+
+    async stopTools() {
+      await Promise.all([...running].map((child) => child.kill().catch(() => undefined)));
+      running.clear();
     },
 
     async convertWebmToMp4(cachePath, suggestedName) {

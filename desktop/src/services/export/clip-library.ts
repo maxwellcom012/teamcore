@@ -62,6 +62,20 @@ export function patchClip(library: ClipLibrary, id: string, patch: Partial<Pick<
   return { ...library, clips: library.clips.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
 }
 
+/** Moves a clip's start and/or end; the new range must still be a valid clip. */
+export function retimeClip(library: ClipLibrary, id: string, range: { start?: number; end?: number }): ClipLibrary {
+  return {
+    ...library,
+    clips: library.clips.map((c) => {
+      if (c.id !== id) return c;
+      const next = { ...c, start: range.start ?? c.start, end: range.end ?? c.end };
+      const error = exportRangeError(next.start, next.end, c.duration);
+      if (error) throw new Error(error);
+      return next;
+    }),
+  };
+}
+
 export function removeClip(library: ClipLibrary, id: string): ClipLibrary {
   return { ...library, clips: library.clips.filter((c) => c.id !== id) };
 }
@@ -101,7 +115,7 @@ function safeName(value: string): string {
 export function exportJobs(library: ClipLibrary, mode: ExportMode, quality: string): ExportJob[] {
   const clips = selectedClips(library);
   if (!clips.length) return [];
-  if (mode === "merged") return [{ fileName: `TeamCore-${quality}-60fps.mp4`, clips }];
+  if (mode === "merged") return [{ fileName: `TeamCore-${quality}.mp4`, clips }];
   const used = new Set<string>();
   return clips.map((clip, index) => {
     const folder = library.folders.find((f) => f.id === clip.folderId)?.name ?? "Clips";
@@ -140,7 +154,11 @@ export function restoreLibrary(raw: string): ClipLibrary {
     ) throw new Error("Invalid saved clip");
     library = addClip(library, {
       id: c["id"], start: c["start"], end: c["end"], duration: c["duration"], folderId: c["folderId"], name: c["name"],
-      file: { path: f["path"], name: f["name"], sourceUrl: f["sourceUrl"] },
+      file: {
+        path: f["path"], name: f["name"], sourceUrl: f["sourceUrl"],
+        ...(typeof f["sizeBytes"] === "number" ? { sizeBytes: f["sizeBytes"] } : {}),
+        ...(typeof f["modifiedAt"] === "number" ? { modifiedAt: f["modifiedAt"] } : {}),
+      },
     });
     library = patchClip(library, c["id"], { selected: c["selected"] !== false });
   }

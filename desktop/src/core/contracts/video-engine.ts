@@ -79,6 +79,14 @@ export interface MediaProcessorStatus {
   readonly reason: string | null;
 }
 
+export interface ToolResult {
+  /** Exit code; null when the tool was stopped. */
+  readonly code: number | null;
+  readonly stdout: string;
+  /** Last part of the tool's own messages, for error reports. */
+  readonly stderr: string;
+}
+
 /**
  * Future FFmpeg-backed work: exact frame rate probing, proxies for smooth
  * scrubbing on long-GOP files, clip cutting and burned-in video export.
@@ -97,4 +105,8 @@ export interface MediaProcessor {
   /** Asks where separate clip files should be written; null when cancelled. */
   pickExportFolder(): Promise<Result<string | null>>;
   convertWebmToMp4(cachePath: string, suggestedName: string): Promise<Result<string>>;
+  /** Runs the bundled FFmpeg or ffprobe on this computer; `onLine` receives its progress output. */
+  runTool(tool: "ffmpeg" | "ffprobe", args: readonly string[], onLine?: (line: string) => void): Promise<Result<ToolResult>>;
+  /** Stops every running tool (cancel export). */
+  stopTools(): Promise<void>;
 }
