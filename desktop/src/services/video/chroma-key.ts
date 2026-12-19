@@ -1,105 +1,33 @@
 import type { PlayerForegroundProvider } from "../../core/contracts";
+import { buildPitchModel, DEFAULT_SENSITIVITY, edgeRamp, genericPitchModel, LUT_SIZE, type PitchModel, type PitchSample } from "./pitch-model";
 
 export interface ChromaKeySettings {
   readonly enabled: boolean;
-  /** Minimum green-channel excess over red/blue, in normalized RGB units. */
-  readonly threshold: number;
-  /** Width of the feathered transition, in normalized RGB units. */
+  /** This pitch as read from the video; null = generic green rule. */
+  readonly pitch: PitchSample | null;
+  /** Share of the pitch area removed (0.9 .. 0.995). */
+  readonly sensitivity: number;
+  /** Width of the feathered player edge (0.06 .. 0.6). */
   readonly softness: number;
-  /** Grass colour sampled from this pitch (0..1 RGB); null = generic green rule. */
-  readonly keyColor: readonly [number, number, number] | null;
-  /** How far a colour may differ from the sampled grass and still be removed. */
-  readonly tolerance: number;
+  /** Neighbourhood clean-up radius in pixels: 0 off, 1 or 2. */
+  readonly cleanup: number;
 }
 
 export const DEFAULT_CHROMA_KEY: ChromaKeySettings = {
   enabled: false,
-  threshold: 0.045,
-  softness: 0.1,
-  keyColor: null,
-  tolerance: 0.12,
+  pitch: null,
+  sensitivity: DEFAULT_SENSITIVITY,
+  softness: 0.28,
+  cleanup: 1,
 };
 
-type Rgb = readonly [number, number, number];
-const luma = (c: Rgb) => 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2];
-const cb = (c: Rgb) => -0.169 * c[0] - 0.331 * c[1] + 0.5 * c[2];
-const cr = (c: Rgb) => 0.5 * c[0] - 0.419 * c[1] - 0.081 * c[2];
-/** Below this brightness colour is unreliable: hair, boots and black kits stay in front. */
-const DARK_FLOOR = 0.05;
-const DARK_CEILING = 0.11;
-
-/** How far a pixel's hue is from the sampled grass, independent of brightness. */
-function grassDistance(pixel: Rgb, key: Rgb): number {
-  const py = Math.max(DARK_FLOOR, luma(pixel));
-  const ky = Math.max(DARK_FLOOR, luma(key));
-  return Math.hypot(cb(pixel) / py - cb(key) / ky, cr(pixel) / py - cr(key) / ky);
-}
-
-/**
- * Sampled-grass key: compares hue (colour divided by brightness) with the
- * sampled pitch, so shaded and sunlit grass both key while white lines, dark
- * skin, hair and black kits stay. Returns how much of the pixel is kept
- * (1 = player, 0 = grass).
- */
-export function sampledForegroundAlpha(pixel: Rgb, key: Rgb, tolerance: number, softness: number): number {
-  const grass = 1 - smoothstep(tolerance, tolerance + Math.max(0.005, softness), grassDistance(pixel, key));
-  return 1 - grass * smoothstep(DARK_FLOOR, DARK_CEILING, luma(pixel));
-}
-
-export interface GrassSample {
-  readonly color: [number, number, number];
-  /** Colour range that covers this pitch's own light and shade. */
-  readonly tolerance: number;
-}
-
-/**
- * Reads this pitch from a frame (RGBA bytes, row by row): the median of the
- * green pixels in the lower part of the picture, where the pitch is, plus how
- * much that grass varies. Null when too little of the frame is grass.
- */
-export function sampleGrass(rgba: Uint8ClampedArray | Uint8Array): GrassSample | null {
-  const total = Math.floor(rgba.length / 4);
-  const collect = (from: number) => {
-    const reds: number[] = [], greens: number[] = [], blues: number[] = [];
-    for (let i = from; i < total; i += 1) {
-      const r = rgba[i * 4]!, g = rgba[i * 4 + 1]!, b = rgba[i * 4 + 2]!;
-      if (g > r * 1.02 && g > b * 1.15 && g > 40) { reds.push(r); greens.push(g); blues.push(b); }
-    }
-    return { reds, greens, blues, share: total > from ? reds.length / (total - from) : 0 };
-  };
-  // Trees and stands sit at the top of a match picture; prefer the lower part.
-  let found = collect(Math.floor(total * 0.35));
-  if (found.share < 0.15) found = collect(0);
-  if (!total || found.share < 0.15) return null;
-  const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]! / 255;
-  const color: [number, number, number] = [median(found.reds), median(found.greens), median(found.blues)];
-  const distances = found.reds.map((r, i) => grassDistance([r / 255, found.greens[i]! / 255, found.blues[i]! / 255], color)).sort((a, b) => a - b);
-  const spread = distances[Math.floor(distances.length * 0.95)] ?? 0.1;
-  return { color, tolerance: Math.min(0.24, Math.max(0.08, spread * 1.1)) };
-}
-
-export function sampleGrassColor(rgba: Uint8ClampedArray | Uint8Array): [number, number, number] | null {
-  return sampleGrass(rgba)?.color ?? null;
-}
-
-function smoothstep(edge0: number, edge1: number, value: number): number {
-  const t = Math.min(1, Math.max(0, (value - edge0) / Math.max(0.00001, edge1 - edge0)));
-  return t * t * (3 - 2 * t);
-}
-
-/** Same maths as the GPU shader, kept pure so edge behaviour is testable. */
-export function chromaForegroundAlpha(
-  red: number,
-  green: number,
-  blue: number,
-  settings: Pick<ChromaKeySettings, "threshold" | "softness"> = DEFAULT_CHROMA_KEY,
-): number {
-  const maxOther = Math.max(red, blue);
-  const excess = green - maxOther;
-  const dominance = green / Math.max(0.00001, maxOther);
-  const keyed = smoothstep(settings.threshold, settings.threshold + settings.softness, excess)
-    * smoothstep(1.01, 1.12, dominance);
-  return 1 - keyed;
+let cached: { pitch: PitchSample; sensitivity: number; model: PitchModel } | null = null;
+/** The keep-table for these settings (rebuilt only when the pitch or sensitivity changes). */
+export function modelFor(settings: Pick<ChromaKeySettings, "pitch" | "sensitivity">): PitchModel {
+  if (!settings.pitch) return genericPitchModel();
+  if (cached && cached.pitch === settings.pitch && cached.sensitivity === settings.sensitivity) return cached.model;
+  cached = { pitch: settings.pitch, sensitivity: settings.sensitivity, model: buildPitchModel(settings.pitch, settings.sensitivity) };
+  return cached.model;
 }
 
 const VERTEX_SHADER = `#version 300 es
@@ -111,61 +39,47 @@ void main() {
   gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
 }`;
 
-const FRAGMENT_SHADER = `#version 300 es
+/** Pass 1: keep amount of every pixel, straight from the pitch table. */
+const MATTE_SHADER = `#version 300 es
+precision highp float;
+precision highp sampler3D;
+in vec2 vUv;
+out vec4 outColor;
+uniform sampler2D uFrame;
+uniform sampler3D uModel;
+void main() {
+  float keep = texture(uModel, texture(uFrame, vUv).rgb).r;
+  outColor = vec4(keep, keep, keep, 1.0);
+}`;
+
+/** Pass 2: neighbourhood average + edge ramp, then the frame with the pitch made transparent. */
+const COMPOSE_SHADER = `#version 300 es
 precision highp float;
 in vec2 vUv;
 out vec4 outColor;
 uniform sampler2D uFrame;
+uniform sampler2D uMatte;
 uniform vec2 uTexel;
-uniform float uThreshold;
-uniform float uSoftness;
-uniform float uSampled;
-uniform vec3 uKey;
-uniform float uTolerance;
-float lumaOf(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-vec2 chromaOf(vec3 c) { return vec2(dot(c, vec3(-0.169, -0.331, 0.5)), dot(c, vec3(0.5, -0.419, -0.081))); }
-float smoothUnit(float a, float b, float v) {
-  float t = clamp((v - a) / max(0.00001, b - a), 0.0, 1.0);
-  return t * t * (3.0 - 2.0 * t);
-}
-// 1 = grass, 0 = keep.
-float grassAt(vec2 uv) {
-  vec3 c = texture(uFrame, uv).rgb;
-  float y = lumaOf(c);
-  float keyed;
-  if (uSampled > 0.5) {
-    float d = distance(chromaOf(c) / max(${DARK_FLOOR}, y), chromaOf(uKey) / max(${DARK_FLOOR}, lumaOf(uKey)));
-    keyed = 1.0 - smoothUnit(uTolerance, uTolerance + uSoftness, d);
-  } else {
-    float maxOther = max(c.r, c.b);
-    keyed = smoothUnit(uThreshold, uThreshold + uSoftness, c.g - maxOther)
-      * smoothUnit(1.01, 1.12, c.g / max(0.00001, maxOther));
-  }
-  return keyed * smoothUnit(${DARK_FLOOR}, ${DARK_CEILING}, y);
-}
+uniform int uRadius;
+uniform vec2 uRamp;
 void main() {
-  vec4 source = texture(uFrame, vUv);
-  // Neighbourhood vote: removes grass-texture speckle and pinholes inside players.
-  float centre = grassAt(vUv);
-  float sum = centre;
-  for (int dy = -1; dy <= 1; dy++) {
-    for (int dx = -1; dx <= 1; dx++) {
-      if (dx == 0 && dy == 0) continue;
-      sum += grassAt(vUv + vec2(float(dx), float(dy)) * uTexel);
+  float sum = 0.0;
+  float count = 0.0;
+  for (int dy = -2; dy <= 2; dy++) {
+    for (int dx = -2; dx <= 2; dx++) {
+      if (abs(dx) > uRadius || abs(dy) > uRadius) continue;
+      sum += texture(uMatte, vUv + vec2(float(dx), float(dy)) * uTexel).r;
+      count += 1.0;
     }
   }
-  float keyed = smoothUnit(0.3, 0.7, 0.4 * centre + 0.6 * (sum / 9.0));
-  // Suppress green fringe only in the feathered edge; player colours stay intact.
-  float edge = keyed * (1.0 - keyed) * 4.0;
-  source.g = mix(source.g, min(source.g, max(source.r, source.b) * 1.08), edge);
-  float alpha = source.a * (1.0 - keyed);
-  // Premultiplied: a keyed pixel must add nothing to the picture underneath.
-  outColor = vec4(source.rgb * alpha, alpha);
+  float alpha = clamp((sum / count - uRamp.x) / max(0.0001, uRamp.y - uRamp.x), 0.0, 1.0);
+  // Premultiplied: a removed pixel adds nothing to the picture underneath.
+  outColor = vec4(texture(uFrame, vUv).rgb * alpha, alpha);
 }`;
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const shader = gl.createShader(type);
-  if (!shader) throw new Error("Could not create chroma-key shader");
+  if (!shader) throw new Error("Could not create isolation shader");
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
   if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -176,10 +90,24 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
   return shader;
 }
 
+function link(gl: WebGL2RenderingContext, fragment: string): WebGLProgram {
+  const program = gl.createProgram();
+  if (!program) throw new Error("Could not create isolation program");
+  const vs = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compile(gl, gl.FRAGMENT_SHADER, fragment);
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  gl.deleteShader(vs);
+  gl.deleteShader(fs);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) ?? "Could not link isolation program");
+  return program;
+}
+
 /**
- * GPU chroma key: the original frame with grass made transparent. The editor
- * paints this between ground and above-player annotations, so tactical marks
- * appear on the grass and behind bodies without uploading a single frame.
+ * GPU pitch isolation: the original frame with the pitch made transparent. The
+ * editor paints it between ground and above-player drawings, so marks sit on
+ * the grass and behind bodies. The video picture itself is never recoloured.
  */
 export function createChromaKeyForeground(
   getSource: () => CanvasImageSource | null,
@@ -187,43 +115,44 @@ export function createChromaKeyForeground(
 ): PlayerForegroundProvider {
   let canvas: HTMLCanvasElement | null = null;
   let gl: WebGL2RenderingContext | null = null;
-  let program: WebGLProgram | null = null;
-  let texture: WebGLTexture | null = null;
+  let mattePass: WebGLProgram | null = null;
+  let composePass: WebGLProgram | null = null;
+  let frameTexture: WebGLTexture | null = null;
+  let matteTexture: WebGLTexture | null = null;
+  let modelTexture: WebGLTexture | null = null;
+  let framebuffer: WebGLFramebuffer | null = null;
+  let uploaded: PitchModel | null = null;
+  let matteSize = "";
   let failure: string | null = null;
 
+  const plane = (context: WebGL2RenderingContext) => {
+    const texture = context.createTexture();
+    context.bindTexture(context.TEXTURE_2D, texture);
+    context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MIN_FILTER, context.LINEAR);
+    context.texParameteri(context.TEXTURE_2D, context.TEXTURE_MAG_FILTER, context.LINEAR);
+    context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_S, context.CLAMP_TO_EDGE);
+    context.texParameteri(context.TEXTURE_2D, context.TEXTURE_WRAP_T, context.CLAMP_TO_EDGE);
+    return texture;
+  };
+
   const initialise = (): boolean => {
-    if (program) return true;
+    if (composePass) return true;
     if (failure) return false;
     try {
       canvas = document.createElement("canvas");
-      gl = canvas.getContext("webgl2", {
-        alpha: true,
-        premultipliedAlpha: true,
-        preserveDrawingBuffer: true,
-        antialias: false,
-      });
+      gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false });
       if (!gl) throw new Error("WebGL2 is unavailable");
-      const vertex = compile(gl, gl.VERTEX_SHADER, VERTEX_SHADER);
-      const fragment = compile(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
-      program = gl.createProgram();
-      if (!program) throw new Error("Could not create chroma-key program");
-      gl.attachShader(program, vertex);
-      gl.attachShader(program, fragment);
-      gl.linkProgram(program);
-      gl.deleteShader(vertex);
-      gl.deleteShader(fragment);
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        throw new Error(gl.getProgramInfoLog(program) ?? "Could not link chroma-key program");
-      }
-      texture = gl.createTexture();
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.useProgram(program);
-      gl.uniform1i(gl.getUniformLocation(program, "uFrame"), 0);
+      mattePass = link(gl, MATTE_SHADER);
+      const compose = link(gl, COMPOSE_SHADER);
+      frameTexture = plane(gl);
+      matteTexture = plane(gl);
+      modelTexture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_3D, modelTexture);
+      for (const side of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_WRAP_R]) gl.texParameteri(gl.TEXTURE_3D, side, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_3D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      framebuffer = gl.createFramebuffer();
+      composePass = compose;
       return true;
     } catch (cause) {
       failure = cause instanceof Error ? cause.message : String(cause);
@@ -232,34 +161,61 @@ export function createChromaKeyForeground(
   };
 
   return {
-    id: "gpu-grass-chroma-key",
+    id: "gpu-pitch-isolation",
     get available() { return initialise(); },
-    get reason() {
-      return failure;
-    },
+    get reason() { return failure; },
     async foregroundAt(_clock, size) {
       const source = getSource();
-      if (!source || size.width < 1 || size.height < 1 || !initialise() || !canvas || !gl || !program) return null;
-      // Key at the video's own resolution so distant players keep their edges when exported.
+      if (!source || size.width < 1 || size.height < 1 || !initialise() || !canvas || !gl || !mattePass || !composePass) return null;
+      // Work at the video's own resolution so distant players keep their edges.
       const native = source as { videoWidth?: number; videoHeight?: number };
       const scale = native.videoWidth && native.videoHeight ? Math.min(1, 1920 / native.videoWidth) : 0;
-      canvas.width = Math.max(1, Math.round(scale ? native.videoWidth! * scale : size.width));
-      canvas.height = Math.max(1, Math.round(scale ? native.videoHeight! * scale : size.height));
-      gl.viewport(0, 0, canvas.width, canvas.height);
+      const width = Math.max(1, Math.round(scale ? native.videoWidth! * scale : size.width));
+      const height = Math.max(1, Math.round(scale ? native.videoHeight! * scale : size.height));
+      if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
+      const settings = getSettings();
+      const model = modelFor(settings);
+
+      gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      if (uploaded !== model) {
+        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.bindTexture(gl.TEXTURE_3D, modelTexture);
+        gl.texImage3D(gl.TEXTURE_3D, 0, gl.R8, LUT_SIZE, LUT_SIZE, LUT_SIZE, 0, gl.RED, gl.UNSIGNED_BYTE, model.alpha);
+        uploaded = model;
+      }
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, frameTexture);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_3D, modelTexture);
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, matteTexture);
+      if (matteSize !== `${width}x${height}`) {
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        matteSize = `${width}x${height}`;
+      }
+      gl.viewport(0, 0, width, height);
+      gl.disable(gl.BLEND);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, framebuffer);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, matteTexture, 0);
+      gl.useProgram(mattePass);
+      gl.uniform1i(gl.getUniformLocation(mattePass, "uFrame"), 0);
+      gl.uniform1i(gl.getUniformLocation(mattePass, "uModel"), 1);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source as TexImageSource);
-      const settings = getSettings();
-      gl.useProgram(program);
-      gl.uniform2f(gl.getUniformLocation(program, "uTexel"), 1 / canvas.width, 1 / canvas.height);
-      gl.uniform1f(gl.getUniformLocation(program, "uThreshold"), settings.threshold);
-      gl.uniform1f(gl.getUniformLocation(program, "uSoftness"), Math.max(0.005, settings.softness));
-      const key = settings.keyColor;
-      gl.uniform1f(gl.getUniformLocation(program, "uSampled"), key ? 1 : 0);
-      gl.uniform3f(gl.getUniformLocation(program, "uKey"), key?.[0] ?? 0, key?.[1] ?? 1, key?.[2] ?? 0);
-      gl.uniform1f(gl.getUniformLocation(program, "uTolerance"), settings.tolerance);
+      gl.useProgram(composePass);
+      const [low, high] = edgeRamp(settings.softness);
+      gl.uniform1i(gl.getUniformLocation(composePass, "uFrame"), 0);
+      gl.uniform1i(gl.getUniformLocation(composePass, "uMatte"), 2);
+      gl.uniform2f(gl.getUniformLocation(composePass, "uTexel"), 1 / width, 1 / height);
+      gl.uniform1i(gl.getUniformLocation(composePass, "uRadius"), Math.min(2, Math.max(0, Math.round(settings.cleanup))));
+      gl.uniform2f(gl.getUniformLocation(composePass, "uRamp"), low, high);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.finish();
       return canvas;
