@@ -9,6 +9,7 @@ export interface TagButton {
   readonly id: string;
   readonly label: string;
   readonly color: string;
+  readonly shape?: "rectangle" | "pill" | "circle";
   /** Clip folder the recorded clips are saved in. */
   readonly folderId: string;
   /** Position and size inside the board, in pixels. */

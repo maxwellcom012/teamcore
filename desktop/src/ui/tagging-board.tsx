@@ -59,6 +59,19 @@ export function TaggingBoard({
   };
   const end = () => { drag.current = null; };
 
+  // Keep the title bar reachable after changing display size/fullscreen.
+  useEffect(() => {
+    const resize = () => {
+      if (board.panel.x < 0) return;
+      const x = Math.max(0, Math.min(board.panel.x, window.innerWidth - Math.min(board.panel.width, window.innerWidth)));
+      const y = Math.max(0, Math.min(board.panel.y, window.innerHeight - HEADER));
+      if (x !== board.panel.x || y !== board.panel.y) onBoard({ ...board, panel: { ...board.panel, x, y } });
+    };
+    resize();
+    window.addEventListener("resize", resize);
+    return () => window.removeEventListener("resize", resize);
+  }, [board, onBoard]);
+
   const recording = active.length > 0;
   const { panel } = board;
   if (panel.x < 0) return null;
@@ -89,7 +102,7 @@ export function TaggingBoard({
                 aria-pressed={!!tag}
                 aria-label={tag ? `Stop recording ${button.label}` : editing ? `Edit ${button.label}` : `Record ${button.label}`}
                 disabled={disabled && !editing}
-                style={{ left: button.x, top: button.y, width: button.w, height: button.h, ["--tag" as string]: button.color }}
+                style={{ left: button.x, top: button.y, width: button.w, height: button.h, borderRadius: button.shape === "circle" ? "50%" : button.shape === "pill" ? "999px" : "7px", ["--tag" as string]: button.color }}
                 onClick={() => (editing ? setSelected(button.id) : onPress(button))}
                 onPointerDown={editing ? (e) => begin(e, "move", button) : undefined}
                 onPointerMove={editing ? move : undefined}
@@ -120,6 +133,7 @@ export function TaggingBoard({
             {folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
           </select></label>
           <div className="tag-colors">
+            <select aria-label="Button shape" value={picked.shape ?? "rectangle"} onChange={(e) => onBoard(patchButton(board, picked.id, { shape: e.target.value as "rectangle" | "pill" | "circle" }))}><option value="rectangle">Rectangle</option><option value="pill">Pill</option><option value="circle">Circle</option></select>
             {TAG_COLORS.map((c) => <button key={c} type="button" aria-label={`Button colour ${c}`} className={`swatch ${picked.color === c ? "active" : ""}`} style={{ background: c }} onClick={() => onBoard(patchButton(board, picked.id, { color: c }))} />)}
             <button type="button" className="ghost" aria-label={`Delete button ${picked.label}`} onClick={() => { onBoard(removeButton(board, picked.id)); setSelected(null); }}>Delete</button>
           </div>

@@ -74,3 +74,16 @@ describe('native export',()=>{
     expect(calls.at(-1)).toContain('concat');expect(calls.at(-1)).toContain('copy');
   });
 });
+
+describe('broadcast drawing rules',()=>{
+  const ctx={style:DEFAULT_STYLE,frame:0,count:0};
+  it('keeps lofted endpoints and exposes the editable apex without inventing distances',()=>{
+    const a=createAnnotation('lofted_arrow',[{x:.1,y:.7},{x:.8,y:.6}],ctx)!;
+    expect(a.kind).toBe('lofted_arrow');
+    if (!('points' in a)) throw new Error('expected points');
+    expect(a.points[0]).toEqual({x:.1,y:.7}); expect(a.points[2]).toEqual({x:.8,y:.6});
+    expect(a.points[1]!.y).toBeLessThan(.6);
+    const distance=createAnnotation('measurement',[{x:.1,y:.7},{x:.8,y:.6}],ctx)!;
+    expect('text' in distance && distance.text).toBe('');
+  });
+});

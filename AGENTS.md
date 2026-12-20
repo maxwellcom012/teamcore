@@ -61,3 +61,5 @@
 - Attacking corner zones (Front/Centre/Back by side) come only from src/lib/team-set-pieces/corner-tactics.ts (canonical cornerZoneOf); set-piece contributors (deliverers, finishers, second balls) come only from analyseSetPieceContributors in src/lib/team-game-flow, sharing the follow-up window with analyseSetPieceFollowUp so counts cannot disagree.
 
 - Desktop Studio remains a separate Tauri module under `desktop/`; native video processing uses bundled FFmpeg sidecars and local cache only, keeping desktop media out of the web deployment.
+
+- Desktop Studio native export uses the local FFmpeg planner/runner and the same pitch colour table as GPU preview; render annotation intervals offscreen and never seek/capture the installed editor per frame, so processing is independent of playback and foreground-window timing.

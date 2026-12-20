@@ -210,3 +210,12 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] All 13 drawing tools drawn on the real clip with isolation on; a real 1920x1080 60 fps H.264 file was rendered in the preview and its frames inspected (drawings stay behind moving players). 48 desktop tests.
 - [ ] Waiting on user: rebuild the installer from GitHub Actions and confirm save-to-disk, audio and multi-clip joining in the installed Windows/macOS build (those steps cannot run in the preview).
 - [ ] Later: drawings that follow the camera when it pans (pitch tracking), faster export for long clips (native FFmpeg frame pipeline), kits the same green as the grass (needs player-aware isolation).
+
+
+## Desktop Studio — events, native export and broadcast graphics — 20 December 2026
+- [x] Add a floating customizable tagging board: event start/stop, lit recording buttons, Space to finish, folders linked to buttons, editable labels/colours/size/position/keys, lead/lag, event timeline.
+- [x] Replace installed-app frame-by-frame capture with bundled local FFmpeg: one decode/encode pass per clip, independent overlay PNGs, source audio, hardware-encoder probe with processor fallback, no second encode when joining, cancel and real progress. Default 1080p60 retained; optional source frame rate.
+- [x] Replace single-colour isolation with a multi-colour pitch histogram/3D table shared by GPU preview and native FFmpeg, neighbourhood cleanup and edge ramp; no alteration of the original video outside drawings.
+- [x] Add long-ball arc + ground shadow, broadcast/run arrows, dimensional rings, player tags and pitch text with adjustable lean; distance labels are entered by the analyst, never invented metres.
+- [x] Run desktop tests (57), desktop typecheck and browser checks: real uploaded video, event start/stop/Space save, button rename/folder update, pitch read and six new graphics, laptop and tall desktop screenshots.
+- [ ] Native Windows/macOS installer and GPU validation await running the workflows/device trial. Local Linux FFmpeg prototype: 10.8s 1080p50 clip rendered in 5–7s without isolation, 12.4s with isolation, joining in 0.1s; not a guarantee of 30s per minute or 2min for 20 clips. Model-free pitch isolation cannot reliably distinguish grass-coloured kits; camera tracking/calibration and genuine perspective 3D remain separate unfinished work.

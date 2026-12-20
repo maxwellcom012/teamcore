@@ -533,3 +533,5 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 @media (max-height: 780px) { .code-rows { max-height: 84px; } .code-track { height: 15px; } }
 @media (max-width: 1190px) { .code-row { grid-template-columns: 104px minmax(0, 1fr); } .zoom-choice { display: none; } }
 @media (prefers-reduced-motion: reduce) { .rec-dot, .tag-button.live, .code-block.live { animation: none; } }
+
+.tag-colors select { width: 70px; flex-shrink: 0; }

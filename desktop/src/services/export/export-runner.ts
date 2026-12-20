@@ -82,6 +82,8 @@ export async function runExport(
 
   for (const job of jobs) {
     const output = options.outputFor(job);
+    const normalizePath = (path: string) => path.replace(/\\/g, "/").toLowerCase();
+    if (jobs.some((j) => j.clips.some((c) => normalizePath(c.file.path) === normalizePath(output)))) throw new Error("Choose an export filename different from the source video.");
     const joined = job.clips.length > 1;
     const segments: string[] = [];
     let frameRate = 0;

@@ -178,6 +178,13 @@ export function Studio({
     });
   }, [engine]);
 
+  useEffect(() => {
+    if (!engine) return;
+    return engine.store.subscribe((state) => {
+      if (activeTagsRef.current.length && state.durationSeconds > 0 && state.currentTime >= state.durationSeconds - 0.02) finishTags(activeTagsRef.current);
+    });
+  }, [engine, finishTags]);
+
   /** First press starts recording the event at the playhead; the second press ends it. */
   const pressTag = useCallback((button: TagButton) => {
     if (!engine || captureActive.current || engine.store.get().status !== "ready") return;
@@ -471,9 +478,10 @@ export function Studio({
     try {
       const cache = await runtime.shell.cacheDirectory();
       if (!cache.ok) throw new Error(cache.error.userMessage);
-      const workPath = (name: string) => joinPath(joinPath(cache.value, "exports"), name);
+      const workDir = `exports/run-${crypto.randomUUID()}`;
+      const workPath = (name: string) => joinPath(joinPath(cache.value, workDir), name);
       const writeWorkFile = async (name: string, bytes: Uint8Array) => {
-        const written = await runtime.shell.writeBinary(`exports/${name}`, bytes);
+        const written = await runtime.shell.writeBinary(`${workDir}/${name}`, bytes);
         if (!written.ok) throw new Error(written.error.userMessage);
         return workPath(name);
       };
