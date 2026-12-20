@@ -1,0 +1,76 @@
+import { describe, expect, it } from 'vitest';
+import { defaultBoard, startTag, finishTag, patchButton, addButton, restoreBoard } from '../services/tagging/board';
+import { EMPTY_LIBRARY, retimeClip, addClip, restoreLibrary } from '../services/export/clip-library';
+import { encoderCandidates, fitPicture, overlayIntervals, segmentArgs, progressSeconds, concatList, type SegmentPlan } from '../services/export/native-export';
+import { emptyScene } from '../editor/document';
+import { createAnnotation, DEFAULT_STYLE } from '../editor/tools';
+import { runExport, type ExportDeps } from '../services/export/export-runner';
+const file = {path:'match.mp4',name:'match.mp4',sourceUrl:'url',sizeBytes:55,modifiedAt:30};
+describe('tagging rules',()=>{
+  const board=defaultBoard(EMPTY_LIBRARY.folders);
+  const button=board.buttons[0]!;
+  it('records a clip from the press to the release in the button folder',()=>{
+    const tag=startTag(button,191);
+    expect(tag.start).toBe(191);
+    expect(finishTag(tag,button,201,300)).toEqual({start:191,end:201});
+    const lib=addClip(EMPTY_LIBRARY,{id:'a',file,...finishTag(tag,button,201,300)!,duration:300,folderId:button.folderId});
+    expect(lib.clips[0]?.folderId).toBe('build-up');
+  });
+  it('applies lead and lag and clamps to the video bounds',()=>{
+    const b={...button,lead:5,lag:3};
+    expect(finishTag(startTag(b,2),b,8,10)).toEqual({start:0,end:10});
+    expect(finishTag(startTag(button,2),button,2,10)).toBeNull();
+  });
+  it('retains custom position, size and colours across save/load',()=>{
+    const custom=patchButton(board,button.id,{x:60,y:100,w:200,h:80,color:'#ffffff'});
+    expect(restoreBoard(JSON.stringify(custom),EMPTY_LIBRARY.folders)).toEqual(custom);
+    expect(addButton(custom,{id:'new',label:'Event',folderId:'new'}).buttons).toHaveLength(board.buttons.length+1);
+  });
+  it('retimes valid saved clips and preserves source identity on restore',()=>{
+    const lib=addClip(EMPTY_LIBRARY,{id:'a',file,start:1,end:9,duration:20,folderId:'build-up'});
+    expect(retimeClip(lib,'a',{start:3}).clips[0]?.start).toBe(3);
+    expect(()=>retimeClip(lib,'a',{start:15})).toThrow();
+    expect(restoreLibrary(JSON.stringify(lib)).clips[0]?.file).toEqual(file);
+  });
+});
+describe('native export',()=>{
+  const enc=encoderCandidates('unknown')[0]!;
+  const plan:SegmentPlan={input:'match.mp4',start:191,duration:10,source:{width:1920,height:1080,frameRate:50,hasAudio:true},frame:{width:1920,height:1080},frameRate:60,overlays:[],key:null,encoder:enc,silenceIfMute:false,output:'out.mp4'};
+  it('seeks once before decoding, and encodes video with its audio in one pass',()=>{
+    const args=segmentArgs(plan);
+    expect(args.indexOf('-ss')).toBeLessThan(args.indexOf('-i'));
+    expect(args[args.indexOf('-t')+1]).toBe('10.000');
+    expect(args).toContain('0:a:0');expect(args.filter(a=>a==='libx264')).toHaveLength(1);
+    expect(args[args.indexOf('-filter_complex')+1]).toContain('fps=60');
+  });
+  it('fits the whole video and matches overlay visibility exactly',()=>{
+    expect(fitPicture({width:800,height:600},{width:1920,height:1080})).toEqual({width:1440,height:1080,x:240,y:0});
+    const a=createAnnotation('text',[{x:.2,y:.2}],{style:DEFAULT_STYLE,frame:250,count:0})!;
+    const scene={...emptyScene('a'),annotations:[{...a,endFrame:299}]};
+    expect(overlayIntervals(scene,8,14,25).map(i=>[i.from,i.to])).toEqual([[2,4]]);
+  });
+  it('uses the pitch mask only under ground drawings and leaves the original picture unchanged elsewhere',()=>{
+    const args=segmentArgs({...plan,overlays:[{path:'ground.png',from:2,to:4,layer:'ground'}],key:{tablePath:'lut.rgb',tableSide:512,cleanup:1,ramp:[.34,.62]}});
+    const graph=args[args.indexOf('-filter_complex')+1]!;
+    expect(graph).toContain('haldclut');expect(graph).toContain('alphamerge');
+    expect(graph).toContain("[fg]overlay=enable='between(t,2.000,4.000)'");
+  });
+  it('reads real progress and safely quotes join filenames',()=>{
+    expect(progressSeconds('out_time_us=2500000')).toBe(2.5);
+    expect(progressSeconds('frame=10')).toBeNull();
+    expect(concatList(["C:\\Out\\one's.mp4"])).toBe("file 'C:/Out/one'\\''s.mp4'\n");
+  });
+  it('joins rendered clips without a second encode, honors selection and does not use the player',async()=>{
+    const calls:string[][]=[];
+    const deps:ExportDeps={runTool:async(tool,args)=>{
+      calls.push([tool,...args]);
+      return {code:0,stderr:'',stdout:tool==='ffprobe'?JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'50/1'},{codec_type:'audio'}]}):''};
+    },writeWorkFile:async n=>'/cache/'+n,workPath:n=>'/cache/'+n,sceneFor:async()=>({scene:emptyScene('a'),frameRate:50}),renderOverlay:async()=>new Uint8Array(),pitchTable:async()=>null,onProgress:()=>{},cancelled:()=>false};
+    const clips=[{id:'a',file,start:2,end:5,duration:30},{id:'b',file,start:10,end:15,duration:30}];
+    const result=await runExport([{fileName:'out.mp4',clips}],{frame:{width:1920,height:1080},frameRate:60,outputFor:()=>'/out.mp4',encoders:[enc]},deps);
+    expect(result.files).toEqual(['/out.mp4']);
+    const encodes=calls.filter(c=>c.includes('libx264'));
+    expect(encodes).toHaveLength(2);
+    expect(calls.at(-1)).toContain('concat');expect(calls.at(-1)).toContain('copy');
+  });
+});

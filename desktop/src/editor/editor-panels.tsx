@@ -118,7 +118,7 @@ export function PropertiesPanel({
         <>
           {"text" in first && selected.length === 1 && (
             <label className="field">
-              Text
+              {first.kind === "measurement" ? "Distance label (enter measured value)" : "Text"}
               <input
                 ref={textRef}
                 value={first.text ?? ""}

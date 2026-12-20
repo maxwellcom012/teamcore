@@ -135,7 +135,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "line":
       return { ...base("line", ctx), kind: "line", points: [a, b], style: { ...style, arrowHeads: "none" } };
     case "measurement":
-      return { ...base("measurement", ctx), kind: "measurement", points: [a, b], text: "10 m", style: { ...style, arrowHeads: "none", dash: "solid" } };
+      return { ...base("measurement", ctx), kind: "measurement", points: [a, b], text: "", style: { ...style, arrowHeads: "none", dash: "solid" } };
     case "lofted_arrow": {
       // The middle point is the top of the flight; it starts well above the straight line.
       const lift = Math.max(0.08, Math.hypot(b.x - a.x, b.y - a.y) * 0.45);

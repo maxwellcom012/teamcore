@@ -56,7 +56,7 @@ function failure(result: ToolResult): Error {
  */
 export async function runExport(
   jobs: readonly ExportJob[],
-  options: { frame: { width: number; height: number }; outputFor: (job: ExportJob) => string; encoders: readonly EncoderChoice[] },
+  options: { frame: { width: number; height: number }; frameRate?: number; outputFor: (job: ExportJob) => string; encoders: readonly EncoderChoice[] },
   deps: ExportDeps,
 ): Promise<ExportOutcome> {
   const started = Date.now();
@@ -92,7 +92,7 @@ export async function runExport(
       deps.onProgress(finished / total, `${label}: preparing…`);
       const info = await infoFor(clip.file);
       // Joined clips must share one frame rate: the first clip sets it.
-      if (!frameRate || !joined) frameRate = outputFrameRate(info.frameRate);
+      if (!frameRate || !joined) frameRate = options.frameRate ?? outputFrameRate(info.frameRate);
       const { scene, frameRate: sceneRate } = await deps.sceneFor(clip.file, info);
       const intervals = overlayIntervals(scene, clip.start, clip.end, sceneRate);
       const picture = fitPicture(info, options.frame);

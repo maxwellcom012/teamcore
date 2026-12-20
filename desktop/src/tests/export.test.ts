@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chromaForegroundAlpha } from '../services/video/chroma-key';
+import { genericForegroundAlpha as chromaForegroundAlpha } from '../services/video/pitch-model';
 import { EXPORT_FRAME_RATE, exportDimensions, exportRangeError, fitExportFrame, exportFrameCount, sameCaptureSource } from '../services/export/video-export';
 import { addSequenceClip, moveSequenceClip, sequenceDuration, restoreSequence, type SequenceClip } from '../services/export/sequence';
 const clip = (id: string, start = 0, end = 3): SequenceClip => ({ id, start, end, duration: 10, file: { path: id, name: id, sourceUrl: id } });
@@ -18,7 +18,7 @@ describe('local high-quality export rules', () => {
 import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, restoreLibrary, selectClips, selectedClips } from '../services/export/clip-library';
 import { createAnnotation, largeEnough } from '../editor/tools';
 import { DEFAULT_STYLE } from '../editor/tools';
-import { sampledForegroundAlpha, sampleGrass, sampleGrassColor } from '../services/video/chroma-key';
+import { samplePitch, buildPitchModel, modelAlpha, haldClut, HALD_SIDE, edgeRamp } from '../services/video/pitch-model';
 
 describe('clip folders', () => {
   const file = { path: 'match.mp4', name: 'match.mp4', sourceUrl: 'u' };
@@ -37,7 +37,7 @@ describe('clip folders', () => {
   it('ticks whole folders and exports only ticked clips', () => {
     const l = selectClips(selectClips(lib(), false), true, 'build-up');
     expect(selectedClips(l).map(c => c.id)).toEqual(['a', 'c']);
-    expect(exportJobs(l, 'merged', '1080p')).toEqual([{ fileName: 'TeamCore-1080p-60fps.mp4', clips: selectedClips(l) }]);
+    expect(exportJobs(l, 'merged', '1080p')).toEqual([{ fileName: 'TeamCore-1080p.mp4', clips: selectedClips(l) }]);
     expect(exportJobs(selectClips(l, false), 'merged', '1080p')).toEqual([]);
   });
   it('makes one uniquely named file per clip in separate mode', () => {
@@ -73,36 +73,27 @@ describe('formation line', () => {
   });
 });
 
-describe('sampled grass key', () => {
-  const grass: [number, number, number] = [0.25, 0.5, 0.2];
-  it('removes sunlit and shaded grass but keeps kits and lines', () => {
-    expect(sampledForegroundAlpha(grass, grass, 0.06, 0.08)).toBe(0);
-    expect(sampledForegroundAlpha([0.15, 0.3, 0.12], grass, 0.06, 0.08)).toBe(0);
-    expect(sampledForegroundAlpha([0.9, 0.9, 0.9], grass, 0.06, 0.08)).toBeGreaterThan(0.5);
-    expect(sampledForegroundAlpha([0.8, 0.1, 0.1], grass, 0.06, 0.08)).toBe(1);
-    expect(sampledForegroundAlpha([0.1, 0.2, 0.7], grass, 0.06, 0.08)).toBe(1);
+describe('pitch colour model', () => {
+  const frame = (colours: number[][]) => {
+    const width = 100, height = 80;
+    const data = new Uint8ClampedArray(width * height * 4);
+    for (let i = 0; i < width * height; i++) data.set([...(colours[i % colours.length]!), 255], i * 4);
+    return { data, width, height };
+  };
+  it('learns sunlit and shaded stripes but keeps hair, skin, black kits and white lines', () => {
+    const sample = samplePitch([frame([[130,145,40],[70,90,20]])])!;
+    const model = buildPitchModel(sample);
+    for (const c of [[130,145,40],[70,90,20]]) expect(modelAlpha(model,c[0]!/255,c[1]!/255,c[2]!/255)).toBeLessThan(.1);
+    for (const c of [[15,13,13],[25,25,25],[92,56,38],[242,242,230],[200,25,25],[25,50,180]]) expect(modelAlpha(model,c[0]!/255,c[1]!/255,c[2]!/255)).toBeGreaterThan(.95);
   });
-  it('keeps dark hair, dark skin, black kit and white lines on a real sunlit pitch', () => {
-    const pitch: [number, number, number] = [0.51, 0.569, 0.153];
-    expect(sampledForegroundAlpha([0.2, 0.24, 0.07], pitch, 0.12, 0.1)).toBe(0); // player's shadow on the grass
-    expect(sampledForegroundAlpha([0.06, 0.05, 0.05], pitch, 0.12, 0.1)).toBe(1); // hair / boots
-    expect(sampledForegroundAlpha([0.1, 0.1, 0.1], pitch, 0.12, 0.1)).toBe(1); // black kit
-    expect(sampledForegroundAlpha([0.36, 0.22, 0.15], pitch, 0.12, 0.1)).toBe(1); // dark skin
-    expect(sampledForegroundAlpha([0.95, 0.95, 0.9], pitch, 0.12, 0.1)).toBe(1); // pitch line
+  it('rejects frames without enough pitch', () => {
+    expect(samplePitch([frame([[200,200,200]])])).toBeNull();
+    expect(samplePitch([])).toBeNull();
   });
-  it('reads the pitch from the lower picture and sets a range from its own variation', () => {
-    const frame = new Uint8ClampedArray(4000);
-    for (let i = 0; i < 1000; i++) frame.set(i < 350 ? [20, 90, 30, 255] : i % 2 ? [130, 145, 40, 255] : [124, 150, 44, 255], i * 4);
-    const sample = sampleGrass(frame)!;
-    expect(sample.color[1]).toBeGreaterThan(0.5); // the pitch, not the dark trees above it
-    expect(sample.tolerance).toBeGreaterThanOrEqual(0.08);
-    expect(sample.tolerance).toBeLessThanOrEqual(0.24);
-  });
-  it('samples the pitch colour and refuses frames with too little grass', () => {
-    const frame = new Uint8ClampedArray(400);
-    for (let i = 0; i < 100; i++) frame.set(i < 60 ? [60, 130, 50, 255] : [200, 200, 200, 255], i * 4);
-    const c = sampleGrassColor(frame)!;
-    expect(c.map(v => Math.round(v * 255))).toEqual([60, 130, 50]);
-    expect(sampleGrassColor(new Uint8ClampedArray(400).fill(200))).toBeNull();
+  it('makes a bounded table shared by native and preview and a wider ramp for softer edges', () => {
+    const model = buildPitchModel(samplePitch([frame([[130,145,40]])])!);
+    const table = haldClut(model);
+    expect(table.length).toBe(HALD_SIDE * HALD_SIDE * 3);
+    expect(edgeRamp(.6)[1]-edgeRamp(.6)[0]).toBeGreaterThan(edgeRamp(.06)[1]-edgeRamp(.06)[0]);
   });
 });

@@ -55,6 +55,7 @@ export function Studio({
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState(15);
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
+  const [exportFps, setExportFps] = useState<"60" | "source">("60");
   const [library, setLibrary] = useState<ClipLibrary>(EMPTY_LIBRARY);
   const [saveFolder, setSaveFolder] = useState<string>(EMPTY_LIBRARY.folders[0]!.id);
   const [exportMode, setExportMode] = useState<ExportMode>("merged");
@@ -481,7 +482,7 @@ export function Studio({
       const openPath = file.path;
       const outcome = await runExport(
         jobs,
-        { frame: exportDimensions(exportQuality), outputFor: (job) => (separate ? joinPath(target, job.fileName) : target), encoders: encoderCandidates(navigator.userAgent) },
+        { frame: exportDimensions(exportQuality), ...(exportFps === "60" ? { frameRate: 60 } : {}), outputFor: (job) => (separate ? joinPath(target, job.fileName) : target), encoders: encoderCandidates(navigator.userAgent) },
         {
           runTool: async (tool, args, onLine) => {
             const result = await runtime.mediaProcessor.runTool(tool, args, onLine);
@@ -695,7 +696,8 @@ export function Studio({
               <label className={exportMode === "separate" ? "active" : ""}><input type="radio" name="export-mode" checked={exportMode === "separate"} disabled={exporting || !ticked.length} onChange={() => setExportMode("separate")} /><span><strong>Separate files</strong><small>One MP4 per clip, named by folder</small></span></label>
             </div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
-            <p className="hint">Each clip is cut, drawn on and encoded by this computer in one pass, using the graphics card when it has a video encoder. Original sound and frame rate are kept.</p>
+            <label className="field">Frame rate<select aria-label="Export frame rate" value={exportFps} disabled={exporting} onChange={(e) => setExportFps(e.target.value as "60" | "source")}><option value="60">60 fps</option><option value="source">Source frame rate (faster)</option></select></label>
+            <p className="hint">Each clip is cut, drawn on and encoded by this computer in one pass, using the graphics card when it has a video encoder. Original sound is kept. Source frame rate avoids making duplicate frames.</p>
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
             <div className="row">
