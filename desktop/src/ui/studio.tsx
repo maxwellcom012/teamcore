@@ -422,6 +422,15 @@ export function Studio({
     setActiveClip(clip.id);
   };
 
+  /** A block dragged on the coding timeline: the clip keeps its folder and name, only its times change. */
+  const retimeFromTimeline = (id: string, range: { start: number; end: number }) => {
+    try {
+      setLibrary(retimeClip(library, id, range));
+      if (id === activeClip) { setExportStart(range.start); setExportEnd(range.end); }
+      setError(null);
+    } catch (cause) { setError(message(cause, "The clip could not be retimed.")); }
+  };
+
   const createFolder = () => {
     try {
       const id = crypto.randomUUID();
@@ -782,7 +791,7 @@ export function Studio({
           </Viewer>
           {engine && (
             <div className="controls">
-              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} disabled={exporting} />
+              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} disabled={exporting} />
               <Transport
                 engine={engine}
                 fullscreen={fullscreen}
