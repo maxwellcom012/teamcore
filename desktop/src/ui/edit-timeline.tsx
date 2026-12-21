@@ -40,6 +40,7 @@ export function EditTimeline({ engine, editor, start, end, library, board, activ
   const [preview, setPreview] = useState<{ id: string; start: number; end: number } | null>(null);
   const drag = useRef<BlockDrag | null>(null);
   const skipClick = useRef(false);
+  const scrubbing = useRef<TimeWindow | null>(null);
 
   const duration = video.durationSeconds;
   const ready = !!video.file && !disabled;
@@ -65,11 +66,12 @@ export function EditTimeline({ engine, editor, start, end, library, board, activ
   const rulerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!ready) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    scrubbing.current = view;
     setHeld(view);
     engine.scrub(timeAt(event, view));
   };
-  const rulerMove = (event: ReactPointerEvent<HTMLDivElement>) => { if (held && !drag.current) engine.scrub(timeAt(event, held)); };
-  const rulerUp = () => { if (!held || drag.current) return; setHeld(null); void engine.endScrub(); };
+  const rulerMove = (event: ReactPointerEvent<HTMLDivElement>) => { if (scrubbing.current) engine.scrub(timeAt(event, scrubbing.current)); };
+  const rulerUp = () => { if (!scrubbing.current) return; scrubbing.current = null; setHeld(null); void engine.endScrub(); };
 
   const blockDown = (event: ReactPointerEvent<HTMLButtonElement>, clip: LibraryClip) => {
     if (!ready || event.button !== 0) return;

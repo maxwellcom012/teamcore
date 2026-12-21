@@ -1,3 +1,11 @@
+## Desktop Studio professional upgrade — 21 December 2026
+- [x] Coding timeline like the reference program: one coloured track per event, numbered clip blocks, click to open, drag edges/body to retime, one playhead across all tracks, ruler with zoom pages.
+- [ ] Broadcast graphics pack: ground-perspective rings, segmented neon rings, spotlight cone, 3D arrows and zone text.
+- [ ] Player isolation upgrade: edge refinement, green despill, optional local person model.
+- [ ] Tell Mohamed everything is finished and ready for one GitHub sync (he does not want a sync request per change).
+
+Verification (timeline): 62 desktop tests passed, typecheck clean; browser run on the uploaded clip tagged three events, opened a block, dragged an end edge, a start edge and a whole block, and scrubbed from the ruler. Not yet run inside the installed Windows/macOS program.
+
 ## Save tagging and xG — 30 November 2026
 - [x] Add explicit shot origin, save location and goal placement; preserve uncertified historical coordinates.
 - [x] Value penalty saves through the canonical 0.79 penalty rule and confirmed save origins through canonical xG, never fabricate PSxG or Goals Prevented.
