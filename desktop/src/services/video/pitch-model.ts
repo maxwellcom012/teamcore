@@ -144,12 +144,17 @@ export function buildPitchModel(sample: PitchSample, sensitivity = DEFAULT_SENSI
 
 /** How much less of the pitch the generous table removes than the certain one. */
 export const WEAK_MARGIN = 0.075;
-/** Certain player pixels must have this many like them in the 7x7 around (specks have fewer). */
-export const SEED_RADIUS = 3;
+/**
+ * The matte is worked out at half the picture size (four times less work per
+ * frame, in the preview and in the export) and smoothed back up at the edge.
+ */
+export const MATTE_SCALE = 0.5;
+/** Certain player pixels must have this share of the 5x5 around them certain too (specks have fewer). */
+export const SEED_RADIUS = 2;
 export function seedShare(cleanup: number): number {
-  return cleanup >= 2 ? 24 / 49 : cleanup >= 1 ? 16 / 49 : 0;
+  return cleanup >= 2 ? 12 / 25 : cleanup >= 1 ? 8 / 25 : 0;
 }
-/** Times a player grows by two pixels into touching "unusual" colours: heads, legs, boots. */
+/** Times a player grows by one matte pixel into touching "unusual" colours: heads, legs, boots. */
 export const GROW_STEPS = 4;
 
 export interface MatteOptions {
@@ -183,7 +188,7 @@ export function refineMatte(strong: Float32Array, weak: Float32Array, width: num
     current = strong.map((value, i) => (support[i]! / area >= share ? value : 0));
   }
   for (let step = 0; step < GROW_STEPS; step += 1) {
-    const grown = window(current, 2, Math.max, 0);
+    const grown = window(current, 1, Math.max, 0);
     current = current.map((value, i) => Math.max(value, Math.min(grown[i]!, weak[i]!)));
   }
   for (let step = 0; step < Math.min(2, Math.round(options.tighten)); step += 1) current = window(current, 1, Math.min, 1);

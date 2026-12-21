@@ -61,7 +61,7 @@ export function ChromaKeyPanel({
       </button>
       <p className="hint">
         {settings.pitch
-          ? "Learned from this video: mowing stripes, shade and worn patches are all treated as pitch."
+          ? "Learned from the pitch area of this video only: mowing stripes, shade and worn patches are pitch; heads, legs and boots stay with their player."
           : "The pitch is read automatically when you switch this on. Read it again after a big change of light or camera."}
       </p>
       {note && <p className="notice error" role="alert">{note}</p>}
@@ -75,13 +75,19 @@ export function ChromaKeyPanel({
             Edge softness
             <input aria-label="Edge softness" type="range" min="0.06" max="0.6" step="0.02" value={settings.softness} onChange={(event) => onChange({ ...settings, softness: Number(event.target.value) })} />
           </label>
+          <div className="label" style={{ marginTop: 12 }}>Edge tighten</div>
+          <div className="row" role="radiogroup" aria-label="Edge tighten">
+            {[["Off", 0], ["1 px", 1], ["2 px", 2]].map(([label, value]) => (
+              <button key={label} type="button" role="radio" aria-checked={settings.tighten === value} className={settings.tighten === value ? "active" : ""} onClick={() => onChange({ ...settings, tighten: value as number })}>{label}</button>
+            ))}
+          </div>
           <div className="label" style={{ marginTop: 12 }}>Clean-up</div>
           <div className="row" role="radiogroup" aria-label="Clean-up">
             {[["Off", 0], ["Normal", 1], ["Strong", 2]].map(([label, value]) => (
               <button key={label} type="button" role="radio" aria-checked={settings.cleanup === value} className={settings.cleanup === value ? "active" : ""} onClick={() => onChange({ ...settings, cleanup: value as number })}>{label}</button>
             ))}
           </div>
-          <p className="hint">Lower the removal if a kit fades; raise it if patches of pitch stay in front. Strong clean-up removes more specks but can thin far-away players.</p>
+          <p className="hint">Lower the removal if a kit fades; raise it if patches of pitch stay in front. Tighten the edge if a thin green rim shows around players. Strong clean-up removes more specks but can drop a far-away ball.</p>
         </>
       )}
     </div>

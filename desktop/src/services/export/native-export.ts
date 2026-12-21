@@ -1,5 +1,5 @@
 import type { Annotation, AnnotationScene } from "../../core/contracts/telestration-engine";
-import { GROW_STEPS, SEED_RADIUS, seedShare } from "../video/pitch-model";
+import { GROW_STEPS, MATTE_SCALE, SEED_RADIUS, seedShare } from "../video/pitch-model";
 
 /**
  * Native export planning. Every clip is cut, composited and encoded by the
@@ -187,11 +187,14 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   };
   if (keyed) {
     const low = Math.round(keyed.ramp[0] * 255), high = Math.max(low + 1, Math.round(keyed.ramp[1] * 255));
+    const matte = { width: even(fit.width * MATTE_SCALE), height: even(fit.height * MATTE_SCALE) };
     // Same matte steps as the preview (pitch-model refineMatte): certain + generous tables,
     // speck removal, growth into touching uncertain colours, edge tighten, feather.
     graph.push(
       "[v0]split=2[bg][ks]",
-      "[ks]format=gbrp,split=2[kc][km]",
+      "[ks]split=2[kc0][km0]",
+      "[kc0]format=gbrp[kc]",
+      `[km0]scale=${matte.width}:${matte.height}:flags=bilinear,format=gbrp[km]`,
       `[km][${tableIndex}:v]haldclut,split=2[kh1][kh2]`,
       "[kh1]extractplanes=r[kst]",
       `[kh2]extractplanes=g,split=${GROW_STEPS}${Array.from({ length: GROW_STEPS }, (_, i) => `[kw${i}]`).join("")}`,
@@ -207,14 +210,14 @@ export function segmentArgs(plan: SegmentPlan): string[] {
     for (let i = 0; i < GROW_STEPS; i += 1) {
       graph.push(
         `[kx${i}]split=2[ka${i}][kb${i}]`,
-        `[kb${i}]dilation,dilation[kd${i}]`,
+        `[kb${i}]dilation[kd${i}]`,
         `[kd${i}][kw${i}]blend=all_mode=darken[kg${i}]`,
         `[ka${i}][kg${i}]blend=all_mode=lighten[kx${i + 1}]`,
       );
     }
     const tighten = "erosion,".repeat(Math.min(2, Math.max(0, Math.round(keyed.tighten))));
     graph.push(
-      `[kx${GROW_STEPS}]${tighten}avgblur=sizeX=1:sizeY=1,lut=y='clip((val-${low})*255/${high - low},0,255)'[matte]`,
+      `[kx${GROW_STEPS}]${tighten}avgblur=sizeX=1:sizeY=1,scale=${fit.width}:${fit.height}:flags=bilinear,lut=y='clip((val-${low})*255/${high - low},0,255)'[matte]`,
       "[kc][matte]alphamerge[fg]",
     );
     current = "bg";
