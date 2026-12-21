@@ -1,8 +1,10 @@
-import { Ellipse, Group, Line, Path, Rect, Text } from "react-konva";
+import { useMemo } from "react";
+import { Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
+import type Konva from "konva";
 import type { Annotation, Point } from "../core/contracts/telestration-engine";
-import { arcAt, ribbonOutline, splitPlayerTag } from "./geometry";
+import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
 
-const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text"]);
+const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight"]);
 export const isBroadcastKind = (kind: string) => BROADCAST.has(kind);
 
 function tint(hex: string, alpha: number): string {
@@ -11,6 +13,18 @@ function tint(hex: string, alpha: number): string {
   const n = Number.parseInt(full.slice(0, 6), 16);
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${Math.min(1, Math.max(0, alpha))})`;
 }
+
+/** The colour made darker (factor below 1) or lighter towards white (above 1). */
+function shade(hex: string, factor: number): string {
+  const h = hex.replace("#", "");
+  const full = h.length === 3 ? h.split("").map((c) => c + c).join("") : h.padEnd(6, "0");
+  const n = Number.parseInt(full.slice(0, 6), 16);
+  const mix = (value: number) => Math.round(factor <= 1 ? value * factor : value + (255 - value) * Math.min(1, factor - 1));
+  return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
+}
+
+/** How much the camera squeezes the pitch up-down in a typical broadcast shot. */
+const GROUND_SQUASH = 0.5;
 
 interface ShapeProps {
   a: Annotation;
@@ -106,6 +120,64 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
     );
   }
 
+  if (a.kind === "arrow_3d") {
+    // A solid arrow lying on the grass: soft shadow, dark side wall, lit top face.
+    const start = px(a.points[0]!), end = px(a.points[a.points.length - 1]!);
+    const top = groundArrowOutline(start, end, sw * 2.6, sw * 6.5, sw * 6.2, GROUND_SQUASH);
+    const thickness = Math.max(2, Math.round(sw * (0.5 + 1.6 * (s.depth ?? 0.5))));
+    const lower = (dy: number) => top.map((value, i) => (i % 2 ? value + dy : value));
+    return (
+      <>
+        <Line points={lower(thickness + sw * 0.9)} closed fill="rgba(0,0,0,0.5)" shadowColor="#000000" shadowBlur={sw * 2.4} shadowOpacity={0.7} listening={false} />
+        {Array.from({ length: thickness }, (_, i) => (
+          <Line key={i} points={lower(thickness - i)} closed fill={shade(s.stroke, 0.42 + 0.12 * (i / thickness))} listening={false} />
+        ))}
+        <Line
+          points={top}
+          closed
+          fillLinearGradientStartPoint={start}
+          fillLinearGradientEndPoint={end}
+          fillLinearGradientColorStops={[0, shade(s.stroke, 0.8), 0.6, s.stroke, 1, shade(s.stroke, 1.35)]}
+          stroke={selected ? "#38bdf8" : tint("#ffffff", 0.55)}
+          strokeWidth={1.2}
+          lineJoin="round"
+          hitStrokeWidth={14}
+        />
+      </>
+    );
+  }
+
+  if (a.kind === "zone_3d") {
+    // A marked area with see-through walls rising from its edges.
+    const floor = a.points.map(px);
+    const flat = floor.flatMap((p) => [p.x, p.y]);
+    const height = H * (0.025 + 0.11 * (s.depth ?? 0.5));
+    const edges = floor.map((p, i) => [p, floor[(i + 1) % floor.length]!] as const).sort((e1, e2) => e1[0].y + e1[1].y - (e2[0].y + e2[1].y));
+    const wall = Math.min(0.85, 0.3 + s.fillOpacity);
+    return (
+      <>
+        <Line points={flat} closed fill={tint(s.stroke, s.fillOpacity)} stroke={s.stroke} strokeWidth={Math.max(1.5, sw * 0.6)} lineJoin="round" hitStrokeWidth={14} shadowColor={glowColor} shadowBlur={sw * 2} shadowOpacity={0.7} />
+        {a.points.length >= 3 && edges.map(([p, q], i) => {
+          const base = Math.max(p.y, q.y);
+          return (
+            <Line
+              key={i}
+              points={[p.x, p.y, q.x, q.y, q.x, q.y - height, p.x, p.y - height]}
+              closed
+              fillLinearGradientStartPoint={{ x: 0, y: base }}
+              fillLinearGradientEndPoint={{ x: 0, y: base - height }}
+              fillLinearGradientColorStops={[0, tint(s.stroke, wall), 0.55, tint(s.stroke, wall * 0.35), 1, tint(s.stroke, 0)]}
+              listening={false}
+            />
+          );
+        })}
+        {a.points.length >= 3 && floor.map((p, i) => (
+          <Line key={`post-${i}`} points={[p.x, p.y, p.x, p.y - height * 0.8]} stroke={tint(shade(s.stroke, 1.4), 1)} opacity={0.55} strokeWidth={1.4} listening={false} />
+        ))}
+      </>
+    );
+  }
+
   if (!("box" in a)) return null;
   const w = a.box.width * W;
   const h = a.box.height * H;
@@ -141,6 +213,122 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
     );
   }
 
+  if (a.kind === "neon_ring") {
+    // Broken ring of light around a player: thicker and brighter on the side nearest the camera.
+    const rx = w / 2, ry = h / 2;
+    const band = Math.max(3, sw * 1.3);
+    const count = s.dash === "solid" ? 4 : s.dash === "dashed" ? 8 : 16;
+    return (
+      <>
+        <Ellipse
+          x={rx}
+          y={ry}
+          radiusX={rx}
+          radiusY={ry}
+          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
+          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
+          fillRadialGradientStartRadius={0}
+          fillRadialGradientEndRadius={Math.max(rx, 1)}
+          fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.7, tint(s.stroke, s.fillOpacity * 0.45), 1, tint(s.stroke, s.fillOpacity * 0.9)]}
+          stroke={tint(s.stroke, 0.22)}
+          strokeWidth={band * 2.6}
+          strokeScaleEnabled={false}
+        />
+        {ringSegments(count, 0.24).map(([from, to], i) => {
+          const near = 0.5 + 0.5 * Math.sin((from + to) / 2);
+          const points = ellipseArc(rx, ry, rx, ry, from, to, 14);
+          return [
+            <Line key={`g${i}`} points={points} stroke={s.stroke} strokeWidth={band * (0.6 + 0.55 * near)} lineCap="round" strokeScaleEnabled={false} shadowColor={glowColor} shadowBlur={band * 3} shadowOpacity={0.95} listening={false} />,
+            <Line key={`c${i}`} points={points} stroke="#ffffff" opacity={0.55 + 0.4 * near} strokeWidth={Math.max(1, band * (0.2 + 0.18 * near))} lineCap="round" strokeScaleEnabled={false} listening={false} />,
+          ];
+        })}
+        <Ellipse x={rx} y={ry} radiusX={rx * 0.74} radiusY={ry * 0.74} stroke={tint(s.stroke, 0.6)} strokeWidth={Math.max(1, band * 0.3)} dash={[band * 0.7, band * 1.1]} strokeScaleEnabled={false} listening={false} />
+      </>
+    );
+  }
+
+  if (a.kind === "disc_ring") {
+    // A raised ring with real thickness: shadow on the grass, dark outer wall, lit top.
+    const rx = w / 2, ry = h / 2;
+    const band = Math.max(3, sw * 1.5);
+    const thickness = Math.max(3, ry * (0.12 + 0.5 * (s.depth ?? 0.5)));
+    const front = ellipseArc(rx, ry, rx, ry, 0, Math.PI, 28);
+    const frontLow = ellipseArc(rx, ry + thickness, rx, ry, Math.PI, 0, 28);
+    return (
+      <>
+        <Ellipse x={rx} y={ry + thickness * 1.25} radiusX={rx * 1.04} radiusY={ry * 1.04} fill="rgba(0,0,0,0.38)" shadowColor="#000000" shadowBlur={band * 2.5} shadowOpacity={0.7} listening={false} />
+        <Line
+          points={[...front, ...frontLow]}
+          closed
+          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+          fillLinearGradientEndPoint={{ x: w, y: 0 }}
+          fillLinearGradientColorStops={[0, shade(s.stroke, 0.32), 0.45, shade(s.stroke, 0.62), 1, shade(s.stroke, 0.28)]}
+          listening={false}
+        />
+        <Ellipse
+          x={rx}
+          y={ry}
+          radiusX={rx}
+          radiusY={ry}
+          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
+          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
+          fillRadialGradientStartRadius={0}
+          fillRadialGradientEndRadius={Math.max(rx, 1)}
+          fillRadialGradientColorStops={[0, tint(s.stroke, s.fillOpacity * 0.3), 0.72, tint(s.stroke, s.fillOpacity), 0.74, s.stroke, 1, shade(s.stroke, 1.25)]}
+          stroke={selected ? "#38bdf8" : shade(s.stroke, 1.5)}
+          strokeWidth={1.4}
+          strokeScaleEnabled={false}
+        />
+        <Ellipse x={rx} y={ry} radiusX={rx * 0.73} radiusY={ry * 0.73} stroke={shade(s.stroke, 0.45)} strokeWidth={Math.max(1, band * 0.3)} strokeScaleEnabled={false} listening={false} />
+        <Line points={ellipseArc(rx, ry + thickness, rx, ry, Math.PI * 0.2, Math.PI * 0.8, 16)} stroke={tint("#ffffff", 0.35)} strokeWidth={1} listening={false} />
+      </>
+    );
+  }
+
+  if (a.kind === "spotlight") {
+    // A beam of light from above landing in a bright pool on the grass.
+    const baseY = h * 0.88;
+    const ry = Math.max(4, Math.min(h * 0.12, w * 0.22));
+    const strength = Math.max(0.18, Math.min(1, s.fillOpacity * 2));
+    return (
+      <>
+        <Line
+          points={[w * 0.43, 0, w * 0.57, 0, w, baseY, 0, baseY]}
+          closed
+          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+          fillLinearGradientEndPoint={{ x: 0, y: baseY }}
+          fillLinearGradientColorStops={[0, tint(s.stroke, 0), 0.35, tint(s.stroke, strength * 0.22), 1, tint(s.stroke, strength * 0.6)]}
+        />
+        <Line
+          points={[w * 0.475, 0, w * 0.525, 0, w * 0.74, baseY, w * 0.26, baseY]}
+          closed
+          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
+          fillLinearGradientEndPoint={{ x: 0, y: baseY }}
+          fillLinearGradientColorStops={[0, tint("#ffffff", 0), 0.4, tint("#ffffff", strength * 0.12), 1, tint("#ffffff", strength * 0.42)]}
+          listening={false}
+        />
+        <Ellipse
+          x={w / 2}
+          y={baseY}
+          radiusX={w / 2}
+          radiusY={ry}
+          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
+          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
+          fillRadialGradientStartRadius={0}
+          fillRadialGradientEndRadius={Math.max(1, w / 2)}
+          fillRadialGradientColorStops={[0, tint("#ffffff", strength * 0.75), 0.45, tint(s.stroke, strength * 0.7), 1, tint(s.stroke, 0.08)]}
+          stroke={s.stroke}
+          strokeWidth={Math.max(1.5, sw * 0.7)}
+          dash={s.dash === "solid" ? undefined : [sw * 3, sw * 2]}
+          strokeScaleEnabled={false}
+          shadowColor={glowColor}
+          shadowBlur={sw * 3}
+          shadowOpacity={0.9}
+        />
+      </>
+    );
+  }
+
   if (a.kind === "player_tag") {
     const { number, name } = splitPlayerTag(a.text ?? "");
     const chip = number ? h * 1.25 : 0;
@@ -157,22 +345,72 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
   }
 
   if (a.kind === "pitch_text") {
-    // Lean the letters back and stack dark copies underneath so the word lies on the grass with thickness.
-    const lean = -0.9 * (s.depth ?? 0.6);
-    const size = Math.max(10, h * 0.92);
-    const thickness = Math.max(2, Math.round(size * 0.07));
-    const common = { width: w, height: h, text: (a.text ?? "").toUpperCase(), fontSize: size, fontStyle: "bold", letterSpacing: size * 0.06, align: "center" as const, verticalAlign: "middle" as const, wrap: "none" as const };
     return (
       <>
         <Rect width={w} height={h} fill="rgba(0,0,0,0.001)" stroke={selected ? "#38bdf8" : undefined} strokeWidth={1} dash={[3, 3]} strokeScaleEnabled={false} />
-        <Group skewX={lean} x={-lean * h * 0.5} listening={false}>
-          {Array.from({ length: thickness }, (_, i) => (
-            <Text key={i} {...common} y={thickness - i} fill="rgba(6,10,14,0.85)" />
-          ))}
-          <Text {...common} fill={s.stroke} shadowColor="#000000" shadowBlur={6} shadowOpacity={0.45} />
-        </Group>
+        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={s.depth ?? 0.6} />
       </>
     );
   }
   return null;
+}
+
+/** Letters painted once at double size, then laid on the pitch row by row. */
+function letterPlate(text: string, width: number, height: number, fill: string | CanvasGradient | ((context: CanvasRenderingContext2D, h: number) => CanvasGradient)): HTMLCanvasElement {
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(2, Math.round(width * 2));
+  canvas.height = Math.max(2, Math.round(height * 2));
+  const context = canvas.getContext("2d");
+  if (!context || !text) return canvas;
+  const size = canvas.height * 0.86;
+  context.font = `900 ${size}px "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+  context.textBaseline = "middle";
+  context.textAlign = "center";
+  const measured = context.measureText(text).width || 1;
+  const fit = Math.min(1, (canvas.width * 0.96) / measured);
+  context.translate(canvas.width / 2, canvas.height / 2);
+  context.scale(fit, 1);
+  context.fillStyle = typeof fill === "function" ? fill(context, canvas.height) : fill;
+  context.fillText(text, 0, canvas.height * 0.03);
+  return canvas;
+}
+
+/**
+ * Text that lies on the grass: far letters' tops are narrower than their feet
+ * (real foreshortening, row by row), with a dark thickness underneath.
+ */
+function PitchText({ text, width, height, color, depth }: { text: string; width: number; height: number; color: string; depth: number }) {
+  const plates = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const face = letterPlate(text, width, height, (context, h) => {
+      const gradient = context.createLinearGradient(0, -h / 2, 0, h / 2);
+      gradient.addColorStop(0, shade(color, 0.78));
+      gradient.addColorStop(0.55, color);
+      gradient.addColorStop(1, shade(color, 1.3));
+      return gradient;
+    });
+    return { face, side: letterPlate(text, width, height, shade(color, 0.22)) };
+  }, [text, width, height, color]);
+  const thickness = Math.max(2, Math.round(height * (0.05 + 0.07 * depth)));
+  const draw = (context: Konva.Context) => {
+    if (!plates) return;
+    const native = context._context;
+    const rows = plates.face.height;
+    const band = 2;
+    const rowHeight = (height / rows) * band;
+    const lay = (plate: HTMLCanvasElement, dy: number) => {
+      for (let row = 0; row < rows; row += band) {
+        const t = row / Math.max(1, rows - 1);
+        const at = perspectiveRow(t, width, height, depth);
+        native.drawImage(plate, 0, row, plate.width, band, at.x, t * (height - rowHeight) + dy, at.width, rowHeight + 0.6);
+      }
+    };
+    native.save();
+    native.globalAlpha *= 0.4;
+    lay(plates.side, thickness * 2.2);
+    native.restore();
+    for (let i = thickness; i >= 1; i -= 1) lay(plates.side, i);
+    lay(plates.face, 0);
+  };
+  return <Shape sceneFunc={draw} listening={false} />;
 }

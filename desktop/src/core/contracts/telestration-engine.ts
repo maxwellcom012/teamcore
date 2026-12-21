@@ -28,7 +28,11 @@ export type AnnotationKind =
   | "chevron_arrow"
   | "ring"
   | "player_tag"
-  | "pitch_text";
+  | "pitch_text"
+  | "neon_ring"
+  | "disc_ring"
+  | "arrow_3d"
+  | "zone_3d";
 
 export type DashStyle = "solid" | "dashed" | "dotted";
 export type ArrowHeads = "none" | "end" | "both";
@@ -54,7 +58,7 @@ export interface AnnotationStyle {
   readonly fillOpacity: number;
   readonly dash: DashStyle;
   readonly arrowHeads: ArrowHeads;
-  /** How far a 3D object leans back onto the pitch, 0..1 (pitch text). */
+  /** Strength of the 3D effect, 0..1: lean of pitch text, thickness of 3D rings and arrows, wall height of 3D zones. */
   readonly depth?: number;
 }
 
@@ -73,10 +77,11 @@ interface BaseAnnotation {
 
 /**
  * arrow, line, measurement, ribbon and chevron arrows: [start, end].
- * lofted_arrow: [start, highest point of the flight, landing]. pen / polygon: any number of points.
+ * lofted_arrow: [start, highest point of the flight, landing]. arrow_3d: [start, end].
+ * pen / polygon / zone_3d: any number of points.
  */
 export interface PointAnnotation extends BaseAnnotation {
-  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation" | "lofted_arrow" | "ribbon_arrow" | "chevron_arrow";
+  readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation" | "lofted_arrow" | "ribbon_arrow" | "chevron_arrow" | "arrow_3d" | "zone_3d";
   readonly points: readonly Point[];
   /** Typed label (a distance link shows it on the line). */
   readonly text?: string;
@@ -89,7 +94,7 @@ export interface CurveAnnotation extends BaseAnnotation {
 }
 
 export interface BoxAnnotation extends BaseAnnotation {
-  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label" | "ring" | "player_tag" | "pitch_text";
+  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label" | "ring" | "player_tag" | "pitch_text" | "neon_ring" | "disc_ring";
   readonly box: Box;
   readonly text?: string;
 }

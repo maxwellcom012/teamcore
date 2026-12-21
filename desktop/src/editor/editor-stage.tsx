@@ -563,37 +563,6 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
       </Group>
     );
   }
-  if (a.kind === "spotlight") {
-    const baseY = h * 0.86;
-    const ry = Math.max(4, h * 0.12);
-    return (
-      <Group {...boxProps}>
-        <Line
-          points={[w * 0.4, 0, w * 0.6, 0, w, baseY, 0, baseY]}
-          closed
-          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-          fillLinearGradientEndPoint={{ x: 0, y: baseY }}
-          fillLinearGradientColorStops={[0, rgba(s.stroke, 0), 1, rgba(s.stroke, Math.max(0.15, s.fillOpacity * 1.5))]}
-        />
-        <Ellipse
-          x={w / 2}
-          y={baseY}
-          radiusX={w / 2}
-          radiusY={ry}
-          stroke={s.stroke}
-          strokeWidth={sw}
-          dash={dash}
-          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
-          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={w / 2}
-          fillRadialGradientColorStops={[0, rgba(s.stroke, 0.55), 1, rgba(s.stroke, 0.05)]}
-          strokeScaleEnabled={false}
-          {...glow}
-        />
-      </Group>
-    );
-  }
   if (a.kind === "label") {
     return (
       <Group {...boxProps}>

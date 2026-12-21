@@ -4,7 +4,7 @@ import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { duplicate, remove, reorder, setLayerVisible, update, type EditorStore } from "./document";
 import { useEditorState } from "./editor-stage";
-import { PALETTE, TOOLS, type ToolId } from "./tools";
+import { depthLabel, PALETTE, TOOLS, type ToolId } from "./tools";
 import { StudioIcon } from "../ui/studio-icon";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
@@ -108,9 +108,9 @@ export function PropertiesPanel({
         ))}
       </div>
 
-      {(first ? first.kind === "pitch_text" : false) && (
+      {first && depthLabel(first.kind) && (
         <label className="field">
-          3D lean {Math.round((current.depth ?? 0.6) * 100)}%
+          {depthLabel(first.kind)} {Math.round((current.depth ?? 0.6) * 100)}%
           <input type="range" min={0} max={100} value={Math.round((current.depth ?? 0.6) * 100)} {...sliderProps} onChange={(e) => liveStyle({ depth: Number(e.target.value) / 100 })} />
         </label>
       )}

@@ -28,7 +28,11 @@ export type ToolId =
   | "chevron_arrow"
   | "ring"
   | "player_tag"
-  | "pitch_text";
+  | "pitch_text"
+  | "neon_ring"
+  | "disc_ring"
+  | "arrow_3d"
+  | "zone_3d";
 
 export interface ToolDef {
   readonly id: ToolId;
@@ -46,14 +50,18 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "lofted_arrow", label: "Long ball (arc + shadow)", key: "b", mode: "segment" },
   { id: "ribbon_arrow", label: "Broadcast arrow", key: "w", mode: "segment" },
   { id: "chevron_arrow", label: "Run arrow", key: "h", mode: "segment" },
+  { id: "arrow_3d", label: "3D ground arrow", key: "y", mode: "segment" },
   { id: "line", label: "Line", key: "l", mode: "segment" },
   { id: "pen", label: "Pen", key: "p", mode: "freehand" },
   { id: "rectangle", label: "Rectangle", key: "r", mode: "box" },
   { id: "ellipse", label: "Ellipse", key: "e", mode: "box" },
   { id: "polygon", label: "Zone", key: "g", mode: "polygon" },
+  { id: "zone_3d", label: "3D zone (walls)", key: "z", mode: "polygon" },
   { id: "formation", label: "Formation line", key: "n", mode: "polygon" },
   { id: "ring", label: "Player ring", key: "i", mode: "box" },
-  { id: "spotlight", label: "Spotlight", key: "o", mode: "box" },
+  { id: "neon_ring", label: "Neon ring", key: "u", mode: "box" },
+  { id: "disc_ring", label: "3D base ring", key: "q", mode: "box" },
+  { id: "spotlight", label: "Light beam", key: "o", mode: "box" },
   { id: "measurement", label: "Distance link", key: "m", mode: "segment" },
   { id: "player_tag", label: "Player tag", key: "j", mode: "place" },
   { id: "pitch_text", label: "Pitch text (3D)", key: "x", mode: "place" },
@@ -80,7 +88,7 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   ellipse: "Ellipse",
   polygon: "Zone",
   line: "Line",
-  spotlight: "Spotlight",
+  spotlight: "Light beam",
   text: "Text",
   measurement: "Distance",
   lofted_arrow: "Long ball",
@@ -89,6 +97,10 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   ring: "Player ring",
   player_tag: "Player tag",
   pitch_text: "Pitch text",
+  neon_ring: "Neon ring",
+  disc_ring: "3D ring",
+  arrow_3d: "3D arrow",
+  zone_3d: "3D zone",
   formation: "Formation line",
   label: "Label",
 };
@@ -122,6 +134,14 @@ export function minimumPoints(tool: ToolId): number {
   return tool === "formation" ? 2 : 3;
 }
 
+/** Kinds whose look has an adjustable 3D strength, and what that strength is called. */
+export function depthLabel(kind: AnnotationKind): string | null {
+  if (kind === "pitch_text") return "3D lean";
+  if (kind === "disc_ring" || kind === "arrow_3d") return "3D thickness";
+  if (kind === "zone_3d") return "Wall height";
+  return null;
+}
+
 export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
   const a = points[0];
   const b = points[points.length - 1];
@@ -145,6 +165,10 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "ribbon_arrow":
     case "chevron_arrow":
       return { ...base(tool, ctx), kind: tool, points: [a, b], style: { ...style, arrowHeads: "end", dash: "solid" } };
+    case "arrow_3d":
+      return { ...base("arrow_3d", ctx), kind: "arrow_3d", points: [a, b], style: { ...style, arrowHeads: "end", dash: "solid", depth: style.depth ?? 0.5 } };
+    case "zone_3d":
+      return points.length < 3 ? null : { ...base("zone_3d", ctx), kind: "zone_3d", points: [...points], style: { ...style, arrowHeads: "none", depth: style.depth ?? 0.5 } };
     case "curved_arrow": {
       const [c1, c2] = defaultControls(a, b);
       return { ...base("curved_arrow", ctx), kind: "curved_arrow", points: [a, c1, c2, b], style: { ...style, arrowHeads: "end" } };
@@ -158,6 +182,8 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "rectangle":
     case "ellipse":
     case "ring":
+    case "neon_ring":
+    case "disc_ring":
     case "spotlight": {
       const box = {
         x: Math.min(a.x, b.x),
@@ -166,7 +192,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
         height: Math.abs(b.y - a.y),
         rotation: 0,
       };
-      return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none" } };
+      return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none", ...(tool === "disc_ring" ? { depth: style.depth ?? 0.5 } : {}) } };
     }
     case "text":
       return {
@@ -211,7 +237,7 @@ export function largeEnough(tool: ToolId, points: readonly Point[], minSize = 0.
   const b = points[points.length - 1];
   if (!a || !b) return false;
   if (tool === "text" || tool === "label" || tool === "player_tag" || tool === "pitch_text") return true;
-  if (tool === "polygon") return points.length >= 3;
+  if (tool === "polygon" || tool === "zone_3d") return points.length >= 3;
   if (tool === "formation") return points.length >= 2;
   return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= minSize;
 }
