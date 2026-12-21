@@ -1,4 +1,5 @@
 import type { Annotation, AnnotationScene } from "../../core/contracts/telestration-engine";
+import { GROW_STEPS, SEED_RADIUS, seedShare } from "../video/pitch-model";
 
 /**
  * Native export planning. Every clip is cut, composited and encoded by the
@@ -130,7 +131,10 @@ export interface KeyPlan {
   /** Raw RGB24 Hald table written by the pitch model. */
   readonly tablePath: string;
   readonly tableSide: number;
+  /** Speck removal: 0 off, 1 normal, 2 strong. */
   readonly cleanup: number;
+  /** Pixels shaved off every player edge (0..2). */
+  readonly tighten: number;
   /** Edge ramp in 0..1. */
   readonly ramp: readonly [number, number];
 }
@@ -183,11 +187,34 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   };
   if (keyed) {
     const low = Math.round(keyed.ramp[0] * 255), high = Math.max(low + 1, Math.round(keyed.ramp[1] * 255));
-    const blur = keyed.cleanup > 0 ? `avgblur=sizeX=${keyed.cleanup}:sizeY=${keyed.cleanup},` : "";
+    // Same matte steps as the preview (pitch-model refineMatte): certain + generous tables,
+    // speck removal, growth into touching uncertain colours, edge tighten, feather.
     graph.push(
       "[v0]split=2[bg][ks]",
       "[ks]format=gbrp,split=2[kc][km]",
-      `[km][${tableIndex}:v]haldclut,extractplanes=g,${blur}lut=y='clip((val-${low})*255/${high - low},0,255)'[matte]`,
+      `[km][${tableIndex}:v]haldclut,split=2[kh1][kh2]`,
+      "[kh1]extractplanes=r[kst]",
+      `[kh2]extractplanes=g,split=${GROW_STEPS}${Array.from({ length: GROW_STEPS }, (_, i) => `[kw${i}]`).join("")}`,
+    );
+    const share = seedShare(keyed.cleanup);
+    if (share > 0) {
+      graph.push(
+        "[kst]split=2[ksa][ksb]",
+        `[ksb]avgblur=sizeX=${SEED_RADIUS}:sizeY=${SEED_RADIUS},lut=y='if(gte(val,${Math.round(share * 255)}),255,0)'[ksp]`,
+        "[ksa][ksp]blend=all_mode=darken[kx0]",
+      );
+    } else graph.push("[kst]null[kx0]");
+    for (let i = 0; i < GROW_STEPS; i += 1) {
+      graph.push(
+        `[kx${i}]split=2[ka${i}][kb${i}]`,
+        `[kb${i}]dilation,dilation[kd${i}]`,
+        `[kd${i}][kw${i}]blend=all_mode=darken[kg${i}]`,
+        `[ka${i}][kg${i}]blend=all_mode=lighten[kx${i + 1}]`,
+      );
+    }
+    const tighten = "erosion,".repeat(Math.min(2, Math.max(0, Math.round(keyed.tighten))));
+    graph.push(
+      `[kx${GROW_STEPS}]${tighten}avgblur=sizeX=1:sizeY=1,lut=y='clip((val-${low})*255/${high - low},0,255)'[matte]`,
       "[kc][matte]alphamerge[fg]",
     );
     current = "bg";

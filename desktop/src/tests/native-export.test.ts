@@ -50,7 +50,7 @@ describe('native export',()=>{
     expect(overlayIntervals(scene,8,14,25).map(i=>[i.from,i.to])).toEqual([[2,4]]);
   });
   it('uses the pitch mask only under ground drawings and leaves the original picture unchanged elsewhere',()=>{
-    const args=segmentArgs({...plan,overlays:[{path:'ground.png',from:2,to:4,layer:'ground'}],key:{tablePath:'lut.rgb',tableSide:512,cleanup:1,ramp:[.34,.62]}});
+    const args=segmentArgs({...plan,overlays:[{path:'ground.png',from:2,to:4,layer:'ground'}],key:{tablePath:'lut.rgb',tableSide:512,cleanup:1,tighten:0,ramp:[.34,.62]}});
     const graph=args[args.indexOf('-filter_complex')+1]!;
     expect(graph).toContain('haldclut');expect(graph).toContain('alphamerge');
     expect(graph).toContain("[fg]overlay=enable='between(t,2.000,4.000)'");
