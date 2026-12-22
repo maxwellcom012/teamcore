@@ -23,6 +23,7 @@ export interface ShellCapabilities {
 export interface DesktopShell {
   readonly id: string;
   capabilities(): ShellCapabilities;
+  pickVideoFiles?(): Promise<Result<readonly LocalMediaFile[]>>;
   pickVideoFile(): Promise<Result<LocalMediaFile | null>>;
   /** Directory used for local caches (frames, masks, exports). */
   cacheDirectory(): Promise<Result<string>>;

@@ -16,6 +16,7 @@ import { useVideoState } from "../ui/player";
 import { add, translate, update, type EditorStore } from "./document";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
+import { entrancePhase } from "./presentation";
 import { BroadcastShape, isBroadcastKind } from "./broadcast-shapes";
 
 export function useEditorState(store: EditorStore) {
@@ -48,9 +49,10 @@ interface Props {
   foreground: PlayerForegroundProvider;
   stageRef: RefObject<Konva.Stage | null>;
   onEditText: () => void;
+  onContext?: (id: string | null, x: number, y: number) => void;
 }
 
-export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText }: Props) {
+export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext }: Props) {
   const video = useVideoState(engine.store);
   const { scene, selection } = useEditorState(store);
   const [draft, setDraft] = useState<Point[] | null>(null);
@@ -137,6 +139,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   useEffect(() => setDraft(null), [tool]);
 
   const onStageDown = (event: KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if ("button" in event.evt && event.evt.button !== 0) return;
     const p = norm();
     if (!p) return;
     if (tool === "select") {
@@ -265,6 +268,14 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       width={W}
       height={H}
       className={`editor-stage tool-${tool}`}
+      onContextMenu={(e) => {
+        e.evt.preventDefault(); e.cancelBubble = true;
+        let node: Konva.Node | null = e.target;
+        let id: string | null = null;
+        while (node) { if (scene.annotations.some(a => a.id === node!.id())) { id = node.id(); break; } node = node.getParent(); }
+        if (id) store.select([id]);
+        onContext?.(id, e.evt.clientX, e.evt.clientY);
+      }}
       onMouseDown={onStageDown}
       onTouchStart={onStageDown}
       onMouseMove={onStageMove}
@@ -291,6 +302,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
                   W={W}
                   H={H}
                   selected={selection.includes(a.id)}
+                  phase={entrancePhase(a, video.currentTime, video.frameRate)}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
                   onDragStart={() => onDragStart(a)}
@@ -403,6 +415,7 @@ interface NodeProps {
   H: number;
   selected: boolean;
   draggable: boolean;
+  phase?: number;
   onDown?: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
   onDragStart?: () => void;
   onDragMove?: (e: KonvaEventObject<DragEvent>) => void;
@@ -411,7 +424,7 @@ interface NodeProps {
 }
 
 /** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick }: NodeProps) {
+export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1 }: NodeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
@@ -435,7 +448,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     const position = "box" in a ? { x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation } : {};
     return (
       <Group {...common} {...position}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} />
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} />
       </Group>
     );
   }
@@ -501,19 +514,6 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
           hitStrokeWidth={hit}
           {...glow}
         />
-      </Group>
-    );
-  }
-
-  if (a.kind === "formation") {
-    // Players of one unit linked by a glowing line, each standing on a flat ground ring.
-    const ring = Math.max(10, sw * 3.4);
-    return (
-      <Group {...common}>
-        <Line points={a.points.flatMap(px)} stroke={s.stroke} strokeWidth={sw} dash={dash} lineCap="round" lineJoin="round" hitStrokeWidth={hit} shadowColor={selected ? HANDLE : s.stroke} shadowBlur={selected ? 10 : sw * 2.5} shadowOpacity={0.9} />
-        {a.points.map((p, i) => (
-          <Ellipse key={i} x={p.x * W} y={p.y * H} radiusX={ring} radiusY={ring * 0.42} stroke={s.stroke} strokeWidth={Math.max(2, sw * 0.6)} fill={rgba(s.stroke, Math.max(0.12, s.fillOpacity))} shadowColor={s.stroke} shadowBlur={sw * 2} shadowOpacity={0.7} listening={false} />
-        ))}
       </Group>
     );
   }

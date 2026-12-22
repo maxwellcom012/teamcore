@@ -108,6 +108,19 @@ export function PropertiesPanel({
         ))}
       </div>
 
+      <details className="graphic-controls"><summary>Arrow head &amp; shadow</summary>
+        <label className="field">Arrow head size {Math.round(current.headSize ?? current.strokeWidth * 5)}px<input aria-label="Arrow head size" type="range" min={6} max={80} value={current.headSize ?? current.strokeWidth * 5} {...sliderProps} onChange={e => liveStyle({ headSize: Number(e.target.value) })} /></label>
+        <label className="field">Shadow strength<input aria-label="Shadow strength" type="range" min={0} max={100} value={(current.shadowOpacity ?? 0.4) * 100} {...sliderProps} onChange={e => liveStyle({ shadowOpacity: Number(e.target.value) / 100 })} /></label>
+        <label className="field">Shadow softness<input aria-label="Shadow softness" type="range" min={0} max={40} value={current.shadowBlur ?? 8} {...sliderProps} onChange={e => liveStyle({ shadowBlur: Number(e.target.value) })} /></label>
+        {(["shadowX", "shadowY"] as const).map(key => <label className="field" key={key}>{key === "shadowX" ? "Shadow horizontal offset" : "Shadow vertical offset"}<input type="range" min={-40} max={40} value={current[key] ?? (key === "shadowY" ? 4 : 0)} {...sliderProps} onChange={e => liveStyle({ [key]: Number(e.target.value) })} /></label>)}
+      </details>
+      {first?.kind === "formation" && <div className="formation-controls">
+        <label className="field"><span><input type="checkbox" checked={current.formationFill !== false} onChange={e => setStyle({ formationFill: e.target.checked })} /> Shaded formation area</span></label>
+        <label className="field">Entrance motion<input aria-label="Formation entrance duration" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
+        <p className="hint">Motion follows video time from the graphic's start. 0 = static. Labels and distances below are entered by you, not inferred.</p>
+        {first.points.map((_, i) => <label className="field" key={`player-${i}`}>Player {i + 1}<input aria-label={`Formation player ${i + 1}`} value={first.playerLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, playerLabels: a.points.map((_, j) => j === i ? e.target.value : a.playerLabels?.[j] ?? "") } : a)} /></label>)}
+        {first.points.slice(1).map((_, i) => <label className="field" key={`edge-${i}`}>Link {i + 1} label<input aria-label={`Formation link ${i + 1}`} placeholder="Measured value or tactical label" value={first.edgeLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, edgeLabels: a.points.slice(1).map((_, j) => j === i ? e.target.value : a.edgeLabels?.[j] ?? "") } : a)} /></label>)}
+      </div>}
       {first && depthLabel(first.kind) && (
         <label className="field">
           {depthLabel(first.kind)} {Math.round((current.depth ?? 0.6) * 100)}%

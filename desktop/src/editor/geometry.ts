@@ -71,29 +71,34 @@ export function ribbonOutline(path: readonly Point[], tailWidth: number, frontWi
   for (let i = 1; i < path.length; i += 1) lengths.push(lengths[i - 1]! + distance(path[i - 1]!, path[i]!));
   const total = lengths[lengths.length - 1]!;
   if (total <= 0) return [];
-  const bodyEnd = Math.max(total * 0.2, total - headLength);
-  const left: number[] = [];
-  const right: number[] = [];
-  let base = path[0]!;
-  let normal = { x: 0, y: 0 };
-  for (let i = 0; i < path.length; i += 1) {
-    if (lengths[i]! > bodyEnd && i > 0) break;
-    const a = path[Math.max(0, i - 1)]!, b = path[Math.min(path.length - 1, i + 1)]!;
-    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    normal = { x: -(b.y - a.y) / length, y: (b.x - a.x) / length };
-    const half = (tailWidth + (frontWidth - tailWidth) * (lengths[i]! / total)) / 2;
-    base = path[i]!;
-    left.push(base.x + normal.x * half, base.y + normal.y * half);
-    right.unshift(base.x - normal.x * half, base.y - normal.y * half);
-  }
   const tip = path[path.length - 1]!;
-  return [
-    ...left,
-    base.x + normal.x * (headWidth / 2), base.y + normal.y * (headWidth / 2),
-    tip.x, tip.y,
-    base.x - normal.x * (headWidth / 2), base.y - normal.y * (headWidth / 2),
-    ...right,
-  ];
+  const head = Math.min(Math.max(0, headLength), total * 0.75);
+  const bodyEnd = total - head;
+  const left: number[] = [], right: number[] = [];
+  let base = path[0]!, normal = { x: 0, y: 0 };
+  for (let i = 1; i < path.length; i++) {
+    const p = path[i - 1]!, q = path[i]!;
+    const segment = lengths[i]! - lengths[i - 1]!;
+    if (!segment) continue;
+    normal = { x: -(q.y - p.y) / segment, y: (q.x - p.x) / segment };
+    const add = (at: Point, along: number) => {
+      const half = (tailWidth + (frontWidth - tailWidth) * along / total) / 2;
+      left.push(at.x + normal.x * half, at.y + normal.y * half);
+      right.unshift(at.x - normal.x * half, at.y - normal.y * half);
+    };
+    if (i === 1) add(p, 0);
+    if (lengths[i]! >= bodyEnd) {
+      const t = Math.max(0, (bodyEnd - lengths[i - 1]!) / segment);
+      base = { x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t };
+      add(base, bodyEnd);
+      break;
+    }
+    base = q;
+    add(q, lengths[i]!);
+  }
+  const width = Math.min(headWidth, head > 0 ? head * 2 : frontWidth);
+  return [...left, base.x + normal.x * width / 2, base.y + normal.y * width / 2,
+    tip.x, tip.y, base.x - normal.x * width / 2, base.y - normal.y * width / 2, ...right];
 }
 
 /** Flat points of an ellipse arc between two angles (radians, 0 = right, quarter turn = nearest the camera). */

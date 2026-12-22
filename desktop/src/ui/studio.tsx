@@ -1,3 +1,8 @@
+import { ContextMenu, useDesktopGuard, type MenuTarget, type MenuAction } from "./context-menu";
+import { DEFAULT_LAYOUT, ResizeHandle, useWorkspace, WorkspaceControls } from "./workspace";
+import { sceneFile } from "../editor/scene-persistence";
+import { duplicate, remove, reorder, update } from "../editor/document";
+import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioRuntime } from "../runtime";
@@ -21,7 +26,7 @@ import { renderAnnotationsPng } from "../editor/offscreen-render";
 import { addButton, buttonForKey, defaultBoard, finishTag, restoreBoard, startTag, type ActiveTag, type TagBoard, type TagButton } from "../services/tagging/board";
 import { TaggingBoard } from "./tagging-board";
 import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
-import { addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
+import { placeClip, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
 import { EditTimeline } from "./edit-timeline";
 import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
@@ -42,6 +47,12 @@ export function Studio({
   session: StudioSession;
   onSignOut: () => void;
 }) {
+  useDesktopGuard();
+  const [context, setContext] = useState<MenuTarget | null>(null);
+  const closeContext = useCallback(() => setContext(null), []);
+  const sources = useRef(new Map<string, LocalMediaFile>());
+  const [importing, setImporting] = useState(false);
+  const [saveStatus, setSaveStatus] = useState("");
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const shellRef = useRef<HTMLDivElement | null>(null);
   const sizeRef = useRef({ width: 0, height: 0 });
@@ -103,10 +114,11 @@ export function Studio({
   const stageRef = useRef<Konva.Stage | null>(null);
   const textRef = useRef<HTMLInputElement | null>(null);
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
+  const { layout, setLayout } = useWorkspace(kv, session.userId, setError);
   const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    if (!runtime.native) { setLibraryReady(true); return; }
+
     void (async () => {
       try {
         const raw = await kv.read(`library/${session.userId}.json`);
@@ -127,7 +139,7 @@ export function Studio({
     return () => { cancelled = true; };
   }, [kv, runtime.native, session.userId]);
   useEffect(() => {
-    if (runtime.native && libraryReady) void kv.write(`library/${session.userId}.json`, JSON.stringify(library)).catch(() => setError("Your clips could not be saved on this computer."));
+    if (libraryReady) void kv.write(`library/${session.userId}.json`, JSON.stringify(library)).catch(() => setError("Your clips could not be saved on this computer."));
   }, [library, libraryReady, runtime.native, kv, session.userId]);
   useEffect(() => {
     if (!library.folders.some((f) => f.id === saveFolder)) setSaveFolder(library.folders[0]?.id ?? "");
@@ -148,8 +160,7 @@ export function Studio({
   }, [kv, libraryReady, session.userId]);
   useEffect(() => {
     if (!boardReady) return;
-    const timer = setTimeout(() => void kv.write(`tagging/${session.userId}.json`, JSON.stringify(board)).catch(() => undefined), 400);
-    return () => clearTimeout(timer);
+    void kv.write(`tagging/${session.userId}.json`, JSON.stringify(board)).catch(() => setError("Your tagging board could not be saved on this computer."));
   }, [board, boardReady, kv, session.userId]);
 
   // An event belongs to one video: opening another video drops unfinished recordings.
@@ -297,6 +308,15 @@ export function Studio({
   const openMedia = async (picked: LocalMediaFile) => {
     if (!engine) return;
     setError(null);
+    if (activeTagsRef.current.length) finishTags(activeTagsRef.current);
+    engine.pause();
+    const scene = editor.get().scene;
+    if (scene.clipKey !== "none") {
+      try { await kv.write(sceneFile(scene.clipKey), JSON.stringify(scene)); }
+      catch { setError("Your drawings could not be saved. Video switching was stopped."); return; }
+    }
+    sources.current.set(picked.path, picked);
+    setActiveClip(null);
     const opened = await engine.open(picked);
     if (!opened.ok) {
       setError(opened.error.userMessage);
@@ -333,17 +353,27 @@ export function Studio({
   };
 
   const openFile = async () => {
-    if (captureActive.current) return;
-    const picked = await runtime.shell.pickVideoFile();
-    if (!picked.ok) return setError(picked.error.userMessage);
-    if (picked.value && !captureActive.current) await openMedia(picked.value);
+    if (captureActive.current || importing) return;
+    setImporting(true);
+    try {
+      if (runtime.shell.pickVideoFiles) {
+        const picked = await runtime.shell.pickVideoFiles();
+        if (!picked.ok) return setError(picked.error.userMessage);
+        for (const source of picked.value) { if (captureActive.current) break; await openMedia(source); }
+      } else {
+        const picked = await runtime.shell.pickVideoFile();
+        if (!picked.ok) return setError(picked.error.userMessage);
+        if (picked.value) await openMedia(picked.value);
+      }
+    } finally { setImporting(false); }
   };
-
   const reopen = async (path: string) => {
-    if (captureActive.current) return;
+    if (captureActive.current || importing) return;
+    const local = sources.current.get(path);
+    if (local && !runtime.native) return openMedia(local);
     const picked = await runtime.shell.openPath(path);
     if (!picked.ok) return setError(picked.error.userMessage);
-    if (!captureActive.current) await openMedia(picked.value);
+    await openMedia(picked.value);
   };
 
   const toggleFullscreen = useCallback(async () => {
@@ -413,8 +443,10 @@ export function Studio({
   const openClip = async (clip: LibraryClip) => {
     if (!engine || captureActive.current) return;
     if (engine.store.get().file?.path !== clip.file.path) {
-      await openMedia(clip.file);
-      if (engine.store.get().status !== "ready") return;
+      const described = runtime.native ? await runtime.shell.openPath(clip.file.path) : null;
+      if (described && !described.ok) return setError(described.error.userMessage);
+      await openMedia(described?.ok ? described.value : sources.current.get(clip.file.path) ?? clip.file);
+      if (engine.store.get().status !== "ready" || engine.store.get().file?.path !== clip.file.path) return;
     }
     await engine.seek(clip.start);
     setExportStart(clip.start);
@@ -514,10 +546,10 @@ export function Studio({
             const key = mediaKey(described.ok ? described.value : source);
             return { scene: await loadScene(kv, key, runtime.logger), frameRate: runtime.mediaIndex.get(key)?.frameRate ?? (info.frameRate || 30) };
           },
-          renderOverlay: (annotations, picture) => {
+          renderOverlay: (annotations, picture, clock) => {
             // Drawings keep the thickness they have in the preview monitor.
             const width = sizeRef.current.width || 1280;
-            return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture);
+            return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock);
           },
           pitchTable: async (source, times) => {
             if (!settings.enabled) return null;
@@ -596,14 +628,123 @@ export function Studio({
     [trackSession, tracks, engine, runtime, trackVersion, chroma, chromaForeground],
   );
 
+  const workspaceSnapshot = useRef({ path: file?.path, activeClip, exportStart, exportEnd, chroma });
+  workspaceSnapshot.current = { path: file?.path, activeClip, exportStart, exportEnd, chroma };
+  const saveWorkspace = async () => {
+    try {
+      editor.end();
+      const scene = editor.get().scene;
+      if (scene.clipKey !== "none") await kv.write(sceneFile(scene.clipKey), JSON.stringify(scene));
+      await kv.write(`library/${session.userId}.json`, JSON.stringify(library));
+      await kv.write(`tagging/${session.userId}.json`, JSON.stringify(boardRef.current));
+      await kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current));
+      await runtime.mediaIndex.flush();
+      setSaveStatus("Workspace saved locally");
+      return true;
+    } catch { setError("Your workspace could not be saved. Keep the program open and try Save workspace again."); return false; }
+  };
+  const saveRef = useRef(saveWorkspace); saveRef.current = saveWorkspace;
+  useEffect(() => {
+    if (file && video.status === "ready") void kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current)).catch(() => setError("The open session could not be saved."));
+  }, [file, activeClip, exportStart, exportEnd, chroma, video.status, kv, session.userId]);
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!engine || !libraryReady || restored.current) return;
+    restored.current = true;
+    if (!runtime.native) return;
+    void kv.read(`workspace/session-${session.userId}.json`).then(async raw => {
+      if (!raw || engine.store.get().file) return;
+      const saved = JSON.parse(raw);
+      if (typeof saved.path !== "string") return;
+      const source = await runtime.shell.openPath(saved.path);
+      if (!source.ok) { setError("The previous source video is unavailable. Import it again; your saved tags and drawings remain."); return; }
+      await openMedia(source.value);
+      if (engine.store.get().file?.path !== saved.path) return;
+      if (Number.isFinite(saved.exportStart)) setExportStart(saved.exportStart);
+      if (Number.isFinite(saved.exportEnd)) setExportEnd(saved.exportEnd);
+      if (library.clips.some(c => c.id === saved.activeClip)) setActiveClip(saved.activeClip);
+      if (saved.chroma && typeof saved.chroma.enabled === "boolean") setChroma({ ...DEFAULT_CHROMA_KEY, ...saved.chroma });
+    }).catch(() => setError("The previous session could not be restored. Your saved clip library is still available."));
+  }, [engine, libraryReady, runtime.native, kv, session.userId]);
+  useEffect(() => {
+    if (!runtime.native) return;
+    let cancelled = false; let unlisten: (() => void) | undefined; let closing = false;
+    void import("@tauri-apps/api/window").then(async ({ getCurrentWindow }) => {
+      const window = getCurrentWindow();
+      const stop = await window.onCloseRequested(async e => {
+        e.preventDefault();
+        if (closing) return;
+        if (captureActive.current) { setError("Finish or cancel the export before closing the program."); return; }
+        closing = true;
+        if (await saveRef.current()) await window.destroy();
+        closing = false;
+      });
+      if (cancelled) stop(); else unlisten = stop;
+    }).catch(() => setError("Close protection could not be enabled; use Save workspace before closing."));
+    return () => { cancelled = true; unlisten?.(); };
+  }, [runtime.native]);
+  const menuActions: MenuAction[] = [];
+  const action = (label: string, run: () => void, disabled = false, danger = false) => menuActions.push({ label, run, disabled: exporting || disabled, danger });
+  const selectedGraphic = context?.id ? editor.get().scene.annotations.find(a => a.id === context.id) : null;
+  const contextClip = context?.id ? library.clips.find(c => c.id === context.id) : null;
+  if (context?.region === "graphic" && selectedGraphic) {
+    const ids = [selectedGraphic.id];
+    action("Edit graphic", () => { editor.select(ids); setPanel("inspector"); setLayout({ ...layout, inspector: true, focus: false }); });
+    for (const color of PALETTE.slice(0, 6)) action(`Color ${color}`, () => editor.apply(update(ids, a => ({ ...a, style: { ...a.style, stroke: color } }))), selectedGraphic.locked);
+    action("Behind players", () => editor.apply(update(ids, a => ({ ...a, layer: "ground" }))));
+    action("Above players", () => editor.apply(update(ids, a => ({ ...a, layer: "above" }))));
+    action("Bring to front", () => editor.apply(reorder(ids, "front")));
+    action("Duplicate graphic", () => { const copied = duplicate(ids); editor.apply(copied.change); editor.select(copied.newIds); });
+    action(selectedGraphic.locked ? "Unlock graphic" : "Lock graphic", () => editor.apply(update(ids, a => ({ ...a, locked: !a.locked }))));
+    action("Delete graphic", () => editor.apply(remove(ids)), selectedGraphic.locked, true);
+  } else if (context?.region === "clip" && contextClip) {
+    action("Open clip", () => void openClip(contextClip));
+    const time = engine?.currentTime() ?? 0;
+    const canSplit = file?.path === contextClip.file.path && time - contextClip.start >= 0.5 && contextClip.end - time >= 0.5;
+    action("Split clip at playhead", () => { try { setLibrary(splitClip(library, contextClip.id, time, crypto.randomUUID())); } catch (e) { setError(message(e, "The clip could not be split.")); } }, !canSplit);
+    for (const folder of library.folders.filter(f => f.id !== contextClip.folderId)) action(`Move to ${folder.name}`, () => setLibrary(patchClip(library, contextClip.id, { folderId: folder.id })));
+    action(contextClip.selected ? "Remove from export" : "Include in export", () => setLibrary(patchClip(library, contextClip.id, { selected: !contextClip.selected })));
+    action("Export only this clip", () => { setLibrary(patchClip(selectClips(library, false), contextClip.id, { selected: true })); setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); });
+    action("Delete tagged clip", () => setLibrary(removeClip(library, contextClip.id)), false, true);
+  } else if (context?.region === "video") {
+    action(video.playing ? "Pause video" : "Play video", () => void engine?.togglePlay(), !file);
+    action("Freeze frame for drawing", () => { engine?.pause(); setTool("select"); }, !file);
+    action("Reset video zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), !file);
+    action("Save full-resolution snapshot", () => void exportStill(), !file);
+    action("Adjust camera perspective", () => { setPanel("settings"); setLayout({ ...layout, inspector: true, focus: false }); }, !file);
+    action("Draw 3D Spotlight (O)", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, !file);
+    action(layout.focus ? "Restore panels" : "Focus video", () => setLayout({ ...layout, focus: !layout.focus }));
+    action("Import more videos", () => void openFile());
+  } else if (context?.region === "timeline") {
+    action("Mark clip start here", () => setExportStart(engine?.currentTime() ?? 0), !file);
+    action("Mark clip end here", () => setExportEnd(engine?.currentTime() ?? 0), !file);
+    action("Save IN to OUT as clip", saveClip, !file);
+    action("Show export settings", () => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); });
+    action("Hide coding timeline", () => setLayout({ ...layout, timeline: false }));
+  } else {
+    if (context?.region === "media") action("Import more videos", () => void openFile());
+    for (const key of ["media", "inspector", "timeline", "tools", "tagging"] as const) action(`${layout[key] ? "Hide" : "Show"} ${key === "tagging" ? "tagging board" : key}`, () => setLayout({ ...layout, [key]: !layout[key], focus: false }));
+    action("Reset workspace", () => setLayout({ ...DEFAULT_LAYOUT }));
+    action("Save workspace locally", () => void saveWorkspace());
+  }
+
   return (
-    <div className={`shell ${fullscreen ? "theater" : ""}`} ref={shellRef}>
+    <div className={`shell ${fullscreen ? "theater" : ""} ${layout.focus ? "viewer-focus" : ""}`} ref={shellRef}
+      style={{ "--media-width": `${layout.media && !layout.focus ? layout.mediaWidth : 0}px`, "--inspector-width": `${layout.inspector && !layout.focus ? layout.inspectorWidth : 0}px`, "--media-split": layout.media && !layout.focus ? "5px" : "0px", "--inspector-split": layout.inspector && !layout.focus ? "5px" : "0px", "--timeline-height": `${layout.timelineHeight}px` } as CSSProperties}
+      onContextMenu={e => {
+        e.preventDefault();
+        const target = (e.target as HTMLElement).closest<HTMLElement>("[data-context]");
+        const region = target?.dataset.context as MenuTarget["region"] | undefined;
+        setContext({ region: region ?? "panels", ...(target?.dataset.clip ? { id: target.dataset.clip } : {}), x: e.clientX, y: e.clientY });
+      }}>
       <header className="topbar">
         <div className="brand">TEAMCORE <span>STUDIO</span><small>VIDEO TELESTRATION</small></div>
         <span className="header-divider" />
-        <button type="button" onClick={() => void openFile()} disabled={!engine || exporting}>
-          <StudioIcon name="import" size={16} /> Import video
+        <button type="button" onClick={() => void openFile()} disabled={!engine || exporting || importing}>
+          <StudioIcon name="import" size={16} /> {importing ? "Importing…" : "Import videos"}
         </button>
+        <WorkspaceControls layout={layout} onLayout={setLayout} /><button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}>{layout.focus ? "Restore panels" : "Focus video"}</button>
+        <button type="button" disabled={exporting} onClick={() => void saveWorkspace()}>Save workspace</button>
         <span className="local-pill"><span className="dot on" /> LOCAL WORKSPACE</span>
         <span className="spacer" />
         <button className="primary export-top" disabled={!file || exporting} onClick={() => setPanel("export")}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
@@ -614,7 +755,7 @@ export function Studio({
       </header>
 
       <div className="body">
-        <aside className="media-sidebar">
+        <aside className="media-sidebar" data-context="media" style={{ display: layout.media && !layout.focus ? undefined : "none" }}>
           <div className="panel-heading"><StudioIcon name="film" /><span>Media library</span><span className="muted">{recent.length}</span></div>
           <button className="import-tile" disabled={!engine || exporting} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>Import match footage</strong><span>Browse files on this computer</span></button>
           <section className="clip-library" aria-label="Clip folders">
@@ -637,7 +778,7 @@ export function Studio({
                     {!clips.length && library.folders.length > 1 && <button type="button" className="ghost" aria-label={`Delete folder ${folder.name}`} disabled={exporting} onClick={() => setLibrary(removeFolder(library, folder.id))}>×</button>}
                   </div>
                   {open && clips.map((clip) => (
-                    <div className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id}>
+                    <div data-context="clip" data-clip={clip.id} className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id}>
                       <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
                       <button type="button" className="clip-open" disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
                         <strong>{clip.name}</strong>
@@ -661,12 +802,12 @@ export function Studio({
             {recent.length === 0 ? (
               <p className="hint">Videos you open are remembered here.</p>
             ) : (
-              recent.slice(0, 6).map((entry) => (
+              recent.map((entry) => (
                 <button
                   key={entry.key}
                   type="button"
                   className={`source-row ${file?.path === entry.path ? "active" : ""}`}
-                  disabled={exporting || !runtime.shell.canReopenByPath()}
+                  disabled={exporting || (!runtime.shell.canReopenByPath() && !sources.current.has(entry.path))}
                   onClick={() => void reopen(entry.path)}
                   title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
                 >
@@ -679,7 +820,8 @@ export function Studio({
           <div className="local-note"><span className="dot on" /><div><strong>Your footage stays yours.</strong><p>Videos and projects stay on this computer. Nothing is uploaded.</p></div></div>
         </aside>
 
-        <aside className="inspector-sidebar">
+        {layout.media && !layout.focus && <ResizeHandle label="Resize media library" value={layout.mediaWidth} min={170} max={480} onChange={mediaWidth => setLayout({ ...layout, mediaWidth })} />}
+        <aside className="inspector-sidebar" data-context="panels" style={{ display: layout.inspector && !layout.focus ? undefined : "none" }}>
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
           {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} /><LayersPanel store={editor} engine={engine} /></>}
@@ -699,7 +841,10 @@ export function Studio({
           )}
 
 </details></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export is 16:9 at the footage's own frame rate.</p></>}
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 30}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 30} onChange={e => {
+            const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
+            editor.apply(update(editor.get().scene.annotations.filter(a => a.layer !== "screen").map(a => a.id), a => ({ ...a, style: { ...a.style, cameraTilt } })));
+          }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Visual adjustment only, not automatic camera tracking or calibrated distances.</p><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
           {panel === "export" && <>
           <div className="card">
             <div className="label">Export MP4 · 16:9 · rendered on this computer</div>
@@ -734,9 +879,10 @@ export function Studio({
           </div>
         </aside>
 
+        {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
           <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div><span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -754,6 +900,7 @@ export function Studio({
                   foreground={foreground}
                   stageRef={stageRef}
                   onEditText={() => textRef.current?.focus()}
+                  onContext={(id, x, y) => setContext({ region: id ? "graphic" : "video", ...(id ? { id } : {}), x, y })}
                 />
               ) : null
             }
@@ -790,8 +937,11 @@ export function Studio({
             )}
           </Viewer>
           {engine && (
-            <div className="controls">
-              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} disabled={exporting} />
+            <div className="controls" data-context="timeline">
+              {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
+              <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
+              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onPlace={(id, target, after) => setLibrary(placeClip(library, id, target, after))} disabled={exporting} />
+              </div>
               <Transport
                 engine={engine}
                 fullscreen={fullscreen}
@@ -804,7 +954,7 @@ export function Studio({
         </main>
       </div>
 
-      {file && boardReady && (
+      {file && boardReady && layout.tagging && !layout.focus && (
         <TaggingBoard
           board={board}
           onBoard={updateBoard}
@@ -818,7 +968,8 @@ export function Studio({
         />
       )}
 
-      <footer className="statusbar">
+      <ContextMenu target={context} actions={menuActions} onClose={closeContext} />
+      <footer className="statusbar"><span role="status">{saveStatus}</span>
         <span className={`dot ${runtime.native ? "on" : ""}`} />
         {runtime.native ? "Desktop window" : "Browser preview"}
         <span>·</span>
@@ -851,4 +1002,4 @@ import { createEditorStore, emptyScene } from "../editor/document";
 import { EditorStage } from "../editor/editor-stage";
 import { LayersPanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
 import { autosaveScene, loadScene } from "../editor/scene-persistence";
-import { DEFAULT_STYLE, type ToolId } from "../editor/tools";
+import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";

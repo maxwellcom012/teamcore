@@ -61,7 +61,7 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "ring", label: "Player ring", key: "i", mode: "box" },
   { id: "neon_ring", label: "Neon ring", key: "u", mode: "box" },
   { id: "disc_ring", label: "3D base ring", key: "q", mode: "box" },
-  { id: "spotlight", label: "Light beam", key: "o", mode: "box" },
+  { id: "spotlight", label: "3D Spotlight", key: "o", mode: "box" },
   { id: "measurement", label: "Distance link", key: "m", mode: "segment" },
   { id: "player_tag", label: "Player tag", key: "j", mode: "place" },
   { id: "pitch_text", label: "Pitch text (3D)", key: "x", mode: "place" },
@@ -88,7 +88,7 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   ellipse: "Ellipse",
   polygon: "Zone",
   line: "Line",
-  spotlight: "Light beam",
+  spotlight: "3D Spotlight",
   text: "Text",
   measurement: "Distance",
   lofted_arrow: "Long ball",
@@ -178,7 +178,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "polygon":
       return points.length < 3 ? null : { ...base("polygon", ctx), kind: "polygon", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "formation":
-      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none" } };
+      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none", formationFill: style.formationFill ?? true, motionSeconds: style.motionSeconds ?? 0.6 }, playerLabels: points.map(() => ""), edgeLabels: points.slice(1).map(() => "") };
     case "rectangle":
     case "ellipse":
     case "ring":

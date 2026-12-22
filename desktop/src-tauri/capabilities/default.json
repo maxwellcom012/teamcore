@@ -23,6 +23,8 @@
     "fs:allow-exists",
     "core:window:allow-set-fullscreen",
     "core:window:allow-is-fullscreen",
+    "core:window:allow-destroy",
+    { "identifier": "fs:scope", "allow": [{ "path": "$APPLOCALDATA" }, { "path": "$APPLOCALDATA/**" }] },
     "fs:allow-appcache-read-recursive",
     "fs:allow-appcache-write-recursive",
     "log:default"

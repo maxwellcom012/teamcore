@@ -147,17 +147,24 @@ export function createMediaIndex(
   return index;
 }
 
+const shellWrites = new WeakMap<DesktopShell, Promise<void>>();
+
 /** Index persistence through the desktop shell (app cache folder / browser storage). */
 export function shellKeyValueStore(shell: DesktopShell): KeyValueStore {
   return {
     async read(name) {
+      await shellWrites.get(shell)?.catch(() => undefined);
       const result = await shell.readText(name);
       if (!result.ok) throw result.error;
       return result.value;
     },
     async write(name, value) {
-      const result = await shell.writeText(name, value);
-      if (!result.ok) throw result.error;
+      const pending = (shellWrites.get(shell) ?? Promise.resolve()).catch(() => undefined).then(async () => {
+        const result = await shell.writeText(name, value);
+        if (!result.ok) throw result.error;
+      });
+      shellWrites.set(shell, pending);
+      await pending;
     },
   };
 }

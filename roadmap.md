@@ -230,3 +230,12 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Add long-ball arc + ground shadow, broadcast/run arrows, dimensional rings, player tags and pitch text with adjustable lean; distance labels are entered by the analyst, never invented metres.
 - [x] Run desktop tests (57), desktop typecheck and browser checks: real uploaded video, event start/stop/Space save, button rename/folder update, pitch read and six new graphics, laptop and tall desktop screenshots.
 - [ ] Native Windows/macOS installer and GPU validation await running the workflows/device trial. Local Linux FFmpeg prototype: 10.8s 1080p50 clip rendered in 5–7s without isolation, 12.4s with isolation, joining in 0.1s; not a guarantee of 30s per minute or 2min for 20 clips. Model-free pitch isolation cannot reliably distinguish grass-coloured kits; camera tracking/calibration and genuine perspective 3D remain separate unfinished work.
+
+## Desktop Studio — integrated workspace upgrade — 22 December 2026
+- [ ] Context-specific menus, reload protection, durable local autosave and reopen.
+- [ ] Resizable/hideable media, inspector, timeline and tagging panels; focused viewer.
+- [ ] Fixed arrow geometry, independent head/shadow controls and manual perspective.
+- [ ] Formation shaded shape, editable player/edge labels, source-time entrance motion in preview/export.
+- [ ] Discoverable overhead 3D Spotlight and softer lighting controls.
+- [ ] Multi-source clip workflow, export ordering by drag/drop and splitting/category actions.
+- [ ] Desktop tests, visual/functional checks and real clip export; one final sync readiness report.

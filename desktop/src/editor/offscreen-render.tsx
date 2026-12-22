@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { Layer, Stage } from "react-konva";
 import type Konva from "konva";
 import type { Annotation } from "../core/contracts/telestration-engine";
+import { entrancePhase } from "./presentation";
 import { AnnotationNode } from "./editor-stage";
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -16,6 +17,7 @@ export async function renderAnnotationsPng(
   annotations: readonly Annotation[],
   reference: { width: number; height: number },
   picture: { width: number; height: number },
+  clock?: { time: number; fps: number },
 ): Promise<Uint8Array> {
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none;";
@@ -27,7 +29,7 @@ export async function renderAnnotationsPng(
       <Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}>
         <Layer listening={false}>
           {annotations.map((a) => (
-            <AnnotationNode key={a.id} a={a} W={reference.width} H={reference.height} selected={false} draggable={false} />
+            <AnnotationNode key={a.id} a={a} W={reference.width} H={reference.height} selected={false} draggable={false} phase={clock ? entrancePhase(a, clock.time, clock.fps) : 1} />
           ))}
         </Layer>
       </Stage>,

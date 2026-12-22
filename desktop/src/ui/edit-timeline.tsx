@@ -25,11 +25,12 @@ interface BlockDrag {
  * Coding timeline: one coloured track per event, a numbered block per clip.
  * A block opens its clip on click; dragging its edges or body retimes it.
  */
-export function EditTimeline({ engine, editor, start, end, library, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, disabled }: {
+export function EditTimeline({ engine, editor, start, end, library, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, onPlace, disabled }: {
   engine: VideoEngine; editor: EditorStore; start: number; end: number;
   library: ClipLibrary; board: TagBoard; activeTags: readonly ActiveTag[]; activeClip: string | null;
   ticked: readonly LibraryClip[]; folderId: string; onFolder: (id: string) => void; onSave: () => void;
   onMove: (id: string, direction: -1 | 1) => void; onUntick: (id: string) => void; onOpen: (clip: LibraryClip) => void;
+  onPlace: (id: string, target: string, after: boolean) => void;
   onRetime: (id: string, range: { start: number; end: number }) => void; disabled: boolean;
 }) {
   const video = useVideoState(engine.store);
@@ -109,7 +110,7 @@ export function EditTimeline({ engine, editor, start, end, library, board, activ
 
   const turnPage = (direction: -1 | 1) => { void engine.seek(Math.min(Math.max(0, view.start + direction * view.length), Math.max(0, duration - 0.05))); };
 
-  return <section className="edit-timeline" aria-label="Edit timeline">
+  return <section className="edit-timeline" data-context="timeline" aria-label="Edit timeline">
     <div className="timeline-heading">
       <span className="section-title">CODING TIMELINE</span>
       <span className="muted timeline-hint">{open ? `${open.name} open · drag its edges, or press [ and ]` : "Click a block to open it · drag its edges to retime"}</span>
@@ -147,7 +148,7 @@ export function EditTimeline({ engine, editor, start, end, library, board, activ
                 if (!inView(range.start, range.end)) return null;
                 const number = numbers.get(c.id) ?? 0;
                 return <button key={c.id} type="button" disabled={disabled}
-                  className={`code-block ${c.id === activeClip ? "active" : ""} ${preview?.id === c.id ? "dragging" : ""}`}
+                  data-context="clip" data-clip={c.id} className={`code-block ${c.id === activeClip ? "active" : ""} ${preview?.id === c.id ? "dragging" : ""}`}
                   title={`${c.name} · ${formatClock(range.start)} → ${formatClock(range.end)}`}
                   aria-label={`Open ${c.name}`}
                   style={{ left: left(range.start), width: width(range.start, range.end) }}
@@ -182,6 +183,12 @@ export function EditTimeline({ engine, editor, start, end, library, board, activ
       </div>
     </div>
 
-    <div className="sequence-lane"><span className="lane-name">EXPORT</span><div className="clip-strip">{ticked.length ? <>{ticked.map((c, i) => <div className="timeline-clip" key={c.id}><button className="clip-jump" disabled={disabled} title="Open this clip" onClick={() => onOpen(c)}><strong>{String(i + 1).padStart(2, "0")} · {c.name}</strong><small>{formatClock(c.start)} → {formatClock(c.end)}</small></button><div className="clip-actions"><button disabled={disabled || i === 0} aria-label={`Move clip ${i + 1} earlier`} onClick={() => onMove(c.id, -1)}>←</button><button disabled={disabled || i === ticked.length - 1} aria-label={`Move clip ${i + 1} later`} onClick={() => onMove(c.id, 1)}>→</button><button disabled={disabled} aria-label={`Leave clip ${i + 1} out of the export`} onClick={() => onUntick(c.id)}>×</button></div></div>)}<span className="muted strip-total">{ticked.length} clips · {formatClock(sequenceDuration(ticked))}</span></> : <span className="sequence-empty">Ticked clips export in this order.</span>}</div></div>
+    <div className="sequence-lane"><span className="lane-name">EXPORT</span><div className="clip-strip">{ticked.length ? <>{ticked.map((c, i) => <div className="timeline-clip" key={c.id} data-context="clip" data-clip={c.id} draggable={!disabled}
+      onDragStart={e => { e.dataTransfer.setData("application/x-teamcore-clip", c.id); e.dataTransfer.effectAllowed = "move"; }}
+      onDragOver={e => { if (!disabled && e.dataTransfer.types.includes("application/x-teamcore-clip")) { e.preventDefault(); e.dataTransfer.dropEffect = "move"; e.currentTarget.classList.add("drop-target"); } }}
+      onDragLeave={e => e.currentTarget.classList.remove("drop-target")}
+      onDrop={e => { e.preventDefault(); e.currentTarget.classList.remove("drop-target"); const rect = e.currentTarget.getBoundingClientRect(); onPlace(e.dataTransfer.getData("application/x-teamcore-clip"), c.id, e.clientX > rect.left + rect.width / 2); }}
+      onDragEnd={e => e.currentTarget.classList.remove("drop-target")}>
+<button className="clip-jump" disabled={disabled} title="Open this clip" onClick={() => onOpen(c)}><strong>{String(i + 1).padStart(2, "0")} · {c.name}</strong><small>{c.file.name} · {formatClock(c.start)} → {formatClock(c.end)}</small></button><div className="clip-actions"><button disabled={disabled || i === 0} aria-label={`Move clip ${i + 1} earlier`} onClick={() => onMove(c.id, -1)}>←</button><button disabled={disabled || i === ticked.length - 1} aria-label={`Move clip ${i + 1} later`} onClick={() => onMove(c.id, 1)}>→</button><button disabled={disabled} aria-label={`Leave clip ${i + 1} out of the export`} onClick={() => onUntick(c.id)}>×</button></div></div>)}<span className="muted strip-total">{ticked.length} clips · {formatClock(sequenceDuration(ticked))}</span></> : <span className="sequence-empty">Ticked clips export in this order. Drag a clip before or after another.</span>}</div></div>
   </section>;
 }

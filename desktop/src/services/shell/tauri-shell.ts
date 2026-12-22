@@ -43,6 +43,14 @@ export function createTauriShell(logger: Logger): DesktopShell {
         return describeNativeFile(selected, convertFileSrc);
       });
     },
+    pickVideoFiles() {
+      return attempt("filesystem", "The videos could not be opened.", async () => {
+        const [{ open }, { convertFileSrc }] = await Promise.all([import("@tauri-apps/plugin-dialog"), import("@tauri-apps/api/core")]);
+        const selected = await open({ multiple: true, filters: [{ name: "Video", extensions: VIDEO_EXTENSIONS }] });
+        const paths = Array.isArray(selected) ? selected : typeof selected === "string" ? [selected] : [];
+        return Promise.all(paths.map(path => describeNativeFile(path, convertFileSrc)));
+      });
+    },
     openPath(path) {
       return attempt("filesystem", "That video is no longer at its saved location.", async () => {
         const { convertFileSrc } = await import("@tauri-apps/api/core");
@@ -53,13 +61,20 @@ export function createTauriShell(logger: Logger): DesktopShell {
     readText(relativePath) {
       return attempt("filesystem", "A local cache file could not be read.", async () => {
         const { readFile, exists, BaseDirectory } = await import("@tauri-apps/plugin-fs");
-        if (!(await exists(relativePath, { baseDir: BaseDirectory.AppCache }))) return null;
-        return new TextDecoder().decode(await readFile(relativePath, { baseDir: BaseDirectory.AppCache }));
+        if (await exists(relativePath, { baseDir: BaseDirectory.AppLocalData })) return new TextDecoder().decode(await readFile(relativePath, { baseDir: BaseDirectory.AppLocalData }));
+        // Read earlier versions from cache; the next write migrates them to durable app data.
+        if (await exists(relativePath, { baseDir: BaseDirectory.AppCache })) return new TextDecoder().decode(await readFile(relativePath, { baseDir: BaseDirectory.AppCache }));
+        return null;
       });
     },
     async writeText(relativePath, text) {
-      const result = await this.writeBinary(relativePath, new TextEncoder().encode(text));
-      return result;
+      return attempt("filesystem", "Your local workspace could not be saved.", async () => {
+        const { writeFile, mkdir, BaseDirectory } = await import("@tauri-apps/plugin-fs");
+        const folder = relativePath.split("/").slice(0, -1).join("/");
+        if (folder) await mkdir(folder, { baseDir: BaseDirectory.AppLocalData, recursive: true });
+        await writeFile(relativePath, new TextEncoder().encode(text), { baseDir: BaseDirectory.AppLocalData });
+        return relativePath;
+      });
     },
     setFullscreen(_element, on) {
       return attempt("filesystem", "Full screen is not available.", async () => {
@@ -115,6 +130,12 @@ export function createBrowserShell(logger: Logger): DesktopShell {
           sizeBytes: file.size,
           modifiedAt: file.lastModified,
         } satisfies LocalMediaFile;
+      });
+    },
+    pickVideoFiles() {
+      return attempt("filesystem", "The videos could not be opened.", async () => {
+        const files = await pickManyWithInput();
+        return files.map(file => ({ path: file.name, name: file.name, sourceUrl: URL.createObjectURL(file), sizeBytes: file.size, modifiedAt: file.lastModified }));
       });
     },
     async cacheDirectory(): Promise<Result<string>> {
@@ -188,4 +209,14 @@ async function describeNativeFile(
     /* size is only used for the cache key */
   }
   return { path, name, sourceUrl: convertFileSrc(path), sizeBytes, modifiedAt };
+}
+
+function pickManyWithInput(): Promise<File[]> {
+  return new Promise(resolve => {
+    const input = document.createElement("input");
+    input.type = "file"; input.accept = "video/*"; input.multiple = true;
+    input.onchange = () => resolve(Array.from(input.files ?? []));
+    input.oncancel = () => resolve([]);
+    input.click();
+  });
 }

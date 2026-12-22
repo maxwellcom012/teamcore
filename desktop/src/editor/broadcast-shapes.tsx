@@ -1,10 +1,11 @@
 import { useMemo } from "react";
-import { Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
+import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
+import { cameraSquash, partialPath } from "./presentation";
 import type Konva from "konva";
 import type { Annotation, Point } from "../core/contracts/telestration-engine";
 import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
 
-const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight"]);
+const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight", "formation"]);
 export const isBroadcastKind = (kind: string) => BROADCAST.has(kind);
 
 function tint(hex: string, alpha: number): string {
@@ -31,24 +32,28 @@ interface ShapeProps {
   W: number;
   H: number;
   selected: boolean;
+  phase?: number;
 }
 
 /** Broadcast-style graphics: flight arcs with ground shadows, tapered arrows, 3D rings, tags and pitch text. */
-export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
+export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
+  const head = s.headSize ?? sw * 5;
+  const squash = cameraSquash(s.cameraTilt ?? 30);
+  const shadow = { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? sw * 2, shadowOpacity: s.shadowOpacity ?? 0.4, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const glowColor = selected ? "#38bdf8" : s.stroke;
   const px = (p: Point) => ({ x: p.x * W, y: p.y * H });
 
   if (a.kind === "lofted_arrow") {
     const start = px(a.points[0]!), apex = px(a.points[1] ?? a.points[0]!), end = px(a.points[a.points.length - 1]!);
     const flight = Array.from({ length: 33 }, (_, i) => arcAt(start, apex, end, i / 32));
-    const outline = ribbonOutline(flight, sw * 0.7, sw * 1.9, sw * 5, sw * 4.6);
+    const outline = ribbonOutline(flight, sw * 0.7, sw * 1.9, head, head * 0.92);
     return (
       <>
         {/* Where the ball travels over the ground, and where it lands. */}
-        <Line points={[start.x, start.y, end.x, end.y]} stroke="#000000" opacity={0.34} strokeWidth={sw * 1.2} lineCap="round" shadowColor="#000000" shadowBlur={sw * 1.6} shadowOpacity={0.6} listening={false} />
-        <Ellipse x={end.x} y={end.y} radiusX={sw * 3.4} radiusY={sw * 1.35} fill="rgba(0,0,0,0.36)" listening={false} />
+        <Line points={[start.x, start.y, end.x, end.y]} stroke="#000000" opacity={s.shadowOpacity ?? 0.34} strokeWidth={sw * 1.2} lineCap="round" {...shadow} listening={false} />
+        <Ellipse x={end.x} y={end.y} radiusX={sw * 3.4} radiusY={sw * 2.7 * squash} fill={tint("#000000", s.shadowOpacity ?? 0.36)} listening={false} />
         <Line
           points={outline}
           closed
@@ -68,7 +73,7 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
 
   if (a.kind === "ribbon_arrow") {
     const start = px(a.points[0]!), end = px(a.points[a.points.length - 1]!);
-    const outline = ribbonOutline([start, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, end], sw * 0.4, sw * 2.2, sw * 5.2, sw * 5);
+    const outline = ribbonOutline([start, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, end], sw * 0.4, sw * 2.2, head, head * 0.96);
     return (
       <Line
         points={outline}
@@ -123,12 +128,12 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
   if (a.kind === "arrow_3d") {
     // A solid arrow lying on the grass: soft shadow, dark side wall, lit top face.
     const start = px(a.points[0]!), end = px(a.points[a.points.length - 1]!);
-    const top = groundArrowOutline(start, end, sw * 2.6, sw * 6.5, sw * 6.2, GROUND_SQUASH);
+    const top = groundArrowOutline(start, end, sw * 2.6, head, head * 0.95, squash);
     const thickness = Math.max(2, Math.round(sw * (0.5 + 1.6 * (s.depth ?? 0.5))));
     const lower = (dy: number) => top.map((value, i) => (i % 2 ? value + dy : value));
     return (
       <>
-        <Line points={lower(thickness + sw * 0.9)} closed fill="rgba(0,0,0,0.5)" shadowColor="#000000" shadowBlur={sw * 2.4} shadowOpacity={0.7} listening={false} />
+        <Line points={lower(thickness + sw * 0.9)} closed fill={tint("#000000", s.shadowOpacity ?? 0.4)} {...shadow} listening={false} />
         {Array.from({ length: thickness }, (_, i) => (
           <Line key={i} points={lower(thickness - i)} closed fill={shade(s.stroke, 0.42 + 0.12 * (i / thickness))} listening={false} />
         ))}
@@ -178,12 +183,36 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
     );
   }
 
+  if (a.kind === "formation") {
+    const points = a.points.map(px);
+    const path = partialPath(points, phase);
+    const ring = Math.max(12, sw * 3.5);
+    return <>
+      {points.length >= 3 && s.formationFill !== false && <Line points={points.flatMap(p => [p.x, p.y])} closed fill={tint(s.stroke, s.fillOpacity * phase)} listening={false} />}
+      <Line points={path.flatMap(p => [p.x, p.y])} stroke="#05090d" strokeWidth={sw + 3} opacity={0.65} lineJoin="round" listening={false} />
+      <Line points={path.flatMap(p => [p.x, p.y])} stroke={s.stroke} strokeWidth={sw} lineCap="round" lineJoin="round" hitStrokeWidth={16} />
+      {points.map((p, i) => <Group key={i} opacity={Math.min(1, Math.max(0, phase * points.length - i))} listening={false}>
+        <Ellipse x={p.x} y={p.y + 3} radiusX={ring + 2} radiusY={ring * squash + 2} stroke="#0a0f14" strokeWidth={5} />
+        <Ellipse x={p.x} y={p.y} radiusX={ring} radiusY={ring * squash} stroke={s.stroke} strokeWidth={3} />
+        <Line points={ellipseArc(p.x, p.y, ring, ring * squash, 0, Math.PI, 16)} stroke="#ffffff" strokeWidth={1.4} opacity={0.8} />
+        {a.playerLabels?.[i] && <Text x={p.x - 85} y={p.y - ring * squash - 28} width={170} text={a.playerLabels[i]} fontSize={12} fontStyle="bold" align="center" fill="#ffffff" shadowColor="#000000" shadowBlur={3} shadowOpacity={1} />}
+      </Group>)}
+      {points.slice(1).map((p, i) => {
+        const label = a.edgeLabels?.[i];
+        if (!label) return null;
+        const q = points[i], x = (p.x + q.x) / 2, y = (p.y + q.y) / 2;
+        const width = Math.max(42, label.length * 7 + 14);
+        return <Group key={i} x={x} y={y} opacity={phase} listening={false}><Rect x={-width / 2} y={-10} width={width} height={20} cornerRadius={4} fill="#0a0f14" stroke={tint(s.stroke, 0.65)} strokeWidth={1} /><Text x={-width / 2} y={-10} width={width} height={20} text={label} fontSize={11} fill="#ffffff" align="center" verticalAlign="middle" /></Group>;
+      })}
+    </>;
+  }
+
   if (!("box" in a)) return null;
   const w = a.box.width * W;
   const h = a.box.height * H;
 
   if (a.kind === "ring") {
-    const rx = w / 2, ry = h / 2;
+    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
     const band = Math.max(3, sw * 1.5);
     const dash = s.dash === "dashed" ? [rx * 0.62, rx * 0.2] : s.dash === "dotted" ? [band * 0.9, band * 1.3] : undefined;
     return (
@@ -215,7 +244,7 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
 
   if (a.kind === "neon_ring") {
     // Broken ring of light around a player: thicker and brighter on the side nearest the camera.
-    const rx = w / 2, ry = h / 2;
+    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
     const band = Math.max(3, sw * 1.3);
     const count = s.dash === "solid" ? 4 : s.dash === "dashed" ? 8 : 16;
     return (
@@ -249,7 +278,7 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
 
   if (a.kind === "disc_ring") {
     // A raised ring with real thickness: shadow on the grass, dark outer wall, lit top.
-    const rx = w / 2, ry = h / 2;
+    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
     const band = Math.max(3, sw * 1.5);
     const thickness = Math.max(3, ry * (0.12 + 0.5 * (s.depth ?? 0.5)));
     const front = ellipseArc(rx, ry, rx, ry, 0, Math.PI, 28);
@@ -288,7 +317,7 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
   if (a.kind === "spotlight") {
     // A beam of light from above landing in a bright pool on the grass.
     const baseY = h * 0.88;
-    const ry = Math.max(4, Math.min(h * 0.12, w * 0.22));
+    const ry = Math.max(4, Math.min(h * 0.12, w * 0.44 * squash));
     const strength = Math.max(0.18, Math.min(1, s.fillOpacity * 2));
     return (
       <>
@@ -316,9 +345,9 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
           fillRadialGradientEndPoint={{ x: 0, y: 0 }}
           fillRadialGradientStartRadius={0}
           fillRadialGradientEndRadius={Math.max(1, w / 2)}
-          fillRadialGradientColorStops={[0, tint("#ffffff", strength * 0.75), 0.45, tint(s.stroke, strength * 0.7), 1, tint(s.stroke, 0.08)]}
-          stroke={s.stroke}
-          strokeWidth={Math.max(1.5, sw * 0.7)}
+          fillRadialGradientColorStops={[0, tint("#ffffff", strength * 0.75), 0.45, tint(s.stroke, strength * 0.7), 0.8, tint(s.stroke, strength * 0.15), 1, tint(s.stroke, 0)]}
+          stroke={tint(s.stroke, 0.18)}
+          strokeWidth={0.5}
           dash={s.dash === "solid" ? undefined : [sw * 3, sw * 2]}
           strokeScaleEnabled={false}
           shadowColor={glowColor}
@@ -348,7 +377,7 @@ export function BroadcastShape({ a, W, H, selected }: ShapeProps) {
     return (
       <>
         <Rect width={w} height={h} fill="rgba(0,0,0,0.001)" stroke={selected ? "#38bdf8" : undefined} strokeWidth={1} dash={[3, 3]} strokeScaleEnabled={false} />
-        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={s.depth ?? 0.6} />
+        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={s.cameraTilt == null ? s.depth ?? 0.6 : (1 - squash) * 1.2} />
       </>
     );
   }

@@ -1,4 +1,5 @@
 import type { Annotation, AnnotationScene } from "../../core/contracts/telestration-engine";
+import { entrancePhase } from "../../editor/presentation";
 import { GROW_STEPS, MATTE_SCALE, SEED_RADIUS, seedShare } from "../video/pitch-model";
 
 /**
@@ -87,6 +88,7 @@ export interface OverlayInterval {
   /** Seconds from the start of the clip. */
   readonly from: number;
   readonly to: number;
+  readonly sampleTime?: number;
   readonly ground: readonly Annotation[];
   readonly top: readonly Annotation[];
 }
@@ -100,7 +102,14 @@ export function overlayIntervals(scene: AnnotationScene, clipStart: number, clip
   const shown = scene.annotations.filter((a) => !a.hidden && scene.layerVisibility[a.layer]);
   const span = (a: Annotation) => [a.startFrame / fps, a.endFrame == null ? Number.POSITIVE_INFINITY : (a.endFrame + 1) / fps] as const;
   const cuts = new Set<number>([clipStart, clipEnd]);
-  for (const a of shown) for (const t of span(a)) if (t > clipStart && t < clipEnd) cuts.add(t);
+  for (const a of shown) {
+    for (const t of span(a)) if (t > clipStart && t < clipEnd) cuts.add(t);
+    const duration = a.style.motionSeconds ?? 0;
+    if (duration > 0) for (let step = 1; step <= 12; step++) {
+      const time = a.startFrame / fps + duration * step / 12;
+      if (time > clipStart && time < clipEnd) cuts.add(time);
+    }
+  }
   const times = [...cuts].sort((a, b) => a - b);
   const out: OverlayInterval[] = [];
   const same = (a: readonly Annotation[], b: readonly Annotation[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -113,9 +122,9 @@ export function overlayIntervals(scene: AnnotationScene, clipStart: number, clip
     const ground = visible.filter((a) => a.layer === "ground");
     const top = visible.filter((a) => a.layer !== "ground");
     const last = out[out.length - 1];
-    if (last && Math.abs(last.to - (from - clipStart)) < 1e-6 && same(last.ground, ground) && same(last.top, top)) {
+    if (last && Math.abs(last.to - (from - clipStart)) < 1e-6 && same(last.ground, ground) && same(last.top, top) && visible.every(a => entrancePhase(a, middle, fps) === entrancePhase(a, last.sampleTime ?? middle, fps))) {
       out[out.length - 1] = { ...last, to: to - clipStart };
-    } else out.push({ from: from - clipStart, to: to - clipStart, ground, top });
+    } else out.push({ from: from - clipStart, to: to - clipStart, ground, top, sampleTime: middle });
   }
   return out;
 }

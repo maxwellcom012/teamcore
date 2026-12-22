@@ -60,6 +60,14 @@ export interface AnnotationStyle {
   readonly arrowHeads: ArrowHeads;
   /** Strength of the 3D effect, 0..1: lean of pitch text, thickness of 3D rings and arrows, wall height of 3D zones. */
   readonly depth?: number;
+  readonly cameraTilt?: number;
+  readonly headSize?: number;
+  readonly shadowOpacity?: number;
+  readonly shadowBlur?: number;
+  readonly shadowX?: number;
+  readonly shadowY?: number;
+  readonly formationFill?: boolean;
+  readonly motionSeconds?: number;
 }
 
 interface BaseAnnotation {
@@ -85,6 +93,9 @@ export interface PointAnnotation extends BaseAnnotation {
   readonly points: readonly Point[];
   /** Typed label (a distance link shows it on the line). */
   readonly text?: string;
+  /** Analyst-entered labels only; no inferred names or metres. */
+  readonly playerLabels?: readonly string[];
+  readonly edgeLabels?: readonly string[];
 }
 
 /** Cubic Bézier: start, control 1, control 2, end — all user-editable. */

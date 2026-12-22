@@ -171,3 +171,22 @@ export function restoreLibrary(raw: string): ClipLibrary {
   }
   return library;
 }
+
+/** Insert a selected clip before or after another clip, leaving all sources and ranges unchanged. */
+export function placeClip(library: ClipLibrary, id: string, target: string, after = false): ClipLibrary {
+  if (id === target) return library;
+  const clip = library.clips.find(c => c.id === id);
+  if (!clip || !library.clips.some(c => c.id === target)) return library;
+  const clips = library.clips.filter(c => c.id !== id);
+  const at = clips.findIndex(c => c.id === target);
+  clips.splice(at + (after ? 1 : 0), 0, clip);
+  return { ...library, clips };
+}
+/** Split a tagged clip without changing or copying its original video. */
+export function splitClip(library: ClipLibrary, id: string, time: number, newId: string): ClipLibrary {
+  const clip = library.clips.find(c => c.id === id);
+  if (!clip) return library;
+  if (!Number.isFinite(time) || time - clip.start < 0.5 || clip.end - time < 0.5) throw new Error("Split inside the clip, leaving at least half a second on each side.");
+  if (library.clips.some(c => c.id === newId)) throw new Error("The new clip id already exists.");
+  return { ...library, clips: library.clips.flatMap(c => c.id === id ? [{ ...c, end: time, name: c.name + " A" }, { ...c, id: newId, start: time, name: c.name + " B" }] : [c]) };
+}
