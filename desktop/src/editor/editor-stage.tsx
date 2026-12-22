@@ -429,7 +429,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
-  const glow = selected ? { shadowColor: HANDLE, shadowBlur: 10, shadowOpacity: 0.9 } : {};
+  const glow = selected ? { shadowColor: HANDLE, shadowBlur: 10, shadowOpacity: 0.9 } : { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? 0, shadowOpacity: s.shadowOpacity ?? 0, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const hit = Math.max(16, sw + 12);
   const common = {
     id: a.id,

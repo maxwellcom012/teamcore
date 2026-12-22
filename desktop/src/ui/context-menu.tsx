@@ -6,8 +6,9 @@ export function blocksReload(key: string, control: boolean, meta: boolean): bool
 export function useDesktopGuard() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (blocksReload(e.key, e.ctrlKey, e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); } };
-    window.addEventListener('keydown', key, true);
-    return () => window.removeEventListener('keydown', key, true);
+    const context = (e: MouseEvent) => e.preventDefault();
+    window.addEventListener('keydown', key, true); window.addEventListener('contextmenu', context, true);
+    return () => { window.removeEventListener('keydown', key, true); window.removeEventListener('contextmenu', context, true); };
   }, []);
 }
 export function ContextMenu({ target, actions, onClose }: { target: MenuTarget | null; actions: MenuAction[]; onClose: () => void }) {

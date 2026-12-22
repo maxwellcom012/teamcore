@@ -24,9 +24,6 @@ function shade(hex: string, factor: number): string {
   return `rgb(${mix((n >> 16) & 255)}, ${mix((n >> 8) & 255)}, ${mix(n & 255)})`;
 }
 
-/** How much the camera squeezes the pitch up-down in a typical broadcast shot. */
-const GROUND_SQUASH = 0.5;
-
 interface ShapeProps {
   a: Annotation;
   W: number;

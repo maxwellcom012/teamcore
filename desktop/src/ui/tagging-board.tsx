@@ -64,20 +64,20 @@ export function TaggingBoard({
     const resize = () => {
       if (board.panel.x < 0) return;
       const x = Math.max(0, Math.min(board.panel.x, window.innerWidth - Math.min(board.panel.width, window.innerWidth)));
-      const y = Math.max(0, Math.min(board.panel.y, window.innerHeight - HEADER));
+      const y = Math.max(0, Math.min(board.panel.y, window.innerHeight - (board.collapsed ? HEADER : board.panel.height + (picked ? 96 : 0)) - 36));
       if (x !== board.panel.x || y !== board.panel.y) onBoard({ ...board, panel: { ...board.panel, x, y } });
     };
     resize();
     window.addEventListener("resize", resize);
     return () => window.removeEventListener("resize", resize);
-  }, [board, onBoard]);
+  }, [board, onBoard, picked]);
 
   const recording = active.length > 0;
   const { panel } = board;
   if (panel.x < 0) return null;
   return (
     <section
-      className={`tag-board ${editing ? "editing" : ""} ${recording ? "recording" : ""}`}
+      data-context="panels" className={`tag-board ${editing ? "editing" : ""} ${recording ? "recording" : ""}`}
       aria-label="Tagging board"
       style={{ left: panel.x, top: panel.y, width: panel.width, height: board.collapsed ? HEADER : panel.height + (picked ? 96 : 0) }}
     >

@@ -1,3 +1,4 @@
+import { useDesktopGuard } from "./context-menu";
 import { useEffect, useState } from "react";
 import type { StudioRuntime } from "../runtime";
 import type { StudioSession } from "../core/contracts";
@@ -6,6 +7,7 @@ import { SignIn } from "./sign-in";
 import { Studio } from "./studio";
 
 export function App({ runtime }: { runtime: StudioRuntime }) {
+  useDesktopGuard();
   const [session, setSession] = useState<StudioSession | null>(null);
   const [checking, setChecking] = useState(true);
 

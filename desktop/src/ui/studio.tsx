@@ -1,4 +1,4 @@
-import { ContextMenu, useDesktopGuard, type MenuTarget, type MenuAction } from "./context-menu";
+import { ContextMenu, type MenuTarget, type MenuAction } from "./context-menu";
 import { DEFAULT_LAYOUT, ResizeHandle, useWorkspace, WorkspaceControls } from "./workspace";
 import { sceneFile } from "../editor/scene-persistence";
 import { duplicate, remove, reorder, update } from "../editor/document";
@@ -47,7 +47,6 @@ export function Studio({
   session: StudioSession;
   onSignOut: () => void;
 }) {
-  useDesktopGuard();
   const [context, setContext] = useState<MenuTarget | null>(null);
   const closeContext = useCallback(() => setContext(null), []);
   const sources = useRef(new Map<string, LocalMediaFile>());
@@ -628,8 +627,8 @@ export function Studio({
     [trackSession, tracks, engine, runtime, trackVersion, chroma, chromaForeground],
   );
 
-  const workspaceSnapshot = useRef({ path: file?.path, activeClip, exportStart, exportEnd, chroma });
-  workspaceSnapshot.current = { path: file?.path, activeClip, exportStart, exportEnd, chroma };
+  const workspaceSnapshot = useRef({ path: file?.path, activeClip, exportStart, exportEnd, chroma, drawStyle });
+  workspaceSnapshot.current = { path: file?.path, activeClip, exportStart, exportEnd, chroma, drawStyle };
   const saveWorkspace = async () => {
     try {
       editor.end();
@@ -646,7 +645,7 @@ export function Studio({
   const saveRef = useRef(saveWorkspace); saveRef.current = saveWorkspace;
   useEffect(() => {
     if (file && video.status === "ready") void kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current)).catch(() => setError("The open session could not be saved."));
-  }, [file, activeClip, exportStart, exportEnd, chroma, video.status, kv, session.userId]);
+  }, [file, activeClip, exportStart, exportEnd, chroma, drawStyle, video.status, kv, session.userId]);
   const restored = useRef(false);
   useEffect(() => {
     if (!engine || !libraryReady || restored.current) return;
@@ -663,6 +662,7 @@ export function Studio({
       if (Number.isFinite(saved.exportStart)) setExportStart(saved.exportStart);
       if (Number.isFinite(saved.exportEnd)) setExportEnd(saved.exportEnd);
       if (library.clips.some(c => c.id === saved.activeClip)) setActiveClip(saved.activeClip);
+      if (saved.drawStyle && typeof saved.drawStyle.stroke === "string") setDrawStyle({ ...DEFAULT_STYLE, ...saved.drawStyle });
       if (saved.chroma && typeof saved.chroma.enabled === "boolean") setChroma({ ...DEFAULT_CHROMA_KEY, ...saved.chroma });
     }).catch(() => setError("The previous session could not be restored. Your saved clip library is still available."));
   }, [engine, libraryReady, runtime.native, kv, session.userId]);
@@ -675,6 +675,7 @@ export function Studio({
         e.preventDefault();
         if (closing) return;
         if (captureActive.current) { setError("Finish or cancel the export before closing the program."); return; }
+        if (activeTagsRef.current.length) { setError("End the recording with Space before closing so your event is saved."); return; }
         closing = true;
         if (await saveRef.current()) await window.destroy();
         closing = false;
@@ -749,7 +750,7 @@ export function Studio({
         <span className="spacer" />
         <button className="primary export-top" disabled={!file || exporting} onClick={() => setPanel("export")}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
         <span className="account-label" style={{ fontSize: 11, color: "var(--muted)" }}>{session.email ?? session.userId}</span>
-        <button type="button" onClick={onSignOut} disabled={exporting}>
+        <button type="button" onClick={() => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); }} disabled={exporting}>
           Sign out
         </button>
       </header>
