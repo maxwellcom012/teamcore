@@ -264,7 +264,7 @@ export function Studio({
     void loadScene(kv, clipKey, runtime.logger).then((scene) => {
       if (cancelled) return;
       editor.load(scene);
-      stop = autosaveScene(editor, kv, runtime.logger);
+      stop = autosaveScene(editor, kv, { ...runtime.logger, warn: (text, detail) => { runtime.logger.warn(text, detail); setError("Your drawings could not be saved locally. Keep the program open and use Save workspace."); } });
     });
     return () => {
       cancelled = true;
@@ -780,7 +780,7 @@ export function Studio({
                   {open && clips.map((clip) => (
                     <div data-context="clip" data-clip={clip.id} className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id}>
                       <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
-                      <button type="button" className="clip-open" disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
+                      <button type="button" className="clip-open" aria-label={`Edit ${clip.name}`} disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
                         <strong>{clip.name}</strong>
                         <small>{formatClock(clip.start)} → {formatClock(clip.end)}</small>
                       </button>

@@ -171,6 +171,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   const onObjectDown = (a: Annotation, event: KonvaEventObject<MouseEvent | TouchEvent>) => {
     if (tool !== "select") return;
     event.cancelBubble = true;
+    if ("button" in event.evt && event.evt.button !== 0) return;
     const shift = "shiftKey" in event.evt && event.evt.shiftKey;
     if (shift) store.select(selection.includes(a.id) ? selection.filter((id) => id !== a.id) : [...selection, a.id]);
     else if (!selection.includes(a.id)) store.select([a.id]);
@@ -269,7 +270,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       height={H}
       className={`editor-stage tool-${tool}`}
       onContextMenu={(e) => {
-        e.evt.preventDefault(); e.cancelBubble = true;
+        e.evt.preventDefault(); e.evt.stopPropagation(); e.cancelBubble = true;
         let node: Konva.Node | null = e.target;
         let id: string | null = null;
         while (node) { if (scene.annotations.some(a => a.id === node!.id())) { id = node.id(); break; } node = node.getParent(); }
@@ -459,7 +460,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     const tip = scaled(p1);
     const nearTip = scaled(cubicAt(p0, c1, c2, p1, 0.96));
     const nearStart = scaled(cubicAt(p0, c1, c2, p1, 0.04));
-    const head = sw * 3.2;
+    const head = s.headSize ?? sw * 3.2;
     return (
       <Group {...common}>
         <Path
@@ -487,8 +488,8 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
           strokeWidth={sw}
           dash={dash}
           lineCap="round"
-          pointerLength={s.arrowHeads === "none" ? 0 : sw * 3.2}
-          pointerWidth={s.arrowHeads === "none" ? 0 : sw * 3.2}
+          pointerLength={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
+          pointerWidth={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
           pointerAtEnding={s.arrowHeads !== "none"}
           pointerAtBeginning={s.arrowHeads === "both"}
           hitStrokeWidth={hit}

@@ -31,7 +31,7 @@ export async function loadScene(kv: KeyValueStore, clipKey: string, logger: Logg
 }
 
 /** Saves the scene (drawings for this video) shortly after every change. */
-export function autosaveScene(store: EditorStore, kv: KeyValueStore, logger: Logger, delayMs = 500): () => void {
+export function autosaveScene(store: EditorStore, kv: KeyValueStore, logger: Logger, delayMs = 0): () => void {
   let timer: ReturnType<typeof setTimeout> | null = null;
   let last = store.get().scene;
   const save = (scene: AnnotationScene) => {
