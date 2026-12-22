@@ -18,7 +18,7 @@ export interface ExportDeps {
   /** The given drawings as a transparent PNG of exactly this size. */
   renderOverlay(annotations: readonly Annotation[], picture: { width: number; height: number }): Promise<Uint8Array>;
   /** Pitch table (raw Hald RGB) for this part of the video; null = isolation off. */
-  pitchTable(file: LocalMediaFile, times: readonly number[]): Promise<{ bytes: Uint8Array; side: number; cleanup: number; tighten: number; ramp: readonly [number, number] } | null>;
+  pitchTable(file: LocalMediaFile, times: readonly number[]): Promise<{ bytes: Uint8Array; side: number; cleanup: number; tighten: number; despill: number; ramp: readonly [number, number] } | null>;
   onProgress(fraction: number, message: string): void;
   cancelled(): boolean;
 }
@@ -112,7 +112,7 @@ export async function runExport(
       if (overlays.some((o) => o.layer === "ground")) {
         const length = clip.end - clip.start;
         const table = await deps.pitchTable(clip.file, [clip.start + length * 0.1, clip.start + length * 0.5, clip.start + length * 0.9]);
-        if (table) key = { tablePath: await deps.writeWorkFile(`clip${index}-pitch.rgb`, table.bytes), tableSide: table.side, cleanup: table.cleanup, tighten: table.tighten, ramp: table.ramp };
+        if (table) key = { tablePath: await deps.writeWorkFile(`clip${index}-pitch.rgb`, table.bytes), tableSide: table.side, cleanup: table.cleanup, tighten: table.tighten, despill: table.despill, ramp: table.ramp };
       }
       const target = joined ? deps.workPath(`segment${index}.mp4`) : output;
       const length = clip.end - clip.start;

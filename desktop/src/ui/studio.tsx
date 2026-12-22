@@ -532,7 +532,7 @@ export function Studio({
               if (pixels) frames.push(pixels);
             }
             const model = modelFor({ pitch: samplePitch(frames) ?? settings.pitch, sensitivity: settings.sensitivity });
-            return { bytes: haldClut(model), side: HALD_SIDE, cleanup: Math.round(settings.cleanup), tighten: Math.round(settings.tighten), ramp: edgeRamp(settings.softness) };
+            return { bytes: haldClut(model), side: HALD_SIDE, cleanup: Math.round(settings.cleanup), tighten: Math.round(settings.tighten), despill: settings.despill, ramp: edgeRamp(settings.softness) };
           },
           onProgress: (fraction, text) => { setExportProgress(fraction); setExportMessage(text); },
           cancelled: () => cancelExport.current,

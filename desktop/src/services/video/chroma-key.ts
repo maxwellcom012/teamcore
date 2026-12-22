@@ -13,6 +13,8 @@ export interface ChromaKeySettings {
   readonly cleanup: number;
   /** Pixels shaved off every player edge to remove a grass-coloured rim (0..2). */
   readonly tighten: number;
+  /** Green reflection removed only on semi-transparent edges, 0..1. */
+  readonly despill: number;
 }
 
 export const DEFAULT_CHROMA_KEY: ChromaKeySettings = {
@@ -22,6 +24,7 @@ export const DEFAULT_CHROMA_KEY: ChromaKeySettings = {
   softness: 0.28,
   cleanup: 1,
   tighten: 0,
+  despill: 0.5,
 };
 
 let cached: { pitch: PitchSample; sensitivity: number; model: PitchModel } | null = null;
@@ -120,6 +123,7 @@ uniform sampler2D uFrame;
 uniform sampler2D uMatte;
 uniform vec2 uTexel;
 uniform vec2 uRamp;
+uniform float uDespill;
 void main() {
   float sum = 0.0;
   for (int dy = -1; dy <= 1; dy++) {
@@ -129,7 +133,10 @@ void main() {
   }
   float alpha = clamp((sum / 9.0 - uRamp.x) / max(0.0001, uRamp.y - uRamp.x), 0.0, 1.0);
   // Premultiplied: a removed pixel adds nothing to the picture underneath.
-  outColor = vec4(texture(uFrame, vUv).rgb * alpha, alpha);
+  vec3 color = texture(uFrame, vUv).rgb;
+  float spill = max(color.g - (color.r + color.b) * 0.5, 0.0);
+  color.g -= spill * uDespill * 4.0 * alpha * (1.0 - alpha);
+  outColor = vec4(color * alpha, alpha);
 }`;
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -301,6 +308,7 @@ export function createChromaKeyForeground(
       context.uniform1i(context.getUniformLocation(passes.compose, "uMatte"), 2);
       context.uniform2f(context.getUniformLocation(passes.compose, "uTexel"), 1 / matteWidth, 1 / matteHeight);
       context.uniform2f(context.getUniformLocation(passes.compose, "uRamp"), low, high);
+      context.uniform1f(context.getUniformLocation(passes.compose, "uDespill"), Math.min(1, Math.max(0, settings.despill)));
       context.drawArrays(context.TRIANGLES, 0, 3);
       context.finish();
       return canvas;

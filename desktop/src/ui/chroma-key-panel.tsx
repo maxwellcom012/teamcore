@@ -55,7 +55,7 @@ export function ChromaKeyPanel({
           {settings.enabled ? "On" : "Off"}
         </button>
       </div>
-      <p className="hint">Ground drawings sit on the pitch and pass behind the players. The video picture itself is not changed.</p>
+      <p className="hint">Ground drawings sit on the pitch and pass behind the players. Your original video file is never changed.</p>
       <button type="button" className="wide-action" disabled={disabled} onClick={() => read(false)}>
         {settings.pitch ? "Read this pitch again" : "Read this pitch"}
       </button>
@@ -75,6 +75,11 @@ export function ChromaKeyPanel({
             Edge softness
             <input aria-label="Edge softness" type="range" min="0.06" max="0.6" step="0.02" value={settings.softness} onChange={(event) => onChange({ ...settings, softness: Number(event.target.value) })} />
           </label>
+          <label className="range-label">
+            Green edge reflection {Math.round(settings.despill * 100)}%
+            <input aria-label="Green edge reflection" type="range" min="0" max="1" step="0.05" value={settings.despill} onChange={(event) => onChange({ ...settings, despill: Number(event.target.value) })} />
+          </label>
+          <p className="hint">Removes green reflection only from soft player edges; solid kit colours stay unchanged. Set to 0 for no colour correction.</p>
           <div className="label" style={{ marginTop: 12 }}>Edge tighten</div>
           <div className="row" role="radiogroup" aria-label="Edge tighten">
             {[["Off", 0], ["1 px", 1], ["2 px", 2]].map(([label, value]) => (

@@ -135,6 +135,8 @@ export interface KeyPlan {
   readonly cleanup: number;
   /** Pixels shaved off every player edge (0..2). */
   readonly tighten: number;
+  /** Edge-only green reflection removal, 0..1. */
+  readonly despill: number;
   /** Edge ramp in 0..1. */
   readonly ramp: readonly [number, number];
 }
@@ -218,8 +220,18 @@ export function segmentArgs(plan: SegmentPlan): string[] {
     const tighten = "erosion,".repeat(Math.min(2, Math.max(0, Math.round(keyed.tighten))));
     graph.push(
       `[kx${GROW_STEPS}]${tighten}avgblur=sizeX=1:sizeY=1,scale=${fit.width}:${fit.height}:flags=bilinear,lut=y='clip((val-${low})*255/${high - low},0,255)'[matte]`,
-      "[kc][matte]alphamerge[fg]",
     );
+    if (keyed.despill > 0) {
+      const strength = Math.min(1, keyed.despill);
+      graph.push(
+        "[matte]split=2[finalmatte][edge0]",
+        `[edge0]lut=y='4*val*(255-val)/255*${strength}'[edge]`,
+        "[kc]split=2[original][correct0]",
+        "[correct0]format=rgba,despill=type=green:mix=0.5:expand=0:red=0:green=-1:blue=0:brightness=0:alpha=0,format=gbrp[corrected]",
+        "[original][corrected][edge]maskedmerge[color]",
+        "[color][finalmatte]alphamerge[fg]",
+      );
+    } else graph.push("[kc][matte]alphamerge[fg]");
     current = "bg";
   }
   for (const o of ground) overlay(`[${o.index}:v]`, between(o));
