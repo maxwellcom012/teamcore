@@ -1,10 +1,13 @@
 ## Desktop Studio professional upgrade — 21 December 2026
 - [x] Coding timeline like the reference program: one coloured track per event, numbered clip blocks, click to open, drag edges/body to retime, one playhead across all tracks, ruler with zoom pages.
-- [ ] Broadcast graphics pack: ground-perspective rings, segmented neon rings, spotlight cone, 3D arrows and zone text.
-- [ ] Player isolation upgrade: edge refinement, green despill, optional local person model.
-- [ ] Tell Mohamed everything is finished and ready for one GitHub sync (he does not want a sync request per change).
+- [x] Broadcast graphics pack: ground-perspective rings, segmented neon rings, spotlight cone, dimensional ground arrows, raised zones and foreshortened pitch text.
+- [x] Player isolation upgrade: pitch-only sampling, connected uncertain-colour recovery for heads/legs, speck removal, optional edge tightening and edge-only green despill; same matte steps in GPU preview and local FFmpeg.
+- [ ] Optional local person model and genuine camera/pitch calibration remain separate work, not claimed by this colour-based upgrade.
+- [x] Report this graphics/isolation batch ready for the agreed single final sync, with native-device validation and model-based isolation explicitly unverified.
 
 Verification (timeline): 62 desktop tests passed, typecheck clean; browser run on the uploaded clip tagged three events, opened a block, dragged an end edge, a start edge and a whole block, and scrubbed from the ruler. Not yet run inside the installed Windows/macOS program.
+
+Verification (graphics/isolation): 68 desktop tests passed, desktop tsgo and production Vite packaging passed, independent review clean. Browser test on the uploaded clip drew six graphics, changed isolation controls, rendered GPU foreground and exported a 1920x1080 transparent overlay with no page errors. Local Linux FFmpeg produced an inspected 1920x1080 H.264 60fps clip with the same drawings behind players; 10.8 seconds of footage took 15.4 seconds including edge despill (not a device-speed guarantee). Uploaded clip has no audio. Windows/macOS installer, GPU performance, full-match/multi-source workloads and real account sign-in remain unverified in this pass.
 
 ## Save tagging and xG — 30 November 2026
 - [x] Add explicit shot origin, save location and goal placement; preserve uncertified historical coordinates.

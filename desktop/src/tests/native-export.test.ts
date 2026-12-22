@@ -53,6 +53,8 @@ describe('native export',()=>{
     const args=segmentArgs({...plan,overlays:[{path:'ground.png',from:2,to:4,layer:'ground'}],key:{tablePath:'lut.rgb',tableSide:512,cleanup:1,tighten:0,despill:0.5,ramp:[.34,.62]}});
     const graph=args[args.indexOf('-filter_complex')+1]!;
     expect(graph).toContain('haldclut');expect(graph).toContain('alphamerge');
+    expect(graph).toContain('maskedmerge[color]');expect(graph).toContain('4*val*(255-val)/255*0.5');
+    expect(graph).toContain('despill=type=green');
     expect(graph).toContain("[fg]overlay=enable='between(t,2.000,4.000)'");
   });
   it('reads real progress and safely quotes join filenames',()=>{
