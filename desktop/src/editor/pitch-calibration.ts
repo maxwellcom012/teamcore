@@ -1,4 +1,4 @@
-import type { Annotation, PitchCalibration, PitchReference, Point } from "../core/contracts/telestration-engine";
+import type { Annotation, PitchCalibration, Point } from "../core/contracts/telestration-engine";
 import { ribbonOutline } from "./geometry";
 
 /**
@@ -16,44 +16,84 @@ export interface PitchView {
   readonly toPitch: Matrix;
 }
 
-export interface ReferenceShape {
-  readonly name: string;
-  readonly sideA: number;
-  readonly sideB: number;
-  /** What to click, corner by corner. */
-  readonly corners: readonly [string, string, string, string];
+/** A point of the painted markings whose place on the pitch is known. */
+export interface Landmark {
+  readonly id: string;
+  readonly label: string;
+  /** Metres: x across the pitch from the middle of the goal line, y away from that goal line. */
+  readonly at: Point;
 }
 
 export interface PitchSetup {
-  readonly reference: PitchReference;
+  /** Up to four landmark ids, in the order they will be clicked. */
+  readonly landmarks: readonly string[];
   readonly pitchLength: number;
   readonly pitchWidth: number;
-  readonly customA: number;
-  readonly customB: number;
   readonly wholeVideo: boolean;
 }
 
-export const DEFAULT_PITCH_SETUP: PitchSetup = { reference: "penalty_area", pitchLength: 105, pitchWidth: 68, customA: 10, customB: 10, wholeVideo: false };
+export const PRESETS: ReadonlyArray<{ id: string; name: string; landmarks: readonly [string, string, string, string] }> = [
+  { id: "penalty_area", name: "Penalty area", landmarks: ["pa_goal_l", "pa_goal_r", "pa_corner_r", "pa_corner_l"] },
+  { id: "goal_area", name: "Goal area", landmarks: ["ga_goal_l", "ga_goal_r", "ga_corner_r", "ga_corner_l"] },
+  { id: "box_side", name: "One side of the box", landmarks: ["pa_goal_r", "pa_corner_r", "ga_corner_r", "ga_corner_l"] },
+  { id: "centre_circle", name: "Centre circle", landmarks: ["circle_l", "circle_near", "circle_r", "circle_far"] },
+];
+
+export const DEFAULT_PITCH_SETUP: PitchSetup = { landmarks: PRESETS[0]!.landmarks, pitchLength: 105, pitchWidth: 68, wholeVideo: false };
 
 /** Seconds around its frame that a reading of a moving camera is offered for new drawings. */
 export const MOMENT_SECONDS = 2;
 
-const size = (value: number, fallback: number) => (Number.isFinite(value) && value > 0 ? value : fallback);
+const size = (value: number, fallback: number) => (Number.isFinite(value) && value >= 40 && value <= 130 ? value : fallback);
+const ARC = Math.sqrt(9.15 * 9.15 - 5.5 * 5.5);
 
-export function referenceShape(setup: PitchSetup): ReferenceShape {
-  const length = size(setup.pitchLength, 105), width = size(setup.pitchWidth, 68);
-  switch (setup.reference) {
-    case "penalty_area":
-      return { name: "Penalty area", sideA: 40.32, sideB: 16.5, corners: ["where the penalty area meets the goal line", "the other point where it meets the goal line", "the penalty-area corner next to point 2", "the last penalty-area corner"] };
-    case "goal_area":
-      return { name: "Goal area", sideA: 18.32, sideB: 5.5, corners: ["where the goal area meets the goal line", "the other point where it meets the goal line", "the goal-area corner next to point 2", "the last goal-area corner"] };
-    case "half_pitch":
-      return { name: "Half pitch", sideA: width, sideB: length / 2, corners: ["a corner flag", "the other corner flag on the same goal line", "the end of the halfway line on the side of point 2", "the other end of the halfway line"] };
-    case "full_pitch":
-      return { name: "Full pitch", sideA: width, sideB: length, corners: ["a corner flag", "the other corner flag on the same goal line", "the corner flag at the far end on the side of point 2", "the last corner flag"] };
-    default:
-      return { name: "Custom rectangle", sideA: size(setup.customA, 10), sideB: size(setup.customB, 10), corners: ["first corner", "second corner (end of the first side)", "third corner (end of the second side)", "fourth corner"] };
+/** Every markable point. Left and right are as seen facing the goal; a mirrored choice measures the same. */
+export function landmarks(pitchLength = 105, pitchWidth = 68): Landmark[] {
+  const half = size(pitchLength, 105) / 2, side = size(pitchWidth, 68) / 2;
+  const pair = (id: string, label: string, x: number, y: number): Landmark[] => [
+    { id: `${id}_l`, label: `${label}, left`, at: { x: -x, y } },
+    { id: `${id}_r`, label: `${label}, right`, at: { x, y } },
+  ];
+  return [
+    ...pair("flag", "corner flag", side, 0),
+    ...pair("pa_goal", "penalty area meets the goal line", 20.16, 0),
+    ...pair("pa_corner", "penalty-area corner", 20.16, 16.5),
+    ...pair("ga_goal", "goal area meets the goal line", 9.16, 0),
+    ...pair("ga_corner", "goal-area corner", 9.16, 5.5),
+    ...pair("post", "foot of the goalpost", 3.66, 0),
+    { id: "spot", label: "penalty spot", at: { x: 0, y: 11 } },
+    ...pair("arc", "penalty arc meets the penalty area", ARC, 16.5),
+    ...pair("halfway", "end of the halfway line", side, half),
+    ...pair("circle", "centre circle meets the halfway line", 9.15, half),
+    { id: "centre", label: "centre spot", at: { x: 0, y: half } },
+    { id: "circle_near", label: "centre circle, point nearest this goal", at: { x: 0, y: half - 9.15 } },
+    { id: "circle_far", label: "centre circle, point nearest the other goal", at: { x: 0, y: half + 9.15 } },
+  ];
+}
+
+const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+
+/** Pitch positions of four chosen landmarks; null when one is unknown or three lie on one line. */
+export function landmarkPoints(ids: readonly string[], pitchLength: number, pitchWidth: number): Point[] | null {
+  if (ids.length !== 4 || new Set(ids).size !== 4) return null;
+  const all = landmarks(pitchLength, pitchWidth);
+  const points: Point[] = [];
+  for (const id of ids) {
+    const found = all.find((l) => l.id === id);
+    if (!found) return null;
+    points.push(found.at);
   }
+  for (const [i, j, k] of TRIPLES) if (Math.abs(turn(points[i]!, points[j]!, points[k]!)) < 0.5) return null;
+  return points;
+}
+
+const TRIPLES = [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]] as const;
+
+/** Why a choice of landmarks cannot be used yet, in words; null when it can. */
+export function setupProblem(setup: PitchSetup): string | null {
+  if (setup.landmarks.length < 4) return `Choose ${4 - setup.landmarks.length} more point${setup.landmarks.length === 3 ? "" : "s"} on the pitch diagram.`;
+  if (!landmarkPoints(setup.landmarks, setup.pitchLength, setup.pitchWidth)) return "Three of these points are on one line. Swap one for a point off that line.";
+  return null;
 }
 
 /** Solves A·x = b (8 unknowns) by elimination; null when the points do not define a view. */
@@ -99,28 +139,31 @@ function apply(m: Matrix, p: Point): Point | null {
   return { x: (m[0] * p.x + m[1] * p.y + m[2]) / w, y: (m[3] * p.x + m[4] * p.y + m[5]) / w };
 }
 
-/** The four corners must go round a real four-sided shape without crossing. */
-export function cornersUsable(corners: readonly Point[]): boolean {
-  if (corners.length !== 4) return false;
+/**
+ * The marked picture points must be arranged like the pitch points (or their
+ * mirror image): a mis-clicked or swapped point breaks that and is refused.
+ */
+export function cornersUsable(pitch: readonly Point[], image: readonly Point[]): boolean {
+  if (pitch.length !== 4 || image.length !== 4) return false;
   let sign = 0;
-  for (let i = 0; i < 4; i += 1) {
-    const a = corners[i]!, b = corners[(i + 1) % 4]!, c = corners[(i + 2) % 4]!;
-    const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
-    if (Math.abs(cross) < 1e-6) return false;
-    if (sign && Math.sign(cross) !== sign) return false;
-    sign = Math.sign(cross);
+  for (const [i, j, k] of TRIPLES) {
+    const seen = turn(image[i]!, image[j]!, image[k]!);
+    if (Math.abs(seen) < 1e-6) return false;
+    const match = Math.sign(seen) * Math.sign(turn(pitch[i]!, pitch[j]!, pitch[k]!));
+    if (sign && match !== sign) return false;
+    sign = match;
   }
   return true;
 }
 
-/** The usable view of a reading; null when its corners cannot be a rectangle on the grass. */
+/** The usable view of a reading; null when its points cannot be those markings on flat grass. */
 export function pitchView(calibration: PitchCalibration): PitchView | null {
-  if (!(calibration.sideA > 0) || !(calibration.sideB > 0) || !cornersUsable(calibration.corners)) return null;
-  const metres = [{ x: 0, y: 0 }, { x: calibration.sideA, y: 0 }, { x: calibration.sideA, y: calibration.sideB }, { x: 0, y: calibration.sideB }];
+  const metres = landmarkPoints(calibration.landmarks, calibration.pitchLength, calibration.pitchWidth);
+  if (!metres || !cornersUsable(metres, calibration.corners)) return null;
   const toImage = homography(metres, calibration.corners);
   const toPitch = toImage && invert(toImage);
   if (!toImage || !toPitch) return null;
-  // The whole marked rectangle must be in front of the camera.
+  // Every marked point must be in front of the camera.
   if (metres.some((p) => !apply(toImage, p))) return null;
   return { id: calibration.id, toImage, toPitch };
 }
@@ -247,27 +290,42 @@ export function groundEllipse(view: PitchView, a: Point, b: Point, steps = 48): 
   return out;
 }
 
-/** Check grid over the marked rectangle and a margin around it: lines every `step` metres. */
-export function gridLines(view: PitchView, calibration: PitchCalibration, step = 5, margin = 10): Array<{ points: Point[]; edge: boolean }> {
-  const lines: Array<{ points: Point[]; edge: boolean }> = [];
-  const { sideA, sideB } = calibration;
-  const trace = (from: Point, to: Point, edge: boolean) => {
-    let run: Point[] = [];
-    for (let i = 0; i <= 16; i += 1) {
-      const p = toImage(view, { x: from.x + ((to.x - from.x) * i) / 16, y: from.y + ((to.y - from.y) * i) / 16 });
-      if (p && p.x > -1 && p.x < 2 && p.y > -1 && p.y < 2) run.push(p);
-      else { if (run.length > 1) lines.push({ points: run, edge }); run = []; }
-    }
-    if (run.length > 1) lines.push({ points: run, edge });
-  };
-  const marks = (side: number) => {
-    const values = new Set<number>([0, side]);
-    for (let v = -Math.floor(margin / step) * step; v <= side + margin + 1e-6; v += step) values.add(Number(v.toFixed(4)));
-    return [...values];
-  };
-  for (const x of marks(sideA)) trace({ x, y: -margin }, { x, y: sideB + margin }, x === 0 || x === sideA);
-  for (const y of marks(sideB)) trace({ x: -margin, y }, { x: sideA + margin, y }, y === 0 || y === sideB);
+/** The painted markings in metres: straight lines and arcs, for the diagram and the on-video check. */
+export function pitchMarkings(pitchLength = 105, pitchWidth = 68): Point[][] {
+  const length = size(pitchLength, 105), side = size(pitchWidth, 68) / 2, half = length / 2;
+  const lines: Point[][] = [];
+  const box = (x: number, depth: number, goalY: number, dir: number) => lines.push([{ x: -x, y: goalY }, { x: -x, y: goalY + dir * depth }, { x, y: goalY + dir * depth }, { x, y: goalY }]);
+  const arc = (cx: number, cy: number, r: number, from: number, to: number) => lines.push(Array.from({ length: 33 }, (_, i) => ({ x: cx + Math.cos(from + ((to - from) * i) / 32) * r, y: cy + Math.sin(from + ((to - from) * i) / 32) * r })));
+  lines.push([{ x: -side, y: 0 }, { x: side, y: 0 }, { x: side, y: length }, { x: -side, y: length }, { x: -side, y: 0 }]);
+  lines.push([{ x: -side, y: half }, { x: side, y: half }]);
+  arc(0, half, 9.15, 0, Math.PI * 2);
+  const open = Math.asin(5.5 / 9.15);
+  for (const [goalY, dir] of [[0, 1], [length, -1]] as const) {
+    box(20.16, 16.5, goalY, dir);
+    box(9.16, 5.5, goalY, dir);
+    arc(0, goalY + dir * 11, 9.15, dir > 0 ? open : -open, dir > 0 ? Math.PI - open : -(Math.PI - open));
+  }
   return lines;
+}
+
+/** The pitch markings as this reading places them in the picture; they must sit on the real lines. */
+export function gridLines(view: PitchView, calibration: PitchCalibration): Point[][] {
+  const out: Point[][] = [];
+  for (const line of pitchMarkings(calibration.pitchLength, calibration.pitchWidth)) {
+    let run: Point[] = [];
+    const flush = () => { if (run.length > 1) out.push(run); run = []; };
+    for (let i = 0; i < line.length; i += 1) {
+      const a = line[i]!, b = line[i + 1];
+      const steps = b ? 12 : 1;
+      for (let n = 0; n < steps; n += 1) {
+        const p = toImage(view, b ? { x: a.x + ((b.x - a.x) * n) / steps, y: a.y + ((b.y - a.y) * n) / steps } : a);
+        if (p && p.x > -1 && p.x < 2 && p.y > -1 && p.y < 2) run.push(p);
+        else flush();
+      }
+    }
+    flush();
+  }
+  return out;
 }
 
 /** What a selected drawing measures on the read pitch, in words; null when it measures nothing. */

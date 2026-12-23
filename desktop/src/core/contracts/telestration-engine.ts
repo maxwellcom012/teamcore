@@ -87,22 +87,21 @@ interface BaseAnnotation {
   readonly calibrationId?: string;
 }
 
-export type PitchReference = "penalty_area" | "goal_area" | "half_pitch" | "full_pitch" | "custom";
-
 /**
- * The pitch as read from the video: four corners of a rectangle of known size,
- * marked by the analyst on the lines. Nothing is detected or guessed.
+ * The pitch as read from the video: four known points of the pitch markings,
+ * marked by the analyst on the painted lines. Nothing is detected or guessed.
  */
 export interface PitchCalibration {
   readonly id: string;
-  /** Video frame the corners were marked on. */
+  /** Video frame the points were marked on. */
   readonly frame: number;
-  readonly reference: PitchReference;
-  /** Metres from corner 1 to corner 2, then from corner 2 to corner 3. */
-  readonly sideA: number;
-  readonly sideB: number;
-  /** Corner positions in the picture (0..1), in order around the rectangle. */
+  /** Which pitch markings were marked (ids from the pitch landmark list), in click order. */
+  readonly landmarks: readonly [string, string, string, string];
+  /** Where each one is in the picture (0..1). */
   readonly corners: readonly [Point, Point, Point, Point];
+  /** Pitch size in metres; the penalty area, goal area and circle are fixed by the laws. */
+  readonly pitchLength: number;
+  readonly pitchWidth: number;
   /** Fixed camera: valid for the whole video. Otherwise only around its frame. */
   readonly wholeVideo: boolean;
 }

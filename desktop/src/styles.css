@@ -603,3 +603,21 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .shell .stage > .tool-dock { grid-row: 2; }
 .shell .stage > .controls { grid-row: 4; }
 .shell .viewer-focus .tool-dock { min-height: 0; }
+
+/* Pitch reading */
+.editor-stage.pitch-mark { cursor: crosshair; }
+.pitch-status { font-size: 12px; margin: 6px 0 10px; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.pitch-status.on { color: #a5f3fc; border-color: rgba(34, 211, 238, 0.55); background: rgba(34, 211, 238, 0.08); }
+.pitch-sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pitch-steps { margin: 8px 0; padding-left: 18px; font-size: 11.5px; color: var(--muted); display: grid; gap: 3px; }
+.pitch-chip { font-size: 10.5px; letter-spacing: 0.06em; padding: 4px 9px; border-radius: 999px; }
+.pitch-chip.on { color: #a5f3fc; border-color: rgba(34, 211, 238, 0.55); }
+.measured { font-size: 12px; color: #a5f3fc; margin: 8px 0 2px; }
+.pitch-diagram { width: 100%; display: block; margin: 10px 0 6px; border-radius: 6px; }
+.pitch-grass { fill: #123524; }
+.pitch-line { fill: none; stroke: rgba(255, 255, 255, 0.7); stroke-width: 0.45; }
+.pitch-point { cursor: pointer; outline: none; }
+.pitch-point circle { fill: #0a0f14; stroke: #e2f6ff; stroke-width: 0.5; }
+.pitch-point:hover circle, .pitch-point:focus-visible circle { stroke: #22d3ee; stroke-width: 0.9; }
+.pitch-point.chosen circle { fill: #22d3ee; stroke: #ffffff; }
+.pitch-point text { font-size: 3.4px; font-weight: 700; fill: #05090c; pointer-events: none; }

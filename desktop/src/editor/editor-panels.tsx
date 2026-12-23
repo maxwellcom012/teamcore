@@ -5,6 +5,7 @@ import { useVideoState } from "../ui/player";
 import { duplicate, remove, reorder, setLayerVisible, update, type EditorStore } from "./document";
 import { useEditorState } from "./editor-stage";
 import { depthLabel, PALETTE, TOOLS, type ToolId } from "./tools";
+import { activeCalibration, measuredSummary, pitchViews, viewFor } from "./pitch-calibration";
 import { StudioIcon } from "../ui/studio-icon";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
@@ -48,9 +49,13 @@ export function PropertiesPanel({
   textRef: RefObject<HTMLInputElement | null>;
 }) {
   const { scene, selection } = useEditorState(store);
-  const { frame } = useVideoState(engine.store);
+  const { frame, frameRate } = useVideoState(engine.store);
   const selected = scene.annotations.filter((a) => selection.includes(a.id));
   const first = selected[0];
+  const views = pitchViews(scene.calibrations);
+  const followed = first ? viewFor(first, views) : null;
+  const reading = activeCalibration(scene.calibrations, frame, frameRate);
+  const measured = first && followed ? measuredSummary(first, followed) : null;
   const current = first?.style ?? style;
 
   const setStyle = (patch: Partial<AnnotationStyle>) => {
@@ -116,8 +121,9 @@ export function PropertiesPanel({
       </details>
       {first?.kind === "formation" && <div className="formation-controls">
         <label className="field"><span><input type="checkbox" checked={current.formationFill !== false} onChange={e => setStyle({ formationFill: e.target.checked })} /> Shaded formation area</span></label>
+        {followed && <label className="field"><span><input type="checkbox" checked={current.showDistances !== false} onChange={e => setStyle({ showDistances: e.target.checked })} /> Show measured distances (metres)</span></label>}
         <label className="field">Entrance motion<input aria-label="Formation entrance duration" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
-        <p className="hint">Motion follows video time from the graphic's start. 0 = static. Labels and distances below are entered by you, not inferred.</p>
+        <p className="hint">Motion follows video time from the graphic's start. 0 = static. {followed ? "Links without a typed label show the distance measured on the read pitch." : "Labels and distances below are entered by you; read the pitch to measure metres."}</p>
         {first.points.map((_, i) => <label className="field" key={`player-${i}`}>Player {i + 1}<input aria-label={`Formation player ${i + 1}`} value={first.playerLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, playerLabels: a.points.map((_, j) => j === i ? e.target.value : a.playerLabels?.[j] ?? "") } : a)} /></label>)}
         {first.points.slice(1).map((_, i) => <label className="field" key={`edge-${i}`}>Link {i + 1} label<input aria-label={`Formation link ${i + 1}`} placeholder="Measured value or tactical label" value={first.edgeLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, edgeLabels: a.points.slice(1).map((_, j) => j === i ? e.target.value : a.edgeLabels?.[j] ?? "") } : a)} /></label>)}
       </div>}
@@ -127,11 +133,23 @@ export function PropertiesPanel({
           <input type="range" min={0} max={100} value={Math.round((current.depth ?? 0.6) * 100)} {...sliderProps} onChange={(e) => liveStyle({ depth: Number(e.target.value) / 100 })} />
         </label>
       )}
+      {first && first.layer !== "screen" && (followed || reading) && (
+        <label className="field"><span><input type="checkbox" aria-label="Follow pitch reading" checked={!!followed} onChange={(e) => {
+          const id = reading?.id;
+          setAll((a) => {
+            if (a.layer === "screen") return a;
+            if (e.target.checked) return id ? { ...a, calibrationId: id } : a;
+            const { calibrationId: _dropped, ...rest } = a;
+            return rest as Annotation;
+          });
+        }} /> Follow pitch reading (real perspective)</span></label>
+      )}
+      {measured && <p className="measured">On the pitch: {measured}</p>}
       {first && (
         <>
           {"text" in first && selected.length === 1 && (
             <label className="field">
-              {first.kind === "measurement" ? "Distance label (enter measured value)" : "Text"}
+              {first.kind === "measurement" ? (followed ? "Distance label (empty = measured metres)" : "Distance label (enter measured value)") : "Text"}
               <input
                 ref={textRef}
                 value={first.text ?? ""}

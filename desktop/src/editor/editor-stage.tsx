@@ -15,7 +15,7 @@ import {
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { add, newId, saveCalibration, translate, update, type EditorStore } from "./document";
-import { activeCalibration, referenceShape, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
+import { activeCalibration, landmarks, setupProblem, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { entrancePhase } from "./presentation";
@@ -164,14 +164,14 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     const p = norm();
     if (!p) return;
     if (pitchMode === "mark") {
-      if (!pitchSetup) return;
+      if (!pitchSetup || setupProblem(pitchSetup)) return;
       const next = [...marks, p];
       if (next.length < 4) return setMarks(next);
-      const shape = referenceShape(pitchSetup);
-      const calibration: PitchCalibration = { id: newId(), frame, reference: pitchSetup.reference, sideA: shape.sideA, sideB: shape.sideB, corners: [next[0]!, next[1]!, next[2]!, next[3]!], wholeVideo: pitchSetup.wholeVideo };
+      const ids = pitchSetup.landmarks;
+      const calibration: PitchCalibration = { id: newId(), frame, landmarks: [ids[0]!, ids[1]!, ids[2]!, ids[3]!], corners: [next[0]!, next[1]!, next[2]!, next[3]!], pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo };
       setMarks([]);
       if (!pitchView(calibration)) {
-        onPitchError?.("Those four points cannot be the corners of that shape. Mark them again, in order going round the lines.");
+        onPitchError?.("Those four clicks cannot be the chosen pitch points. Mark them again in the listed order, each on its own painted line.");
         return;
       }
       // Ground drawings already on this moment start following the pitch too.
@@ -365,7 +365,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
 
       <Layer name="ui">
         {reading && readingView && (showPitchGrid || pitchMode === "adjust") && gridLines(readingView, reading).map((line, i) => (
-          <Line key={`grid-${i}`} points={line.points.flatMap((p) => [p.x * W, p.y * H])} stroke={line.edge ? "#22d3ee" : "#e2f6ff"} strokeWidth={line.edge ? 2 : 1} opacity={line.edge ? 0.95 : 0.4} listening={false} />
+          <Line key={`grid-${i}`} points={line.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={2} opacity={0.9} lineJoin="round" listening={false} />
         ))}
         {reading && pitchMode === "adjust" && reading.corners.map((corner, i) => (
           <Group key={`corner-${reading.id}-${i}`} name="pitch-corner" x={corner.x * W} y={corner.y * H} draggable
@@ -397,7 +397,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
               </Group>
             ))}
             <Rect x={W * 0.1} y={10} width={W * 0.8} height={34} cornerRadius={6} fill="rgba(5,9,12,0.9)" stroke="#22d3ee" strokeWidth={1} />
-            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click point ${marks.length + 1} of 4: ${referenceShape(pitchSetup).corners[marks.length] ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
+            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click point ${marks.length + 1} of 4: ${landmarks().find((l) => l.id === pitchSetup.landmarks[marks.length])?.label ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
           </Group>
         )}
         {draftAnnotation && (

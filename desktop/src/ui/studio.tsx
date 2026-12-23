@@ -109,6 +109,10 @@ export function Studio({
   const editor = useMemo(() => createEditorStore(), []);
   const [tool, setTool] = useState<ToolId>("select");
   const [drawStyle, setDrawStyle] = useState<AnnotationStyle>(DEFAULT_STYLE);
+  const [pitchMode, setPitchMode] = useState<PitchMode>("off");
+  const [pitchSetup, setPitchSetup] = useState<PitchSetup>(DEFAULT_PITCH_SETUP);
+  const [pitchGrid, setPitchGrid] = useState(false);
+  const openPitch = () => { setPanel("settings"); setLayout((current) => ({ ...current, inspector: true, focus: false })); };
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stageRef = useRef<Konva.Stage | null>(null);
   const textRef = useRef<HTMLInputElement | null>(null);
@@ -712,7 +716,7 @@ export function Studio({
     action("Freeze frame for drawing", () => { engine?.pause(); setTool("select"); }, !file);
     action("Reset video zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), !file);
     action("Save full-resolution snapshot", () => void exportStill(), !file);
-    action("Adjust camera perspective", () => { setPanel("settings"); setLayout({ ...layout, inspector: true, focus: false }); }, !file);
+    action("Read pitch lines (4 points)", () => { openPitch(); engine?.pause(); setPitchMode("mark"); }, !file);
     action("Draw 3D Spotlight (O)", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, !file);
     action(layout.focus ? "Restore panels" : "Focus video", () => setLayout({ ...layout, focus: !layout.focus }));
     action("Import more videos", () => void openFile());
@@ -842,10 +846,10 @@ export function Studio({
           )}
 
 </details></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Source settings</span></div><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 30}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 30} onChange={e => {
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={setPitchMode} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 30}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 30} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
             editor.apply(update(editor.get().scene.annotations.filter(a => a.layer !== "screen").map(a => a.id), a => ({ ...a, style: { ...a.style, cameraTilt } })));
-          }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Visual adjustment only, not automatic camera tracking or calibrated distances.</p><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
+          }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Used only for graphics drawn where the pitch has not been read; a pitch reading replaces it.</p><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
           {panel === "export" && <>
           <div className="card">
             <div className="label">Export MP4 · 16:9 · rendered on this computer</div>
@@ -882,7 +886,7 @@ export function Studio({
 
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
-          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div><span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
+          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div>{file && <PitchChip store={editor} frame={video.frame} frameRate={video.frameRate} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
           <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
@@ -901,6 +905,11 @@ export function Studio({
                   foreground={foreground}
                   stageRef={stageRef}
                   onEditText={() => textRef.current?.focus()}
+                  pitchMode={exporting ? "off" : pitchMode}
+                  pitchSetup={pitchSetup}
+                  showPitchGrid={pitchGrid}
+                  onPitchMode={setPitchMode}
+                  onPitchError={setError}
                   onContext={(id, x, y) => setContext({ region: id ? "graphic" : "video", ...(id ? { id } : {}), x, y })}
                 />
               ) : null
@@ -999,8 +1008,18 @@ const PLACEHOLDER: VideoEngine = (() => {
 import { INITIAL_VIDEO_STATE as INERT } from "../core/video/video-store";
 import type Konva from "konva";
 import type { AnnotationStyle } from "../core/contracts/telestration-engine";
-import { createEditorStore, emptyScene } from "../editor/document";
-import { EditorStage } from "../editor/editor-stage";
+import { createEditorStore, emptyScene, type EditorStore } from "../editor/document";
+import { useEditorState } from "../editor/editor-stage";
+import { EditorStage, type PitchMode } from "../editor/editor-stage";
+import { PitchPanel } from "./pitch-panel";
+import { activeCalibration, DEFAULT_PITCH_SETUP, type PitchSetup } from "../editor/pitch-calibration";
 import { LayersPanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
 import { autosaveScene, loadScene } from "../editor/scene-persistence";
 import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";
+
+/** Always-visible state of the pitch reading at the current moment; opens the pitch panel. */
+function PitchChip({ store, frame, frameRate, onOpen }: { store: EditorStore; frame: number; frameRate: number; onOpen: () => void }) {
+  const { scene } = useEditorState(store);
+  const read = !!activeCalibration(scene.calibrations, frame, frameRate);
+  return <button type="button" className={`pitch-chip ${read ? "on" : ""}`} onClick={onOpen} title="Pitch reading">{read ? "PITCH READ" : "PITCH NOT READ"}</button>;
+}
