@@ -2,7 +2,8 @@ import { createRef } from "react";
 import { createRoot } from "react-dom/client";
 import { Layer, Stage } from "react-konva";
 import type Konva from "konva";
-import type { Annotation } from "../core/contracts/telestration-engine";
+import type { Annotation, PitchCalibration } from "../core/contracts/telestration-engine";
+import { pitchViews, viewFor } from "./pitch-calibration";
 import { entrancePhase } from "./presentation";
 import { AnnotationNode } from "./editor-stage";
 
@@ -18,7 +19,9 @@ export async function renderAnnotationsPng(
   reference: { width: number; height: number },
   picture: { width: number; height: number },
   clock?: { time: number; fps: number },
+  calibrations?: readonly PitchCalibration[],
 ): Promise<Uint8Array> {
+  const views = pitchViews(calibrations);
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none;";
   document.body.appendChild(host);
@@ -29,7 +32,7 @@ export async function renderAnnotationsPng(
       <Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}>
         <Layer listening={false}>
           {annotations.map((a) => (
-            <AnnotationNode key={a.id} a={a} W={reference.width} H={reference.height} selected={false} draggable={false} phase={clock ? entrancePhase(a, clock.time, clock.fps) : 1} />
+            <AnnotationNode key={a.id} a={a} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a, views)} phase={clock ? entrancePhase(a, clock.time, clock.fps) : 1} />
           ))}
         </Layer>
       </Stage>,

@@ -2,6 +2,7 @@ import type {
   Annotation,
   AnnotationLayer,
   AnnotationScene,
+  PitchCalibration,
   Point,
 } from "../core/contracts/telestration-engine";
 
@@ -229,3 +230,24 @@ export const setLayerVisible = (layer: AnnotationLayer, visible: boolean) => (sc
   scene.layerVisibility[layer] === visible
     ? scene
     : { ...scene, layerVisibility: { ...scene.layerVisibility, [layer]: visible } };
+
+/** Stores a pitch reading (replacing one with the same id) and makes the given drawings follow it. */
+export const saveCalibration = (calibration: PitchCalibration, follow: readonly string[] = []) => (scene: AnnotationScene): AnnotationScene => ({
+  ...scene,
+  calibrations: [...(scene.calibrations ?? []).filter((c) => c.id !== calibration.id), calibration],
+  annotations: follow.length ? scene.annotations.map((a) => (follow.includes(a.id) ? { ...a, calibrationId: calibration.id } : a)) : scene.annotations,
+});
+
+/** Removes a pitch reading; drawings that followed it go back to flat screen drawing. */
+export const removeCalibration = (id: string) => (scene: AnnotationScene): AnnotationScene => {
+  if (!(scene.calibrations ?? []).some((c) => c.id === id)) return scene;
+  return {
+    ...scene,
+    calibrations: (scene.calibrations ?? []).filter((c) => c.id !== id),
+    annotations: scene.annotations.map((a) => {
+      if (a.calibrationId !== id) return a;
+      const { calibrationId: _dropped, ...rest } = a;
+      return rest as Annotation;
+    }),
+  };
+};

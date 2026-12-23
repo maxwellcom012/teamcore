@@ -2,7 +2,8 @@ import { useMemo } from "react";
 import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
 import { cameraSquash, partialPath } from "./presentation";
 import type Konva from "konva";
-import type { Annotation, Point } from "../core/contracts/telestration-engine";
+import type { Annotation, BoxAnnotation, Point } from "../core/contracts/telestration-engine";
+import { formatMetres, groundCircle, groundRibbon, localSquash, metresBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
 import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
 
 const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight", "formation"]);
@@ -30,14 +31,89 @@ interface ShapeProps {
   H: number;
   selected: boolean;
   phase?: number;
+  /** Pitch reading this object follows; null = manual camera tilt. */
+  view?: PitchView | null;
+}
+
+/** A ring on the grass, in the object's own pixels: flat ellipse without a pitch reading, true projected circle with one. */
+interface RingFrame {
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  /** Angle of the point nearest the camera. */
+  nearAngle: number;
+  arc(from: number, to: number, scale?: number, steps?: number): number[];
+  /** 0 = far side, 1 = side nearest the camera. */
+  near(angle: number): number;
+}
+
+const TURN = Math.PI * 2;
+const lower = (points: number[], dy: number) => points.map((value, i) => (i % 2 ? value + dy : value));
+function reversed(points: number[]): number[] {
+  const out: number[] = [];
+  for (let i = points.length - 2; i >= 0; i -= 2) out.push(points[i]!, points[i + 1]!);
+  return out;
+}
+
+function ringFrame(a: BoxAnnotation, W: number, H: number, tilt: number | null, view: PitchView | null): RingFrame {
+  const rx = (a.box.width * W) / 2, flatRy = ((a.box.height * H) / 2) * (tilt ?? 1);
+  const flat: RingFrame = {
+    cx: rx, cy: flatRy, rx, ry: flatRy, nearAngle: Math.PI / 2,
+    arc: (from, to, scale = 1, steps = 24) => ellipseArc(rx, flatRy, rx * scale, flatRy * scale, from, to, steps),
+    near: (angle) => 0.5 + 0.5 * Math.sin(angle),
+  };
+  if (!view) return flat;
+  const centre = { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height / 2 };
+  const radius = metresBetween(view, centre, { x: a.box.x + a.box.width, y: centre.y });
+  const ring = radius ? groundCircle(view, centre, radius, 48) : null;
+  if (!radius || !ring) return flat;
+  // The object's group sits at the box corner and may be rotated: bring picture points into it.
+  const turn = (-a.box.rotation * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const local = (p: Point): [number, number] => {
+    const dx = (p.x - a.box.x) * W, dy = (p.y - a.box.y) * H;
+    return [dx * cos - dy * sin, dx * sin + dy * cos];
+  };
+  const points = ring.map(local);
+  const ys = points.map((p) => p[1]), xs = points.map((p) => p[0]);
+  const top = Math.min(...ys), bottom = Math.max(...ys);
+  const [cx, cy] = local(centre);
+  const half = Math.max(1, (bottom - top) / 2);
+  const nearAngle = (ys.indexOf(bottom) / 48) * TURN;
+  const arc = (from: number, to: number, scale = 1, steps = 24) => {
+    const part = groundCircle(view, centre, radius, steps, from, to, scale);
+    return part ? part.flatMap(local) : flat.arc(from, to, scale, steps);
+  };
+  return {
+    cx, cy, rx: Math.max(1, (Math.max(...xs) - Math.min(...xs)) / 2), ry: half, nearAngle, arc,
+    near: (angle) => {
+      const p = arc(angle, angle, 1, 1);
+      return Math.min(1, Math.max(0, 0.5 + (0.5 * ((p[1] ?? cy) - cy)) / half));
+    },
+  };
 }
 
 /** Broadcast-style graphics: flight arcs with ground shadows, tapered arrows, 3D rings, tags and pitch text. */
-export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
+export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: ShapeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const head = s.headSize ?? sw * 5;
-  const squash = cameraSquash(s.cameraTilt ?? 30);
+  const manual = cameraSquash(s.cameraTilt ?? 30);
+  const anchor = "box" in a ? { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height * (a.kind === "spotlight" ? 0.88 : 0.5) } : a.points[a.points.length - 1]!;
+  // With a pitch reading the flattening comes from the real camera view at this spot.
+  const read = view ? localSquash(view, anchor, W / Math.max(1, H)) : null;
+  const squash = read ?? manual;
+  /** Metres per screen pixel (sideways) at a picture point; null without a pitch reading. */
+  const metresPerPixel = (at: Point) => {
+    const across = view ? metresPerWidth(view, at) : null;
+    return across ? across / Math.max(1, W) : null;
+  };
+  const grounded = (path: Point[], tail: number, front: number, headLength: number, headWidth: number) => {
+    const m = metresPerPixel(path[Math.floor(path.length / 2)]!);
+    const outline = view && m ? groundRibbon(view, path, tail * m, front * m, headLength * m, headWidth * m) : null;
+    return outline ? outline.flatMap((p) => [p.x * W, p.y * H]) : null;
+  };
+  const middle = (p: Point, q: Point) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
   const shadow = { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? sw * 2, shadowOpacity: s.shadowOpacity ?? 0.4, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const glowColor = selected ? "#38bdf8" : s.stroke;
   const px = (p: Point) => ({ x: p.x * W, y: p.y * H });
@@ -70,7 +146,9 @@ export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
 
   if (a.kind === "ribbon_arrow") {
     const start = px(a.points[0]!), end = px(a.points[a.points.length - 1]!);
-    const outline = ribbonOutline([start, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, end], sw * 0.4, sw * 2.2, head, head * 0.96);
+    const first = a.points[0]!, last = a.points[a.points.length - 1]!;
+    const outline = grounded([first, middle(first, last), last], sw * 0.4, sw * 2.2, head, head * 0.96)
+      ?? ribbonOutline([start, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }, end], sw * 0.4, sw * 2.2, head, head * 0.96);
     return (
       <Line
         points={outline}
@@ -125,14 +203,14 @@ export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
   if (a.kind === "arrow_3d") {
     // A solid arrow lying on the grass: soft shadow, dark side wall, lit top face.
     const start = px(a.points[0]!), end = px(a.points[a.points.length - 1]!);
-    const top = groundArrowOutline(start, end, sw * 2.6, head, head * 0.95, squash);
+    const first = a.points[0]!, last = a.points[a.points.length - 1]!;
+    const top = grounded([first, middle(first, last), last], sw * 2.6, sw * 2.6, head, head * 0.95) ?? groundArrowOutline(start, end, sw * 2.6, head, head * 0.95, squash);
     const thickness = Math.max(2, Math.round(sw * (0.5 + 1.6 * (s.depth ?? 0.5))));
-    const lower = (dy: number) => top.map((value, i) => (i % 2 ? value + dy : value));
     return (
       <>
-        <Line points={lower(thickness + sw * 0.9)} closed fill={tint("#000000", s.shadowOpacity ?? 0.4)} {...shadow} listening={false} />
+        <Line points={lower(top, thickness + sw * 0.9)} closed fill={tint("#000000", s.shadowOpacity ?? 0.4)} {...shadow} listening={false} />
         {Array.from({ length: thickness }, (_, i) => (
-          <Line key={i} points={lower(thickness - i)} closed fill={shade(s.stroke, 0.42 + 0.12 * (i / thickness))} listening={false} />
+          <Line key={i} points={lower(top, thickness - i)} closed fill={shade(s.stroke, 0.42 + 0.12 * (i / thickness))} listening={false} />
         ))}
         <Line
           points={top}
@@ -188,14 +266,26 @@ export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
       {points.length >= 3 && s.formationFill !== false && <Line points={points.flatMap(p => [p.x, p.y])} closed fill={tint(s.stroke, s.fillOpacity * phase)} listening={false} />}
       <Line points={path.flatMap(p => [p.x, p.y])} stroke="#05090d" strokeWidth={sw + 3} opacity={0.65} lineJoin="round" listening={false} />
       <Line points={path.flatMap(p => [p.x, p.y])} stroke={s.stroke} strokeWidth={sw} lineCap="round" lineJoin="round" hitStrokeWidth={16} />
-      {points.map((p, i) => <Group key={i} opacity={Math.min(1, Math.max(0, phase * points.length - i))} listening={false}>
-        <Ellipse x={p.x} y={p.y + 3} radiusX={ring + 2} radiusY={ring * squash + 2} stroke="#0a0f14" strokeWidth={5} />
-        <Ellipse x={p.x} y={p.y} radiusX={ring} radiusY={ring * squash} stroke={s.stroke} strokeWidth={3} />
-        <Line points={ellipseArc(p.x, p.y, ring, ring * squash, 0, Math.PI, 16)} stroke="#ffffff" strokeWidth={1.4} opacity={0.8} />
-        {a.playerLabels?.[i] && <Text x={p.x - 85} y={p.y - ring * squash - 28} width={170} text={a.playerLabels[i]} fontSize={12} fontStyle="bold" align="center" fill="#ffffff" shadowColor="#000000" shadowBlur={3} shadowOpacity={1} />}
-      </Group>)}
+      {points.map((p, i) => {
+        // On a read pitch every marker is the same size in metres, so far players get smaller rings.
+        const circle = view ? groundCircle(view, a.points[i]!, 1.1, 32) : null;
+        const flat = circle?.flatMap((c) => [c.x * W, c.y * H]);
+        const lift = flat ? p.y - Math.min(...flat.filter((_, n) => n % 2 === 1)) : ring * squash;
+        return <Group key={i} opacity={Math.min(1, Math.max(0, phase * points.length - i))} listening={false}>
+        {flat ? <>
+          <Line points={lower(flat, 3)} closed stroke="#0a0f14" strokeWidth={5} />
+          <Line points={flat} closed stroke={s.stroke} strokeWidth={3} />
+        </> : <>
+          <Ellipse x={p.x} y={p.y + 3} radiusX={ring + 2} radiusY={ring * squash + 2} stroke="#0a0f14" strokeWidth={5} />
+          <Ellipse x={p.x} y={p.y} radiusX={ring} radiusY={ring * squash} stroke={s.stroke} strokeWidth={3} />
+          <Line points={ellipseArc(p.x, p.y, ring, ring * squash, 0, Math.PI, 16)} stroke="#ffffff" strokeWidth={1.4} opacity={0.8} />
+        </>}
+        {a.playerLabels?.[i] && <Text x={p.x - 85} y={p.y - lift - 28} width={170} text={a.playerLabels[i]} fontSize={12} fontStyle="bold" align="center" fill="#ffffff" shadowColor="#000000" shadowBlur={3} shadowOpacity={1} />}
+      </Group>; })}
       {points.slice(1).map((p, i) => {
-        const label = a.edgeLabels?.[i];
+        // A typed label wins; otherwise the distance measured on the read pitch.
+        const measured = view && s.showDistances !== false ? metresBetween(view, a.points[i]!, a.points[i + 1]!) : null;
+        const label = a.edgeLabels?.[i] || (measured != null ? formatMetres(measured) : "");
         if (!label) return null;
         const q = points[i], x = (p.x + q.x) / 2, y = (p.y + q.y) / 2;
         const width = Math.max(42, label.length * 7 + 14);
@@ -208,105 +298,94 @@ export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
   const w = a.box.width * W;
   const h = a.box.height * H;
 
-  if (a.kind === "ring") {
-    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
-    const band = Math.max(3, sw * 1.5);
-    const dash = s.dash === "dashed" ? [rx * 0.62, rx * 0.2] : s.dash === "dotted" ? [band * 0.9, band * 1.3] : undefined;
-    return (
-      <>
-        <Ellipse
-          x={rx}
-          y={ry}
-          radiusX={rx}
-          radiusY={ry}
-          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
-          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={Math.max(rx, 1)}
-          fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.6, tint(s.stroke, s.fillOpacity * 0.5), 1, tint(s.stroke, s.fillOpacity)]}
-          stroke={s.stroke}
-          strokeWidth={band}
-          dash={dash}
-          strokeScaleEnabled={false}
-          shadowColor={glowColor}
-          shadowBlur={band * 2.4}
-          shadowOpacity={0.9}
-        />
-        <Ellipse x={rx} y={ry} radiusX={rx * 0.7} radiusY={ry * 0.7} stroke={tint(s.stroke, 0.55)} strokeWidth={Math.max(1.5, band * 0.4)} strokeScaleEnabled={false} listening={false} />
-        {/* Brighter front edge: the side of the ring nearest the camera. */}
-        <Path data={`M ${rx * 0.12} ${ry * 1.32} A ${rx} ${ry} 0 0 0 ${rx * 1.88} ${ry * 1.32}`} stroke="rgba(255,255,255,0.6)" strokeWidth={Math.max(1.5, band * 0.38)} lineCap="round" strokeScaleEnabled={false} listening={false} />
-      </>
-    );
-  }
+  if (a.kind === "ring" || a.kind === "neon_ring" || a.kind === "disc_ring") {
+    const f = ringFrame(a, W, H, s.cameraTilt == null ? null : manual / 0.5, view);
+    const full = f.arc(0, TURN, 1, 48);
+    const centre = { x: f.cx, y: f.cy };
+    const gradient = { fillRadialGradientStartPoint: centre, fillRadialGradientEndPoint: centre, fillRadialGradientStartRadius: 0, fillRadialGradientEndRadius: Math.max(f.rx, 1) };
 
-  if (a.kind === "neon_ring") {
-    // Broken ring of light around a player: thicker and brighter on the side nearest the camera.
-    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
-    const band = Math.max(3, sw * 1.3);
-    const count = s.dash === "solid" ? 4 : s.dash === "dashed" ? 8 : 16;
-    return (
-      <>
-        <Ellipse
-          x={rx}
-          y={ry}
-          radiusX={rx}
-          radiusY={ry}
-          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
-          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={Math.max(rx, 1)}
-          fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.7, tint(s.stroke, s.fillOpacity * 0.45), 1, tint(s.stroke, s.fillOpacity * 0.9)]}
-          stroke={tint(s.stroke, 0.22)}
-          strokeWidth={band * 2.6}
-          strokeScaleEnabled={false}
-        />
-        {ringSegments(count, 0.24).map(([from, to], i) => {
-          const near = 0.5 + 0.5 * Math.sin((from + to) / 2);
-          const points = ellipseArc(rx, ry, rx, ry, from, to, 14);
-          return [
-            <Line key={`g${i}`} points={points} stroke={s.stroke} strokeWidth={band * (0.6 + 0.55 * near)} lineCap="round" strokeScaleEnabled={false} shadowColor={glowColor} shadowBlur={band * 3} shadowOpacity={0.95} listening={false} />,
-            <Line key={`c${i}`} points={points} stroke="#ffffff" opacity={0.55 + 0.4 * near} strokeWidth={Math.max(1, band * (0.2 + 0.18 * near))} lineCap="round" strokeScaleEnabled={false} listening={false} />,
-          ];
-        })}
-        <Ellipse x={rx} y={ry} radiusX={rx * 0.74} radiusY={ry * 0.74} stroke={tint(s.stroke, 0.6)} strokeWidth={Math.max(1, band * 0.3)} dash={[band * 0.7, band * 1.1]} strokeScaleEnabled={false} listening={false} />
-      </>
-    );
-  }
+    if (a.kind === "ring") {
+      const band = Math.max(3, sw * 1.5);
+      const dash = s.dash === "dashed" ? [f.rx * 0.62, f.rx * 0.2] : s.dash === "dotted" ? [band * 0.9, band * 1.3] : undefined;
+      return (
+        <>
+          <Line
+            points={full}
+            closed
+            {...gradient}
+            fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.6, tint(s.stroke, s.fillOpacity * 0.5), 1, tint(s.stroke, s.fillOpacity)]}
+            stroke={s.stroke}
+            strokeWidth={band}
+            dash={dash}
+            lineJoin="round"
+            strokeScaleEnabled={false}
+            shadowColor={glowColor}
+            shadowBlur={band * 2.4}
+            shadowOpacity={0.9}
+          />
+          <Line points={f.arc(0, TURN, 0.7, 48)} closed stroke={tint(s.stroke, 0.55)} strokeWidth={Math.max(1.5, band * 0.4)} strokeScaleEnabled={false} listening={false} />
+          {/* Brighter front edge: the side of the ring nearest the camera. */}
+          <Line points={f.arc(f.nearAngle - Math.PI * 0.39, f.nearAngle + Math.PI * 0.39, 1, 20)} stroke="rgba(255,255,255,0.6)" strokeWidth={Math.max(1.5, band * 0.38)} lineCap="round" strokeScaleEnabled={false} listening={false} />
+        </>
+      );
+    }
 
-  if (a.kind === "disc_ring") {
-    // A raised ring with real thickness: shadow on the grass, dark outer wall, lit top.
-    const rx = w / 2, ry = h / 2 * (s.cameraTilt == null ? 1 : squash / 0.5);
+    if (a.kind === "neon_ring") {
+      // Broken ring of light around a player: thicker and brighter on the side nearest the camera.
+      const band = Math.max(3, sw * 1.3);
+      const count = s.dash === "solid" ? 4 : s.dash === "dashed" ? 8 : 16;
+      return (
+        <>
+          <Line
+            points={full}
+            closed
+            {...gradient}
+            fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.7, tint(s.stroke, s.fillOpacity * 0.45), 1, tint(s.stroke, s.fillOpacity * 0.9)]}
+            stroke={tint(s.stroke, 0.22)}
+            strokeWidth={band * 2.6}
+            lineJoin="round"
+            strokeScaleEnabled={false}
+          />
+          {ringSegments(count, 0.24).map(([from, to], i) => {
+            const near = f.near((from + to) / 2);
+            const points = f.arc(from, to, 1, 14);
+            return [
+              <Line key={`g${i}`} points={points} stroke={s.stroke} strokeWidth={band * (0.6 + 0.55 * near)} lineCap="round" strokeScaleEnabled={false} shadowColor={glowColor} shadowBlur={band * 3} shadowOpacity={0.95} listening={false} />,
+              <Line key={`c${i}`} points={points} stroke="#ffffff" opacity={0.55 + 0.4 * near} strokeWidth={Math.max(1, band * (0.2 + 0.18 * near))} lineCap="round" strokeScaleEnabled={false} listening={false} />,
+            ];
+          })}
+          <Line points={f.arc(0, TURN, 0.74, 48)} closed stroke={tint(s.stroke, 0.6)} strokeWidth={Math.max(1, band * 0.3)} dash={[band * 0.7, band * 1.1]} strokeScaleEnabled={false} listening={false} />
+        </>
+      );
+    }
+
+    // disc_ring: a raised ring with real thickness: shadow on the grass, dark outer wall, lit top.
     const band = Math.max(3, sw * 1.5);
-    const thickness = Math.max(3, ry * (0.12 + 0.5 * (s.depth ?? 0.5)));
-    const front = ellipseArc(rx, ry, rx, ry, 0, Math.PI, 28);
-    const frontLow = ellipseArc(rx, ry + thickness, rx, ry, Math.PI, 0, 28);
+    const thickness = Math.max(3, f.ry * (0.12 + 0.5 * (s.depth ?? 0.5)));
+    const front = f.arc(f.nearAngle - Math.PI / 2, f.nearAngle + Math.PI / 2, 1, 28);
     return (
       <>
-        <Ellipse x={rx} y={ry + thickness * 1.25} radiusX={rx * 1.04} radiusY={ry * 1.04} fill="rgba(0,0,0,0.38)" shadowColor="#000000" shadowBlur={band * 2.5} shadowOpacity={0.7} listening={false} />
+        <Line points={lower(f.arc(0, TURN, 1.04, 48), thickness * 1.25)} closed fill="rgba(0,0,0,0.38)" shadowColor="#000000" shadowBlur={band * 2.5} shadowOpacity={0.7} listening={false} />
         <Line
-          points={[...front, ...frontLow]}
+          points={[...front, ...lower(reversed(front), thickness)]}
           closed
-          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-          fillLinearGradientEndPoint={{ x: w, y: 0 }}
+          fillLinearGradientStartPoint={{ x: f.cx - f.rx, y: 0 }}
+          fillLinearGradientEndPoint={{ x: f.cx + f.rx, y: 0 }}
           fillLinearGradientColorStops={[0, shade(s.stroke, 0.32), 0.45, shade(s.stroke, 0.62), 1, shade(s.stroke, 0.28)]}
           listening={false}
         />
-        <Ellipse
-          x={rx}
-          y={ry}
-          radiusX={rx}
-          radiusY={ry}
-          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
-          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={Math.max(rx, 1)}
+        <Line
+          points={full}
+          closed
+          {...gradient}
           fillRadialGradientColorStops={[0, tint(s.stroke, s.fillOpacity * 0.3), 0.72, tint(s.stroke, s.fillOpacity), 0.74, s.stroke, 1, shade(s.stroke, 1.25)]}
           stroke={selected ? "#38bdf8" : shade(s.stroke, 1.5)}
           strokeWidth={1.4}
+          lineJoin="round"
           strokeScaleEnabled={false}
         />
-        <Ellipse x={rx} y={ry} radiusX={rx * 0.73} radiusY={ry * 0.73} stroke={shade(s.stroke, 0.45)} strokeWidth={Math.max(1, band * 0.3)} strokeScaleEnabled={false} listening={false} />
-        <Line points={ellipseArc(rx, ry + thickness, rx, ry, Math.PI * 0.2, Math.PI * 0.8, 16)} stroke={tint("#ffffff", 0.35)} strokeWidth={1} listening={false} />
+        <Line points={f.arc(0, TURN, 0.73, 48)} closed stroke={shade(s.stroke, 0.45)} strokeWidth={Math.max(1, band * 0.3)} strokeScaleEnabled={false} listening={false} />
+        <Line points={lower(f.arc(f.nearAngle - Math.PI * 0.3, f.nearAngle + Math.PI * 0.3, 1, 16), thickness)} stroke={tint("#ffffff", 0.35)} strokeWidth={1} listening={false} />
       </>
     );
   }
@@ -374,7 +453,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1 }: ShapeProps) {
     return (
       <>
         <Rect width={w} height={h} fill="rgba(0,0,0,0.001)" stroke={selected ? "#38bdf8" : undefined} strokeWidth={1} dash={[3, 3]} strokeScaleEnabled={false} />
-        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={s.cameraTilt == null ? s.depth ?? 0.6 : (1 - squash) * 1.2} />
+        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={read != null ? Math.min(1, (1 - read) * 1.2) : s.cameraTilt == null ? s.depth ?? 0.6 : (1 - squash) * 1.2} />
       </>
     );
   }

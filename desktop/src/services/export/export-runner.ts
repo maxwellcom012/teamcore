@@ -16,7 +16,7 @@ export interface ExportDeps {
   /** Drawings of this video and the frame rate their frame numbers use. */
   sceneFor(file: LocalMediaFile, info: SourceInfo): Promise<{ scene: AnnotationScene; frameRate: number }>;
   /** The given drawings as a transparent PNG of exactly this size. */
-  renderOverlay(annotations: readonly Annotation[], picture: { width: number; height: number }, clock?: { time: number; fps: number }): Promise<Uint8Array>;
+  renderOverlay(annotations: readonly Annotation[], picture: { width: number; height: number }, clock?: { time: number; fps: number }, calibrations?: AnnotationScene["calibrations"]): Promise<Uint8Array>;
   /** Pitch table (raw Hald RGB) for this part of the video; null = isolation off. */
   pitchTable(file: LocalMediaFile, times: readonly number[]): Promise<{ bytes: Uint8Array; side: number; cleanup: number; tighten: number; despill: number; ramp: readonly [number, number] } | null>;
   onProgress(fraction: number, message: string): void;
@@ -104,7 +104,7 @@ export async function runExport(
           const annotations = interval[layer];
           if (!annotations.length) continue;
           stop();
-          const path = await deps.writeWorkFile(`clip${index}-${n}-${layer}.png`, await deps.renderOverlay(annotations, picture, { time: interval.sampleTime ?? clip.start + interval.from, fps: sceneRate }));
+          const path = await deps.writeWorkFile(`clip${index}-${n}-${layer}.png`, await deps.renderOverlay(annotations, picture, { time: interval.sampleTime ?? clip.start + interval.from, fps: sceneRate }, scene.calibrations));
           overlays.push({ path, from: interval.from, to: interval.to, layer });
         }
       }

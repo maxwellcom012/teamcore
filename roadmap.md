@@ -1,3 +1,9 @@
+## Desktop Studio — Axis 1: pitch reading and real perspective — 23 December 2026
+- [ ] Read the pitch from four known corners (penalty area, goal area, half/full pitch, custom size); per-moment or fixed-camera; adjustable corners and metre grid.
+- [ ] Rings, ground rectangles/ellipses, ground arrows, formation markers and pitch text follow the read perspective; distance links and formation links show measured metres.
+- [ ] Same result in local export; tests, typecheck, interactive check on the uploaded clip.
+- [ ] Report Axis 1 ready and wait for Mohamed's command before Axis 2 (materials), 3 (drawing timeline/pause/slides), 4 (media/native UI).
+
 ## Desktop Studio professional upgrade — 21 December 2026
 - [x] Coding timeline like the reference program: one coloured track per event, numbered clip blocks, click to open, drag edges/body to retime, one playhead across all tracks, ruler with zoom pages.
 - [x] Broadcast graphics pack: ground-perspective rings, segmented neon rings, spotlight cone, dimensional ground arrows, raised zones and foreshortened pitch text.

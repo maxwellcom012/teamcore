@@ -67,6 +67,8 @@ export interface AnnotationStyle {
   readonly shadowX?: number;
   readonly shadowY?: number;
   readonly formationFill?: boolean;
+  /** Formation links show the distance measured on the read pitch; false hides it. */
+  readonly showDistances?: boolean;
   readonly motionSeconds?: number;
 }
 
@@ -81,6 +83,28 @@ interface BaseAnnotation {
   readonly startFrame: number;
   /** Last frame shown (inclusive); null = until the end of the video. */
   readonly endFrame: number | null;
+  /** Pitch reading this object follows (perspective and metres); absent = drawn flat on the screen. */
+  readonly calibrationId?: string;
+}
+
+export type PitchReference = "penalty_area" | "goal_area" | "half_pitch" | "full_pitch" | "custom";
+
+/**
+ * The pitch as read from the video: four corners of a rectangle of known size,
+ * marked by the analyst on the lines. Nothing is detected or guessed.
+ */
+export interface PitchCalibration {
+  readonly id: string;
+  /** Video frame the corners were marked on. */
+  readonly frame: number;
+  readonly reference: PitchReference;
+  /** Metres from corner 1 to corner 2, then from corner 2 to corner 3. */
+  readonly sideA: number;
+  readonly sideB: number;
+  /** Corner positions in the picture (0..1), in order around the rectangle. */
+  readonly corners: readonly [Point, Point, Point, Point];
+  /** Fixed camera: valid for the whole video. Otherwise only around its frame. */
+  readonly wholeVideo: boolean;
 }
 
 /**
@@ -120,6 +144,7 @@ export interface AnnotationScene {
   readonly eventId?: string;
   /** Paint order: later = on top (within its layer). */
   readonly annotations: readonly Annotation[];
+  readonly calibrations?: readonly PitchCalibration[];
   readonly layerVisibility: Readonly<Record<AnnotationLayer, boolean>>;
   readonly updatedAt: string;
 }

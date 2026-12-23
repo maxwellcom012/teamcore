@@ -114,6 +114,8 @@ export interface CreateContext {
   readonly style: AnnotationStyle;
   readonly frame: number;
   readonly count: number;
+  /** Pitch reading in force where the object is drawn. */
+  readonly calibrationId?: string | undefined;
 }
 
 function base(kind: AnnotationKind, ctx: CreateContext) {
@@ -125,6 +127,7 @@ function base(kind: AnnotationKind, ctx: CreateContext) {
     hidden: false,
     startFrame: ctx.frame,
     endFrame: null,
+    ...(ctx.calibrationId && defaultLayer(kind) !== "screen" ? { calibrationId: ctx.calibrationId } : {}),
   };
 }
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
 import type { KonvaEventObject } from "konva/lib/Node";
@@ -8,12 +8,14 @@ import {
   type AnnotationLayer,
   type AnnotationStyle,
   type BoxAnnotation,
+  type PitchCalibration,
   type PlayerForegroundProvider,
   type Point,
 } from "../core/contracts/telestration-engine";
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
-import { add, translate, update, type EditorStore } from "./document";
+import { add, newId, saveCalibration, translate, update, type EditorStore } from "./document";
+import { activeCalibration, referenceShape, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { entrancePhase } from "./presentation";
@@ -50,9 +52,17 @@ interface Props {
   stageRef: RefObject<Konva.Stage | null>;
   onEditText: () => void;
   onContext?: (id: string | null, x: number, y: number) => void;
+  /** mark = the next four clicks are pitch corners; adjust = the corners can be dragged. */
+  pitchMode?: PitchMode;
+  pitchSetup?: PitchSetup;
+  showPitchGrid?: boolean;
+  onPitchMode?: (mode: PitchMode) => void;
+  onPitchError?: (message: string) => void;
 }
 
-export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext }: Props) {
+export type PitchMode = "off" | "mark" | "adjust";
+
+export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
   const video = useVideoState(engine.store);
   const { scene, selection } = useEditorState(store);
   const [draft, setDraft] = useState<Point[] | null>(null);
@@ -65,6 +75,12 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   const W = width;
   const H = height;
   const frame = video.frame;
+  const [marks, setMarks] = useState<Point[]>([]);
+  const views = useMemo(() => pitchViews(scene.calibrations), [scene.calibrations]);
+  // The pitch reading in force at this moment; new drawings follow it.
+  const reading = activeCalibration(scene.calibrations, frame, video.frameRate);
+  const readingView = reading ? views.get(reading.id) ?? null : null;
+  useEffect(() => setMarks([]), [pitchMode]);
 
   // Player foreground slot: painted between ground and above-player layers.
   useEffect(() => {
@@ -114,18 +130,23 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       setDraft(null);
       if (!largeEnough(tool, points)) return;
       const pts = tool === "pen" ? simplify(points, 1.5 / Math.max(W, 1)) : points;
-      const created = createAnnotation(tool, pts, { style, frame, count: store.get().scene.annotations.length });
+      const created = createAnnotation(tool, pts, { style, frame, count: store.get().scene.annotations.length, calibrationId: reading?.id });
       if (!created) return;
       store.apply(add(created));
       store.select([created.id]);
       if (def.mode === "place") onToolChange("select");
     },
-    [tool, style, frame, store, W, def.mode, onToolChange],
+    [tool, style, frame, store, W, def.mode, onToolChange, reading?.id],
   );
 
   // Polygon: Enter finishes, Escape cancels any draft.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && pitchMode !== "off") {
+        event.stopImmediatePropagation();
+        onPitchMode?.("off");
+        return;
+      }
       if (event.key === "Escape" && draft) {
         event.stopImmediatePropagation();
         setDraft(null);
@@ -134,7 +155,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [draft, def.mode, finish]);
+  }, [draft, def.mode, finish, pitchMode, onPitchMode]);
 
   useEffect(() => setDraft(null), [tool]);
 
@@ -142,6 +163,24 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     if ("button" in event.evt && event.evt.button !== 0) return;
     const p = norm();
     if (!p) return;
+    if (pitchMode === "mark") {
+      if (!pitchSetup) return;
+      const next = [...marks, p];
+      if (next.length < 4) return setMarks(next);
+      const shape = referenceShape(pitchSetup);
+      const calibration: PitchCalibration = { id: newId(), frame, reference: pitchSetup.reference, sideA: shape.sideA, sideB: shape.sideB, corners: [next[0]!, next[1]!, next[2]!, next[3]!], wholeVideo: pitchSetup.wholeVideo };
+      setMarks([]);
+      if (!pitchView(calibration)) {
+        onPitchError?.("Those four points cannot be the corners of that shape. Mark them again, in order going round the lines.");
+        return;
+      }
+      // Ground drawings already on this moment start following the pitch too.
+      const follow = scene.annotations.filter((a) => !a.calibrationId && a.layer !== "screen" && isVisibleAt(a, frame)).map((a) => a.id);
+      store.apply(saveCalibration(calibration, follow));
+      onPitchMode?.("adjust");
+      return;
+    }
+    if (pitchMode === "adjust" && event.target === event.target.getStage()) return;
     if (tool === "select") {
       if (event.target === event.target.getStage()) store.select([]);
       return;
@@ -260,7 +299,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
 
   const draftAnnotation =
     draft && tool !== "select"
-      ? createAnnotation(tool, def.mode === "polygon" && cursor ? [...draft, cursor] : draft, { style, frame, count: 0 })
+      ? createAnnotation(tool, def.mode === "polygon" && cursor ? [...draft, cursor] : draft, { style, frame, count: 0, calibrationId: reading?.id })
       : null;
 
   return (
@@ -268,7 +307,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       ref={stageRef}
       width={W}
       height={H}
-      className={`editor-stage tool-${tool}`}
+      className={`editor-stage tool-${tool} ${pitchMode === "mark" ? "pitch-mark" : ""}`}
       onContextMenu={(e) => {
         e.evt.preventDefault(); e.evt.stopPropagation(); e.cancelBubble = true;
         let node: Konva.Node | null = e.target;
@@ -293,7 +332,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     >
       {LAYERS.flatMap((layer) => {
         const layerNode = (
-          <Layer key={layer} name={layer} listening={tool === "select"}>
+          <Layer key={layer} name={layer} listening={tool === "select" && pitchMode !== "mark"}>
             {visible
               .filter((a) => a.layer === layer)
               .map((a) => (
@@ -303,6 +342,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
                   W={W}
                   H={H}
                   selected={selection.includes(a.id)}
+                  view={viewFor(a, views)}
                   phase={entrancePhase(a, video.currentTime, video.frameRate)}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
@@ -324,9 +364,45 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       })}
 
       <Layer name="ui">
+        {reading && readingView && (showPitchGrid || pitchMode === "adjust") && gridLines(readingView, reading).map((line, i) => (
+          <Line key={`grid-${i}`} points={line.points.flatMap((p) => [p.x * W, p.y * H])} stroke={line.edge ? "#22d3ee" : "#e2f6ff"} strokeWidth={line.edge ? 2 : 1} opacity={line.edge ? 0.95 : 0.4} listening={false} />
+        ))}
+        {reading && pitchMode === "adjust" && reading.corners.map((corner, i) => (
+          <Group key={`corner-${reading.id}-${i}`} name="pitch-corner" x={corner.x * W} y={corner.y * H} draggable
+            onMouseDown={(e) => (e.cancelBubble = true)}
+            onDragStart={() => store.begin()}
+            onDragMove={(e) => {
+              const moved = { x: e.target.x() / W, y: e.target.y() / H };
+              const corners = reading.corners.map((c, n) => (n === i ? moved : c)) as unknown as PitchCalibration["corners"];
+              const next = { ...reading, corners };
+              // A position that cannot be a real rectangle is not stored; the corner snaps back on release.
+              if (pitchView(next)) store.preview(saveCalibration(next));
+            }}
+            onDragEnd={(e) => {
+              store.end();
+              const kept = store.get().scene.calibrations?.find((c) => c.id === reading.id)?.corners[i] ?? corner;
+              e.target.position({ x: kept.x * W, y: kept.y * H });
+            }}>
+            <Circle radius={11} fill="rgba(5,9,12,0.85)" stroke="#22d3ee" strokeWidth={2} hitStrokeWidth={14} />
+            <Text x={-11} y={-11} width={22} height={22} text={String(i + 1)} fontSize={12} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" listening={false} />
+          </Group>
+        ))}
+        {pitchMode === "mark" && pitchSetup && (
+          <Group listening={false}>
+            {marks.length > 1 && <Line points={marks.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={2} dash={[6, 4]} />}
+            {marks.map((p, i) => (
+              <Group key={i} x={p.x * W} y={p.y * H}>
+                <Circle radius={11} fill="rgba(5,9,12,0.85)" stroke="#22d3ee" strokeWidth={2} />
+                <Text x={-11} y={-11} width={22} height={22} text={String(i + 1)} fontSize={12} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" />
+              </Group>
+            ))}
+            <Rect x={W * 0.1} y={10} width={W * 0.8} height={34} cornerRadius={6} fill="rgba(5,9,12,0.9)" stroke="#22d3ee" strokeWidth={1} />
+            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click point ${marks.length + 1} of 4: ${referenceShape(pitchSetup).corners[marks.length] ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
+          </Group>
+        )}
         {draftAnnotation && (
           <Group opacity={0.8} listening={false}>
-            <AnnotationNode a={draftAnnotation} W={W} H={H} selected={false} draggable={false} />
+            <AnnotationNode a={draftAnnotation} W={W} H={H} selected={false} draggable={false} view={viewFor(draftAnnotation, views)} />
           </Group>
         )}
         {def.mode === "polygon" &&
@@ -417,6 +493,8 @@ interface NodeProps {
   selected: boolean;
   draggable: boolean;
   phase?: number;
+  /** Pitch reading this object follows (perspective and metres). */
+  view?: PitchView | null;
   onDown?: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
   onDragStart?: () => void;
   onDragMove?: (e: KonvaEventObject<DragEvent>) => void;
@@ -425,7 +503,7 @@ interface NodeProps {
 }
 
 /** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1 }: NodeProps) {
+export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, view = null }: NodeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
@@ -449,7 +527,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     const position = "box" in a ? { x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation } : {};
     return (
       <Group {...common} {...position}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} />
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} />
       </Group>
     );
   }
@@ -525,7 +603,9 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     const angle = Math.atan2(y1 - y0, x1 - x0);
     const tx = Math.sin(angle) * (sw * 2.5);
     const ty = -Math.cos(angle) * (sw * 2.5);
-    const label = ("text" in a ? a.text ?? "" : "").trim();
+    // A typed label wins; otherwise the distance measured on the read pitch (at ground level).
+    const metres = view ? metresBetween(view, p0, p1) : null;
+    const label = ("text" in a ? a.text ?? "" : "").trim() || (metres != null ? formatMetres(metres) : "");
     const plate = Math.max(40, label.length * 8 + 16);
     const mx = (x0 + x1) / 2;
     const my = (y0 + y1) / 2;
@@ -549,6 +629,19 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   const w = a.box.width * W;
   const h = a.box.height * H;
   const boxProps = { ...common, x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation };
+
+  // On a read pitch, ground rectangles and ellipses lie on the grass, lined up with the pitch lines.
+  if (view && a.layer === "ground" && (a.kind === "rectangle" || a.kind === "ellipse")) {
+    const from = { x: a.box.x, y: a.box.y }, to = { x: a.box.x + a.box.width, y: a.box.y + a.box.height };
+    const outline = a.kind === "rectangle" ? groundRectangle(view, from, to)?.corners : groundEllipse(view, from, to);
+    if (outline) {
+      return (
+        <Group {...boxProps} rotation={0}>
+          <Line points={outline.flatMap((p) => [(p.x - a.box.x) * W, (p.y - a.box.y) * H])} closed stroke={s.stroke} strokeWidth={sw} dash={dash} lineJoin="round" fill={rgba(s.stroke, s.fillOpacity)} strokeScaleEnabled={false} hitStrokeWidth={hit} {...glow} />
+        </Group>
+      );
+    }
+  }
 
   if (a.kind === "rectangle") {
     return (
