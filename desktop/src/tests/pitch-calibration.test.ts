@@ -4,7 +4,7 @@ import { removeCalibration, saveCalibration, emptyScene } from "../editor/docume
 import { createAnnotation, DEFAULT_STYLE } from "../editor/tools";
 import { ribbonOutline } from "../editor/geometry";
 import {
-  activeCalibration, cornersUsable, DEFAULT_PITCH_SETUP, formatMetres, gridLines, groundCircle, groundRectangle, groundRibbon, landmarkPoints, landmarks,
+  activeCalibration, fitError, DEFAULT_PITCH_SETUP, formatMetres, gridLines, groundCircle, groundRectangle, groundRibbon, landmarks,
   localSquash, measuredSummary, metresBetween, pitchView, pitchViews, PRESETS, setupProblem, toImage, toPitch, viewFor,
 } from "../editor/pitch-calibration";
 
@@ -13,7 +13,13 @@ const camera = (p: Point): Point => {
   const w = 0.004 * p.x + 0.012 * p.y + 1.2;
   return { x: (0.012 * p.x + 0.004 * p.y + 0.5) / w, y: (-0.001 * p.x + 0.02 * p.y + 0.3) / w };
 };
-const marked = (ids: readonly [string, string, string, string]) => landmarkPoints(ids, 105, 68)!.map(camera) as unknown as PitchCalibration["corners"];
+/** Where the camera sees each chosen mark; a line mark is clicked somewhere along the line, not at a known spot. */
+const marked = (ids: readonly string[]) => ids.map((id, i) => {
+  const mark = landmarks(105, 68).find((l) => l.id === id)!;
+  if (!mark.line) return camera(mark.at);
+  const t = 0.2 + 0.13 * i;
+  return camera({ x: mark.line.from.x + (mark.line.to.x - mark.line.from.x) * t, y: mark.line.from.y + (mark.line.to.y - mark.line.from.y) * t });
+});
 const PENALTY = PRESETS[0]!.landmarks;
 const penalty: PitchCalibration = { id: "c1", frame: 100, landmarks: PENALTY, corners: marked(PENALTY), pitchLength: 105, pitchWidth: 68, wholeVideo: false };
 
@@ -28,8 +34,9 @@ describe("pitch reading", () => {
     expect(landmarks(100, 64).find((l) => l.id === "flag_l")!.at).toEqual({ x: -32, y: 0 });
     // Every quick choice is usable; three points on the goal line are not.
     for (const preset of PRESETS) expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: preset.landmarks })).toBeNull();
-    expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: ["post_l", "post_r", "pa_goal_r", "pa_corner_r"] })).toMatch(/one line/);
-    expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: ["post_l", "post_r"] })).toMatch(/2 more points/);
+    expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: ["post_l", "post_r", "pa_goal_r", "pa_corner_r"] })).toMatch(/cannot fix the pitch/);
+    expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: ["post_l", "post_r", "pa_goal_r", "pa_corner_r", "line_pa_front"] })).toMatch(/cannot fix the pitch/);
+    expect(setupProblem({ ...DEFAULT_PITCH_SETUP, landmarks: ["post_l", "post_r"] })).toMatch(/2 more marks/);
   });
 
   it("recovers the camera from four marked corners and measures real metres anywhere on the grass", () => {
@@ -38,8 +45,13 @@ describe("pitch reading", () => {
     // Points far outside the marked area, never clicked by the analyst.
     const a = camera({ x: -12, y: 30 }), b = camera({ x: 18, y: 70 });
     // Any other four visible markings give the same measurement.
-    const mixed = ["pa_goal_r", "pa_corner_r", "ga_corner_l", "spot"] as const;
+    const mixed = ["pa_goal_r", "pa_corner_r", "ga_corner_l", "spot"];
     expect(metresBetween(pitchView({ ...penalty, landmarks: mixed, corners: marked(mixed) })!, a, b)!).toBeCloseTo(50, 4);
+    // Worn pitch: only the goal, one box corner and a touchline are visible.
+    const worn = PRESETS.find((preset) => preset.id === "goal_box_side")!.landmarks;
+    const reading = { ...penalty, landmarks: worn, corners: marked(worn) };
+    expect(metresBetween(pitchView(reading)!, a, b)!).toBeCloseTo(50, 3);
+    expect(fitError(reading)!).toBeLessThan(1e-4);
     expect(metresBetween(view, a, b)!).toBeCloseTo(50, 4);
     const back = toPitch(view, camera({ x: 11, y: 5.5 }))!;
     expect(back.x).toBeCloseTo(11, 5);
@@ -49,15 +61,17 @@ describe("pitch reading", () => {
   });
 
   it("refuses clicks that cannot be the chosen markings", () => {
-    const [p1, p2, p3, p4] = penalty.corners;
-    const metres = landmarkPoints(PENALTY, 105, 68)!;
-    expect(cornersUsable(metres, penalty.corners)).toBe(true);
-    expect(cornersUsable(metres, [p1, p3, p2, p4])).toBe(false);
+    const [p1, p2, p3, p4] = penalty.corners as [Point, Point, Point, Point];
     expect(pitchView({ ...penalty, corners: [p1, p3, p2, p4] })).toBeNull();
     expect(pitchView({ ...penalty, corners: [p1, p1, p3, p4] })).toBeNull();
+    expect(pitchView({ ...penalty, corners: [p1, p2, p3] })).toBeNull();
     expect(pitchView({ ...penalty, landmarks: ["pa_goal_l", "pa_goal_r", "nope", "pa_corner_l"] })).toBeNull();
+    // With extra marks, a click several metres off its line disagrees with the others and is refused.
+    const worn = PRESETS.find((preset) => preset.id === "goal_box_side")!.landmarks;
+    const clicks = marked(worn);
+    expect(pitchView({ ...penalty, landmarks: worn, corners: [camera({ x: -3.66, y: 6 }), ...clicks.slice(1)] })).toBeNull();
     // A mirrored reading (left and right swapped) is the same pitch.
-    const mirror = ["pa_goal_r", "pa_goal_l", "pa_corner_l", "pa_corner_r"] as const;
+    const mirror = ["pa_goal_r", "pa_goal_l", "pa_corner_l", "pa_corner_r"];
     expect(metresBetween(pitchView({ ...penalty, landmarks: mirror })!, p1, p4)!).toBeCloseTo(16.5, 5);
   });
 
@@ -111,7 +125,7 @@ describe("pitch reading", () => {
     expect(activeCalibration([{ ...penalty, wholeVideo: true }], 90000, 30)?.id).toBe("c1");
     const later = { ...penalty, id: "c2", frame: 150 };
     expect(activeCalibration([penalty, later], 140, 30)?.id).toBe("c2");
-    expect(activeCalibration([{ ...penalty, corners: [penalty.corners[0], penalty.corners[0], penalty.corners[2], penalty.corners[3]] }], 100, 30)).toBeNull();
+    expect(activeCalibration([{ ...penalty, corners: [penalty.corners[0]!, penalty.corners[0]!, penalty.corners[2]!, penalty.corners[3]!] }], 100, 30)).toBeNull();
   });
 
   it("links drawings to the reading, measures them, and frees them when it is removed", () => {

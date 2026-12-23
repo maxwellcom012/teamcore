@@ -16,26 +16,30 @@ export interface PitchView {
   readonly toPitch: Matrix;
 }
 
-/** A point of the painted markings whose place on the pitch is known. */
+/** A painted marking whose place on the pitch is known: an exact point, or any point along a line. */
 export interface Landmark {
   readonly id: string;
   readonly label: string;
-  /** Metres: x across the pitch from the middle of the goal line, y away from that goal line. */
+  /** Metres: x across the pitch from the middle of the goal line, y away from that goal line. For a line: its middle. */
   readonly at: Point;
+  /** Set for a line: the click may be anywhere along it, so it fixes one coordinate only. */
+  readonly line?: { readonly axis: "x" | "y"; readonly value: number; readonly from: Point; readonly to: Point };
 }
 
 export interface PitchSetup {
-  /** Up to four landmark ids, in the order they will be clicked. */
+  /** Landmark ids in the order they will be clicked. */
   readonly landmarks: readonly string[];
   readonly pitchLength: number;
   readonly pitchWidth: number;
   readonly wholeVideo: boolean;
 }
 
-export const PRESETS: ReadonlyArray<{ id: string; name: string; landmarks: readonly [string, string, string, string] }> = [
+export const MAX_MARKS = 8;
+
+export const PRESETS: ReadonlyArray<{ id: string; name: string; landmarks: readonly string[] }> = [
   { id: "penalty_area", name: "Penalty area", landmarks: ["pa_goal_l", "pa_goal_r", "pa_corner_r", "pa_corner_l"] },
+  { id: "goal_box_side", name: "Goal + box corner + touchline", landmarks: ["post_l", "post_r", "pa_goal_r", "pa_corner_r", "line_touch_r"] },
   { id: "goal_area", name: "Goal area", landmarks: ["ga_goal_l", "ga_goal_r", "ga_corner_r", "ga_corner_l"] },
-  { id: "box_side", name: "One side of the box", landmarks: ["pa_goal_r", "pa_corner_r", "ga_corner_r", "ga_corner_l"] },
   { id: "centre_circle", name: "Centre circle", landmarks: ["circle_l", "circle_near", "circle_r", "circle_far"] },
 ];
 
@@ -43,17 +47,21 @@ export const DEFAULT_PITCH_SETUP: PitchSetup = { landmarks: PRESETS[0]!.landmark
 
 /** Seconds around its frame that a reading of a moving camera is offered for new drawings. */
 export const MOMENT_SECONDS = 2;
+/** A reading whose clicks disagree with the pitch by more than this many metres is refused. */
+export const FIT_TOLERANCE = 2.5;
 
 const size = (value: number, fallback: number) => (Number.isFinite(value) && value >= 40 && value <= 130 ? value : fallback);
 const ARC = Math.sqrt(9.15 * 9.15 - 5.5 * 5.5);
 
-/** Every markable point. Left and right are as seen facing the goal; a mirrored choice measures the same. */
+/** Every markable point and line. Left and right are as seen facing the goal; a mirrored choice measures the same. */
 export function landmarks(pitchLength = 105, pitchWidth = 68): Landmark[] {
   const half = size(pitchLength, 105) / 2, side = size(pitchWidth, 68) / 2;
   const pair = (id: string, label: string, x: number, y: number): Landmark[] => [
     { id: `${id}_l`, label: `${label}, left`, at: { x: -x, y } },
     { id: `${id}_r`, label: `${label}, right`, at: { x, y } },
   ];
+  const across = (id: string, label: string, y: number, reach: number): Landmark => ({ id, label: `any point on ${label}`, at: { x: reach * 0.55, y }, line: { axis: "y", value: y, from: { x: -reach, y }, to: { x: reach, y } } });
+  const along = (id: string, label: string, x: number, from: number, to: number): Landmark => ({ id, label: `any point on ${label}`, at: { x, y: from + (to - from) * 0.55 }, line: { axis: "x", value: x, from: { x, y: from }, to: { x, y: to } } });
   return [
     ...pair("flag", "corner flag", side, 0),
     ...pair("pa_goal", "penalty area meets the goal line", 20.16, 0),
@@ -68,41 +76,40 @@ export function landmarks(pitchLength = 105, pitchWidth = 68): Landmark[] {
     { id: "centre", label: "centre spot", at: { x: 0, y: half } },
     { id: "circle_near", label: "centre circle, point nearest this goal", at: { x: 0, y: half - 9.15 } },
     { id: "circle_far", label: "centre circle, point nearest the other goal", at: { x: 0, y: half + 9.15 } },
+    across("line_goal", "the goal line", 0, side),
+    across("line_ga_front", "the front line of the goal area", 5.5, 9.16),
+    across("line_pa_front", "the front line of the penalty area", 16.5, 20.16),
+    across("line_halfway", "the halfway line", half, side),
+    along("line_pa_side_l", "the left side line of the penalty area", -20.16, 0, 16.5),
+    along("line_pa_side_r", "the right side line of the penalty area", 20.16, 0, 16.5),
+    along("line_touch_l", "the left touchline", -side, 0, half),
+    along("line_touch_r", "the right touchline", side, 0, half),
   ];
 }
 
 const turn = (a: Point, b: Point, c: Point) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
-/** Pitch positions of four chosen landmarks; null when one is unknown or three lie on one line. */
-export function landmarkPoints(ids: readonly string[], pitchLength: number, pitchWidth: number): Point[] | null {
-  if (ids.length !== 4 || new Set(ids).size !== 4) return null;
+function chosen(ids: readonly string[], pitchLength: number, pitchWidth: number): Landmark[] | null {
+  if (ids.length < 4 || ids.length > MAX_MARKS || new Set(ids).size !== ids.length) return null;
   const all = landmarks(pitchLength, pitchWidth);
-  const points: Point[] = [];
+  const out: Landmark[] = [];
   for (const id of ids) {
     const found = all.find((l) => l.id === id);
     if (!found) return null;
-    points.push(found.at);
+    out.push(found);
   }
-  for (const [i, j, k] of TRIPLES) if (Math.abs(turn(points[i]!, points[j]!, points[k]!)) < 0.5) return null;
-  return points;
+  return out;
 }
 
-const TRIPLES = [[0, 1, 2], [0, 1, 3], [0, 2, 3], [1, 2, 3]] as const;
-
-/** Why a choice of landmarks cannot be used yet, in words; null when it can. */
-export function setupProblem(setup: PitchSetup): string | null {
-  if (setup.landmarks.length < 4) return `Choose ${4 - setup.landmarks.length} more point${setup.landmarks.length === 3 ? "" : "s"} on the pitch diagram.`;
-  if (!landmarkPoints(setup.landmarks, setup.pitchLength, setup.pitchWidth)) return "Three of these points are on one line. Swap one for a point off that line.";
-  return null;
-}
-
-/** Solves A·x = b (8 unknowns) by elimination; null when the points do not define a view. */
-function solve8(rows: number[][]): number[] | null {
+/** Least squares for 8 unknowns from any number of equations [a1..a8, b]; null when they do not pin them down. */
+function solve8(equations: number[][]): number[] | null {
   const n = 8;
+  const rows = Array.from({ length: n }, (_, i) => Array.from({ length: n + 1 }, (_, j) => equations.reduce((sum, e) => sum + e[i]! * e[j]!, 0)));
+  const scale = Math.max(...rows.map((row, i) => Math.abs(row[i]!)), 1e-30);
   for (let col = 0; col < n; col += 1) {
     let pivot = col;
     for (let r = col + 1; r < n; r += 1) if (Math.abs(rows[r]![col]!) > Math.abs(rows[pivot]![col]!)) pivot = r;
-    if (Math.abs(rows[pivot]![col]!) < 1e-10) return null;
+    if (Math.abs(rows[pivot]![col]!) < scale * 1e-11) return null;
     [rows[col], rows[pivot]] = [rows[pivot]!, rows[col]!];
     for (let r = 0; r < n; r += 1) {
       if (r === col) continue;
@@ -110,62 +117,98 @@ function solve8(rows: number[][]): number[] | null {
       for (let c = col; c <= n; c += 1) rows[r]![c]! -= factor * rows[col]![c]!;
     }
   }
-  return rows.map((row, i) => row[n]! / row[i]!);
+  const out = rows.map((row, i) => row[n]! / row[i]!);
+  return out.every(Number.isFinite) ? out : null;
 }
 
-function homography(from: readonly Point[], to: readonly Point[]): Matrix | null {
-  const rows: number[][] = [];
-  for (let i = 0; i < 4; i += 1) {
-    const s = from[i]!, d = to[i]!;
-    rows.push([s.x, s.y, 1, 0, 0, 0, -d.x * s.x, -d.x * s.y, d.x]);
-    rows.push([0, 0, 0, s.x, s.y, 1, -d.y * s.x, -d.y * s.y, d.y]);
-  }
-  const h = solve8(rows);
-  if (!h || h.some((v) => !Number.isFinite(v))) return null;
-  return [h[0]!, h[1]!, h[2]!, h[3]!, h[4]!, h[5]!, h[6]!, h[7]!, 1];
+/** Metres are divided by this while solving so the numbers stay well balanced. */
+const UNIT = 50;
+
+/** Picture -> pitch from the marks: a point gives both coordinates, a line mark gives one. */
+function fit(marks: readonly Landmark[], image: readonly Point[]): Matrix | null {
+  const equations: number[][] = [];
+  marks.forEach((mark, i) => {
+    const { x, y } = image[i]!;
+    const X = mark.at.x / UNIT, Y = mark.at.y / UNIT;
+    if (!mark.line || mark.line.axis === "x") equations.push([x, y, 1, 0, 0, 0, -(mark.line ? mark.line.value / UNIT : X) * x, -(mark.line ? mark.line.value / UNIT : X) * y, mark.line ? mark.line.value / UNIT : X]);
+    if (!mark.line || mark.line.axis === "y") equations.push([0, 0, 0, x, y, 1, -(mark.line ? mark.line.value / UNIT : Y) * x, -(mark.line ? mark.line.value / UNIT : Y) * y, mark.line ? mark.line.value / UNIT : Y]);
+  });
+  if (equations.length < 8) return null;
+  const g = solve8(equations);
+  return g ? [g[0]! * UNIT, g[1]! * UNIT, g[2]! * UNIT, g[3]! * UNIT, g[4]! * UNIT, g[5]! * UNIT, g[6]!, g[7]!, 1] : null;
 }
 
 function invert(m: Matrix): Matrix | null {
   const [a, b, c, d, e, f, g, h, i] = m;
   const det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  if (Math.abs(det) < 1e-14) return null;
+  if (!Number.isFinite(det) || Math.abs(det) < 1e-12) return null;
   return [(e * i - f * h) / det, (c * h - b * i) / det, (b * f - c * e) / det, (f * g - d * i) / det, (a * i - c * g) / det, (c * d - a * f) / det, (d * h - e * g) / det, (b * g - a * h) / det, (a * e - b * d) / det];
 }
 
 function apply(m: Matrix, p: Point): Point | null {
   const w = m[6] * p.x + m[7] * p.y + m[8];
-  // Behind the camera or on the horizon: there is no such point in the picture.
+  // Behind the camera or on the horizon: there is no such point.
   if (!(w > 1e-9)) return null;
   return { x: (m[0] * p.x + m[1] * p.y + m[2]) / w, y: (m[3] * p.x + m[4] * p.y + m[5]) / w };
 }
 
-/**
- * The marked picture points must be arranged like the pitch points (or their
- * mirror image): a mis-clicked or swapped point breaks that and is refused.
- */
-export function cornersUsable(pitch: readonly Point[], image: readonly Point[]): boolean {
-  if (pitch.length !== 4 || image.length !== 4) return false;
-  let sign = 0;
-  for (const [i, j, k] of TRIPLES) {
-    const seen = turn(image[i]!, image[j]!, image[k]!);
-    if (Math.abs(seen) < 1e-6) return false;
-    const match = Math.sign(seen) * Math.sign(turn(pitch[i]!, pitch[j]!, pitch[k]!));
-    if (sign && match !== sign) return false;
-    sign = match;
-  }
-  return true;
+/** A generic camera, used only to test whether a choice of marks can pin the pitch down. */
+const PROBE: Matrix = [0.0113, 0.0041, 0.47, -0.0012, 0.0193, 0.31, 0.0037, 0.0118, 1.3];
+
+/** Why a choice of marks cannot be used yet, in words; null when it can. */
+export function setupProblem(setup: PitchSetup): string | null {
+  const count = setup.landmarks.length;
+  if (count < 4) return `Choose ${4 - count} more mark${count === 3 ? "" : "s"} on the pitch diagram.`;
+  const marks = chosen(setup.landmarks, setup.pitchLength, setup.pitchWidth);
+  if (!marks) return "Choose between four and eight different marks.";
+  const image = marks.map((mark) => apply(PROBE, mark.at)!);
+  const solved = fit(marks, image);
+  const back = solved && apply(solved, apply(PROBE, { x: 13, y: 37 })!);
+  if (!back || Math.hypot(back.x - 13, back.y - 37) > 1e-3) return "These marks cannot fix the pitch on their own. Add a mark away from the lines the others share.";
+  return null;
 }
 
-/** The usable view of a reading; null when its points cannot be those markings on flat grass. */
+/**
+ * How far (metres) the marked clicks sit from where the reading puts those
+ * markings; null when the clicks cannot be those markings on flat grass.
+ */
+export function fitError(calibration: PitchCalibration): number | null {
+  const solved = solveReading(calibration);
+  return solved ? solved.error : null;
+}
+
+function solveReading(calibration: PitchCalibration): { toPitch: Matrix; toImage: Matrix; error: number } | null {
+  const marks = chosen(calibration.landmarks, calibration.pitchLength, calibration.pitchWidth);
+  if (!marks || calibration.corners.length !== marks.length) return null;
+  const toPitch = fit(marks, calibration.corners);
+  const toImage = toPitch && invert(toPitch);
+  if (!toPitch || !toImage) return null;
+  let error = 0;
+  for (const [i, mark] of marks.entries()) {
+    const seen = apply(toPitch, calibration.corners[i]!);
+    if (!seen || !apply(toImage, seen)) return null;
+    error = Math.max(error, mark.line ? Math.abs((mark.line.axis === "x" ? seen.x : seen.y) - mark.line.value) : Math.hypot(seen.x - mark.at.x, seen.y - mark.at.y));
+  }
+  if (!(error <= FIT_TOLERANCE)) return null;
+  // Exact points must be arranged in the picture as on the pitch (or mirrored); a swapped click breaks that.
+  const points = marks.map((mark, i) => ({ mark, image: calibration.corners[i]! })).filter((m) => !m.mark.line);
+  let sign = 0;
+  for (let i = 0; i < points.length; i += 1) for (let j = i + 1; j < points.length; j += 1) for (let k = j + 1; k < points.length; k += 1) {
+    const onPitch = turn(points[i]!.mark.at, points[j]!.mark.at, points[k]!.mark.at);
+    if (Math.abs(onPitch) < 0.5) continue;
+    const seen = turn(points[i]!.image, points[j]!.image, points[k]!.image);
+    if (Math.abs(seen) < 1e-7) return null;
+    const match = Math.sign(seen) * Math.sign(onPitch);
+    if (sign && match !== sign) return null;
+    sign = match;
+  }
+  return { toPitch, toImage, error };
+}
+
+/** The usable view of a reading; null when its clicks cannot be those markings on flat grass. */
 export function pitchView(calibration: PitchCalibration): PitchView | null {
-  const metres = landmarkPoints(calibration.landmarks, calibration.pitchLength, calibration.pitchWidth);
-  if (!metres || !cornersUsable(metres, calibration.corners)) return null;
-  const toImage = homography(metres, calibration.corners);
-  const toPitch = toImage && invert(toImage);
-  if (!toImage || !toPitch) return null;
-  // Every marked point must be in front of the camera.
-  if (metres.some((p) => !apply(toImage, p))) return null;
-  return { id: calibration.id, toImage, toPitch };
+  const solved = solveReading(calibration);
+  return solved ? { id: calibration.id, toImage: solved.toImage, toPitch: solved.toPitch } : null;
 }
 
 export function pitchViews(calibrations: readonly PitchCalibration[] | undefined): Map<string, PitchView> {

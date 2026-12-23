@@ -88,17 +88,17 @@ interface BaseAnnotation {
 }
 
 /**
- * The pitch as read from the video: four known points of the pitch markings,
+ * The pitch as read from the video: known points and lines of the pitch markings,
  * marked by the analyst on the painted lines. Nothing is detected or guessed.
  */
 export interface PitchCalibration {
   readonly id: string;
   /** Video frame the points were marked on. */
   readonly frame: number;
-  /** Which pitch markings were marked (ids from the pitch landmark list), in click order. */
-  readonly landmarks: readonly [string, string, string, string];
-  /** Where each one is in the picture (0..1). */
-  readonly corners: readonly [Point, Point, Point, Point];
+  /** Which pitch markings were marked (ids from the pitch landmark list), in click order; four or more. */
+  readonly landmarks: readonly string[];
+  /** Where each one is in the picture (0..1), same order. */
+  readonly corners: readonly Point[];
   /** Pitch size in metres; the penalty area, goal area and circle are fixed by the laws. */
   readonly pitchLength: number;
   readonly pitchWidth: number;

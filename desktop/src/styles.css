@@ -621,3 +621,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .pitch-point:hover circle, .pitch-point:focus-visible circle { stroke: #22d3ee; stroke-width: 0.9; }
 .pitch-point.chosen circle { fill: #22d3ee; stroke: #ffffff; }
 .pitch-point text { font-size: 3.4px; font-weight: 700; fill: #05090c; pointer-events: none; }
+.pitch-pick-line { cursor: pointer; outline: none; }
+.pitch-pick-line .hit { stroke: transparent; stroke-width: 4; }
+.pitch-pick-line .shown { stroke: transparent; stroke-width: 1.1; stroke-linecap: round; }
+.pitch-pick-line:hover .shown, .pitch-pick-line:focus-visible .shown { stroke: rgba(34, 211, 238, 0.55); }
+.pitch-pick-line.chosen .shown { stroke: #22d3ee; }
+.pitch-pick-line rect { fill: #22d3ee; stroke: #ffffff; stroke-width: 0.5; }
+.pitch-pick-line text { font-size: 3.4px; font-weight: 700; fill: #05090c; pointer-events: none; }

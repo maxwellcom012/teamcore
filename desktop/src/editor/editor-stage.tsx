@@ -166,12 +166,11 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     if (pitchMode === "mark") {
       if (!pitchSetup || setupProblem(pitchSetup)) return;
       const next = [...marks, p];
-      if (next.length < 4) return setMarks(next);
-      const ids = pitchSetup.landmarks;
-      const calibration: PitchCalibration = { id: newId(), frame, landmarks: [ids[0]!, ids[1]!, ids[2]!, ids[3]!], corners: [next[0]!, next[1]!, next[2]!, next[3]!], pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo };
+      if (next.length < pitchSetup.landmarks.length) return setMarks(next);
+      const calibration: PitchCalibration = { id: newId(), frame, landmarks: [...pitchSetup.landmarks], corners: next, pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo };
       setMarks([]);
       if (!pitchView(calibration)) {
-        onPitchError?.("Those four clicks cannot be the chosen pitch points. Mark them again in the listed order, each on its own painted line.");
+        onPitchError?.("Those clicks cannot be the chosen pitch marks. Mark them again in the listed order, each exactly on its painted line.");
         return;
       }
       // Ground drawings already on this moment start following the pitch too.
@@ -373,7 +372,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
             onDragStart={() => store.begin()}
             onDragMove={(e) => {
               const moved = { x: e.target.x() / W, y: e.target.y() / H };
-              const corners = reading.corners.map((c, n) => (n === i ? moved : c)) as unknown as PitchCalibration["corners"];
+              const corners = reading.corners.map((c, n) => (n === i ? moved : c));
               const next = { ...reading, corners };
               // A position that cannot be a real rectangle is not stored; the corner snaps back on release.
               if (pitchView(next)) store.preview(saveCalibration(next));
@@ -397,7 +396,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
               </Group>
             ))}
             <Rect x={W * 0.1} y={10} width={W * 0.8} height={34} cornerRadius={6} fill="rgba(5,9,12,0.9)" stroke="#22d3ee" strokeWidth={1} />
-            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click point ${marks.length + 1} of 4: ${landmarks().find((l) => l.id === pitchSetup.landmarks[marks.length])?.label ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
+            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click mark ${marks.length + 1} of ${pitchSetup.landmarks.length}: ${landmarks().find((l) => l.id === pitchSetup.landmarks[marks.length])?.label ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
           </Group>
         )}
         {draftAnnotation && (
