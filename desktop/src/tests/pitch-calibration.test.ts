@@ -147,3 +147,27 @@ describe("pitch reading", () => {
     expect(scene.annotations.every((a) => a.calibrationId === undefined)).toBe(true);
   });
 });
+
+describe("pitch reading persistence and boundaries", () => {
+  it("refuses malformed legacy readings instead of crashing or inventing metres", () => {
+    expect(pitchView({ id: "old", corners: [] } as unknown as PitchCalibration)).toBeNull();
+    expect(pitchView({ ...penalty, corners: [{ x: NaN, y: 1 }, ...penalty.corners.slice(1)] })).toBeNull();
+    expect(pitchViews({ old: penalty } as unknown as PitchCalibration[]).size).toBe(0);
+  });
+
+  it("restores per-source pitch readings and drawing links through the local scene store", async () => {
+    const { loadScene, sceneFile } = await import("../editor/scene-persistence");
+    const { createLogger } = await import("../core/logger");
+    const logger = createLogger({ scope: "test", level: "error", sinks: [] });
+    const a = createAnnotation("measurement", [camera({ x: 0, y: 0 }), camera({ x: 0, y: 16.5 })], { style: DEFAULT_STYLE, frame: 100, count: 0, calibrationId: penalty.id })!;
+    const scene = { ...emptyScene("source-a"), calibrations: [penalty], annotations: [a] };
+    const files = new Map([[sceneFile("source-a"), JSON.stringify(scene)]]);
+    const kv = { read: async (key: string) => files.get(key) ?? null, write: async (key: string, value: string) => { files.set(key, value); } };
+    const restored = await loadScene(kv, "source-a", logger);
+    expect(restored.calibrations).toEqual([penalty]);
+    const view = viewFor(restored.annotations[0]!, pitchViews(restored.calibrations))!;
+    expect(measuredSummary(restored.annotations[0]!, view)).toBe("Length 16.5 m");
+    // A different source starts with its own empty scene, never the previous video's camera.
+    expect((await loadScene(kv, "source-b", logger)).calibrations).toBeUndefined();
+  });
+});

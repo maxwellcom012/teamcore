@@ -3,7 +3,7 @@ import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
 import { cameraSquash, partialPath } from "./presentation";
 import type Konva from "konva";
 import type { Annotation, BoxAnnotation, Point } from "../core/contracts/telestration-engine";
-import { formatMetres, groundCircle, groundRibbon, localSquash, metresBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
+import { formatMetres, groundCircle, groundRibbon, localSquash, toPitch, toImage, metresBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
 import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
 
 const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight", "formation"]);
@@ -395,6 +395,14 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
     const baseY = h * 0.88;
     const ry = Math.max(4, Math.min(h * 0.12, w * 0.44 * squash));
     const strength = Math.max(0.18, Math.min(1, s.fillOpacity * 2));
+    const centre = { x: a.box.x + a.box.width / 2, y: a.box.y + baseY / H };
+    const radius = view ? metresBetween(view, centre, { x: a.box.x + a.box.width, y: centre.y }) : null;
+    const pool = view && radius ? groundCircle(view, centre, radius) : null;
+    const angle = -a.box.rotation * Math.PI / 180;
+    const localPool = pool?.flatMap(p => {
+      const x = (p.x - a.box.x) * W, y = (p.y - a.box.y) * H;
+      return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+    });
     return (
       <>
         <Line
@@ -412,7 +420,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
           fillLinearGradientColorStops={[0, tint("#ffffff", 0), 0.4, tint("#ffffff", strength * 0.12), 1, tint("#ffffff", strength * 0.42)]}
           listening={false}
         />
-        <Ellipse
+        {localPool ? <Line points={localPool} closed fill={tint(s.stroke, strength * 0.35)} shadowColor={glowColor} shadowBlur={sw * 3} shadowOpacity={0.9} listening={false} /> : <Ellipse
           x={w / 2}
           y={baseY}
           radiusX={w / 2}
@@ -429,7 +437,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
           shadowColor={glowColor}
           shadowBlur={sw * 3}
           shadowOpacity={0.9}
-        />
+        />}
       </>
     );
   }
@@ -453,7 +461,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
     return (
       <>
         <Rect width={w} height={h} fill="rgba(0,0,0,0.001)" stroke={selected ? "#38bdf8" : undefined} strokeWidth={1} dash={[3, 3]} strokeScaleEnabled={false} />
-        <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={read != null ? Math.min(1, (1 - read) * 1.2) : s.cameraTilt == null ? s.depth ?? 0.6 : (1 - squash) * 1.2} />
+        {view ? <CalibratedText a={a} view={view} W={W} H={H} /> : <PitchText text={(a.text ?? "").toUpperCase()} width={w} height={h} color={s.stroke} depth={s.cameraTilt == null ? s.depth ?? 0.6 : (1 - squash) * 1.2} />}
       </>
     );
   }
@@ -516,6 +524,45 @@ function PitchText({ text, width, height, color, depth }: { text: string; width:
     native.restore();
     for (let i = thickness; i >= 1; i -= 1) lay(plates.side, i);
     lay(plates.face, 0);
+  };
+  return <Shape sceneFunc={draw} listening={false} />;
+}
+
+/** Texture tessellated on the pitch plane; the camera matrix, not a visual squash, places every vertex. */
+function CalibratedText({ a, view, W, H }: { a: BoxAnnotation; view: PitchView; W: number; H: number }) {
+  const w = a.box.width * W, h = a.box.height * H;
+  const plate = useMemo(() => letterPlate((a.text ?? "").toUpperCase(), w, h, a.style.stroke), [a.text, w, h, a.style.stroke]);
+  const draw = (context: Konva.Context) => {
+    const start = toPitch(view, { x: a.box.x, y: a.box.y });
+    const finish = toPitch(view, { x: a.box.x + a.box.width, y: a.box.y + a.box.height });
+    if (!start || !finish) return;
+    const angle = -a.box.rotation * Math.PI / 180;
+    const vertex = (u: number, v: number) => {
+      const dx = (finish.x - start.x) * u, dy = (finish.y - start.y) * v;
+      const image = toImage(view, { x: start.x + dx, y: start.y + dy });
+      if (!image) return null;
+      const x = (image.x - a.box.x) * W, y = (image.y - a.box.y) * H;
+      return { x: x * Math.cos(angle) - y * Math.sin(angle), y: x * Math.sin(angle) + y * Math.cos(angle) };
+    };
+    const ctx = context._context;
+    const triangle = (uv: readonly Point[]) => {
+      const points = uv.map(p => vertex(p.x, p.y));
+      if (points.some(p => !p)) return;
+      const p = points as Point[], src = uv.map(p => ({ x: p.x * plate.width, y: p.y * plate.height }));
+      const x1 = src[1]!.x - src[0]!.x, x2 = src[2]!.x - src[0]!.x, y1 = src[1]!.y - src[0]!.y, y2 = src[2]!.y - src[0]!.y;
+      const det = x1 * y2 - x2 * y1;
+      if (Math.abs(det) < 1e-8) return;
+      const dx1 = p[1]!.x - p[0]!.x, dx2 = p[2]!.x - p[0]!.x, dy1 = p[1]!.y - p[0]!.y, dy2 = p[2]!.y - p[0]!.y;
+      const A = (dx1 * y2 - dx2 * y1) / det, C = (dx2 * x1 - dx1 * x2) / det;
+      const B = (dy1 * y2 - dy2 * y1) / det, D = (dy2 * x1 - dy1 * x2) / det;
+      ctx.save(); ctx.beginPath(); ctx.moveTo(p[0]!.x, p[0]!.y); ctx.lineTo(p[1]!.x, p[1]!.y); ctx.lineTo(p[2]!.x, p[2]!.y); ctx.closePath(); ctx.clip();
+      ctx.transform(A, B, C, D, p[0]!.x - A * src[0]!.x - C * src[0]!.y, p[0]!.y - B * src[0]!.x - D * src[0]!.y);
+      ctx.drawImage(plate, 0, 0); ctx.restore();
+    };
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 20; x++) {
+      const p = { x: x / 20, y: y / 10 }, q = { x: (x + 1) / 20, y: y / 10 }, r = { x: (x + 1) / 20, y: (y + 1) / 10 }, t = { x: x / 20, y: (y + 1) / 10 };
+      triangle([p, q, r]); triangle([p, r, t]);
+    }
   };
   return <Shape sceneFunc={draw} listening={false} />;
 }

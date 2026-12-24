@@ -89,3 +89,26 @@ describe('broadcast drawing rules',()=>{
     expect('text' in distance && distance.text).toBe('');
   });
 });
+
+describe('pitch reading in multi-source native export', () => {
+  it('passes each source scene reading to its own offscreen overlay renderer', async () => {
+    const cal = (id: string) => ({ id, frame: 0, landmarks: ['pa_goal_l', 'pa_goal_r', 'pa_corner_r', 'pa_corner_l'], corners: [{x:.2,y:.2},{x:.8,y:.2},{x:.7,y:.7},{x:.1,y:.7}], pitchLength:105, pitchWidth:68, wholeVideo:true });
+    const seen: string[] = [];
+    const deps: ExportDeps = {
+      runTool: async (tool) => ({ code:0, stderr:'', stdout:tool === 'ffprobe' ? JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'30/1'}]}) : '' }),
+      writeWorkFile: async n => '/cache/'+n, workPath: n => '/cache/'+n,
+      sceneFor: async source => {
+        const id = source.path;
+        const a = createAnnotation('measurement',[{x:.2,y:.2},{x:.8,y:.2}],{style:DEFAULT_STYLE,frame:0,count:0,calibrationId:id})!;
+        return { scene:{...emptyScene(id),calibrations:[cal(id)],annotations:[a]}, frameRate:30 };
+      },
+      renderOverlay: async (annotations, _picture, _clock, readings) => {
+        expect(annotations[0]!.calibrationId).toBe(readings?.[0]?.id);
+        seen.push(readings![0]!.id); return new Uint8Array();
+      }, pitchTable: async()=>null, onProgress:()=>{},cancelled:()=>false,
+    };
+    await runExport([{fileName:'out.mp4',clips:[{id:'a',file,start:0,end:1,duration:30},{id:'b',file:{...file,path:'other.mp4'},start:0,end:1,duration:30}]}],
+      {frame:{width:1920,height:1080},frameRate:60,outputFor:()=>'/out.mp4',encoders:[encoderCandidates('linux')[0]!] },deps);
+    expect(seen).toEqual(['match.mp4','other.mp4']);
+  });
+});

@@ -109,7 +109,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     const stage = stageRef.current;
     if (!tr || !stage) return;
     const nodes =
-      tool === "select"
+      tool === "select" && pitchMode === "off"
         ? selectedVisible
             .filter((a): a is BoxAnnotation => "box" in a && !a.locked)
             .map((a) => stage.findOne(`#${CSS.escape(a.id)}`))
@@ -283,7 +283,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
 
   // ---- point / control handles -----------------------------------------
   const single = selectedVisible.length === 1 ? selectedVisible[0]! : null;
-  const editablePoints = single && tool === "select" && !single.locked && "points" in single && single.kind !== "pen" ? single : null;
+  const editablePoints = single && tool === "select" && pitchMode === "off" && !single.locked && "points" in single && single.kind !== "pen" ? single : null;
 
   const moveHandle = (id: string, index: number, event: KonvaEventObject<DragEvent>) => {
     const p = { x: event.target.x() / W, y: event.target.y() / H };
@@ -331,7 +331,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     >
       {LAYERS.flatMap((layer) => {
         const layerNode = (
-          <Layer key={layer} name={layer} listening={tool === "select" && pitchMode !== "mark"}>
+          <Layer key={layer} name={layer} listening={tool === "select" && pitchMode === "off"}>
             {visible
               .filter((a) => a.layer === layer)
               .map((a) => (

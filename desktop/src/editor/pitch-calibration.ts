@@ -48,7 +48,7 @@ export const DEFAULT_PITCH_SETUP: PitchSetup = { landmarks: PRESETS[0]!.landmark
 /** Seconds around its frame that a reading of a moving camera is offered for new drawings. */
 export const MOMENT_SECONDS = 2;
 /** A reading whose clicks disagree with the pitch by more than this many metres is refused. */
-export const FIT_TOLERANCE = 2.5;
+export const FIT_TOLERANCE = 1;
 
 const size = (value: number, fallback: number) => (Number.isFinite(value) && value >= 40 && value <= 130 ? value : fallback);
 const ARC = Math.sqrt(9.15 * 9.15 - 5.5 * 5.5);
@@ -178,6 +178,9 @@ export function fitError(calibration: PitchCalibration): number | null {
 }
 
 function solveReading(calibration: PitchCalibration): { toPitch: Matrix; toImage: Matrix; error: number } | null {
+  if (!calibration || typeof calibration.id !== "string" || !Array.isArray(calibration.landmarks) || !Array.isArray(calibration.corners)
+    || !Number.isFinite(calibration.frame) || !Number.isFinite(calibration.pitchLength) || !Number.isFinite(calibration.pitchWidth)
+    || calibration.corners.some(p => !p || !Number.isFinite(p.x) || !Number.isFinite(p.y))) return null;
   const marks = chosen(calibration.landmarks, calibration.pitchLength, calibration.pitchWidth);
   if (!marks || calibration.corners.length !== marks.length) return null;
   const toPitch = fit(marks, calibration.corners);
@@ -213,7 +216,7 @@ export function pitchView(calibration: PitchCalibration): PitchView | null {
 
 export function pitchViews(calibrations: readonly PitchCalibration[] | undefined): Map<string, PitchView> {
   const views = new Map<string, PitchView>();
-  for (const calibration of calibrations ?? []) {
+  for (const calibration of Array.isArray(calibrations) ? calibrations : []) {
     const view = pitchView(calibration);
     if (view) views.set(calibration.id, view);
   }
@@ -231,7 +234,7 @@ export function viewFor(annotation: Annotation, views: ReadonlyMap<string, Pitch
  * seconds, else a fixed-camera reading. A moving camera gets none (fail closed).
  */
 export function activeCalibration(calibrations: readonly PitchCalibration[] | undefined, frame: number, fps: number): PitchCalibration | null {
-  const usable = (calibrations ?? []).filter((c) => pitchView(c));
+  const usable = (Array.isArray(calibrations) ? calibrations : []).filter((c) => pitchView(c));
   const window = Math.max(1, Math.round((fps > 0 ? fps : 30) * MOMENT_SECONDS));
   const near = usable.filter((c) => Math.abs(c.frame - frame) <= window).sort((a, b) => Math.abs(a.frame - frame) - Math.abs(b.frame - frame));
   if (near[0]) return near[0];

@@ -1,8 +1,10 @@
 ## Desktop Studio — Axis 1: pitch reading and real perspective — 23 December 2026
-- [ ] Read the pitch from four known corners (penalty area, goal area, half/full pitch, custom size); per-moment or fixed-camera; adjustable corners and metre grid.
-- [ ] Rings, ground rectangles/ellipses, ground arrows, formation markers and pitch text follow the read perspective; distance links and formation links show measured metres.
-- [ ] Same result in local export; tests, typecheck, interactive check on the uploaded clip.
-- [ ] Report Axis 1 ready and wait for Mohamed's command before Axis 2 (materials), 3 (drawing timeline/pause/slides), 4 (media/native UI).
+- [x] Read the pitch from four known points, or extra point/line marks when corners are obscured; per-moment or fixed-camera; adjustable marks and projected pitch-line check.
+- [x] Rings, ground rectangles/ellipses, ground arrows, formation markers, spotlight footprint and pitch text follow the read perspective; distance links and formation links show measured metres.
+- [x] Same reading in local export; 87 tests, desktop typecheck and production bundle passed; browser marking, nine tools, known 40.32m span, adjust/undo/remove and 1080p overlay verified.
+- [ ] Windows/macOS installer packaging and installed-device validation await a native runner/device; no installer produced in this Linux turn. Source work is ready for Axis 1 trial; wait for Mohamed's explicit command before Axis 2, 3 or 4.
+
+Verification: Interactive checks used the uploaded 10.8s video with deliberately known test calibration corners, not a certified reading of that match's worn markings. Local FFmpeg combined the projected overlay with two seconds of the uploaded clip into H.264 1920×1080 60fps. Per-source saved calibration and native-export forwarding are covered by tests. Four known marks provide an exact fit, not proof of click accuracy; the projected pitch lines must align with the video's markings. Camera motion is not detected or tracked; read again after pan/zoom. No GitHub workflow or sync was triggered.
 
 ## Desktop Studio professional upgrade — 21 December 2026
 - [x] Coding timeline like the reference program: one coloured track per event, numbered clip blocks, click to open, drag edges/body to retime, one playhead across all tracks, ruler with zoom pages.
