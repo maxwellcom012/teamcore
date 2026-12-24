@@ -223,7 +223,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
       };
     case "player_marker": {
       // The click is where the player stands; the name card rises above the head.
-      const width = 0.13, height = 0.24;
+      const width = 0.1, height = 0.2;
       return {
         ...base("player_marker", ctx),
         kind: "player_marker",

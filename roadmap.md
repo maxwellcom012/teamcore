@@ -1,3 +1,11 @@
+## Desktop Studio — Axis 2: broadcast light materials — 24 December 2026
+- [x] Neon rings: halo + tube + white-hot centre, eight ring styles, segments/gap/rotation/inner ring, sweep-in entrance.
+- [x] 3D Spotlight: soft beam and pool with no edge, adjustable darkening of the rest of the picture (one pass for all spotlights).
+- [x] Player spotlight (ID + ring): ring and stem under the players, glass name card over them; one object, one drag.
+- [x] Formation: neon links and markers, glass labels; entrance motion and glow controls for every broadcast graphic.
+- [x] Fixed: objects whose id starts with a digit could not be moved or resized.
+- [ ] Installer packaging and installed-device trial await a native runner/device. Wait for Mohamed's explicit command before Axis 3.
+
 ## Desktop Studio — Axis 1: pitch reading and real perspective — 23 December 2026
 - [x] Read the pitch from four known points, or extra point/line marks when corners are obscured; per-moment or fixed-camera; adjustable marks and projected pitch-line check.
 - [x] Rings, ground rectangles/ellipses, ground arrows, formation markers, spotlight footprint and pitch text follow the read perspective; distance links and formation links show measured metres.

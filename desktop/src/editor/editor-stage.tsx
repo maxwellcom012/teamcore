@@ -38,6 +38,9 @@ function isLight(hex: string): boolean {
   return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150;
 }
 
+/** Object ids are random and often start with a digit, which text selectors cannot match: compare the id itself. */
+const nodeById = (stage: Konva.Stage, id: string) => stage.findOne((node: Konva.Node) => node.id() === id);
+
 const LAYERS: readonly AnnotationLayer[] = ["ground", "above", "screen"];
 const HANDLE = "#38bdf8";
 
@@ -115,7 +118,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       tool === "select" && pitchMode === "off"
         ? selectedVisible
             .filter((a): a is BoxAnnotation => "box" in a && !a.locked)
-            .map((a) => stage.findOne(`#${CSS.escape(a.id)}`))
+            .map((a) => nodeById(stage, a.id))
             .filter((n): n is Konva.Node => !!n)
         : [];
     tr.nodes(nodes);
@@ -230,7 +233,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     store.begin();
     dragOrigins.current.clear();
     for (const id of movingIds(a)) {
-      const node = stage.findOne(`#${CSS.escape(id)}`);
+      const node = nodeById(stage, id);
       if (node) dragOrigins.current.set(id, node.position());
     }
   };
@@ -243,7 +246,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     const dy = event.target.y() - origin.y;
     for (const [id, o] of dragOrigins.current) {
       if (id === a.id) continue;
-      stage.findOne(`#${CSS.escape(id)}`)?.position({ x: o.x + dx, y: o.y + dy });
+      nodeById(stage, id)?.position({ x: o.x + dx, y: o.y + dy });
     }
     const ids = [...dragOrigins.current.keys()];
     const linked = scene.annotations.some((x) => ids.includes(x.id) && (splitsAcrossPlayers(x) || (x.kind === "spotlight" && (x.style.dim ?? 0) > 0)));
@@ -259,7 +262,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     const dy = (event.target.y() - origin.y) / H;
     const ids = [...dragOrigins.current.keys()];
     // Point shapes live in a group at 0,0: put the node back, geometry carries the move.
-    for (const [id, o] of dragOrigins.current) stage.findOne(`#${CSS.escape(id)}`)?.position(o);
+    for (const [id, o] of dragOrigins.current) nodeById(stage, id)?.position(o);
     store.preview(update(ids, (x) => translate(x, dx, dy)));
     store.end();
     dragOrigins.current.clear();

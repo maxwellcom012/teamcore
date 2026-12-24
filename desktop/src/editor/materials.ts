@@ -26,7 +26,7 @@ export function bloomPasses(width: number, glow: number, steps = 6): BloomPass[]
   const out: BloomPass[] = [];
   for (let i = steps; i >= 1; i -= 1) {
     const t = i / steps;
-    out.push({ width: width * (1 + (1.2 + 5.5 * g) * t), alpha: 0.34 * g * Math.exp(-2.6 * t) });
+    out.push({ width: width * (1 + (1.2 + 5.5 * g) * t), alpha: 0.42 * g * Math.exp(-2.4 * t) });
   }
   return out;
 }

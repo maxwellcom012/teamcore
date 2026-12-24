@@ -106,12 +106,12 @@ export function paintBeam(c: Ctx, shape: SpotlightShape, color: string, strength
   c.globalCompositeOperation = "lighter";
   for (let i = 0; i < layers; i += 1) {
     const k = i / (layers - 1);
-    const alpha = strength * 0.11 * (0.55 + 0.75 * glow);
+    const alpha = strength * 0.17 * (0.55 + 0.75 * glow);
     const tone = k > 0.7 ? "#ffffff" : color;
     const fill = c.createLinearGradient(0, 0, 0, bottom);
     for (let step = 0; step <= 5; step += 1) {
       const t = step / 5;
-      fill.addColorStop(t, lightColor(tone, alpha * t ** 1.8));
+      fill.addColorStop(t, lightColor(tone, alpha * t ** 1.15));
     }
     c.fillStyle = fill;
     conePath(c, shape, 1.12 - 0.72 * k, 1.3 - 0.9 * k);
@@ -129,10 +129,10 @@ export function paintDimHole(c: Ctx, shape: SpotlightShape, phase: number): void
   c.save();
   c.translate(shape.cx, shape.cy);
   c.scale(1, shape.ry / Math.max(1, shape.rx));
-  const reach = shape.rx * 1.45;
+  const reach = shape.rx * 1.25;
   const hole = c.createRadialGradient(0, 0, 0, 0, 0, reach);
   hole.addColorStop(0, `rgba(0,0,0,${p})`);
-  hole.addColorStop(0.55, `rgba(0,0,0,${p})`);
+  hole.addColorStop(0.5, `rgba(0,0,0,${p})`);
   hole.addColorStop(1, "rgba(0,0,0,0)");
   c.fillStyle = hole;
   c.beginPath();
@@ -147,7 +147,7 @@ export function paintDimHole(c: Ctx, shape: SpotlightShape, phase: number): void
     fade.addColorStop(0.2, `rgba(0,0,0,${0.3 * p})`);
     fade.addColorStop(1, `rgba(0,0,0,${0.3 * p})`);
     c.fillStyle = fade;
-    conePath(c, shape, 1.3 - 0.55 * k, 2.2 - 1.2 * k);
+    conePath(c, shape, 1.02 - 0.45 * k, 1.5 - 0.7 * k);
     c.fill();
   }
   c.restore();

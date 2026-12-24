@@ -485,6 +485,8 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null, part
             ))}
             {layout.inner && <NeonLine points={f.arc(0, TURN * sweep, 0.7, 40)} color={s.stroke} width={Math.max(1, band * 0.35)} glow={glow * 0.5} core={0} />}
             <Ellipse x={f.cx} y={f.cy} radiusX={Math.max(2, band * 0.7)} radiusY={Math.max(1.2, band * 0.7 * squash)} fill="#ffffff" shadowColor={s.stroke} shadowBlur={band * 3} shadowOpacity={1} listening={false} />
+            {/* The stem rises behind the player, so the player's body hides it when isolation is on. */}
+            {rise > 0 && <NeonLine points={[f.cx, f.cy, f.cx, stemEnd]} color={s.stroke} width={Math.max(1.5, sw * 0.45)} glow={glow * 0.8} />}
             {/* Invisible handles so the stem and the card can be grabbed too. */}
             <Line points={[f.cx, f.cy, f.cx, m.stemTop]} stroke="rgba(0,0,0,0.001)" strokeWidth={2} hitStrokeWidth={14} />
             <Rect width={w} height={card} fill="rgba(0,0,0,0.001)" />
@@ -492,7 +494,6 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null, part
         )}
         {upper && (
           <>
-            {rise > 0 && <NeonLine points={[f.cx, f.cy, f.cx, stemEnd]} color={s.stroke} width={Math.max(1.5, sw * 0.45)} glow={glow * 0.8} />}
             <Group opacity={show} y={(1 - show) * 8} listening={false}>
               <Rect width={w} height={card} cornerRadius={4} fill="rgba(8,12,18,0.88)" stroke={selected ? "#38bdf8" : tint(s.stroke, 0.55)} strokeWidth={1} shadowColor="#000000" shadowBlur={10} shadowOpacity={0.55} shadowOffsetY={3} />
               {number && <Rect width={chip} height={card} cornerRadius={[4, 0, 0, 4]} fill={s.stroke} />}

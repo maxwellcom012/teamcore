@@ -112,3 +112,28 @@ describe('pitch reading in multi-source native export', () => {
     expect(seen).toEqual(['match.mp4','other.mp4']);
   });
 });
+
+describe('graphics painted under and over the players in native export', () => {
+  const run = async (tools: Array<'player_marker' | 'spotlight' | 'neon_ring'>) => {
+    const passes: Array<string | undefined> = [];
+    const written: string[] = [];
+    const deps: ExportDeps = {
+      runTool: async (tool) => ({ code:0, stderr:'', stdout:tool === 'ffprobe' ? JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'30/1'}]}) : '' }),
+      writeWorkFile: async n => { written.push(n); return '/cache/'+n; }, workPath: n => '/cache/'+n,
+      sceneFor: async () => ({ scene:{...emptyScene('s'),annotations:tools.map(t=>{ const a=createAnnotation(t,[{x:.3,y:.3},{x:.5,y:.6}],{style:DEFAULT_STYLE,frame:0,count:0})!; return {...a,style:{...a.style,motionSeconds:0}}; })}, frameRate:30 }),
+      renderOverlay: async (annotations, _picture, _clock, _readings, pass) => { expect(annotations).toHaveLength(tools.length); passes.push(pass); return new Uint8Array(); },
+      pitchTable: async()=>null, onProgress:()=>{},cancelled:()=>false,
+    };
+    await runExport([{fileName:'out.mp4',clips:[{id:'a',file,start:0,end:1,duration:30}]}],{frame:{width:1920,height:1080},frameRate:60,outputFor:()=>'/out.mp4',encoders:[encoderCandidates('linux')[0]!] },deps);
+    return { passes, written };
+  };
+  it('a plain ground ring needs only the under-players picture', async () => {
+    expect((await run(['neon_ring'])).passes).toEqual(['ground']);
+  });
+  it('a player spotlight card and a darkening spotlight add the over-players picture', async () => {
+    expect((await run(['player_marker'])).passes).toEqual(['ground','top']);
+    const { passes, written } = await run(['spotlight','neon_ring']);
+    expect(passes).toEqual(['ground','top']);
+    expect(written.filter(n=>n.endsWith('.png'))).toEqual(['clip1-0-ground.png','clip1-0-top.png']);
+  });
+});

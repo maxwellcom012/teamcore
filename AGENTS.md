@@ -63,3 +63,4 @@
 - Desktop Studio remains a separate Tauri module under `desktop/`; native video processing uses bundled FFmpeg sidecars and local cache only, keeping desktop media out of the web deployment.
 
 - Desktop Studio native export uses the local FFmpeg planner/runner and the same pitch colour table as GPU preview; render annotation intervals offscreen and never seek/capture the installed editor per frame, so processing is independent of playback and foreground-window timing.
+- Desktop Studio light materials (halo passes, ring layouts, spotlight shape, stage darkening, under/over-player split) come only from `desktop/src/editor/materials.ts`; editor preview and offscreen export both consume it, so the exported video cannot differ from the preview.
