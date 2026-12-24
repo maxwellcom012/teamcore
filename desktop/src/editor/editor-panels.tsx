@@ -7,6 +7,8 @@ import { useEditorState } from "./editor-stage";
 import { depthLabel, PALETTE, TOOLS, type ToolId } from "./tools";
 import { activeCalibration, measuredSummary, pitchViews, viewFor } from "./pitch-calibration";
 import { StudioIcon } from "../ui/studio-icon";
+import { DEFAULT_GLOW, presetOf, ringLayout, RING_PRESETS } from "./materials";
+import { isBroadcastKind } from "./broadcast-shapes";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
 
@@ -122,11 +124,55 @@ export function PropertiesPanel({
       {first?.kind === "formation" && <div className="formation-controls">
         <label className="field"><span><input type="checkbox" checked={current.formationFill !== false} onChange={e => setStyle({ formationFill: e.target.checked })} /> Shaded formation area</span></label>
         {followed && <label className="field"><span><input type="checkbox" checked={current.showDistances !== false} onChange={e => setStyle({ showDistances: e.target.checked })} /> Show measured distances (metres)</span></label>}
-        <label className="field">Entrance motion<input aria-label="Formation entrance duration" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
-        <p className="hint">Motion follows video time from the graphic's start. 0 = static. {followed ? "Links without a typed label show the distance measured on the read pitch." : "Labels and distances below are entered by you; read the pitch to measure metres."}</p>
+        <p className="hint">{followed ? "Links without a typed label show the distance measured on the read pitch." : "Labels and distances below are entered by you; read the pitch to measure metres."}</p>
         {first.points.map((_, i) => <label className="field" key={`player-${i}`}>Player {i + 1}<input aria-label={`Formation player ${i + 1}`} value={first.playerLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, playerLabels: a.points.map((_, j) => j === i ? e.target.value : a.playerLabels?.[j] ?? "") } : a)} /></label>)}
         {first.points.slice(1).map((_, i) => <label className="field" key={`edge-${i}`}>Link {i + 1} label<input aria-label={`Formation link ${i + 1}`} placeholder="Measured value or tactical label" value={first.edgeLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, edgeLabels: a.points.slice(1).map((_, j) => j === i ? e.target.value : a.edgeLabels?.[j] ?? "") } : a)} /></label>)}
       </div>}
+      {first && isBroadcastKind(first.kind) && (
+        <div className="light-controls">
+          <div className="label">Light &amp; motion</div>
+          {(first.kind === "neon_ring" || first.kind === "player_marker" || first.kind === "formation" || first.kind === "spotlight") && (
+            <label className="field">
+              Glow {Math.round((current.glow ?? DEFAULT_GLOW) * 100)}%
+              <input aria-label="Glow" type="range" min={0} max={100} value={Math.round((current.glow ?? DEFAULT_GLOW) * 100)} {...sliderProps} onChange={(e) => liveStyle({ glow: Number(e.target.value) / 100 })} />
+            </label>
+          )}
+          {(first.kind === "neon_ring" || first.kind === "player_marker") && (() => {
+            const layout = ringLayout(current);
+            const active = presetOf(current);
+            return (
+              <>
+                <div className="ring-presets" role="group" aria-label="Ring style">
+                  {RING_PRESETS.map((preset) => (
+                    <button key={preset.id} type="button" className={active === preset.id ? "active" : ""} onClick={() => setStyle({ segments: preset.segments, gap: preset.gap, innerRing: preset.inner })}>{preset.label}</button>
+                  ))}
+                </div>
+                <label className="field">
+                  Segments {layout.segments}
+                  <input aria-label="Ring segments" type="range" min={1} max={36} value={layout.segments} {...sliderProps} onChange={(e) => liveStyle({ segments: Number(e.target.value) })} />
+                </label>
+                <label className="field">
+                  Gap {Math.round(layout.gap * 100)}%
+                  <input aria-label="Ring gap" type="range" min={0} max={80} value={Math.round(layout.gap * 100)} {...sliderProps} onChange={(e) => liveStyle({ gap: Number(e.target.value) / 100 })} />
+                </label>
+                <label className="field">
+                  Rotation {Math.round(current.ringTurn ?? 0)}°
+                  <input aria-label="Ring rotation" type="range" min={0} max={360} value={Math.round(current.ringTurn ?? 0)} {...sliderProps} onChange={(e) => liveStyle({ ringTurn: Number(e.target.value) })} />
+                </label>
+                <label className="field"><span><input type="checkbox" aria-label="Inner ring" checked={layout.inner} onChange={(e) => setStyle({ innerRing: e.target.checked })} /> Thin inner ring</span></label>
+              </>
+            );
+          })()}
+          {first.kind === "spotlight" && (
+            <label className="field">
+              Darken the rest of the picture {Math.round((current.dim ?? 0) * 100)}%
+              <input aria-label="Darken the rest of the picture" type="range" min={0} max={85} value={Math.round((current.dim ?? 0) * 100)} {...sliderProps} onChange={(e) => liveStyle({ dim: Number(e.target.value) / 100 })} />
+            </label>
+          )}
+          <label className="field">Entrance motion (seconds)<input aria-label="Entrance motion" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
+          <p className="hint">Motion follows video time from the graphic's start. 0 = appears at once.</p>
+        </div>
+      )}
       {first && depthLabel(first.kind) && (
         <label className="field">
           {depthLabel(first.kind)} {Math.round((current.depth ?? 0.6) * 100)}%

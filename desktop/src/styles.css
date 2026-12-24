@@ -595,6 +595,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .timeline-clip.drop-target { border-color: var(--accent); background: var(--accent-soft); }
 .graphic-controls { margin: 12px 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .graphic-controls summary { cursor: pointer; font-size: 12px; }
+.light-controls { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 10px; }
+.ring-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 6px 0 10px; }
+.ring-presets button { padding: 5px 2px; font-size: 11px; }
+.ring-presets button.active { color: var(--accent); border-color: color-mix(in oklch, var(--accent) 45%, transparent); background: var(--accent-soft); }
 .formation-controls { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 8px; }
 .topbar { gap: 10px; }
 .topbar button { font-size: 11px; }

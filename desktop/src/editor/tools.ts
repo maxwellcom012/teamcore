@@ -65,7 +65,7 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "disc_ring", label: "3D base ring", key: "q", mode: "box" },
   { id: "spotlight", label: "3D Spotlight", key: "o", mode: "box" },
   { id: "measurement", label: "Distance link", key: "m", mode: "segment" },
-  { id: "player_marker", label: "Player spotlight (ID + ring)", key: "1", mode: "place" },
+  { id: "player_marker", label: "Player spotlight (ID + ring)", key: ".", mode: "place" },
   { id: "player_tag", label: "Player tag", key: "j", mode: "place" },
   { id: "pitch_text", label: "Pitch text (3D)", key: "x", mode: "place" },
   { id: "text", label: "Text", key: "t", mode: "place" },
