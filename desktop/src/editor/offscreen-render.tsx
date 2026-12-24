@@ -6,6 +6,8 @@ import type { Annotation, PitchCalibration } from "../core/contracts/telestratio
 import { pitchViews, viewFor } from "./pitch-calibration";
 import { entrancePhase } from "./presentation";
 import { AnnotationNode } from "./editor-stage";
+import { StageDim } from "./broadcast-shapes";
+import { dimSources, groundItems, topItems, type RenderItem } from "./materials";
 
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -20,8 +22,18 @@ export async function renderAnnotationsPng(
   picture: { width: number; height: number },
   clock?: { time: number; fps: number },
   calibrations?: readonly PitchCalibration[],
+  /** ground = only what lies under the players; top = only what is painted over them; absent = everything. */
+  pass?: "ground" | "top",
 ): Promise<Uint8Array> {
   const views = pitchViews(calibrations);
+  const phaseOf = (a: Annotation) => (clock ? entrancePhase(a, clock.time, clock.fps) : 1);
+  const under: RenderItem[] = pass === "top" ? [] : groundItems(annotations);
+  const over: RenderItem[] = pass === "ground" ? [] : topItems(annotations);
+  const dims = pass === "ground" ? [] : dimSources(annotations).map((a) => ({ a, phase: phaseOf(a), view: viewFor(a, views) }));
+  const node = ({ a, part }: RenderItem) => (
+    <AnnotationNode key={`${a.id}:${part}`} a={a} part={part} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a, views)} phase={phaseOf(a)} />
+  );
+  const expected = under.length + over.length + (dims.length ? 1 : 0);
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none;";
   document.body.appendChild(host);
@@ -31,9 +43,9 @@ export async function renderAnnotationsPng(
     root.render(
       <Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}>
         <Layer listening={false}>
-          {annotations.map((a) => (
-            <AnnotationNode key={a.id} a={a} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a, views)} phase={clock ? entrancePhase(a, clock.time, clock.fps) : 1} />
-          ))}
+          {under.map(node)}
+          {dims.length > 0 && <StageDim sources={dims} W={reference.width} H={reference.height} />}
+          {over.map(node)}
         </Layer>
       </Stage>,
     );
@@ -41,7 +53,7 @@ export async function renderAnnotationsPng(
     for (let tries = 0; tries < 100; tries += 1) {
       await pause(15);
       const layer = stageRef.current?.getLayers()[0];
-      if (layer && layer.getChildren().length >= annotations.length) break;
+      if (layer && layer.getChildren().length >= expected) break;
     }
     const stage = stageRef.current;
     if (!stage) throw new Error("The drawings could not be prepared for export.");

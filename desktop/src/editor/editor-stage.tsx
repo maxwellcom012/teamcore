@@ -19,7 +19,8 @@ import { activeCalibration, landmarks, setupProblem, type PitchSetup, formatMetr
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { entrancePhase } from "./presentation";
-import { BroadcastShape, isBroadcastKind } from "./broadcast-shapes";
+import { BroadcastShape, hasOwnMotion, isBroadcastKind, StageDim } from "./broadcast-shapes";
+import { dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
 
 export function useEditorState(store: EditorStore) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -76,6 +77,8 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   const H = height;
   const frame = video.frame;
   const [marks, setMarks] = useState<Point[]>([]);
+  // Live move of graphics that are also painted outside their own node (stage darkening, raised name cards).
+  const [dragShift, setDragShift] = useState<{ ids: readonly string[]; dx: number; dy: number } | null>(null);
   const views = useMemo(() => pitchViews(scene.calibrations), [scene.calibrations]);
   // The pitch reading in force at this moment; new drawings follow it.
   const reading = activeCalibration(scene.calibrations, frame, video.frameRate);
@@ -242,9 +245,13 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       if (id === a.id) continue;
       stage.findOne(`#${CSS.escape(id)}`)?.position({ x: o.x + dx, y: o.y + dy });
     }
+    const ids = [...dragOrigins.current.keys()];
+    const linked = scene.annotations.some((x) => ids.includes(x.id) && (splitsAcrossPlayers(x) || (x.kind === "spotlight" && (x.style.dim ?? 0) > 0)));
+    if (linked) setDragShift({ ids, dx: dx / W, dy: dy / H });
   };
 
   const onDragEnd = (a: Annotation, event: KonvaEventObject<DragEvent>) => {
+    setDragShift(null);
     const stage = stageRef.current;
     const origin = dragOrigins.current.get(a.id);
     if (!stage || !origin) return store.end();
@@ -330,14 +337,22 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       }}
     >
       {LAYERS.flatMap((layer) => {
+        const shifted = <T extends Annotation>(a: T): T => (dragShift?.ids.includes(a.id) ? (translate(a, dragShift.dx, dragShift.dy) as T) : a);
+        const phaseOf = (a: Annotation) => entrancePhase(a, video.currentTime, video.frameRate);
+        // The ground layer sits under the players; raised parts and the stage darkening are painted over them.
+        const items = layer === "ground" ? groundItems(visible) : topItems(visible).filter((item) => (item.part === "upper" ? layer === "above" : item.a.layer === layer));
+        const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a), view: viewFor(a, views) })) : [];
         const layerNode = (
           <Layer key={layer} name={layer} listening={tool === "select" && pitchMode === "off"}>
-            {visible
-              .filter((a) => a.layer === layer)
-              .map((a) => (
+            {dims.length > 0 && <StageDim sources={dims} W={W} H={H} />}
+            {items
+              .map(({ a, part }) => part === "upper" ? (
+                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} draggable={false} />
+              ) : (
                 <AnnotationNode
                   key={a.id}
                   a={a}
+                  part={part}
                   W={W}
                   H={H}
                   selected={selection.includes(a.id)}
@@ -492,6 +507,8 @@ interface NodeProps {
   selected: boolean;
   draggable: boolean;
   phase?: number;
+  /** Which part to paint when the graphic is split under and over the players. */
+  part?: RenderPart;
   /** Pitch reading this object follows (perspective and metres). */
   view?: PitchView | null;
   onDown?: (e: KonvaEventObject<MouseEvent | TouchEvent>) => void;
@@ -502,7 +519,7 @@ interface NodeProps {
 }
 
 /** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, view = null }: NodeProps) {
+export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, view = null, part = "all" }: NodeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
@@ -524,9 +541,15 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
 
   if (isBroadcastKind(a.kind)) {
     const position = "box" in a ? { x: a.box.x * W, y: a.box.y * H, rotation: a.box.rotation } : {};
+    // Raised twin of a split graphic: painted over the players, never grabbed itself.
+    if (part === "upper") return (
+      <Group {...position} opacity={s.opacity} listening={false}>
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} part="upper" />
+      </Group>
+    );
     return (
-      <Group {...common} {...position}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} />
+      <Group {...common} {...position} opacity={s.opacity * (hasOwnMotion(a.kind) ? 1 : phase)}>
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} part={part} />
       </Group>
     );
   }

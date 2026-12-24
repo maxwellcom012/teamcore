@@ -91,6 +91,8 @@ export interface OverlayInterval {
   readonly sampleTime?: number;
   readonly ground: readonly Annotation[];
   readonly top: readonly Annotation[];
+  /** Everything shown in this stretch, in paint order. */
+  readonly visible?: readonly Annotation[];
 }
 
 /**
@@ -124,7 +126,7 @@ export function overlayIntervals(scene: AnnotationScene, clipStart: number, clip
     const last = out[out.length - 1];
     if (last && Math.abs(last.to - (from - clipStart)) < 1e-6 && same(last.ground, ground) && same(last.top, top) && visible.every(a => entrancePhase(a, middle, fps) === entrancePhase(a, last.sampleTime ?? middle, fps))) {
       out[out.length - 1] = { ...last, to: to - clipStart };
-    } else out.push({ from: from - clipStart, to: to - clipStart, ground, top, sampleTime: middle });
+    } else out.push({ from: from - clipStart, to: to - clipStart, ground, top, visible, sampleTime: middle });
   }
   return out;
 }

@@ -2,11 +2,16 @@ import { useMemo } from "react";
 import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
 import { cameraSquash, partialPath } from "./presentation";
 import type Konva from "konva";
-import type { Annotation, BoxAnnotation, Point } from "../core/contracts/telestration-engine";
+import type { Annotation, Box, BoxAnnotation, Point } from "../core/contracts/telestration-engine";
 import { formatMetres, groundCircle, groundRibbon, localSquash, toPitch, toImage, metresBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
+import { DEFAULT_GLOW, dimLevel, markerLayout, ringLayout, spotlightShape, sweptSegments, type RenderPart, type SpotlightShape } from "./materials";
+import { NeonLine, paintDimHole, SpotlightLight } from "./neon";
 import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
 
-const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight", "formation"]);
+const BROADCAST = new Set(["lofted_arrow", "ribbon_arrow", "chevron_arrow", "ring", "player_tag", "pitch_text", "neon_ring", "disc_ring", "arrow_3d", "zone_3d", "spotlight", "formation", "player_marker"]);
+const OWN_MOTION = new Set(["formation", "neon_ring", "spotlight", "player_marker"]);
+/** Kinds that animate their own entrance; the others simply fade in. */
+export const hasOwnMotion = (kind: string) => OWN_MOTION.has(kind);
 export const isBroadcastKind = (kind: string) => BROADCAST.has(kind);
 
 function tint(hex: string, alpha: number): string {
@@ -33,6 +38,8 @@ interface ShapeProps {
   phase?: number;
   /** Pitch reading this object follows; null = manual camera tilt. */
   view?: PitchView | null;
+  /** Which part to paint when the graphic is split under and over the players. */
+  part?: RenderPart;
 }
 
 /** A ring on the grass, in the object's own pixels: flat ellipse without a pitch reading, true projected circle with one. */
@@ -56,23 +63,22 @@ function reversed(points: number[]): number[] {
   return out;
 }
 
-function ringFrame(a: BoxAnnotation, W: number, H: number, tilt: number | null, view: PitchView | null): RingFrame {
-  const rx = (a.box.width * W) / 2, flatRy = ((a.box.height * H) / 2) * (tilt ?? 1);
+function ringFrame(box: Box, at: Point, rx: number, flatRy: number, W: number, H: number, view: PitchView | null): RingFrame {
   const flat: RingFrame = {
-    cx: rx, cy: flatRy, rx, ry: flatRy, nearAngle: Math.PI / 2,
-    arc: (from, to, scale = 1, steps = 24) => ellipseArc(rx, flatRy, rx * scale, flatRy * scale, from, to, steps),
+    cx: at.x, cy: at.y, rx, ry: flatRy, nearAngle: Math.PI / 2,
+    arc: (from, to, scale = 1, steps = 24) => ellipseArc(at.x, at.y, rx * scale, flatRy * scale, from, to, steps),
     near: (angle) => 0.5 + 0.5 * Math.sin(angle),
   };
   if (!view) return flat;
-  const centre = { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height / 2 };
-  const radius = metresBetween(view, centre, { x: a.box.x + a.box.width, y: centre.y });
+  // The object's group sits at the box corner and may be rotated.
+  const turn = (box.rotation * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
+  const centre = { x: box.x + (at.x * cos - at.y * sin) / W, y: box.y + (at.x * sin + at.y * cos) / H };
+  const radius = metresBetween(view, centre, { x: centre.x + rx / W, y: centre.y });
   const ring = radius ? groundCircle(view, centre, radius, 48) : null;
   if (!radius || !ring) return flat;
-  // The object's group sits at the box corner and may be rotated: bring picture points into it.
-  const turn = (-a.box.rotation * Math.PI) / 180, cos = Math.cos(turn), sin = Math.sin(turn);
   const local = (p: Point): [number, number] => {
-    const dx = (p.x - a.box.x) * W, dy = (p.y - a.box.y) * H;
-    return [dx * cos - dy * sin, dx * sin + dy * cos];
+    const dx = (p.x - box.x) * W, dy = (p.y - box.y) * H;
+    return [dx * cos + dy * sin, -dx * sin + dy * cos];
   };
   const points = ring.map(local);
   const ys = points.map((p) => p[1]), xs = points.map((p) => p[0]);
@@ -93,13 +99,65 @@ function ringFrame(a: BoxAnnotation, W: number, H: number, tilt: number | null, 
   };
 }
 
+/** The spotlight's pool and beam in the object's own pixels; on a read pitch the pool is a true circle on the grass. */
+export function spotlightGeometry(a: BoxAnnotation, W: number, H: number, view: PitchView | null): SpotlightShape {
+  const w = a.box.width * W, h = a.box.height * H;
+  const anchor = { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height * 0.88 };
+  const squash = (view ? localSquash(view, anchor, W / Math.max(1, H)) : null) ?? cameraSquash(a.style.cameraTilt ?? 30);
+  const shape = spotlightShape(w, h, squash);
+  if (!view) return shape;
+  const f = ringFrame(a.box, { x: shape.cx, y: shape.cy }, shape.rx, shape.ry, W, H, view);
+  return { ...shape, cx: f.cx, cy: f.cy, rx: f.rx, ry: f.ry };
+}
+
+/** Darkens the picture around the spotlights, so the lit player stands out; one pass for all of them. */
+export function StageDim({ sources, W, H }: { sources: ReadonlyArray<{ a: BoxAnnotation; phase: number; view: PitchView | null }>; W: number; H: number }) {
+  const canvas = useMemo(() => (typeof document === "undefined" ? null : document.createElement("canvas")), []);
+  const draw = (context: Konva.Context) => {
+    const level = dimLevel(sources);
+    if (!canvas || level <= 0 || W <= 0 || H <= 0) return;
+    const scale = 0.5;
+    const cw = Math.max(2, Math.round(W * scale)), ch = Math.max(2, Math.round(H * scale));
+    if (canvas.width !== cw) canvas.width = cw;
+    if (canvas.height !== ch) canvas.height = ch;
+    const g = canvas.getContext("2d");
+    if (!g) return;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = "source-over";
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = `rgba(3, 7, 11, ${level})`;
+    g.fillRect(0, 0, cw, ch);
+    for (const { a, phase, view } of sources) {
+      g.setTransform(scale, 0, 0, scale, 0, 0);
+      g.translate(a.box.x * W, a.box.y * H);
+      g.rotate((a.box.rotation * Math.PI) / 180);
+      paintDimHole(g, spotlightGeometry(a, W, H, view), phase);
+    }
+    context._context.drawImage(canvas, 0, 0, W, H);
+  };
+  return <Shape sceneFunc={draw} listening={false} />;
+}
+
+/** Small dark-glass label with a coloured accent line, centred on a point. */
+function GlassChip({ x, y, text, color, opacity = 1, bold = false }: { x: number; y: number; text: string; color: string; opacity?: number; bold?: boolean }) {
+  const width = Math.max(42, text.length * 7 + 16);
+  return (
+    <Group x={x} y={y} opacity={opacity} listening={false}>
+      <Rect x={-width / 2} y={-10} width={width} height={20} cornerRadius={4} fill="rgba(8,12,18,0.88)" stroke={tint(color, 0.55)} strokeWidth={1} shadowColor="#000000" shadowBlur={6} shadowOpacity={0.5} shadowOffsetY={2} />
+      <Rect x={-width / 2 + 4} y={-10} width={width - 8} height={1.6} fill={color} />
+      <Text x={-width / 2} y={-9} width={width} height={20} text={text} fontSize={11} fontStyle={bold ? "bold" : "normal"} fill="#ffffff" align="center" verticalAlign="middle" />
+    </Group>
+  );
+}
+
 /** Broadcast-style graphics: flight arcs with ground shadows, tapered arrows, 3D rings, tags and pitch text. */
-export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: ShapeProps) {
+export function BroadcastShape({ a, W, H, selected, phase = 1, view = null, part = "all" }: ShapeProps) {
   const s = a.style;
+  const glow = s.glow ?? DEFAULT_GLOW;
   const sw = s.strokeWidth;
   const head = s.headSize ?? sw * 5;
   const manual = cameraSquash(s.cameraTilt ?? 30);
-  const anchor = "box" in a ? { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height * (a.kind === "spotlight" ? 0.88 : 0.5) } : a.points[a.points.length - 1]!;
+  const anchor = "box" in a ? { x: a.box.x + a.box.width / 2, y: a.box.y + a.box.height * (a.kind === "spotlight" ? 0.88 : a.kind === "player_marker" ? 0.9 : 0.5) } : a.points[a.points.length - 1]!;
   // With a pitch reading the flattening comes from the real camera view at this spot.
   const read = view ? localSquash(view, anchor, W / Math.max(1, H)) : null;
   const squash = read ?? manual;
@@ -260,36 +318,34 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
 
   if (a.kind === "formation") {
     const points = a.points.map(px);
-    const path = partialPath(points, phase);
+    const all = points.flatMap((p) => [p.x, p.y]);
+    const path = partialPath(points, phase).flatMap((p) => [p.x, p.y]);
     const ring = Math.max(12, sw * 3.5);
+    const ys = points.map((p) => p.y);
     return <>
-      {points.length >= 3 && s.formationFill !== false && <Line points={points.flatMap(p => [p.x, p.y])} closed fill={tint(s.stroke, s.fillOpacity * phase)} listening={false} />}
-      <Line points={path.flatMap(p => [p.x, p.y])} stroke="#05090d" strokeWidth={sw + 3} opacity={0.65} lineJoin="round" listening={false} />
-      <Line points={path.flatMap(p => [p.x, p.y])} stroke={s.stroke} strokeWidth={sw} lineCap="round" lineJoin="round" hitStrokeWidth={16} />
+      {points.length >= 3 && s.formationFill !== false && <Line points={all} closed fillLinearGradientStartPoint={{ x: 0, y: Math.min(...ys) }} fillLinearGradientEndPoint={{ x: 0, y: Math.max(...ys) }} fillLinearGradientColorStops={[0, tint(s.stroke, s.fillOpacity * 0.35 * phase), 1, tint(s.stroke, s.fillOpacity * phase)]} listening={false} />}
+      <Line points={all} stroke="rgba(0,0,0,0.001)" strokeWidth={sw} hitStrokeWidth={16} />
+      <Line points={path} stroke="#05090d" strokeWidth={sw + 3} opacity={0.5} lineCap="round" lineJoin="round" listening={false} />
+      <NeonLine points={path} color={s.stroke} width={sw} glow={glow} core={0.28} />
       {points.map((p, i) => {
         // On a read pitch every marker is the same size in metres, so far players get smaller rings.
         const circle = view ? groundCircle(view, a.points[i]!, 1.1, 32) : null;
-        const flat = circle?.flatMap((c) => [c.x * W, c.y * H]);
-        const lift = flat ? p.y - Math.min(...flat.filter((_, n) => n % 2 === 1)) : ring * squash;
+        const flat = circle?.flatMap((c) => [c.x * W, c.y * H]) ?? ellipseArc(p.x, p.y, ring, ring * squash, 0, TURN * (31 / 32), 31);
+        const lift = p.y - Math.min(...flat.filter((_, n) => n % 2 === 1));
+        const label = a.playerLabels?.[i];
         return <Group key={i} opacity={Math.min(1, Math.max(0, phase * points.length - i))} listening={false}>
-        {flat ? <>
-          <Line points={lower(flat, 3)} closed stroke="#0a0f14" strokeWidth={5} />
-          <Line points={flat} closed stroke={s.stroke} strokeWidth={3} />
-        </> : <>
-          <Ellipse x={p.x} y={p.y + 3} radiusX={ring + 2} radiusY={ring * squash + 2} stroke="#0a0f14" strokeWidth={5} />
-          <Ellipse x={p.x} y={p.y} radiusX={ring} radiusY={ring * squash} stroke={s.stroke} strokeWidth={3} />
-          <Line points={ellipseArc(p.x, p.y, ring, ring * squash, 0, Math.PI, 16)} stroke="#ffffff" strokeWidth={1.4} opacity={0.8} />
-        </>}
-        {a.playerLabels?.[i] && <Text x={p.x - 85} y={p.y - lift - 28} width={170} text={a.playerLabels[i]} fontSize={12} fontStyle="bold" align="center" fill="#ffffff" shadowColor="#000000" shadowBlur={3} shadowOpacity={1} />}
-      </Group>; })}
+          <Line points={flat} closed fill={tint(s.stroke, 0.2)} />
+          <NeonLine points={flat} closed color={s.stroke} width={Math.max(2, sw * 0.6)} glow={glow} />
+          <Ellipse x={p.x} y={p.y} radiusX={3} radiusY={Math.max(1.5, 3 * squash)} fill="#ffffff" shadowColor={s.stroke} shadowBlur={8} shadowOpacity={1} />
+          {label && <GlassChip x={p.x} y={p.y - lift - 18} text={label} color={s.stroke} bold />}
+        </Group>; })}
       {points.slice(1).map((p, i) => {
         // A typed label wins; otherwise the distance measured on the read pitch.
         const measured = view && s.showDistances !== false ? metresBetween(view, a.points[i]!, a.points[i + 1]!) : null;
         const label = a.edgeLabels?.[i] || (measured != null ? formatMetres(measured) : "");
         if (!label) return null;
-        const q = points[i], x = (p.x + q.x) / 2, y = (p.y + q.y) / 2;
-        const width = Math.max(42, label.length * 7 + 14);
-        return <Group key={i} x={x} y={y} opacity={phase} listening={false}><Rect x={-width / 2} y={-10} width={width} height={20} cornerRadius={4} fill="#0a0f14" stroke={tint(s.stroke, 0.65)} strokeWidth={1} /><Text x={-width / 2} y={-10} width={width} height={20} text={label} fontSize={11} fill="#ffffff" align="center" verticalAlign="middle" /></Group>;
+        const q = points[i]!;
+        return <GlassChip key={`edge-${i}`} x={(p.x + q.x) / 2} y={(p.y + q.y) / 2} text={label} color={s.stroke} opacity={phase} />;
       })}
     </>;
   }
@@ -299,7 +355,8 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
   const h = a.box.height * H;
 
   if (a.kind === "ring" || a.kind === "neon_ring" || a.kind === "disc_ring") {
-    const f = ringFrame(a, W, H, s.cameraTilt == null ? null : manual / 0.5, view);
+    const lean = s.cameraTilt == null ? 1 : manual / 0.5;
+    const f = ringFrame(a.box, { x: w / 2, y: view ? h / 2 : (h / 2) * lean }, w / 2, (h / 2) * lean, W, H, view);
     const full = f.arc(0, TURN, 1, 48);
     const centre = { x: f.cx, y: f.cy };
     const gradient = { fillRadialGradientStartPoint: centre, fillRadialGradientEndPoint: centre, fillRadialGradientStartRadius: 0, fillRadialGradientEndRadius: Math.max(f.rx, 1) };
@@ -331,30 +388,23 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
     }
 
     if (a.kind === "neon_ring") {
-      // Broken ring of light around a player: thicker and brighter on the side nearest the camera.
-      const band = Math.max(3, sw * 1.3);
-      const count = s.dash === "solid" ? 4 : s.dash === "dashed" ? 8 : 16;
+      // Segments of light around a player: soft halo, saturated tube, white-hot centre; thicker on the side nearest the camera.
+      const band = Math.max(2.5, sw * 1.1);
+      const layout = ringLayout(s);
+      const whole = layout.gap === 0 && layout.segments === 1 && phase >= 1;
       return (
         <>
           <Line
             points={full}
             closed
             {...gradient}
-            fillRadialGradientColorStops={[0, tint(s.stroke, 0), 0.7, tint(s.stroke, s.fillOpacity * 0.45), 1, tint(s.stroke, s.fillOpacity * 0.9)]}
-            stroke={tint(s.stroke, 0.22)}
-            strokeWidth={band * 2.6}
-            lineJoin="round"
-            strokeScaleEnabled={false}
+            fillRadialGradientColorStops={[0, tint(s.stroke, 0.02), 0.6, tint(s.stroke, s.fillOpacity * 0.35 * phase), 1, tint(s.stroke, s.fillOpacity * 0.85 * phase)]}
           />
-          {ringSegments(count, 0.24).map(([from, to], i) => {
-            const near = f.near((from + to) / 2);
-            const points = f.arc(from, to, 1, 14);
-            return [
-              <Line key={`g${i}`} points={points} stroke={s.stroke} strokeWidth={band * (0.6 + 0.55 * near)} lineCap="round" strokeScaleEnabled={false} shadowColor={glowColor} shadowBlur={band * 3} shadowOpacity={0.95} listening={false} />,
-              <Line key={`c${i}`} points={points} stroke="#ffffff" opacity={0.55 + 0.4 * near} strokeWidth={Math.max(1, band * (0.2 + 0.18 * near))} lineCap="round" strokeScaleEnabled={false} listening={false} />,
-            ];
-          })}
-          <Line points={f.arc(0, TURN, 0.74, 48)} closed stroke={tint(s.stroke, 0.6)} strokeWidth={Math.max(1, band * 0.3)} dash={[band * 0.7, band * 1.1]} strokeScaleEnabled={false} listening={false} />
+          {sweptSegments(ringSegments(layout.segments, layout.gap), layout.turn, phase).map(([from, to], i) => (
+            <NeonLine key={i} points={f.arc(from, to, 1, 18)} color={s.stroke} width={band * (0.7 + 0.6 * f.near((from + to) / 2))} glow={glow} closed={whole} />
+          ))}
+          {layout.inner && <NeonLine points={f.arc(0, TURN * phase, 0.72, 48)} color={s.stroke} width={Math.max(1, band * 0.35)} glow={glow * 0.5} core={0} />}
+          {selected && <Line points={f.arc(0, TURN, 1.16, 48)} closed stroke="#38bdf8" strokeWidth={1} dash={[4, 4]} strokeScaleEnabled={false} listening={false} />}
         </>
       );
     }
@@ -391,53 +441,68 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, view = null }: Sh
   }
 
   if (a.kind === "spotlight") {
-    // A beam of light from above landing in a bright pool on the grass.
-    const baseY = h * 0.88;
-    const ry = Math.max(4, Math.min(h * 0.12, w * 0.44 * squash));
-    const strength = Math.max(0.18, Math.min(1, s.fillOpacity * 2));
-    const centre = { x: a.box.x + a.box.width / 2, y: a.box.y + baseY / H };
-    const radius = view ? metresBetween(view, centre, { x: a.box.x + a.box.width, y: centre.y }) : null;
-    const pool = view && radius ? groundCircle(view, centre, radius) : null;
-    const angle = -a.box.rotation * Math.PI / 180;
-    const localPool = pool?.flatMap(p => {
-      const x = (p.x - a.box.x) * W, y = (p.y - a.box.y) * H;
-      return [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
-    });
+    // A beam of light from above landing in a soft pool on the grass; the rest of the picture is darkened by StageDim.
+    const shape = spotlightGeometry(a, W, H, view);
+    const strength = Math.max(0.18, Math.min(1, s.fillOpacity * 2)) * phase;
     return (
       <>
-        <Line
-          points={[w * 0.43, 0, w * 0.57, 0, w, baseY, 0, baseY]}
-          closed
-          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-          fillLinearGradientEndPoint={{ x: 0, y: baseY }}
-          fillLinearGradientColorStops={[0, tint(s.stroke, 0), 0.35, tint(s.stroke, strength * 0.22), 1, tint(s.stroke, strength * 0.6)]}
-        />
-        <Line
-          points={[w * 0.475, 0, w * 0.525, 0, w * 0.74, baseY, w * 0.26, baseY]}
-          closed
-          fillLinearGradientStartPoint={{ x: 0, y: 0 }}
-          fillLinearGradientEndPoint={{ x: 0, y: baseY }}
-          fillLinearGradientColorStops={[0, tint("#ffffff", 0), 0.4, tint("#ffffff", strength * 0.12), 1, tint("#ffffff", strength * 0.42)]}
-          listening={false}
-        />
-        {localPool ? <Line points={localPool} closed fill={tint(s.stroke, strength * 0.35)} shadowColor={glowColor} shadowBlur={sw * 3} shadowOpacity={0.9} listening={false} /> : <Ellipse
-          x={w / 2}
-          y={baseY}
-          radiusX={w / 2}
-          radiusY={ry}
-          fillRadialGradientStartPoint={{ x: 0, y: 0 }}
-          fillRadialGradientEndPoint={{ x: 0, y: 0 }}
-          fillRadialGradientStartRadius={0}
-          fillRadialGradientEndRadius={Math.max(1, w / 2)}
-          fillRadialGradientColorStops={[0, tint("#ffffff", strength * 0.75), 0.45, tint(s.stroke, strength * 0.7), 0.8, tint(s.stroke, strength * 0.15), 1, tint(s.stroke, 0)]}
-          stroke={tint(s.stroke, 0.18)}
-          strokeWidth={0.5}
-          dash={s.dash === "solid" ? undefined : [sw * 3, sw * 2]}
-          strokeScaleEnabled={false}
-          shadowColor={glowColor}
-          shadowBlur={sw * 3}
-          shadowOpacity={0.9}
-        />}
+        <Line points={[shape.cx - shape.top, 0, shape.cx + shape.top, 0, shape.cx + shape.rx, shape.cy, shape.cx, shape.cy + shape.ry, shape.cx - shape.rx, shape.cy]} closed fill="rgba(0,0,0,0.001)" />
+        <SpotlightLight shape={shape} color={s.stroke} strength={strength} glow={glow} />
+        {selected && <Line points={ellipseArc(shape.cx, shape.cy, shape.rx, shape.ry, 0, TURN, 40)} closed stroke="#38bdf8" strokeWidth={1} dash={[4, 4]} listening={false} />}
+      </>
+    );
+  }
+
+  if (a.kind === "player_marker") {
+    // One object for a player: neon ring at the feet, a thin stem of light, and a glass name card above the head.
+    const m = markerLayout(w, h, squash);
+    const f = ringFrame(a.box, m.feet, m.ringRx, m.ringRy, W, H, view);
+    const layout = ringLayout(s);
+    const band = Math.max(2.5, sw * 0.9);
+    const unit = (value: number) => Math.min(1, Math.max(0, value));
+    const sweep = unit(phase * 1.6), rise = unit((phase - 0.25) / 0.5), show = unit((phase - 0.55) / 0.45);
+    const base = part !== "upper", upper = part !== "base";
+    const { number, name } = splitPlayerTag(a.text ?? "");
+    const card = m.cardHeight;
+    const chip = number ? card * 1.25 : 0;
+    const stemEnd = f.cy - (f.cy - m.stemTop) * rise;
+    const centre = { x: f.cx, y: f.cy };
+    return (
+      <>
+        {base && (
+          <>
+            <Line
+              points={f.arc(0, TURN, 1, 48)}
+              closed
+              fillRadialGradientStartPoint={centre}
+              fillRadialGradientEndPoint={centre}
+              fillRadialGradientStartRadius={0}
+              fillRadialGradientEndRadius={Math.max(f.rx, 1)}
+              fillRadialGradientColorStops={[0, tint(s.stroke, 0.05), 0.6, tint(s.stroke, s.fillOpacity * 0.4 * sweep), 1, tint(s.stroke, s.fillOpacity * 0.9 * sweep)]}
+            />
+            {sweptSegments(ringSegments(layout.segments, layout.gap), layout.turn, sweep).map(([from, to], i) => (
+              <NeonLine key={i} points={f.arc(from, to, 1, 16)} color={s.stroke} width={band * (0.7 + 0.6 * f.near((from + to) / 2))} glow={glow} closed={layout.gap === 0 && layout.segments === 1 && sweep >= 1} />
+            ))}
+            {layout.inner && <NeonLine points={f.arc(0, TURN * sweep, 0.7, 40)} color={s.stroke} width={Math.max(1, band * 0.35)} glow={glow * 0.5} core={0} />}
+            <Ellipse x={f.cx} y={f.cy} radiusX={Math.max(2, band * 0.7)} radiusY={Math.max(1.2, band * 0.7 * squash)} fill="#ffffff" shadowColor={s.stroke} shadowBlur={band * 3} shadowOpacity={1} listening={false} />
+            {/* Invisible handles so the stem and the card can be grabbed too. */}
+            <Line points={[f.cx, f.cy, f.cx, m.stemTop]} stroke="rgba(0,0,0,0.001)" strokeWidth={2} hitStrokeWidth={14} />
+            <Rect width={w} height={card} fill="rgba(0,0,0,0.001)" />
+          </>
+        )}
+        {upper && (
+          <>
+            {rise > 0 && <NeonLine points={[f.cx, f.cy, f.cx, stemEnd]} color={s.stroke} width={Math.max(1.5, sw * 0.45)} glow={glow * 0.8} />}
+            <Group opacity={show} y={(1 - show) * 8} listening={false}>
+              <Rect width={w} height={card} cornerRadius={4} fill="rgba(8,12,18,0.88)" stroke={selected ? "#38bdf8" : tint(s.stroke, 0.55)} strokeWidth={1} shadowColor="#000000" shadowBlur={10} shadowOpacity={0.55} shadowOffsetY={3} />
+              {number && <Rect width={chip} height={card} cornerRadius={[4, 0, 0, 4]} fill={s.stroke} />}
+              {number && <Text width={chip} height={card} text={number} fontSize={Math.max(9, card * 0.6)} fontStyle="bold" fill="#0a0f14" align="center" verticalAlign="middle" />}
+              <Text x={chip} width={Math.max(1, w - chip)} height={card} padding={Math.max(3, card * 0.18)} text={name.toUpperCase()} fontSize={Math.max(9, card * 0.46)} fontStyle="bold" letterSpacing={0.8} fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
+              <NeonLine points={[chip + 4, card, w - 4, card]} color={s.stroke} width={1.6} glow={glow} />
+              <Ellipse x={f.cx} y={m.stemTop} radiusX={2.6} radiusY={2.6} fill="#ffffff" shadowColor={s.stroke} shadowBlur={8} shadowOpacity={1} />
+            </Group>
+          </>
+        )}
       </>
     );
   }

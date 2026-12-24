@@ -7,6 +7,7 @@ import type {
 } from "../core/contracts/telestration-engine";
 import { defaultControls } from "./geometry";
 import { newId } from "./document";
+import { DEFAULT_DIM, DEFAULT_GLOW, MARKER_FEET } from "./materials";
 
 export type ToolId =
   | "select"
@@ -32,7 +33,8 @@ export type ToolId =
   | "neon_ring"
   | "disc_ring"
   | "arrow_3d"
-  | "zone_3d";
+  | "zone_3d"
+  | "player_marker";
 
 export interface ToolDef {
   readonly id: ToolId;
@@ -63,6 +65,7 @@ export const TOOLS: readonly ToolDef[] = [
   { id: "disc_ring", label: "3D base ring", key: "q", mode: "box" },
   { id: "spotlight", label: "3D Spotlight", key: "o", mode: "box" },
   { id: "measurement", label: "Distance link", key: "m", mode: "segment" },
+  { id: "player_marker", label: "Player spotlight (ID + ring)", key: "1", mode: "place" },
   { id: "player_tag", label: "Player tag", key: "j", mode: "place" },
   { id: "pitch_text", label: "Pitch text (3D)", key: "x", mode: "place" },
   { id: "text", label: "Text", key: "t", mode: "place" },
@@ -102,6 +105,7 @@ const KIND_NAME: Record<AnnotationKind, string> = {
   arrow_3d: "3D arrow",
   zone_3d: "3D zone",
   formation: "Formation line",
+  player_marker: "Player spotlight",
   label: "Label",
 };
 
@@ -181,7 +185,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
     case "polygon":
       return points.length < 3 ? null : { ...base("polygon", ctx), kind: "polygon", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "formation":
-      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none", formationFill: style.formationFill ?? true, motionSeconds: style.motionSeconds ?? 0.6 }, playerLabels: points.map(() => ""), edgeLabels: points.slice(1).map(() => "") };
+      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none", formationFill: style.formationFill ?? true, glow: style.glow ?? DEFAULT_GLOW, motionSeconds: style.motionSeconds ?? 0.6 }, playerLabels: points.map(() => ""), edgeLabels: points.slice(1).map(() => "") };
     case "rectangle":
     case "ellipse":
     case "ring":
@@ -195,7 +199,11 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
         height: Math.abs(b.y - a.y),
         rotation: 0,
       };
-      return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none", ...(tool === "disc_ring" ? { depth: style.depth ?? 0.5 } : {}) } };
+      const extra = tool === "disc_ring" ? { depth: style.depth ?? 0.5 }
+        : tool === "neon_ring" ? { glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28 }
+        : tool === "spotlight" ? { glow: style.glow ?? DEFAULT_GLOW, dim: style.dim ?? DEFAULT_DIM, motionSeconds: style.motionSeconds ?? 0.4 }
+        : {};
+      return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none", ...extra } };
     }
     case "text":
       return {
@@ -213,6 +221,17 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
         text: "10 PLAYER",
         style: { ...style, arrowHeads: "none" },
       };
+    case "player_marker": {
+      // The click is where the player stands; the name card rises above the head.
+      const width = 0.13, height = 0.24;
+      return {
+        ...base("player_marker", ctx),
+        kind: "player_marker",
+        box: { x: a.x - width / 2, y: a.y - height * MARKER_FEET, width, height, rotation: 0 },
+        text: "10 PLAYER",
+        style: { ...style, arrowHeads: "none", glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28, motionSeconds: style.motionSeconds ?? 0.4 },
+      };
+    }
     case "pitch_text":
       return {
         ...base("pitch_text", ctx),
@@ -239,7 +258,7 @@ export function largeEnough(tool: ToolId, points: readonly Point[], minSize = 0.
   const a = points[0];
   const b = points[points.length - 1];
   if (!a || !b) return false;
-  if (tool === "text" || tool === "label" || tool === "player_tag" || tool === "pitch_text") return true;
+  if (tool === "text" || tool === "label" || tool === "player_tag" || tool === "player_marker" || tool === "pitch_text") return true;
   if (tool === "polygon" || tool === "zone_3d") return points.length >= 3;
   if (tool === "formation") return points.length >= 2;
   return Math.max(Math.abs(b.x - a.x), Math.abs(b.y - a.y)) >= minSize;

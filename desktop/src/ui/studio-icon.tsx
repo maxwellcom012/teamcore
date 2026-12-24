@@ -26,6 +26,7 @@ const paths: Record<IconName, string> = {
   disc_ring: "M21 11a9 4.5 0 1 1-18 0 9 4.5 0 1 1 18 0ZM3 11v4a9 4.5 0 0 0 18 0v-4",
   arrow_3d: "M3 12h10V8l8 5-8 5v-4H3v-2Zm0 2v3h10m0 1v3l8-5",
   zone_3d: "M4 16l7 4 9-5-7-4-9 5Zm0 0V8m7 12v-8m9 3V7m-7 4V3M4 8l7 4 9-5-7-4-9 5Z",
+  player_marker: "M6 3h12v6H6V3Zm6 6v8M19 18a7 3 0 1 1-14 0 7 3 0 1 1 14 0Z",
   record: "M12 12m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0",
   board: "M3 4h18v16H3V4Zm0 6h18M9 4v16m6-16v16",
   undo: "m8 4-5 5 5 5M3 9h11a7 7 0 0 1 0 14",

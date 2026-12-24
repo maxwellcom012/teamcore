@@ -32,7 +32,8 @@ export type AnnotationKind =
   | "neon_ring"
   | "disc_ring"
   | "arrow_3d"
-  | "zone_3d";
+  | "zone_3d"
+  | "player_marker";
 
 export type DashStyle = "solid" | "dashed" | "dotted";
 export type ArrowHeads = "none" | "end" | "both";
@@ -70,6 +71,15 @@ export interface AnnotationStyle {
   /** Formation links show the distance measured on the read pitch; false hides it. */
   readonly showDistances?: boolean;
   readonly motionSeconds?: number;
+  /** Strength of the light halo around neon graphics, 0..1. */
+  readonly glow?: number;
+  /** Neon ring pattern: number of segments, empty share of each slot (0..0.8), rotation in degrees, thin second ring inside. */
+  readonly segments?: number;
+  readonly gap?: number;
+  readonly ringTurn?: number;
+  readonly innerRing?: boolean;
+  /** Spotlight: how dark the rest of the picture becomes, 0..0.85. */
+  readonly dim?: number;
 }
 
 interface BaseAnnotation {
@@ -128,7 +138,7 @@ export interface CurveAnnotation extends BaseAnnotation {
 }
 
 export interface BoxAnnotation extends BaseAnnotation {
-  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label" | "ring" | "player_tag" | "pitch_text" | "neon_ring" | "disc_ring";
+  readonly kind: "rectangle" | "ellipse" | "spotlight" | "text" | "label" | "ring" | "player_tag" | "pitch_text" | "neon_ring" | "disc_ring" | "player_marker";
   readonly box: Box;
   readonly text?: string;
 }

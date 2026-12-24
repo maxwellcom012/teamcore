@@ -549,10 +549,10 @@ export function Studio({
             const key = mediaKey(described.ok ? described.value : source);
             return { scene: await loadScene(kv, key, runtime.logger), frameRate: runtime.mediaIndex.get(key)?.frameRate ?? (info.frameRate || 30) };
           },
-          renderOverlay: (annotations, picture, clock, calibrations) => {
+          renderOverlay: (annotations, picture, clock, calibrations, pass) => {
             // Drawings keep the thickness they have in the preview monitor.
             const width = sizeRef.current.width || 1280;
-            return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock, calibrations);
+            return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock, calibrations, pass);
           },
           pitchTable: async (source, times) => {
             if (!settings.enabled) return null;
