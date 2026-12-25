@@ -2,7 +2,7 @@ import type { LocalMediaFile } from "../../core/contracts";
 import type { Annotation, AnnotationScene } from "../../core/contracts/telestration-engine";
 import type { ToolResult } from "../../core/contracts/video-engine";
 import type { ExportJob } from "./clip-library";
-import { needsTopPass } from "../../editor/materials";
+import { isLive, loopPeriod, MOTION_FPS, needsTopPass } from "../../editor/materials";
 import {
   concatArgs, concatList, encoderProbeArgs, fitPicture, outputFrameRate, overlayIntervals, probeArgs, parseProbe, progressSeconds, segmentArgs,
   type EncoderChoice, type KeyPlan, type OverlayFile, type SourceInfo,
@@ -18,6 +18,8 @@ export interface ExportDeps {
   sceneFor(file: LocalMediaFile, info: SourceInfo): Promise<{ scene: AnnotationScene; frameRate: number }>;
   /** The given drawings as a transparent PNG of exactly this size. */
   renderOverlay(annotations: readonly Annotation[], picture: { width: number; height: number }, clock?: { time: number; fps: number }, calibrations?: AnnotationScene["calibrations"], pass?: "ground" | "top"): Promise<Uint8Array>;
+  /** Draw a short, repeating motion cycle offscreen; frames are handed off as they are made, never all kept in memory. */
+  renderMotion?: (annotations: readonly Annotation[], picture: { width: number; height: number }, clocks: readonly { time: number; fps: number }[], receive: (bytes: Uint8Array, index: number) => Promise<void>, calibrations?: AnnotationScene["calibrations"], pass?: "ground" | "top") => Promise<void>;
   /** Pitch table (raw Hald RGB) for this part of the video; null = isolation off. */
   pitchTable(file: LocalMediaFile, times: readonly number[]): Promise<{ bytes: Uint8Array; side: number; cleanup: number; tighten: number; despill: number; ramp: readonly [number, number] } | null>;
   onProgress(fraction: number, message: string): void;
@@ -106,8 +108,19 @@ export async function runExport(
           const shown = interval.visible ?? [...interval.ground, ...interval.top];
           if (layer === "ground" ? !interval.ground.length : !needsTopPass(shown)) continue;
           stop();
-          const path = await deps.writeWorkFile(`clip${index}-${n}-${layer}.png`, await deps.renderOverlay(shown, picture, { time: interval.sampleTime ?? clip.start + interval.from, fps: sceneRate }, scene.calibrations, layer));
-          overlays.push({ path, from: interval.from, to: interval.to, layer });
+          const prefix = `clip${index}-${n}-${layer}`;
+          if (shown.some(isLive) && deps.renderMotion) {
+            // Only one complete cycle is drawn. FFmpeg repeats it, so a minute costs no more drawing than four seconds.
+            const length = Math.min(interval.to-interval.from, loopPeriod(shown));
+            const count = Math.max(1,Math.ceil(length*MOTION_FPS-1e-6));
+            const clocks = Array.from({length:count},(_,i) => ({time:clip.start+interval.from+i/MOTION_FPS,fps:sceneRate}));
+            await deps.renderMotion(shown,picture,clocks,async (bytes,i) => { stop(); await deps.writeWorkFile(`${prefix}-${String(i).padStart(4,"0")}.png`,bytes); },scene.calibrations,layer);
+            overlays.push({ path:deps.workPath(`${prefix}-%04d.png`),from:interval.from,to:interval.to,layer,motionFps:MOTION_FPS });
+          } else {
+            if (shown.some(isLive)) throw new Error("The motion renderer is unavailable. Switch off Continuous motion or restart the program.");
+            const path = await deps.writeWorkFile(`${prefix}.png`, await deps.renderOverlay(shown, picture, { time: interval.sampleTime ?? clip.start + interval.from, fps: sceneRate }, scene.calibrations, layer));
+            overlays.push({ path, from: interval.from, to: interval.to, layer });
+          }
         }
       }
       let key: KeyPlan | null = null;

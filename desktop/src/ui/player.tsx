@@ -111,7 +111,7 @@ export function Viewer({
   return (
     <div
       ref={viewerRef}
-      data-context="video" className={`viewer ${scale > 1 ? "zoomed" : ""}`}
+      role="region" aria-label="Video monitor" data-context="video" className={`viewer ${scale > 1 ? "zoomed" : ""}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}

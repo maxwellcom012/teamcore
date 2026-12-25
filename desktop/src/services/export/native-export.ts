@@ -136,6 +136,8 @@ export interface OverlayFile {
   readonly from: number;
   readonly to: number;
   readonly layer: "ground" | "top";
+  /** Numbered PNG sequence, repeated by the local video processor; static overlays have none. */
+  readonly motionFps?: number;
 }
 
 export interface KeyPlan {
@@ -177,7 +179,10 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   let next = 1;
   const ground = plan.overlays.filter((o) => o.layer === "ground").map((o) => ({ ...o, index: next++ }));
   const top = plan.overlays.filter((o) => o.layer === "top").map((o) => ({ ...o, index: next++ }));
-  for (const o of [...ground, ...top]) args.push("-i", o.path);
+  for (const o of [...ground, ...top]) {
+    if (o.motionFps) args.push("-stream_loop", "-1", "-framerate", String(o.motionFps), "-start_number", "0");
+    args.push("-i", o.path);
+  }
   const keyed = plan.key && ground.length ? plan.key : null;
   let tableIndex = -1;
   if (keyed) {
@@ -245,9 +250,15 @@ export function segmentArgs(plan: SegmentPlan): string[] {
     } else graph.push("[kc][matte]alphamerge[fg]");
     current = "bg";
   }
-  for (const o of ground) overlay(`[${o.index}:v]`, between(o));
+  const pictureInput = (o: typeof ground[number]) => {
+    if (!o.motionFps) return `[${o.index}:v]`;
+    const label = `motion${o.index}`;
+    graph.push(`[${o.index}:v]setpts=PTS+${seconds(o.from)}/TB[${label}]`);
+    return `[${label}]`;
+  };
+  for (const o of ground) overlay(pictureInput(o), between(o));
   if (keyed) overlay("[fg]", ground.map(between).join("+"));
-  for (const o of top) overlay(`[${o.index}:v]`, between(o));
+  for (const o of top) overlay(pictureInput(o), between(o));
   graph.push(`[${current}]pad=${plan.frame.width}:${plan.frame.height}:${fit.x}:${fit.y}:color=0x05090c,format=yuv420p[v]`);
 
   args.push("-filter_complex", graph.join(";"), "-map", "[v]");

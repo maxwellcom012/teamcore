@@ -89,7 +89,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   useEffect(() => {
     if (pitchMode === "mark" && pitchSetup) {
       setPitchDraft({ id: newId(), frame, landmarks: [...pitchSetup.landmarks], corners: initialQuad(pitchSetup.goalEdge), pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo });
-    } else if (pitchMode === "adjust") setPitchDraft(reading ? { ...reading } : null);
+    } else if (pitchMode === "adjust") setPitchDraft(current => current ?? (reading ? { ...reading } : null));
     else if (pitchMode === "off") setPitchDraft(null);
     else if (pitchMode === "save") {
       if (pitchDraft && pitchView(pitchDraft)) {

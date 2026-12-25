@@ -120,7 +120,7 @@ describe('graphics painted under and over the players in native export', () => {
     const deps: ExportDeps = {
       runTool: async (tool) => ({ code:0, stderr:'', stdout:tool === 'ffprobe' ? JSON.stringify({streams:[{codec_type:'video',width:1920,height:1080,avg_frame_rate:'30/1'}]}) : '' }),
       writeWorkFile: async n => { written.push(n); return '/cache/'+n; }, workPath: n => '/cache/'+n,
-      sceneFor: async () => ({ scene:{...emptyScene('s'),annotations:tools.map(t=>{ const a=createAnnotation(t,[{x:.3,y:.3},{x:.5,y:.6}],{style:DEFAULT_STYLE,frame:0,count:0})!; return {...a,style:{...a.style,motionSeconds:0}}; })}, frameRate:30 }),
+      sceneFor: async () => ({ scene:{...emptyScene('s'),annotations:tools.map(t=>{ const a=createAnnotation(t,[{x:.3,y:.3},{x:.5,y:.6}],{style:DEFAULT_STYLE,frame:0,count:0})!; return {...a,style:{...a.style,motionSeconds:0,live:false}}; })}, frameRate:30 }),
       renderOverlay: async (annotations, _picture, _clock, _readings, pass) => { expect(annotations).toHaveLength(tools.length); passes.push(pass); return new Uint8Array(); },
       pitchTable: async()=>null, onProgress:()=>{},cancelled:()=>false,
     };

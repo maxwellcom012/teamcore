@@ -1,0 +1,11 @@
+import Konva from "konva";
+import { createRoot } from "react-dom/client";
+import { getRuntime } from "./runtime";
+import { Studio } from "./ui/studio";
+import { renderAnnotationsFrames, renderAnnotationsPng } from "./editor/offscreen-render";
+import { createAnnotation, TOOLS, DEFAULT_STYLE } from "./editor/tools";
+import { encoderCandidates, segmentArgs } from "./services/export/native-export";
+import "./styles.css";
+const runtime = getRuntime();
+(window as any).__review = { Konva, renderAnnotationsFrames, renderAnnotationsPng, createAnnotation, TOOLS, DEFAULT_STYLE, segmentArgs, encoderCandidates };
+createRoot(document.getElementById("root")!).render(<Studio runtime={runtime} session={{userId:"local-review",email:"review@example.test",accessToken:"test-only"}} onSignOut={()=>{}} />);

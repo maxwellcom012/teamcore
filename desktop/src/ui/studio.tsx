@@ -22,7 +22,7 @@ import { createChromaKeyForeground, DEFAULT_CHROMA_KEY, modelFor } from "../serv
 import { edgeRamp, haldClut, HALD_SIDE, samplePitch, type FramePixels } from "../services/video/pitch-model";
 import { encoderCandidates } from "../services/export/native-export";
 import { ExportCancelled, runExport } from "../services/export/export-runner";
-import { renderAnnotationsPng } from "../editor/offscreen-render";
+import { renderAnnotationsFrames, renderAnnotationsPng } from "../editor/offscreen-render";
 import { addButton, buttonForKey, defaultBoard, finishTag, restoreBoard, startTag, type ActiveTag, type TagBoard, type TagButton } from "../services/tagging/board";
 import { TaggingBoard } from "./tagging-board";
 import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
@@ -306,6 +306,7 @@ export function Studio({
   }, [runtime]);
 
   const openMedia = async (picked: LocalMediaFile) => {
+    setPitchMode("off"); setPitchGrid(false);
     if (!engine) return;
     setError(null);
     if (activeTagsRef.current.length) finishTags(activeTagsRef.current);
@@ -551,6 +552,7 @@ export function Studio({
             const width = sizeRef.current.width || 1280;
             return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock, calibrations, pass);
           },
+          renderMotion: (annotations,picture,clocks,receive,calibrations,pass) => { const width = sizeRef.current.width || 1280; return renderAnnotationsFrames(annotations, { width, height: width*picture.height/picture.width }, picture, clocks, receive, calibrations, pass); },
           pitchTable: async (source, times) => {
             if (!settings.enabled) return null;
             // Each clip reads its own pitch, so light and camera changes between clips do not matter.
@@ -812,7 +814,7 @@ export function Studio({
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
           {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><LayersPanel store={editor} engine={engine} /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={setPitchMode} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
             editor.apply(update(editor.get().scene.annotations.filter(a => a.layer !== "screen").map(a => a.id), a => ({ ...a, style: { ...a.style, cameraTilt } })));
           }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Used only for graphics drawn where the pitch has not been read; a pitch reading replaces it.</p><details className="graphic-controls"><summary>Source timing</summary><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /></details><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
