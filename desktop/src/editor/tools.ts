@@ -7,7 +7,7 @@ import type {
 } from "../core/contracts/telestration-engine";
 import { defaultControls } from "./geometry";
 import { newId } from "./document";
-import { DEFAULT_DIM, DEFAULT_GLOW, MARKER_FEET } from "./materials";
+import { canMove, DEFAULT_DIM, DEFAULT_GLOW, MARKER_FEET } from "./materials";
 
 export type ToolId =
   | "select"
@@ -143,13 +143,20 @@ export function minimumPoints(tool: ToolId): number {
 
 /** Kinds whose look has an adjustable 3D strength, and what that strength is called. */
 export function depthLabel(kind: AnnotationKind): string | null {
-  if (kind === "pitch_text") return "3D lean";
+  if (kind === "pitch_text") return "3D thickness";
   if (kind === "disc_ring" || kind === "arrow_3d") return "3D thickness";
   if (kind === "zone_3d") return "Wall height";
   return null;
 }
 
+/** New graphics that can move start moving; the analyst can switch it off per graphic. */
 export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
+  const made = build(tool, points, ctx);
+  if (!made || !canMove(made.kind) || made.style.live != null) return made;
+  return { ...made, style: { ...made.style, live: true } } as Annotation;
+}
+
+function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
   const a = points[0];
   const b = points[points.length - 1];
   if (!a || !b) return null;
@@ -238,7 +245,7 @@ export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: Cr
         kind: "pitch_text",
         box: { x: a.x, y: a.y, width: 0.26, height: 0.09, rotation: -8 },
         text: "ZONE",
-        style: { ...style, arrowHeads: "none", depth: 0.6 },
+        style: { ...style, arrowHeads: "none", depth: 0 },
       };
     case "label":
       return {

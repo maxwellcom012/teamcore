@@ -80,6 +80,10 @@ export interface AnnotationStyle {
   readonly innerRing?: boolean;
   /** Spotlight: how dark the rest of the picture becomes, 0..0.85. */
   readonly dim?: number;
+  /** Continuous motion while the graphic is shown (turning ring, flowing arrow, breathing light). */
+  readonly live?: boolean;
+  /** Speed of that motion: 0.5 slow, 1 normal, 2 fast. */
+  readonly liveSpeed?: number;
 }
 
 interface BaseAnnotation {
@@ -112,6 +116,11 @@ export interface PitchCalibration {
   /** Pitch size in metres; the penalty area, goal area and circle are fixed by the laws. */
   readonly pitchLength: number;
   readonly pitchWidth: number;
+  /**
+   * Pitch -> picture matrix (9 numbers) when the reading was made by dragging the pitch lines onto the picture;
+   * `landmarks` and `corners` then list the pinned marks. Absent on older click-marked readings.
+   */
+  readonly matrix?: readonly number[];
   /** Fixed camera: valid for the whole video. Otherwise only around its frame. */
   readonly wholeVideo: boolean;
 }

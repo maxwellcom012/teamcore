@@ -169,3 +169,62 @@ export function dimLevel(sources: ReadonlyArray<{ readonly a: BoxAnnotation; rea
   for (const { a, phase } of sources) level = Math.max(level, clamp(a.style.dim ?? 0, 0, 0.85) * clamp(phase, 0, 1) * clamp(a.style.opacity, 0, 1));
   return level;
 }
+
+
+/** Every looping motion repeats exactly after this many seconds at normal speed, so an export can repeat one short cycle. */
+export const LOOP_SECONDS = 2;
+export const LIVE_SPEEDS = [0.5, 1, 2] as const;
+/** Frames per second at which looping motion is drawn into an exported video. */
+export const MOTION_FPS = 15;
+
+const MOVING = new Set<string>(["neon_ring", "ring", "player_marker", "spotlight", "chevron_arrow", "ribbon_arrow", "lofted_arrow", "formation", "arrow", "curved_arrow", "measurement", "polygon", "zone_3d"]);
+
+/** Kinds that have a continuous motion. */
+export const canMove = (kind: string) => MOVING.has(kind);
+
+export function isLive(a: Annotation): boolean {
+  return canMove(a.kind) && a.style.live === true;
+}
+
+export function liveSpeed(style: AnnotationStyle): number {
+  const wanted = style.liveSpeed ?? 1;
+  return LIVE_SPEEDS.reduce((best, speed) => (Math.abs(speed - wanted) < Math.abs(best - wanted) ? speed : best), 1 as number);
+}
+
+/** Position inside the graphic's motion cycle at this video time, 0..1 (never 1); null when it does not move. */
+export function loopPhase(a: Annotation, time: number | null | undefined): number | null {
+  if (time == null || !Number.isFinite(time) || !isLive(a)) return null;
+  const cycles = (time * liveSpeed(a.style)) / LOOP_SECONDS;
+  const phase = cycles - Math.floor(cycles);
+  return phase >= 1 ? 0 : phase;
+}
+
+/** Seconds after which everything moving in this set looks exactly the same again; 0 when nothing moves. */
+export function loopPeriod(annotations: readonly Annotation[]): number {
+  let period = 0;
+  for (const a of annotations) if (isLive(a)) period = Math.max(period, LOOP_SECONDS / liveSpeed(a.style));
+  return period;
+}
+
+/** 0 -> 1 -> 0 over one cycle, smooth at both ends. */
+export const swell = (phase: number) => 0.5 - 0.5 * Math.cos(Math.PI * 2 * phase);
+
+/** How far a segmented ring has turned (radians): a whole number of segment slots per cycle, so the loop has no jump. */
+export function ringSpin(segments: number, gap: number, phase: number | null): number {
+  if (phase == null || gap <= 0) return 0;
+  const count = Math.max(1, Math.round(segments));
+  const slots = count < 4 ? 1 : Math.round(count / 4);
+  return phase * slots * ((Math.PI * 2) / count);
+}
+
+/** A ring of light spreading out from a marker and fading: its size and strength at this point of the cycle. */
+export function ripple(phase: number): { readonly scale: number; readonly alpha: number } {
+  const p = clamp(phase, 0, 1);
+  return { scale: 1 + 0.5 * p, alpha: 0.6 * (1 - p) ** 1.6 };
+}
+
+/** Brightness (0..1) of a point at `at` (0..1 along a path) while a highlight travels along it. */
+export function flow(at: number, phase: number, width = 0.3): number {
+  const d = Math.abs(((((at - phase) % 1) + 1.5) % 1) - 0.5);
+  return clamp(1 - d / Math.max(0.01, width), 0, 1);
+}
