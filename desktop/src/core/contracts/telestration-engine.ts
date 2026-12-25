@@ -116,11 +116,6 @@ export interface PitchCalibration {
   /** Pitch size in metres; the penalty area, goal area and circle are fixed by the laws. */
   readonly pitchLength: number;
   readonly pitchWidth: number;
-  /**
-   * Pitch -> picture matrix (9 numbers) when the reading was made by dragging the pitch lines onto the picture;
-   * `landmarks` and `corners` then list the pinned marks. Absent on older click-marked readings.
-   */
-  readonly matrix?: readonly number[];
   /** Fixed camera: valid for the whole video. Otherwise only around its frame. */
   readonly wholeVideo: boolean;
 }

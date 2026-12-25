@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import type { Annotation, AnnotationLayer, AnnotationStyle } from "../core/contracts/telestration-engine";
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
@@ -7,27 +8,43 @@ import { useEditorState } from "./editor-stage";
 import { depthLabel, PALETTE, TOOLS, type ToolId } from "./tools";
 import { activeCalibration, measuredSummary, pitchViews, viewFor } from "./pitch-calibration";
 import { StudioIcon } from "../ui/studio-icon";
-import { DEFAULT_GLOW, presetOf, ringLayout, RING_PRESETS } from "./materials";
+import { canMove, liveSpeed, DEFAULT_GLOW, presetOf, ringLayout, RING_PRESETS } from "./materials";
 import { isBroadcastKind } from "./broadcast-shapes";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
 
+const TOOL_GROUPS: ReadonlyArray<{ label: string; icon: ToolId; tools: readonly ToolId[] }> = [
+  { label: "Arrows", icon: "arrow", tools: ["arrow", "curved_arrow", "dashed_arrow", "lofted_arrow", "ribbon_arrow", "chevron_arrow", "arrow_3d", "line", "pen"] },
+  { label: "Rings", icon: "neon_ring", tools: ["neon_ring", "ring", "disc_ring"] },
+  { label: "Areas", icon: "polygon", tools: ["rectangle", "ellipse", "polygon", "zone_3d"] },
+  { label: "Text", icon: "text", tools: ["text", "label", "pitch_text", "player_tag"] },
+];
+
 export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore }) {
   const { canUndo, canRedo, selection } = useEditorState(store);
-  return (
-    <div className="toolbar" role="toolbar" aria-label="Drawing tools">
-      {TOOLS.map((t) => (
-        <button key={t.id} type="button" aria-label={t.label} aria-pressed={tool === t.id} className={`tool-button ${tool === t.id ? "active" : ""}`} onClick={() => onTool(t.id)} title={`${t.label} (${t.key.toUpperCase()})`}>
-          <StudioIcon name={t.id} /><span className="tool-caption">{t.label}</span>
-        </button>
-      ))}
-      <span className="sep" />
-      <button className="icon-button" aria-label="Undo" type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)"><StudioIcon name="undo" /></button>
-      <button className="icon-button" aria-label="Redo" type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)"><StudioIcon name="redo" /></button>
-      <button className="icon-button" aria-label="Duplicate" type="button" disabled={selection.length === 0} onClick={() => dup(store)} title="Duplicate (Ctrl+D)"><StudioIcon name="duplicate" /></button>
-      <button className="icon-button" aria-label="Delete" type="button" disabled={selection.length === 0} onClick={() => store.apply(remove(selection))} title="Delete (Del)"><StudioIcon name="delete" /></button>
-    </div>
-  );
+  const [menu, setMenu] = useState<{ group: typeof TOOL_GROUPS[number]; x: number; y: number } | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    menuRef.current?.querySelector<HTMLButtonElement>("button")?.focus();
+    const close = (e: PointerEvent) => { if (!menuRef.current?.contains(e.target as Node)) setMenu(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setMenu(null); } };
+    const resize = () => setMenu(null);
+    window.addEventListener("pointerdown", close); window.addEventListener("keydown", key, true); window.addEventListener("resize", resize);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", key, true); window.removeEventListener("resize", resize); };
+  }, [menu]);
+  const button = (id: ToolId) => { const t = TOOLS.find(t => t.id === id)!; return <button key={id} type="button" aria-label={t.label} aria-pressed={tool === id} className={`tool-button ${tool === id ? "active" : ""}`} onClick={() => onTool(id)} title={`${t.label} (${t.key.toUpperCase()})`}><StudioIcon name={id} /></button>; };
+  return <div className="toolbar" role="toolbar" aria-label="Drawing tools">
+    {button("select")}
+    {TOOL_GROUPS.map(group => <button key={group.label} type="button" className={`tool-group ${group.tools.includes(tool) ? "active" : ""}`} aria-label={group.label} aria-haspopup="menu" aria-expanded={menu?.group.label === group.label} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu?.group.label === group.label ? null : { group, x: Math.max(8, Math.min(r.left, window.innerWidth-244)), y: r.bottom+6 }); }}><StudioIcon name={group.tools.includes(tool) ? tool : group.icon} /><span>{group.label}</span><small>▾</small></button>)}
+    <span className="sep" />{["formation", "spotlight", "player_marker", "measurement"].map(id => button(id as ToolId))}
+    <span className="sep" />
+    <button className="icon-button" aria-label="Undo" type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)"><StudioIcon name="undo" /></button>
+    <button className="icon-button" aria-label="Redo" type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)"><StudioIcon name="redo" /></button>
+    <button className="icon-button" aria-label="Duplicate" type="button" disabled={!selection.length} onClick={() => dup(store)} title="Duplicate"><StudioIcon name="duplicate" /></button>
+    <button className="icon-button" aria-label="Delete" type="button" disabled={!selection.length} onClick={() => store.apply(remove(selection))} title="Delete"><StudioIcon name="delete" /></button>
+    {menu && createPortal(<div ref={menuRef} className="studio-context-menu tool-menu" role="menu" aria-label={`${menu.group.label} tools`} style={{ left: menu.x, top: menu.y }}><div className="context-heading">{menu.group.label}</div>{menu.group.tools.map(id => { const t = TOOLS.find(t => t.id === id)!; return <button type="button" role="menuitem" key={id} onClick={() => { onTool(id); setMenu(null); }}><StudioIcon name={id} /><span>{t.label}</span><kbd>{t.key.toUpperCase()}</kbd></button>; })}</div>, document.fullscreenElement ?? document.body)}
+  </div>;
 }
 
 function dup(store: EditorStore) {
@@ -43,12 +60,14 @@ export function PropertiesPanel({
   style,
   onStyle,
   textRef,
+  tool,
 }: {
   store: EditorStore;
   engine: VideoEngine;
   style: AnnotationStyle;
   onStyle: (s: AnnotationStyle) => void;
   textRef: RefObject<HTMLInputElement | null>;
+  tool: ToolId;
 }) {
   const { scene, selection } = useEditorState(store);
   const { frame, frameRate } = useVideoState(engine.store);
@@ -59,6 +78,10 @@ export function PropertiesPanel({
   const reading = activeCalibration(scene.calibrations, frame, frameRate);
   const measured = first && followed ? measuredSummary(first, followed) : null;
   const current = first?.style ?? style;
+  const kind = first?.kind ?? (tool === "dashed_arrow" ? "arrow" : tool);
+  const arrow = ["arrow", "curved_arrow", "lofted_arrow", "ribbon_arrow", "chevron_arrow", "arrow_3d"].includes(kind);
+  const hasFill = ["rectangle", "ellipse", "polygon", "zone_3d", "formation", "label", "spotlight", "ring", "neon_ring", "disc_ring", "player_marker"].includes(kind);
+  const hasDash = ["arrow", "line", "curved_arrow", "pen", "polygon", "rectangle", "ellipse", "measurement"].includes(kind);
 
   const setStyle = (patch: Partial<AnnotationStyle>) => {
     onStyle({ ...style, ...patch });
@@ -96,31 +119,31 @@ export function PropertiesPanel({
         Opacity {Math.round(current.opacity * 100)}%
         <input type="range" min={10} max={100} value={Math.round(current.opacity * 100)} {...sliderProps} onChange={(e) => liveStyle({ opacity: Number(e.target.value) / 100 })} />
       </label>
-      <label className="field">
+      {hasFill && <label className="field">
         Fill {Math.round(current.fillOpacity * 100)}%
         <input type="range" min={0} max={100} value={Math.round(current.fillOpacity * 100)} {...sliderProps} onChange={(e) => liveStyle({ fillOpacity: Number(e.target.value) / 100 })} />
-      </label>
-      <div className="row">
+      </label>}
+      {hasDash && <div className="row">
         {(["solid", "dashed", "dotted"] as const).map((d) => (
           <button key={d} type="button" className={current.dash === d ? "active" : ""} onClick={() => setStyle({ dash: d })}>
             {d[0]!.toUpperCase() + d.slice(1)}
           </button>
         ))}
-      </div>
-      <div className="row">
+      </div>}
+      {(["arrow", "curved_arrow"].includes(kind)) && <div className="row">
         {(["none", "end", "both"] as const).map((h) => (
           <button key={h} type="button" className={current.arrowHeads === h ? "active" : ""} onClick={() => setStyle({ arrowHeads: h })}>
             {h === "none" ? "No head" : h === "end" ? "Head →" : "Both ↔"}
           </button>
         ))}
-      </div>
+      </div>}
 
-      <details className="graphic-controls"><summary>Arrow head &amp; shadow</summary>
+      {arrow && <details className="graphic-controls"><summary>Arrow head &amp; shadow</summary>
         <label className="field">Arrow head size {Math.round(current.headSize ?? current.strokeWidth * 5)}px<input aria-label="Arrow head size" type="range" min={6} max={80} value={current.headSize ?? current.strokeWidth * 5} {...sliderProps} onChange={e => liveStyle({ headSize: Number(e.target.value) })} /></label>
         <label className="field">Shadow strength<input aria-label="Shadow strength" type="range" min={0} max={100} value={(current.shadowOpacity ?? 0.4) * 100} {...sliderProps} onChange={e => liveStyle({ shadowOpacity: Number(e.target.value) / 100 })} /></label>
         <label className="field">Shadow softness<input aria-label="Shadow softness" type="range" min={0} max={40} value={current.shadowBlur ?? 8} {...sliderProps} onChange={e => liveStyle({ shadowBlur: Number(e.target.value) })} /></label>
         {(["shadowX", "shadowY"] as const).map(key => <label className="field" key={key}>{key === "shadowX" ? "Shadow horizontal offset" : "Shadow vertical offset"}<input type="range" min={-40} max={40} value={current[key] ?? (key === "shadowY" ? 4 : 0)} {...sliderProps} onChange={e => liveStyle({ [key]: Number(e.target.value) })} /></label>)}
-      </details>
+      </details>}
       {first?.kind === "formation" && <div className="formation-controls">
         <label className="field"><span><input type="checkbox" checked={current.formationFill !== false} onChange={e => setStyle({ formationFill: e.target.checked })} /> Shaded formation area</span></label>
         {followed && <label className="field"><span><input type="checkbox" checked={current.showDistances !== false} onChange={e => setStyle({ showDistances: e.target.checked })} /> Show measured distances (metres)</span></label>}
@@ -128,16 +151,16 @@ export function PropertiesPanel({
         {first.points.map((_, i) => <label className="field" key={`player-${i}`}>Player {i + 1}<input aria-label={`Formation player ${i + 1}`} value={first.playerLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, playerLabels: a.points.map((_, j) => j === i ? e.target.value : a.playerLabels?.[j] ?? "") } : a)} /></label>)}
         {first.points.slice(1).map((_, i) => <label className="field" key={`edge-${i}`}>Link {i + 1} label<input aria-label={`Formation link ${i + 1}`} placeholder="Measured value or tactical label" value={first.edgeLabels?.[i] ?? ""} onChange={e => setAll(a => a.kind === "formation" ? { ...a, edgeLabels: a.points.slice(1).map((_, j) => j === i ? e.target.value : a.edgeLabels?.[j] ?? "") } : a)} /></label>)}
       </div>}
-      {first && isBroadcastKind(first.kind) && (
+      {first && (isBroadcastKind(first.kind) || canMove(first.kind)) && (
         <div className="light-controls">
           <div className="label">Light &amp; motion</div>
-          {(first.kind === "neon_ring" || first.kind === "player_marker" || first.kind === "formation" || first.kind === "spotlight") && (
+          {(first.kind === "neon_ring" || first.kind === "ring" || first.kind === "player_marker" || first.kind === "formation" || first.kind === "spotlight" || first.kind === "ribbon_arrow" || first.kind === "lofted_arrow") && (
             <label className="field">
               Glow {Math.round((current.glow ?? DEFAULT_GLOW) * 100)}%
               <input aria-label="Glow" type="range" min={0} max={100} value={Math.round((current.glow ?? DEFAULT_GLOW) * 100)} {...sliderProps} onChange={(e) => liveStyle({ glow: Number(e.target.value) / 100 })} />
             </label>
           )}
-          {(first.kind === "neon_ring" || first.kind === "player_marker") && (() => {
+          {(first.kind === "neon_ring" || first.kind === "ring" || first.kind === "player_marker") && (() => {
             const layout = ringLayout(current);
             const active = presetOf(current);
             return (
@@ -170,7 +193,11 @@ export function PropertiesPanel({
             </label>
           )}
           <label className="field">Entrance motion (seconds)<input aria-label="Entrance motion" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
-          <p className="hint">Motion follows video time from the graphic's start. 0 = appears at once.</p>
+          {canMove(first.kind) && <>
+            <label className="field"><span><input type="checkbox" aria-label="Continuous motion" checked={current.live === true} onChange={e => setStyle({ live: e.target.checked })} /> Continuous motion</span></label>
+            {current.live && <div className="row" role="group" aria-label="Motion speed">{([0.5,1,2] as const).map(speed => <button key={speed} type="button" className={liveSpeed(current) === speed ? "active" : ""} onClick={() => setStyle({ liveSpeed: speed })}>{speed === 0.5 ? "Slow" : speed === 1 ? "Normal" : "Fast"}</button>)}</div>}
+          </>}
+          <p className="hint">Play the video to see motion. It follows video time and is included in the local export; Pause holds it still.</p>
         </div>
       )}
       {first && depthLabel(first.kind) && (

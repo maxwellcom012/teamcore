@@ -33,9 +33,6 @@ import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
-import { createPlayerTracker, type TrackerSession } from "../services/segmentation/player-tracker";
-import { createTrackStore, createTrackedForeground } from "../services/segmentation/track-store";
-import { TrackingOverlay, TrackingPanel, type TrackMode } from "./tracking";
 import { FrameRatePanel, PeriodPanel, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
 
 export function Studio({
@@ -598,13 +595,6 @@ export function Studio({
 
   const capabilities = runtime.shell.capabilities();
 
-  // Phase 4: SAM 2 tracked players become the real foreground layer.
-  const tracker = useMemo(() => createPlayerTracker(runtime.config.segmentationServiceUrl, runtime.logger), [runtime]);
-  const tracks = useMemo(() => createTrackStore(), []);
-  const [trackMode, setTrackMode] = useState<TrackMode>("off");
-  const [trackSel, setTrackSel] = useState<string | null>(null);
-  const [trackSession, setTrackSession] = useState<TrackerSession | null>(null);
-  const trackVersion = useSyncExternalStore(tracks.subscribe, tracks.version);
   const chromaRef = useRef(chroma);
   chromaRef.current = chroma;
   const chromaForeground = useMemo(
@@ -620,16 +610,7 @@ export function Studio({
     }, 600);
     return () => clearTimeout(timer);
   }, [clipKey, engine]);
-  const foreground = useMemo(
-    () => trackSession
-      ? createTrackedForeground(tracks, () => engine?.frameSource() ?? null)
-      : chroma.enabled
-        ? chromaForeground
-        : runtime.foreground,
-    // version: repaint when masks change
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [trackSession, tracks, engine, runtime, trackVersion, chroma, chromaForeground],
-  );
+  const foreground = chroma.enabled ? chromaForeground : runtime.foreground;
 
   const workspaceSnapshot = useRef({ path: file?.path, activeClip, exportStart, exportEnd, chroma, drawStyle });
   workspaceSnapshot.current = { path: file?.path, activeClip, exportStart, exportEnd, chroma, drawStyle };
@@ -716,7 +697,7 @@ export function Studio({
     action("Freeze frame for drawing", () => { engine?.pause(); setTool("select"); }, !file);
     action("Reset video zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), !file);
     action("Save full-resolution snapshot", () => void exportStill(), !file);
-    action("Read pitch lines (4 points)", () => { openPitch(); engine?.pause(); setPitchMode("mark"); }, !file);
+    action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, !file);
     action("Draw 3D Spotlight (O)", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, !file);
     action(layout.focus ? "Restore panels" : "Focus video", () => setLayout({ ...layout, focus: !layout.focus }));
     action("Import more videos", () => void openFile());
@@ -829,27 +810,12 @@ export function Studio({
         <aside className="inspector-sidebar" data-context="panels" style={{ display: layout.inspector && !layout.focus ? undefined : "none" }}>
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
-          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} /><LayersPanel store={editor} engine={engine} /></>}
-          {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /><details className="advanced"><summary>Advanced player isolation</summary>          {engine && (
-            <TrackingPanel
-              tracker={tracker}
-              store={tracks}
-              engine={engine}
-              path={runtime.native && file ? file.path : null}
-              mode={trackMode}
-              onMode={setTrackMode}
-              selected={trackSel}
-              onSelect={setTrackSel}
-              session={trackSession}
-              onSession={setTrackSession}
-            />
-          )}
-
-</details></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={setPitchMode} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 30}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 30} onChange={e => {
+          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><LayersPanel store={editor} engine={engine} /></>}
+          {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={setPitchMode} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
             editor.apply(update(editor.get().scene.annotations.filter(a => a.layer !== "screen").map(a => a.id), a => ({ ...a, style: { ...a.style, cameraTilt } })));
-          }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Used only for graphics drawn where the pitch has not been read; a pitch reading replaces it.</p><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
+          }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Used only for graphics drawn where the pitch has not been read; a pitch reading replaces it.</p><details className="graphic-controls"><summary>Source timing</summary><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /></details><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
           {panel === "export" && <>
           <div className="card">
             <div className="label">Export MP4 · 16:9 · rendered on this computer</div>
@@ -909,27 +875,12 @@ export function Studio({
                   pitchSetup={pitchSetup}
                   showPitchGrid={pitchGrid}
                   onPitchMode={setPitchMode}
-                  onPitchError={setError}
+                  onPitchError={message => setError(message || null)}
                   onContext={(id, x, y) => setContext({ region: id ? "graphic" : "video", ...(id ? { id } : {}), x, y })}
                 />
               ) : null
             }
-            tracking={
-              engine && file && box.width > 0 && trackSession ? (
-                <TrackingOverlay
-                  tracker={tracker}
-                  store={tracks}
-                  engine={engine}
-                  session={trackSession}
-                  mode={trackMode}
-                  selected={trackSel}
-                  onSelect={setTrackSel}
-                  onError={setError}
-                  width={box.width}
-                  height={box.height}
-                />
-              ) : null
-            }
+
           >
             {activeTags.map((tag) => {
               const button = board.buttons.find((b) => b.id === tag.buttonId);

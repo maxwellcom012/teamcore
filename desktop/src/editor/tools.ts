@@ -206,7 +206,7 @@ function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Anno
         height: Math.abs(b.y - a.y),
         rotation: 0,
       };
-      const extra = tool === "disc_ring" ? { depth: style.depth ?? 0.5 }
+      const extra = tool === "ring" ? { glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 1, gap: style.gap ?? 0 } : tool === "disc_ring" ? { depth: style.depth ?? 0.5 }
         : tool === "neon_ring" ? { glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28 }
         : tool === "spotlight" ? { glow: style.glow ?? DEFAULT_GLOW, dim: style.dim ?? DEFAULT_DIM, motionSeconds: style.motionSeconds ?? 0.4 }
         : {};

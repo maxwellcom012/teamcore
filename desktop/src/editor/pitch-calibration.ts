@@ -32,6 +32,7 @@ export interface PitchSetup {
   readonly pitchLength: number;
   readonly pitchWidth: number;
   readonly wholeVideo: boolean;
+  readonly goalEdge?: "left" | "right" | "top" | "bottom";
 }
 
 export const MAX_MARKS = 8;
@@ -397,4 +398,12 @@ export function measuredSummary(annotation: Annotation, view: PitchView): string
     total += d;
   }
   return points.length > 1 ? `Length ${formatMetres(total)}` : null;
+}
+
+
+/** A visible starting quad: the chosen goal edge faces the goal in the picture, not an ambiguous left/right instruction. */
+export function initialQuad(goalEdge: "left" | "right" | "top" | "bottom" = "left"): Point[] {
+  const around = [{ x: 0.25, y: 0.35 }, { x: 0.7, y: 0.35 }, { x: 0.75, y: 0.72 }, { x: 0.2, y: 0.72 }];
+  const edge = { top: 0, right: 1, bottom: 2, left: 3 }[goalEdge];
+  return around.map((_, i) => around[(edge + i) % 4]!);
 }

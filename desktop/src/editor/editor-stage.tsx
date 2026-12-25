@@ -15,12 +15,12 @@ import {
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { add, newId, saveCalibration, translate, update, type EditorStore } from "./document";
-import { activeCalibration, landmarks, setupProblem, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
+import { activeCalibration, initialQuad, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { entrancePhase } from "./presentation";
 import { BroadcastShape, hasOwnMotion, isBroadcastKind, StageDim } from "./broadcast-shapes";
-import { dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
+import { loopPhase, dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
 
 export function useEditorState(store: EditorStore) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -64,7 +64,7 @@ interface Props {
   onPitchError?: (message: string) => void;
 }
 
-export type PitchMode = "off" | "mark" | "adjust";
+export type PitchMode = "off" | "mark" | "adjust" | "save";
 
 export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
   const video = useVideoState(engine.store);
@@ -79,14 +79,29 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   const W = width;
   const H = height;
   const frame = video.frame;
-  const [marks, setMarks] = useState<Point[]>([]);
+  const [pitchDraft, setPitchDraft] = useState<PitchCalibration | null>(null);
   // Live move of graphics that are also painted outside their own node (stage darkening, raised name cards).
   const [dragShift, setDragShift] = useState<{ ids: readonly string[]; dx: number; dy: number } | null>(null);
   const views = useMemo(() => pitchViews(scene.calibrations), [scene.calibrations]);
   // The pitch reading in force at this moment; new drawings follow it.
   const reading = activeCalibration(scene.calibrations, frame, video.frameRate);
-  const readingView = reading ? views.get(reading.id) ?? null : null;
-  useEffect(() => setMarks([]), [pitchMode]);
+
+  useEffect(() => {
+    if (pitchMode === "mark" && pitchSetup) {
+      setPitchDraft({ id: newId(), frame, landmarks: [...pitchSetup.landmarks], corners: initialQuad(pitchSetup.goalEdge), pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo });
+    } else if (pitchMode === "adjust") setPitchDraft(reading ? { ...reading } : null);
+    else if (pitchMode === "off") setPitchDraft(null);
+    else if (pitchMode === "save") {
+      if (pitchDraft && pitchView(pitchDraft)) {
+        const follow = scene.annotations.filter(a => !a.calibrationId && a.layer !== "screen" && isVisibleAt(a, frame)).map(a => a.id);
+        store.apply(saveCalibration(pitchDraft, follow));
+        onPitchError?.("");
+        onPitchMode?.("off");
+      } else { onPitchError?.("The outline crosses itself or is too flat. Move the four handles until the blue pitch lines match the picture, then Apply reading."); onPitchMode?.("adjust"); }
+    }
+  }, [pitchMode]);
+  const shownPitch = pitchMode !== "off" ? pitchDraft : reading;
+  const shownView = shownPitch ? pitchView(shownPitch) : null;
 
   // Player foreground slot: painted between ground and above-player layers.
   useEffect(() => {
@@ -169,23 +184,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     if ("button" in event.evt && event.evt.button !== 0) return;
     const p = norm();
     if (!p) return;
-    if (pitchMode === "mark") {
-      if (!pitchSetup || setupProblem(pitchSetup)) return;
-      const next = [...marks, p];
-      if (next.length < pitchSetup.landmarks.length) return setMarks(next);
-      const calibration: PitchCalibration = { id: newId(), frame, landmarks: [...pitchSetup.landmarks], corners: next, pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo };
-      setMarks([]);
-      if (!pitchView(calibration)) {
-        onPitchError?.("Those clicks cannot be the chosen pitch marks. Mark them again in the listed order, each exactly on its painted line.");
-        return;
-      }
-      // Ground drawings already on this moment start following the pitch too.
-      const follow = scene.annotations.filter((a) => !a.calibrationId && a.layer !== "screen" && isVisibleAt(a, frame)).map((a) => a.id);
-      store.apply(saveCalibration(calibration, follow));
-      onPitchMode?.("adjust");
-      return;
-    }
-    if (pitchMode === "adjust" && event.target === event.target.getStage()) return;
+    if (pitchMode !== "off") return;
     if (tool === "select") {
       if (event.target === event.target.getStage()) store.select([]);
       return;
@@ -350,7 +349,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
             {dims.length > 0 && <StageDim sources={dims} W={W} H={H} />}
             {items
               .map(({ a, part }) => part === "upper" ? (
-                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} draggable={false} />
+                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} time={video.currentTime} draggable={false} />
               ) : (
                 <AnnotationNode
                   key={a.id}
@@ -361,6 +360,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
                   selected={selection.includes(a.id)}
                   view={viewFor(a, views)}
                   phase={entrancePhase(a, video.currentTime, video.frameRate)}
+                  time={video.currentTime}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
                   onDragStart={() => onDragStart(a)}
@@ -381,42 +381,21 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       })}
 
       <Layer name="ui">
-        {reading && readingView && (showPitchGrid || pitchMode === "adjust") && gridLines(readingView, reading).map((line, i) => (
-          <Line key={`grid-${i}`} points={line.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={2} opacity={0.9} lineJoin="round" listening={false} />
+        {shownPitch && shownView && (showPitchGrid || pitchMode !== "off") && gridLines(shownView, shownPitch).map((line, i) => (
+          <Line key={`grid-${i}`} points={line.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={1.5} opacity={0.8} listening={false} />
         ))}
-        {reading && pitchMode === "adjust" && reading.corners.map((corner, i) => (
-          <Group key={`corner-${reading.id}-${i}`} name="pitch-corner" x={corner.x * W} y={corner.y * H} draggable
-            onMouseDown={(e) => (e.cancelBubble = true)}
-            onDragStart={() => store.begin()}
-            onDragMove={(e) => {
-              const moved = { x: e.target.x() / W, y: e.target.y() / H };
-              const corners = reading.corners.map((c, n) => (n === i ? moved : c));
-              const next = { ...reading, corners };
-              // A position that cannot be a real rectangle is not stored; the corner snaps back on release.
-              if (pitchView(next)) store.preview(saveCalibration(next));
-            }}
-            onDragEnd={(e) => {
-              store.end();
-              const kept = store.get().scene.calibrations?.find((c) => c.id === reading.id)?.corners[i] ?? corner;
-              e.target.position({ x: kept.x * W, y: kept.y * H });
-            }}>
-            <Circle radius={11} fill="rgba(5,9,12,0.85)" stroke="#22d3ee" strokeWidth={2} hitStrokeWidth={14} />
-            <Text x={-11} y={-11} width={22} height={22} text={String(i + 1)} fontSize={12} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" listening={false} />
+        {pitchDraft && pitchMode !== "off" && <>
+          <Line points={pitchDraft.corners.flatMap(p => [p.x * W, p.y * H])} closed stroke={shownView ? "#22d3ee" : "#fb923c"} strokeWidth={2} fill="rgba(34,211,238,0.05)" listening={false} />
+          {pitchDraft.corners.map((corner, i) => <Group key={`pin-${pitchDraft.id}-${i}`} name="pitch-corner" x={corner.x * W} y={corner.y * H} draggable
+            onMouseDown={e => e.cancelBubble = true}
+            onDragMove={e => { const moved = { x: e.target.x() / W, y: e.target.y() / H }; setPitchDraft(current => current ? { ...current, corners: current.corners.map((c,n) => n === i ? moved : c) } : current); }}>
+            <Circle radius={13} fill="#07151c" stroke="#22d3ee" strokeWidth={2} hitStrokeWidth={18} />
+            <Text x={-13} y={-13} width={26} height={26} text={String(i+1)} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" listening={false} />
+          </Group>)}
+          <Group listening={false}><Rect x={W*0.04} y={8} width={W*0.92} height={34} cornerRadius={6} fill="rgba(5,9,12,0.92)" />
+            <Text x={W*0.04} y={8} width={W*0.92} height={34} text={shownView ? "Drag the handles onto the painted corners · check the blue pitch lines · Apply reading" : "Move the handles apart — keep the outline uncrossed"} fontSize={12} fill={shownView ? "#a5f3fc" : "#fdba74"} align="center" verticalAlign="middle" />
           </Group>
-        ))}
-        {pitchMode === "mark" && pitchSetup && (
-          <Group listening={false}>
-            {marks.length > 1 && <Line points={marks.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={2} dash={[6, 4]} />}
-            {marks.map((p, i) => (
-              <Group key={i} x={p.x * W} y={p.y * H}>
-                <Circle radius={11} fill="rgba(5,9,12,0.85)" stroke="#22d3ee" strokeWidth={2} />
-                <Text x={-11} y={-11} width={22} height={22} text={String(i + 1)} fontSize={12} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" />
-              </Group>
-            ))}
-            <Rect x={W * 0.1} y={10} width={W * 0.8} height={34} cornerRadius={6} fill="rgba(5,9,12,0.9)" stroke="#22d3ee" strokeWidth={1} />
-            <Text x={W * 0.1} y={10} width={W * 0.8} height={34} text={`Pitch reading · click mark ${marks.length + 1} of ${pitchSetup.landmarks.length}: ${landmarks().find((l) => l.id === pitchSetup.landmarks[marks.length])?.label ?? ""}`} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" wrap="none" ellipsis />
-          </Group>
-        )}
+        </>}
         {draftAnnotation && (
           <Group opacity={0.8} listening={false}>
             <AnnotationNode a={draftAnnotation} W={W} H={H} selected={false} draggable={false} view={viewFor(draftAnnotation, views)} />
@@ -510,6 +489,7 @@ interface NodeProps {
   selected: boolean;
   draggable: boolean;
   phase?: number;
+  time?: number;
   /** Which part to paint when the graphic is split under and over the players. */
   part?: RenderPart;
   /** Pitch reading this object follows (perspective and metres). */
@@ -522,10 +502,12 @@ interface NodeProps {
 }
 
 /** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, view = null, part = "all" }: NodeProps) {
+export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, time, view = null, part = "all" }: NodeProps) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
+  const live = loopPhase(a, time);
+  const dashOffset = live == null ? 0 : -live * sw * (s.dash === "dashed" ? 6 : 2.2);
   const glow = selected ? { shadowColor: HANDLE, shadowBlur: 10, shadowOpacity: 0.9 } : { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? 0, shadowOpacity: s.shadowOpacity ?? 0, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const hit = Math.max(16, sw + 12);
   const common = {
@@ -547,12 +529,12 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     // Raised twin of a split graphic: painted over the players, never grabbed itself.
     if (part === "upper") return (
       <Group {...position} opacity={s.opacity} listening={false}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} part="upper" />
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part="upper" />
       </Group>
     );
     return (
       <Group {...common} {...position} opacity={s.opacity * (hasOwnMotion(a.kind) ? 1 : phase)}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} view={view} part={part} />
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part={part} />
       </Group>
     );
   }
@@ -564,13 +546,16 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     const nearTip = scaled(cubicAt(p0, c1, c2, p1, 0.96));
     const nearStart = scaled(cubicAt(p0, c1, c2, p1, 0.04));
     const head = s.headSize ?? sw * 3.2;
+    const traveller = live == null ? null : scaled(cubicAt(p0,c1,c2,p1,live));
     return (
       <Group {...common}>
+        {traveller && <Ellipse x={traveller.x} y={traveller.y} radiusX={Math.max(2,sw*0.55)} radiusY={Math.max(2,sw*0.55)} fill="#fff" opacity={Math.sin(Math.PI*(live??0))} shadowColor={s.stroke} shadowBlur={8} shadowOpacity={0.7} listening={false} />}
         <Path
           data={`M ${p0.x * W} ${p0.y * H} C ${c1.x * W} ${c1.y * H} ${c2.x * W} ${c2.y * H} ${p1.x * W} ${p1.y * H}`}
           stroke={s.stroke}
           strokeWidth={sw}
           dash={dash}
+          dashOffset={dashOffset}
           lineCap="round"
           hitStrokeWidth={hit}
           {...glow}
@@ -582,14 +567,17 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   }
 
   if (a.kind === "arrow" || a.kind === "line") {
+    const p0 = a.points[0]!, p1 = a.points[a.points.length-1]!;
     return (
       <Group {...common}>
+        {live != null && s.dash === "solid" && <Ellipse x={(p0.x+(p1.x-p0.x)*live)*W} y={(p0.y+(p1.y-p0.y)*live)*H} radiusX={Math.max(2,sw*0.55)} radiusY={Math.max(2,sw*0.55)} fill="#fff" opacity={Math.sin(Math.PI*live)} shadowColor={s.stroke} shadowBlur={8} shadowOpacity={0.7} listening={false} />}
         <Arrow
           points={[...px(a.points[0]!), ...px(a.points[a.points.length - 1]!)]}
           stroke={s.stroke}
           fill={s.stroke}
           strokeWidth={sw}
           dash={dash}
+          dashOffset={dashOffset}
           lineCap="round"
           pointerLength={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
           pointerWidth={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
@@ -610,6 +598,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
           stroke={s.stroke}
           strokeWidth={sw}
           dash={dash}
+          dashOffset={dashOffset}
           tension={a.kind === "pen" ? 0.35 : 0}
           lineCap="round"
           lineJoin="round"

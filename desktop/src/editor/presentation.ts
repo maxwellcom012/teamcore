@@ -2,7 +2,7 @@ import type { Annotation } from '../core/contracts/telestration-engine';
 import type { Point } from '../core/contracts/telestration-engine';
 
 /** Manual visual foreshortening only: not a calibrated camera or metre measurement. */
-export function cameraSquash(angle = 30): number {
+export function cameraSquash(angle = 32): number {
   return Math.sin(Math.min(90, Math.max(15, angle)) * Math.PI / 180);
 }
 /** Sample a timed entrance in a small, deterministic set of phases shared by export and preview. */

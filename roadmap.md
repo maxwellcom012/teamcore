@@ -1,3 +1,10 @@
+## Desktop Studio — review before Axis 3 — 25 December 2026
+- [ ] Replace ordered pitch clicks with a draggable outline, align/verify/apply, no silent guessing of metres.
+- [ ] Clean Effects and contextual graphic settings; compact grouped drawing tools; review all four tabs.
+- [ ] Continuous motion and modern broadcast graphics in preview AND local export, without per-frame editor capture.
+- [ ] Exercise pitch reading, every tool family and four tabs on supplied footage; run desktop tests, typecheck and local MP4 export.
+- [ ] Installed Windows/macOS testing awaits a native device/runner. Do not start Axis 3 or trigger sync.
+
 ## Desktop Studio — Axis 2: broadcast light materials — 24 December 2026
 - [x] Neon rings: halo + tube + white-hot centre, eight ring styles, segments/gap/rotation/inner ring, sweep-in entrance.
 - [x] 3D Spotlight: soft beam and pool with no edge, adjustable darkening of the rest of the picture (one pass for all spotlights).
