@@ -266,7 +266,7 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   else if (silenceIndex >= 0) args.push("-map", `${silenceIndex}:a:0`);
   args.push(...plan.encoder.args, "-g", String(Math.round(plan.frameRate * 2)), "-video_track_timescale", "90000");
   if (plan.source.hasAudio || silenceIndex >= 0) args.push("-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
-  args.push("-movflags", "+faststart", "-progress", "pipe:1", "-nostats", plan.output);
+  args.push("-t", seconds(plan.duration), "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", plan.output);
   return args;
 }
 

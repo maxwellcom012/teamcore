@@ -73,5 +73,7 @@ describe("continuous graphics", () => {
     expect(args[args.indexOf("-filter_complex")+1]).toContain("setpts=PTS+3.000/TB");
     expect(args[args.indexOf("-filter_complex")+1]).toContain("between(t,3.000,20.000)");
     expect(args).toContain("0:a:0");
+    expect(args.lastIndexOf("-t")).toBeGreaterThan(args.indexOf("-filter_complex"));
+    expect(args[args.lastIndexOf("-t")+1]).toBe("60.000");
   });
 });
