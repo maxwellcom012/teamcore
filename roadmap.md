@@ -6,7 +6,7 @@
 - [x] Interactive check on supplied footage: four-handle alignment/apply/adjust/cancel; 24 drawing tools; Effects/Graphics/Settings/Export. Offscreen animated overlay and native eight-second H.264 1920×1080 60fps export inspected.
 - [ ] Installed Windows/macOS testing and new EXE/DMG await a native device/runner. Do not start Axis 3 or trigger sync.
 
-Verification: 103 tests passed in the earlier full run; final rerun below. The eight-second three-graphic export took 6.75 seconds preparing sixty Full HD motion frames and 7.45 seconds encoding on this Linux sandbox with software encoding; not a Windows/macOS hardware guarantee. Pixel motion is 15fps within a 60fps video. Pitch interaction used known test corners, not certified measurements of the match. Camera/player auto-tracking is not implemented. Browser check used an isolated local test session, not real account sign-in. Temporary verification pages removed after checking.
+Verification: final rerun passed all 103 desktop tests, desktop typecheck and production Vite bundle. The eight-second three-graphic export took 6.75 seconds preparing sixty Full HD motion frames and 7.45 seconds encoding on this Linux sandbox with software encoding; not a Windows/macOS hardware guarantee. Pixel motion is 15fps within a 60fps video. Pitch interaction used known test corners, not certified measurements of the match. Camera/player auto-tracking is not implemented. Browser check used an isolated local test session, not real account sign-in. Temporary verification pages removed after checking.
 
 ## Desktop Studio — Axis 2: broadcast light materials — 24 December 2026
 - [x] Neon rings: halo + tube + white-hot centre, eight ring styles, segments/gap/rotation/inner ring, sweep-in entrance.
