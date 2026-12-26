@@ -138,7 +138,7 @@ export function PropertiesPanel({
         ))}
       </div>}
 
-      {arrow && <details className="graphic-controls"><summary>Arrow head &amp; shadow</summary>
+      {arrow && kind !== "chevron_arrow" && <details className="graphic-controls"><summary>Arrow head &amp; shadow</summary>
         <label className="field">Arrow head size {Math.round(current.headSize ?? current.strokeWidth * 5)}px<input aria-label="Arrow head size" type="range" min={6} max={80} value={current.headSize ?? current.strokeWidth * 5} {...sliderProps} onChange={e => liveStyle({ headSize: Number(e.target.value) })} /></label>
         <label className="field">Shadow strength<input aria-label="Shadow strength" type="range" min={0} max={100} value={(current.shadowOpacity ?? 0.4) * 100} {...sliderProps} onChange={e => liveStyle({ shadowOpacity: Number(e.target.value) / 100 })} /></label>
         <label className="field">Shadow softness<input aria-label="Shadow softness" type="range" min={0} max={40} value={current.shadowBlur ?? 8} {...sliderProps} onChange={e => liveStyle({ shadowBlur: Number(e.target.value) })} /></label>
@@ -192,7 +192,7 @@ export function PropertiesPanel({
               <input aria-label="Darken the rest of the picture" type="range" min={0} max={85} value={Math.round((current.dim ?? 0) * 100)} {...sliderProps} onChange={(e) => liveStyle({ dim: Number(e.target.value) / 100 })} />
             </label>
           )}
-          <label className="field">Entrance motion (seconds)<input aria-label="Entrance motion" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>
+          {isBroadcastKind(first.kind) && <label className="field">Entrance motion (seconds)<input aria-label="Entrance motion" type="number" min={0} max={2} step={0.1} value={current.motionSeconds ?? 0} onChange={e => setStyle({ motionSeconds: Math.min(2, Math.max(0, Number(e.target.value))) })} /></label>}
           {canMove(first.kind) && <>
             <label className="field"><span><input type="checkbox" aria-label="Continuous motion" checked={current.live === true} onChange={e => setStyle({ live: e.target.checked })} /> Continuous motion</span></label>
             {current.live && <div className="row" role="group" aria-label="Motion speed">{([0.5,1,2] as const).map(speed => <button key={speed} type="button" className={liveSpeed(current) === speed ? "active" : ""} onClick={() => setStyle({ liveSpeed: speed })}>{speed === 0.5 ? "Slow" : speed === 1 ? "Normal" : "Fast"}</button>)}</div>}
@@ -200,7 +200,7 @@ export function PropertiesPanel({
           <p className="hint">Play the video to see motion. It follows video time and is included in the local export; Pause holds it still.</p>
         </div>
       )}
-      {first && depthLabel(first.kind) && (
+      {first && depthLabel(first.kind) && !(first.kind === "pitch_text" && followed) && (
         <label className="field">
           {depthLabel(first.kind)} {Math.round((current.depth ?? 0.6) * 100)}%
           <input type="range" min={0} max={100} value={Math.round((current.depth ?? 0.6) * 100)} {...sliderProps} onChange={(e) => liveStyle({ depth: Number(e.target.value) / 100 })} />

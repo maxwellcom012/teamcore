@@ -366,8 +366,8 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null
   const h = a.box.height * H;
 
   if (a.kind === "ring" || a.kind === "neon_ring" || a.kind === "disc_ring") {
-    const lean = s.cameraTilt == null ? 1 : manual / 0.5;
-    const f = ringFrame(a.box, { x: w / 2, y: view ? h / 2 : (h / 2) * lean }, w / 2, (h / 2) * lean, W, H, view);
+    const lean = manual / 0.5;
+    const f = ringFrame(a.box, { x: w / 2, y: h / 2 }, w / 2, (h / 2) * lean, W, H, view);
     const full = f.arc(0, TURN, 1, 48);
     const centre = { x: f.cx, y: f.cy };
     const gradient = { fillRadialGradientStartPoint: centre, fillRadialGradientEndPoint: centre, fillRadialGradientStartRadius: 0, fillRadialGradientEndRadius: Math.max(f.rx, 1) };

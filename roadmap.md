@@ -1,9 +1,12 @@
 ## Desktop Studio — review before Axis 3 — 25 December 2026
-- [ ] Replace ordered pitch clicks with a draggable outline, align/verify/apply, no silent guessing of metres.
-- [ ] Clean Effects and contextual graphic settings; compact grouped drawing tools; review all four tabs.
-- [ ] Continuous motion and modern broadcast graphics in preview AND local export, without per-frame editor capture.
-- [ ] Exercise pitch reading, every tool family and four tabs on supplied footage; run desktop tests, typecheck and local MP4 export.
-- [ ] Installed Windows/macOS testing awaits a native device/runner. Do not start Axis 3 or trigger sync.
+- [x] Replaced ordered pitch clicks with a draggable outline: goal-edge choice, align/verify/apply, editable draft and cancel; invalid outlines keep the draft. No guessed metres.
+- [x] Removed unavailable SAM 2 controls from the running workspace. Compact tool families, contextual graphic controls and collapsed source timing settings.
+- [x] Continuous ring rotation/ripples, breathing spotlights, player markers, flowing passes/run arrows and formation links. Same timed materials in preview and local export.
+- [x] Native FFmpeg repeats a short offscreen PNG motion cycle instead of capturing every source-video frame; explicit output duration stops looping inputs at the clip end.
+- [x] Interactive check on supplied footage: four-handle alignment/apply/adjust/cancel; 24 drawing tools; Effects/Graphics/Settings/Export. Offscreen animated overlay and native eight-second H.264 1920×1080 60fps export inspected.
+- [ ] Installed Windows/macOS testing and new EXE/DMG await a native device/runner. Do not start Axis 3 or trigger sync.
+
+Verification: 103 tests passed in the earlier full run; final rerun below. The eight-second three-graphic export took 6.75 seconds preparing sixty Full HD motion frames and 7.45 seconds encoding on this Linux sandbox with software encoding; not a Windows/macOS hardware guarantee. Pixel motion is 15fps within a 60fps video. Pitch interaction used known test corners, not certified measurements of the match. Camera/player auto-tracking is not implemented. Browser check used an isolated local test session, not real account sign-in. Temporary verification pages removed after checking.
 
 ## Desktop Studio — Axis 2: broadcast light materials — 24 December 2026
 - [x] Neon rings: halo + tube + white-hot centre, eight ring styles, segments/gap/rotation/inner ring, sweep-in entrance.

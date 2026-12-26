@@ -177,7 +177,7 @@ export const LIVE_SPEEDS = [0.5, 1, 2] as const;
 /** Frames per second at which looping motion is drawn into an exported video. */
 export const MOTION_FPS = 15;
 
-const MOVING = new Set<string>(["neon_ring", "ring", "player_marker", "spotlight", "chevron_arrow", "ribbon_arrow", "lofted_arrow", "formation", "arrow", "curved_arrow", "polygon", "zone_3d"]);
+const MOVING = new Set<string>(["neon_ring", "ring", "player_marker", "spotlight", "chevron_arrow", "ribbon_arrow", "lofted_arrow", "formation", "arrow", "curved_arrow", "zone_3d"]);
 
 /** Kinds that have a continuous motion. */
 export const canMove = (kind: string) => MOVING.has(kind);
