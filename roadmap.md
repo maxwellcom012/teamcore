@@ -1,3 +1,9 @@
+## Desktop Studio — Axis 4: media library and desktop behaviour — 26 December 2026
+- [x] Match videos bin (pictures, clip counts, filter, remove, find a moved file), clip search, rename, duplicate, drag clips between folders and in the export order, drop videos on the window.
+- [x] Right-click menus per area with icons, shortcuts and colour swatches; questions before deleting; browser keys and page zoom blocked; workspace arrangements; messages shown over any layout.
+- [x] Verified: 134 tests, typecheck, production build, browser run with two videos (10 checks) and the Axis 3 run again.
+- [ ] Not tried on an installed Windows/macOS copy: dropping files on the window, finding a moved file, missing-file warning. All four axes are done; sync waits for Mohamed's word.
+
 ## Desktop Studio — Axis 3: timing, pauses, follow, slides + interface redesign — 26 December 2026
 - [x] Pause blocks (freeze frame), a timeline row per graphic, key points to follow a player, title slides and clip-name captions — in editor and export.
 - [x] Interface redesigned (dark glass panels, icon rail, TC mark and app icon); graphics redrawn with motion.

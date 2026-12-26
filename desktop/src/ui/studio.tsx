@@ -1,5 +1,7 @@
-import { ContextMenu, type MenuTarget, type MenuAction } from "./context-menu";
-import { DEFAULT_LAYOUT, ResizeHandle, useWorkspace, WorkspaceControls } from "./workspace";
+import { ConfirmDialog, ContextMenu, type Confirmation, type MenuItem, type MenuTarget, type MenuAction } from "./context-menu";
+import { DEFAULT_LAYOUT, PRESET_NAMES, presetLayout, ResizeHandle, useWorkspace, WorkspaceControls, type WorkspacePreset } from "./workspace";
+import { useClipDrag } from "./clip-drag";
+import { ClipThumb, VideoThumb } from "./clip-thumb";
 import { sceneFile } from "../editor/scene-persistence";
 import { duplicate, remove, reorder, update } from "../editor/document";
 import type { CSSProperties } from "react";
@@ -26,7 +28,7 @@ import { renderAnnotationsFrames, renderAnnotationsPng } from "../editor/offscre
 import { addButton, buttonForKey, defaultBoard, finishTag, restoreBoard, startTag, type ActiveTag, type TagBoard, type TagButton } from "../services/tagging/board";
 import { TaggingBoard } from "./tagging-board";
 import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
-import { addSlide, patchSlide, placeClip, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
+import { dropClip, duplicateClip, filterClips, relinkSource, removeSource, renameClip, sourceUse, addSlide, patchSlide, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
 import { createHoldStore, useHold, usePausePlayback } from "../editor/hold";
 import { addPause, DEFAULT_PAUSE_SECONDS, pausesOf } from "../editor/timing";
@@ -73,6 +75,14 @@ export function Studio({
   const [closedFolders, setClosedFolders] = useState<readonly string[]>([]);
   const [activeClip, setActiveClip] = useState<string | null>(null);
   const [newFolder, setNewFolder] = useState("");
+  const [clipQuery, setClipQuery] = useState("");
+  const [sourceFilter, setSourceFilter] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState<{ kind: "clip" | "folder"; id: string; value: string } | null>(null);
+  const [confirm, setConfirm] = useState<Confirmation | null>(null);
+  const [dropping, setDropping] = useState(false);
+  /** What is known about each remembered video's file: a playable address, or that it is gone. */
+  const [sourceInfo, setSourceInfo] = useState<Record<string, { url?: string; missing?: boolean }>>({});
+  const newFolderRef = useRef<HTMLInputElement | null>(null);
   const ticked = useMemo(() => selectedClips(library), [library]);
   const [exporting, setExporting] = useState(false);
   const captureActive = useRef(false);
@@ -370,6 +380,13 @@ export function Studio({
     });
   };
 
+  /** Brings several videos into the library; the first one ends up open. */
+  const importFiles = async (files: readonly LocalMediaFile[]) => {
+    for (const source of [...files].reverse()) { if (captureActive.current) break; await openMedia(source); }
+  };
+  const importRef = useRef(importFiles);
+  importRef.current = importFiles;
+
   const openFile = async () => {
     if (captureActive.current || importing) return;
     setImporting(true);
@@ -377,7 +394,7 @@ export function Studio({
       if (runtime.shell.pickVideoFiles) {
         const picked = await runtime.shell.pickVideoFiles();
         if (!picked.ok) return setError(picked.error.userMessage);
-        for (const source of picked.value) { if (captureActive.current) break; await openMedia(source); }
+        await importFiles(picked.value);
       } else {
         const picked = await runtime.shell.pickVideoFile();
         if (!picked.ok) return setError(picked.error.userMessage);
@@ -692,49 +709,223 @@ export function Studio({
     }).catch(() => setError("Close protection could not be enabled; use Save workspace before closing."));
     return () => { cancelled = true; unlisten?.(); };
   }, [runtime.native]);
+  // Videos dragged from the computer onto the window are imported like picked ones.
+  useEffect(() => {
+    if (!runtime.shell.onFileDrop) return;
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    void runtime.shell.onFileDrop((event) => {
+      if (event.type !== "drop") return setDropping(event.type === "over" && !captureActive.current);
+      setDropping(false);
+      if (captureActive.current) return setError("Finish or cancel the export before importing videos.");
+      if (!event.files.length) return setError(event.skipped ? "Only video files can be imported (MP4, MOV, MKV, M4V, AVI, WebM)." : null);
+      setImporting(true);
+      void importRef.current(event.files).finally(() => setImporting(false));
+    }).then((unlisten) => { if (cancelled) unlisten(); else stop = unlisten; }).catch(() => undefined);
+    return () => { cancelled = true; stop?.(); };
+  }, [runtime]);
+
+  // Finds each remembered video on disk once, for its picture and to flag a moved file.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!runtime.shell.canReopenByPath()) return;
+    for (const entry of recent) {
+      if (asked.current.has(entry.path)) continue;
+      asked.current.add(entry.path);
+      void runtime.shell.openPath(entry.path).then((found) => {
+        setSourceInfo((info) => ({ ...info, [entry.path]: found.ok && found.value.sizeBytes != null ? { url: found.value.sourceUrl } : { missing: true } }));
+      });
+    }
+  }, [recent, runtime]);
+  const sourceUrl = (path: string) => sources.current.get(path)?.sourceUrl ?? sourceInfo[path]?.url ?? (file?.path === path ? file.sourceUrl : null);
+
+  const visibleClips = useMemo(() => new Set(filterClips(library, { query: clipQuery, sourcePath: sourceFilter }).map((c) => c.id)), [library, clipQuery, sourceFilter]);
+  const filtering = clipQuery.trim() !== "" || sourceFilter != null;
+  const manySources = useMemo(() => new Set(library.clips.filter((c) => !c.slide).map((c) => c.file.path)).size > 1, [library.clips]);
+
+  const drag = useClipDrag((id, place, target) => {
+    // In the export strip a clip only changes place; in the folder list it also joins the folder it lands in.
+    setLibrary((lib) => dropClip(lib, id, place, target.closest(".clip-strip") != null));
+    if (place.folderId) setClosedFolders((closed) => closed.filter((f) => f !== place.folderId));
+  }, exporting);
+
+  const commitRename = () => {
+    const edit = renaming;
+    setRenaming(null);
+    if (!edit) return;
+    try {
+      if (edit.kind === "clip") setLibrary(renameClip(library, edit.id, edit.value));
+      else {
+        const before = library.folders.find((f) => f.id === edit.id)?.name;
+        setLibrary(renameFolder(library, edit.id, edit.value));
+        // An event button that still carries the folder's name follows it.
+        if (before) setBoard((b) => ({ ...b, buttons: b.buttons.map((button) => (button.folderId === edit.id && button.label === before ? { ...button, label: edit.value.trim() } : button)) }));
+      }
+      setError(null);
+    } catch (cause) { setError(message(cause, "The name could not be changed.")); }
+  };
+  const renameInput = (label: string) => renaming && (
+    <input className="rename-input" aria-label={label} autoFocus value={renaming.value} data-no-drag
+      onFocus={(e) => e.currentTarget.select()}
+      onChange={(e) => setRenaming({ ...renaming, value: e.target.value })}
+      onBlur={commitRename}
+      onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") commitRename(); else if (e.key === "Escape") setRenaming(null); }} />
+  );
+
+  const removeVideo = (path: string, key: string, name: string) => {
+    const use = sourceUse(library, path);
+    const run = () => { setLibrary((lib) => removeSource(lib, path)); runtime.mediaIndex.remove(key); if (sourceFilter === path) setSourceFilter(null); };
+    setConfirm({
+      title: "Remove this video from the library?",
+      text: use.clips ? `${name} and the ${use.clips} ${use.clips === 1 ? "clip" : "clips"} cut from it leave the library. The video file itself stays on this computer.` : `${name} leaves the library. The video file itself stays on this computer.`,
+      action: use.clips ? `Remove video and ${use.clips} ${use.clips === 1 ? "clip" : "clips"}` : "Remove video",
+      run,
+    });
+  };
+  const deleteFolder = (folderId: string) => {
+    const folder = library.folders.find((f) => f.id === folderId);
+    if (!folder) return;
+    const count = library.clips.filter((c) => c.folderId === folderId).length;
+    const run = () => setLibrary((lib) => removeFolder(lib, folderId));
+    if (!count) return run();
+    setConfirm({ title: `Delete the folder “${folder.name}”?`, text: `Its ${count} ${count === 1 ? "clip is" : "clips are"} deleted with it. The videos they were cut from are not touched.`, action: `Delete folder and ${count} ${count === 1 ? "clip" : "clips"}`, run });
+  };
+  /** A moved or renamed video: choose where it is now; its clips and drawings follow. */
+  const relinkVideo = async (oldPath: string, oldKey: string) => {
+    const picked = await runtime.shell.pickVideoFile();
+    if (!picked.ok) return setError(picked.error.userMessage);
+    if (!picked.value) return;
+    const next = picked.value;
+    try {
+      const probed = processor?.available ? await runtime.mediaProcessor.probe(next) : null;
+      const duration = probed?.ok && probed.value.durationSeconds > 0 ? probed.value.durationSeconds : undefined;
+      setLibrary(relinkSource(library, oldPath, next, duration));
+      const newKey = mediaKey(next);
+      const drawings = await kv.read(sceneFile(oldKey)).catch(() => null);
+      if (drawings && !(await kv.read(sceneFile(newKey)).catch(() => null))) await kv.write(sceneFile(newKey), JSON.stringify({ ...JSON.parse(drawings), clipKey: newKey }));
+      const old = runtime.mediaIndex.get(oldKey);
+      if (old) {
+        runtime.mediaIndex.upsert({ ...old, key: newKey, path: next.path, name: next.name, sizeBytes: next.sizeBytes ?? null, modifiedAt: next.modifiedAt ?? null, ...(duration ? { durationSeconds: duration } : {}) });
+        runtime.mediaIndex.remove(oldKey);
+      }
+      sources.current.set(next.path, next);
+      setSourceInfo((info) => ({ ...info, [next.path]: { url: next.sourceUrl } }));
+      if (sourceFilter === oldPath) setSourceFilter(next.path);
+      setError(null);
+    } catch (cause) { setError(message(cause, "The video could not be linked again.")); }
+  };
+
+  // A message stays long enough to read, then leaves by itself.
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(null), 12000);
+    return () => clearTimeout(timer);
+  }, [error]);
+
   const menuActions: MenuAction[] = [];
-  const action = (label: string, run: () => void, disabled = false, danger = false) => menuActions.push({ label, run, disabled: exporting || disabled, danger });
+  const action = (label: string, run: () => void, options: Partial<Omit<MenuItem, "label" | "run">> = {}) => menuActions.push({ label, run, ...options, disabled: exporting || !!options.disabled });
+  const sep = () => menuActions.push({ separator: true });
+  const showPanel = (tab: typeof panel) => { setPanel(tab); setLayout({ ...layout, inspector: true, focus: false }); };
+  let menuTitle: string | undefined;
   const selectedGraphic = context?.id ? editor.get().scene.annotations.find(a => a.id === context.id) : null;
   const contextClip = context?.id ? library.clips.find(c => c.id === context.id) : null;
+  const contextSource = context?.region === "source" ? recent.find(e => e.path === context.id) : null;
+  const contextFolder = context?.region === "folder" ? library.folders.find(f => f.id === context.id) : null;
+  const panelNames = { media: "Media library", inspector: "Inspector", timeline: "Timeline", tools: "Drawing tools", tagging: "Tagging board" } as const;
   if (context?.region === "graphic" && selectedGraphic) {
     const ids = [selectedGraphic.id];
-    action("Edit graphic", () => { editor.select(ids); setPanel("inspector"); setLayout({ ...layout, inspector: true, focus: false }); });
-    for (const color of PALETTE.slice(0, 6)) action(`Color ${color}`, () => editor.apply(update(ids, a => ({ ...a, style: { ...a.style, stroke: color } }))), selectedGraphic.locked);
-    action("Behind players", () => editor.apply(update(ids, a => ({ ...a, layer: "ground" }))));
-    action("Above players", () => editor.apply(update(ids, a => ({ ...a, layer: "above" }))));
+    menuTitle = selectedGraphic.kind.replace(/_/g, " ");
+    action("Edit graphic", () => { editor.select(ids); showPanel("inspector"); }, { icon: "settings" });
+    menuActions.push({ swatches: PALETTE.slice(0, 8), label: "Colour", current: selectedGraphic.style.stroke, disabled: exporting || !!selectedGraphic.locked, pick: (color) => editor.apply(update(ids, a => ({ ...a, style: { ...a.style, stroke: color } }))) });
+    sep();
+    action("Behind players", () => editor.apply(update(ids, a => ({ ...a, layer: "ground" }))), { checked: selectedGraphic.layer === "ground" });
+    action("Above players", () => editor.apply(update(ids, a => ({ ...a, layer: "above" }))), { checked: selectedGraphic.layer === "above" });
     action("Bring to front", () => editor.apply(reorder(ids, "front")));
-    action("Duplicate graphic", () => { const copied = duplicate(ids); editor.apply(copied.change); editor.select(copied.newIds); });
-    action(selectedGraphic.locked ? "Unlock graphic" : "Lock graphic", () => editor.apply(update(ids, a => ({ ...a, locked: !a.locked }))));
-    action("Delete graphic", () => editor.apply(remove(ids)), selectedGraphic.locked, true);
+    action("Send to back", () => editor.apply(reorder(ids, "back")));
+    sep();
+    action("Duplicate", () => { const copied = duplicate(ids); editor.apply(copied.change); editor.select(copied.newIds); }, { hint: "Ctrl+D" });
+    action(selectedGraphic.locked ? "Unlock" : "Lock", () => editor.apply(update(ids, a => ({ ...a, locked: !a.locked }))));
+    sep();
+    action("Delete graphic", () => editor.apply(remove(ids)), { disabled: !!selectedGraphic.locked, danger: true, hint: "Del" });
   } else if (context?.region === "clip" && contextClip) {
-    action("Open clip", () => void openClip(contextClip));
+    menuTitle = contextClip.name;
+    action(contextClip.slide ? "Edit title slide" : "Open clip", () => void openClip(contextClip), { icon: contextClip.slide ? "slide" : "film" });
+    action("Rename", () => setRenaming({ kind: "clip", id: contextClip.id, value: contextClip.name }), { disabled: !layout.media || layout.focus });
+    action("Duplicate", () => { try { setLibrary(duplicateClip(library, contextClip.id, crypto.randomUUID())); } catch (e) { setError(message(e, "The clip could not be copied.")); } });
     const time = engine?.currentTime() ?? 0;
-    const canSplit = file?.path === contextClip.file.path && time - contextClip.start >= 0.5 && contextClip.end - time >= 0.5;
-    action("Split clip at playhead", () => { try { setLibrary(splitClip(library, contextClip.id, time, crypto.randomUUID())); } catch (e) { setError(message(e, "The clip could not be split.")); } }, !canSplit);
-    for (const folder of library.folders.filter(f => f.id !== contextClip.folderId)) action(`Move to ${folder.name}`, () => setLibrary(patchClip(library, contextClip.id, { folderId: folder.id })));
-    action(contextClip.selected ? "Remove from export" : "Include in export", () => setLibrary(patchClip(library, contextClip.id, { selected: !contextClip.selected })));
-    action("Export only this clip", () => { setLibrary(patchClip(selectClips(library, false), contextClip.id, { selected: true })); setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); });
-    action("Delete tagged clip", () => setLibrary(removeClip(library, contextClip.id)), false, true);
+    const canSplit = !contextClip.slide && file?.path === contextClip.file.path && time - contextClip.start >= 0.5 && contextClip.end - time >= 0.5;
+    action("Split at playhead", () => { try { setLibrary(splitClip(library, contextClip.id, time, crypto.randomUUID())); } catch (e) { setError(message(e, "The clip could not be split.")); } }, { disabled: !canSplit });
+    sep();
+    for (const folder of library.folders.filter(f => f.id !== contextClip.folderId)) action(`Move to ${folder.name}`, () => setLibrary(dropClip(library, contextClip.id, { folderId: folder.id, after: true })));
+    sep();
+    action("Include in export", () => setLibrary(patchClip(library, contextClip.id, { selected: !contextClip.selected })), { checked: contextClip.selected });
+    action("Export only this clip", () => { setLibrary(patchClip(selectClips(library, false), contextClip.id, { selected: true })); showPanel("export"); }, { icon: "export" });
+    sep();
+    action("Delete clip", () => setLibrary(removeClip(library, contextClip.id)), { danger: true });
+  } else if (context?.region === "source" && contextSource) {
+    const open = file?.path === contextSource.path;
+    const use = sourceUse(library, contextSource.path);
+    menuTitle = contextSource.name;
+    action("Open video", () => void reopen(contextSource.path), { icon: "film", disabled: open || (!runtime.shell.canReopenByPath() && !sources.current.has(contextSource.path)) });
+    action(`Show only its clips (${use.clips})`, () => setSourceFilter(sourceFilter === contextSource.path ? null : contextSource.path), { checked: sourceFilter === contextSource.path, disabled: !use.clips && sourceFilter !== contextSource.path });
+    sep();
+    if (runtime.shell.canReopenByPath()) action("Find the moved file…", () => void relinkVideo(contextSource.path, contextSource.key), { disabled: open });
+    action("Remove from library", () => removeVideo(contextSource.path, contextSource.key, contextSource.name), { danger: true, disabled: open });
+  } else if (context?.region === "folder" && contextFolder) {
+    const clips = library.clips.filter(c => c.folderId === contextFolder.id);
+    menuTitle = contextFolder.name;
+    action("Save new clips here", () => setSaveFolder(contextFolder.id), { checked: saveFolder === contextFolder.id });
+    action("Rename folder", () => setRenaming({ kind: "folder", id: contextFolder.id, value: contextFolder.name }));
+    sep();
+    action("Tick all its clips", () => setLibrary(selectClips(library, true, contextFolder.id)), { disabled: !clips.length });
+    action("Untick all its clips", () => setLibrary(selectClips(library, false, contextFolder.id)), { disabled: !clips.length });
+    action("Add a title slide here", () => { const id = crypto.randomUUID(); try { setLibrary(addSlide(library, { id, folderId: contextFolder.id, title: contextFolder.name })); setActiveClip(id); showPanel("export"); } catch (e) { setError(message(e, "The slide could not be added.")); } }, { icon: "slide" });
+    sep();
+    action("Delete folder", () => deleteFolder(contextFolder.id), { danger: true, disabled: library.folders.length < 2 });
   } else if (context?.region === "video") {
-    action(video.playing ? "Pause video" : "Play video", () => void engine?.togglePlay(), !file);
-    action("Add a pause on this frame", addPauseHere, !file);
-    action("Reset video zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), !file);
-    action("Save full-resolution snapshot", () => void exportStill(), !file);
-    action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, !file);
-    action("Draw 3D Spotlight (O)", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, !file);
-    action(layout.focus ? "Restore panels" : "Focus video", () => setLayout({ ...layout, focus: !layout.focus }));
-    action("Import more videos", () => void openFile());
+    action(video.playing ? "Pause" : "Play", () => void engine?.togglePlay(), { disabled: !file, hint: "Space", icon: video.playing ? "pause" : "play" });
+    action("Add a pause on this frame", addPauseHere, { disabled: !file });
+    action("Save this frame as a picture", () => void exportStill(), { disabled: !file });
+    sep();
+    action("Draw a 3D spotlight", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, { disabled: !file, hint: "O", icon: "spotlight" });
+    action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, { disabled: !file, icon: "pitch" });
+    sep();
+    action("Reset zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), { disabled: !file });
+    action("Focus on the video", () => setLayout({ ...layout, focus: !layout.focus }), { checked: layout.focus });
+    action("Full screen", () => void toggleFullscreen(), { checked: fullscreen, hint: "F" });
+    sep();
+    action("Import videos…", () => void openFile(), { icon: "import" });
   } else if (context?.region === "timeline") {
-    action("Mark clip start here", () => setExportStart(engine?.currentTime() ?? 0), !file);
-    action("Mark clip end here", () => setExportEnd(engine?.currentTime() ?? 0), !file);
-    action("Save IN to OUT as clip", saveClip, !file);
-    action("Show export settings", () => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); });
-    action("Hide coding timeline", () => setLayout({ ...layout, timeline: false }));
+    action("Mark clip start here", () => setExportStart(engine?.currentTime() ?? 0), { disabled: !file, hint: "[" });
+    action("Mark clip end here", () => setExportEnd(engine?.currentTime() ?? 0), { disabled: !file, hint: "]" });
+    action("Save start → end as a clip", saveClip, { disabled: !file });
+    action("Add a pause on this frame", addPauseHere, { disabled: !file });
+    sep();
+    action("Export settings", () => showPanel("export"), { icon: "export" });
+    action("Hide timeline", () => setLayout({ ...layout, timeline: false }));
+  } else if (context?.region === "tools") {
+    const state = editor.get();
+    action("Select tool", () => setTool("select"), { hint: "V", checked: tool === "select" });
+    action("Undo", () => editor.undo(), { disabled: !state.canUndo, hint: "Ctrl+Z" });
+    action("Redo", () => editor.redo(), { disabled: !state.canRedo, hint: "Ctrl+Y" });
+    sep();
+    action("Graphic inspector", () => showPanel("inspector"), { icon: "settings" });
+    action("Hide drawing tools", () => setLayout({ ...layout, tools: false }));
   } else {
-    if (context?.region === "media") action("Import more videos", () => void openFile());
-    for (const key of ["media", "inspector", "timeline", "tools", "tagging"] as const) action(`${layout[key] ? "Hide" : "Show"} ${key === "tagging" ? "tagging board" : key}`, () => setLayout({ ...layout, [key]: !layout[key], focus: false }));
+    if (context?.region === "media") {
+      action("Import videos…", () => void openFile(), { icon: "import" });
+      action("New folder", () => newFolderRef.current?.focus(), { icon: "layers" });
+      action("Tick every clip", () => setLibrary(selectClips(library, true)), { disabled: !library.clips.length });
+      action("Untick every clip", () => setLibrary(selectClips(library, false)), { disabled: !ticked.length });
+      if (filtering) action("Show all clips", () => { setClipQuery(""); setSourceFilter(null); });
+      sep();
+    }
+    for (const preset of Object.keys(PRESET_NAMES) as WorkspacePreset[]) action(`${PRESET_NAMES[preset]} workspace`, () => setLayout(presetLayout(layout, preset)));
+    sep();
+    for (const key of ["media", "inspector", "timeline", "tools", "tagging"] as const) action(panelNames[key], () => setLayout({ ...layout, [key]: !layout[key] || layout.focus, focus: false }), { checked: layout[key] && !layout.focus });
+    sep();
     action("Reset workspace", () => setLayout({ ...DEFAULT_LAYOUT }));
-    action("Save workspace locally", () => void saveWorkspace());
+    action("Save workspace", () => void saveWorkspace(), { icon: "save" });
   }
 
   const panelShown = (tab: typeof panel) => panel === tab && layout.inspector && !layout.focus;
@@ -751,7 +942,8 @@ export function Studio({
         e.preventDefault();
         const target = (e.target as HTMLElement).closest<HTMLElement>("[data-context]");
         const region = target?.dataset.context as MenuTarget["region"] | undefined;
-        setContext({ region: region ?? "panels", ...(target?.dataset.clip ? { id: target.dataset.clip } : {}), x: e.clientX, y: e.clientY });
+        const id = target?.dataset.clip ?? target?.dataset.contextId;
+        setContext({ region: region ?? "panels", ...(id ? { id } : {}), x: e.clientX, y: e.clientY });
       }}>
       <nav className="rail" aria-label="Studio sections">
         <div className="tc-mark" role="img" aria-label="TeamCore Studio">TC</div>
@@ -782,71 +974,83 @@ export function Studio({
 
       <div className="body">
         <aside className="media-sidebar" data-context="media" style={{ display: layout.media && !layout.focus ? undefined : "none" }}>
-          <div className="panel-heading"><StudioIcon name="film" /><span>Media library</span><span className="muted">{recent.length}</span></div>
-          <button className="import-tile" disabled={!engine || exporting} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>Import match footage</strong><span>Browse files on this computer</span></button>
-          <section className="clip-library" aria-label="Clip folders">
-            <div className="panel-heading"><StudioIcon name="layers" /><span>Clip folders</span><span className="muted">{ticked.length}/{library.clips.length} ticked</span></div>
+                    <button className="import-tile" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>{importing ? "Importing…" : "Import match videos"}</strong><span>Choose files, or drop them on the window</span></button>
+          <section className="source-bin" aria-label="Match videos">
+            <div className="panel-heading"><StudioIcon name="film" /><span>Match videos</span><span className="muted">{recent.length}</span></div>
+            {recent.length === 0 ? <p className="hint">Every video you import is kept here. Cut clips from any of them and join them in one export.</p> : recent.map((entry) => {
+              const use = sourceUse(library, entry.path);
+              const reachable = runtime.shell.canReopenByPath() || sources.current.has(entry.path);
+              const missing = sourceInfo[entry.path]?.missing === true;
+              const active = file?.path === entry.path;
+              return (
+                <div key={entry.key} className={`source-card ${active ? "active" : ""} ${missing ? "missing" : ""}`} data-context="source" data-context-id={entry.path}>
+                  <button type="button" className="source-open" aria-label={`Open ${entry.name}`} aria-current={active} disabled={exporting || importing || !reachable || missing} title={missing ? "This file was moved or deleted. Right-click to find it again." : reachable ? entry.path : "Import this file again in the browser preview"} onClick={() => void reopen(entry.path)}>
+                    <VideoThumb url={missing ? null : sourceUrl(entry.path)} time={Math.min(entry.durationSeconds * 0.1, 30)} id={entry.key} />
+                    <span className="source-text"><strong>{entry.name}</strong><small>{missing ? "File not found" : `${formatClock(entry.durationSeconds)} · ${entry.height}p`}</small></span>
+                  </button>
+                  <button type="button" className={`source-count ${sourceFilter === entry.path ? "on" : ""}`} aria-pressed={sourceFilter === entry.path} aria-label={`Show only clips from ${entry.name}`} disabled={!use.clips && sourceFilter !== entry.path} title="Show only the clips cut from this video" onClick={() => setSourceFilter(sourceFilter === entry.path ? null : entry.path)}>{use.clips}</button>
+                </div>
+              );
+            })}
+          </section>
+          <section className="clip-library" aria-label="Clip folders" data-context="media">
+            <div className="panel-heading"><StudioIcon name="layers" /><span>Clips</span><span className="muted">{ticked.length}/{library.clips.length} ticked</span></div>
+            <div className="clip-search">
+              <input type="search" aria-label="Search clips" placeholder="Search clips…" value={clipQuery} onChange={(e) => setClipQuery(e.target.value)} />
+              {filtering && <button type="button" className="ghost" aria-label="Show all clips" title="Show all clips" onClick={() => { setClipQuery(""); setSourceFilter(null); }}>×</button>}
+            </div>
+            {sourceFilter && <p className="filter-note" role="status">Only clips from <strong>{recent.find((e) => e.path === sourceFilter)?.name ?? "one video"}</strong></p>}
             <div className="row library-actions">
               <button type="button" disabled={exporting || !library.clips.length} onClick={() => setLibrary(selectClips(library, true))}>Select all</button>
               <button type="button" disabled={exporting || !ticked.length} onClick={() => setLibrary(selectClips(library, false))}>Clear</button>
             </div>
             {library.folders.map((folder) => {
-              const clips = library.clips.filter((c) => c.folderId === folder.id);
-              const open = !closedFolders.includes(folder.id);
+              const all = library.clips.filter((c) => c.folderId === folder.id);
+              const clips = all.filter((c) => visibleClips.has(c.id));
+              if (filtering && !clips.length) return null;
+              const open = filtering || !closedFolders.includes(folder.id);
+              const editing = renaming?.kind === "folder" && renaming.id === folder.id;
               return (
                 <div className="folder" key={folder.id}>
-                  <div className="folder-head">
-                    <input type="checkbox" aria-label={`Select folder ${folder.name}`} checked={clips.length > 0 && clips.every((c) => c.selected)} disabled={exporting || !clips.length} onChange={(e) => setLibrary(selectClips(library, e.target.checked, folder.id))} />
-                    <button type="button" className="folder-name" aria-expanded={open} onClick={() => setClosedFolders(open ? [...closedFolders, folder.id] : closedFolders.filter((id) => id !== folder.id))}>
-                      <span className="chevron">{open ? "▾" : "▸"}</span>{folder.name}
-                    </button>
-                    <span className="muted">{clips.length}</span>
-                    {!clips.length && library.folders.length > 1 && <button type="button" className="ghost" aria-label={`Delete folder ${folder.name}`} disabled={exporting} onClick={() => setLibrary(removeFolder(library, folder.id))}>×</button>}
+                  <div className={`folder-head ${saveFolder === folder.id ? "target" : ""}`} data-context="folder" data-context-id={folder.id} data-drop-folder={folder.id}>
+                    <input type="checkbox" aria-label={`Select folder ${folder.name}`} checked={all.length > 0 && all.every((c) => c.selected)} disabled={exporting || !all.length} onChange={(e) => setLibrary(selectClips(library, e.target.checked, folder.id))} />
+                    {editing ? renameInput(`Name of folder ${folder.name}`) : (
+                      <button type="button" className="folder-name" aria-expanded={open} title="Double-click to rename" onDoubleClick={() => setRenaming({ kind: "folder", id: folder.id, value: folder.name })} onClick={() => setClosedFolders(open ? [...closedFolders, folder.id] : closedFolders.filter((id) => id !== folder.id))}>
+                        <span className="chevron">{open ? "▾" : "▸"}</span>{folder.name}
+                      </button>
+                    )}
+                    <span className="muted">{filtering ? `${clips.length}/${all.length}` : all.length}</span>
+                    {library.folders.length > 1 && <button type="button" className="ghost" aria-label={`Delete folder ${folder.name}`} disabled={exporting} onClick={() => deleteFolder(folder.id)}>×</button>}
                   </div>
                   {open && clips.map((clip) => (
-                    <div data-context="clip" data-clip={clip.id} className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id}>
+                    <div data-context="clip" data-clip={clip.id} data-drop-clip={clip.id} data-drop-axis="y" className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id} onPointerDown={drag.begin(clip.id, clip.name)}>
                       <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
-                      <button type="button" className="clip-open" aria-label={`Edit ${clip.name}`} disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
-                        <strong>{clip.name}</strong>
-                        <small>{clip.slide ? `Title slide · ${(clip.end - clip.start).toFixed(1)}s` : `${formatClock(clip.start)} → ${formatClock(clip.end)}`}</small>
-                      </button>
-                      <button type="button" className="ghost" aria-label={`Remove ${clip.name}`} disabled={exporting} onClick={() => setLibrary(removeClip(library, clip.id))}>×</button>
+                      <ClipThumb clip={clip} />
+                      {renaming?.kind === "clip" && renaming.id === clip.id ? renameInput(`Name of ${clip.name}`) : (
+                        <button type="button" className="clip-open" aria-label={`Edit ${clip.name}`} disabled={exporting} title="Click to open · double-click to rename · drag to reorder or move to a folder" onDoubleClick={() => setRenaming({ kind: "clip", id: clip.id, value: clip.name })} onClick={() => void openClip(clip)}>
+                          <strong>{clip.name}</strong>
+                          <small>{clip.slide ? `Title slide · ${(clip.end - clip.start).toFixed(1)}s` : `${formatClock(clip.start)} → ${formatClock(clip.end)}`}</small>
+                          {manySources && !clip.slide && <small className="clip-source">{clip.file.name}</small>}
+                        </button>
+                      )}
+                      <button type="button" className="ghost" data-no-drag aria-label={`Remove ${clip.name}`} disabled={exporting} onClick={() => setLibrary(removeClip(library, clip.id))}>×</button>
                     </div>
                   ))}
-                  {open && !clips.length && <p className="folder-empty">No clips yet</p>}
+                  {open && !clips.length && <p className="folder-empty">No clips yet · drop a clip here</p>}
                 </div>
               );
             })}
+            {filtering && !visibleClips.size && <p className="folder-empty">No clip matches this search.</p>}
             <form className="new-folder" onSubmit={(e) => { e.preventDefault(); createFolder(); }}>
-              <input aria-label="New folder name" placeholder="New folder…" value={newFolder} disabled={exporting} onChange={(e) => setNewFolder(e.target.value)} />
+              <input ref={newFolderRef} aria-label="New folder name" placeholder="New folder…" value={newFolder} disabled={exporting} onChange={(e) => setNewFolder(e.target.value)} />
               <button type="submit" disabled={exporting || !newFolder.trim()}>Add</button>
             </form>
           </section>
 
-          <div className="card">
-            <div className="label">Match videos</div>
-            {recent.length === 0 ? (
-              <p className="hint">Videos you open are remembered here.</p>
-            ) : (
-              recent.map((entry) => (
-                <button
-                  key={entry.key}
-                  type="button"
-                  className={`source-row ${file?.path === entry.path ? "active" : ""}`}
-                  disabled={exporting || (!runtime.shell.canReopenByPath() && !sources.current.has(entry.path))}
-                  onClick={() => void reopen(entry.path)}
-                  title={runtime.shell.canReopenByPath() ? entry.path : "Pick the file again in the browser preview"}
-                >
-                  <StudioIcon name="film" size={15} /><span className="media-name">{entry.name}</span><span className="muted">{formatClock(entry.durationSeconds)}</span>
-                </button>
-              ))
-            )}
-          </div>
-
           <div className="local-note"><span className="dot on" /><div><strong>Your footage stays yours.</strong><p>Videos and projects stay on this computer. Nothing is uploaded.</p></div></div>
         </aside>
 
-        {layout.media && !layout.focus && <ResizeHandle label="Resize media library" value={layout.mediaWidth} min={170} max={480} onChange={mediaWidth => setLayout({ ...layout, mediaWidth })} />}
+        {layout.media && !layout.focus && <ResizeHandle label="Resize media library" value={layout.mediaWidth} min={170} max={480} initial={DEFAULT_LAYOUT.mediaWidth} onChange={mediaWidth => setLayout({ ...layout, mediaWidth })} />}
         <aside className="inspector-sidebar" data-context="panels" style={{ display: layout.inspector && !layout.focus ? undefined : "none" }}>
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
@@ -897,15 +1101,14 @@ export function Studio({
           </div>
 
           </>}
-          {error && <p className="notice error" role="alert">{error}</p>}
           {engine && <EngineError engine={engine} />}
           </div>
         </aside>
 
-        {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
+        {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
           <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div>{file && <PitchChip store={editor} frame={video.frame} frameRate={video.frameRate} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -953,9 +1156,9 @@ export function Studio({
           </Viewer>
           {engine && (
             <div className="controls" data-context="timeline">
-              {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
+              {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onPlace={(id, target, after) => setLibrary(placeClip(library, id, target, after))} disabled={exporting} />
+              <EditTimeline engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} dragClip={drag.begin} disabled={exporting} />
               </div>
               <Transport
                 engine={engine}
@@ -983,7 +1186,11 @@ export function Studio({
         />
       )}
 
-      <ContextMenu target={context} actions={menuActions} onClose={closeContext} />
+      <ContextMenu target={context} title={menuTitle} actions={menuActions} onClose={closeContext} />
+      <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />
+      {drag.layer}
+      {error && <div className="studio-toast" role="alert"><span>{error}</span><button type="button" className="ghost" aria-label="Dismiss message" onClick={() => setError(null)}>×</button></div>}
+      {dropping && <div className="drop-overlay" role="status"><StudioIcon name="import" size={40} /><strong>Drop to import</strong><span>Videos are added to this project's library</span></div>}
       <footer className="statusbar"><span role="status">{saveStatus}</span>
         <span className={`dot ${runtime.native ? "on" : ""}`} />
         {runtime.native ? "Desktop window" : "Browser preview"}

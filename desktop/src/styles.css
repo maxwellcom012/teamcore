@@ -898,3 +898,85 @@ progress { height: 8px; border-radius: 999px; overflow: hidden; }
 .transport .group.main button.play:hover:not(:disabled) { background: linear-gradient(135deg, oklch(0.83 0.15 66), var(--accent)); color: var(--accent-ink); }
 @media (max-width: 1700px) { .transport .rates { display: none; } }
 @media (max-width: 1500px) { .timeline-hint { display: none; } }
+
+/* ───────── Axis 4: media library, drag & drop, menus ───────── */
+.source-bin { display: flex; flex-direction: column; gap: 6px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.source-bin .panel-heading { margin-bottom: 4px; }
+.source-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px; border-radius: 11px; border: 1px solid transparent; background: oklch(0.255 0.031 264 / 0.6); }
+.source-card:hover { border-color: var(--line); }
+.source-card.active { border-color: color-mix(in oklch, var(--accent) 60%, transparent); background: var(--accent-soft); }
+.source-card.missing { border-color: color-mix(in oklch, var(--danger) 45%, transparent); }
+.source-card.missing small { color: var(--danger); }
+.source-open { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: center; min-width: 0; padding: 0; border: 0; background: transparent; text-align: left; }
+.source-open .clip-thumb { width: 64px; height: 36px; }
+.source-text { min-width: 0; }
+.source-text strong { display: block; font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.source-text small { display: block; margin-top: 3px; color: var(--muted); font: 10.5px ui-monospace, monospace; }
+.source-count { min-width: 26px; height: 22px; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); background: oklch(0.19 0.028 264); color: var(--muted); font: 600 11px ui-monospace, monospace; }
+.source-count:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.source-count.on { background: linear-gradient(135deg, var(--accent), var(--violet)); color: var(--accent-ink); border-color: transparent; }
+.source-count:disabled { opacity: 0.45; }
+
+.clip-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px; margin-bottom: 8px; }
+.clip-search input { margin: 0; height: 30px; padding: 0 10px; font-size: 12px; border-radius: 9px; }
+.filter-note { margin: 0 0 8px; padding: 6px 9px; border-radius: 9px; font-size: 11px; color: var(--muted); background: var(--accent-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-note strong { color: var(--accent); font-weight: 600; }
+.folder-head { border-radius: 8px; padding: 3px 4px; border: 1px solid transparent; }
+.folder-head.target .folder-name::after { content: "REC"; margin-left: 6px; padding: 1px 5px; border-radius: 5px; font-size: 8.5px; letter-spacing: 0.06em; color: var(--accent); border: 1px solid color-mix(in oklch, var(--accent) 50%, transparent); }
+.clip-row { grid-template-columns: auto auto minmax(0, 1fr) auto; margin-left: 8px; cursor: grab; touch-action: none; }
+.clip-row .clip-thumb { width: 46px; height: 26px; border-radius: 5px; }
+.clip-row .clip-thumb.slide i { display: none; }
+.clip-open .clip-source { font-family: inherit; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rename-input { margin: 0; height: 28px; padding: 0 8px; font-size: 12px; border-radius: 7px; min-width: 0; width: 100%; border-color: var(--accent); }
+
+/* Dragging a clip */
+body.dragging-clip, body.dragging-clip * { cursor: grabbing !important; }
+.drag-source { opacity: 0.4; }
+.clip-ghost { position: fixed; z-index: 3000; pointer-events: none; max-width: 240px; padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--accent-ink); background: linear-gradient(135deg, var(--accent), var(--violet)); box-shadow: 0 12px 30px oklch(0.04 0.02 264 / 0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip-row.drop-before { box-shadow: 0 -2px 0 0 var(--accent); }
+.clip-row.drop-after { box-shadow: 0 2px 0 0 var(--accent); }
+.timeline-clip { cursor: grab; touch-action: none; }
+.timeline-clip.drop-before { box-shadow: -3px 0 0 0 var(--accent); }
+.timeline-clip.drop-after { box-shadow: 3px 0 0 0 var(--accent); }
+.folder-head.drop-into { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Files dropped from the computer */
+.drop-overlay { position: fixed; inset: 10px; z-index: 2500; display: grid; place-content: center; justify-items: center; gap: 8px; border-radius: 22px; border: 2px dashed var(--accent); background: oklch(0.16 0.03 264 / 0.86); color: var(--accent); pointer-events: none; }
+.drop-overlay strong { font-size: 22px; color: white; }
+.drop-overlay span { font-size: 12.5px; color: var(--muted); }
+
+/* Right-click menus */
+.context-heading { display: flex; flex-direction: column; gap: 3px; text-transform: uppercase; }
+.context-heading strong { text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; color: white; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-context-menu button[role^="menuitem"]:not([role="menuitemradio"]) { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 7px 9px; }
+.context-icon { display: grid; place-items: center; color: var(--accent); font-size: 12px; height: 14px; }
+.context-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.studio-context-menu kbd { font: 10px ui-monospace, monospace; color: var(--muted); padding: 2px 5px; border-radius: 5px; border: 1px solid var(--line); background: oklch(0.19 0.028 264); }
+.studio-context-menu button:disabled { opacity: 0.4; }
+.context-separator { height: 1px; margin: 5px 6px; background: var(--line); }
+.context-swatches { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 9px 8px 33px; }
+.studio-context-menu .context-swatches button { display: block; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 2px solid oklch(0.24 0.031 264); box-shadow: 0 0 0 1px var(--line); }
+.studio-context-menu .context-swatches button:hover:not(:disabled), .studio-context-menu .context-swatches button:focus-visible { box-shadow: 0 0 0 2px white; }
+.studio-context-menu .context-swatches button.current { box-shadow: 0 0 0 2px var(--accent); }
+
+/* Questions before deleting */
+.studio-confirm-back { position: fixed; inset: 0; z-index: 2600; display: grid; place-items: center; background: oklch(0.1 0.02 264 / 0.6); }
+.studio-confirm { width: min(420px, calc(100vw - 40px)); padding: 22px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); box-shadow: 0 30px 80px var(--shadow); }
+.studio-confirm h2 { margin: 0 0 8px; font-size: 16px; }
+.studio-confirm p { margin: 0 0 18px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.studio-confirm .row { justify-content: flex-end; gap: 8px; }
+.studio-confirm .danger-action { background: var(--danger); border-color: transparent; color: white; font-weight: 600; }
+
+/* Workspace arrangements */
+.workspace-presets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.workspace-presets button { font-size: 11.5px; padding: 7px 6px; border-radius: 9px; }
+.workspace-presets button:hover { color: var(--accent); border-color: var(--accent); }
+
+/* Messages are shown over the workspace, whichever panels are open */
+.studio-toast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 2400; display: flex; align-items: center; gap: 10px; max-width: min(640px, calc(100vw - 60px)); padding: 10px 10px 10px 16px; border-radius: 12px; font-size: 12.5px; line-height: 1.45; color: white; background: oklch(0.3 0.09 25 / 0.97); border: 1px solid color-mix(in oklch, var(--danger) 60%, transparent); box-shadow: 0 18px 50px oklch(0.04 0.02 264 / 0.7); }
+.studio-toast .ghost { color: white; font-size: 16px; }
+/* The timeline's resize bar sits above it, across its whole width */
+.shell .controls { grid-template-columns: minmax(0, 1fr); }
+.shell .controls > .workspace-splitter { grid-column: 1; grid-row: auto; }
+/* The export order stays in view while the tracks above it scroll */
+.timeline-scroll .sequence-lane { position: sticky; bottom: 0; z-index: 3; background: var(--panel); }

@@ -220,3 +220,95 @@ export function splitClip(library: ClipLibrary, id: string, time: number, newId:
   if (library.clips.some(c => c.id === newId)) throw new Error("The new clip id already exists.");
   return { ...library, clips: library.clips.flatMap(c => c.id === id ? [{ ...c, end: time, name: c.name + " A" }, { ...c, id: newId, start: time, name: c.name + " B" }] : [c]) };
 }
+
+/** Where a dragged clip is let go: beside another clip, or on a folder. */
+export interface DropPlace {
+  readonly clipId?: string;
+  readonly folderId?: string;
+  readonly after: boolean;
+}
+
+/**
+ * Drops a clip beside another clip or into a folder. Beside a clip it takes that
+ * place in the order and, unless `keepFolder`, that clip's folder; on a folder it
+ * goes to the end of that folder. Its video and times never change.
+ */
+export function dropClip(library: ClipLibrary, id: string, place: DropPlace, keepFolder = false): ClipLibrary {
+  const clip = library.clips.find((c) => c.id === id);
+  if (!clip) return library;
+  if (place.clipId != null) {
+    const target = library.clips.find((c) => c.id === place.clipId);
+    if (!target || target.id === id) return library;
+    const moved = keepFolder || target.folderId === clip.folderId ? library : patchClip(library, id, { folderId: target.folderId });
+    return placeClip(moved, id, target.id, place.after);
+  }
+  if (place.folderId == null || !library.folders.some((f) => f.id === place.folderId)) return library;
+  if (clip.folderId === place.folderId) return library;
+  const rest = library.clips.filter((c) => c.id !== id);
+  let at = -1;
+  rest.forEach((c, i) => { if (c.folderId === place.folderId) at = i; });
+  const moved = { ...clip, folderId: place.folderId };
+  const clips = at < 0 ? [...rest, moved] : [...rest.slice(0, at + 1), moved, ...rest.slice(at + 1)];
+  return { ...library, clips };
+}
+
+/** A second copy of a clip right after it: same video and times, its own place in the export. */
+export function duplicateClip(library: ClipLibrary, id: string, newId: string): ClipLibrary {
+  const at = library.clips.findIndex((c) => c.id === id);
+  const clip = library.clips[at];
+  if (!clip) return library;
+  if (library.clips.some((c) => c.id === newId)) throw new Error("The new clip id already exists.");
+  const copy: LibraryClip = { ...clip, id: newId, name: `${clip.name} copy`, ...(clip.slide ? { file: { ...clip.file, path: SLIDE_PREFIX + newId } } : {}) };
+  return { ...library, clips: [...library.clips.slice(0, at + 1), copy, ...library.clips.slice(at + 1)] };
+}
+
+export function renameClip(library: ClipLibrary, id: string, name: string): ClipLibrary {
+  const clean = name.trim();
+  if (!clean) throw new Error("Give the clip a name.");
+  const clip = library.clips.find((c) => c.id === id);
+  if (clip?.slide) return patchSlide(library, id, { title: clean });
+  return patchClip(library, id, { name: clean });
+}
+
+/** One imported video and what was cut from it. */
+export interface SourceUse {
+  readonly path: string;
+  readonly clips: number;
+  readonly seconds: number;
+}
+
+export function sourceUse(library: ClipLibrary, path: string): SourceUse {
+  const clips = library.clips.filter((c) => !c.slide && c.file.path === path);
+  return { path, clips: clips.length, seconds: clips.reduce((sum, c) => sum + (c.end - c.start), 0) };
+}
+
+/** Removes every clip cut from one video (the caller confirms first). Title slides stay. */
+export function removeSource(library: ClipLibrary, path: string): ClipLibrary {
+  return { ...library, clips: library.clips.filter((c) => c.slide || c.file.path !== path) };
+}
+
+/**
+ * Points the clips of a moved or renamed video at its new file. Clips that would
+ * run past the end of a shorter file are refused, so no clip silently changes.
+ */
+export function relinkSource(library: ClipLibrary, oldPath: string, file: LocalMediaFile, duration?: number): ClipLibrary {
+  const clips = library.clips.filter((c) => !c.slide && c.file.path === oldPath);
+  if (duration != null && clips.some((c) => c.end > duration + 0.05)) throw new Error("This file is shorter than the clips cut from the original video. Choose the same recording.");
+  return { ...library, clips: library.clips.map((c) => (!c.slide && c.file.path === oldPath ? { ...c, file, ...(duration != null ? { duration } : {}) } : c)) };
+}
+
+export interface ClipFilter {
+  readonly query?: string;
+  readonly sourcePath?: string | null;
+}
+
+/** The clips a search shows: by words in the clip, folder or video name, and by one video. */
+export function filterClips(library: ClipLibrary, filter: ClipFilter): LibraryClip[] {
+  const words = (filter.query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
+  const folders = new Map(library.folders.map((f) => [f.id, f.name.toLowerCase()]));
+  return library.clips.filter((c) => {
+    if (filter.sourcePath && (c.slide || c.file.path !== filter.sourcePath)) return false;
+    const text = `${c.name} ${folders.get(c.folderId) ?? ""} ${c.file.name}`.toLowerCase();
+    return words.every((w) => text.includes(w));
+  });
+}

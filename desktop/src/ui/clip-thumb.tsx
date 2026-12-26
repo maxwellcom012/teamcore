@@ -40,6 +40,22 @@ function grab(url: string, time: number): Promise<string | null> {
   });
 }
 
+/** A still picture from a local video at one moment; shows a film icon until it is read. */
+export function VideoThumb({ url, time, id }: { url: string | null | undefined; time: number; id: string }) {
+  const key = `${id}@${time.toFixed(2)}`;
+  const [picture, setPicture] = useState<string | null>(pictures.get(key) ?? null);
+  useEffect(() => {
+    if (!url) { setPicture(null); return; }
+    if (pictures.has(key)) { setPicture(pictures.get(key) ?? null); return; }
+    let cancelled = false;
+    const job = queue.then(() => (pictures.has(key) ? pictures.get(key)! : grab(url, time)));
+    queue = job.catch(() => null);
+    void job.then((value) => { if (value) pictures.set(key, value); if (!cancelled) setPicture(value); });
+    return () => { cancelled = true; };
+  }, [key, url, time]);
+  return picture ? <img className="clip-thumb" src={picture} alt="" draggable={false} /> : <span className="clip-thumb empty" aria-hidden="true"><StudioIcon name="film" size={16} /></span>;
+}
+
 export function ClipThumb({ clip }: { clip: LibraryClip }) {
   const key = `${clip.file.path}@${clip.start.toFixed(2)}`;
   const [picture, setPicture] = useState<string | null>(pictures.get(key) ?? null);

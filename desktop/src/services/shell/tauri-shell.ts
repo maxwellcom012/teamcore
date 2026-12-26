@@ -11,6 +11,11 @@ export function runningInTauri(): boolean {
 }
 
 const VIDEO_EXTENSIONS = ["mp4", "mov", "mkv", "m4v", "avi", "webm"];
+/** Whether a dropped file is a video this program opens. */
+export function isVideoName(name: string): boolean {
+  const dot = name.lastIndexOf(".");
+  return dot > 0 && VIDEO_EXTENSIONS.includes(name.slice(dot + 1).toLowerCase());
+}
 
 /** Native shell: real local file access through the Tauri dialog + fs plugins. */
 export function createTauriShell(logger: Logger): DesktopShell {
@@ -58,6 +63,19 @@ export function createTauriShell(logger: Logger): DesktopShell {
       });
     },
     canReopenByPath: () => true,
+    async onFileDrop(handler) {
+      const [{ getCurrentWebview }, { convertFileSrc }] = await Promise.all([import("@tauri-apps/api/webview"), import("@tauri-apps/api/core")]);
+      return getCurrentWebview().onDragDropEvent((event) => {
+        const payload = event.payload;
+        if (payload.type === "leave") return handler({ type: "leave", files: [], skipped: 0 });
+        if (payload.type !== "drop") return handler({ type: "over", files: [], skipped: 0 });
+        const videos = payload.paths.filter(isVideoName);
+        void Promise.all(videos.map((path) => describeNativeFile(path, convertFileSrc))).then(
+          (files) => handler({ type: "drop", files, skipped: payload.paths.length - videos.length }),
+          () => handler({ type: "drop", files: [], skipped: payload.paths.length }),
+        );
+      });
+    },
     readText(relativePath) {
       return attempt("filesystem", "A local cache file could not be read.", async () => {
         const { readFile, exists, BaseDirectory } = await import("@tauri-apps/plugin-fs");
@@ -165,6 +183,20 @@ export function createBrowserShell(logger: Logger): DesktopShell {
       );
     },
     canReopenByPath: () => false,
+    async onFileDrop(handler) {
+      const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer?.types ?? []).includes("Files");
+      const over = (event: DragEvent) => { if (hasFiles(event)) { event.preventDefault(); handler({ type: "over", files: [], skipped: 0 }); } };
+      const leave = (event: DragEvent) => { if (event.relatedTarget == null) handler({ type: "leave", files: [], skipped: 0 }); };
+      const drop = (event: DragEvent) => {
+        if (!hasFiles(event)) return;
+        event.preventDefault();
+        const all = Array.from(event.dataTransfer?.files ?? []);
+        const videos = all.filter((file) => file.type.startsWith("video/") || isVideoName(file.name));
+        handler({ type: "drop", skipped: all.length - videos.length, files: videos.map((file) => ({ path: file.name, name: file.name, sourceUrl: URL.createObjectURL(file), sizeBytes: file.size, modifiedAt: file.lastModified })) });
+      };
+      window.addEventListener("dragover", over); window.addEventListener("dragleave", leave); window.addEventListener("drop", drop);
+      return () => { window.removeEventListener("dragover", over); window.removeEventListener("dragleave", leave); window.removeEventListener("drop", drop); };
+    },
     setFullscreen(element, on) {
       return attempt("filesystem", "Full screen is not available.", async () => {
         if (on && element && !document.fullscreenElement) await element.requestFullscreen();

@@ -19,6 +19,14 @@ export interface ShellCapabilities {
   readonly ffmpeg: boolean;
 }
 
+export interface FileDropEvent {
+  readonly type: "over" | "leave" | "drop";
+  /** Only on drop: the video files among what was dropped. */
+  readonly files: readonly LocalMediaFile[];
+  /** Only on drop: how many dropped files were not videos. */
+  readonly skipped: number;
+}
+
 /** Layer 1 — desktop shell: window, filesystem, native capabilities. */
 export interface DesktopShell {
   readonly id: string;
@@ -34,6 +42,8 @@ export interface DesktopShell {
   /** Re-open a file that was opened before (native shell only). */
   openPath(path: string): Promise<Result<LocalMediaFile>>;
   canReopenByPath(): boolean;
+  /** Video files dragged from the computer onto the window. Returns the function that stops listening. */
+  onFileDrop?(handler: (event: FileDropEvent) => void): Promise<() => void>;
   /** Whole-window full screen (native) or element full screen (browser). */
   setFullscreen(element: HTMLElement | null, on: boolean): Promise<Result<void>>;
 }
