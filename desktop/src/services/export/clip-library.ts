@@ -1,6 +1,6 @@
 import type { LocalMediaFile } from "../../core/contracts";
 import { exportRangeError } from "./video-export";
-import type { SequenceClip } from "./sequence";
+import type { SequenceClip, SlideCard } from "./sequence";
 
 /** A tactical folder (Build-up, High press…) that groups saved clips. */
 export interface ClipFolder {
@@ -54,7 +54,7 @@ export function removeFolder(library: ClipLibrary, folderId: string): ClipLibrar
 
 export function addClip(
   library: ClipLibrary,
-  clip: { id: string; file: LocalMediaFile; start: number; end: number; duration: number; folderId: string; name?: string },
+  clip: { id: string; file: LocalMediaFile; start: number; end: number; duration: number; folderId: string; name?: string; slide?: SlideCard },
 ): ClipLibrary {
   const error = exportRangeError(clip.start, clip.end, clip.duration);
   if (error) throw new Error(error);
@@ -63,6 +63,30 @@ export function addClip(
   const index = library.clips.filter((c) => c.folderId === folder.id).length + 1;
   const name = clip.name?.trim() || `${folder.name} ${String(index).padStart(2, "0")}`;
   return { ...library, clips: [...library.clips, { ...clip, name, selected: true }] };
+}
+
+export const SLIDE_PREFIX = "slide:";
+export const isSlide = (clip: { slide?: SlideCard }) => clip.slide != null;
+
+/** A title card placed among the clips; it is exported in its place in the order. */
+export function addSlide(library: ClipLibrary, slide: { id: string; folderId: string; title: string; subtitle?: string; seconds?: number }): ClipLibrary {
+  const seconds = Math.min(15, Math.max(1, slide.seconds ?? 3));
+  const title = slide.title.trim() || "Title";
+  return addClip(library, {
+    id: slide.id, folderId: slide.folderId, name: title, start: 0, end: seconds, duration: seconds,
+    file: { path: SLIDE_PREFIX + slide.id, name: "Title slide", sourceUrl: "" },
+    slide: { title, subtitle: (slide.subtitle ?? "").trim() },
+  });
+}
+
+/** Changes a title card's words or how long it shows. */
+export function patchSlide(library: ClipLibrary, id: string, patch: { title?: string; subtitle?: string; seconds?: number }): ClipLibrary {
+  return { ...library, clips: library.clips.map((c) => {
+    if (c.id !== id || !c.slide) return c;
+    const seconds = patch.seconds == null ? c.end : Math.min(15, Math.max(1, patch.seconds));
+    const title = patch.title ?? c.slide.title;
+    return { ...c, name: title.trim() || "Title", end: seconds, duration: seconds, slide: { title, subtitle: patch.subtitle ?? c.slide.subtitle } };
+  }) };
 }
 
 export function patchClip(library: ClipLibrary, id: string, patch: Partial<Pick<LibraryClip, "name" | "folderId" | "selected">>): ClipLibrary {
@@ -139,6 +163,11 @@ export function joinPath(directory: string, fileName: string): string {
   return directory.endsWith(separator) ? directory + fileName : directory + separator + fileName;
 }
 
+function slideOf(value: unknown): SlideCard | null {
+  const v = value as Record<string, unknown> | null;
+  return v && typeof v["title"] === "string" && typeof v["subtitle"] === "string" ? { title: v["title"], subtitle: v["subtitle"] } : null;
+}
+
 /** Reads a saved library; throws on anything that is not a valid local reference. */
 export function restoreLibrary(raw: string): ClipLibrary {
   const parsed: unknown = JSON.parse(raw);
@@ -161,6 +190,7 @@ export function restoreLibrary(raw: string): ClipLibrary {
     ) throw new Error("Invalid saved clip");
     library = addClip(library, {
       id: c["id"], start: c["start"], end: c["end"], duration: c["duration"], folderId: c["folderId"], name: c["name"],
+      ...(slideOf(c["slide"]) ? { slide: slideOf(c["slide"])! } : {}),
       file: {
         path: f["path"], name: f["name"], sourceUrl: f["sourceUrl"],
         ...(typeof f["sizeBytes"] === "number" ? { sizeBytes: f["sizeBytes"] } : {}),

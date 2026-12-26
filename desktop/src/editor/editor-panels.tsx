@@ -10,6 +10,9 @@ import { activeCalibration, measuredSummary, pitchViews, viewFor } from "./pitch
 import { StudioIcon } from "../ui/studio-icon";
 import { canMove, liveSpeed, DEFAULT_GLOW, presetOf, ringLayout, RING_PRESETS } from "./materials";
 import { isBroadcastKind } from "./broadcast-shapes";
+import { addPause, DEFAULT_PAUSE_SECONDS, MAX_PAUSE_SECONDS, patchPause, pausesOf, removePause, trackOffset, withoutTrackKey, withTrackKey } from "./timing";
+import { formatClock } from "../core/video/timecode";
+import { newId } from "./document";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
 
@@ -77,6 +80,7 @@ export function PropertiesPanel({
   const followed = first ? viewFor(first, views) : null;
   const reading = activeCalibration(scene.calibrations, frame, frameRate);
   const measured = first && followed ? measuredSummary(first, followed) : null;
+  const pauseAtStart = first ? pausesOf(scene).find((p) => p.frame === first.startFrame) ?? null : null;
   const current = first?.style ?? style;
   const kind = first?.kind ?? (tool === "dashed_arrow" ? "arrow" : tool);
   const arrow = ["arrow", "curved_arrow", "lofted_arrow", "ribbon_arrow", "chevron_arrow", "arrow_3d"].includes(kind);
@@ -256,12 +260,62 @@ export function PropertiesPanel({
             <button type="button" onClick={() => setAll((a) => ({ ...a, startFrame: frame, endFrame: frame }))}>This frame only</button>
             <button type="button" onClick={() => setAll((a) => ({ ...a, startFrame: 0, endFrame: null }))}>Whole video</button>
           </div>
+          {pauseAtStart && selected.length === 1 && (
+            <div className="pause-timing">
+              <label className="field">Appears {first.startHold ?? 0}s into the pause
+                <input aria-label="Appears after seconds of the pause" type="range" min={0} max={pauseAtStart.seconds} step={0.1} value={first.startHold ?? 0} {...sliderProps}
+                  onChange={(e) => store.preview(update([first.id], (a) => { const value = Number(e.target.value); const { startHold: _drop, ...rest } = a; return (value > 0 ? { ...rest, startHold: value } : rest) as Annotation; }))} />
+              </label>
+              {first.endFrame === pauseAtStart.frame && <label className="field">{first.endHold == null ? "Stays for the whole pause" : `Leaves ${first.endHold}s into the pause`}
+                <input aria-label="Leaves after seconds of the pause" type="range" min={0} max={pauseAtStart.seconds} step={0.1} value={first.endHold ?? pauseAtStart.seconds} {...sliderProps}
+                  onChange={(e) => store.preview(update([first.id], (a) => { const value = Number(e.target.value); const { endHold: _drop, ...rest } = a; return (value < pauseAtStart.seconds - 0.05 ? { ...rest, endHold: Math.max(value, (a.startHold ?? 0) + 0.2) } : rest) as Annotation; }))} />
+              </label>}
+            </div>
+          )}
+          <div className="label" style={{ marginTop: 10 }}>Follow a player</div>
+          {first.track?.length ? <>
+            <p className="hint">{first.track.length} key {first.track.length === 1 ? "point" : "points"}. Go to another moment and drag the graphic onto the player: a key point is saved there and the graphic glides between them.</p>
+            <div className="row">
+              <button type="button" onClick={() => setAll((a) => { const at = trackOffset(a.track, frame); return { ...a, track: withTrackKey(a.track, { frame, ...at }) }; })}>Key point here</button>
+              <button type="button" disabled={!first.track.some((k) => k.frame === frame) || first.track.length < 2} onClick={() => setAll((a) => ({ ...a, track: withoutTrackKey(a.track, frame) }))}>Remove this key</button>
+              <button type="button" onClick={() => setAll((a) => { const { track: _drop, ...rest } = a; return rest as Annotation; })}>Stop following</button>
+            </div>
+          </> : <>
+            <div className="row"><button type="button" aria-label="Follow a player" onClick={() => setAll((a) => ({ ...a, track: [{ frame, dx: 0, dy: 0 }] }))}>Follow a player</button></div>
+            <p className="hint">Marks where the graphic is now. Then move through the video and drag it onto the player every second or so; it moves smoothly in between, in the preview and in the exported video.</p>
+          </>}
           <div className="row" style={{ marginTop: 6 }}>
             <button type="button" onClick={() => setAll((a) => ({ ...a, locked: !first.locked }))}>{first.locked ? "Unlock" : "Lock"}</button>
             <button type="button" onClick={() => setAll((a) => ({ ...a, hidden: !first.hidden }))}>{first.hidden ? "Show" : "Hide"}</button>
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+/** Pause blocks of this video: the picture stops on a frame for a few seconds while its graphics play. */
+export function PausePanel({ store, engine }: { store: EditorStore; engine: VideoEngine }) {
+  const { scene } = useEditorState(store);
+  const { frame, frameRate, status } = useVideoState(engine.store);
+  const fps = frameRate > 0 ? frameRate : 30;
+  const pauses = pausesOf(scene);
+  const here = pauses.find((p) => p.frame === frame);
+  return (
+    <div className="card pause-card">
+      <div className="label">Pause blocks</div>
+      <p className="hint">The picture stops on the frame while rings, arrows and text appear and move, then the video goes on. Pauses are part of the exported video.</p>
+      {pauses.map((p) => (
+        <div className={`pause-item ${p.frame === frame ? "active" : ""}`} key={p.id}>
+          <button type="button" className="pause-go" title="Go to this pause" onClick={() => void engine.seek((p.frame + 0.5) / fps)}>❚❚ {formatClock(p.frame / fps)}</button>
+          <label>
+            <input aria-label={`Pause length at ${formatClock(p.frame / fps)}`} type="number" min={0.5} max={MAX_PAUSE_SECONDS} step={0.5} value={p.seconds} onChange={(e) => { const seconds = Number(e.target.value); if (Number.isFinite(seconds) && seconds > 0) store.apply(patchPause(p.id, { seconds })); }} />
+            <span>s</span>
+          </label>
+          <button type="button" className="ghost" aria-label={`Remove pause at ${formatClock(p.frame / fps)}`} onClick={() => store.apply(removePause(p.id))}>×</button>
+        </div>
+      ))}
+      <button type="button" className="wide-action" disabled={status !== "ready" || !!here} onClick={() => { engine.pause(); store.apply(addPause({ id: newId(), frame, seconds: DEFAULT_PAUSE_SECONDS })); }}>{here ? "This frame already has a pause" : "+ Pause on this frame"}</button>
     </div>
   );
 }

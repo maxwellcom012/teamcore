@@ -1,6 +1,6 @@
 import type { ToolId } from "../editor/tools";
 
-type IconName = ToolId | "record" | "board" | "undo" | "redo" | "duplicate" | "delete" | "film" | "import" | "export" | "settings" | "layers";
+type IconName = ToolId | "record" | "board" | "undo" | "redo" | "duplicate" | "delete" | "film" | "import" | "export" | "settings" | "layers" | "save" | "logout" | "pause" | "slide" | "play" | "stepBack" | "stepForward" | "fullscreen" | "pitch" | "sparkle" | "focus";
 const paths: Record<IconName, string> = {
   select: "M5 3v16l4-4 3 6 3-1-3-6h6L5 3Z",
   arrow: "M4 20 20 4M10 4h10v10",
@@ -38,6 +38,17 @@ const paths: Record<IconName, string> = {
   export: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
   settings: "M4 7h16M4 17h16M8 4v6m8 4v6",
   layers: "m12 3 10 6-10 6L2 9l10-6Zm-10 10 10 6 10-6M2 17l10 6 10-6",
+  save: "M5 3h12l4 4v14H5V3Zm3 0v6h8V3M8 21v-7h8v7",
+  logout: "M10 4H4v16h6M9 12h12m-4-4 4 4-4 4",
+  pause: "M8 5v14M16 5v14",
+  slide: "M3 5h18v12H3V5Zm6 16h6m-3-4v4M8 9h8m-6 4h4",
+  play: "M7 4v16l13-8L7 4Z",
+  stepBack: "M18 5v14L8 12l10-7ZM6 5v14",
+  stepForward: "M6 5v14l10-7L6 5Zm12 0v14",
+  fullscreen: "M4 9V4h5M20 9V4h-5M4 15v5h5m11-5v5h-5",
+  pitch: "M3 5h18v14H3V5Zm9 0v14M3 9h4v6H3m18-6h-4v6h4M12 12m-2.5 0a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0",
+  sparkle: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Zm7 11 .8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8L19 14Z",
+  focus: "M4 8V4h4m8 0h4v4M4 16v4h4m8 0h4v-4M9 9h6v6H9V9Z",
 };
 export function StudioIcon({ name, size = 18 }: { name: IconName; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]} /></svg>;

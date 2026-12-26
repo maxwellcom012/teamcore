@@ -99,6 +99,26 @@ interface BaseAnnotation {
   readonly endFrame: number | null;
   /** Pitch reading this object follows (perspective and metres); absent = drawn flat on the screen. */
   readonly calibrationId?: string;
+  /** Seconds into the pause on its first frame before it appears (0 = with the pause). */
+  readonly startHold?: number;
+  /** Seconds into the pause on its last frame at which it disappears; absent = stays for the whole pause. */
+  readonly endHold?: number;
+  /** Key points that make the graphic follow a player: where it sits at given video frames. */
+  readonly track?: readonly TrackKey[];
+}
+
+/** One key point of a followed graphic: its shift from where it was drawn, at a video frame. */
+export interface TrackKey {
+  readonly frame: number;
+  readonly dx: number;
+  readonly dy: number;
+}
+
+/** The picture stops on this video frame for a number of seconds while the graphics keep moving. */
+export interface PauseBlock {
+  readonly id: string;
+  readonly frame: number;
+  readonly seconds: number;
 }
 
 /**
@@ -158,6 +178,7 @@ export interface AnnotationScene {
   /** Paint order: later = on top (within its layer). */
   readonly annotations: readonly Annotation[];
   readonly calibrations?: readonly PitchCalibration[];
+  readonly pauses?: readonly PauseBlock[];
   readonly layerVisibility: Readonly<Record<AnnotationLayer, boolean>>;
   readonly updatedAt: string;
 }

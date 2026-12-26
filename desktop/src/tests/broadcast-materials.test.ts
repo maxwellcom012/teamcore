@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { emptyScene } from '../editor/document';
 import { createAnnotation, DEFAULT_STYLE } from '../editor/tools';
 import { ringSegments } from '../editor/geometry';
-import { bloomPasses, dimLevel, dimSources, groundItems, markerLayout, MARKER_FEET, needsTopPass, presetOf, ringLayout, RING_PRESETS, spotlightShape, sweptSegments, topItems } from '../editor/materials';
+import { DEFAULT_DIM, bloomPasses, dimLevel, dimSources, groundItems, markerLayout, MARKER_FEET, needsTopPass, presetOf, ringLayout, RING_PRESETS, spotlightShape, sweptSegments, topItems } from '../editor/materials';
 import { overlayIntervals } from '../services/export/native-export';
 import type { BoxAnnotation } from '../core/contracts/telestration-engine';
 
@@ -44,7 +44,7 @@ describe('broadcast materials', () => {
 
   it('new spotlights darken the rest of the picture; old ones do not', () => {
     const fresh = box('spotlight');
-    expect(fresh.style.dim).toBe(.45);
+    expect(fresh.style.dim).toBe(DEFAULT_DIM);
     const { dim: _dim, ...oldStyle } = fresh.style;
     const old = { ...fresh, id: 'old', style: oldStyle } as BoxAnnotation;
     expect(dimSources([fresh, old, box('neon_ring')]).map(a => a.id)).toEqual([fresh.id]);

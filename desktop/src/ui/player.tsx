@@ -12,6 +12,7 @@ import type { VideoEngine, VideoState, VideoStore } from "../core/contracts";
 import { periodAt, periodRanges, scopeWindow, PERIOD_LABEL } from "../core/video/periods";
 import { formatClock, formatTimecode, frameCount } from "../core/video/timecode";
 import { PLAYBACK_RATES } from "../services/video/element-video-engine";
+import { StudioIcon } from "./studio-icon";
 
 /** React reads the engine store; it never owns playback state. */
 export function useVideoState(store: VideoStore): VideoState {
@@ -215,86 +216,63 @@ export function Transport({
 
   return (
     <div className="transport">
-      <div className="group">
+      <div className="side">
+        <div className="readout" aria-live="off">
+          <strong>{formatTimecode(state.currentTime, state.frameRate)}</strong>
+          <span>
+            Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}
+          </span>
+        </div>
+        <div className="group segmented rates" role="group" aria-label="Playback speed">
+          {PLAYBACK_RATES.map((rate) => (
+            <button key={rate} type="button" disabled={off} className={state.rate === rate ? "active" : ""} onClick={() => engine.setRate(rate)}>
+              {rate}×
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="group main">
         <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-5)} title="Back 5 s (Shift+←)">
           −5s
         </button>
-        <button type="button" disabled={off} onClick={() => void engine.stepFrames(-1)} title="Previous frame (←)">
-          ◀|
+        <button type="button" disabled={off} aria-label="Previous frame" onClick={() => void engine.stepFrames(-1)} title="Previous frame (←)">
+          <StudioIcon name="stepBack" size={17} />
         </button>
-        <button
-          type="button"
-          className="primary"
-          disabled={off}
-          onClick={() => void engine.togglePlay()}
-          title="Play / pause (Space)"
-        >
-          {state.playing ? "Pause" : "Play"}
+        <button type="button" className="primary play" disabled={off} aria-label={state.playing ? "Pause" : "Play"} onClick={() => void engine.togglePlay()} title="Play / pause (Space)">
+          <StudioIcon name={state.playing ? "pause" : "play"} size={19} />
         </button>
-        <button type="button" disabled={off} onClick={() => void engine.stepFrames(1)} title="Next frame (→)">
-          |▶
+        <button type="button" disabled={off} aria-label="Next frame" onClick={() => void engine.stepFrames(1)} title="Next frame (→)">
+          <StudioIcon name="stepForward" size={17} />
         </button>
         <button type="button" disabled={off} onClick={() => void engine.stepSeconds(5)} title="Forward 5 s (Shift+→)">
           +5s
         </button>
       </div>
 
-      <div className="readout" aria-live="off">
-        <strong>{formatTimecode(state.currentTime, state.frameRate)}</strong>
-        <span>
-          Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}
-        </span>
-      </div>
-
-      <div className="group">
-        {PLAYBACK_RATES.map((rate) => (
-          <button
-            key={rate}
-            type="button"
-            disabled={off}
-            className={state.rate === rate ? "active" : ""}
-            onClick={() => engine.setRate(rate)}
-          >
-            {rate}×
+      <div className="side right">
+        <div className="group">
+          <button type="button" disabled={off} className={state.frozen ? "active" : ""} onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))} title="Hold this frame for a moment while watching (S)">
+            Freeze
           </button>
-        ))}
-      </div>
-
-      <div className="group">
-        <button
-          type="button"
-          disabled={off}
-          className={state.frozen ? "active" : ""}
-          onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))}
-          title="Freeze frame (S)"
-        >
-          Freeze
-        </button>
-        {FREEZE_OPTIONS.map((ms) => (
-          <button
-            key={ms}
-            type="button"
-            className={freezeMs === ms ? "active" : ""}
-            onClick={() => onFreezeMs(ms)}
-          >
-            {ms / 1000}s
+          <select aria-label="Freeze length" value={freezeMs} onChange={(e) => onFreezeMs(Number(e.target.value))}>
+            {FREEZE_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000}s</option>)}
+          </select>
+        </div>
+        <div className="group">
+          <button type="button" disabled={off} aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)} title="Zoom out (−)">
+            −
           </button>
-        ))}
-      </div>
-
-      <div className="group">
-        <button type="button" disabled={off} onClick={() => zoomBy(1 / 1.25)} title="Zoom out (−)">
-          −
-        </button>
-        <button type="button" disabled={off} onClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })} title="Reset zoom (0)">
-          {state.zoom.scale.toFixed(1)}×
-        </button>
-        <button type="button" disabled={off} onClick={() => zoomBy(1.25)} title="Zoom in (+)">
-          +
-        </button>
-        <button type="button" onClick={onFullscreen} title="Full screen (F)">
-          {fullscreen ? "Exit full screen" : "Full screen"}
-        </button>
+          <button type="button" disabled={off} onClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })} title="Reset zoom (0)">
+            {state.zoom.scale.toFixed(1)}×
+          </button>
+          <button type="button" disabled={off} aria-label="Zoom in" onClick={() => zoomBy(1.25)} title="Zoom in (+)">
+            +
+          </button>
+          <button type="button" aria-label={fullscreen ? "Exit full screen" : "Full screen"} onClick={onFullscreen} title="Full screen (F)">
+            <StudioIcon name="fullscreen" size={16} />
+          </button>
+        </div>
       </div>
     </div>
   );

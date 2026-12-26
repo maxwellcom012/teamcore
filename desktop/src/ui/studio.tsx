@@ -26,8 +26,11 @@ import { renderAnnotationsFrames, renderAnnotationsPng } from "../editor/offscre
 import { addButton, buttonForKey, defaultBoard, finishTag, restoreBoard, startTag, type ActiveTag, type TagBoard, type TagButton } from "../services/tagging/board";
 import { TaggingBoard } from "./tagging-board";
 import { sequenceDuration, restoreSequence, type SequenceClip } from "../services/export/sequence";
-import { placeClip, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
+import { addSlide, patchSlide, placeClip, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
+import { createHoldStore, useHold, usePausePlayback } from "../editor/hold";
+import { addPause, DEFAULT_PAUSE_SECONDS, pausesOf } from "../editor/timing";
+import { renderCaptionPng, renderSlidePng } from "../services/export/slide-art";
 import { EditTimeline } from "./edit-timeline";
 import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
@@ -63,6 +66,7 @@ export function Studio({
   const [exportEnd, setExportEnd] = useState(15);
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
   const [exportFps, setExportFps] = useState<"60" | "source">("60");
+  const [exportCaptions, setExportCaptions] = useState(false);
   const [library, setLibrary] = useState<ClipLibrary>(EMPTY_LIBRARY);
   const [saveFolder, setSaveFolder] = useState<string>(EMPTY_LIBRARY.folders[0]!.id);
   const [exportMode, setExportMode] = useState<ExportMode>("merged");
@@ -273,6 +277,19 @@ export function Studio({
   }, [clipKey, editor, kv, runtime]);
 
   useEditorShortcuts(editor, setTool);
+  // Pause blocks: the picture stops on a frame while its graphics play.
+  const hold = useMemo(createHoldStore, []);
+  const pausesRun = useCallback(() => !captureActive.current, []);
+  usePausePlayback(engine, editor, hold, pausesRun);
+  const holding = useHold(hold);
+  const addPauseHere = () => {
+    if (!engine || engine.store.get().status !== "ready") return;
+    engine.pause();
+    const frame = engine.store.get().frame;
+    if (pausesOf(editor.get().scene).some((p) => p.frame === frame)) return setError("This frame already has a pause. Change its length in the Graphics panel.");
+    editor.apply(addPause({ id: crypto.randomUUID(), frame, seconds: DEFAULT_PAUSE_SECONDS }));
+    setError(null);
+  };
   const onSize = useCallback((size: { width: number; height: number }) => { sizeRef.current = size; setBox(size); }, []);
 
   // Keep the local index in step with the engine (marks, fps, last position).
@@ -443,6 +460,8 @@ export function Studio({
   /** Opens a saved clip for drawing: its source, its range, parked on its first frame. */
   const openClip = async (clip: LibraryClip) => {
     if (!engine || captureActive.current) return;
+    // A title slide has no footage: it is edited in the Export panel.
+    if (clip.slide) { setActiveClip(clip.id); setPanel("export"); setLayout((current) => ({ ...current, inspector: true, focus: false })); return; }
     if (engine.store.get().file?.path !== clip.file.path) {
       const described = runtime.native ? await runtime.shell.openPath(clip.file.path) : null;
       if (described && !described.ok) return setError(described.error.userMessage);
@@ -532,7 +551,7 @@ export function Studio({
       const openPath = file.path;
       const outcome = await runExport(
         jobs,
-        { frame: exportDimensions(exportQuality), ...(exportFps === "60" ? { frameRate: 60 } : {}), outputFor: (job) => (separate ? joinPath(target, job.fileName) : target), encoders: encoderCandidates(navigator.userAgent) },
+        { frame: exportDimensions(exportQuality), ...(exportFps === "60" ? { frameRate: 60 } : {}), outputFor: (job) => (separate ? joinPath(target, job.fileName) : target), encoders: encoderCandidates(navigator.userAgent), captions: exportCaptions },
         {
           runTool: async (tool, args, onLine) => {
             const result = await runtime.mediaProcessor.runTool(tool, args, onLine);
@@ -552,6 +571,8 @@ export function Studio({
             const width = sizeRef.current.width || 1280;
             return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock, calibrations, pass);
           },
+          renderSlide: renderSlidePng,
+          renderCaption: renderCaptionPng,
           renderMotion: (annotations,picture,clocks,receive,calibrations,pass) => { const width = sizeRef.current.width || 1280; return renderAnnotationsFrames(annotations, { width, height: width*picture.height/picture.width }, picture, clocks, receive, calibrations, pass); },
           pitchTable: async (source, times) => {
             if (!settings.enabled) return null;
@@ -696,7 +717,7 @@ export function Studio({
     action("Delete tagged clip", () => setLibrary(removeClip(library, contextClip.id)), false, true);
   } else if (context?.region === "video") {
     action(video.playing ? "Pause video" : "Play video", () => void engine?.togglePlay(), !file);
-    action("Freeze frame for drawing", () => { engine?.pause(); setTool("select"); }, !file);
+    action("Add a pause on this frame", addPauseHere, !file);
     action("Reset video zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), !file);
     action("Save full-resolution snapshot", () => void exportStill(), !file);
     action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, !file);
@@ -716,6 +737,13 @@ export function Studio({
     action("Save workspace locally", () => void saveWorkspace());
   }
 
+  const panelShown = (tab: typeof panel) => panel === tab && layout.inspector && !layout.focus;
+  const togglePanel = (tab: typeof panel) => { const hide = panelShown(tab); setPanel(tab); setLayout({ ...layout, inspector: !hide, focus: false }); };
+  const railButton = (icon: Parameters<typeof StudioIcon>[0]["name"], text: string, label: string, active: boolean, run: () => void, disabled = false) => (
+    <button type="button" className={`rail-button ${active ? "active" : ""}`} aria-label={label} aria-pressed={active} title={label} disabled={disabled} onClick={run}><StudioIcon name={icon} size={20} /><span>{text}</span></button>
+  );
+  const activeSlide = library.clips.find((c) => c.id === activeClip && c.slide);
+
   return (
     <div className={`shell ${fullscreen ? "theater" : ""} ${layout.focus ? "viewer-focus" : ""}`} ref={shellRef}
       style={{ "--media-width": `${layout.media && !layout.focus ? layout.mediaWidth : 0}px`, "--inspector-width": `${layout.inspector && !layout.focus ? layout.inspectorWidth : 0}px`, "--media-split": layout.media && !layout.focus ? "5px" : "0px", "--inspector-split": layout.inspector && !layout.focus ? "5px" : "0px", "--timeline-height": `${layout.timelineHeight}px` } as CSSProperties}
@@ -725,21 +753,31 @@ export function Studio({
         const region = target?.dataset.context as MenuTarget["region"] | undefined;
         setContext({ region: region ?? "panels", ...(target?.dataset.clip ? { id: target.dataset.clip } : {}), x: e.clientX, y: e.clientY });
       }}>
+      <nav className="rail" aria-label="Studio sections">
+        <div className="tc-mark" role="img" aria-label="TeamCore Studio">TC</div>
+        {railButton("film", "Media", "Media library", layout.media && !layout.focus, () => setLayout({ ...layout, media: !layout.media || layout.focus, focus: false }))}
+        {railButton("board", "Tagging", "Tagging board", layout.tagging && !layout.focus, () => setLayout({ ...layout, tagging: !layout.tagging || layout.focus, focus: false }))}
+        <span className="rail-sep" />
+        {railButton("pen", "Graphics", "Graphics panel", panelShown("inspector"), () => togglePanel("inspector"))}
+        {railButton("sparkle", "Effects", "Effects panel", panelShown("effects"), () => togglePanel("effects"))}
+        {railButton("pitch", "Pitch", "Pitch panel", panelShown("settings"), () => togglePanel("settings"))}
+        {railButton("export", "Export", "Export panel", panelShown("export"), () => togglePanel("export"))}
+        <span className="spacer" />
+        {railButton("save", "Save", "Save workspace", false, () => void saveWorkspace(), exporting)}
+        {railButton("logout", "Sign out", "Sign out", false, () => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); }, exporting)}
+      </nav>
       <header className="topbar">
-        <div className="brand">TEAMCORE <span>STUDIO</span><small>VIDEO TELESTRATION</small></div>
+        <div className="brand"><strong>TeamCore Studio</strong><small>Video analysis &amp; telestration</small></div>
         <span className="header-divider" />
         <button type="button" onClick={() => void openFile()} disabled={!engine || exporting || importing}>
           <StudioIcon name="import" size={16} /> {importing ? "Importing…" : "Import videos"}
         </button>
-        <WorkspaceControls layout={layout} onLayout={setLayout} /><button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}>{layout.focus ? "Restore panels" : "Focus video"}</button>
-        <button type="button" disabled={exporting} onClick={() => void saveWorkspace()}>Save workspace</button>
-        <span className="local-pill"><span className="dot on" /> LOCAL WORKSPACE</span>
+        <WorkspaceControls layout={layout} onLayout={setLayout} />
+        <button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}><StudioIcon name="focus" size={16} /> {layout.focus ? "Restore panels" : "Focus video"}</button>
         <span className="spacer" />
-        <button className="primary export-top" disabled={!file || exporting} onClick={() => setPanel("export")}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
-        <span className="account-label" style={{ fontSize: 11, color: "var(--muted)" }}>{session.email ?? session.userId}</span>
-        <button type="button" onClick={() => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); }} disabled={exporting}>
-          Sign out
-        </button>
+        <span className="local-pill"><span className="dot on" /> ON THIS COMPUTER</span>
+        <button className="primary export-top" disabled={!file || exporting} onClick={() => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); }}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
+        <span className="avatar" title={session.email ?? session.userId} aria-label={`Signed in as ${session.email ?? session.userId}`}>{(session.email ?? "U").slice(0, 1).toUpperCase()}</span>
       </header>
 
       <div className="body">
@@ -770,7 +808,7 @@ export function Studio({
                       <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
                       <button type="button" className="clip-open" aria-label={`Edit ${clip.name}`} disabled={exporting} title="Open this clip to draw on it" onClick={() => void openClip(clip)}>
                         <strong>{clip.name}</strong>
-                        <small>{formatClock(clip.start)} → {formatClock(clip.end)}</small>
+                        <small>{clip.slide ? `Title slide · ${(clip.end - clip.start).toFixed(1)}s` : `${formatClock(clip.start)} → ${formatClock(clip.end)}`}</small>
                       </button>
                       <button type="button" className="ghost" aria-label={`Remove ${clip.name}`} disabled={exporting} onClick={() => setLibrary(removeClip(library, clip.id))}>×</button>
                     </div>
@@ -812,7 +850,7 @@ export function Studio({
         <aside className="inspector-sidebar" data-context="panels" style={{ display: layout.inspector && !layout.focus ? undefined : "none" }}>
           <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
-          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><LayersPanel store={editor} engine={engine} /></>}
+          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><PausePanel store={editor} engine={engine} /><LayersPanel store={editor} engine={engine} /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
           {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
@@ -832,6 +870,7 @@ export function Studio({
             </div>
             <label className="field">Quality<select value={exportQuality} disabled={exporting} onChange={(e) => setExportQuality(e.target.value as ExportQuality)}><option value="1080p">Full HD 1920 × 1080</option><option value="720p">HD 1280 × 720</option></select></label>
             <label className="field">Frame rate<select aria-label="Export frame rate" value={exportFps} disabled={exporting} onChange={(e) => setExportFps(e.target.value as "60" | "source")}><option value="60">60 fps</option><option value="source">Source frame rate (faster)</option></select></label>
+            <label className="check-row"><input type="checkbox" aria-label="Show clip names" checked={exportCaptions} disabled={exporting} onChange={(e) => setExportCaptions(e.target.checked)} /><span><strong>Show clip names</strong><small>Each clip opens with its name for 3 seconds</small></span></label>
             <p className="hint">Each clip is cut, drawn on and encoded by this computer in one pass, using the graphics card when it has a video encoder. Original sound is kept. Source frame rate avoids making duplicate frames.</p>
             {exporting && <progress aria-label="Export progress" max="1" value={exportProgress} />}
             {exportMessage && <p className="hint" role="status">{exportMessage}</p>}
@@ -844,6 +883,17 @@ export function Studio({
               </button>
               {exporting && <button type="button" onClick={stopExport}>Cancel</button>}
             </div>
+          </div>
+          <div className="card slide-card">
+            <div className="label">Title slides</div>
+            <p className="hint">A title card between clips. It is saved in the chosen folder and exported in its place in the order below the timeline.</p>
+            {activeSlide?.slide && <div className="slide-editor">
+              <div className="slide-preview" aria-hidden="true"><b>TC</b><strong>{activeSlide.slide.title || "Title"}</strong><span>{activeSlide.slide.subtitle}</span></div>
+              <label className="field">Title<input aria-label="Slide title" value={activeSlide.slide.title} disabled={exporting} onChange={(e) => setLibrary(patchSlide(library, activeSlide.id, { title: e.target.value }))} /></label>
+              <label className="field">Second line<input aria-label="Slide second line" value={activeSlide.slide.subtitle} disabled={exporting} onChange={(e) => setLibrary(patchSlide(library, activeSlide.id, { subtitle: e.target.value }))} /></label>
+              <label className="field">Shown for {(activeSlide.end - activeSlide.start).toFixed(1)}s<input aria-label="Slide length" type="range" min={1} max={10} step={0.5} value={activeSlide.end - activeSlide.start} disabled={exporting} onChange={(e) => setLibrary(patchSlide(library, activeSlide.id, { seconds: Number(e.target.value) }))} /></label>
+            </div>}
+            <button type="button" className="wide-action" disabled={exporting || !library.folders.length} onClick={() => { const id = crypto.randomUUID(); try { setLibrary(addSlide(library, { id, folderId: saveFolder || library.folders[0]!.id, title: "Title" })); setActiveClip(id); setError(null); } catch (cause) { setError(message(cause, "The slide could not be added.")); } }}><StudioIcon name="slide" size={16} /> Add a title slide</button>
           </div>
 
           </>}
@@ -878,6 +928,7 @@ export function Studio({
                   showPitchGrid={pitchGrid}
                   onPitchMode={setPitchMode}
                   onPitchError={message => setError(message || null)}
+                  hold={hold}
                   onContext={(id, x, y) => setContext({ region: id ? "graphic" : "video", ...(id ? { id } : {}), x, y })}
                 />
               ) : null
@@ -888,6 +939,7 @@ export function Studio({
               const button = board.buttons.find((b) => b.id === tag.buttonId);
               return <div className="badge rec" key={tag.buttonId} role="status"><span className="rec-dot" />REC · {button?.label ?? "Event"} <span className="time">{formatClock(Math.max(0, video.currentTime - tag.start))}</span></div>;
             })}
+            {holding?.running && <div className="badge hold" role="status">❚❚ PAUSE · {holding.elapsed.toFixed(1)}s</div>}
             {!file && (
               <div className="empty">
                 <StudioIcon name="film" size={44} />
@@ -903,7 +955,7 @@ export function Studio({
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline engine={engine} editor={editor} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onPlace={(id, target, after) => setLibrary(placeClip(library, id, target, after))} disabled={exporting} />
+              <EditTimeline engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onPlace={(id, target, after) => setLibrary(placeClip(library, id, target, after))} disabled={exporting} />
               </div>
               <Transport
                 engine={engine}
@@ -966,7 +1018,7 @@ import { useEditorState } from "../editor/editor-stage";
 import { EditorStage, type PitchMode } from "../editor/editor-stage";
 import { PitchPanel } from "./pitch-panel";
 import { activeCalibration, DEFAULT_PITCH_SETUP, type PitchSetup } from "../editor/pitch-calibration";
-import { LayersPanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
+import { LayersPanel, PausePanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
 import { autosaveScene, loadScene } from "../editor/scene-persistence";
 import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";
 

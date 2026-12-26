@@ -18,9 +18,11 @@ import { add, newId, saveCalibration, translate, update, type EditorStore } from
 import { activeCalibration, initialQuad, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
-import { entrancePhase } from "./presentation";
+import { easeOut, entrancePhase } from "./presentation";
 import { BroadcastShape, hasOwnMotion, isBroadcastKind, StageDim } from "./broadcast-shapes";
 import { loopPhase, dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
+import { holdOn, useHold, type HoldStore } from "./hold";
+import { pausesOf, posed, presentAt, presented, shownAt, trackOffset, withTrackKey } from "./timing";
 
 export function useEditorState(store: EditorStore) {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
@@ -56,6 +58,8 @@ interface Props {
   stageRef: RefObject<Konva.Stage | null>;
   onEditText: () => void;
   onContext?: (id: string | null, x: number, y: number) => void;
+  /** Where playback is inside a pause block. */
+  hold: HoldStore;
   /** mark = the next four clicks are pitch corners; adjust = the corners can be dragged. */
   pitchMode?: PitchMode;
   pitchSetup?: PitchSetup;
@@ -66,7 +70,7 @@ interface Props {
 
 export type PitchMode = "off" | "mark" | "adjust" | "save";
 
-export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
+export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
   const video = useVideoState(engine.store);
   const { scene, selection } = useEditorState(store);
   const [draft, setDraft] = useState<Point[] | null>(null);
@@ -121,7 +125,17 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     };
   }, [foreground, engine, frame, W, H]);
 
-  const visible = scene.annotations.filter((a) => isVisibleAt(a, frame) && scene.layerVisibility[a.layer]);
+  // The viewer's clock: video time with the pause blocks inserted. Graphics appear, move and leave on it.
+  const fps = video.frameRate > 0 ? video.frameRate : 30;
+  const pauses = useMemo(() => pausesOf(scene), [scene.pauses]);
+  const held = holdOn(useHold(hold), frame);
+  const pauseHere = pauses.find((p) => p.frame === frame) ?? null;
+  const exactFrame = Math.max(frame, Math.min(frame + 0.999, video.currentTime * fps));
+  const clock = presentAt(pauses, fps, frame, held) + (exactFrame - frame) / fps;
+  // Each graphic on that clock, moved to where its key points put it at this moment.
+  const visible = scene.annotations
+    .map((a) => posed(presented(a, pauses, fps), exactFrame))
+    .filter((a) => shownAt(a, clock, fps) && scene.layerVisibility[a.layer]);
   const selectedVisible = visible.filter((a) => selection.includes(a.id));
 
   // Attach the transformer to selected, unlocked box objects.
@@ -151,13 +165,15 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       setDraft(null);
       if (!largeEnough(tool, points)) return;
       const pts = tool === "pen" ? simplify(points, 1.5 / Math.max(W, 1)) : points;
-      const created = createAnnotation(tool, pts, { style, frame, count: store.get().scene.annotations.length, calibrationId: reading?.id });
-      if (!created) return;
+      const made = createAnnotation(tool, pts, { style, frame, count: store.get().scene.annotations.length, calibrationId: reading?.id });
+      if (!made) return;
+      // Drawn on a paused frame: it belongs to that pause, from the moment of the pause it was drawn at.
+      const created = pauseHere ? ({ ...made, endFrame: frame, ...(held > 0.05 && held < pauseHere.seconds ? { startHold: Math.round(held * 10) / 10 } : {}) } as Annotation) : made;
       store.apply(add(created));
       store.select([created.id]);
       if (def.mode === "place") onToolChange("select");
     },
-    [tool, style, frame, store, W, def.mode, onToolChange, reading?.id],
+    [tool, style, frame, store, W, def.mode, onToolChange, reading?.id, pauseHere, held],
   );
 
   // Polygon: Enter finishes, Escape cancels any draft.
@@ -262,7 +278,12 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     const ids = [...dragOrigins.current.keys()];
     // Point shapes live in a group at 0,0: put the node back, geometry carries the move.
     for (const [id, o] of dragOrigins.current) nodeById(stage, id)?.position(o);
-    store.preview(update(ids, (x) => translate(x, dx, dy)));
+    // A followed graphic gets a key point at this moment instead of moving everywhere.
+    store.preview(update(ids, (x) => {
+      if (!x.track?.length || (dx === 0 && dy === 0)) return translate(x, dx, dy);
+      const at = trackOffset(x.track, frame);
+      return { ...x, track: withTrackKey(x.track, { frame, dx: at.dx + dx, dy: at.dy + dy }) } as Annotation;
+    }));
     store.end();
     dragOrigins.current.clear();
   };
@@ -276,9 +297,10 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
       update([...patches.keys()], (a) => {
         const node = patches.get(a.id);
         if (!node || !("box" in a)) return a;
+        const at = trackOffset(a.track, exactFrame);
         const box = {
-          x: node.x() / W,
-          y: node.y() / H,
+          x: node.x() / W - at.dx,
+          y: node.y() / H - at.dy,
           width: Math.max(0.005, a.box.width * node.scaleX()),
           height: Math.max(0.005, a.box.height * node.scaleY()),
           rotation: node.rotation(),
@@ -299,7 +321,8 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     store.preview(
       update([id], (a) => {
         if (!("points" in a)) return a;
-        const points = a.points.map((q, i) => (i === index ? p : q));
+        const at = trackOffset(a.track, exactFrame);
+        const points = a.points.map((q, i) => (i === index ? { x: p.x - at.dx, y: p.y - at.dy } : q));
         return { ...a, points } as Annotation;
       }),
     );
@@ -340,7 +363,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
     >
       {LAYERS.flatMap((layer) => {
         const shifted = <T extends Annotation>(a: T): T => (dragShift?.ids.includes(a.id) ? (translate(a, dragShift.dx, dragShift.dy) as T) : a);
-        const phaseOf = (a: Annotation) => entrancePhase(a, video.currentTime, video.frameRate);
+        const phaseOf = (a: Annotation) => entrancePhase(a, clock, fps);
         // The ground layer sits under the players; raised parts and the stage darkening are painted over them.
         const items = layer === "ground" ? groundItems(visible) : topItems(visible).filter((item) => (item.part === "upper" ? layer === "above" : item.a.layer === layer));
         const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a), view: viewFor(a, views) })) : [];
@@ -349,7 +372,7 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
             {dims.length > 0 && <StageDim sources={dims} W={W} H={H} />}
             {items
               .map(({ a, part }) => part === "upper" ? (
-                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} time={video.currentTime} draggable={false} />
+                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} time={clock} draggable={false} />
               ) : (
                 <AnnotationNode
                   key={a.id}
@@ -359,8 +382,8 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
                   H={H}
                   selected={selection.includes(a.id)}
                   view={viewFor(a, views)}
-                  phase={entrancePhase(a, video.currentTime, video.frameRate)}
-                  time={video.currentTime}
+                  phase={phaseOf(a)}
+                  time={clock}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
                   onDragStart={() => onDragStart(a)}
@@ -472,6 +495,24 @@ export function EditorStage({ store, engine, width, height, tool, onToolChange, 
   );
 }
 
+const hatches = new Map<string, HTMLCanvasElement>();
+export const HATCH_SIZE = 18;
+/** Fine diagonal lines of light that drift across a marked area; one tile repeats without a seam. */
+function hatch(color: string): HTMLCanvasElement | undefined {
+  if (typeof document === "undefined") return undefined;
+  const known = hatches.get(color);
+  if (known) return known;
+  const tile = document.createElement("canvas");
+  tile.width = HATCH_SIZE; tile.height = HATCH_SIZE;
+  const c = tile.getContext("2d");
+  if (c) {
+    c.strokeStyle = color; c.lineWidth = 2.2; c.lineCap = "square";
+    for (const shift of [-HATCH_SIZE, 0, HATCH_SIZE]) { c.beginPath(); c.moveTo(shift, HATCH_SIZE); c.lineTo(shift + HATCH_SIZE, 0); c.stroke(); }
+  }
+  hatches.set(color, tile);
+  return tile;
+}
+
 function LockBadge({ a, W, H }: { a: Annotation; W: number; H: number }) {
   const p = "box" in a ? { x: a.box.x, y: a.box.y } : a.points[0]!;
   return (
@@ -510,9 +551,15 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   const dashOffset = live == null ? 0 : -live * sw * (s.dash === "dashed" ? 6 : 2.2);
   const glow = selected ? { shadowColor: HANDLE, shadowBlur: 10, shadowOpacity: 0.9 } : { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? 0, shadowOpacity: s.shadowOpacity ?? 0, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const hit = Math.max(16, sw + 12);
+  const reach = Math.max(0.04, easeOut(phase));
+  const drawsOn = a.kind === "arrow" || a.kind === "line" || a.kind === "curved_arrow";
+  // Dark edge under light lines so they read on bright grass.
+  const under = { stroke: "rgba(5,9,12,0.5)", strokeWidth: sw + 3, lineCap: "round" as const, lineJoin: "round" as const, listening: false };
+  const zoneGlow = selected ? glow : { shadowColor: s.stroke, shadowBlur: 10, shadowOpacity: 0.6 };
+  const sheen = live == null ? null : { fillPatternImage: hatch(rgba(s.stroke, 0.5)) as unknown as HTMLImageElement, fillPatternRepeat: "repeat" as const, fillPatternOffset: { x: live * HATCH_SIZE, y: 0 }, opacity: 0.55, listening: false };
   const common = {
     id: a.id,
-    opacity: s.opacity,
+    opacity: s.opacity * (isBroadcastKind(a.kind) || drawsOn ? Math.min(1, phase * 3) : phase),
     draggable,
     onMouseDown: onDown,
     onTouchStart: onDown,
@@ -542,50 +589,50 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   if (a.kind === "curved_arrow") {
     const [p0, c1, c2, p1] = a.points;
     const scaled = (p: Point) => ({ x: p.x * W, y: p.y * H });
-    const tip = scaled(p1);
-    const nearTip = scaled(cubicAt(p0, c1, c2, p1, 0.96));
+    // The curve draws itself from its start.
+    const steps = 36;
+    const path = Array.from({ length: steps + 1 }, (_, i) => scaled(cubicAt(p0, c1, c2, p1, (i / steps) * reach)));
+    const flat = path.flatMap((p) => [p.x, p.y]);
+    const tip = path[steps]!;
+    const nearTip = path[steps - 2]!;
     const nearStart = scaled(cubicAt(p0, c1, c2, p1, 0.04));
-    const head = s.headSize ?? sw * 3.2;
-    const traveller = live == null ? null : scaled(cubicAt(p0,c1,c2,p1,live));
+    const head = s.headSize ?? sw * 3.6;
+    const traveller = live == null || phase < 1 ? null : scaled(cubicAt(p0,c1,c2,p1,live));
     return (
       <Group {...common}>
-        {traveller && <Ellipse x={traveller.x} y={traveller.y} radiusX={Math.max(2,sw*0.55)} radiusY={Math.max(2,sw*0.55)} fill="#fff" opacity={Math.sin(Math.PI*(live??0))} shadowColor={s.stroke} shadowBlur={8} shadowOpacity={0.7} listening={false} />}
-        <Path
-          data={`M ${p0.x * W} ${p0.y * H} C ${c1.x * W} ${c1.y * H} ${c2.x * W} ${c2.y * H} ${p1.x * W} ${p1.y * H}`}
-          stroke={s.stroke}
-          strokeWidth={sw}
-          dash={dash}
-          dashOffset={dashOffset}
-          lineCap="round"
-          hitStrokeWidth={hit}
-          {...glow}
-        />
-        {s.arrowHeads !== "none" && <Line points={arrowHead(nearTip, tip, head, head)} closed fill={s.stroke} {...glow} />}
+        <Line points={flat} {...under} />
+        <Line points={flat} stroke={s.stroke} strokeWidth={sw} dash={dash} dashOffset={dashOffset} lineCap="round" lineJoin="round" hitStrokeWidth={hit} {...glow} />
+        {s.arrowHeads !== "none" && <Line points={arrowHead(nearTip, tip, head, head)} closed fill={s.stroke} stroke="rgba(5,9,12,0.5)" strokeWidth={1} lineJoin="round" {...glow} />}
         {s.arrowHeads === "both" && <Line points={arrowHead(nearStart, scaled(p0), head, head)} closed fill={s.stroke} />}
+        {traveller && <Ellipse x={traveller.x} y={traveller.y} radiusX={Math.max(2.5,sw*0.7)} radiusY={Math.max(2.5,sw*0.7)} fill="#fff" opacity={Math.sin(Math.PI*(live??0))} shadowColor={s.stroke} shadowBlur={10} shadowOpacity={0.9} listening={false} />}
       </Group>
     );
   }
 
   if (a.kind === "arrow" || a.kind === "line") {
-    const p0 = a.points[0]!, p1 = a.points[a.points.length-1]!;
+    const p0 = a.points[0]!, far = a.points[a.points.length-1]!;
+    const p1 = { x: p0.x + (far.x - p0.x) * reach, y: p0.y + (far.y - p0.y) * reach };
+    const line = [...px(p0), ...px(p1)];
+    const head = s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.6;
     return (
       <Group {...common}>
-        {live != null && s.dash === "solid" && <Ellipse x={(p0.x+(p1.x-p0.x)*live)*W} y={(p0.y+(p1.y-p0.y)*live)*H} radiusX={Math.max(2,sw*0.55)} radiusY={Math.max(2,sw*0.55)} fill="#fff" opacity={Math.sin(Math.PI*live)} shadowColor={s.stroke} shadowBlur={8} shadowOpacity={0.7} listening={false} />}
+        <Arrow points={line} {...under} fill="rgba(5,9,12,0.5)" pointerLength={head} pointerWidth={head} pointerAtEnding={s.arrowHeads !== "none"} pointerAtBeginning={s.arrowHeads === "both"} />
         <Arrow
-          points={[...px(a.points[0]!), ...px(a.points[a.points.length - 1]!)]}
+          points={line}
           stroke={s.stroke}
           fill={s.stroke}
           strokeWidth={sw}
           dash={dash}
           dashOffset={dashOffset}
           lineCap="round"
-          pointerLength={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
-          pointerWidth={s.arrowHeads === "none" ? 0 : s.headSize ?? sw * 3.2}
+          pointerLength={head}
+          pointerWidth={head}
           pointerAtEnding={s.arrowHeads !== "none"}
           pointerAtBeginning={s.arrowHeads === "both"}
           hitStrokeWidth={hit}
           {...glow}
         />
+        {live != null && phase >= 1 && s.dash === "solid" && <Ellipse x={(p0.x+(p1.x-p0.x)*live)*W} y={(p0.y+(p1.y-p0.y)*live)*H} radiusX={Math.max(2.5,sw*0.7)} radiusY={Math.max(2.5,sw*0.7)} fill="#fff" opacity={Math.sin(Math.PI*live)} shadowColor={s.stroke} shadowBlur={10} shadowOpacity={0.9} listening={false} />}
       </Group>
     );
   }
@@ -605,8 +652,9 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
           closed={a.kind === "polygon"}
           fill={a.kind === "polygon" ? rgba(s.stroke, s.fillOpacity) : undefined}
           hitStrokeWidth={hit}
-          {...glow}
+          {...(a.kind === "polygon" ? zoneGlow : glow)}
         />
+        {a.kind === "polygon" && sheen && <Line points={a.points.flatMap(px)} closed {...sheen} />}
       </Group>
     );
   }
@@ -651,7 +699,8 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     if (outline) {
       return (
         <Group {...boxProps} rotation={0}>
-          <Line points={outline.flatMap((p) => [(p.x - a.box.x) * W, (p.y - a.box.y) * H])} closed stroke={s.stroke} strokeWidth={sw} dash={dash} lineJoin="round" fill={rgba(s.stroke, s.fillOpacity)} strokeScaleEnabled={false} hitStrokeWidth={hit} {...glow} />
+          <Line points={outline.flatMap((p) => [(p.x - a.box.x) * W, (p.y - a.box.y) * H])} closed stroke={s.stroke} strokeWidth={sw} dash={dash} lineJoin="round" fill={rgba(s.stroke, s.fillOpacity)} strokeScaleEnabled={false} hitStrokeWidth={hit} {...zoneGlow} />
+          {sheen && <Line points={outline.flatMap((p) => [(p.x - a.box.x) * W, (p.y - a.box.y) * H])} closed {...sheen} />}
         </Group>
       );
     }
@@ -660,14 +709,16 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   if (a.kind === "rectangle") {
     return (
       <Group {...boxProps}>
-        <Rect width={w} height={h} stroke={s.stroke} strokeWidth={sw} dash={dash} fill={rgba(s.stroke, s.fillOpacity)} cornerRadius={2} strokeScaleEnabled={false} {...glow} />
+        <Rect width={w} height={h} stroke={s.stroke} strokeWidth={sw} dash={dash} fill={rgba(s.stroke, s.fillOpacity)} cornerRadius={2} strokeScaleEnabled={false} {...zoneGlow} />
+        {sheen && <Rect width={w} height={h} {...sheen} />}
       </Group>
     );
   }
   if (a.kind === "ellipse") {
     return (
       <Group {...boxProps}>
-        <Ellipse x={w / 2} y={h / 2} radiusX={w / 2} radiusY={h / 2} stroke={s.stroke} strokeWidth={sw} dash={dash} fill={rgba(s.stroke, s.fillOpacity)} strokeScaleEnabled={false} {...glow} />
+        <Ellipse x={w / 2} y={h / 2} radiusX={w / 2} radiusY={h / 2} stroke={s.stroke} strokeWidth={sw} dash={dash} fill={rgba(s.stroke, s.fillOpacity)} strokeScaleEnabled={false} {...zoneGlow} />
+        {sheen && <Ellipse x={w / 2} y={h / 2} radiusX={w / 2} radiusY={h / 2} {...sheen} />}
       </Group>
     );
   }
@@ -702,10 +753,15 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
         fontSize={Math.max(9, h * 0.75)}
         fontStyle="bold"
         fill={s.stroke}
+        stroke="#05090c"
+        strokeWidth={Math.max(2, h * 0.11)}
+        fillAfterStrokeEnabled
+        lineJoin="round"
         verticalAlign="middle"
         shadowColor="#000"
-        shadowBlur={4}
-        shadowOpacity={0.9}
+        shadowBlur={6}
+        shadowOpacity={0.6}
+        shadowOffsetY={2}
         wrap="none"
       />
     </Group>

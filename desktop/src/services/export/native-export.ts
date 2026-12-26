@@ -138,6 +138,8 @@ export interface OverlayFile {
   readonly layer: "ground" | "top";
   /** Numbered PNG sequence, repeated by the local video processor; static overlays have none. */
   readonly motionFps?: number;
+  /** False for a sequence that covers its whole stretch (a graphic following a player) and must not repeat. */
+  readonly loop?: boolean;
 }
 
 export interface KeyPlan {
@@ -166,6 +168,8 @@ export interface SegmentPlan {
   readonly encoder: EncoderChoice;
   /** Add silence when the source has no sound, so joined clips all match. */
   readonly silenceIfMute: boolean;
+  /** Pause block: the single frame at `start` is held for `duration` seconds. */
+  readonly hold?: boolean;
   readonly output: string;
 }
 
@@ -175,12 +179,12 @@ const between = (o: { from: number; to: number }) => `between(t,${seconds(o.from
 /** The FFmpeg command for one clip: cut, scale, drawings, players in front, encode. */
 export function segmentArgs(plan: SegmentPlan): string[] {
   const fit = fitPicture(plan.source, plan.frame);
-  const args = ["-hide_banner", "-y", "-ss", seconds(plan.start), "-t", seconds(plan.duration), "-i", plan.input];
+  const args = ["-hide_banner", "-y", "-ss", seconds(plan.start), "-t", seconds(plan.hold ? 1 : plan.duration), "-i", plan.input];
   let next = 1;
   const ground = plan.overlays.filter((o) => o.layer === "ground").map((o) => ({ ...o, index: next++ }));
   const top = plan.overlays.filter((o) => o.layer === "top").map((o) => ({ ...o, index: next++ }));
   for (const o of [...ground, ...top]) {
-    if (o.motionFps) args.push("-stream_loop", "-1", "-framerate", String(o.motionFps), "-start_number", "0");
+    if (o.motionFps) args.push(...(o.loop === false ? [] : ["-stream_loop", "-1"]), "-framerate", String(o.motionFps), "-start_number", "0");
     args.push("-i", o.path);
   }
   const keyed = plan.key && ground.length ? plan.key : null;
@@ -190,12 +194,15 @@ export function segmentArgs(plan: SegmentPlan): string[] {
     args.push("-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", `${keyed.tableSide}x${keyed.tableSide}`, "-i", keyed.tablePath);
   }
   let silenceIndex = -1;
-  if (!plan.source.hasAudio && plan.silenceIfMute) {
+  // A held frame has no sound of its own: it is silent whenever the video around it has a sound track.
+  if (plan.hold ? plan.source.hasAudio || plan.silenceIfMute : !plan.source.hasAudio && plan.silenceIfMute) {
     silenceIndex = next++;
     args.push("-f", "lavfi", "-t", seconds(plan.duration), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
   }
 
-  const graph: string[] = [`[0:v]scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,fps=${plan.frameRate}[v0]`];
+  const graph: string[] = [plan.hold
+    ? `[0:v]trim=end_frame=1,setpts=PTS-STARTPTS,scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,tpad=stop_mode=clone:stop_duration=${seconds(plan.duration)},fps=${plan.frameRate},trim=duration=${seconds(plan.duration)}[v0]`
+    : `[0:v]scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,fps=${plan.frameRate}[v0]`];
   let current = "v0";
   let step = 0;
   const overlay = (input: string, enable: string) => {
@@ -262,11 +269,36 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   graph.push(`[${current}]pad=${plan.frame.width}:${plan.frame.height}:${fit.x}:${fit.y}:color=0x05090c,format=yuv420p[v]`);
 
   args.push("-filter_complex", graph.join(";"), "-map", "[v]");
-  if (plan.source.hasAudio) args.push("-map", "0:a:0");
+  const sourceSound = plan.source.hasAudio && !plan.hold;
+  if (sourceSound) args.push("-map", "0:a:0");
   else if (silenceIndex >= 0) args.push("-map", `${silenceIndex}:a:0`);
   args.push(...plan.encoder.args, "-g", String(Math.round(plan.frameRate * 2)), "-video_track_timescale", "90000");
-  if (plan.source.hasAudio || silenceIndex >= 0) args.push("-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
+  if (sourceSound || silenceIndex >= 0) args.push("-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
   args.push("-t", seconds(plan.duration), "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", plan.output);
+  return args;
+}
+
+export interface SlidePlan {
+  /** Finished picture of the title card, already the size of the output frame. */
+  readonly image: string;
+  readonly seconds: number;
+  readonly frame: { width: number; height: number };
+  readonly frameRate: number;
+  readonly encoder: EncoderChoice;
+  /** Silent sound track, so it joins clips that have sound. */
+  readonly sound: boolean;
+  readonly output: string;
+}
+
+/** The FFmpeg command for a title card: one picture shown for a few seconds. */
+export function slideArgs(plan: SlidePlan): string[] {
+  const args = ["-hide_banner", "-y", "-loop", "1", "-framerate", String(plan.frameRate), "-t", seconds(plan.seconds), "-i", plan.image];
+  if (plan.sound) args.push("-f", "lavfi", "-t", seconds(plan.seconds), "-i", "anullsrc=channel_layout=stereo:sample_rate=48000");
+  args.push("-filter_complex", `[0:v]scale=${plan.frame.width}:${plan.frame.height}:flags=bicubic,setsar=1,fps=${plan.frameRate},format=yuv420p[v]`, "-map", "[v]");
+  if (plan.sound) args.push("-map", "1:a:0");
+  args.push(...plan.encoder.args, "-g", String(Math.round(plan.frameRate * 2)), "-video_track_timescale", "90000");
+  if (plan.sound) args.push("-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
+  args.push("-t", seconds(plan.seconds), "-movflags", "+faststart", "-progress", "pipe:1", "-nostats", plan.output);
   return args;
 }
 

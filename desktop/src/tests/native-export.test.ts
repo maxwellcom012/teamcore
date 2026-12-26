@@ -45,7 +45,7 @@ describe('native export',()=>{
   });
   it('fits the whole video and matches overlay visibility exactly',()=>{
     expect(fitPicture({width:800,height:600},{width:1920,height:1080})).toEqual({width:1440,height:1080,x:240,y:0});
-    const a=createAnnotation('text',[{x:.2,y:.2}],{style:DEFAULT_STYLE,frame:250,count:0})!;
+    const a=createAnnotation('text',[{x:.2,y:.2}],{style:{...DEFAULT_STYLE,motionSeconds:0},frame:250,count:0})!;
     const scene={...emptyScene('a'),annotations:[{...a,endFrame:299}]};
     expect(overlayIntervals(scene,8,14,25).map(i=>[i.from,i.to])).toEqual([[2,4]]);
   });

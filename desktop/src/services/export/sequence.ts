@@ -7,7 +7,12 @@ export interface SequenceClip {
   start: number;
   end: number;
   duration: number;
+  /** Shown as a caption when clip names are switched on for the export. */
+  name?: string;
+  /** A title card instead of video: `file` is a placeholder and start..end is how long it shows. */
+  slide?: SlideCard;
 }
+export interface SlideCard { readonly title: string; readonly subtitle: string }
 export function addSequenceClip(clips: readonly SequenceClip[], clip: SequenceClip): SequenceClip[] {
   const error = exportRangeError(clip.start, clip.end, clip.duration);
   if (error) throw new Error(error);

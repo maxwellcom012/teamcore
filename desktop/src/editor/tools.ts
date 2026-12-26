@@ -7,7 +7,7 @@ import type {
 } from "../core/contracts/telestration-engine";
 import { defaultControls } from "./geometry";
 import { newId } from "./document";
-import { canMove, DEFAULT_DIM, DEFAULT_GLOW, MARKER_FEET } from "./materials";
+import { canMove, DEFAULT_DIM, DEFAULT_ENTRANCE, DEFAULT_GLOW, MARKER_FEET } from "./materials";
 
 export type ToolId =
   | "select"
@@ -76,7 +76,7 @@ export const PALETTE = ["#ffd400", "#ffffff", "#34d399", "#38bdf8", "#f87171", "
 
 export const DEFAULT_STYLE: AnnotationStyle = {
   stroke: "#ffd400",
-  strokeWidth: 4,
+  strokeWidth: 5,
   opacity: 1,
   fillOpacity: 0.2,
   dash: "solid",
@@ -152,8 +152,9 @@ export function depthLabel(kind: AnnotationKind): string | null {
 /** New graphics that can move start moving; the analyst can switch it off per graphic. */
 export function createAnnotation(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
   const made = build(tool, points, ctx);
-  if (!made || !canMove(made.kind) || made.style.live != null) return made;
-  return { ...made, style: { ...made.style, live: true } } as Annotation;
+  if (!made || made.kind === "pen" || made.kind === "measurement") return made;
+  const style = { ...made.style, motionSeconds: made.style.motionSeconds ?? DEFAULT_ENTRANCE, ...(canMove(made.kind) && made.style.live == null ? { live: true } : {}) };
+  return { ...made, style } as Annotation;
 }
 
 function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Annotation | null {
@@ -192,7 +193,7 @@ function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Anno
     case "polygon":
       return points.length < 3 ? null : { ...base("polygon", ctx), kind: "polygon", points: [...points], style: { ...style, arrowHeads: "none" } };
     case "formation":
-      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none", formationFill: style.formationFill ?? true, glow: style.glow ?? DEFAULT_GLOW, motionSeconds: style.motionSeconds ?? 0.6 }, playerLabels: points.map(() => ""), edgeLabels: points.slice(1).map(() => "") };
+      return points.length < 2 ? null : { ...base("formation", ctx), kind: "formation", points: [...points], style: { ...style, arrowHeads: "none", formationFill: style.formationFill ?? true, glow: style.glow ?? DEFAULT_GLOW, motionSeconds: style.motionSeconds ?? 0.8 }, playerLabels: points.map(() => ""), edgeLabels: points.slice(1).map(() => "") };
     case "rectangle":
     case "ellipse":
     case "ring":
@@ -208,7 +209,7 @@ function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Anno
       };
       const extra = tool === "ring" ? { glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 1, gap: style.gap ?? 0 } : tool === "disc_ring" ? { depth: style.depth ?? 0.5 }
         : tool === "neon_ring" ? { glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28 }
-        : tool === "spotlight" ? { glow: style.glow ?? DEFAULT_GLOW, dim: style.dim ?? DEFAULT_DIM, motionSeconds: style.motionSeconds ?? 0.4 }
+        : tool === "spotlight" ? { glow: style.glow ?? DEFAULT_GLOW, dim: style.dim ?? DEFAULT_DIM, motionSeconds: style.motionSeconds ?? 0.6 }
         : {};
       return { ...base(tool, ctx), kind: tool, box, style: { ...style, arrowHeads: "none", ...extra } };
     }
@@ -236,7 +237,7 @@ function build(tool: ToolId, points: readonly Point[], ctx: CreateContext): Anno
         kind: "player_marker",
         box: { x: a.x - width / 2, y: a.y - height * MARKER_FEET, width, height, rotation: 0 },
         text: "10 PLAYER",
-        style: { ...style, arrowHeads: "none", glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28, motionSeconds: style.motionSeconds ?? 0.4 },
+        style: { ...style, arrowHeads: "none", glow: style.glow ?? DEFAULT_GLOW, segments: style.segments ?? 8, gap: style.gap ?? 0.28, motionSeconds: style.motionSeconds ?? 0.7 },
       };
     }
     case "pitch_text":

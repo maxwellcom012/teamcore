@@ -88,33 +88,49 @@ export function paintPool(c: Ctx, shape: SpotlightShape, color: string, strength
   c.restore();
 }
 
-function conePath(c: Ctx, shape: SpotlightShape, widen: number, topWiden: number): void {
-  const top = shape.top * topWiden;
+/** A column of light standing on its pool: straight sides, rounded front at the grass. */
+function columnPath(c: Ctx, shape: SpotlightShape, widen: number): void {
+  const rx = shape.rx * widen, ry = shape.ry * widen;
   c.beginPath();
-  c.moveTo(shape.cx - top, 0);
-  c.lineTo(shape.cx + top, 0);
-  c.lineTo(shape.cx + shape.rx * widen, shape.cy);
-  c.ellipse(shape.cx, shape.cy, shape.rx * widen, shape.ry * widen, 0, 0, Math.PI);
+  c.moveTo(shape.cx - rx, 0);
+  c.lineTo(shape.cx + rx, 0);
+  c.lineTo(shape.cx + rx, shape.cy);
+  c.ellipse(shape.cx, shape.cy, rx, ry, 0, 0, Math.PI);
   c.closePath();
 }
 
-/** Beam of light through the air: nested soft cones, denser towards the grass, white in the middle. */
-export function paintBeam(c: Ctx, shape: SpotlightShape, color: string, strength: number, glow: number): void {
-  const layers = 7;
+/**
+ * Column of light around a player: nested soft columns (brighter in the middle),
+ * fading to nothing at the top, with a band of light rising through it while it moves.
+ */
+export function paintBeam(c: Ctx, shape: SpotlightShape, color: string, strength: number, glow: number, phase: number | null = null): void {
+  const layers = 8;
   const bottom = shape.cy + shape.ry;
   c.save();
   c.globalCompositeOperation = "lighter";
   for (let i = 0; i < layers; i += 1) {
     const k = i / (layers - 1);
-    const alpha = strength * 0.17 * (0.55 + 0.75 * glow);
-    const tone = k > 0.7 ? "#ffffff" : color;
+    // Outer columns are faint so the sides melt away; the middle carries the light.
+    const alpha = strength * 0.11 * (0.6 + 0.7 * glow) * (0.3 + 0.7 * k);
+    const tone = k > 0.75 ? "#ffffff" : color;
     const fill = c.createLinearGradient(0, 0, 0, bottom);
-    for (let step = 0; step <= 5; step += 1) {
-      const t = step / 5;
-      fill.addColorStop(t, lightColor(tone, alpha * t ** 1.15));
-    }
+    fill.addColorStop(0, lightColor(tone, 0));
+    fill.addColorStop(0.12, lightColor(tone, 0));
+    fill.addColorStop(0.5, lightColor(tone, alpha * 0.6));
+    fill.addColorStop(0.85, lightColor(tone, alpha));
+    fill.addColorStop(1, lightColor(tone, alpha * 1.3));
     c.fillStyle = fill;
-    conePath(c, shape, 1.12 - 0.72 * k, 1.3 - 0.9 * k);
+    columnPath(c, shape, 1 - 0.68 * k);
+    c.fill();
+  }
+  if (phase != null) {
+    const at = 1 - phase, power = strength * 0.2 * Math.sin(Math.PI * phase);
+    const band = c.createLinearGradient(0, 0, 0, bottom);
+    band.addColorStop(Math.max(0, at - 0.14), lightColor("#ffffff", 0));
+    band.addColorStop(Math.min(1, Math.max(0, at)), lightColor("#ffffff", power));
+    band.addColorStop(Math.min(1, at + 0.14), lightColor("#ffffff", 0));
+    c.fillStyle = band;
+    columnPath(c, shape, 1);
     c.fill();
   }
   c.restore();
@@ -147,19 +163,28 @@ export function paintDimHole(c: Ctx, shape: SpotlightShape, phase: number): void
     fade.addColorStop(0.2, `rgba(0,0,0,${0.3 * p})`);
     fade.addColorStop(1, `rgba(0,0,0,${0.3 * p})`);
     c.fillStyle = fade;
-    conePath(c, shape, 1.02 - 0.45 * k, 1.5 - 0.7 * k);
+    columnPath(c, shape, 1.04 - 0.4 * k);
     c.fill();
   }
   c.restore();
 }
 
-/** The spotlight's light itself (beam and pool), in the object's own pixels. */
-export function SpotlightLight({ shape, color, strength, glow }: { shape: SpotlightShape; color: string; strength: number; glow: number }) {
+/** The spotlight's light itself (column, pool and the bright rim where it meets the grass), in the object's own pixels. */
+export function SpotlightLight({ shape, color, strength, glow, phase = null }: { shape: SpotlightShape; color: string; strength: number; glow: number; phase?: number | null }) {
   const draw = (context: Konva.Context) => {
     const c = context._context as Ctx;
     const base = c.globalAlpha;
-    paintBeam(c, shape, color, strength * base, glow);
-    paintPool(c, shape, color, strength * base);
+    paintBeam(c, shape, color, strength * base, glow, phase);
+    paintPool(c, shape, color, strength * base * 0.85);
+    c.save();
+    c.globalAlpha = base * Math.min(1, strength * 1.5);
+    c.lineWidth = Math.max(1.5, shape.rx * 0.035);
+    c.strokeStyle = "rgba(255,255,255,0.35)";
+    c.beginPath(); c.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, Math.PI, Math.PI * 2); c.stroke();
+    c.strokeStyle = "rgba(255,255,255,0.92)";
+    c.shadowColor = color; c.shadowBlur = 8 + 10 * glow;
+    c.beginPath(); c.ellipse(shape.cx, shape.cy, shape.rx, shape.ry, 0, 0, Math.PI); c.stroke();
+    c.restore();
   };
   return <Shape sceneFunc={draw} listening={false} />;
 }

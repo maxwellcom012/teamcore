@@ -9,7 +9,7 @@ import type { Annotation, AnnotationStyle, BoxAnnotation } from "../core/contrac
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export const DEFAULT_GLOW = 0.7;
-export const DEFAULT_DIM = 0.45;
+export const DEFAULT_DIM = 0.2;
 
 export interface BloomPass {
   readonly width: number;
@@ -177,7 +177,7 @@ export const LIVE_SPEEDS = [0.5, 1, 2] as const;
 /** Frames per second at which looping motion is drawn into an exported video. */
 export const MOTION_FPS = 15;
 
-const MOVING = new Set<string>(["neon_ring", "ring", "player_marker", "spotlight", "chevron_arrow", "ribbon_arrow", "lofted_arrow", "formation", "arrow", "curved_arrow", "zone_3d"]);
+const MOVING = new Set<string>(["neon_ring", "ring", "player_marker", "spotlight", "chevron_arrow", "ribbon_arrow", "lofted_arrow", "formation", "arrow", "curved_arrow", "zone_3d", "polygon", "rectangle", "ellipse"]);
 
 /** Kinds that have a continuous motion. */
 export const canMove = (kind: string) => MOVING.has(kind);
@@ -227,4 +227,31 @@ export function ripple(phase: number): { readonly scale: number; readonly alpha:
 export function flow(at: number, phase: number, width = 0.3): number {
   const d = Math.abs(((((at - phase) % 1) + 1.5) % 1) - 0.5);
   return clamp(1 - d / Math.max(0.01, width), 0, 1);
+}
+
+/** Seconds a new graphic takes to arrive on screen. */
+export const DEFAULT_ENTRANCE = 0.5;
+
+export interface BandLayout {
+  /** Width of the white band as a share of the ring radius. */
+  readonly band: number;
+  /** Outer and inner edge of the coloured ring inside it, as shares of the radius. */
+  readonly accentOuter: number;
+  readonly accentInner: number;
+  readonly segments: number;
+  readonly gap: number;
+}
+
+/** Broadcast player ring: a solid white band with a coloured, segmented ring turning inside it. */
+export function bandLayout(style: AnnotationStyle, radius: number): BandLayout {
+  const layout = ringLayout({ ...style, segments: style.segments ?? 1, gap: style.gap ?? 0 });
+  const band = clamp((style.strokeWidth * 2.6) / Math.max(1, radius), 0.14, 0.32);
+  const accentOuter = 1 - band - 0.07;
+  return {
+    band,
+    accentOuter,
+    accentInner: Math.max(0.12, accentOuter - band * 0.8),
+    segments: layout.segments > 1 ? layout.segments : 3,
+    gap: layout.gap > 0 ? layout.gap : 0.22,
+  };
 }

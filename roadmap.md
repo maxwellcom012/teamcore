@@ -1,3 +1,9 @@
+## Desktop Studio — Axis 3: timing, pauses, follow, slides + interface redesign — 26 December 2026
+- [x] Pause blocks (freeze frame), a timeline row per graphic, key points to follow a player, title slides and clip-name captions — in editor and export.
+- [x] Interface redesigned (dark glass panels, icon rail, TC mark and app icon); graphics redrawn with motion.
+- [x] Verified: 119 tests, typecheck, production build, browser run of the editor, and a real FFmpeg export (slide + pause + followed graphic, 1080p60).
+- [ ] Installed Windows/macOS trial awaits Mohamed's device. Automatic player tracking is not built (key points are manual). Wait for Mohamed's command before Axis 4 or sync.
+
 ## Desktop Studio — review before Axis 3 — 25 December 2026
 - [x] Replaced ordered pitch clicks with a draggable outline: goal-edge choice, align/verify/apply, editable draft and cancel; invalid outlines keep the draft. No guessed metres.
 - [x] Removed unavailable SAM 2 controls from the running workspace. Compact tool families, contextual graphic controls and collapsed source timing settings.

@@ -9,17 +9,19 @@ import { entrancePhase } from "./presentation";
 import { AnnotationNode } from "./editor-stage";
 import { StageDim } from "./broadcast-shapes";
 import { dimSources, groundItems, topItems, type RenderItem } from "./materials";
+import { posed } from "./timing";
+
+/** Moment a picture is drawn for: presentation time, and the video frame followed graphics are placed at. */
+export interface RenderClock { readonly time: number; readonly fps: number; readonly frame?: number }
 
 /** One offscreen drawing surface for the whole short motion cycle; never touches or seeks the editor's video. */
 export async function renderAnnotationsFrames(
   annotations: readonly Annotation[], reference: { width: number; height: number }, picture: { width: number; height: number },
-  clocks: readonly ({ time: number; fps: number } | undefined)[],
+  clocks: readonly (RenderClock | undefined)[],
   receive: (bytes: Uint8Array, index: number) => Promise<void>,
   calibrations?: readonly PitchCalibration[], pass?: "ground" | "top",
 ): Promise<void> {
   const views = pitchViews(calibrations);
-  const under = pass === "top" ? [] : groundItems(annotations);
-  const over = pass === "ground" ? [] : topItems(annotations);
   const host = document.createElement("div");
   host.style.cssText = "position:fixed;left:-100000px;top:0;pointer-events:none;";
   document.body.appendChild(host);
@@ -29,8 +31,11 @@ export async function renderAnnotationsFrames(
   canvas.width = picture.width; canvas.height = picture.height;
   try {
     for (const [index, clock] of clocks.entries()) {
+      const placed = clock?.frame == null ? annotations : annotations.map(a => posed(a, clock.frame!));
+      const under = pass === "top" ? [] : groundItems(placed);
+      const over = pass === "ground" ? [] : topItems(placed);
       const phaseOf = (a: Annotation) => clock ? entrancePhase(a,clock.time,clock.fps) : 1;
-      const dims = pass === "ground" ? [] : dimSources(annotations).map(a => ({ a,phase:phaseOf(a),view:viewFor(a,views) }));
+      const dims = pass === "ground" ? [] : dimSources(placed).map(a => ({ a,phase:phaseOf(a),view:viewFor(a,views) }));
       const node = ({ a, part }: RenderItem) => <AnnotationNode key={`${a.id}:${part}`} a={a} part={part} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a,views)} phase={phaseOf(a)} time={clock?.time} />;
       flushSync(() => root.render(<Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}><Layer listening={false}>{under.map(node)}{dims.length > 0 && <StageDim sources={dims} W={reference.width} H={reference.height} />}{over.map(node)}</Layer></Stage>));
       const stage = stageRef.current;
@@ -51,7 +56,7 @@ export async function renderAnnotationsFrames(
 /** A still graphic, same materials as preview and the animated local export. */
 export async function renderAnnotationsPng(
   annotations: readonly Annotation[], reference: { width: number; height: number }, picture: { width: number; height: number },
-  clock?: { time: number; fps: number }, calibrations?: readonly PitchCalibration[], pass?: "ground" | "top",
+  clock?: RenderClock, calibrations?: readonly PitchCalibration[], pass?: "ground" | "top",
 ): Promise<Uint8Array> {
   let bytes: Uint8Array = new Uint8Array();
   await renderAnnotationsFrames(annotations,reference,picture,[clock],async b => { bytes = b; },calibrations,pass);

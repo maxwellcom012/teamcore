@@ -26,3 +26,11 @@ export function partialPath(points: readonly Point[], phase: number): Point[] {
   }
   return out;
 }
+
+/** Fast start, soft landing. */
+export const easeOut = (p: number) => 1 - (1 - Math.min(1, Math.max(0, p))) ** 3;
+/** Lands slightly past its size and settles back: the pop of a marker dropped on the pitch. */
+export function easeBack(p: number): number {
+  const q = Math.min(1, Math.max(0, p)) - 1, c = 1.70158;
+  return 1 + (c + 1) * q * q * q + c * q * q;
+}

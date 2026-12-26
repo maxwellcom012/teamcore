@@ -29,7 +29,9 @@ export function SignIn({
   return (
     <div className="auth">
       <form className="card" onSubmit={submit}>
-        <div className="label">TeamCore Desktop Studio</div>
+        <div className="tc-mark" role="img" aria-label="TeamCore Studio">TC</div>
+        <h1>TeamCore Studio</h1>
+        <p className="sub">Sign in with your TeamCore account. Your videos stay on this computer.</p>
         {!configured && (
           <p className="notice warn">
             This computer is not connected to TeamCore yet. Add the connection details to the app
@@ -53,7 +55,7 @@ export function SignIn({
           disabled={!configured || busy}
         />
         {error && <p className="notice error">{error}</p>}
-        <button type="submit" disabled={!configured || busy || !email || !password}>
+        <button type="submit" className="primary" disabled={!configured || busy || !email || !password}>
           {busy ? "Signing in…" : "Sign in"}
         </button>
       </form>
