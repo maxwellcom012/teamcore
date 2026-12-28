@@ -49,3 +49,21 @@ jobs:
           path: |
             desktop/src-tauri/target/release/bundle/msi/*.msi
             desktop/src-tauri/target/release/bundle/nsis/*.exe
+      # Standalone diagnostic for validating hardware detection on a real computer.
+      # Statically linked so it runs without any extra Windows runtime install.
+      - name: Package standalone hardware check
+        env:
+          RUSTFLAGS: -C target-feature=+crt-static
+        run: |
+          cargo build --release --manifest-path src-tauri/hardware/Cargo.toml --example detect
+          New-Item -ItemType Directory -Force hardware-check | Out-Null
+          Copy-Item src-tauri/hardware/target/release/examples/detect.exe hardware-check/TeamCore-Hardware-Check.exe
+          Copy-Item src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe hardware-check/ffmpeg.exe
+          Copy-Item scripts/windows-hardware-check.bat "hardware-check/Run Hardware Check.bat"
+          & "hardware-check/TeamCore-Hardware-Check.exe" "$env:LOCALAPPDATA\pro.techstation.teamcore.studio" "hardware-check/ffmpeg.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teamcore-hardware-check-windows
+          path: desktop/hardware-check/
+          if-no-files-found: error
