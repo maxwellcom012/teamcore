@@ -32,6 +32,12 @@ jobs:
         run: choco install ffmpeg --no-progress -y
       - run: bun install --frozen-lockfile
       - run: bun run prepare:ffmpeg
+      - name: Test Rust hardware diagnostics (native DXGI)
+        env:
+          TEAMCORE_TEST_FFMPEG: ffmpeg
+        run: cargo test --manifest-path src-tauri/hardware/Cargo.toml --jobs 2 -- --test-threads=2 --include-ignored
+      - name: Print structured hardware diagnostic report
+        run: cargo run --manifest-path src-tauri/hardware/Cargo.toml --example detect -- "$env:LOCALAPPDATA\pro.techstation.teamcore.studio" "$(Get-Command ffmpeg | Select-Object -ExpandProperty Source)"
       - name: Typecheck desktop
         run: bun run typecheck
       - run: bun run test --maxWorkers=2

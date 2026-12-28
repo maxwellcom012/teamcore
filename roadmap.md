@@ -1,3 +1,8 @@
+## Desktop Studio — Hardware Detection only — 28 December 2026
+- [x] Independent Rust hardware crate + on-demand Tauri command and TypeScript contract; CPU/RAM, all DXGI/Metal adapters, separated memory models/budgets, cache-volume capacity and FFmpeg enumeration/real encoder probes.
+- [x] Verification: 10 Rust tests (including real FFmpeg), 135 existing/boundary desktop tests, desktop typecheck, cross-platform hardware compilation for Windows and Apple Silicon/Intel macOS. No UI, playback/export, SAM or Performance Manager changes.
+- [ ] Native acceptance: actual Windows multi-adapter budget report, Apple Silicon/Intel reports and complete installer builds await native devices/runners. Native workflow tests prepared; no workflow or sync started. Present results for review before any next phase.
+
 ## Desktop Studio — Axis 4: media library and desktop behaviour — 26 December 2026
 - [x] Match videos bin (pictures, clip counts, filter, remove, find a moved file), clip search, rename, duplicate, drag clips between folders and in the export order, drop videos on the window.
 - [x] Right-click menus per area with icons, shortcuts and colour swatches; questions before deleting; browser keys and page zoom blocked; workspace arrangements; messages shown over any layout.

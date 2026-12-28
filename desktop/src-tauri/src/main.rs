@@ -7,6 +7,21 @@ use std::path::{Component, Path, PathBuf};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_shell::ShellExt;
 
+// On-demand only. Never called from setup, playback, drawing or export.
+#[tauri::command]
+async fn detect_hardware(app: AppHandle) -> Result<teamcore_hardware::HardwareProfile, String> {
+    let cache = app.path().app_cache_dir().map_err(|error| error.to_string())?;
+    let binary_name = if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" };
+    let ffmpeg = std::env::current_exe().ok()
+        .and_then(|path| path.parent().map(|parent| parent.join(binary_name)))
+        .filter(|path| path.is_file())
+        .or_else(|| app.path().resource_dir().ok().map(|path| path.join(binary_name)).filter(|path| path.is_file()));
+    tauri::async_runtime::spawn_blocking(move || {
+        std::panic::catch_unwind(|| teamcore_hardware::detect(&cache, ffmpeg.as_deref()))
+            .map_err(|_| "Hardware diagnostics failed; application features remain available".to_owned())
+    }).await.map_err(|error| format!("Hardware diagnostic worker failed: {error}"))?
+}
+
 #[derive(Serialize)]
 struct HostInfo {
     ffmpeg: bool,
@@ -492,6 +507,7 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
+            detect_hardware,
             host_info,
             probe_media,
             make_proxy,

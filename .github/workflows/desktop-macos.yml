@@ -37,6 +37,12 @@ jobs:
       - run: bun run prepare:ffmpeg
         env:
           TAURI_TARGET_TRIPLE: ${{ matrix.target }}
+      - name: Test Rust hardware diagnostics (native Metal)
+        env:
+          TEAMCORE_TEST_FFMPEG: ffmpeg
+        run: cargo test --manifest-path src-tauri/hardware/Cargo.toml --target ${{ matrix.target }} --jobs 2 -- --test-threads=2 --include-ignored
+      - name: Print structured hardware diagnostic report
+        run: cargo run --manifest-path src-tauri/hardware/Cargo.toml --target ${{ matrix.target }} --example detect -- "$HOME/Library/Caches/pro.techstation.teamcore.studio" "$(command -v ffmpeg)"
       - name: Typecheck desktop
         run: bun run typecheck
       - run: bun run test --maxWorkers=2
