@@ -61,3 +61,6 @@ is not native execution or installer validation.
 Future playback/proxy, graphics, isolation and export capability profiles must
 remain independent and use actual measurements. This phase deliberately assigns
 no global performance tier, fixed resource threshold or model compatibility.
+## Video benchmark
+
+`cargo run --release --example bench -- <video> <ffmpeg> <ffprobe>` prints a read-only JSON baseline for one local video (media facts, keyframe spacing, open time, seek timings, decode and encode speed). It measures the media layer only, not the application player. The Windows workflow packages it with `Run Video Benchmark.bat` in the `teamcore-hardware-check-windows` artifact.

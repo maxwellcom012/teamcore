@@ -60,6 +60,15 @@ jobs:
           Copy-Item src-tauri/hardware/target/release/examples/detect.exe hardware-check/TeamCore-Hardware-Check.exe
           Copy-Item src-tauri/binaries/ffmpeg-x86_64-pc-windows-msvc.exe hardware-check/ffmpeg.exe
           Copy-Item scripts/windows-hardware-check.bat "hardware-check/Run Hardware Check.bat"
+          cargo build --release --manifest-path src-tauri/hardware/Cargo.toml --example bench
+          Copy-Item src-tauri/hardware/target/release/examples/bench.exe hardware-check/TeamCore-Video-Benchmark.exe
+          Copy-Item src-tauri/binaries/ffprobe-x86_64-pc-windows-msvc.exe hardware-check/ffprobe.exe
+          Copy-Item scripts/windows-video-benchmark.bat "hardware-check/Run Video Benchmark.bat"
+          # Exact build configuration and licence text of the shipped FFmpeg (licensing evidence).
+          & "hardware-check/ffmpeg.exe" -hide_banner -version | Out-File -Encoding utf8 hardware-check/ffmpeg-build-config.txt
+          & "hardware-check/ffmpeg.exe" -hide_banner -L | Out-File -Encoding utf8 -Append hardware-check/ffmpeg-build-config.txt
+          Get-Content hardware-check/ffmpeg-build-config.txt
+          if (Select-String -Path hardware-check/ffmpeg-build-config.txt -Pattern '--enable-nonfree' -SimpleMatch -Quiet) { Write-Error "This FFmpeg build is marked nonfree and must not be shipped."; exit 1 }
           & "hardware-check/TeamCore-Hardware-Check.exe" "$env:LOCALAPPDATA\pro.techstation.teamcore.studio" "hardware-check/ffmpeg.exe"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
