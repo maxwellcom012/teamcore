@@ -1,3 +1,12 @@
+## Desktop Studio — Phase 2: complete local proxy workflow
+- [x] Audit current Rust, processing API, import/library, playback, relink, settings and tests (desktop/docs/phase-2-audit.md).
+- [x] Native cancellable FFmpeg service, bounded jobs, progress and safe managed cache; independent crate tested with real local FFmpeg.
+- [x] Durable metadata, interrupted/completed-output restart recovery, original/proxy validation and content-aware relink.
+- [x] Source switching without resetting original identity, timeline or drawings; precise-position verification and original fallback.
+- [x] Integrated generation/batch/retry/cancel/validate/selective-delete library controls and functional separately persisted Proxy & Cache settings.
+- [x] 175 desktop tests, 1,249 web tests, desktop typecheck and Vite production bundle, 5 independent Rust tests, 12 browser checks; four-codec Linux comparison. Report: desktop/docs/phase-2-verification.md. Full native Tauri check blocked by missing Linux GDK libraries; not a Windows result.
+- [ ] Real Windows football-footage/WebView2 measurements await user's installed app and local footage; macOS deferred. No Phase 3 or installer workflow.
+
 ## Desktop Studio — Phase 1: settings and playback — 29 December 2026
 - [x] Versioned typed local app/project settings, validation, safe migrations, future-section registry.
 - [x] Dedicated 13-section Settings Center; supported settings connected, unavailable capabilities explicitly disclosed.

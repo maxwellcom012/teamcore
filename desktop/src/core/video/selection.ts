@@ -7,12 +7,12 @@ export function selectVideo<T>(store: VideoStore, selector: (state: VideoState) 
 export function shallowEqual<T extends object>(a: T, b: T) { const keys = Object.keys(a) as (keyof T)[]; return keys.length === Object.keys(b).length && keys.every(key => Object.is(a[key], b[key])); }
 /** No clock fields: the shell must not repaint for every decoded video frame. */
 export function studioVideo(state: VideoState) {
-  const { status, file, durationSeconds, width, height, frameRate, playing, error } = state;
-  return { status, file, durationSeconds, width, height, frameRate, playing, error };
+  const { status, file, durationSeconds, width, height, frameRate, playing, error, playbackFile, switchingSource } = state;
+  return { status, file, durationSeconds, width, height, frameRate, playing, error, playbackFile, switchingSource };
 }
 export function viewerVideo(state: VideoState) { const { status, width, height, zoom, frozen } = state; return { status, width, height, zoom, frozen }; }
 
-export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate }; }
+export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource }; }
 export function frameRateVideo(state: VideoState) { const { status, frameRate, frameRateSource } = state; return { status, frameRate, frameRateSource }; }
 export function errorVideo(state: VideoState) { return { error: state.error }; }
 /** Full-source repeat must never take over bounded clip/tag/export playback. */

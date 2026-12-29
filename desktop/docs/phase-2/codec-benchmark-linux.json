@@ -1,0 +1,125 @@
+{
+  "platform": "linux",
+  "sampleSeconds": 6,
+  "originalFps": 25,
+  "measuredAt": "2026-12-29T14:47:43.824Z",
+  "notes": "Six-second local sample only. Timed seeks include process startup. No Windows WebView2, GPU or memory measurements are implied.",
+  "results": [
+    {
+      "codec": "H.264",
+      "file": "proxy-h264.mp4",
+      "succeeded": true,
+      "generationMs": 601.9644870000001,
+      "fileSizeBytes": 1947641,
+      "seeks": [
+        {
+          "positionSeconds": 1.2000000000000002,
+          "elapsedMs": 53.623649,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 3,
+          "elapsedMs": 53.05784700000004,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 4.800000000000001,
+          "elapsedMs": 50.945953999999915,
+          "succeeded": true
+        }
+      ],
+      "error": null,
+      "cpuUsage": null,
+      "gpuUsage": null,
+      "peakMemory": null,
+      "webView2Compatibility": "Not measured"
+    },
+    {
+      "codec": "MJPEG",
+      "file": "proxy-mjpeg.mov",
+      "succeeded": true,
+      "generationMs": 242.90847399999996,
+      "fileSizeBytes": 7118995,
+      "seeks": [
+        {
+          "positionSeconds": 1.2000000000000002,
+          "elapsedMs": 29.35198000000014,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 3,
+          "elapsedMs": 29.248945999999933,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 4.800000000000001,
+          "elapsedMs": 27.57627300000013,
+          "succeeded": true
+        }
+      ],
+      "error": null,
+      "cpuUsage": null,
+      "gpuUsage": null,
+      "peakMemory": null,
+      "webView2Compatibility": "Not measured"
+    },
+    {
+      "codec": "ProRes Proxy",
+      "file": "proxy-prores.mov",
+      "succeeded": true,
+      "generationMs": 5311.3593439999995,
+      "fileSizeBytes": 8927234,
+      "seeks": [
+        {
+          "positionSeconds": 1.2000000000000002,
+          "elapsedMs": 45.11186499999985,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 3,
+          "elapsedMs": 51.14489500000036,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 4.800000000000001,
+          "elapsedMs": 42.653643999999986,
+          "succeeded": true
+        }
+      ],
+      "error": null,
+      "cpuUsage": null,
+      "gpuUsage": null,
+      "peakMemory": null,
+      "webView2Compatibility": "Not measured"
+    },
+    {
+      "codec": "DNxHR LB",
+      "file": "proxy-dnxhr.mov",
+      "succeeded": true,
+      "generationMs": 466.7566650000008,
+      "fileSizeBytes": 12344999,
+      "seeks": [
+        {
+          "positionSeconds": 1.2000000000000002,
+          "elapsedMs": 39.14427799999976,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 3,
+          "elapsedMs": 37.359472999999525,
+          "succeeded": true
+        },
+        {
+          "positionSeconds": 4.800000000000001,
+          "elapsedMs": 36.93892400000004,
+          "succeeded": true
+        }
+      ],
+      "error": null,
+      "cpuUsage": null,
+      "gpuUsage": null,
+      "peakMemory": null,
+      "webView2Compatibility": "Not measured"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+check 1: original import and playback ready
+check 2: library generation transitions to completed
+check 11: clip and graphic created before source switching
+check 3: proxy switching preserves frame and frame navigation
+check 4: return to original preserves position
+check 12: clip and drawing survive both source switches
+check 5: proxy settings apply and old preset becomes outdated
+check 6: missing proxy safely falls back to original
+check 7: deleting a playing proxy switches to original first
+check 9: failed generation retry completes with original intact
+check 10: cancellation keeps earlier valid proxy
+check 8: saved proxy settings survive reload

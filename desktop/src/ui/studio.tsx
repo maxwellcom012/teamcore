@@ -43,6 +43,9 @@ import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelectio
 import { studioVideo, errorVideo, canLoopVideo } from "../core/video/selection";
 import { createSettingsStore, APP_DEFAULTS, appSettingsSchema, PROJECT_DEFAULTS, projectSettingsSchema } from "../core/settings/model";
 import { SettingsCenter } from "./settings-center";
+import { createProxyManager, createProxySettings } from "../core/proxy/model";
+import { createNativeProxyTransport } from "../services/video/proxy-native";
+import { ProxyLibrary, ProxyPlayback } from "./proxy-controls";
 
 export function Studio({
   runtime,
@@ -134,6 +137,9 @@ export function Studio({
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
   const { layout, setLayout } = useWorkspace(kv, session.userId, setError);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const proxySettings = useMemo(() => createProxySettings(kv, session.userId), [kv, session.userId]);
+  const proxies = useMemo(() => createProxyManager(kv, session.userId, proxySettings, runtime.proxyTransport ?? createNativeProxyTransport()), [kv, session.userId, proxySettings, runtime]);
+  useEffect(() => { void proxies.load(); const stop = () => { void proxies.stop(); }; window.addEventListener("beforeunload", stop); return () => { window.removeEventListener("beforeunload", stop); void proxies.stop(); }; }, [proxies]);
   const appSettings = useMemo(() => createSettingsStore(kv, `settings/app-${session.userId}.json`, appSettingsSchema, APP_DEFAULTS), [kv, session.userId]);
   const preferences = useSyncExternalStore(appSettings.subscribe, appSettings.get, appSettings.get);
   useEffect(() => { void appSettings.load(); }, [appSettings]);
@@ -363,7 +369,7 @@ export function Studio({
 
   const openMedia = async (picked: LocalMediaFile) => {
     setPitchMode("off"); setPitchGrid(false);
-    if (!engine) return;
+    if (!engine || engine.store.get().switchingSource) return;
     setError(null);
     if (activeTagsRef.current.length) finishTags(activeTagsRef.current);
     engine.pause();
@@ -407,6 +413,7 @@ export function Studio({
       lastPositionSeconds: state.currentTime,
       lastOpenedAt: new Date().toISOString(),
     });
+    if (proxySettings.get().values.autoGenerate && proxies.available) { const entry = runtime.mediaIndex.get(key); if (entry) void proxies.enqueue(entry).catch(cause => setError(String(cause))); }
   };
 
   /** Brings several videos into the library; the first one ends up open. */
@@ -482,7 +489,8 @@ export function Studio({
   );
 
   const exportStill = async () => {
-    if (!engine) return;
+    if (!engine || engine.store.get().switchingSource) return;
+    if (engine.store.get().playbackFile) { const original = await engine.switchSource(null); if (!original.ok) return setError(original.error.userMessage); }
     const size = { width: engine.store.get().width, height: engine.store.get().height };
     const clock = engine.frameClock();
     const result = await exporter.exportStill({ timeSeconds: clock.timeSeconds, size });
@@ -505,7 +513,7 @@ export function Studio({
 
   /** Opens a saved clip for drawing: its source, its range, parked on its first frame. */
   const openClip = async (clip: LibraryClip) => {
-    if (!engine || captureActive.current) return;
+    if (!engine || captureActive.current || engine.store.get().switchingSource) return;
     // A title slide has no footage: it is edited in the Export panel.
     if (clip.slide) { setActiveClip(clip.id); setPanel("export"); setLayout((current) => ({ ...current, inspector: true, focus: false })); return; }
     if (engine.store.get().file?.path !== clip.file.path) {
@@ -563,7 +571,7 @@ export function Studio({
   }, [engine, settingsOpen]);
 
   const exportVideo = async () => {
-    if (!engine || !file || exporting) return;
+    if (!engine || !file || exporting || engine.store.get().switchingSource) return;
     const jobs: ExportJob[] = ticked.length
       ? exportJobs(library, exportMode, exportQuality)
       : [{ fileName: `TeamCore-${exportQuality}.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
@@ -731,13 +739,13 @@ export function Studio({
         if (captureActive.current) { setError("Finish or cancel the export before closing the program."); return; }
         if (activeTagsRef.current.length) { setError("End the recording with Space before closing so your event is saved."); return; }
         closing = true;
-        if (await saveRef.current()) await window.destroy();
+        if (await saveRef.current()) { await proxies.stop(); await window.destroy(); }
         closing = false;
       });
       if (cancelled) stop(); else unlisten = stop;
     }).catch(() => setError("Close protection could not be enabled; use Save workspace before closing."));
     return () => { cancelled = true; unlisten?.(); };
-  }, [runtime.native]);
+  }, [runtime.native, proxies]);
   // Videos dragged from the computer onto the window are imported like picked ones.
   useEffect(() => {
     if (!runtime.shell.onFileDrop) return;
@@ -828,8 +836,9 @@ export function Studio({
     try {
       const probed = processor?.available ? await runtime.mediaProcessor.probe(next) : null;
       const duration = probed?.ok && probed.value.durationSeconds > 0 ? probed.value.durationSeconds : undefined;
-      setLibrary(relinkSource(library, oldPath, next, duration));
       const newKey = mediaKey(next);
+      if (proxies.available) await proxies.relink(oldKey, newKey, next.path);
+      setLibrary(relinkSource(library, oldPath, next, duration));
       const drawings = await kv.read(sceneFile(oldKey)).catch(() => null);
       if (drawings && !(await kv.read(sceneFile(newKey)).catch(() => null))) await kv.write(sceneFile(newKey), JSON.stringify({ ...JSON.parse(drawings), clipKey: newKey }));
       const old = runtime.mediaIndex.get(oldKey);
@@ -997,6 +1006,7 @@ export function Studio({
         <WorkspaceControls layout={layout} onLayout={setLayout} />
         <button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}><StudioIcon name="focus" size={16} /> {layout.focus ? "Restore panels" : "Focus video"}</button>
         <span className="spacer" />
+        {engine && <ProxyPlayback manager={proxies} engine={engine} blocked={exporting || importing || activeTags.length > 0} onError={setError} />}
         <span className="local-pill"><span className="dot on" /> ON THIS COMPUTER</span>
         <button className="primary export-top" disabled={!file || exporting} onClick={() => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); }}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
         <span className="avatar" title={session.email ?? session.userId} aria-label={`Signed in as ${session.email ?? session.userId}`}>{(session.email ?? "U").slice(0, 1).toUpperCase()}</span>
@@ -1014,7 +1024,7 @@ export function Studio({
               const active = file?.path === entry.path;
               return (
                 <div key={entry.key} className={`source-card ${active ? "active" : ""} ${missing ? "missing" : ""}`} data-context="source" data-context-id={entry.path}>
-                  <button type="button" className="source-open" aria-label={`Open ${entry.name}`} aria-current={active} disabled={exporting || importing || !reachable || missing} title={missing ? "This file was moved or deleted. Right-click to find it again." : reachable ? entry.path : "Import this file again in the browser preview"} onClick={() => void reopen(entry.path)}>
+                  <button type="button" className="source-open" aria-label={`Open ${entry.name}`} aria-current={active} disabled={exporting || importing || video.switchingSource || !reachable || missing} title={missing ? "This file was moved or deleted. Right-click to find it again." : reachable ? entry.path : "Import this file again in the browser preview"} onClick={() => void reopen(entry.path)}>
                     <VideoThumb url={missing ? null : sourceUrl(entry.path)} time={Math.min(entry.durationSeconds * 0.1, 30)} id={entry.key} />
                     <span className="source-text"><strong>{entry.name}</strong><small>{missing ? "File not found" : `${formatClock(entry.durationSeconds)} · ${entry.height}p`}</small></span>
                   </button>
@@ -1023,6 +1033,7 @@ export function Studio({
               );
             })}
           </section>
+          <ProxyLibrary manager={proxies} settings={proxySettings} entries={recent} engine={engine} blocked={exporting || importing || video.switchingSource || activeTags.length > 0} onError={setError} />
           <section className="clip-library" aria-label="Clip folders" data-context="media">
             <div className="panel-heading"><StudioIcon name="layers" /><span>Clips</span><span className="muted">{ticked.length}/{library.clips.length} ticked</span></div>
             <div className="clip-search">
@@ -1214,7 +1225,7 @@ export function Studio({
         />
       )}
 
-      {settingsOpen && <SettingsCenter app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
+      {settingsOpen && <SettingsCenter proxySettings={proxySettings} proxies={proxies} app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
       <ContextMenu target={context} title={menuTitle} actions={menuActions} onClose={closeContext} />
       <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />
       {drag.layer}

@@ -1,3 +1,5 @@
+import type { ProxyTransport } from "./core/proxy/model";
+import { createNativeProxyTransport } from "./services/video/proxy-native";
 import { getConfig, type DesktopConfig } from "./core/config";
 import { consoleSink, createLogger, memorySink, type Logger } from "./core/logger";
 import type {
@@ -37,6 +39,7 @@ export interface StudioRuntime {
   readonly jobs: JobQueue;
   readonly mediaIndex: MediaIndex;
   readonly mediaProcessor: MediaProcessor;
+  readonly proxyTransport?: ProxyTransport;
   readonly native: boolean;
   recentLogs(): ReturnType<typeof memorySink.all>;
 }
@@ -71,6 +74,7 @@ export function getRuntime(): StudioRuntime {
     shell,
     mediaIndex,
     mediaProcessor: createFfmpegMediaProcessor(logger),
+    proxyTransport: createNativeProxyTransport(),
     foreground: noPlayerForeground,
     segmentation: createRemoteSegmentationEngine(config.segmentationServiceUrl, logger),
     manualMask: manualMaskEngine,

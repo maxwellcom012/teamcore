@@ -220,7 +220,7 @@ export function Transport({
   preferences?: AppSettings;
 }) {
   const state = useVideoSelection(engine.store, transportVideo);
-  const off = state.status !== "ready";
+  const off = state.status !== "ready" || state.switchingSource;
   const zoomBy = (factor: number) =>
     engine.setZoom({ ...state.zoom, scale: state.zoom.scale * factor });
 
@@ -285,7 +285,7 @@ export function Transport({
 
 export function PeriodPanel({ engine }: { engine: VideoEngine }) {
   const state = useVideoState(engine.store);
-  const off = state.status !== "ready";
+  const off = state.status !== "ready" || state.switchingSource;
   const current = periodAt(state.currentTime, state.periodMarks, state.durationSeconds);
   const ids = ["first_half", "second_half", "extra_time_first", "extra_time_second"] as const;
 

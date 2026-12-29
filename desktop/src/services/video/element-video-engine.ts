@@ -64,6 +64,8 @@ export function createElementVideoEngine(
   const log = logger.child("video");
   const store = options.store ?? createVideoStore();
   let canvas: HTMLCanvasElement | null = null;
+  let sourceEpoch = 0;
+  let swapping = false;
 
   // ---- seek pump -------------------------------------------------------
   let inflight = false;
@@ -117,7 +119,7 @@ export function createElementVideoEngine(
   const intervals: number[] = [];
 
   const measure = (meta: VideoFrameCallbackMetadata) => {
-    if (store.get().frameRateSource !== "assumed" || video.playbackRate !== 1 || video.paused) {
+    if (store.get().playbackFile || store.get().frameRateSource !== "assumed" || video.playbackRate !== 1 || video.paused) {
       lastMeta = null;
       return;
     }
@@ -138,7 +140,7 @@ export function createElementVideoEngine(
   };
 
   const onVideoFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
-    if (!store.get().seeking) store.set({ currentTime: meta.mediaTime });
+    if (!swapping && !store.get().seeking && (!video.paused || Math.abs(meta.mediaTime - video.currentTime) <= 1 / store.get().frameRate)) store.set({ currentTime: meta.mediaTime });
     measure(meta);
     frameHandle = video.requestVideoFrameCallback?.(onVideoFrame) ?? null;
   };
@@ -194,7 +196,8 @@ export function createElementVideoEngine(
     if (ranges && ranges.length > 0) store.set({ bufferedEnd: ranges.end(ranges.length - 1) });
   });
   video.addEventListener("error", () => {
-    if (store.get().status === "empty") return;
+    if (store.get().status === "empty" || swapping) return;
+    if (store.get().playbackFile) { void engine.switchSource(null); return; }
     store.set({ status: "error", error: "This video could not be played. Check that the file is a supported MP4." });
     if (inflight) settle(false);
   });
@@ -235,8 +238,9 @@ export function createElementVideoEngine(
         // Local asset URLs are another origin for the webview: without this the frame cannot be read for export or keying.
         video.crossOrigin = "anonymous";
         video.src = file.sourceUrl;
+        const loaded = waitForMetadata();
         video.load();
-        await waitForMetadata();
+        await loaded;
         const fps = options.frameRate ?? INITIAL_VIDEO_STATE.frameRate;
         const info: VideoClipInfo = {
           durationSeconds: video.duration,
@@ -264,7 +268,41 @@ export function createElementVideoEngine(
       });
     },
 
+    async switchSource(preview) {
+      // Snapshot the actual element position; a paused compositor callback can lag behind a completed seek.
+      const saved = { ...store.get(), currentTime: video.currentTime };
+      if (!saved.file || saved.status !== "ready" || swapping || saved.scrubbing || saved.seeking || saved.frozen) return fail(new StudioError("video", "Source switch unavailable", "Finish seeking or the freeze before switching preview sources."));
+      const epoch = sourceEpoch;
+      swapping = true;
+      stopClock(); video.pause();
+      store.set({ switchingSource: true });
+      const load = async (source: LocalMediaFile) => {
+        video.src = source.sourceUrl;
+        const loaded = waitForMetadata(); video.load(); await loaded;
+        if (epoch !== sourceEpoch) throw new Error("Source selection changed");
+        if (Math.abs(video.duration - saved.durationSeconds) > Math.max(0.1, 2 / saved.frameRate)) throw new Error("Preview duration does not match the original");
+        video.playbackRate = saved.rate;
+        if (!(await requestSeek(saved.currentTime, false))) throw new Error("Preview position could not be restored");
+        if (Math.abs(video.currentTime - saved.currentTime) > 0.5 / saved.frameRate) throw new Error("Preview cannot seek accurately to the original position");
+      };
+      const result = await attempt("video", "Proxy preview failed. Original media is restored when available.", async () => {
+        await load(preview ?? saved.file!);
+        store.set({ playbackFile: preview, error: null });
+      });
+      if (!result.ok && epoch === sourceEpoch) {
+        try { await load(saved.file); store.set({ playbackFile: null, status: "ready", error: result.error.userMessage }); }
+        catch { store.set({ playbackFile: null, status: "error", error: "Original media could not be restored. Relink it in the media library." }); }
+      }
+      swapping = false;
+      if (epoch === sourceEpoch) {
+        store.set({ switchingSource: false }); startClock();
+        if (saved.playing && store.get().status === "ready") await video.play().catch(() => undefined);
+      }
+      return result;
+    },
+
     close() {
+      sourceEpoch++;
       stopClock();
       clearFreeze();
       queued = null;
@@ -280,6 +318,7 @@ export function createElementVideoEngine(
     },
 
     play() {
+      if (swapping) return Promise.resolve(fail(new StudioError("video", "Source is switching", "Wait for the preview source to finish switching.")));
       clearFreeze();
       resumeAfterFreeze = false;
       return attempt("video", "Playback could not start.", async () => {
@@ -301,6 +340,7 @@ export function createElementVideoEngine(
     },
 
     async seek(timeSeconds) {
+      if (swapping) return fail(new StudioError("video", "Source is switching", "Wait for the preview source to finish switching."));
       const settled = await requestSeek(timeSeconds, false);
       return settled
         ? ok(undefined)
@@ -308,6 +348,7 @@ export function createElementVideoEngine(
     },
 
     scrub(timeSeconds) {
+      if (swapping) return;
       if (!store.get().scrubbing) {
         resumeAfterScrub = !video.paused;
         clearFreeze();
@@ -362,7 +403,7 @@ export function createElementVideoEngine(
     },
 
     freeze(ms) {
-      if (store.get().status !== "ready") return;
+      if (swapping || store.get().status !== "ready") return;
       // Pause synchronously: the frame on screen is held this instant.
       resumeAfterFreeze = !video.paused || (store.get().frozen && resumeAfterFreeze);
       if (freezeTimer) clearTimeout(freezeTimer);

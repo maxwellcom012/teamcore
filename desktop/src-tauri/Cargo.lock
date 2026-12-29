@@ -3707,6 +3707,7 @@ dependencies = [
  "tauri-plugin-log",
  "tauri-plugin-shell",
  "teamcore-hardware",
+ "teamcore-proxy",
 ]
 
 [[package]]
@@ -3719,6 +3720,15 @@ dependencies = [
  "serde_json",
  "sysinfo",
  "windows 0.58.0",
+]
+
+[[package]]
+name = "teamcore-proxy"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sysinfo",
 ]
 
 [[package]]

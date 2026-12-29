@@ -19,6 +19,8 @@ export interface ViewZoom {
 export interface VideoState {
   readonly status: "empty" | "loading" | "ready" | "error";
   readonly file: LocalMediaFile | null;
+  readonly playbackFile: LocalMediaFile | null;
+  readonly switchingSource: boolean;
   readonly durationSeconds: number;
   readonly width: number;
   readonly height: number;
@@ -44,6 +46,8 @@ export interface VideoState {
 export const INITIAL_VIDEO_STATE: VideoState = {
   status: "empty",
   file: null,
+  playbackFile: null,
+  switchingSource: false,
   durationSeconds: 0,
   width: 0,
   height: 0,

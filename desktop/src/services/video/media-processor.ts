@@ -71,9 +71,11 @@ export function createFfmpegMediaProcessor(logger: Logger): MediaProcessor {
       if (!runningInTauri()) return desktopOnly();
       return attempt("video", "The playback proxy could not be created.", async () => {
         const { invoke } = await import("@tauri-apps/api/core");
-        const path = await invoke<string>("make_proxy", { inputPath: file.path, height });
+        const { appCacheDir } = await import("@tauri-apps/api/path");
+        const { PROXY_DEFAULTS } = await import("../../core/proxy/model");
+        const output = await invoke<import("../../core/proxy/model").ProxyOutput>("proxy_generate", { id: crypto.randomUUID(), inputPath: file.path, base: await appCacheDir(), settings: { ...PROXY_DEFAULTS, height }, onProgress: new (await import("@tauri-apps/api/core")).Channel() });
         log.info("Created video proxy", { height });
-        return nativeFile(path, `${file.name.replace(/\.[^.]+$/, "")}-proxy.mp4`);
+        return { ...await nativeFile(output.path, `${file.name.replace(/\.[^.]+$/, "")}-proxy.mp4`), sizeBytes: output.sizeBytes };
       });
     },
 

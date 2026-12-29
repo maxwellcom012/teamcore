@@ -35,6 +35,8 @@ export interface VideoEngine {
   readonly id: string;
   readonly store: VideoStore;
   open(file: LocalMediaFile): Promise<Result<VideoClipInfo>>;
+  /** Swap only the decoded preview; original file and canonical timeline remain unchanged. */
+  switchSource(file: LocalMediaFile | null): Promise<Result<void>>;
   close(): void;
   play(): Promise<Result<void>>;
   pause(): void;

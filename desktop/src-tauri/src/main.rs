@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod proxy_commands;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
@@ -163,44 +164,13 @@ async fn probe_media(app: AppHandle, path: String) -> Result<ClipInfo, String> {
     })
 }
 
+// Compatibility command retained for earlier local callers; it uses the same safe proxy service.
 #[tauri::command]
 async fn make_proxy(app: AppHandle, input_path: String, height: u32) -> Result<String, String> {
-    if !(240..=2160).contains(&height) {
-        return Err("Proxy height must be between 240 and 2160".into());
-    }
-    let directory = app
-        .path()
-        .app_cache_dir()
-        .map_err(|error| error.to_string())?
-        .join("proxies");
-    fs::create_dir_all(&directory).map_err(|error| error.to_string())?;
-    let output = unique_path(&directory, "proxy", "mp4");
-    run_sidecar(
-        &app,
-        "ffmpeg",
-        vec![
-            "-y".into(),
-            "-i".into(),
-            input_path,
-            "-vf".into(),
-            format!("scale=-2:{height}"),
-            "-c:v".into(),
-            "libx264".into(),
-            "-preset".into(),
-            "veryfast".into(),
-            "-crf".into(),
-            "23".into(),
-            "-c:a".into(),
-            "aac".into(),
-            "-b:a".into(),
-            "128k".into(),
-            "-movflags".into(),
-            "+faststart".into(),
-            output.to_string_lossy().into_owned(),
-        ],
-    )
-    .await?;
-    Ok(output.to_string_lossy().into_owned())
+    let base = app.path().app_cache_dir().map_err(|error| error.to_string())?.to_string_lossy().into_owned();
+    let id = format!("legacy-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(|e| e.to_string())?.as_nanos());
+    let settings = teamcore_proxy::Settings { height, crf: 23, bitrate_kbps: 2500, audio: true, max_cache_bytes: 10 * 1024u64.pow(3), max_concurrent: 1 };
+    proxy_commands::proxy_generate(app, id, input_path, base, settings, tauri::ipc::Channel::new(|_| Ok(()))).await.map(|output| output.path)
 }
 
 #[tauri::command]
@@ -511,6 +481,13 @@ fn main() {
             host_info,
             probe_media,
             make_proxy,
+            proxy_commands::proxy_generate,
+            proxy_commands::proxy_cancel,
+            proxy_commands::proxy_storage,
+            proxy_commands::proxy_inspect,
+            proxy_commands::proxy_delete,
+            proxy_commands::proxy_recover,
+            proxy_commands::proxy_completed,
             cut_clip,
             extract_frame,
             convert_webm_to_mp4,
