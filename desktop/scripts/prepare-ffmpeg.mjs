@@ -1,7 +1,8 @@
-import { copyFileSync, chmodSync, mkdirSync, existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { copyFileSync, chmodSync, mkdirSync, existsSync, readdirSync, statSync, writeFileSync, realpathSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { registerLibrarySource } from "./library-source.mjs";
 
 const triples = {
   "darwin-arm64": "aarch64-apple-darwin",
@@ -83,11 +84,9 @@ function bundleMacDependencies(source, destination, isExecutable) {
     if (reference.startsWith("/usr/lib/") || reference.startsWith("/System/Library/")) continue;
     if (!isExecutable && path.basename(reference) === path.basename(source)) continue;
     const dependency = resolveLibrary(reference, source);
-    if (dependency === source) continue; // dylib's own install ID
+    if (realpathSync(dependency) === realpathSync(source)) continue; // dylib's own install ID, including symlinks
     const basename = path.basename(dependency);
-    const previous = librarySources.get(basename);
-    if (previous && previous !== dependency) throw new Error(`Conflicting FFmpeg library ${basename}`);
-    librarySources.set(basename, dependency);
+    registerLibrarySource(librarySources, basename, dependency);
     const target = path.join(libraries, basename);
     if (!existsSync(target)) { copyFileSync(dependency, target); chmodSync(target, 0o755); }
     bundleMacDependencies(dependency, target, false);

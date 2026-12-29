@@ -1,3 +1,7 @@
+## Desktop Studio — Installer packaging fixes — 29 December 2026
+- [x] Pin JavaScript shell plugin to Rust 2.3.3 and canonicalize macOS dylib identities; all 139 desktop tests passed (4 packaging regressions), desktop tsgo passed, frozen-lockfile install and script syntax checks passed. Actual macOS loader rewriting still requires its native runner.
+- [ ] Native Windows/macOS installer verification awaits GitHub receiving this revision and native workflow results; Phase 0 remains open pending device reports and performance baselines.
+
 ## Desktop Studio — Hardware Detection only — 28 December 2026
 - [x] Independent Rust hardware crate + on-demand Tauri command and TypeScript contract; CPU/RAM, all DXGI/Metal adapters, separated memory models/budgets, cache-volume capacity and FFmpeg enumeration/real encoder probes.
 - [x] Verification: 10 Rust tests (including real FFmpeg), 135 existing/boundary desktop tests, desktop typecheck, cross-platform hardware compilation for Windows and Apple Silicon/Intel macOS. No UI, playback/export, SAM or Performance Manager changes.
