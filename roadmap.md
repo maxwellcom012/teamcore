@@ -6,7 +6,7 @@
 - [x] Integrated generation/batch/retry/cancel/validate/selective-delete library controls and functional separately persisted Proxy & Cache settings.
 - [x] 175 desktop tests, 1,249 web tests, desktop typecheck and Vite production bundle, 5 independent Rust tests, 12 browser checks; four-codec Linux comparison. Report: desktop/docs/phase-2-verification.md. Full native Tauri check blocked by missing Linux GDK libraries; not a Windows result.
 - [x] Confirm exact Phase 2 implementation SHA: b748edeebb2e28fe59b68cf563feddf63378732d; Windows installation and native-app checklist: desktop/docs/phase-2-windows-testing.md. Local rerun: 175 desktop tests, 5 Rust proxy tests, web typecheck passed.
-- [ ] Collect actual Windows build 52547015732 result, installers, package inventory and build-step evidence; the existing workflow is already running on the Phase 2 SHA, so do not trigger a duplicate.
+- [x] Windows build 52547015732 completed successfully on the exact Phase 2 SHA; downloaded ZIP digest/CRC verified, EXE/MSI extracted, full FFmpeg/ffprobe bytes and native proxy markers confirmed in both packages. Build result: desktop/docs/phase-2-windows-build.md. Full GitHub stdout download requires authorized access; step-result JSON saved. No duplicate build triggered.
 - [ ] Verify packaged Windows native proxy generation/progress/cancel/retry/shutdown/recovery and real football-footage/WebView2 measurements. Linux cannot exercise Windows/WebView2; acceptance awaits an installed Windows app. macOS deferred; no Phase 3.
 
 ## Desktop Studio — Phase 1: settings and playback — 29 December 2026

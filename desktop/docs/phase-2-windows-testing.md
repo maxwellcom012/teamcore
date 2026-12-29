@@ -4,10 +4,12 @@
 
 - SHA تنفيذ المرحلة الثانية: `b748edeebb2e28fe59b68cf563feddf63378732d`.
 - البناء الفعلي المطابق: https://github.com/maxwellcom012/teamcore/actions/runs/52547015732
+- انتهى هذا البناء بنجاح: تجميع Tauri إلى NSIS/EXE وMSI، ثم رفع artifact بتاريخ 29 ديسمبر 2026. أُنزِل ZIP وفُحصت سلامته وبصمته ومحتويات المثبّتين. تفاصيل الأدلة وحدودها في `phase-2-windows-build.md`.
 - الجهاز المستخدم للبناء: GitHub Actions، مهمة `windows`، runner باسم `windows-latest` وفق ملف سير العمل.
 - لا تبدأ المرحلة الثالثة، ولا تحقق macOS في هذه المتابعة.
 - لا يمكن تشغيل تطبيق Windows/WebView2 داخل بيئة Linux الحالية. لا تعتبر اختبارات Linux أو نجاح تجميع Windows اختباراً للبرنامج المثبت.
 - نتائج البناء النهائية والملفات المتاحة تُؤخذ من صفحة التشغيل السابقة، وليس من بناء المرحلة الأولى.
+- اسم EXE: `TeamCore Desktop Studio_0.1.0_x64-setup.exe`؛ اسم MSI: `TeamCore Desktop Studio_0.1.0_x64_en-US.msi`.
 
 ## التنزيل والتثبيت
 
