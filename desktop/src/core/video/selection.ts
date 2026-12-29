@@ -15,3 +15,7 @@ export function viewerVideo(state: VideoState) { const { status, width, height, 
 export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate }; }
 export function frameRateVideo(state: VideoState) { const { status, frameRate, frameRateSource } = state; return { status, frameRate, frameRateSource }; }
 export function errorVideo(state: VideoState) { return { error: state.error }; }
+/** Full-source repeat must never take over bounded clip/tag/export playback. */
+export function canLoopVideo(state: VideoState, activeClip: string | null, tags: number, exporting: boolean) {
+  return state.status === 'ready' && state.scope === 'full' && activeClip === null && tags === 0 && !exporting;
+}

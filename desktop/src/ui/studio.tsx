@@ -40,7 +40,7 @@ import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
 import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelection, usePlayerShortcuts, Viewer } from "./player";
 
-import { studioVideo, errorVideo } from "../core/video/selection";
+import { studioVideo, errorVideo, canLoopVideo } from "../core/video/selection";
 import { createSettingsStore, APP_DEFAULTS, appSettingsSchema, PROJECT_DEFAULTS, projectSettingsSchema } from "../core/settings/model";
 import { SettingsCenter } from "./settings-center";
 
@@ -154,8 +154,9 @@ export function Studio({
   useEffect(() => {
     const element = videoRef.current;
     if (!engine || !element || !preferences.values.loop) return;
-    const repeat = () => { const current = engine.store.get(); if (current.scope !== 'full' || activeClipRef.current || activeTagsRef.current.length || captureActive.current) return; void engine.seek(0).then(result => { if (result.ok && !activeClipRef.current && !activeTagsRef.current.length && !captureActive.current) void engine.play(); }); };
-    element.addEventListener('ended', repeat); return () => element.removeEventListener('ended', repeat);
+    let cancelled = false;
+    const repeat = () => { const current = engine.store.get(); if (!canLoopVideo(current, activeClipRef.current, activeTagsRef.current.length, captureActive.current)) return; const source = current.file; void engine.seek(0).then(result => { if (!cancelled && result.ok && engine.store.get().file === source && canLoopVideo(engine.store.get(), activeClipRef.current, activeTagsRef.current.length, captureActive.current)) void engine.play(); }); };
+    element.addEventListener('ended', repeat); return () => { cancelled = true; element.removeEventListener('ended', repeat); };
   }, [engine, preferences.values.loop]);
   const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {

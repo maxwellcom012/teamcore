@@ -1,9 +1,10 @@
 ## Desktop Studio — Phase 1: settings and playback — 29 December 2026
-- [ ] Central versioned local settings with validation, migration, global/project separation and extension registration.
-- [ ] Dedicated 13-section Settings Center; wire supported preferences, mark future capabilities unavailable.
-- [ ] Isolate high-frequency playback state from the Studio shell and static video panels; retain exact frame/timing paths.
-- [ ] Regression tests, browser workflow checks and measured subscription comparison; report native-device limits and commit.
-- Native macOS validation deferred to release preparation; Windows primary. No Phase 2 implementation.
+- [x] Versioned typed local app/project settings, validation, safe migrations, future-section registry.
+- [x] Dedicated 13-section Settings Center; supported settings connected, unavailable capabilities explicitly disclosed.
+- [x] Selective shell/viewer/control snapshots; exact clock stays in timing-dependent consumers. No video-engine replacement.
+- [x] 152 desktop tests, desktop tsgo and production bundle; nine browser checks including tagging/drawing/looping. Isolated React comparison: 600 full-hook renders vs 0 selective shell renders for 600 clock updates, not a device-speed guarantee.
+- [ ] Installed Windows real-footage performance, hardware scan/settings persistence and native export validation await an installed revision. No EXE/MSI/CI result claimed; macOS deferred to release preparation.
+- Evidence and limitations: desktop/docs/phase-1-verification.md. GOP/keyframe index investigated only, not implemented. No Phase 2 started.
 
 ## Desktop Studio — Installer packaging fixes — 29 December 2026
 - [x] Pin JavaScript shell plugin to Rust 2.3.3 and canonicalize macOS dylib identities; all 139 desktop tests passed (4 packaging regressions), desktop tsgo passed, frozen-lockfile install and script syntax checks passed. Actual macOS loader rewriting still requires its native runner.

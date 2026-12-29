@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createVideoStore } from '../core/video/video-store';
-import { selectVideo, shallowEqual, studioVideo, viewerVideo, transportVideo, frameRateVideo, errorVideo } from '../core/video/selection';
+import { selectVideo, shallowEqual, studioVideo, viewerVideo, transportVideo, frameRateVideo, errorVideo, canLoopVideo } from '../core/video/selection';
 
 describe('playback clock isolation', () => {
   it('preserves 600 exact frame notifications without repainting static consumers', () => {
@@ -17,4 +17,14 @@ describe('playback clock isolation', () => {
     store.set({ currentTime: 3 }); expect(selected.get()).toBe(first);
     store.set({ width: 1920 }); expect(selected.get().width).toBe(1920); expect(selected.get()).not.toBe(first);
   });
+});
+
+it('loops only ready full-source playback, never clips, tags, period playback or export', () => {
+  const state = { ...createVideoStore().get(), status: 'ready' as const };
+  expect(canLoopVideo(state, null, 0, false)).toBe(true);
+  expect(canLoopVideo(state, 'clip', 0, false)).toBe(false);
+  expect(canLoopVideo(state, null, 1, false)).toBe(false);
+  expect(canLoopVideo(state, null, 0, true)).toBe(false);
+  expect(canLoopVideo({ ...state, scope: 'first_half' }, null, 0, false)).toBe(false);
+  expect(canLoopVideo({ ...state, status: 'loading' }, null, 0, false)).toBe(false);
 });
