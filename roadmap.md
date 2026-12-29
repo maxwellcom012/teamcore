@@ -5,7 +5,9 @@
 - [x] Source switching without resetting original identity, timeline or drawings; precise-position verification and original fallback.
 - [x] Integrated generation/batch/retry/cancel/validate/selective-delete library controls and functional separately persisted Proxy & Cache settings.
 - [x] 175 desktop tests, 1,249 web tests, desktop typecheck and Vite production bundle, 5 independent Rust tests, 12 browser checks; four-codec Linux comparison. Report: desktop/docs/phase-2-verification.md. Full native Tauri check blocked by missing Linux GDK libraries; not a Windows result.
-- [ ] Real Windows football-footage/WebView2 measurements await user's installed app and local footage; macOS deferred. No Phase 3 or installer workflow.
+- [x] Confirm exact Phase 2 implementation SHA: b748edeebb2e28fe59b68cf563feddf63378732d; Windows installation and native-app checklist: desktop/docs/phase-2-windows-testing.md. Local rerun: 175 desktop tests, 5 Rust proxy tests, web typecheck passed.
+- [ ] Collect actual Windows build 52547015732 result, installers, package inventory and build-step evidence; the existing workflow is already running on the Phase 2 SHA, so do not trigger a duplicate.
+- [ ] Verify packaged Windows native proxy generation/progress/cancel/retry/shutdown/recovery and real football-footage/WebView2 measurements. Linux cannot exercise Windows/WebView2; acceptance awaits an installed Windows app. macOS deferred; no Phase 3.
 
 ## Desktop Studio — Phase 1: settings and playback — 29 December 2026
 - [x] Versioned typed local app/project settings, validation, safe migrations, future-section registry.
