@@ -1,0 +1,1 @@
+- Desktop Studio settings live in `desktop/src/core/settings` as versioned typed local documents separate from clips/scenes; only implemented consumers get controls, and frame-clock consumers stay isolated from the Studio shell via selective video subscriptions.

@@ -40,7 +40,7 @@ import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
 import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelection, usePlayerShortcuts, Viewer } from "./player";
 
-import { studioVideo } from "../core/video/selection";
+import { studioVideo, errorVideo } from "../core/video/selection";
 import { createSettingsStore, APP_DEFAULTS, appSettingsSchema, PROJECT_DEFAULTS, projectSettingsSchema } from "../core/settings/model";
 import { SettingsCenter } from "./settings-center";
 
@@ -144,7 +144,7 @@ export function Studio({
     return () => { media.removeEventListener('change', apply); delete document.documentElement.dataset.studioTheme; };
   }, [preferences.values.theme]);
   useEffect(() => { if (preferences.ready) setFreezeMs(preferences.values.freezeMs); }, [preferences.ready, preferences.values.freezeMs]);
-  useEffect(() => { if (engine && preferences.ready) engine.setRate(preferences.values.playbackRate); }, [engine, preferences.ready, preferences.values.playbackRate, file]);
+  useEffect(() => { if (engine && preferences.ready && video.status === "ready") engine.setRate(preferences.values.playbackRate); }, [engine, preferences.ready, preferences.values.playbackRate, file, video.status]);
   const projectSettings = useMemo(() => file ? createSettingsStore(kv, sceneFile(mediaKey(file)).replace('scenes/', 'settings/projects/'), projectSettingsSchema, PROJECT_DEFAULTS, mediaKey(file)) : null, [kv, file]);
   useEffect(() => {
     if (!projectSettings) return;
@@ -253,7 +253,7 @@ export function Studio({
     if (!engine) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (captureActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (settingsOpen || captureActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       const tags = activeTagsRef.current;
       if (tags.length && (event.key === " " || event.key === "Escape")) {
@@ -271,7 +271,7 @@ export function Studio({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [engine, finishTags, pressTag]);
+  }, [engine, finishTags, pressTag, settingsOpen]);
 
   const addTagButton = () => {
     const id = crypto.randomUUID();
@@ -314,7 +314,7 @@ export function Studio({
     };
   }, [clipKey, editor, kv, runtime]);
 
-  useEditorShortcuts(editor, setTool);
+  useEditorShortcuts(editor, setTool, settingsOpen);
   // Pause blocks: the picture stops on a frame while its graphics play.
   const hold = useMemo(createHoldStore, []);
   const pausesRun = useCallback(() => !captureActive.current, []);
@@ -543,7 +543,7 @@ export function Studio({
     if (!engine) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (captureActive.current || (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))) return;
+      if (settingsOpen || captureActive.current || (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))) return;
       if (event.key !== "[" && event.key !== "]") return;
       const time = engine.currentTime();
       if (event.key === "[") setExportStart(time);
@@ -559,7 +559,7 @@ export function Studio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [engine]);
+  }, [engine, settingsOpen]);
 
   const exportVideo = async () => {
     if (!engine || !file || exporting) return;
@@ -1234,7 +1234,7 @@ export function Studio({
 }
 
 function EngineError({ engine }: { engine: VideoEngine }) {
-  const state = useVideoState(engine.store);
+  const state = useVideoSelection(engine.store, errorVideo);
   return state.error ? <p className="notice error">{state.error}</p> : null;
 }
 

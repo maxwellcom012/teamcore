@@ -166,14 +166,14 @@ export function createBrowserShell(logger: Logger): DesktopShell {
       try {
         return ok(window.localStorage.getItem(`teamcore-desktop:${relativePath}`));
       } catch {
-        return ok(null);
+        return fail(new StudioError("filesystem", "Local storage read failed", "Local preferences could not be read."));
       }
     },
     async writeText(relativePath, text): Promise<Result<string>> {
       try {
         window.localStorage.setItem(`teamcore-desktop:${relativePath}`, text);
       } catch {
-        /* storage full or blocked: the index simply is not persisted */
+        return fail(new StudioError("filesystem", "Local storage write failed", "Local preferences could not be saved. Check storage access and free space."));
       }
       return ok(relativePath);
     },

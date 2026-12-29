@@ -11,3 +11,7 @@ export function studioVideo(state: VideoState) {
   return { status, file, durationSeconds, width, height, frameRate, playing, error };
 }
 export function viewerVideo(state: VideoState) { const { status, width, height, zoom, frozen } = state; return { status, width, height, zoom, frozen }; }
+
+export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate }; }
+export function frameRateVideo(state: VideoState) { const { status, frameRate, frameRateSource } = state; return { status, frameRate, frameRateSource }; }
+export function errorVideo(state: VideoState) { return { error: state.error }; }

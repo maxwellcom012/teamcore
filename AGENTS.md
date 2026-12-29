@@ -67,4 +67,3 @@
 - Desktop Studio pause blocks, per-graphic timing and player-follow key points resolve only through `desktop/src/editor/timing.ts`; the editor, timeline and FFmpeg export all consume it, so a paused or followed graphic cannot appear at a different moment in the export than in the preview.
 - Desktop Studio clip dragging uses pointer events (`desktop/src/ui/clip-drag.tsx`), never HTML5 drag-and-drop: the Tauri window owns OS file drops (used to import videos), so browser drags do not arrive on Windows.
 
-- Desktop Studio settings live in `desktop/src/core/settings` as versioned typed local documents separate from clips/scenes; only implemented consumers get controls, and frame-clock consumers stay isolated from the Studio shell via selective video subscriptions.

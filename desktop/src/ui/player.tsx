@@ -13,7 +13,7 @@ import type { VideoEngine, VideoState, VideoStore } from "../core/contracts";
 import { periodAt, periodRanges, scopeWindow, PERIOD_LABEL } from "../core/video/periods";
 import { formatClock, formatTimecode, frameCount } from "../core/video/timecode";
 import { PLAYBACK_RATES } from "../services/video/element-video-engine";
-import { selectVideo, shallowEqual, viewerVideo } from "../core/video/selection";
+import { selectVideo, shallowEqual, viewerVideo, transportVideo, frameRateVideo } from "../core/video/selection";
 import type { AppSettings } from "../core/settings/model";
 import { APP_DEFAULTS } from "../core/settings/model";
 import { StudioIcon } from "./studio-icon";
@@ -219,21 +219,15 @@ export function Transport({
   onFreezeMs: (ms: number) => void;
   preferences?: AppSettings;
 }) {
-  const state = useVideoState(engine.store);
+  const state = useVideoSelection(engine.store, transportVideo);
   const off = state.status !== "ready";
-  const total = frameCount(state.durationSeconds, state.frameRate);
   const zoomBy = (factor: number) =>
     engine.setZoom({ ...state.zoom, scale: state.zoom.scale * factor });
 
   return (
     <div className="transport">
       <div className="side">
-        <div className="readout" aria-live="off">
-          <strong>{preferences.timeDisplay === "clock" ? formatClock(state.currentTime) : formatTimecode(state.currentTime, state.frameRate)}</strong>
-          <span>
-            Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}
-          </span>
-        </div>
+        <TransportReadout engine={engine} display={preferences.timeDisplay} />
         <div className="group segmented rates" role="group" aria-label="Playback speed">
           {PLAYBACK_RATES.map((rate) => (
             <button key={rate} type="button" disabled={off} className={state.rate === rate ? "active" : ""} onClick={() => engine.setRate(rate)}>
@@ -244,7 +238,7 @@ export function Transport({
       </div>
 
       <div className="group main">
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-preferences.seekSeconds)} title="Back 5 s (Shift+←)">
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-preferences.seekSeconds)} title={`Back ${preferences.seekSeconds} s (Shift+←)`}>
           −{preferences.seekSeconds}s
         </button>
         <button type="button" disabled={off} aria-label="Previous frame" onClick={() => void engine.stepFrames(-preferences.frameStep)} title="Previous frame (←)">
@@ -256,7 +250,7 @@ export function Transport({
         <button type="button" disabled={off} aria-label="Next frame" onClick={() => void engine.stepFrames(preferences.frameStep)} title="Next frame (→)">
           <StudioIcon name="stepForward" size={17} />
         </button>
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(preferences.seekSeconds)} title="Forward 5 s (Shift+→)">
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(preferences.seekSeconds)} title={`Forward ${preferences.seekSeconds} s (Shift+→)`}>
           +{preferences.seekSeconds}s
         </button>
       </div>
@@ -342,7 +336,7 @@ export function PeriodPanel({ engine }: { engine: VideoEngine }) {
 }
 
 export function FrameRatePanel({ engine }: { engine: VideoEngine }) {
-  const state = useVideoState(engine.store);
+  const state = useVideoSelection(engine.store, frameRateVideo);
   const sourceLabel = {
     assumed: "assumed — play a few seconds to measure",
     measured: "measured from playback",
@@ -383,7 +377,7 @@ export function usePlayerShortcuts(
     (event: KeyboardEvent) => {
       if (!engine || engine.store.get().status !== "ready") return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.closest('[role="dialog"]') || target.isContentEditable)) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.closest('dialog, [role="dialog"]') || target.isContentEditable)) return;
       const zoom = engine.store.get().zoom;
       switch (event.key) {
         case " ":
@@ -425,4 +419,10 @@ export function usePlayerShortcuts(
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [handler]);
+}
+
+function TransportReadout({ engine, display }: { engine: VideoEngine; display: AppSettings['timeDisplay'] }) {
+  const state = useVideoState(engine.store);
+  const total = frameCount(state.durationSeconds, state.frameRate);
+  return <div className="readout" aria-live="off"><strong>{display === 'clock' ? formatClock(state.currentTime) : formatTimecode(state.currentTime, state.frameRate)}</strong><span>Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}</span></div>;
 }

@@ -375,9 +375,10 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
 }
 
 /** Editor shortcuts. Player keys (Space, arrows, S, F, +, −, 0) are left to the player. */
-export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void) {
+export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void, suspended = false) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (suspended) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
       const mod = event.ctrlKey || event.metaKey;
@@ -410,5 +411,5 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, onTool]);
+  }, [store, onTool, suspended]);
 }
