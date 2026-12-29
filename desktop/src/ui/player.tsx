@@ -1,6 +1,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -12,11 +13,19 @@ import type { VideoEngine, VideoState, VideoStore } from "../core/contracts";
 import { periodAt, periodRanges, scopeWindow, PERIOD_LABEL } from "../core/video/periods";
 import { formatClock, formatTimecode, frameCount } from "../core/video/timecode";
 import { PLAYBACK_RATES } from "../services/video/element-video-engine";
+import { selectVideo, shallowEqual, viewerVideo } from "../core/video/selection";
+import type { AppSettings } from "../core/settings/model";
+import { APP_DEFAULTS } from "../core/settings/model";
 import { StudioIcon } from "./studio-icon";
 
 /** React reads the engine store; it never owns playback state. */
 export function useVideoState(store: VideoStore): VideoState {
   return useSyncExternalStore(store.subscribe, store.get, store.get);
+}
+
+export function useVideoSelection<T extends object>(store: VideoStore, selector: (state: VideoState) => T): T {
+  const selection = useMemo(() => selectVideo(store, selector, shallowEqual), [store, selector]);
+  return useSyncExternalStore(selection.subscribe, selection.get, selection.get);
 }
 
 export const FREEZE_OPTIONS = [500, 1000, 2000, 3000, 5000] as const;
@@ -58,7 +67,7 @@ export function Viewer({
   onSize: (size: { width: number; height: number }) => void;
   children?: ReactNode;
 }) {
-  const state = useVideoState(engine.store);
+  const state = useVideoSelection(engine.store, viewerVideo);
   const viewerRef = useRef<HTMLDivElement | null>(null);
   const box = useFitBox(viewerRef, state.width && state.height ? state.width / state.height : 16 / 9);
   const drag = useRef<{ x: number; y: number; zx: number; zy: number } | null>(null);
@@ -201,12 +210,14 @@ export function Transport({
   fullscreen,
   freezeMs,
   onFreezeMs,
+  preferences = APP_DEFAULTS,
 }: {
   engine: VideoEngine;
   onFullscreen: () => void;
   fullscreen: boolean;
   freezeMs: number;
   onFreezeMs: (ms: number) => void;
+  preferences?: AppSettings;
 }) {
   const state = useVideoState(engine.store);
   const off = state.status !== "ready";
@@ -218,7 +229,7 @@ export function Transport({
     <div className="transport">
       <div className="side">
         <div className="readout" aria-live="off">
-          <strong>{formatTimecode(state.currentTime, state.frameRate)}</strong>
+          <strong>{preferences.timeDisplay === "clock" ? formatClock(state.currentTime) : formatTimecode(state.currentTime, state.frameRate)}</strong>
           <span>
             Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}
           </span>
@@ -233,20 +244,20 @@ export function Transport({
       </div>
 
       <div className="group main">
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-5)} title="Back 5 s (Shift+←)">
-          −5s
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-preferences.seekSeconds)} title="Back 5 s (Shift+←)">
+          −{preferences.seekSeconds}s
         </button>
-        <button type="button" disabled={off} aria-label="Previous frame" onClick={() => void engine.stepFrames(-1)} title="Previous frame (←)">
+        <button type="button" disabled={off} aria-label="Previous frame" onClick={() => void engine.stepFrames(-preferences.frameStep)} title="Previous frame (←)">
           <StudioIcon name="stepBack" size={17} />
         </button>
         <button type="button" className="primary play" disabled={off} aria-label={state.playing ? "Pause" : "Play"} onClick={() => void engine.togglePlay()} title="Play / pause (Space)">
           <StudioIcon name={state.playing ? "pause" : "play"} size={19} />
         </button>
-        <button type="button" disabled={off} aria-label="Next frame" onClick={() => void engine.stepFrames(1)} title="Next frame (→)">
+        <button type="button" disabled={off} aria-label="Next frame" onClick={() => void engine.stepFrames(preferences.frameStep)} title="Next frame (→)">
           <StudioIcon name="stepForward" size={17} />
         </button>
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(5)} title="Forward 5 s (Shift+→)">
-          +5s
+        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(preferences.seekSeconds)} title="Forward 5 s (Shift+→)">
+          +{preferences.seekSeconds}s
         </button>
       </div>
 
@@ -366,12 +377,13 @@ export function usePlayerShortcuts(
   engine: VideoEngine | null,
   freezeMs: number,
   toggleFullscreen: () => void,
+  preferences: AppSettings = APP_DEFAULTS,
 ) {
   const handler = useCallback(
     (event: KeyboardEvent) => {
       if (!engine || engine.store.get().status !== "ready") return;
       const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.closest('[role="dialog"]') || target.isContentEditable)) return;
       const zoom = engine.store.get().zoom;
       switch (event.key) {
         case " ":
@@ -380,11 +392,11 @@ export function usePlayerShortcuts(
           break;
         case "ArrowLeft":
           event.preventDefault();
-          void (event.shiftKey ? engine.stepSeconds(-5) : engine.stepFrames(-1));
+          void (event.shiftKey ? engine.stepSeconds(-preferences.seekSeconds) : engine.stepFrames(-preferences.frameStep));
           break;
         case "ArrowRight":
           event.preventDefault();
-          void (event.shiftKey ? engine.stepSeconds(5) : engine.stepFrames(1));
+          void (event.shiftKey ? engine.stepSeconds(preferences.seekSeconds) : engine.stepFrames(preferences.frameStep));
           break;
         case "s":
         case "S":
@@ -407,7 +419,7 @@ export function usePlayerShortcuts(
           break;
       }
     },
-    [engine, freezeMs, toggleFullscreen],
+    [engine, freezeMs, toggleFullscreen, preferences],
   );
   useEffect(() => {
     window.addEventListener("keydown", handler);

@@ -38,7 +38,11 @@ import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
-import { FrameRatePanel, PeriodPanel, Transport, useVideoState, usePlayerShortcuts, Viewer } from "./player";
+import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelection, usePlayerShortcuts, Viewer } from "./player";
+
+import { studioVideo } from "../core/video/selection";
+import { createSettingsStore, APP_DEFAULTS, appSettingsSchema, PROJECT_DEFAULTS, projectSettingsSchema } from "../core/settings/model";
+import { SettingsCenter } from "./settings-center";
 
 export function Studio({
   runtime,
@@ -113,7 +117,7 @@ export function Studio({
     return () => created.close();
   }, [runtime]);
 
-  const video = useVideoState(engine?.store ?? PLACEHOLDER.store);
+  const video = useVideoSelection(engine?.store ?? PLACEHOLDER.store, studioVideo);
   const file = video.file;
 
   // Annotation editor: its document lives in a store outside React.
@@ -129,6 +133,30 @@ export function Studio({
   const textRef = useRef<HTMLInputElement | null>(null);
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
   const { layout, setLayout } = useWorkspace(kv, session.userId, setError);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const appSettings = useMemo(() => createSettingsStore(kv, `settings/app-${session.userId}.json`, appSettingsSchema, APP_DEFAULTS), [kv, session.userId]);
+  const preferences = useSyncExternalStore(appSettings.subscribe, appSettings.get, appSettings.get);
+  useEffect(() => { void appSettings.load(); }, [appSettings]);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: light)');
+    const apply = () => { document.documentElement.dataset.studioTheme = preferences.values.theme === 'system' ? (media.matches ? 'light' : 'dark') : preferences.values.theme; };
+    apply(); media.addEventListener('change', apply);
+    return () => { media.removeEventListener('change', apply); delete document.documentElement.dataset.studioTheme; };
+  }, [preferences.values.theme]);
+  useEffect(() => { if (preferences.ready) setFreezeMs(preferences.values.freezeMs); }, [preferences.ready, preferences.values.freezeMs]);
+  useEffect(() => { if (engine && preferences.ready) engine.setRate(preferences.values.playbackRate); }, [engine, preferences.ready, preferences.values.playbackRate, file]);
+  const projectSettings = useMemo(() => file ? createSettingsStore(kv, sceneFile(mediaKey(file)).replace('scenes/', 'settings/projects/'), projectSettingsSchema, PROJECT_DEFAULTS, mediaKey(file)) : null, [kv, file]);
+  useEffect(() => {
+    if (!projectSettings) return;
+    const apply = () => { const state = projectSettings.get(); if (state.ready && state.hasSaved && state.writable) setDrawStyle(current => ({ ...current, ...state.values })); };
+    const stop = projectSettings.subscribe(apply); void projectSettings.load().then(apply); return stop;
+  }, [projectSettings]);
+  useEffect(() => {
+    const element = videoRef.current;
+    if (!engine || !element || !preferences.values.loop) return;
+    const repeat = () => { const current = engine.store.get(); if (current.scope !== 'full' || activeClipRef.current || activeTagsRef.current.length || captureActive.current) return; void engine.seek(0).then(result => { if (result.ok && !activeClipRef.current && !activeTagsRef.current.length && !captureActive.current) void engine.play(); }); };
+    element.addEventListener('ended', repeat); return () => element.removeEventListener('ended', repeat);
+  }, [engine, preferences.values.loop]);
   const [libraryReady, setLibraryReady] = useState(false);
   useEffect(() => {
     let cancelled = false;
@@ -426,7 +454,7 @@ export function Studio({
     return () => document.removeEventListener("fullscreenchange", sync);
   }, [runtime]);
 
-  usePlayerShortcuts(exporting ? null : engine, freezeMs, () => void toggleFullscreen());
+  usePlayerShortcuts(exporting || settingsOpen ? null : engine, freezeMs, () => void toggleFullscreen(), preferences.values);
 
   const getOverlay = useCallback((size: { width: number; height: number }) => {
     if (engine && captureActive.current) flushSync(() => engine.store.set({ currentTime: videoRef.current?.currentTime ?? engine.currentTime() }));
@@ -955,6 +983,7 @@ export function Studio({
         {railButton("pitch", "Pitch", "Pitch panel", panelShown("settings"), () => togglePanel("settings"))}
         {railButton("export", "Export", "Export panel", panelShown("export"), () => togglePanel("export"))}
         <span className="spacer" />
+        {railButton("settings", "Settings", "Settings Center", settingsOpen, () => setSettingsOpen(true), exporting)}
         {railButton("save", "Save", "Save workspace", false, () => void saveWorkspace(), exporting)}
         {railButton("logout", "Sign out", "Sign out", false, () => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); }, exporting)}
       </nav>
@@ -1107,7 +1136,7 @@ export function Studio({
 
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
-          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div>{file && <PitchChip store={editor} frame={video.frame} frameRate={video.frameRate} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
+          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
           <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
@@ -1138,10 +1167,7 @@ export function Studio({
             }
 
           >
-            {activeTags.map((tag) => {
-              const button = board.buttons.find((b) => b.id === tag.buttonId);
-              return <div className="badge rec" key={tag.buttonId} role="status"><span className="rec-dot" />REC · {button?.label ?? "Event"} <span className="time">{formatClock(Math.max(0, video.currentTime - tag.start))}</span></div>;
-            })}
+            <RecordingBadges engine={engine ?? PLACEHOLDER} tags={activeTags} board={board} />
             {holding?.running && <div className="badge hold" role="status">❚❚ PAUSE · {holding.elapsed.toFixed(1)}s</div>}
             {!file && (
               <div className="empty">
@@ -1166,6 +1192,7 @@ export function Studio({
                 onFullscreen={() => void toggleFullscreen()}
                 freezeMs={freezeMs}
                 onFreezeMs={setFreezeMs}
+                preferences={preferences.values}
               />
             </div>
           )}
@@ -1173,12 +1200,12 @@ export function Studio({
       </div>
 
       {file && boardReady && layout.tagging && !layout.focus && (
-        <TaggingBoard
+        <ClockTaggingBoard
+          engine={engine ?? PLACEHOLDER}
           board={board}
           onBoard={updateBoard}
           folders={library.folders}
           active={activeTags}
-          now={video.currentTime}
           counts={Object.fromEntries(library.folders.map((f) => [f.id, library.clips.filter((c) => c.folderId === f.id && c.file.path === file.path).length]))}
           disabled={exporting}
           onPress={pressTag}
@@ -1186,6 +1213,7 @@ export function Studio({
         />
       )}
 
+      {settingsOpen && <SettingsCenter app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
       <ContextMenu target={context} title={menuTitle} actions={menuActions} onClose={closeContext} />
       <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />
       {drag.layer}
@@ -1230,8 +1258,20 @@ import { autosaveScene, loadScene } from "../editor/scene-persistence";
 import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";
 
 /** Always-visible state of the pitch reading at the current moment; opens the pitch panel. */
-function PitchChip({ store, frame, frameRate, onOpen }: { store: EditorStore; frame: number; frameRate: number; onOpen: () => void }) {
+function PitchChip({ store, engine, onOpen }: { store: EditorStore; engine: VideoEngine; onOpen: () => void }) {
+  const { frame, frameRate } = useVideoState(engine.store);
   const { scene } = useEditorState(store);
   const read = !!activeCalibration(scene.calibrations, frame, frameRate);
   return <button type="button" className={`pitch-chip ${read ? "on" : ""}`} onClick={onOpen} title="Pitch reading">{read ? "PITCH READ" : "PITCH NOT READ"}</button>;
+}
+
+function RecordingBadges({ engine, tags, board }: { engine: VideoEngine; tags: readonly ActiveTag[]; board: TagBoard }) {
+  const select = useCallback((state: import('../core/video/video-store').VideoState) => ({ now: tags.length ? state.currentTime : 0 }), [tags.length]);
+  const { now } = useVideoSelection(engine.store, select);
+  return <>{tags.map(tag => <div className="badge rec" key={tag.buttonId} role="status"><span className="rec-dot" />REC · {board.buttons.find(button => button.id === tag.buttonId)?.label ?? 'Event'} <span className="time">{formatClock(Math.max(0, now - tag.start))}</span></div>)}</>;
+}
+function ClockTaggingBoard({ engine, ...props }: Omit<import('react').ComponentProps<typeof TaggingBoard>, 'now'> & { engine: VideoEngine }) {
+  const select = useCallback((state: import('../core/video/video-store').VideoState) => ({ now: props.active.length ? state.currentTime : 0 }), [props.active.length]);
+  const { now } = useVideoSelection(engine.store, select);
+  return <TaggingBoard {...props} now={now} />;
 }

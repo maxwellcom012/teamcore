@@ -980,3 +980,27 @@ body.dragging-clip, body.dragging-clip * { cursor: grabbing !important; }
 .shell .controls > .workspace-splitter { grid-column: 1; grid-row: auto; }
 /* The export order stays in view while the tracks above it scroll */
 .timeline-scroll .sequence-lane { position: sticky; bottom: 0; z-index: 3; background: var(--panel); }
+
+/* Settings is a separate local preferences workspace, not another inspector tab. */
+.settings-center { width: min(1020px, 94vw); height: min(820px, 92vh); max-width: none; max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--text); box-shadow: 0 24px 100px var(--shadow); }
+.settings-center[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+.settings-center::backdrop { background: #0009; backdrop-filter: blur(5px); }
+.settings-center > header { display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 26px 14px; border-bottom: 1px solid var(--line); }
+.settings-center h2 { margin: 5px 0; font-size: 23px; }
+.settings-body { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 0; }
+.settings-body > nav { overflow: auto; border-right: 1px solid var(--line); padding: 14px 10px; background: var(--bg); }
+.settings-body > nav button { display: flex; gap: 10px; width: 100%; text-align: left; margin-bottom: 4px; border: 0; padding: 10px; font-size: 12px; }
+.settings-body > nav button span { color: var(--muted); font-size: 10px; }
+.settings-body > nav button.active { background: var(--accent-soft); color: var(--accent); }
+.settings-body > main { overflow: auto; padding: 22px 28px; }
+.settings-body h3 { margin: 0 0 20px; font-size: 19px; }
+.settings-body .field { margin: 16px 0; max-width: 400px; }
+.settings-check { display: flex; align-items: center; gap: 10px; margin: 16px 0; }
+.settings-note { border: 1px solid var(--line); border-radius: 9px; background: var(--panel-2); padding: 14px; margin: 18px 0; color: var(--muted); font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.settings-note strong { color: var(--text); }
+.settings-note pre { white-space: pre-wrap; font-size: 11px; }
+.settings-details { display: grid; grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr); gap: 15px; font-size: 12px; }
+.settings-details dt { color: var(--muted); }.settings-details dd { margin: 0; overflow-wrap: anywhere; }
+.settings-center > footer { display: flex; align-items: center; justify-content: flex-end; gap: 10px; border-top: 1px solid var(--line); padding: 16px 22px; }
+.settings-center > footer > span { margin-right: auto; max-width: 250px; }
+:root[data-studio-theme="light"] { --bg: #eff2f7; --panel: #ffffff; --panel-2: #e8edf5; --line: #cad3e1; --text: #162235; --muted: #52647a; --accent: #087b62; --accent-ink: #fff; --accent-soft: #087b6215; color-scheme: light; }
