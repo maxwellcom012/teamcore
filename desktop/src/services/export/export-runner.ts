@@ -217,6 +217,11 @@ export async function runExport(
       stop();
       if (result.code !== 0) throw failure(result);
     }
+    // A zero exit code is not proof that the destination is a readable video.
+    // Probe the actual output (not the source or a planned path) before reporting success.
+    const checked = await deps.runTool("ffprobe", probeArgs(output));
+    if (checked.code !== 0) throw new Error(`The exported file could not be checked: ${output}`);
+    try { parseProbe(checked.stdout); } catch { throw new Error(`The exported file has no readable video picture: ${output}`); }
     files.push(output);
   }
   deps.onProgress(1, "Done");

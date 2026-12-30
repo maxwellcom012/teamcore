@@ -73,7 +73,8 @@ describe('native export',()=>{
     expect(result.files).toEqual(['/out.mp4']);
     const encodes=calls.filter(c=>c.includes('libx264'));
     expect(encodes).toHaveLength(2);
-    expect(calls.at(-1)).toContain('concat');expect(calls.at(-1)).toContain('copy');
+    expect(calls.some(c => c.includes('concat') && c.includes('copy'))).toBe(true);
+    expect(calls.at(-1)?.[0]).toBe('ffprobe');
   });
 });
 
@@ -135,5 +136,17 @@ describe('graphics painted under and over the players in native export', () => {
     const { passes, written } = await run(['spotlight','neon_ring']);
     expect(passes).toEqual(['ground','top']);
     expect(written.filter(n=>n.endsWith('.png'))).toEqual(['clip1-0-ground.png','clip1-0-top.png']);
+  });
+});
+
+
+describe('completed output validation', () => {
+  it('refuses to report success when ffprobe cannot read the destination', async () => {
+    const deps: ExportDeps = {
+      runTool: async (tool, args) => ({ code: tool === 'ffprobe' && args.includes('/out.mp4') ? 1 : 0, stderr: 'missing output', stdout: tool === 'ffprobe' ? JSON.stringify({ streams: [{ codec_type: 'video', width: 1920, height: 1080, avg_frame_rate: '30/1' }] }) : '' }),
+      writeWorkFile: async n => '/cache/' + n, workPath: n => '/cache/' + n,
+      sceneFor: async () => ({ scene: emptyScene('a'), frameRate: 30 }), renderOverlay: async () => new Uint8Array(), pitchTable: async () => null, onProgress: () => {}, cancelled: () => false,
+    };
+    await expect(runExport([{ fileName: 'out.mp4', clips: [{ id: 'a', file, start: 0, end: 1, duration: 30 }] }], { frame: { width: 1920, height: 1080 }, outputFor: () => '/out.mp4', encoders: [encoderCandidates('linux')[0]!] }, deps)).rejects.toThrow('could not be checked');
   });
 });

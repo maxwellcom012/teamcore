@@ -63,8 +63,9 @@ describe("continuous graphics", () => {
     await runExport([{fileName:"out.mp4",clips:[{id:"one",file:{path:"in.mp4",name:"in.mp4",sourceUrl:"",sizeBytes:1,modifiedAt:0},start:10,end:70,duration:70}]}],{frame:{width:1920,height:1080},frameRate:60,outputFor:()=>"/out.mp4",encoders:encoderCandidates("linux")},deps);
     expect(writes).toHaveLength(30);
     expect(samples[0]).toBe(10); expect(samples.at(-1)).toBeLessThan(12);
-    expect(calls.at(-1)).toContain("-stream_loop");
-    expect(calls.at(-1)).toContain("/cache/clip1-0-ground-%04d.png");
+    const encode = calls.find(call => call.includes("-stream_loop") && call.includes("/cache/clip1-0-ground-%04d.png"));
+    expect(encode).toBeDefined();
+    expect(encode).toContain("/cache/clip1-0-ground-%04d.png");
   });
   it("FFmpeg starts motion at the overlay interval, then repeats it locally", () => {
     const plan:SegmentPlan={input:"in.mp4",start:10,duration:60,source:{width:1920,height:1080,frameRate:60,hasAudio:true},frame:{width:1920,height:1080},frameRate:60,overlays:[{path:"/cache/motion-%04d.png",from:3,to:20,layer:"ground",motionFps:15}],key:null,encoder:encoderCandidates("linux")[0]!,silenceIfMute:false,output:"/out.mp4"};

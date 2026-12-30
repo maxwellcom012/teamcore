@@ -1,6 +1,7 @@
 import type { LocalMediaFile } from "../../core/contracts";
 import { exportRangeError } from "./video-export";
 import type { SequenceClip, SlideCard } from "./sequence";
+import type { ClipTiming } from "../../core/timeline/time";
 
 /** A tactical folder (Build-up, High press…) that groups saved clips. */
 export interface ClipFolder {
@@ -14,6 +15,10 @@ export interface LibraryClip extends SequenceClip {
   readonly name: string;
   /** Ticked for the next export. */
   readonly selected: boolean;
+  readonly description?: string;
+  readonly category?: string;
+  /** Explicit timing basis; absent on legacy clips. */
+  readonly timing?: ClipTiming;
 }
 
 export interface ClipLibrary {
@@ -54,7 +59,7 @@ export function removeFolder(library: ClipLibrary, folderId: string): ClipLibrar
 
 export function addClip(
   library: ClipLibrary,
-  clip: { id: string; file: LocalMediaFile; start: number; end: number; duration: number; folderId: string; name?: string; slide?: SlideCard },
+  clip: { id: string; file: LocalMediaFile; start: number; end: number; duration: number; folderId: string; name?: string; slide?: SlideCard; description?: string; category?: string; timing?: ClipTiming },
 ): ClipLibrary {
   const error = exportRangeError(clip.start, clip.end, clip.duration);
   if (error) throw new Error(error);
@@ -89,20 +94,23 @@ export function patchSlide(library: ClipLibrary, id: string, patch: { title?: st
   }) };
 }
 
-export function patchClip(library: ClipLibrary, id: string, patch: Partial<Pick<LibraryClip, "name" | "folderId" | "selected">>): ClipLibrary {
+export function patchClip(library: ClipLibrary, id: string, patch: Partial<Pick<LibraryClip, "name" | "folderId" | "selected" | "description" | "category">>): ClipLibrary {
   return { ...library, clips: library.clips.map((c) => (c.id === id ? { ...c, ...patch } : c)) };
 }
 
 /** Moves a clip's start and/or end; the new range must still be a valid clip. */
-export function retimeClip(library: ClipLibrary, id: string, range: { start?: number; end?: number }): ClipLibrary {
+export function retimeClip(library: ClipLibrary, id: string, range: { start?: number; end?: number }, timing?: ClipTiming): ClipLibrary {
   return {
     ...library,
     clips: library.clips.map((c) => {
       if (c.id !== id) return c;
-      const next = { ...c, start: range.start ?? c.start, end: range.end ?? c.end };
-      const error = exportRangeError(next.start, next.end, c.duration);
+      const start = range.start ?? c.start;
+      const end = range.end ?? c.end;
+      const error = exportRangeError(start, end, c.duration);
       if (error) throw new Error(error);
-      return next;
+      // A range edit must never leave stale frame metadata behind.
+      const { timing: _oldTiming, ...withoutTiming } = c;
+      return timing ? { ...withoutTiming, start, end, timing } : { ...withoutTiming, start, end };
     }),
   };
 }
@@ -168,6 +176,16 @@ function slideOf(value: unknown): SlideCard | null {
   return v && typeof v["title"] === "string" && typeof v["subtitle"] === "string" ? { title: v["title"], subtitle: v["subtitle"] } : null;
 }
 
+function savedTiming(value: unknown): ClipTiming | null {
+  const v = value as Record<string, unknown> | null;
+  if (!v) return null;
+  if (v["basis"] === "time") return { basis: "time" };
+  if (v["basis"] === "frame" && typeof v["frameRate"] === "number" && v["frameRate"] > 0 && typeof v["startFrame"] === "number" && Number.isInteger(v["startFrame"]) && typeof v["endFrameExclusive"] === "number" && Number.isInteger(v["endFrameExclusive"]) && v["endFrameExclusive"] > v["startFrame"]) {
+    return { basis: "frame", frameRate: v["frameRate"], startFrame: v["startFrame"], endFrameExclusive: v["endFrameExclusive"] };
+  }
+  return null;
+}
+
 /** Reads a saved library; throws on anything that is not a valid local reference. */
 export function restoreLibrary(raw: string): ClipLibrary {
   const parsed: unknown = JSON.parse(raw);
@@ -188,9 +206,13 @@ export function restoreLibrary(raw: string): ClipLibrary {
       typeof c["duration"] !== "number" || typeof c["folderId"] !== "string" || typeof c["name"] !== "string" ||
       typeof f["path"] !== "string" || typeof f["name"] !== "string" || typeof f["sourceUrl"] !== "string"
     ) throw new Error("Invalid saved clip");
+    const timing = savedTiming(c["timing"]);
     library = addClip(library, {
       id: c["id"], start: c["start"], end: c["end"], duration: c["duration"], folderId: c["folderId"], name: c["name"],
       ...(slideOf(c["slide"]) ? { slide: slideOf(c["slide"])! } : {}),
+      ...(typeof c["description"] === "string" ? { description: c["description"] } : {}),
+      ...(typeof c["category"] === "string" ? { category: c["category"] } : {}),
+      ...(timing ? { timing } : {}),
       file: {
         path: f["path"], name: f["name"], sourceUrl: f["sourceUrl"],
         ...(typeof f["sizeBytes"] === "number" ? { sizeBytes: f["sizeBytes"] } : {}),

@@ -173,7 +173,7 @@ export interface SegmentPlan {
   readonly output: string;
 }
 
-const seconds = (value: number) => value.toFixed(3);
+const seconds = (value: number) => value.toFixed(6).replace(/000$/, "");
 const between = (o: { from: number; to: number }) => `between(t,${seconds(o.from)},${seconds(o.to)})`;
 
 /** The FFmpeg command for one clip: cut, scale, drawings, players in front, encode. */

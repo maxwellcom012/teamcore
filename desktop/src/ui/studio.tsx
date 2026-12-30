@@ -51,6 +51,10 @@ import { SettingsCenter } from "./settings-center";
 import { createProxyManager, createProxySettings } from "../core/proxy/model";
 import { createNativeProxyTransport } from "../services/video/proxy-native";
 import { ProxyLibrary, ProxyPlayback } from "./proxy-controls";
+import { createTimelineStore } from "../core/timeline/store";
+import { rangeWithBasis } from "../core/timeline/time";
+import type { PlaylistPlayback } from "./timeline-playlists";
+import { addMarker, markersForSource, playlistClips, playlistFileName, restoreProjectSnapshot, restoreTimeline, serializeProjectSnapshot, type TimelineDocument, type TimelineMarker } from "../core/timeline/model";
 
 export function Studio({
   runtime,
@@ -80,11 +84,19 @@ export function Studio({
   const [exportQuality, setExportQuality] = useState<ExportQuality>("1080p");
   const [exportFps, setExportFps] = useState<"60" | "source">("60");
   const [exportCaptions, setExportCaptions] = useState(false);
-  const [library, setLibrary] = useState<ClipLibrary>(EMPTY_LIBRARY);
+  const [timeline] = useState(createTimelineStore);
+  const timelineState = useSyncExternalStore(timeline.subscribe, timeline.get, timeline.get);
+  const library = timelineState.library;
+  const timelineDoc = timelineState.document;
+  const lastEdit = useRef<"timeline" | "graphics">("timeline");
+  // All clip mutations enter the same real undo/redo document.
+  const setLibrary = useCallback((update: ClipLibrary | ((current: ClipLibrary) => ClipLibrary)) => { lastEdit.current = "timeline"; timeline.commitLibrary("Edit clips", update); }, [timeline]);
+  const setTimeline = useCallback((update: TimelineDocument | ((current: TimelineDocument) => TimelineDocument), label = "Edit timeline") => { lastEdit.current = "timeline"; timeline.commitDocument(label, update); }, [timeline]);
   const [saveFolder, setSaveFolder] = useState<string>(EMPTY_LIBRARY.folders[0]!.id);
   const [exportMode, setExportMode] = useState<ExportMode>("merged");
   const [closedFolders, setClosedFolders] = useState<readonly string[]>([]);
   const [activeClip, setActiveClip] = useState<string | null>(null);
+  const [playlistPlayback, setPlaylistPlayback] = useState<PlaylistPlayback | null>(null);
   const [newFolder, setNewFolder] = useState("");
   const [clipQuery, setClipQuery] = useState("");
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
@@ -129,6 +141,7 @@ export function Studio({
 
   // Annotation editor: its document lives in a store outside React.
   const editor = useMemo(() => createEditorStore(), []);
+  useEffect(() => editor.subscribe(() => { lastEdit.current = "graphics"; }), [editor]);
   const [tool, setTool] = useState<ToolId>("select");
   const [drawStyle, setDrawStyle] = useState<AnnotationStyle>(DEFAULT_STYLE);
   const [pitchMode, setPitchMode] = useState<PitchMode>("off");
@@ -190,14 +203,22 @@ export function Studio({
 
     void (async () => {
       try {
-        const raw = await kv.read(`library/${session.userId}.json`);
+        const snapshot = restoreProjectSnapshot(await kv.read(`project/${session.userId}.json`));
         if (cancelled) return;
-        if (raw) setLibrary(restoreLibrary(raw));
+        if (snapshot) timeline.load(snapshot.library, snapshot.timeline);
         else {
-          // Clips saved by the earlier single-sequence version move into the first folder.
-          const old = await kv.read(`sequences/${session.userId}.json`);
-          if (cancelled || !old) return;
-          setLibrary(restoreSequence(old).reduce((lib, clip) => addClip(lib, { ...clip, folderId: lib.folders[0]!.id }), EMPTY_LIBRARY));
+          const raw = await kv.read(`library/${session.userId}.json`);
+          if (cancelled) return;
+          if (raw) {
+            const restored = restoreLibrary(raw);
+            timeline.load(restored, restoreTimeline(await kv.read(`timeline/${session.userId}.json`), restored));
+          } else {
+            // Clips saved by the earlier single-sequence version move into the first folder.
+            const old = await kv.read(`sequences/${session.userId}.json`);
+            if (cancelled) return;
+            const restored = old ? restoreSequence(old).reduce((lib, clip) => addClip(lib, { ...clip, folderId: lib.folders[0]!.id }), EMPTY_LIBRARY) : EMPTY_LIBRARY;
+            timeline.load(restored);
+          }
         }
       } catch {
         if (!cancelled) setError("Saved clips could not be read on this computer.");
@@ -206,10 +227,16 @@ export function Studio({
       }
     })();
     return () => { cancelled = true; };
-  }, [kv, runtime.native, session.userId]);
+  }, [kv, runtime.native, session.userId, timeline]);
   useEffect(() => {
-    if (libraryReady) void kv.write(`library/${session.userId}.json`, JSON.stringify(library)).catch(() => setError("Your clips could not be saved on this computer."));
-  }, [library, libraryReady, runtime.native, kv, session.userId]);
+    if (!libraryReady) return;
+    const revision = timeline.get().revision;
+    void Promise.all([
+      // Keep the legacy file for older builds; the snapshot is the recovery source for this build.
+      kv.write(`library/${session.userId}.json`, JSON.stringify(library)),
+      kv.write(`project/${session.userId}.json`, serializeProjectSnapshot(library, timelineDoc)),
+    ]).then(() => timeline.markSaved(revision)).catch(() => setError("Your project could not be saved on this computer."));
+  }, [library, timelineDoc, libraryReady, kv, session.userId, timeline]);
   useEffect(() => {
     if (!library.folders.some((f) => f.id === saveFolder)) setSaveFolder(library.folders[0]?.id ?? "");
   }, [library.folders, saveFolder]);
@@ -341,7 +368,10 @@ export function Studio({
     };
   }, [clipKey, editor, kv, runtime]);
 
-  useEditorShortcuts(editor, setTool, modalOpen);
+  useEditorShortcuts(editor, setTool, modalOpen, {
+    undo: () => { if ((lastEdit.current === "timeline" || !editor.get().canUndo) && timeline.get().canUndo) { timeline.undo(); return true; } return false; },
+    redo: () => { if ((lastEdit.current === "timeline" || !editor.get().canRedo) && timeline.get().canRedo) { timeline.redo(); return true; } return false; },
+  });
   // Pause blocks: the picture stops on a frame while its graphics play.
   const hold = useMemo(createHoldStore, []);
   const pausesRun = useCallback(() => !captureActive.current, []);
@@ -525,7 +555,8 @@ export function Studio({
   const saveClip = () => {
     if (!file) return;
     try {
-      setLibrary(addClip(library, { id: crypto.randomUUID(), file, start: exportStart, end: exportEnd, duration: video.durationSeconds, folderId: saveFolder }));
+      const based = rangeWithBasis({ start: exportStart, end: exportEnd }, video.frameRate, video.durationSeconds, (engine?.store.get().frameRateSource ?? "assumed") !== "assumed");
+      setLibrary(addClip(library, { id: crypto.randomUUID(), file, start: based.start, end: based.end, duration: video.durationSeconds, folderId: saveFolder, timing: based.timing }));
       setClosedFolders((closed) => closed.filter((id) => id !== saveFolder));
       setError(null);
     } catch (cause) { setError(message(cause, "The clip could not be saved.")); }
@@ -551,11 +582,67 @@ export function Studio({
   /** A block dragged on the coding timeline: the clip keeps its folder and name, only its times change. */
   const retimeFromTimeline = (id: string, range: { start: number; end: number }) => {
     try {
-      setLibrary(retimeClip(library, id, range));
+      const based = rangeWithBasis(range, video.frameRate, video.durationSeconds, (engine?.store.get().frameRateSource ?? "assumed") !== "assumed");
+      setLibrary(retimeClip(library, id, { start: based.start, end: based.end }, based.timing));
       if (id === activeClip) { setExportStart(range.start); setExportEnd(range.end); }
       setError(null);
     } catch (cause) { setError(message(cause, "The clip could not be retimed.")); }
   };
+
+  const addTimelineMarker = (): string | null => {
+    if (!file || !engine) return null;
+    const id = crypto.randomUUID();
+    const marker: TimelineMarker = { id, sourcePath: file.path, time: engine.currentTime(), label: `Marker ${markersForSource(timelineDoc, file.path).length + 1}`, category: "review", color: "#e8a94a" };
+    setTimeline((doc) => addMarker(doc, marker), "Add marker");
+    return id;
+  };
+
+  const playlistToken = useRef(0);
+  const playlistBusy = useRef(false);
+  const playPlaylistRef = useRef<(playlistId: string, index?: number) => Promise<void>>(async () => undefined);
+  playPlaylistRef.current = async (playlistId, index = 0) => {
+    if (!engine || exporting) return;
+    const playlist = timelineDoc.playlists.find((candidate) => candidate.id === playlistId);
+    const clips = playlistClips(library, playlist);
+    if (!playlist || !clips.length) { setError("Add at least one video clip to this playlist first."); return; }
+    const token = ++playlistToken.current;
+    const playAt = async (at: number): Promise<void> => {
+      if (token !== playlistToken.current) return;
+      const clip = clips[at];
+      if (!clip) { setPlaylistPlayback(null); engine.pause(); return; }
+      // Title slides remain exportable; the live player has no slide-only playback surface.
+      if (clip.slide) return playAt(at + 1);
+      setPlaylistPlayback({ playlistId, index: at });
+      await openClip(clip);
+      if (token !== playlistToken.current || engine.store.get().file?.path !== clip.file.path) return;
+      if (at > 0 && playlist.gapSeconds > 0) {
+        engine.pause();
+        await new Promise<void>((resolve) => setTimeout(resolve, playlist.gapSeconds * 1000));
+        if (token !== playlistToken.current) return;
+      }
+      await engine.seek(clip.start);
+      if (token !== playlistToken.current) return;
+      const result = await engine.play();
+      if (!result.ok) setError(result.error.userMessage);
+    };
+    await playAt(index);
+  };
+  const playPlaylist = useCallback((playlistId: string, index = 0) => { void playPlaylistRef.current(playlistId, index); }, []);
+  useEffect(() => {
+    if (!engine || !playlistPlayback) return;
+    const check = () => {
+      const playlist = timelineDoc.playlists.find((candidate) => candidate.id === playlistPlayback.playlistId);
+      const clips = playlistClips(library, playlist);
+      const clip = clips[playlistPlayback.index];
+      if (!clip || clip.slide || engine.store.get().currentTime < clip.end - 0.001 || playlistBusy.current) return;
+      playlistBusy.current = true;
+      void playPlaylistRef.current(playlistPlayback.playlistId, playlistPlayback.index + 1).finally(() => { playlistBusy.current = false; });
+    };
+    const stop = engine.store.subscribe(check);
+    check();
+    return stop;
+  }, [engine, playlistPlayback, library, timelineDoc]);
+  useEffect(() => () => { playlistToken.current += 1; }, []);
 
   const createFolder = () => {
     try {
@@ -583,23 +670,31 @@ export function Studio({
       setLibrary((lib) => {
         const clip = lib.clips.find((c) => c.id === clipId);
         if (!clip || clip.file.path !== engine.store.get().file?.path) return lib;
-        try { return retimeClip(lib, clipId, event.key === "[" ? { start: time } : { end: time }); } catch { return lib; }
+        try {
+          const based = rangeWithBasis(event.key === "[" ? { start: time, end: clip.end } : { start: clip.start, end: time }, video.frameRate, video.durationSeconds, (engine?.store.get().frameRateSource ?? "assumed") !== "assumed");
+          return retimeClip(lib, clipId, { start: based.start, end: based.end }, based.timing);
+        } catch { return lib; }
       });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [engine, modalOpen]);
 
-  const exportVideo = async () => {
+  const exportVideo = async (playlistId?: string) => {
     if (!engine || !file || exporting || engine.store.get().switchingSource) return;
-    const jobs: ExportJob[] = ticked.length
-      ? exportJobs(library, exportMode, exportQuality)
-      : [{ fileName: `TeamCore-${exportQuality}.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
+    const playlist = playlistId ? timelineDoc.playlists.find((candidate) => candidate.id === playlistId) : null;
+    const playlistItems = playlist ? playlistClips(library, playlist) : [];
+    if (playlistId && (!playlist || !playlistItems.length)) return setError("This playlist has no clips to export.");
+    const jobs: ExportJob[] = playlist
+      ? [{ fileName: playlistFileName(playlist), clips: playlistItems }]
+      : ticked.length
+        ? exportJobs(library, exportMode, exportQuality)
+        : [{ fileName: `TeamCore-${exportQuality}.mp4`, clips: [{ id: "current", file, start: exportStart, end: exportEnd, duration: video.durationSeconds }] }];
     const rangeError = exportRangeError(exportStart, exportEnd, video.durationSeconds);
-    if (!ticked.length && rangeError) return setError(rangeError);
+    if (!playlist && !ticked.length && rangeError) return setError(rangeError);
     if (!processor?.available) return setError(processor?.reason ?? "The bundled video processor is unavailable.");
     // Ask where to save before any rendering starts.
-    const separate = ticked.length > 0 && exportMode === "separate";
+    const separate = !playlist && ticked.length > 0 && exportMode === "separate";
     const destination = separate ? await runtime.mediaProcessor.pickExportFolder() : await runtime.mediaProcessor.pickExportFile(jobs[0]!.fileName);
     if (!destination.ok) return setError(destination.error.userMessage);
     if (!destination.value) return setExportMessage("Export cancelled; nothing was created.");
@@ -1011,7 +1106,19 @@ export function Studio({
     if (combo === "ctrl+s") { event.preventDefault(); void saveWorkspace(); return; }
     if (combo === "ctrl+,") { event.preventDefault(); setSettingsOpen("general"); return; }
     if (combo === "ctrl+i") { event.preventDefault(); void openFile(); return; }
+    if (combo === "ctrl+m") { event.preventDefault(); addTimelineMarker(); return; }
+    if (combo === "ctrl+enter") { event.preventDefault(); saveClip(); return; }
+    if (combo === "ctrl+shift+enter") { event.preventDefault(); if (timelineDoc.activePlaylistId) playPlaylist(timelineDoc.activePlaylistId); return; }
     if (isTypingTarget(event.target)) return;
+    if (combo === "alt+arrowleft" || combo === "alt+arrowright") {
+      const markers = file ? markersForSource(timelineDoc, file.path) : [];
+      if (markers.length && engine) {
+        const time = engine.currentTime();
+        const next = combo === "alt+arrowleft" ? [...markers].reverse().find((marker) => marker.time < time - 0.001) : markers.find((marker) => marker.time > time + 0.001);
+        if (next) { event.preventDefault(); void engine.seek(next.time); }
+      }
+      return;
+    }
     if (combo === "?") { event.preventDefault(); setShortcutsOpen(true); }
     else if (combo === "shift+f") { event.preventDefault(); setLayout((current) => ({ ...current, focus: !current.focus })); }
   };
@@ -1247,7 +1354,7 @@ export function Studio({
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} dragClip={drag.begin} disabled={exporting} />
+              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} timeline={timelineDoc} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onTimeline={setTimeline} onAddMarker={addTimelineMarker} onPlayPlaylist={playPlaylist} onExportPlaylist={(id) => void exportVideo(id)} playlistPlayback={playlistPlayback} dragClip={drag.begin} disabled={exporting} />
               </div>
               <Transport
                 engine={engine}

@@ -1266,3 +1266,57 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
 }
 /* A thumbnail that is still loading shares the word "empty" with the monitor's empty state; it must stay in its row. */
 .clip-thumb.empty { position: static; inset: auto; padding: 0; gap: 0; background: var(--bg); text-align: center; }
+
+/* Phase 5 — timeline tools. Flat, compact controls; no new playback surface. */
+.edit-timeline .timeline-heading { flex-wrap: wrap; row-gap: 5px; }
+.edit-timeline .timeline-heading .small-action.active { color: var(--accent); border-color: var(--accent); }
+.track-settings { border-bottom: 1px solid var(--line); color: var(--muted); font-size: 10.5px; }
+.track-settings > summary { cursor: pointer; padding: 4px 8px; user-select: none; }
+.track-settings-grid { display: grid; gap: 3px; padding: 4px 8px 8px; max-height: 190px; overflow: auto; }
+.track-setting { display: grid; grid-template-columns: minmax(110px, 1fr) auto auto minmax(70px, 130px) 24px 24px; gap: 6px; align-items: center; min-width: 0; }
+.track-setting > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.track-setting label { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.track-setting input[type="range"] { width: 100%; }
+.track-setting button { width: 24px; height: 22px; padding: 0; }
+.edit-timeline .code-row { height: auto; min-height: var(--row); }
+.edit-timeline .code-track { min-height: var(--row); }
+.edit-timeline .code-row.locked .code-track { cursor: not-allowed; opacity: .65; }
+.marker-row .code-track { background: color-mix(in oklch, var(--accent) 12%, var(--bg)); }
+.marker-block { position: absolute; top: 3px; bottom: 3px; min-width: 5px; max-width: 150px; padding: 0 5px; overflow: hidden; border: 0; border-left: 3px solid var(--marker-color, var(--accent)); border-radius: 2px; background: color-mix(in oklch, var(--marker-color, var(--accent)) 25%, var(--panel)); color: var(--text); text-align: left; transform: translateX(-1px); }
+.marker-block span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; }
+.marker-block.active { outline: 1px solid var(--accent); outline-offset: -1px; }
+.marker-editor { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; border-top: 1px solid var(--line); background: var(--panel-2); }
+.marker-editor strong { font-size: 11px; color: var(--accent); }
+.marker-editor input[aria-label="Marker name"] { flex: 1 1 160px; min-width: 120px; }
+.marker-editor input, .marker-editor select { height: 26px; }
+.marker-editor input[type="color"] { width: 30px; padding: 2px; }
+.marker-editor button { height: 26px; }
+.playlist-lane { border-top: 1px solid var(--line); background: var(--panel); }
+.playlist-heading, .playlist-editor { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px 8px; }
+.playlist-heading .lane-name { flex: 0 0 54px; color: var(--muted); font-size: 10px; letter-spacing: .08em; }
+.playlist-heading select { max-width: 170px; }
+.playlist-heading input[aria-label="New playlist name"] { width: 130px; }
+.playlist-heading button, .playlist-editor input, .playlist-editor select { height: 26px; }
+.playlist-editor { padding-top: 0; }
+.playlist-editor input[aria-label="Playlist name"] { width: 150px; }
+.playlist-editor input[aria-label="Playlist description"] { flex: 1 1 180px; min-width: 140px; }
+.playlist-gap { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 10.5px; }
+.playlist-gap input { width: 48px; }
+.playlist-editor > .muted { font-size: 10px; }
+.playlist-clips { display: grid; gap: 2px; padding: 0 8px 6px 70px; }
+.playlist-clip { display: grid; grid-template-columns: 24px 48px minmax(0, 1fr) auto; gap: 6px; align-items: center; min-height: 38px; padding: 3px 5px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--bg); }
+.playlist-clip.playing { border-color: var(--accent); }
+.playlist-number { color: var(--muted); font: 10px ui-monospace, monospace; }
+.playlist-clip .clip-thumb { width: 44px; height: 28px; }
+.playlist-clip .clip-jump { min-width: 0; text-align: left; }
+.playlist-clip .clip-jump strong, .playlist-clip .clip-jump small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playlist-clip .clip-jump small { color: var(--muted); font-size: 10px; }
+.playlist-clip .clip-actions { display: flex; gap: 2px; }
+.playlist-clip .clip-actions button { width: 24px; height: 24px; padding: 0; }
+@media (max-width: 900px) {
+  .track-setting { grid-template-columns: minmax(90px, 1fr) auto auto 24px 24px; }
+  .track-setting input[type="range"] { display: none; }
+  .playlist-clips { padding-left: 8px; }
+  .playlist-clip { grid-template-columns: 20px 40px minmax(0, 1fr); }
+  .playlist-clip .clip-actions { grid-column: 3; justify-content: flex-end; }
+}

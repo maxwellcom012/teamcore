@@ -51,6 +51,11 @@ const FIXED: readonly Shortcut[] = [
   one("settings", "Workspace", "Settings Center", "Ctrl + ,", ["ctrl+,"], true),
   one("save", "Workspace", "Save workspace", "Ctrl + S", ["ctrl+s"], true),
   one("import", "Workspace", "Import videos", "Ctrl + I", ["ctrl+i"], true),
+  one("timeline-marker", "Clips & tagging", "Add marker at playhead", "Ctrl + M", ["ctrl+m"], true),
+  one("timeline-save-clip", "Clips & tagging", "Save clip from IN to OUT", "Ctrl + Enter", ["ctrl+enter"], true),
+  one("timeline-playlist", "Clips & tagging", "Play active playlist", "Ctrl + Shift + Enter", ["ctrl+shift+enter"], true),
+  one("timeline-prev-marker", "Clips & tagging", "Previous marker", "Alt + ←", ["alt+arrowleft"], true),
+  one("timeline-next-marker", "Clips & tagging", "Next marker", "Alt + →", ["alt+arrowright"], true),
 ];
 
 export function shortcutCatalogue(): readonly Shortcut[] {

@@ -394,7 +394,7 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
 }
 
 /** Editor shortcuts. Player keys (Space, arrows, S, F, +, −, 0) are left to the player. */
-export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void, suspended = false) {
+export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void, suspended = false, history?: { undo: () => boolean; redo: () => boolean }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (suspended) return;
@@ -403,11 +403,11 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
       const key = event.key.toLowerCase();
       if (mod && key === "z") {
         event.preventDefault();
-        if (event.shiftKey) store.redo();
-        else store.undo();
+        if (event.shiftKey) { if (history?.redo() !== true) store.redo(); }
+        else if (history?.undo() !== true) store.undo();
       } else if (mod && key === "y") {
         event.preventDefault();
-        store.redo();
+        if (history?.redo() !== true) store.redo();
       } else if (mod && key === "d") {
         event.preventDefault();
         dup(store);
@@ -429,5 +429,5 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, onTool, suspended]);
+  }, [store, onTool, suspended, history]);
 }
