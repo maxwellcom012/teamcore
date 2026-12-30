@@ -1,0 +1,73 @@
+    Updating crates.io index
+ Downloading crates ...
+  Downloaded itoa v1.0.19
+  Downloaded crossbeam-utils v0.8.23
+  Downloaded either v1.19.0
+  Downloaded quote v1.0.47
+  Downloaded crossbeam-deque v0.8.8
+  Downloaded zmij v1.0.23
+  Downloaded crossbeam-epoch v0.9.21
+  Downloaded unicode-ident v1.0.27
+  Downloaded proc-macro2 v1.0.113
+  Downloaded serde_derive v1.0.230
+  Downloaded serde_core v1.0.230
+  Downloaded rayon-core v1.13.0
+  Downloaded serde v1.0.230
+  Downloaded memchr v2.8.4
+  Downloaded serde_json v1.0.157
+  Downloaded rayon v1.12.0
+  Downloaded sysinfo v0.33.1
+  Downloaded syn v3.0.12
+  Downloaded libc v0.2.192
+   Compiling crossbeam-utils v0.8.23
+   Compiling crossbeam-epoch v0.9.21
+   Compiling proc-macro2 v1.0.113
+   Compiling unicode-ident v1.0.27
+   Compiling crossbeam-deque v0.8.8
+   Compiling quote v1.0.47
+   Compiling serde_core v1.0.230
+   Compiling rayon-core v1.13.0
+   Compiling libc v0.2.192
+   Compiling zmij v1.0.23
+   Compiling either v1.19.0
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.4
+   Compiling itoa v1.0.19
+   Compiling syn v3.0.12
+   Compiling rayon v1.12.0
+   Compiling serde_derive v1.0.230
+   Compiling sysinfo v0.33.1
+   Compiling teamcore-hardware v0.1.0 (/dev-server/desktop/src-tauri/hardware)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 17.96s
+     Running unittests src/lib.rs (/tmp/phase3-rust/debug/deps/teamcore_hardware-479d0c39a2fc1051)
+
+running 10 tests
+test codecs::tests::absent_encoder_program_is_failed_not_operational ... ok
+test codecs::tests::enumeration_does_not_imply_operational ... ok
+test codecs::tests::absent_ffmpeg_leaves_partial_report ... ok
+test codecs::tests::hung_process_is_killed_at_deadline ... ok
+test monitor::tests::initial_cpu_and_gpu_are_unavailable_not_zero ... ok
+test tests::does_not_choose_first_adapter_or_collapse_multiple_adapters ... ok
+test tests::missing_information_is_null_not_guessed ... ok
+test tests::real_cpu_ram_storage_and_missing_ffmpeg_are_nonfatal ... ok
+test tests::working_set_is_never_dedicated_vram ... ok
+test monitor::tests::second_cpu_sample_is_real_and_normalized ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/ffmpeg.rs (/tmp/phase3-rust/debug/deps/ffmpeg-bc5d972b5f92be9c)
+
+running 3 tests
+test real_invalid_encoder_is_never_operational ... ok
+test real_software_decoder_and_failed_acceleration_are_distinguished ... ok
+test real_software_encode_is_operational_only_after_probe ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
+
+   Doc-tests teamcore_hardware
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

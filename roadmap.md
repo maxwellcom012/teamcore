@@ -5,7 +5,7 @@
 - [x] Playback integration, shared thumbnail/metadata scheduling and bounded preview workload.
 - [x] Performance & Hardware settings and compact dashboard.
 - [x] Rust/TypeScript/regression tests, desktop production bundle and browser integration checks.
-- [ ] Engineering report with exact implementation SHA and explicit Windows acceptance checklist.
+- [x] Engineering report with exact implementation SHA 0881f2d11bf2c6cbd1e65c2693559e6718383324 and explicit Windows acceptance checklist. Local: 200 desktop + 1249 web tests, 18 Rust tests, 11 browser checks; Windows acceptance pending.
 - [ ] Installed Windows/WebView2 real-footage validation (requires Windows device; not available in Linux).
 
 ## Desktop Studio — Phase 2: complete local proxy workflow

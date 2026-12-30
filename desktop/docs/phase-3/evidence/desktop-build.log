@@ -1,0 +1,25 @@
+vite v8.3.0 building client environment for production...
+transforming...
+✓ 286 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                      0.41 kB │ gzip:   0.27 kB
+dist/assets/index-CSP_Kg2T.css      70.07 kB │ gzip:  15.02 kB
+dist/assets/path-DJL61lcG.js         0.78 kB │ gzip:   0.41 kB
+dist/assets/dist-js-BWAGOggB.js      1.25 kB │ gzip:   0.48 kB
+dist/assets/core-SwWLTXZB.js         2.70 kB │ gzip:   1.05 kB
+dist/assets/dist-js-CKDHRysp.js      2.72 kB │ gzip:   1.01 kB
+dist/assets/webview-DeoSQHKG.js      3.28 kB │ gzip:   1.10 kB
+dist/assets/dist-js-95pc6Sx6.js      3.81 kB │ gzip:   1.39 kB
+dist/assets/window-Dru7Lo4I.js      14.25 kB │ gzip:   3.52 kB
+dist/assets/src-RhCc1Weq.js        205.17 kB │ gzip:  53.13 kB
+dist/assets/index-D7O6dU7n.js    1,151.40 kB │ gzip: 336.44 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] [0msrc/core/proxy/model.ts is dynamically imported by src/services/video/media-processor.ts but also statically imported by src/ui/proxy-controls.tsx, src/ui/studio.tsx, dynamic import will not move module into another chunk.
+
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 322ms

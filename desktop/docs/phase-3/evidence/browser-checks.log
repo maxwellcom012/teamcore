@@ -1,0 +1,12 @@
+Skipping host requirements validation logic because `PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS` env variable is set.
+check 1: native unavailable and decoder limitations labelled
+check 2: custom profile changes actual preview budget and saves
+check 3: cancel drafts and restore defaults work
+check 4: reload persistence and quality profile verified
+check 5: actual synthetic H264 video imported and seeked
+check 6: actual video Original/Proxy source changes preserve time and speed (transport mocked)
+check 7: real compositor playback metrics, compact dashboard
+check 8: laptop interface screenshot
+check 9: dashboard toggle removes monitoring UI
+check 10: second 1080p60 synthetic media opens and seeks without replacing analysis engine
+check 11: no runtime/HTTP errors

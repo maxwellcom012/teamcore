@@ -1,0 +1,155 @@
+$ vitest run "--maxWorkers=2"
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90m/dev-server[39m
+
+ [32m✓[39m src/tests/unit/analytical-scope-validation.test.ts [2m([22m[2m95 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/lib/tactics-board/model.test.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/tests/unit/partial-order-contract.test.ts [2m([22m[2m30 tests[22m[2m)[22m[32m 243[2mms[22m[39m
+ [32m✓[39m src/tests/unit/candidate-chronology.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 93[2mms[22m[39m
+ [32m✓[39m src/tests/unit/visual-loss-records.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-engine.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/tests/unit/stage-e-rule-compatibility.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tagging-workflow.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-set-pieces.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-aggregate.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-statistics.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/tests/unit/legacy-compatibility-lock.test.ts [2m([22m[2m23 tests[22m[2m)[22m[33m 2015[2mms[22m[39m
+     [33m[2m✓[22m[39m per-match scalars sum to the locked baselines [33m 689[2mms[22m[39m
+     [33m[2m✓[22m[39m aggregate selections still hit the locked baselines via the parity path [33m 381[2mms[22m[39m
+[90mstdout[2m | src/tests/unit/event-ordering-impact.test.ts[2m > [22m[2mfrozen dataset isolated ordering impact[2m > [22m[2mpreserves locked baselines, measures both hypotheses, and exports evidence
+[22m[39m{"baseline":{"losses":1916,"recoveries":411,"recoveryRate":21.45,"attackingTransitions":1241,"concededLinked":3,"outcomes":[{"key":"ball_recovered","label":"Ball recovered","count":411,"share":21.45},{"key":"goal_conceded","label":"Goal conceded","count":3,"share":0.16},{"key":"defensive_action_only","label":"Defensive action only","count":242,"share":12.63},{"key":"not_tagged","label":"Nothing tagged after the loss","count":1260,"share":65.76}],"lossReasons":[{"key":"turnover_lost","label":"Turnover lost","count":378,"share":19.73},{"key":"unsuccessful_action","label":"Unsuccessful action","count":1396,"share":72.86},{"key":"offside","label":"Offside","count":28,"share":1.46},{"key":"foul_committed","label":"Foul committed","count":99,"share":5.17},{"key":"corner_conceded","label":"Corner conceded","count":15,"share":0.78}],"sequences":3460,"singleEventSequences":862,"sequenceEvents":12324,"meanEvents":3.561849710982659,"finalThirdSequences":1064,"boxEntrySequences":670,"shotSequences":308,"rawTags":{"goal_kick":137,"tackle":256,"throw_in":272,"dribble":684,"pass":7251,"save":70,"shot":272,"corner_won":97,"clearance":335,"foul_committed":173,"claim":68,"turnover_won":298,"foul_won":190,"free_kick":52,"duel":618,"through_ball":169,"interception":708,"corner_conceded":43,"turnover_lost":531,"aerial_duel":275,"cross":248,"long_ball":229,"yellow_card":7,"block":49,"substitution_in":16,"pass_key":51,"offside":44,"substitution_out":28,"punch":5,"assist":18,"goal":33,"conceded_goal":5,"chance_created":24,"penalty":3,"note":3}},"modes":{"identity":{"losses":1901,"recoveries":411,"recoveryRate":21.62,"attackingTransitions":1241,"concededLinked":3,"outcomes":[{"key":"ball_recovered","label":"Ball recovered","count":411,"share":21.62},{"key":"goal_conceded","label":"Goal conceded","count":3,"share":0.16},{"key":"defensive_action_only","label":"Defensive action only","count":237,"share":12.47},{"key":"not_tagged","label":"Nothing tagged after the loss","count":1250,"share":65.75}],"lossReasons":[{"key":"turnover_lost","label":"Turnover lost","count":365,"share":19.2},{"key":"unsuccessful_action","label":"Unsuccessful action","count":1396,"share":73.44},{"key":"offside","label":"Offside","count":28,"share":1.47},{"key":"foul_committed","label":"Foul committed","count":97,"share":5.1},{"key":"corner_conceded","label":"Corner conceded","count":15,"share":0.79}],"sequences":3445,"singleEventSequences":848,"sequenceEvents":12314,"meanEvents":3.574455732946299,"finalThirdSequences":1064,"boxEntrySequences":670,"shotSequences":308,"rawTags":{"goal_kick":137,"tackle":256,"throw_in":272,"dribble":684,"pass":7251,"save":70,"shot":272,"corner_won":97,"clearance":335,"foul_committed":173,"claim":68,"turnover_won":298,"foul_won":190,"free_kick":52,"duel":618,"through_ball":169,"interception":708,"corner_conceded":43,"turnover_lost":531,"aerial_duel":275,"cross":248,"long_ball":229,"yellow_card":7,"block":49,"substitution_in":16,"pass_key":51,"offside":44,"substitution_out":28,"punch":5,"assist":18,"goal":33,"conceded_goal":5,"chance_created":24,"penalty":3,"note":3},"changedBefore":30,"changedAfter":15,"synchronizedTimelineRecoveries":422,"synchronizedTimelineLosses":1901,"synchronizedTimelineOutcomes":[{"key":"ball_recovered","label":"Ball recovered","count":422,"share":22.2},{"key":"goal_conceded","label":"Goal conceded","count":3,"share":0.16},{"key":"defensive_action_only","label":"Defensive action only","count":237,"share":12.47},{"key":"not_tagged","label":"Nothing tagged after the loss","count":1239,"share":65.18}]},"all":{"losses":1901,"recoveries":411,"recoveryRate":21.62,"attackingTransitions":1241,"concededLinked":3,"outcomes":[{"key":"ball_recovered","label":"Ball recovered","count":411,"share":21.62},{"key":"goal_conceded","label":"Goal conceded","count":3,"share":0.16},{"key":"defensive_action_only","label":"Defensive action only","count":237,"share":12.47},{"key":"not_tagged","label":"Nothing tagged after the loss","count":1250,"share":65.75}],"lossReasons":[{"key":"turnover_lost","label":"Turnover lost","count":365,"share":19.2},{"key":"unsuccessful_action","label":"Unsuccessful action","count":1396,"share":73.44},{"key":"offside","label":"Offside","count":28,"share":1.47},{"key":"foul_committed","label":"Foul committed","count":97,"share":5.1},{"key":"corner_conceded","label":"Corner conceded","count":15,"share":0.79}],"sequences":3445,"singleEventSequences":848,"sequenceEvents":12314,"meanEvents":3.574455732946299,"finalThirdSequences":1064,"boxEntrySequences":670,"shotSequences":308,"rawTags":{"goal_kick":137,"tackle":256,"throw_in":272,"dribble":684,"pass":7251,"save":70,"shot":272,"corner_won":97,"clearance":335,"foul_committed":173,"claim":68,"turnover_won":298,"foul_won":190,"free_kick":52,"duel":618,"through_ball":169,"interception":708,"corner_conceded":43,"turnover_lost":531,"aerial_duel":275,"cross":248,"long_ball":229,"yellow_card":7,"block":49,"substitution_in":16,"pass_key":51,"offside":44,"substitution_out":28,"punch":5,"assist":18,"goal":33,"conceded_goal":5,"chance_created":24,"penalty":3,"note":3},"changedBefore":30,"changedAfter":15,"synchronizedTimelineRecoveries":422,"synchronizedTimelineLosses":1901,"synchronizedTimelineOutcomes":[{"key":"ball_recovered","label":"Ball recovered","count":422,"share":22.2},{"key":"goal_conceded","label":"Goal conceded","count":3,"share":0.16},{"key":"defensive_action_only","label":"Defensive action only","count":237,"share":12.47},{"key":"not_tagged","label":"Nothing tagged after the loss","count":1239,"share":65.18}]}},"changedPairs":32,"fingerprint":"7436938c7af2a5d63f41c9961b793c7f93df3703d939eb37f0cfd7630eaa1341"}
+
+ [32m✓[39m src/tests/unit/event-ordering-impact.test.ts [2m([22m[2m1 test[22m[2m)[22m[33m 1142[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves locked baselines, measures both hypotheses, and exports evidence [33m 1141[2mms[22m[39m
+ [32m✓[39m src/tests/unit/video-seek-controller.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-defending.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-workspace-filters.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-path.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-transitions.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-style-loss.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-order.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/tests/unit/wellness-report.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-analysis-server-results.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m src/tests/unit/video-proxy-auth.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-sequence-analysis.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-passing.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/tests/unit/shot-resolution.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-privacy-gates.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/tests/unit/event-config.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-insights.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/football-context.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-attacking.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/event-ordering-evidence.test.ts [2m([22m[2m60 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/tests/unit/xg-model.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/viz-architecture.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-intelligence.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-sequences.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/lib/transition-review/engine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tagging-requirements.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/integration/workspace-cache.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m src/tests/unit/report-template-engine.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m src/tests/unit/workspace-float-layout.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/lib/matches/faced-goal-frame.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/viz-stats-integrity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/orient-events.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-statistics-ratings.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/tests/unit/analysis-readiness.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/cross-module-consistency.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/action-taxonomy.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/data-quality-audit.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-benchmarks-development.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/failure.e2e.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tagging-time.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-profile.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-ratings.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/workspace-layout.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/tests/unit/pass-metrics-consistency.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/integration/failure-recovery.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m src/tests/unit/xg-goal-integrity.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/ai-analyst-parity.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 698[2mms[22m[39m
+ [32m✓[39m src/tests/unit/second-balls.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/analytics-engine.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/tests/unit/ai-alert-lifecycle.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-benchmarks-derived.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/report-engine.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m src/lib/tactics-board/camera.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/workspace.e2e.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/tests/unit/video-clip.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/integration/workspace-pipeline.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/tests/unit/event-analysis-coverage.test.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/tests/unit/intelligence-engine.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tagging-usability.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/integration/export-integration.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-game-flow.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-report-routing.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-defensive-loss.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/unit/ai-analyst-inclusion.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/users-directory.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/tests/unit/defensive-review-engine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/tests/unit/coach-insights-engine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/tests/unit/communications.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/integration/debug-integration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m src/tests/unit/profile-engine.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/tests/unit/sequence-continuity.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/navigation.e2e.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-private-data.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/tests/unit/possession-loss-dedup.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/match-analysis.e2e.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/tests/unit/outcome-classification.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/live-local-sessions.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/tests/unit/activity-tracking.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/clip-playback-boundary.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/export.e2e.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m src/lib/team-game-flow/set-piece-contributors.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/recent-player-summary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/tests/integration/dashboard-integration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/performance-regression.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m src/lib/final-third-review/engine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tagging-pitch-coordinates.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/buildup-review/engine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/lib/matches/__tests__/video-sync.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/viz-event-filter.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/workspace-regression.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m src/tests/integration/report-integration.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/lib/matches/save-geometry.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/half-comparison.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/lib/team-filters/team-filters.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/goal-face-summary.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/team-set-pieces/corner-tactics.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-benchmarks.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/my-stats-groups.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/viz-definitions.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/outcome-labels.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/goal-frame.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/clip-export-naming.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tactical-report-json.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-analysis-cache.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m src/tests/unit/radar-colors.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/dashboard.e2e.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-match-access.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/e2e/report.e2e.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/tests/unit/team-benchmarks-coach-format.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/per90-radar.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/video-permission-gates.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/tests/unit/player-team-cues.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/corner-zones.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/set-piece-tagging-requirements.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/tests/unit/on-pitch-lineup.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 2[2mms[22m[39m
+ [32m✓[39m src/tests/unit/video-playback.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/pitch-orientation/progressive-action.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/memory-regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/report-regression.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tactics-ball-in-net.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/photo-ref.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/lib/player-analysis/core/progressive-pass.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/tactics-perspective.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/lib/player-analysis/core/progressive-carry.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/unit/goal-placement.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/dashboard-regression.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m src/tests/performance-regression/export-regression.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m139 passed[39m[22m[90m (139)[39m
+[2m      Tests [22m [1m[32m1249 passed[39m[22m[90m (1249)[39m
+[2m   Start at [22m 10:09:12
+[2m   Duration [22m 15.79s[2m (transform 3.09s, setup 0ms, import 9.42s, tests 5.94s, environment 10ms)[22m
+

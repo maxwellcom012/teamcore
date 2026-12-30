@@ -1,0 +1,25 @@
+   Compiling teamcore-proxy v0.1.0 (/dev-server/desktop/src-tauri/proxy)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.63s
+     Running unittests src/lib.rs (/tmp/phase3-rust/debug/deps/teamcore_proxy-9f24c1af02ab1b3b)
+
+running 4 tests
+test tests::never_accepts_originals_or_traversal_for_deletion ... ok
+test tests::estimate_reserves_audio_and_mux_overhead ... ok
+test tests::no_audio_means_no_audio_mapping ... ok
+test tests::preserves_timing_and_audio_without_hardware_guessing ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/ffmpeg.rs (/tmp/phase3-rust/debug/deps/ffmpeg-32b4b512996b5601)
+
+running 1 test
+test real_ffmpeg_generation_cancellation_retry_cache_and_original_safety ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+
+   Doc-tests teamcore_proxy
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
