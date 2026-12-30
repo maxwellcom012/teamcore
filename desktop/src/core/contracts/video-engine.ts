@@ -63,6 +63,8 @@ export interface VideoEngine {
   captureFrame(request?: FrameRequest): Promise<Result<CapturedFrame>>;
   /** Drawable source for compositing and export. */
   frameSource(): CanvasImageSource | null;
+  /** Cumulative element/compositor counters; null when the browser cannot measure them. */
+  playbackMetrics?(): { presented: number | null; total: number | null; dropped: number | null; decodeMs: number | null; width: number; height: number };
 }
 
 export interface MediaProbe {

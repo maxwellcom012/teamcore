@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod proxy_commands;
+mod performance_commands;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::fs;
@@ -478,6 +479,8 @@ fn main() {
         .plugin(tauri_plugin_shell::init())
         .invoke_handler(tauri::generate_handler![
             detect_hardware,
+            performance_commands::performance_sample,
+            performance_commands::test_decoder,
             host_info,
             probe_media,
             make_proxy,

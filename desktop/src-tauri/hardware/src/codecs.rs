@@ -196,3 +196,15 @@ mod tests {
         assert_eq!(r.unwrap_err(), "Probe timed out");
     }
 }
+
+/// Decode a short portion of an explicitly selected local file to the null muxer.
+/// Tests FFmpeg only, never claims control over the WebView decoder.
+pub fn validate_decoder(path: &Path, input: &Path, acceleration: &str) -> EncoderValidation {
+    let allowed = ["none", "d3d11va", "dxva2", "qsv", "cuda", "videotoolbox"];
+    let test = "FFmpeg decode up to 30 frames from selected local media to null; not WebView playback";
+    if !allowed.contains(&acceleration) || !input.is_file() {
+        return EncoderValidation { encoder: acceleration.into(), status: "failed".into(), detail: Some("Unsupported decode path or missing local file".into()), test: test.into(), adapter_id: None };
+    }
+    let result = run(path, &["-hide_banner", "-v", "error", "-nostdin", "-hwaccel", acceleration, "-i", &input.to_string_lossy(), "-map", "0:v:0", "-frames:v", "30", "-an", "-f", "null", "-"], Duration::from_secs(15));
+    EncoderValidation { encoder: acceleration.into(), status: if result.is_ok() { "operational" } else { "failed" }.into(), detail: result.err(), test: test.into(), adapter_id: None }
+}

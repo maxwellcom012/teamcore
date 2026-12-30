@@ -1,3 +1,5 @@
+import { createPerformanceManager, type PerformanceManager } from "./services/performance/manager";
+import { createNativePerformance } from "./services/performance/native";
 import type { ProxyTransport } from "./core/proxy/model";
 import { createNativeProxyTransport } from "./services/video/proxy-native";
 import { getConfig, type DesktopConfig } from "./core/config";
@@ -39,6 +41,7 @@ export interface StudioRuntime {
   readonly jobs: JobQueue;
   readonly mediaIndex: MediaIndex;
   readonly mediaProcessor: MediaProcessor;
+  readonly performance: PerformanceManager;
   readonly proxyTransport?: ProxyTransport;
   readonly native: boolean;
   recentLogs(): ReturnType<typeof memorySink.all>;
@@ -74,6 +77,7 @@ export function getRuntime(): StudioRuntime {
     shell,
     mediaIndex,
     mediaProcessor: createFfmpegMediaProcessor(logger),
+    performance: createPerformanceManager(createNativePerformance(), logger),
     proxyTransport: createNativeProxyTransport(),
     foreground: noPlayerForeground,
     segmentation: createRemoteSegmentationEngine(config.segmentationServiceUrl, logger),

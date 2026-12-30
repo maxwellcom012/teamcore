@@ -1,3 +1,13 @@
+## Desktop Studio — Phase 3: adaptive performance manager
+- [ ] Audit and document settings/player/proxy/FFmpeg/native integration and limitations.
+- [ ] Native system/application monitoring and decoder capability testing; unavailable metrics explicit.
+- [ ] Persisted profiles, hysteresis, centralized resource admission extending existing proxy queue.
+- [ ] Playback integration, shared thumbnail/metadata scheduling and bounded preview workload.
+- [ ] Performance & Hardware settings and compact dashboard.
+- [ ] Rust/TypeScript/regression tests, desktop production bundle and browser integration checks.
+- [ ] Engineering report with exact implementation SHA and explicit Windows acceptance checklist.
+- [ ] Installed Windows/WebView2 real-footage validation (requires Windows device; not available in Linux).
+
 ## Desktop Studio — Phase 2: complete local proxy workflow
 - [x] Audit current Rust, processing API, import/library, playback, relink, settings and tests (desktop/docs/phase-2-audit.md).
 - [x] Native cancellable FFmpeg service, bounded jobs, progress and safe managed cache; independent crate tested with real local FFmpeg.

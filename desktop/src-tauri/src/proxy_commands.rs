@@ -1,6 +1,6 @@
 use std::path::{Path, PathBuf};
 use tauri::{AppHandle, Manager, ipc::Channel};
-fn binary(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
+pub(crate) fn binary(app: &AppHandle, name: &str) -> Result<PathBuf, String> {
     let name = if cfg!(windows) { format!("{name}.exe") } else { name.into() };
     let target = format!("{}-{}", std::env::consts::ARCH, if cfg!(windows) { "pc-windows-msvc" } else if cfg!(target_os = "macos") { "apple-darwin" } else { "unknown-linux-gnu" });
     let dev_name = format!("{}-{target}{}", name.trim_end_matches(".exe"), if cfg!(windows) { ".exe" } else { "" });

@@ -1,7 +1,8 @@
 //! Read-only, on-demand diagnostics. No selection policy or performance manager.
 mod codecs;
 mod gpu;
-pub use codecs::{enumerate_codecs, validate_encoder, EncoderValidation};
+pub mod monitor;
+pub use codecs::{enumerate_codecs, validate_encoder, validate_decoder, EncoderValidation};
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 use sysinfo::{Disks, System};

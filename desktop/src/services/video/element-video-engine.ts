@@ -36,6 +36,7 @@ export interface MediaElement extends EventTarget {
   crossOrigin?: string | null;
   src: string;
   readonly buffered?: TimeRanges;
+  getVideoPlaybackQuality?(): VideoPlaybackQuality;
   load(): void;
   play(): Promise<void>;
   pause(): void;
@@ -66,6 +67,8 @@ export function createElementVideoEngine(
   let canvas: HTMLCanvasElement | null = null;
   let sourceEpoch = 0;
   let swapping = false;
+  let presented: number | null = null;
+  let decodeTotal = 0; let decodeCount = 0;
 
   // ---- seek pump -------------------------------------------------------
   let inflight = false;
@@ -141,6 +144,8 @@ export function createElementVideoEngine(
 
   const onVideoFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
     if (!swapping && !store.get().seeking && (!video.paused || Math.abs(meta.mediaTime - video.currentTime) <= 1 / store.get().frameRate)) store.set({ currentTime: meta.mediaTime });
+    presented = meta.presentedFrames;
+    if (typeof meta.processingDuration === 'number' && Number.isFinite(meta.processingDuration)) { decodeTotal += meta.processingDuration * 1000; decodeCount++; }
     measure(meta);
     frameHandle = video.requestVideoFrameCallback?.(onVideoFrame) ?? null;
   };
@@ -277,6 +282,7 @@ export function createElementVideoEngine(
       stopClock(); video.pause();
       store.set({ switchingSource: true });
       const load = async (source: LocalMediaFile) => {
+        presented = null; decodeTotal = 0; decodeCount = 0;
         video.src = source.sourceUrl;
         const loaded = waitForMetadata(); video.load(); await loaded;
         if (epoch !== sourceEpoch) throw new Error("Source selection changed");
@@ -313,6 +319,7 @@ export function createElementVideoEngine(
         video.load();
       }
       intervals.length = 0;
+      presented = null; decodeTotal = 0; decodeCount = 0;
       lastMeta = null;
       store.set({ ...INITIAL_VIDEO_STATE });
     },
@@ -481,6 +488,13 @@ export function createElementVideoEngine(
       return ok({ timeSeconds: state.currentTime, frame: state.frame, width, height, pixels: data.data });
     },
 
+    playbackMetrics() {
+      let quality: VideoPlaybackQuality | null = null;
+      try { quality = video.getVideoPlaybackQuality?.() ?? null; } catch { /* Unavailable is not zero. */ }
+      const average = decodeCount > 0 ? decodeTotal / decodeCount : null;
+      decodeTotal = 0; decodeCount = 0;
+      return { presented, total: quality?.totalVideoFrames ?? null, dropped: quality?.droppedVideoFrames ?? null, decodeMs: average, width: video.videoWidth, height: video.videoHeight };
+    },
     frameSource() {
       return store.get().status === "ready" ? (video as unknown as CanvasImageSource) : null;
     },
