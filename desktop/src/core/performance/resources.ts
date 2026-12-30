@@ -21,7 +21,7 @@ export function createResourceScheduler() {
   const reason = () => policy.exclusive ? 'Export/import owns processing resources' : policy.adaptive && policy.pressure === 'critical' ? 'Critical memory pressure: new background work deferred' : policy.adaptive && policy.pressure === 'pressured' ? 'Resource pressure: new background work deferred' : policy.playing && policy.playbackPriority && policy.adaptive ? 'Playback priority: new background work deferred' : 'Background admission available';
   const emit = () => { snapshot = { policy, active: { ...active }, waiting: pending.length, reason: reason() }; listeners.forEach(fn => fn()); };
   const acquire = (kind: ResourceKind) => { active[kind]++; emit(); let released = false; return () => { if (released) return; released = true; active[kind]--; emit(); drain(); }; };
-  const allowed = (kind: ResourceKind) => kind === 'metadata' ? !policy.exclusive && active.metadata === 0 && total() === 0 && !(policy.adaptive && policy.pressure === 'critical') : total() < resourceLimit(policy);
+  const allowed = (kind: ResourceKind) => kind === 'metadata' ? !policy.exclusive && active.metadata === 0 && total() === 0 && resourceLimit(policy) > 0 : total() < resourceLimit(policy);
   const drain = () => { for (let i = 0; i < pending.length;) { const job = pending[i]!; if (job.signal?.aborted) { pending.splice(i, 1); job.reject(new Error('Task cancelled before admission')); continue; } if (!allowed(job.kind)) { i++; continue; } pending.splice(i, 1); job.start(acquire(job.kind)); } emit(); };
   emit();
   return {

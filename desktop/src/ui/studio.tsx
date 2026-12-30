@@ -1,3 +1,5 @@
+import { createPerformanceSettings } from "../core/performance/settings";
+import { PerformanceDashboard } from "./performance-panel";
 import { ConfirmDialog, ContextMenu, type Confirmation, type MenuItem, type MenuTarget, type MenuAction } from "./context-menu";
 import { DEFAULT_LAYOUT, PRESET_NAMES, presetLayout, ResizeHandle, useWorkspace, WorkspaceControls, type WorkspacePreset } from "./workspace";
 import { useClipDrag } from "./clip-drag";
@@ -138,8 +140,15 @@ export function Studio({
   const { layout, setLayout } = useWorkspace(kv, session.userId, setError);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const proxySettings = useMemo(() => createProxySettings(kv, session.userId), [kv, session.userId]);
-  const proxies = useMemo(() => createProxyManager(kv, session.userId, proxySettings, runtime.proxyTransport ?? createNativeProxyTransport()), [kv, session.userId, proxySettings, runtime]);
+  const proxies = useMemo(() => createProxyManager(kv, session.userId, proxySettings, runtime.proxyTransport ?? createNativeProxyTransport(), runtime.performance.resources), [kv, session.userId, proxySettings, runtime]);
   useEffect(() => { void proxies.load(); const stop = () => { void proxies.stop(); }; window.addEventListener("beforeunload", stop); return () => { window.removeEventListener("beforeunload", stop); void proxies.stop(); }; }, [proxies]);
+  const performanceSettings = useMemo(() => createPerformanceSettings(kv, session.userId), [kv, session.userId]);
+  useEffect(() => runtime.performance.configure(performanceSettings), [runtime, performanceSettings]);
+  useEffect(() => runtime.performance.start(), [runtime]);
+  const performanceBlocked = useRef(false);
+  performanceBlocked.current = exporting || importing || activeTags.length > 0;
+  useEffect(() => engine ? runtime.performance.attach(engine, proxies, () => performanceBlocked.current) : undefined, [runtime, engine, proxies]);
+  useEffect(() => { runtime.performance.setExclusive(exporting); return () => runtime.performance.setExclusive(false); }, [runtime, exporting]);
   const appSettings = useMemo(() => createSettingsStore(kv, `settings/app-${session.userId}.json`, appSettingsSchema, APP_DEFAULTS), [kv, session.userId]);
   const preferences = useSyncExternalStore(appSettings.subscribe, appSettings.get, appSettings.get);
   useEffect(() => { void appSettings.load(); }, [appSettings]);
@@ -385,7 +394,7 @@ export function Studio({
       setError(opened.error.userMessage);
       return;
     }
-    const probed = processor?.available ? await runtime.mediaProcessor.probe(picked) : null;
+    const probed = processor?.available ? await runtime.performance.resources.run('metadata', () => runtime.mediaProcessor.probe(picked)) : null;
     if (probed?.ok && probed.value.frameRate > 0) engine.setFrameRate(probed.value.frameRate, "probed");
     const key = mediaKey(picked);
     const known = runtime.mediaIndex.get(key);
@@ -834,7 +843,7 @@ export function Studio({
     if (!picked.value) return;
     const next = picked.value;
     try {
-      const probed = processor?.available ? await runtime.mediaProcessor.probe(next) : null;
+      const probed = processor?.available ? await runtime.performance.resources.run('metadata', () => runtime.mediaProcessor.probe(next)) : null;
       const duration = probed?.ok && probed.value.durationSeconds > 0 ? probed.value.durationSeconds : undefined;
       const newKey = mediaKey(next);
       if (proxies.available) await proxies.relink(oldKey, newKey, next.path);
@@ -1006,7 +1015,7 @@ export function Studio({
         <WorkspaceControls layout={layout} onLayout={setLayout} />
         <button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}><StudioIcon name="focus" size={16} /> {layout.focus ? "Restore panels" : "Focus video"}</button>
         <span className="spacer" />
-        {engine && <ProxyPlayback manager={proxies} engine={engine} blocked={exporting || importing || activeTags.length > 0} onError={setError} />}
+        {engine && <ProxyPlayback performance={runtime.performance} manager={proxies} engine={engine} blocked={exporting || importing || activeTags.length > 0} onError={setError} />}
         <span className="local-pill"><span className="dot on" /> ON THIS COMPUTER</span>
         <button className="primary export-top" disabled={!file || exporting} onClick={() => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); }}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
         <span className="avatar" title={session.email ?? session.userId} aria-label={`Signed in as ${session.email ?? session.userId}`}>{(session.email ?? "U").slice(0, 1).toUpperCase()}</span>
@@ -1025,7 +1034,7 @@ export function Studio({
               return (
                 <div key={entry.key} className={`source-card ${active ? "active" : ""} ${missing ? "missing" : ""}`} data-context="source" data-context-id={entry.path}>
                   <button type="button" className="source-open" aria-label={`Open ${entry.name}`} aria-current={active} disabled={exporting || importing || video.switchingSource || !reachable || missing} title={missing ? "This file was moved or deleted. Right-click to find it again." : reachable ? entry.path : "Import this file again in the browser preview"} onClick={() => void reopen(entry.path)}>
-                    <VideoThumb url={missing ? null : sourceUrl(entry.path)} time={Math.min(entry.durationSeconds * 0.1, 30)} id={entry.key} />
+                    <VideoThumb performance={runtime.performance} url={missing ? null : sourceUrl(entry.path)} time={Math.min(entry.durationSeconds * 0.1, 30)} id={entry.key} />
                     <span className="source-text"><strong>{entry.name}</strong><small>{missing ? "File not found" : `${formatClock(entry.durationSeconds)} · ${entry.height}p`}</small></span>
                   </button>
                   <button type="button" className={`source-count ${sourceFilter === entry.path ? "on" : ""}`} aria-pressed={sourceFilter === entry.path} aria-label={`Show only clips from ${entry.name}`} disabled={!use.clips && sourceFilter !== entry.path} title="Show only the clips cut from this video" onClick={() => setSourceFilter(sourceFilter === entry.path ? null : entry.path)}>{use.clips}</button>
@@ -1066,7 +1075,7 @@ export function Studio({
                   {open && clips.map((clip) => (
                     <div data-context="clip" data-clip={clip.id} data-drop-clip={clip.id} data-drop-axis="y" className={`clip-row ${activeClip === clip.id ? "active" : ""}`} key={clip.id} onPointerDown={drag.begin(clip.id, clip.name)}>
                       <input type="checkbox" aria-label={`Select ${clip.name}`} checked={clip.selected} disabled={exporting} onChange={(e) => setLibrary(patchClip(library, clip.id, { selected: e.target.checked }))} />
-                      <ClipThumb clip={clip} />
+                      <ClipThumb performance={runtime.performance} clip={clip} />
                       {renaming?.kind === "clip" && renaming.id === clip.id ? renameInput(`Name of ${clip.name}`) : (
                         <button type="button" className="clip-open" aria-label={`Edit ${clip.name}`} disabled={exporting} title="Click to open · double-click to rename · drag to reorder or move to a folder" onDoubleClick={() => setRenaming({ kind: "clip", id: clip.id, value: clip.name })} onClick={() => void openClip(clip)}>
                           <strong>{clip.name}</strong>
@@ -1157,6 +1166,7 @@ export function Studio({
             overlay={
               engine && file && box.width > 0 ? (
                 <EditorStage
+                  performance={runtime.performance}
                   store={editor}
                   engine={engine}
                   width={box.width}
@@ -1196,7 +1206,7 @@ export function Studio({
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} dragClip={drag.begin} disabled={exporting} />
+              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} dragClip={drag.begin} disabled={exporting} />
               </div>
               <Transport
                 engine={engine}
@@ -1225,13 +1235,13 @@ export function Studio({
         />
       )}
 
-      {settingsOpen && <SettingsCenter proxySettings={proxySettings} proxies={proxies} app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
+      {settingsOpen && <SettingsCenter performanceSettings={performanceSettings} proxySettings={proxySettings} proxies={proxies} app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
       <ContextMenu target={context} title={menuTitle} actions={menuActions} onClose={closeContext} />
       <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />
       {drag.layer}
       {error && <div className="studio-toast" role="alert"><span>{error}</span><button type="button" className="ghost" aria-label="Dismiss message" onClick={() => setError(null)}>×</button></div>}
       {dropping && <div className="drop-overlay" role="status"><StudioIcon name="import" size={40} /><strong>Drop to import</strong><span>Videos are added to this project's library</span></div>}
-      <footer className="statusbar"><span role="status">{saveStatus}</span>
+      <footer className="statusbar"><PerformanceDashboard manager={runtime.performance} proxies={proxies} /><span role="status">{saveStatus}</span>
         <span className={`dot ${runtime.native ? "on" : ""}`} />
         {runtime.native ? "Desktop window" : "Browser preview"}
         <span>·</span>

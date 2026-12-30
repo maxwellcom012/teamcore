@@ -1,3 +1,5 @@
+import type { PerformanceManager } from '../services/performance/manager';
+import { createPreviewSelection } from '../core/performance/preview';
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Arrow, Circle, Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type Konva from "konva";
@@ -47,6 +49,7 @@ const LAYERS: readonly AnnotationLayer[] = ["ground", "above", "screen"];
 const HANDLE = "#38bdf8";
 
 interface Props {
+  performance: PerformanceManager;
   store: EditorStore;
   engine: VideoEngine;
   width: number;
@@ -70,8 +73,10 @@ interface Props {
 
 export type PitchMode = "off" | "mark" | "adjust" | "save";
 
-export function EditorStage({ store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
-  const video = useVideoState(engine.store);
+export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
+  const previewFps = useSyncExternalStore(performance.subscribe, performance.previewFps, performance.previewFps);
+  const preview = useMemo(() => createPreviewSelection(engine.store, previewFps), [engine, previewFps]);
+  const video = useSyncExternalStore(preview.subscribe, preview.get, preview.get);
   const { scene, selection } = useEditorState(store);
   const [draft, setDraft] = useState<Point[] | null>(null);
   const [cursor, setCursor] = useState<Point | null>(null);

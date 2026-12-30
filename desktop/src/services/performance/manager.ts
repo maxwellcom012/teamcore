@@ -24,7 +24,7 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
   let switching = false; let lastSwitch = -Infinity; let generation = 0; let nativeBusy = false;
   let timer: ReturnType<typeof setTimeout> | null = null; let running = false;
   let previous: { at: number; source: string; presented: number | null; total: number | null; dropped: number | null } | null = null;
-  const policy = () => { const profile = effectiveProfile(snapshot.settings); resources.update({ pressure: snapshot.decision.pressure, adaptive: snapshot.settings.adaptive, playing: engine?.store.get().playing ?? false, concurrency: profile.concurrency, playbackPriority: snapshot.settings.backgroundPriority === 'playback', logicalCores: snapshot.system?.logicalCores ?? snapshot.hardware?.cpu.logicalCores ?? null, availableBytes: snapshot.system?.availableMemoryBytes ?? null }); };
+  const policy = () => { const profile = effectiveProfile(snapshot.settings); resources.update({ pressure: snapshot.decision.pressure, adaptive: snapshot.settings.adaptive, playing: !!engine && (engine.store.get().playing || engine.store.get().switchingSource), concurrency: profile.concurrency, playbackPriority: snapshot.settings.backgroundPriority === 'playback', logicalCores: snapshot.system?.logicalCores ?? snapshot.hardware?.cpu.logicalCores ?? null, availableBytes: snapshot.system?.availableMemoryBytes ?? null }); };
   const playback = (now: number): PlaybackSample => {
     if (!engine) { previous = null; return blankPlayback(); }
     const state = engine.store.get(); const m = engine.playbackMetrics?.();
@@ -49,6 +49,7 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
       if (mode !== 'original') {
         const job = proxies.latest(mediaKey(original));
         if (!job?.output || job.output.path === failedPath) { if (!automatic && mode === 'proxy') emit({ warning: 'No valid proxy available; original media remains in use.' }); return; }
+        if (automatic) lastSwitch = now;
         if (await proxies.validate(job) !== 'valid') { if (!automatic) emit({ warning: 'Proxy is missing, outdated or incompatible; original remains authoritative.' }); return; }
         path = job.output.path;
         preview = { path, name: `${original.name} (proxy)`, sourceUrl: await proxies.url(path), sizeBytes: job.output.sizeBytes };
@@ -74,7 +75,7 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
     const state = engine.store.get(); const profile = effectiveProfile(snapshot.settings);
     const stressed = snapshot.decision.pressure === 'pressured' || snapshot.decision.pressure === 'critical';
     const expensive = state.height >= 1080 || state.frameRate * state.rate > 30;
-    if (!state.playbackFile && (stressed || (snapshot.settings.profile === 'performance' && expensive))) await adopt('auto', true, now);
+    if (!state.playbackFile && (stressed || (profile.preferProxy && ['performance','custom'].includes(snapshot.settings.profile) && expensive))) await adopt('auto', true, now);
     else if (state.playbackFile && autoAdopted && snapshot.decision.pressure === 'normal' && !profile.preferProxy) await adopt('original', true, now);
   };
   const manager = {
@@ -88,12 +89,12 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
     },
     attach(next: VideoEngine, queue: ProxyManager, isBlocked: () => boolean) {
       generation++; engine = next; proxies = queue; blocked = isBlocked;
-      const stop = next.store.subscribe(state => { if (state.file !== lastSource) { if (lastSource && snapshot.sourceMode !== 'auto') emit({ sourceMode: 'auto' }); lastSource = state.file; previous = null; lastSwitch = -Infinity; autoAdopted = false; failedPath = null; generation++; } const p = resources.get().policy; if (p.playing !== state.playing) policy(); });
+      const stop = next.store.subscribe(state => { if (state.file !== lastSource) { if (lastSource && snapshot.sourceMode !== 'auto') emit({ sourceMode: 'auto' }); lastSource = state.file; previous = null; lastSwitch = -Infinity; autoAdopted = false; failedPath = null; generation++; } const p = resources.get().policy; if (p.playing !== (state.playing || state.switchingSource)) policy(); });
       policy(); return () => { generation++; stop(); engine = null; proxies = null; previous = null; policy(); };
     },
     setExclusive(value: boolean) { resources.update({ exclusive: value }); },
-    async selectSource(mode: PerformanceSnapshot['sourceMode']) { emit({ sourceMode: mode, warning: null }); failedPath = null; await adopt(mode, false, Date.now()); },
-    async scanHardware() { if (!native.available) { emit({ warning: 'Native hardware detection requires the installed app.' }); return; } try { const hardware = await native.hardware(); emit({ hardware }); policy(); } catch (e) { emit({ warning: `Hardware detection unavailable: ${String(e)}. Editing continues.` }); } },
+    async selectSource(mode: PerformanceSnapshot['sourceMode']) { generation++; emit({ sourceMode: mode, warning: null }); failedPath = null; await adopt(mode, false, Date.now()); },
+    async scanHardware() { if (!native.available) { emit({ warning: 'Native hardware detection requires the installed app.' }); return; } try { const hardware = await resources.run('processing', () => native.hardware()); emit({ hardware }); policy(); } catch (e) { emit({ warning: `Hardware detection unavailable: ${String(e)}. Editing continues.` }); } },
     async testDecoder(acceleration: string) { const file = engine?.store.get().file; if (!file || !native.available) throw new Error('Open local media in the installed app first.'); const result = await resources.run('metadata', () => native.decoder(file.path, acceleration)); emit({ decoderTests: [...snapshot.decoderTests.filter(v => v.encoder !== acceleration), result] }); return result; },
     async sample(now = Date.now()) {
       if (nativeBusy) return;

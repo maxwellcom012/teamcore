@@ -44,7 +44,9 @@ pub fn storage(base: &Path) -> Result<Storage, String> {
     let disks = Disks::new_with_refreshed_list();
     let disk = disks.iter().filter(|d| root.starts_with(d.mount_point())).max_by_key(|d| d.mount_point().as_os_str().len()).ok_or("Available disk space could not be measured; generation is disabled safely")?;
     let sys = System::new_all();
-    let concurrency = if sys.cpus().len() >= 8 && sys.available_memory() >= 4 * 1024u64.pow(3) { 2 } else { 1 };
+    let cpu_slots = (sys.cpus().len().saturating_sub(1) / 4).max(1);
+    let memory_slots = (sys.available_memory() / 1024u64.pow(3)).max(1) as usize;
+    let concurrency = cpu_slots.min(memory_slots).min(2) as u32;
     Ok(Storage { root: root.to_string_lossy().into_owned(), used_bytes: used, available_bytes: disk.available_space(), resource_concurrency: concurrency })
 }
 fn tool(binary: &Path, args: &[&str]) -> Result<Vec<u8>, String> {

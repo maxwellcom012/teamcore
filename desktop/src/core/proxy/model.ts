@@ -1,3 +1,4 @@
+import type { ResourceScheduler } from '../performance/resources';
 import { z } from 'zod';
 import { createSettingsStore } from '../settings/model';
 import type { KeyValueStore, MediaIndexEntry } from '../../services/video/media-index';
@@ -34,7 +35,7 @@ export interface ProxyTransport {
 }
 export function encodingKey(settings: ProxySettings) { return JSON.stringify([settings.height, settings.crf, settings.bitrateKbps, settings.audio]); }
 export function matchesTiming(source: ProxySource, output: Pick<ProxyOutput, 'durationSeconds' | 'frameRate'>) { return Math.abs(source.durationSeconds - output.durationSeconds) <= Math.max(0.1, 2 / source.frameRate) && Math.abs(source.frameRate - output.frameRate) <= 0.01; }
-export function createProxyManager(kv: KeyValueStore, userId: string, settings: ProxySettingsStore, transport: ProxyTransport) {
+export function createProxyManager(kv: KeyValueStore, userId: string, settings: ProxySettingsStore, transport: ProxyTransport, resources?: ResourceScheduler) {
   const catalogPath = `index/proxies-${userId}.json`;
   let snapshot: { ready: boolean; writable: boolean; jobs: readonly ProxyJob[]; warning: string | null; storage: ProxyStorage | null } = { ready: false, writable: false, jobs: [], warning: null, storage: null };
   const listeners = new Set<() => void>(); let writes = Promise.resolve(); let active = 0; let loading: Promise<void> | null = null; let pumping = false; let stopped = false;
@@ -54,8 +55,10 @@ export function createProxyManager(kv: KeyValueStore, userId: string, settings: 
       const limit = Math.min(settings.get().values.maxConcurrent, snapshot.storage?.resourceConcurrency ?? 1);
       while (active < limit && snapshot.writable && !stopped) {
         const job = snapshot.jobs.find(j => j.state === 'Queued'); if (!job) break;
+        const release = resources?.tryAcquire('proxy');
+        if (resources && !release) break;
         active++; patch(job.id, { state: 'Processing', error: null });
-        try { await save(); } catch { active--; patch(job.id, { state: 'Failed', error: 'Catalog save failed; processing did not start.' }); break; }
+        try { await save(); } catch { active--; release?.(); patch(job.id, { state: 'Failed', error: 'Catalog save failed; processing did not start.' }); break; }
         const task = (async () => {
           try {
             const current = snapshot.jobs.find(j => j.id === job.id);
@@ -64,7 +67,7 @@ export function createProxyManager(kv: KeyValueStore, userId: string, settings: 
             if (snapshot.jobs.find(j => j.id === job.id)?.state === 'Cancelled') { await transport.delete(job.cacheBase, output.path); return; }
             patch(job.id, { state: 'Completed', progress: 1, output, validity: 'valid', completedAt: new Date().toISOString() });
           } catch (error) { const cancelled = snapshot.jobs.find(j => j.id === job.id)?.state === 'Cancelled'; patch(job.id, { state: cancelled ? 'Cancelled' : 'Failed', error: cancelled ? null : String(error) }); }
-          finally { active--; await save().catch(() => undefined); await refreshStorage().catch(error => set({ warning: String(error) })); void pump(); }
+          finally { active--; release?.(); await save().catch(() => undefined); await refreshStorage().catch(error => set({ warning: String(error) })); void pump(); }
         })();
         tasks.add(task); void task.finally(() => tasks.delete(task));
       }
@@ -133,9 +136,10 @@ export function createProxyManager(kv: KeyValueStore, userId: string, settings: 
     async generateMissing(entries: readonly MediaIndexEntry[]) { for (const entry of entries) { const job = manager.latest(entry.key); if (!job || await manager.validate(job) !== 'valid') await manager.enqueue(entry); } },
     refreshStorage,
     resume() { void refreshStorage().then(() => pump()).catch(error => set({ warning: String(error) })); },
-    async stop() { stopped = true; for (const job of snapshot.jobs.filter(j => ['Queued','Processing'].includes(j.state))) await manager.cancel(job.id); await Promise.allSettled([...tasks]); },
+    async stop() { stopped = true; stopResources?.(); for (const job of snapshot.jobs.filter(j => ['Queued','Processing'].includes(j.state))) await manager.cancel(job.id); await Promise.allSettled([...tasks]); },
     url: transport.url,
   };
+  const stopResources = resources?.subscribe(() => { if (!pumping && !stopped) void pump(); });
   return manager;
 }
 export type ProxyManager = ReturnType<typeof createProxyManager>;

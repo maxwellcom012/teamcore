@@ -1,3 +1,4 @@
+import type { PerformanceManager } from '../services/performance/manager';
 import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { VideoEngine } from "../core/contracts";
 import { update, type EditorStore } from "../editor/document";
@@ -29,7 +30,8 @@ interface BlockDrag {
  * Coding timeline: one coloured track per event, a numbered block per clip.
  * A block opens its clip on click; dragging its edges or body retimes it.
  */
-export function EditTimeline({ engine, editor, hold, onAddPause, start, end, library, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, dragClip, disabled }: {
+export function EditTimeline({ performance, engine, editor, hold, onAddPause, start, end, library, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, dragClip, disabled }: {
+  performance: PerformanceManager;
   engine: VideoEngine; editor: EditorStore; hold: HoldStore; onAddPause: () => void; start: number; end: number;
   library: ClipLibrary; board: TagBoard; activeTags: readonly ActiveTag[]; activeClip: string | null;
   ticked: readonly LibraryClip[]; folderId: string; onFolder: (id: string) => void; onSave: () => void;
@@ -266,6 +268,6 @@ export function EditTimeline({ engine, editor, hold, onAddPause, start, end, lib
     </div>
 
     <div className="sequence-lane"><span className="lane-name">EXPORT</span><div className="clip-strip">{ticked.length ? <>{ticked.map((c, i) => <div className="timeline-clip" key={c.id} data-context="clip" data-clip={c.id} data-drop-clip={c.id} data-drop-axis="x" onPointerDown={dragClip(c.id, c.name)}>
-<ClipThumb clip={c} /><button className="clip-jump" disabled={disabled} title={c.slide ? "Edit this title slide" : "Open this clip"} onClick={() => onOpen(c)}><strong>{String(i + 1).padStart(2, "0")} · {c.name}</strong><small>{c.slide ? `Title slide · ${(c.end - c.start).toFixed(1)}s` : `${c.file.name} · ${formatClock(c.start)} → ${formatClock(c.end)}`}</small></button><div className="clip-actions" data-no-drag><button disabled={disabled || i === 0} aria-label={`Move clip ${i + 1} earlier`} onClick={() => onMove(c.id, -1)}>←</button><button disabled={disabled || i === ticked.length - 1} aria-label={`Move clip ${i + 1} later`} onClick={() => onMove(c.id, 1)}>→</button><button disabled={disabled} aria-label={`Leave clip ${i + 1} out of the export`} onClick={() => onUntick(c.id)}>×</button></div></div>)}<span className="muted strip-total">{ticked.length} clips · {formatClock(sequenceDuration(ticked))}</span></> : <span className="sequence-empty">Ticked clips export in this order. Drag a clip before or after another.</span>}</div></div>
+<ClipThumb performance={performance} clip={c} /><button className="clip-jump" disabled={disabled} title={c.slide ? "Edit this title slide" : "Open this clip"} onClick={() => onOpen(c)}><strong>{String(i + 1).padStart(2, "0")} · {c.name}</strong><small>{c.slide ? `Title slide · ${(c.end - c.start).toFixed(1)}s` : `${c.file.name} · ${formatClock(c.start)} → ${formatClock(c.end)}`}</small></button><div className="clip-actions" data-no-drag><button disabled={disabled || i === 0} aria-label={`Move clip ${i + 1} earlier`} onClick={() => onMove(c.id, -1)}>←</button><button disabled={disabled || i === ticked.length - 1} aria-label={`Move clip ${i + 1} later`} onClick={() => onMove(c.id, 1)}>→</button><button disabled={disabled} aria-label={`Leave clip ${i + 1} out of the export`} onClick={() => onUntick(c.id)}>×</button></div></div>)}<span className="muted strip-total">{ticked.length} clips · {formatClock(sequenceDuration(ticked))}</span></> : <span className="sequence-empty">Ticked clips export in this order. Drag a clip before or after another.</span>}</div></div>
   </section>;
 }

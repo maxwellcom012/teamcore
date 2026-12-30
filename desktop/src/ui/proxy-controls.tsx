@@ -1,3 +1,4 @@
+import type { PerformanceManager } from '../services/performance/manager';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { LocalMediaFile, VideoEngine } from '../core/contracts';
 import { PROXY_DEFAULTS, type ProxyJob, type ProxyManager, type ProxySettingsStore } from '../core/proxy/model';
@@ -29,34 +30,13 @@ export function ProxyLibrary({ manager, settings, entries, engine, blocked, onEr
     {state.warning && <p role="status" className="settings-note">{state.warning}</p>}
   </section>;
 }
-export function ProxyPlayback({ manager, engine, blocked, onError }: { manager: ProxyManager; engine: VideoEngine; blocked: boolean; onError: (message: string) => void }) {
-  const catalog = useSyncExternalStore(manager.subscribe, manager.get, manager.get);
-  const [, repaint] = useState(0);
-  const [mode, setMode] = useState<'original' | 'proxy' | 'auto'>('original');
+export function ProxyPlayback({ performance, manager, engine, blocked, onError }: { performance: PerformanceManager; manager: ProxyManager; engine: VideoEngine; blocked: boolean; onError: (message: string) => void }) {
+  const state = useSyncExternalStore(performance.subscribe, performance.get, performance.get);
   const [busy, setBusy] = useState(false);
   const current = engine.store.get();
-  useEffect(() => { let before = engine.store.get().playbackFile; let file = engine.store.get().file; const stop = engine.store.subscribe(state => { if (state.playbackFile !== before || state.file !== file) { if (state.file !== file) setMode('original'); before = state.playbackFile; file = state.file; repaint(n => n + 1); } }); return stop; }, [engine]);
-  useEffect(() => { if (!current.playbackFile) return; return manager.protect(current.playbackFile.path); }, [manager, current.playbackFile]);
-  const choose = async (next: typeof mode) => {
-    if (blocked || busy || !current.file) return;
-    setBusy(true); const original = current.file;
-    try {
-      let preview: LocalMediaFile | null = null;
-      if (next !== 'original') {
-        const key = `${original.path}::${original.sizeBytes ?? '?'}::${original.modifiedAt ?? '?'}`;
-        const job = manager.latest(key);
-        if (job?.output && await manager.validate(job) === 'valid') preview = { path: job.output.path, name: `${original.name} (proxy)`, sourceUrl: await manager.url(job.output.path), sizeBytes: job.output.sizeBytes };
-        else if (next === 'proxy') onError('Proxy is missing, outdated or incompatible. Original playback is used.');
-      }
-      if (engine.store.get().file !== original) return;
-      const result = await engine.switchSource(preview); if (!result.ok) onError(result.error.userMessage); setMode(next);
-    } catch (error) { onError(String(error)); if (engine.store.get().file === original) await engine.switchSource(null); }
-    finally { setBusy(false); }
-  };
-  // Auto is an explicit preference for this open source; a newly completed proxy is adopted once idle.
-  const completed = catalog.jobs.filter(j => j.state === 'Completed').length;
-  useEffect(() => { if (mode === 'auto' && !busy && !blocked && !engine.store.get().playbackFile && engine.store.get().status === 'ready') void choose('auto'); }, [completed, mode, blocked]);
-  return <div className="proxy-playback"><label>Playback source<select aria-label="Playback source" value={mode} disabled={busy || blocked || current.switchingSource || !current.file} onChange={e => void choose(e.target.value as typeof mode)}><option value="original">Original media</option><option value="proxy" disabled={!manager.available}>Proxy media</option><option value="auto" disabled={!manager.available}>Automatic (valid proxy or original)</option></select></label><small role="status">{busy || current.switchingSource ? 'Switching preview…' : current.playbackFile ? 'Active: Proxy · original timeline' : 'Active: Original'}</small></div>;
+  const active = current.playbackFile?.path ?? null;
+  useEffect(() => active ? manager.protect(active) : undefined, [manager, active]);
+  return <div className="proxy-playback"><label>Playback source<select aria-label="Playback source" value={state.sourceMode} disabled={busy || blocked || current.switchingSource || !current.file} onChange={async e => { const mode = e.target.value as typeof state.sourceMode; setBusy(true); try { await performance.selectSource(mode); } catch (error) { onError(String(error)); } finally { setBusy(false); } }}><option value="original">Original media (manual)</option><option value="proxy" disabled={!manager.available}>Proxy media (manual)</option><option value="auto" disabled={!manager.available}>Automatic (adaptive)</option></select></label><small role="status">{busy || current.switchingSource ? 'Switching preview…' : current.playbackFile ? 'Active: Proxy · original timeline' : 'Active: Original'}{state.sourceMode !== 'auto' ? ' · manual override' : ''}</small></div>;
 }
 export function ProxyPreferences({ store, manager }: { store: ProxySettingsStore; manager: ProxyManager }) {
   const saved = useSyncExternalStore(store.subscribe, store.get, store.get);
