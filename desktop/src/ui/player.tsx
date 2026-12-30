@@ -17,6 +17,7 @@ import { selectVideo, shallowEqual, viewerVideo, transportVideo, frameRateVideo 
 import type { AppSettings } from "../core/settings/model";
 import { APP_DEFAULTS } from "../core/settings/model";
 import { StudioIcon } from "./studio-icon";
+import { isTypingTarget } from "../core/shortcuts/registry";
 
 /** React reads the engine store; it never owns playback state. */
 export function useVideoState(store: VideoStore): VideoState {
@@ -211,6 +212,7 @@ export function Transport({
   freezeMs,
   onFreezeMs,
   preferences = APP_DEFAULTS,
+  source,
 }: {
   engine: VideoEngine;
   onFullscreen: () => void;
@@ -218,6 +220,8 @@ export function Transport({
   freezeMs: number;
   onFreezeMs: (ms: number) => void;
   preferences?: AppSettings;
+  /** Playback source indicator and selector (Original / Proxy / Automatic). */
+  source?: ReactNode;
 }) {
   const state = useVideoSelection(engine.store, transportVideo);
   const off = state.status !== "ready" || state.switchingSource;
@@ -225,59 +229,59 @@ export function Transport({
     engine.setZoom({ ...state.zoom, scale: state.zoom.scale * factor });
 
   return (
-    <div className="transport">
+    <div className="transport" role="toolbar" aria-label="Playback controls">
       <div className="side">
         <TransportReadout engine={engine} display={preferences.timeDisplay} />
-        <div className="group segmented rates" role="group" aria-label="Playback speed">
-          {PLAYBACK_RATES.map((rate) => (
-            <button key={rate} type="button" disabled={off} className={state.rate === rate ? "active" : ""} onClick={() => engine.setRate(rate)}>
-              {rate}×
-            </button>
-          ))}
-        </div>
+        <label className="transport-field" title="Playback speed (< slower · > faster)">
+          <span>Speed</span>
+          <select aria-label="Playback speed" value={state.rate} disabled={off} onChange={(e) => engine.setRate(Number(e.target.value) as (typeof PLAYBACK_RATES)[number])}>
+            {PLAYBACK_RATES.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
+          </select>
+        </label>
       </div>
 
       <div className="group main">
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(-preferences.seekSeconds)} title={`Back ${preferences.seekSeconds} s (Shift+←)`}>
+        <button type="button" className="jump" disabled={off} aria-label={`Back ${preferences.seekSeconds} seconds`} onClick={() => void engine.stepSeconds(-preferences.seekSeconds)} title={`Back ${preferences.seekSeconds} s (Shift + ←)`}>
           −{preferences.seekSeconds}s
         </button>
         <button type="button" disabled={off} aria-label="Previous frame" onClick={() => void engine.stepFrames(-preferences.frameStep)} title="Previous frame (←)">
-          <StudioIcon name="stepBack" size={17} />
+          <StudioIcon name="stepBack" size={16} />
         </button>
         <button type="button" className="primary play" disabled={off} aria-label={state.playing ? "Pause" : "Play"} onClick={() => void engine.togglePlay()} title="Play / pause (Space)">
-          <StudioIcon name={state.playing ? "pause" : "play"} size={19} />
+          <StudioIcon name={state.playing ? "pause" : "play"} size={17} />
         </button>
         <button type="button" disabled={off} aria-label="Next frame" onClick={() => void engine.stepFrames(preferences.frameStep)} title="Next frame (→)">
-          <StudioIcon name="stepForward" size={17} />
+          <StudioIcon name="stepForward" size={16} />
         </button>
-        <button type="button" disabled={off} onClick={() => void engine.stepSeconds(preferences.seekSeconds)} title={`Forward ${preferences.seekSeconds} s (Shift+→)`}>
+        <button type="button" className="jump" disabled={off} aria-label={`Forward ${preferences.seekSeconds} seconds`} onClick={() => void engine.stepSeconds(preferences.seekSeconds)} title={`Forward ${preferences.seekSeconds} s (Shift + →)`}>
           +{preferences.seekSeconds}s
         </button>
       </div>
 
       <div className="side right">
-        <div className="group">
-          <button type="button" disabled={off} className={state.frozen ? "active" : ""} onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))} title="Hold this frame for a moment while watching (S)">
+        {source}
+        <div className="group joined" role="group" aria-label="Freeze frame">
+          <button type="button" disabled={off} aria-pressed={state.frozen} className={state.frozen ? "active" : ""} onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))} title="Hold this frame for a moment while watching (S)">
             Freeze
           </button>
-          <select aria-label="Freeze length" value={freezeMs} onChange={(e) => onFreezeMs(Number(e.target.value))}>
+          <select aria-label="Freeze length" title="Freeze length" value={freezeMs} onChange={(e) => onFreezeMs(Number(e.target.value))}>
             {FREEZE_OPTIONS.map((ms) => <option key={ms} value={ms}>{ms / 1000}s</option>)}
           </select>
         </div>
-        <div className="group">
+        <div className="group joined zoom-group" role="group" aria-label="Picture zoom">
           <button type="button" disabled={off} aria-label="Zoom out" onClick={() => zoomBy(1 / 1.25)} title="Zoom out (−)">
             −
           </button>
-          <button type="button" disabled={off} onClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })} title="Reset zoom (0)">
+          <button type="button" disabled={off} aria-label="Reset zoom" onClick={() => engine.setZoom({ scale: 1, x: 0, y: 0 })} title="Reset zoom (0)">
             {state.zoom.scale.toFixed(1)}×
           </button>
           <button type="button" disabled={off} aria-label="Zoom in" onClick={() => zoomBy(1.25)} title="Zoom in (+)">
             +
           </button>
-          <button type="button" aria-label={fullscreen ? "Exit full screen" : "Full screen"} onClick={onFullscreen} title="Full screen (F)">
-            <StudioIcon name="fullscreen" size={16} />
-          </button>
         </div>
+        <button type="button" className="icon-only" aria-pressed={fullscreen} aria-label={fullscreen ? "Exit full screen" : "Full screen"} onClick={onFullscreen} title="Full screen (F)">
+          <StudioIcon name="fullscreen" size={16} />
+        </button>
       </div>
     </div>
   );
@@ -376,9 +380,10 @@ export function usePlayerShortcuts(
   const handler = useCallback(
     (event: KeyboardEvent) => {
       if (!engine || engine.store.get().status !== "ready") return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.closest('dialog, [role="dialog"]') || target.isContentEditable)) return;
+      if (isTypingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return;
       const zoom = engine.store.get().zoom;
+      const rate = engine.store.get().rate;
+      const rateIndex = PLAYBACK_RATES.indexOf(rate as (typeof PLAYBACK_RATES)[number]);
       switch (event.key) {
         case " ":
           event.preventDefault();
@@ -399,7 +404,22 @@ export function usePlayerShortcuts(
           break;
         case "f":
         case "F":
-          toggleFullscreen();
+          // Shift + F belongs to "Focus on the video".
+          if (!event.shiftKey) toggleFullscreen();
+          break;
+        case "<":
+          if (rateIndex > 0) engine.setRate(PLAYBACK_RATES[rateIndex - 1]!);
+          break;
+        case ">":
+          if (rateIndex >= 0 && rateIndex < PLAYBACK_RATES.length - 1) engine.setRate(PLAYBACK_RATES[rateIndex + 1]!);
+          break;
+        case "Home":
+          event.preventDefault();
+          void engine.seek(0);
+          break;
+        case "End":
+          event.preventDefault();
+          void engine.seek(Math.max(0, engine.store.get().durationSeconds - 1 / Math.max(1, engine.store.get().frameRate)));
           break;
         case "+":
         case "=":
@@ -424,5 +444,5 @@ export function usePlayerShortcuts(
 function TransportReadout({ engine, display }: { engine: VideoEngine; display: AppSettings['timeDisplay'] }) {
   const state = useVideoState(engine.store);
   const total = frameCount(state.durationSeconds, state.frameRate);
-  return <div className="readout" aria-live="off"><strong>{display === 'clock' ? formatClock(state.currentTime) : formatTimecode(state.currentTime, state.frameRate)}</strong><span>Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}</span></div>;
+  return <div className="readout" aria-live="off"><strong>{display === 'clock' ? formatClock(state.currentTime) : formatTimecode(state.currentTime, state.frameRate)}<em> / {display === 'clock' ? formatClock(state.durationSeconds) : formatTimecode(state.durationSeconds, state.frameRate)}</em></strong><span>Frame {state.frame.toLocaleString()} / {Math.max(0, total - 1).toLocaleString()}</span></div>;
 }

@@ -5,6 +5,7 @@ import type { ProxyManager } from '../core/proxy/model';
 import { HardwareDetails } from './settings-center';
 const percent = (n: number | null | undefined) => n == null ? 'Unavailable' : `${n.toFixed(1)}%`;
 const memory = (n: number | null | undefined) => n == null ? 'Unavailable' : `${(n / 1024 ** 3).toFixed(2)} GiB`;
+const cap = (text: string) => text ? text[0]!.toUpperCase() + text.slice(1) : text;
 const number = (n: number | null | undefined, unit: string) => n == null ? 'Unavailable' : `${n.toFixed(1)}${unit}`;
 export function PerformanceDashboard({ manager, proxies }: { manager: PerformanceManager; proxies: ProxyManager }) {
   const s = useSyncExternalStore(manager.subscribe, manager.get, manager.get);
@@ -13,6 +14,29 @@ export function PerformanceDashboard({ manager, proxies }: { manager: Performanc
   const active = Object.values(r.active).reduce((a, b) => a + b, 0);
   const queued = proxies.get().jobs.filter(j => j.state === 'Queued').length;
   return <details className="performance-dashboard" aria-label="Performance monitor"><summary><b>{s.settings.profile}</b><span>CPU {percent(s.system?.cpuPercent)}</span><span>RAM {percent(s.system?.memoryPressurePercent)}</span><span>{number(s.playback.fps, ' fps')}</span><span>{s.playback.source}</span><span>{s.decision.pressure}</span></summary><div className="performance-popover"><strong>Live performance · {s.settings.adaptive ? 'Adaptive' : 'Manual profiles'}</strong><p>System CPU: {percent(s.system?.cpuPercent)} · RAM free: {memory(s.system?.availableMemoryBytes)}</p><p>TeamCore CPU: {percent(s.system?.appCpuPercent)} · Memory: {memory(s.system?.appMemoryBytes)}</p><p>GPU usage: Unavailable · Decoder: WebView managed, identity unavailable</p><p>Playback: {number(s.playback.fps, ' fps')} · Dropped: {s.playback.dropped ?? 'Unavailable'} · Decode: {number(s.playback.decodeMs, ' ms')}</p><p>{s.playback.width} × {s.playback.height} · {s.playback.rate}× · {s.playback.source}</p><p>{active} active background tasks · {queued + r.waiting} deferred/queued</p><p>Proxy cache: {memory(proxies.get().storage?.usedBytes)}</p><p>{r.reason}. Running FFmpeg jobs finish; new work waits.</p><p>{s.action}</p>{s.warning && <p role="status">{s.warning}</p>}</div></details>;
+}
+/** Pinned live monitor for the Performance workspace. Mounted, and therefore subscribed, only while its tab is shown. */
+export function PerformanceMonitor({ manager, proxies, onSettings }: { manager: PerformanceManager; proxies: ProxyManager; onSettings: () => void }) {
+  const s = useSyncExternalStore(manager.subscribe, manager.get, manager.get);
+  const r = useSyncExternalStore(manager.resources.subscribe, manager.resources.get, manager.resources.get);
+  const p = useSyncExternalStore(proxies.subscribe, proxies.get, proxies.get);
+  const active = Object.values(r.active).reduce((a, b) => a + b, 0);
+  const row = (label: string, value: string, tone = '') => <div className={`metric ${tone}`}><span>{label}</span><strong>{value}</strong></div>;
+  return <div className="performance-monitor" aria-label="Live performance">
+    <div className="panel-heading"><span>Live performance</span><span className={`status-chip ${s.decision.pressure === 'normal' ? 'ready' : s.decision.pressure === 'unknown' ? 'none' : 'failed'}`}>{s.decision.pressure}</span></div>
+    <h4>Playback</h4>
+    <div className="metric-grid">{row('Frame rate', number(s.playback.fps, ' fps'))}{row('Dropped frames', s.playback.dropped == null ? 'Unavailable' : String(s.playback.dropped))}{row('Picture', s.playback.width ? `${s.playback.width} × ${s.playback.height}` : '—')}{row('Source', cap(s.playback.source))}{row('Speed', `${s.playback.rate}×`)}{row('Decode per frame', number(s.playback.decodeMs, ' ms'))}</div>
+    <h4>This computer</h4>
+    <div className="metric-grid">{row('CPU', percent(s.system?.cpuPercent))}{row('Memory in use', percent(s.system?.memoryPressurePercent))}{row('Memory free', memory(s.system?.availableMemoryBytes))}{row('GPU usage', 'Unavailable')}</div>
+    <h4>TeamCore Studio</h4>
+    <div className="metric-grid">{row('CPU', percent(s.system?.appCpuPercent))}{row('Memory', memory(s.system?.appMemoryBytes))}{row('Background tasks', `${active} running, ${r.waiting} waiting`)}{row('Proxy cache', memory(p.storage?.usedBytes))}</div>
+    <h4>Manager</h4>
+    <div className="metric-grid">{row('Profile', cap(s.settings.profile))}{row('Adaptive', s.settings.adaptive ? 'On' : 'Off')}{row('Source mode', s.sourceMode === 'auto' ? 'Automatic' : `${cap(s.sourceMode)} (manual)`)}</div>
+    <p className="hint">{s.action}</p><p className="hint">{r.reason}.</p>
+    {!manager.native && <p className="settings-note">System and application measurements need the installed Windows program. Playback values are measured here.</p>}
+    {s.warning && <p className="settings-note" role="status">{s.warning}</p>}
+    <button type="button" className="wide-action" onClick={onSettings}>Performance &amp; Hardware settings</button>
+  </div>;
 }
 export function PerformancePreferences({ store, manager }: { store: PerformanceSettingsStore; manager: PerformanceManager }) {
   const saved = useSyncExternalStore(store.subscribe, store.get, store.get);

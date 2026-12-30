@@ -31,10 +31,10 @@ export function TaggingBoard({
   const drag = useRef<{ kind: "panel" | "panel-size" | "move" | "size"; id?: string; px: number; py: number; x: number; y: number; w: number; h: number } | null>(null);
   const picked = editing ? board.buttons.find((b) => b.id === selected) ?? null : null;
 
-  // First open: sit above the timeline, right of the media list.
+  // First open: the top-right corner of the monitor, clear of the centre of the picture. The user's own position is kept afterwards.
   useEffect(() => {
     if (board.panel.x >= 0 && board.panel.y >= 0) return;
-    onBoard({ ...board, panel: { ...board.panel, x: Math.max(8, window.innerWidth - board.panel.width - 300), y: Math.max(70, window.innerHeight - board.panel.height - 410) } });
+    onBoard({ ...board, panel: { ...board.panel, x: Math.max(8, window.innerWidth - board.panel.width - 12), y: 76 } });
   }, [board, onBoard]);
 
   const begin = (event: ReactPointerEvent<HTMLElement>, kind: "panel" | "panel-size" | "move" | "size", button?: TagButton) => {

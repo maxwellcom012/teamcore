@@ -13,6 +13,7 @@ import { isBroadcastKind } from "./broadcast-shapes";
 import { addPause, DEFAULT_PAUSE_SECONDS, MAX_PAUSE_SECONDS, patchPause, pausesOf, removePause, trackOffset, withoutTrackKey, withTrackKey } from "./timing";
 import { formatClock } from "../core/video/timecode";
 import { newId } from "./document";
+import { isTypingTarget } from "../core/shortcuts/registry";
 
 const LAYER_LABEL: Record<AnnotationLayer, string> = { ground: "Ground", above: "Above players", screen: "Screen" };
 
@@ -47,6 +48,24 @@ export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: Too
     <button className="icon-button" aria-label="Duplicate" type="button" disabled={!selection.length} onClick={() => dup(store)} title="Duplicate"><StudioIcon name="duplicate" /></button>
     <button className="icon-button" aria-label="Delete" type="button" disabled={!selection.length} onClick={() => store.apply(remove(selection))} title="Delete"><StudioIcon name="delete" /></button>
     {menu && createPortal(<div ref={menuRef} className="studio-context-menu tool-menu" role="menu" aria-label={`${menu.group.label} tools`} style={{ left: menu.x, top: menu.y }}><div className="context-heading">{menu.group.label}</div>{menu.group.tools.map(id => { const t = TOOLS.find(t => t.id === id)!; return <button type="button" role="menuitem" key={id} onClick={() => { onTool(id); setMenu(null); }}><StudioIcon name={id} /><span>{t.label}</span><kbd>{t.key.toUpperCase()}</kbd></button>; })}</div>, document.fullscreenElement ?? document.body)}
+  </div>;
+}
+
+/** The two properties changed most often, next to the tools: colour and thickness of the selection or the next graphic. */
+export function QuickStyle({ store, style, onStyle, tool, onMore }: { store: EditorStore; style: AnnotationStyle; onStyle: (s: AnnotationStyle) => void; tool: ToolId; onMore: () => void }) {
+  const { scene, selection } = useEditorState(store);
+  const selected = scene.annotations.filter((a) => selection.includes(a.id) && !a.locked);
+  if (tool === "select" && !selected.length) return null;
+  const current = selected[0]?.style ?? style;
+  const set = (patch: Partial<AnnotationStyle>) => {
+    onStyle({ ...style, ...patch });
+    if (selected.length) store.apply(update(selected.map((a) => a.id), (a) => ({ ...a, style: { ...a.style, ...patch } })));
+  };
+  return <div className="quick-style" role="group" aria-label={selected.length ? "Selected graphic style" : "Next graphic style"}>
+    <span className="quick-label">{selected.length ? `${selected.length} selected` : "Next graphic"}</span>
+    {PALETTE.map((color) => <button type="button" key={color} className={`swatch ${current.stroke === color ? "active" : ""}`} aria-label={`Colour ${color}`} aria-pressed={current.stroke === color} title={`Colour ${color}`} style={{ background: color }} onClick={() => set({ stroke: color })} />)}
+    <label title="Line thickness"><span>Width</span><input type="number" aria-label="Quick line thickness" min={1} max={30} value={current.strokeWidth} onChange={(e) => { const strokeWidth = Math.min(30, Math.max(1, e.target.valueAsNumber || 1)); set({ strokeWidth }); }} /></label>
+    <button type="button" className="ghost" aria-label="All graphic properties" title="All properties (Graphics panel)" onClick={onMore}><StudioIcon name="settings" size={15} /></button>
   </div>;
 }
 
@@ -379,8 +398,7 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (suspended) return;
-      const target = event.target as HTMLElement | null;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) return;
+      if (isTypingTarget(event.target)) return;
       const mod = event.ctrlKey || event.metaKey;
       const key = event.key.toLowerCase();
       if (mod && key === "z") {
@@ -404,7 +422,7 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
       } else if (event.key === "Escape") {
         store.select([]);
         onTool("select");
-      } else if (!mod && !event.altKey) {
+      } else if (!mod && !event.altKey && !event.shiftKey) {
         const tool = TOOLS.find((t) => t.key === key);
         if (tool) onTool(tool.id);
       }

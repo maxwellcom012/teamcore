@@ -1,7 +1,10 @@
 import { createPerformanceSettings } from "../core/performance/settings";
-import { PerformanceDashboard } from "./performance-panel";
+import { PerformanceDashboard, PerformanceMonitor } from "./performance-panel";
+import { ShortcutSheet } from "./shortcut-sheet";
+import { comboOf, isTypingTarget } from "../core/shortcuts/registry";
+import { matchesMediaFilter, mediaStatus, MEDIA_FILTER_NAMES, type MediaFilter } from "../core/proxy/status";
 import { ConfirmDialog, ContextMenu, type Confirmation, type MenuItem, type MenuTarget, type MenuAction } from "./context-menu";
-import { DEFAULT_LAYOUT, PRESET_NAMES, presetLayout, ResizeHandle, useWorkspace, WorkspaceControls, type WorkspacePreset } from "./workspace";
+import { DEFAULT_LAYOUT, PANEL_NAMES, PANEL_TABS, PANEL_TAB_NAMES, ResizeHandle, useWorkspace, WorkspaceControls, WorkspaceTabs, WORKSPACE_IDS, WORKSPACE_NAMES, type PanelTab } from "./workspace";
 import { useClipDrag } from "./clip-drag";
 import { ClipThumb, VideoThumb } from "./clip-thumb";
 import { sceneFile } from "../editor/scene-persistence";
@@ -71,7 +74,6 @@ export function Studio({
   const [processor, setProcessor] = useState<MediaProcessorStatus | null>(null);
   const [freezeMs, setFreezeMs] = useState(1000);
   const [fullscreen, setFullscreen] = useState(false);
-  const [panel, setPanel] = useState<"inspector" | "effects" | "settings" | "export">("inspector");
   const [chroma, setChroma] = useState(DEFAULT_CHROMA_KEY);
   const [exportStart, setExportStart] = useState(0);
   const [exportEnd, setExportEnd] = useState(15);
@@ -132,15 +134,24 @@ export function Studio({
   const [pitchMode, setPitchMode] = useState<PitchMode>("off");
   const [pitchSetup, setPitchSetup] = useState<PitchSetup>(DEFAULT_PITCH_SETUP);
   const [pitchGrid, setPitchGrid] = useState(false);
-  const openPitch = () => { setPanel("settings"); setLayout((current) => ({ ...current, inspector: true, focus: false })); };
+  const openPitch = () => showPanel("settings");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stageRef = useRef<Konva.Stage | null>(null);
   const textRef = useRef<HTMLInputElement | null>(null);
   const kv = useMemo(() => shellKeyValueStore(runtime.shell), [runtime]);
-  const { layout, setLayout } = useWorkspace(kv, session.userId, setError);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const { layout, setLayout, active: workspace, switchTo, reset: resetWorkspace } = useWorkspace(kv, session.userId, setError);
+  const panel = layout.panel;
+  /** Opens the side panel on one tab, in one layout update. */
+  const showPanel = useCallback((tab: PanelTab) => setLayout((current) => ({ ...current, panel: tab, inspector: true, focus: false })), [setLayout]);
+  const [settingsOpen, setSettingsOpen] = useState<false | string>(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [mediaQuery, setMediaQuery] = useState("");
+  const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
+  const [mediaInfo, setMediaInfo] = useState<string | null>(null);
+  const modalOpen = settingsOpen !== false || shortcutsOpen;
   const proxySettings = useMemo(() => createProxySettings(kv, session.userId), [kv, session.userId]);
   const proxies = useMemo(() => createProxyManager(kv, session.userId, proxySettings, runtime.proxyTransport ?? createNativeProxyTransport(), runtime.performance.resources), [kv, session.userId, proxySettings, runtime]);
+  const proxyState = useSyncExternalStore(proxies.subscribe, proxies.get, proxies.get);
   useEffect(() => { void proxies.load(); const stop = () => { void proxies.stop(); }; window.addEventListener("beforeunload", stop); return () => { window.removeEventListener("beforeunload", stop); void proxies.stop(); }; }, [proxies]);
   const performanceSettings = useMemo(() => createPerformanceSettings(kv, session.userId), [kv, session.userId]);
   useEffect(() => runtime.performance.configure(performanceSettings), [runtime, performanceSettings]);
@@ -269,8 +280,8 @@ export function Studio({
     if (!engine) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (settingsOpen || captureActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      if (modalOpen || captureActive.current || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (target && isTypingTarget(target)) return;
       const tags = activeTagsRef.current;
       if (tags.length && (event.key === " " || event.key === "Escape")) {
         event.preventDefault();
@@ -287,7 +298,7 @@ export function Studio({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [engine, finishTags, pressTag, settingsOpen]);
+  }, [engine, finishTags, pressTag, modalOpen]);
 
   const addTagButton = () => {
     const id = crypto.randomUUID();
@@ -330,7 +341,7 @@ export function Studio({
     };
   }, [clipKey, editor, kv, runtime]);
 
-  useEditorShortcuts(editor, setTool, settingsOpen);
+  useEditorShortcuts(editor, setTool, modalOpen);
   // Pause blocks: the picture stops on a frame while its graphics play.
   const hold = useMemo(createHoldStore, []);
   const pausesRun = useCallback(() => !captureActive.current, []);
@@ -471,7 +482,7 @@ export function Studio({
     return () => document.removeEventListener("fullscreenchange", sync);
   }, [runtime]);
 
-  usePlayerShortcuts(exporting || settingsOpen ? null : engine, freezeMs, () => void toggleFullscreen(), preferences.values);
+  usePlayerShortcuts(exporting || modalOpen ? null : engine, freezeMs, () => void toggleFullscreen(), preferences.values);
 
   const getOverlay = useCallback((size: { width: number; height: number }) => {
     if (engine && captureActive.current) flushSync(() => engine.store.set({ currentTime: videoRef.current?.currentTime ?? engine.currentTime() }));
@@ -524,7 +535,7 @@ export function Studio({
   const openClip = async (clip: LibraryClip) => {
     if (!engine || captureActive.current || engine.store.get().switchingSource) return;
     // A title slide has no footage: it is edited in the Export panel.
-    if (clip.slide) { setActiveClip(clip.id); setPanel("export"); setLayout((current) => ({ ...current, inspector: true, focus: false })); return; }
+    if (clip.slide) { setActiveClip(clip.id); showPanel("export"); return; }
     if (engine.store.get().file?.path !== clip.file.path) {
       const described = runtime.native ? await runtime.shell.openPath(clip.file.path) : null;
       if (described && !described.ok) return setError(described.error.userMessage);
@@ -561,7 +572,7 @@ export function Studio({
     if (!engine) return;
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      if (settingsOpen || captureActive.current || (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT"))) return;
+      if (modalOpen || captureActive.current || isTypingTarget(target) || event.ctrlKey || event.metaKey || event.altKey) return;
       if (event.key !== "[" && event.key !== "]") return;
       const time = engine.currentTime();
       if (event.key === "[") setExportStart(time);
@@ -577,7 +588,7 @@ export function Studio({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [engine, settingsOpen]);
+  }, [engine, modalOpen]);
 
   const exportVideo = async () => {
     if (!engine || !file || exporting || engine.store.get().switchingSource) return;
@@ -872,13 +883,12 @@ export function Studio({
   const menuActions: MenuAction[] = [];
   const action = (label: string, run: () => void, options: Partial<Omit<MenuItem, "label" | "run">> = {}) => menuActions.push({ label, run, ...options, disabled: exporting || !!options.disabled });
   const sep = () => menuActions.push({ separator: true });
-  const showPanel = (tab: typeof panel) => { setPanel(tab); setLayout({ ...layout, inspector: true, focus: false }); };
   let menuTitle: string | undefined;
   const selectedGraphic = context?.id ? editor.get().scene.annotations.find(a => a.id === context.id) : null;
   const contextClip = context?.id ? library.clips.find(c => c.id === context.id) : null;
   const contextSource = context?.region === "source" ? recent.find(e => e.path === context.id) : null;
   const contextFolder = context?.region === "folder" ? library.folders.find(f => f.id === context.id) : null;
-  const panelNames = { media: "Media library", inspector: "Inspector", timeline: "Timeline", tools: "Drawing tools", tagging: "Tagging board" } as const;
+  const panelNames = PANEL_NAMES;
   if (context?.region === "graphic" && selectedGraphic) {
     const ids = [selectedGraphic.id];
     menuTitle = selectedGraphic.kind.replace(/_/g, " ");
@@ -914,6 +924,7 @@ export function Studio({
     const use = sourceUse(library, contextSource.path);
     menuTitle = contextSource.name;
     action("Open video", () => void reopen(contextSource.path), { icon: "film", disabled: open || (!runtime.shell.canReopenByPath() && !sources.current.has(contextSource.path)) });
+    action("Media information", () => setMediaInfo(contextSource.key), { icon: "settings" });
     action(`Show only its clips (${use.clips})`, () => setSourceFilter(sourceFilter === contextSource.path ? null : contextSource.path), { checked: sourceFilter === contextSource.path, disabled: !use.clips && sourceFilter !== contextSource.path });
     sep();
     if (runtime.shell.canReopenByPath()) action("Find the moved file…", () => void relinkVideo(contextSource.path, contextSource.key), { disabled: open });
@@ -938,7 +949,7 @@ export function Studio({
     action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, { disabled: !file, icon: "pitch" });
     sep();
     action("Reset zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), { disabled: !file });
-    action("Focus on the video", () => setLayout({ ...layout, focus: !layout.focus }), { checked: layout.focus });
+    action("Focus on the video", () => setLayout({ ...layout, focus: !layout.focus }), { checked: layout.focus, hint: "Shift+F" });
     action("Full screen", () => void toggleFullscreen(), { checked: fullscreen, hint: "F" });
     sep();
     action("Import videos…", () => void openFile(), { icon: "import" });
@@ -967,20 +978,44 @@ export function Studio({
       if (filtering) action("Show all clips", () => { setClipQuery(""); setSourceFilter(null); });
       sep();
     }
-    for (const preset of Object.keys(PRESET_NAMES) as WorkspacePreset[]) action(`${PRESET_NAMES[preset]} workspace`, () => setLayout(presetLayout(layout, preset)));
+    WORKSPACE_IDS.forEach((id, index) => action(`${WORKSPACE_NAMES[id]} workspace`, () => switchTo(id), { checked: workspace === id, hint: `Ctrl+${index + 1}` }));
     sep();
     for (const key of ["media", "inspector", "timeline", "tools", "tagging"] as const) action(panelNames[key], () => setLayout({ ...layout, [key]: !layout[key] || layout.focus, focus: false }), { checked: layout[key] && !layout.focus });
     sep();
-    action("Reset workspace", () => setLayout({ ...DEFAULT_LAYOUT }));
-    action("Save workspace", () => void saveWorkspace(), { icon: "save" });
+    action("Focus on the video", () => setLayout({ ...layout, focus: !layout.focus }), { checked: layout.focus, hint: "Shift+F" });
+    action("Restore this workspace", resetWorkspace);
+    action("Keyboard shortcuts", () => setShortcutsOpen(true), { hint: "?" });
+    action("Save workspace", () => void saveWorkspace(), { icon: "save", hint: "Ctrl+S" });
   }
 
-  const panelShown = (tab: typeof panel) => panel === tab && layout.inspector && !layout.focus;
-  const togglePanel = (tab: typeof panel) => { const hide = panelShown(tab); setPanel(tab); setLayout({ ...layout, inspector: !hide, focus: false }); };
+  const panelShown = (tab: PanelTab) => panel === tab && layout.inspector && !layout.focus;
+  const togglePanel = (tab: PanelTab) => { const hide = panelShown(tab); setLayout({ ...layout, panel: tab, inspector: !hide, focus: false }); };
   const railButton = (icon: Parameters<typeof StudioIcon>[0]["name"], text: string, label: string, active: boolean, run: () => void, disabled = false) => (
     <button type="button" className={`rail-button ${active ? "active" : ""}`} aria-label={label} aria-pressed={active} title={label} disabled={disabled} onClick={run}><StudioIcon name={icon} size={20} /><span>{text}</span></button>
   );
   const activeSlide = library.clips.find((c) => c.id === activeClip && c.slide);
+  const activeClipName = library.clips.find((c) => c.id === activeClip && !c.slide)?.name ?? null;
+  const videoRows = recent.map((entry) => ({ entry, info: mediaStatus(proxyState.jobs, entry.key, sourceInfo[entry.path]?.missing === true) }));
+  const mediaNeedle = mediaQuery.trim().toLowerCase();
+  const shownVideos = videoRows.filter((row) => matchesMediaFilter(row.info.status, mediaFilter) && (!mediaNeedle || row.entry.name.toLowerCase().includes(mediaNeedle)));
+  const infoRow = mediaInfo ? videoRows.find((row) => row.entry.key === mediaInfo) ?? null : null;
+  const signOut = () => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); };
+
+  // Program-wide keys: workspaces, focus, shortcut sheet, settings, save, import.
+  const globalKeys = useRef<(event: KeyboardEvent) => void>(() => undefined);
+  globalKeys.current = (event) => {
+    if (modalOpen || confirm || captureActive.current) return;
+    const combo = comboOf(event);
+    const index = ["ctrl+1", "ctrl+2", "ctrl+3", "ctrl+4"].indexOf(combo);
+    if (index >= 0) { event.preventDefault(); switchTo(WORKSPACE_IDS[index]!); return; }
+    if (combo === "ctrl+s") { event.preventDefault(); void saveWorkspace(); return; }
+    if (combo === "ctrl+,") { event.preventDefault(); setSettingsOpen("general"); return; }
+    if (combo === "ctrl+i") { event.preventDefault(); void openFile(); return; }
+    if (isTypingTarget(event.target)) return;
+    if (combo === "?") { event.preventDefault(); setShortcutsOpen(true); }
+    else if (combo === "shift+f") { event.preventDefault(); setLayout((current) => ({ ...current, focus: !current.focus })); }
+  };
+  useEffect(() => { const onKey = (event: KeyboardEvent) => globalKeys.current(event); window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey); }, []);
 
   return (
     <div className={`shell ${fullscreen ? "theater" : ""} ${layout.focus ? "viewer-focus" : ""}`} ref={shellRef}
@@ -996,53 +1031,60 @@ export function Studio({
         <div className="tc-mark" role="img" aria-label="TeamCore Studio">TC</div>
         {railButton("film", "Media", "Media library", layout.media && !layout.focus, () => setLayout({ ...layout, media: !layout.media || layout.focus, focus: false }))}
         {railButton("board", "Tagging", "Tagging board", layout.tagging && !layout.focus, () => setLayout({ ...layout, tagging: !layout.tagging || layout.focus, focus: false }))}
+        {railButton("pen", "Tools", "Drawing tools", layout.tools && !layout.focus, () => setLayout({ ...layout, tools: !layout.tools || layout.focus, focus: false }))}
         <span className="rail-sep" />
-        {railButton("pen", "Graphics", "Graphics panel", panelShown("inspector"), () => togglePanel("inspector"))}
+        {railButton("layers", "Graphics", "Graphics panel", panelShown("inspector"), () => togglePanel("inspector"))}
         {railButton("sparkle", "Effects", "Effects panel", panelShown("effects"), () => togglePanel("effects"))}
         {railButton("pitch", "Pitch", "Pitch panel", panelShown("settings"), () => togglePanel("settings"))}
         {railButton("export", "Export", "Export panel", panelShown("export"), () => togglePanel("export"))}
+        {railButton("monitor", "Monitor", "Performance monitor", panelShown("monitor"), () => togglePanel("monitor"))}
         <span className="spacer" />
-        {railButton("settings", "Settings", "Settings Center", settingsOpen, () => setSettingsOpen(true), exporting)}
-        {railButton("save", "Save", "Save workspace", false, () => void saveWorkspace(), exporting)}
-        {railButton("logout", "Sign out", "Sign out", false, () => { if (activeTagsRef.current.length) return setError("End the recording with Space before signing out."); void saveWorkspace().then(saved => { if (saved) onSignOut(); }); }, exporting)}
+        {railButton("keyboard", "Keys", "Keyboard shortcuts (?)", shortcutsOpen, () => setShortcutsOpen(true))}
+        {railButton("settings", "Settings", "Settings Center (Ctrl + ,)", settingsOpen !== false, () => setSettingsOpen("general"), exporting)}
+        {railButton("save", "Save", "Save workspace (Ctrl + S)", false, () => void saveWorkspace(), exporting)}
+        {railButton("logout", "Sign out", "Sign out", false, signOut, exporting)}
       </nav>
       <header className="topbar">
-        <div className="brand"><strong>TeamCore Studio</strong><small>Video analysis &amp; telestration</small></div>
+        <div className="project-crumb" title={file?.path ?? "Import a match video to start"}><strong>{file?.name ?? "No video open"}</strong><small>{recent.length} {recent.length === 1 ? "video" : "videos"} · {library.clips.length} {library.clips.length === 1 ? "clip" : "clips"}</small></div>
         <span className="header-divider" />
-        <button type="button" onClick={() => void openFile()} disabled={!engine || exporting || importing}>
-          <StudioIcon name="import" size={16} /> {importing ? "Importing…" : "Import videos"}
-        </button>
-        <WorkspaceControls layout={layout} onLayout={setLayout} />
-        <button type="button" aria-pressed={layout.focus} onClick={() => setLayout({ ...layout, focus: !layout.focus })}><StudioIcon name="focus" size={16} /> {layout.focus ? "Restore panels" : "Focus video"}</button>
+        <WorkspaceTabs active={workspace} onSwitch={switchTo} />
+        <WorkspaceControls layout={layout} onLayout={setLayout} onReset={resetWorkspace} />
         <span className="spacer" />
-        {engine && <ProxyPlayback performance={runtime.performance} manager={proxies} engine={engine} blocked={exporting || importing || activeTags.length > 0} onError={setError} />}
-        <span className="local-pill"><span className="dot on" /> ON THIS COMPUTER</span>
-        <button className="primary export-top" disabled={!file || exporting} onClick={() => { setPanel("export"); setLayout({ ...layout, inspector: true, focus: false }); }}><StudioIcon name="export" size={16} /> {exporting ? "Exporting…" : "Export"}</button>
+        <button type="button" aria-label="Import videos" title="Import videos (Ctrl + I)" onClick={() => void openFile()} disabled={!engine || exporting || importing}>
+          <StudioIcon name="import" size={15} /> {importing ? "Importing…" : "Import"}
+        </button>
+        <button type="button" aria-pressed={layout.focus} title="Hide every panel around the video (Shift + F)" onClick={() => setLayout({ ...layout, focus: !layout.focus })}><StudioIcon name="focus" size={15} /> {layout.focus ? "Restore panels" : "Focus video"}</button>
+        <button className="primary export-top" disabled={!file || exporting} onClick={() => showPanel("export")}><StudioIcon name="export" size={15} /> {exporting ? "Exporting…" : "Export"}</button>
         <span className="avatar" title={session.email ?? session.userId} aria-label={`Signed in as ${session.email ?? session.userId}`}>{(session.email ?? "U").slice(0, 1).toUpperCase()}</span>
       </header>
 
       <div className="body">
-        <aside className="media-sidebar" data-context="media" style={{ display: layout.media && !layout.focus ? undefined : "none" }}>
-                    <button className="import-tile" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={24} /><strong>{importing ? "Importing…" : "Import match videos"}</strong><span>Choose files, or drop them on the window</span></button>
+        {layout.media && !layout.focus && <aside className="media-sidebar" data-context="media">
           <section className="source-bin" aria-label="Match videos">
-            <div className="panel-heading"><StudioIcon name="film" /><span>Match videos</span><span className="muted">{recent.length}</span></div>
-            {recent.length === 0 ? <p className="hint">Every video you import is kept here. Cut clips from any of them and join them in one export.</p> : recent.map((entry) => {
+            <div className="panel-heading"><StudioIcon name="film" /><span>Match videos</span><span className="muted">{recent.length}</span><button type="button" className="ghost heading-action" aria-label="Import match videos" title="Import videos (Ctrl + I)" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={14} /></button></div>
+            {recent.length === 0 && <button className="import-tile" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={22} /><strong>{importing ? "Importing…" : "Import match videos"}</strong><span>Choose files, or drop them on the window</span></button>}
+            {recent.length > 1 && <div className="clip-search"><input type="search" aria-label="Search videos" placeholder="Search videos…" value={mediaQuery} onChange={(e) => setMediaQuery(e.target.value)} /></div>}
+            {recent.length > 0 && <div className="filter-chips" role="group" aria-label="Filter videos by status">{(Object.keys(MEDIA_FILTER_NAMES) as MediaFilter[]).map((key) => { const count = videoRows.filter((row) => matchesMediaFilter(row.info.status, key)).length; return <button type="button" key={key} aria-pressed={mediaFilter === key} className={mediaFilter === key ? "active" : ""} disabled={key !== "all" && !count && mediaFilter !== key} onClick={() => setMediaFilter(key)}>{MEDIA_FILTER_NAMES[key]}<span>{count}</span></button>; })}</div>}
+            {shownVideos.map(({ entry, info }) => {
               const use = sourceUse(library, entry.path);
               const reachable = runtime.shell.canReopenByPath() || sources.current.has(entry.path);
-              const missing = sourceInfo[entry.path]?.missing === true;
+              const missing = info.status === "missing";
               const active = file?.path === entry.path;
               return (
                 <div key={entry.key} className={`source-card ${active ? "active" : ""} ${missing ? "missing" : ""}`} data-context="source" data-context-id={entry.path}>
                   <button type="button" className="source-open" aria-label={`Open ${entry.name}`} aria-current={active} disabled={exporting || importing || video.switchingSource || !reachable || missing} title={missing ? "This file was moved or deleted. Right-click to find it again." : reachable ? entry.path : "Import this file again in the browser preview"} onClick={() => void reopen(entry.path)}>
                     <VideoThumb performance={runtime.performance} url={missing ? null : sourceUrl(entry.path)} time={Math.min(entry.durationSeconds * 0.1, 30)} id={entry.key} />
-                    <span className="source-text"><strong>{entry.name}</strong><small>{missing ? "File not found" : `${formatClock(entry.durationSeconds)} · ${entry.height}p`}</small></span>
+                    <span className="source-text"><strong>{entry.name}</strong><small>{formatClock(entry.durationSeconds)} · {entry.height}p</small><span className={`status-chip ${info.status}`}>{info.label}</span></span>
                   </button>
                   <button type="button" className={`source-count ${sourceFilter === entry.path ? "on" : ""}`} aria-pressed={sourceFilter === entry.path} aria-label={`Show only clips from ${entry.name}`} disabled={!use.clips && sourceFilter !== entry.path} title="Show only the clips cut from this video" onClick={() => setSourceFilter(sourceFilter === entry.path ? null : entry.path)}>{use.clips}</button>
                 </div>
               );
             })}
+            {recent.length > 0 && !shownVideos.length && <p className="folder-empty">No video matches this filter.</p>}
           </section>
-          <ProxyLibrary manager={proxies} settings={proxySettings} entries={recent} engine={engine} blocked={exporting || importing || video.switchingSource || activeTags.length > 0} onError={setError} />
+          <details className="proxy-manager"><summary><span>Proxy manager</span><span className="muted">{proxyState.jobs.filter((j) => j.state === "Processing").length} running · {proxyState.jobs.filter((j) => j.state === "Queued").length} queued</span></summary>
+            <ProxyLibrary manager={proxies} settings={proxySettings} entries={recent} engine={engine} blocked={exporting || importing || video.switchingSource || activeTags.length > 0} onError={setError} onConfirm={setConfirm} />
+          </details>
           <section className="clip-library" aria-label="Clip folders" data-context="media">
             <div className="panel-heading"><StudioIcon name="layers" /><span>Clips</span><span className="muted">{ticked.length}/{library.clips.length} ticked</span></div>
             <div className="clip-search">
@@ -1096,13 +1138,11 @@ export function Studio({
               <button type="submit" disabled={exporting || !newFolder.trim()}>Add</button>
             </form>
           </section>
-
-          <div className="local-note"><span className="dot on" /><div><strong>Your footage stays yours.</strong><p>Videos and projects stay on this computer. Nothing is uploaded.</p></div></div>
-        </aside>
+        </aside>}
 
         {layout.media && !layout.focus && <ResizeHandle label="Resize media library" value={layout.mediaWidth} min={170} max={480} initial={DEFAULT_LAYOUT.mediaWidth} onChange={mediaWidth => setLayout({ ...layout, mediaWidth })} />}
-        <aside className="inspector-sidebar" data-context="panels" style={{ display: layout.inspector && !layout.focus ? undefined : "none" }}>
-          <div className="panel-tabs" role="tablist" aria-label="Workspace panels">{(["inspector", "effects", "settings", "export"] as const).map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setPanel(tab)}>{tab === "inspector" ? "Graphics" : tab[0].toUpperCase() + tab.slice(1)}</button>)}</div>
+        {layout.inspector && !layout.focus && <aside className="inspector-sidebar" data-context="panels">
+          <div className="panel-tabs" role="tablist" aria-label="Side panel">{PANEL_TABS.map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setLayout({ ...layout, panel: tab })}>{PANEL_TAB_NAMES[tab]}</button>)}<button type="button" className="ghost panel-close" aria-label="Hide side panel" title="Hide side panel" onClick={() => setLayout({ ...layout, inspector: false })}>×</button></div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
           {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><PausePanel store={editor} engine={engine} /><LayersPanel store={editor} engine={engine} /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
@@ -1151,14 +1191,15 @@ export function Studio({
           </div>
 
           </>}
+          {panel === "monitor" && <PerformanceMonitor manager={runtime.performance} proxies={proxies} onSettings={() => setSettingsOpen("hardware")} />}
           {engine && <EngineError engine={engine} />}
           </div>
-        </aside>
+        </aside>}
 
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
-          <div className="viewer-heading"><div><span className="section-title">PREVIEW MONITOR</span><span className="viewer-filename">{file?.name ?? "Untitled session"}</span></div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); setPanel("inspector"); }} store={editor} /></div>
+          <div className="viewer-heading"><div><span className="viewer-filename">{activeClipName ?? file?.name ?? "No video open"}</span>{activeClipName && <span className="muted">clip · {file?.name}</span>}</div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -1215,6 +1256,7 @@ export function Studio({
                 freezeMs={freezeMs}
                 onFreezeMs={setFreezeMs}
                 preferences={preferences.values}
+                source={<ProxyPlayback performance={runtime.performance} manager={proxies} engine={engine} blocked={exporting || importing || activeTags.length > 0} onError={setError} />}
               />
             </div>
           )}
@@ -1235,21 +1277,19 @@ export function Studio({
         />
       )}
 
-      {settingsOpen && <SettingsCenter performanceSettings={performanceSettings} proxySettings={proxySettings} proxies={proxies} app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
+      {settingsOpen !== false && <SettingsCenter initialSection={settingsOpen} tagButtons={board.buttons} workspace={workspace} onWorkspace={switchTo} onResetWorkspace={resetWorkspace} performanceSettings={performanceSettings} proxySettings={proxySettings} proxies={proxies} app={appSettings} project={projectSettings} runtime={runtime} layout={layout} onLayout={setLayout} onClose={() => setSettingsOpen(false)} onOpenPanel={showPanel} onSave={() => void saveWorkspace()} />}
+      {shortcutsOpen && <ShortcutSheet tagButtons={board.buttons} onClose={() => setShortcutsOpen(false)} />}
+      {infoRow && <MediaInfo entry={infoRow.entry} status={infoRow.info} clips={sourceUse(library, infoRow.entry.path).clips} proxy={proxies.latest(infoRow.entry.key)} onClose={() => setMediaInfo(null)} />}
       <ContextMenu target={context} title={menuTitle} actions={menuActions} onClose={closeContext} />
       <ConfirmDialog ask={confirm} onClose={() => setConfirm(null)} />
       {drag.layer}
       {error && <div className="studio-toast" role="alert"><span>{error}</span><button type="button" className="ghost" aria-label="Dismiss message" onClick={() => setError(null)}>×</button></div>}
       {dropping && <div className="drop-overlay" role="status"><StudioIcon name="import" size={40} /><strong>Drop to import</strong><span>Videos are added to this project's library</span></div>}
       <footer className="statusbar"><PerformanceDashboard manager={runtime.performance} proxies={proxies} /><span role="status">{saveStatus}</span>
-        <span className={`dot ${runtime.native ? "on" : ""}`} />
-        {runtime.native ? "Desktop window" : "Browser preview"}
-        <span>·</span>
-        <span>Local files {capabilities.localFileAccess ? "ready" : "unavailable"}</span>
-        <span>·</span>
+        <span className="spacer" />
+        <span><span className={`dot ${runtime.native ? "on" : ""}`} /> {runtime.native ? "Desktop window" : "Browser preview"}</span>
         <span>Video processing {processor?.available ? `ready (${processor.version ?? "FFmpeg"})` : "not installed"}</span>
-        <span>·</span>
-        <span>Videos and projects: this computer only</span>
+        <span title="Videos, clips, drawings and settings stay on this computer. Nothing is uploaded.">Local only</span>
       </footer>
     </div>
   );
@@ -1275,16 +1315,17 @@ import { useEditorState } from "../editor/editor-stage";
 import { EditorStage, type PitchMode } from "../editor/editor-stage";
 import { PitchPanel } from "./pitch-panel";
 import { activeCalibration, DEFAULT_PITCH_SETUP, type PitchSetup } from "../editor/pitch-calibration";
-import { LayersPanel, PausePanel, PropertiesPanel, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
+import { LayersPanel, PausePanel, PropertiesPanel, QuickStyle, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
+import { MediaInfo } from "./media-info";
 import { autosaveScene, loadScene } from "../editor/scene-persistence";
 import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";
 
 /** Always-visible state of the pitch reading at the current moment; opens the pitch panel. */
 function PitchChip({ store, engine, onOpen }: { store: EditorStore; engine: VideoEngine; onOpen: () => void }) {
-  const { frame, frameRate } = useVideoState(engine.store);
   const { scene } = useEditorState(store);
-  const read = !!activeCalibration(scene.calibrations, frame, frameRate);
-  return <button type="button" className={`pitch-chip ${read ? "on" : ""}`} onClick={onOpen} title="Pitch reading">{read ? "PITCH READ" : "PITCH NOT READ"}</button>;
+  const select = useCallback((state: import('../core/video/video-store').VideoState) => ({ read: !!activeCalibration(scene.calibrations, state.frame, state.frameRate) }), [scene.calibrations]);
+  const { read } = useVideoSelection(engine.store, select);
+  return <button type="button" className={`pitch-chip ${read ? "on" : ""}`} onClick={onOpen} title="Pitch reading at this moment · open the Pitch panel">{read ? "PITCH READ" : "PITCH NOT READ"}</button>;
 }
 
 function RecordingBadges({ engine, tags, board }: { engine: VideoEngine; tags: readonly ActiveTag[]; board: TagBoard }) {

@@ -1,3 +1,12 @@
+## Desktop Studio — Phase 4: professional UI/UX and workflow — 30 December 2026
+- [x] Audit before redesign (desktop/docs/phase-4-audit.md) with before screenshots.
+- [x] One design-system layer; compact shell; single-row transport with speed, total time and source chip.
+- [x] Four separately remembered workspaces with persistence and old-layout migration; Monitor panel.
+- [x] Central shortcut catalogue, searchable sheet (?), conflict detection, new documented keys.
+- [x] Media library status chips, search, filters, media information; proxy manager collapsed with in-app confirmation.
+- [x] Verified locally: 213 desktop tests, desktop and web typecheck, production bundle, 20 Chromium checks. Report: desktop/docs/phase-4-engineering-report.md.
+- [ ] Installed Windows/WebView2 validation with real footage and a long session (desktop/docs/phase-4-windows-testing.md) — needs a Windows device. Not done: docking, key remapping, removal of superseded CSS layers, light-theme visual review. No installer built; do not start Phase 5.
+
 ## Desktop Studio — Phase 3: adaptive performance manager
 - [x] Audit and document settings/player/proxy/FFmpeg/native integration and limitations.
 - [x] Native system/application monitoring and decoder capability testing; unavailable metrics explicit.

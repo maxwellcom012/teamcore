@@ -3,3 +3,7 @@
 - Desktop proxies live in `src/core/proxy` and the isolated Rust `src-tauri/proxy` crate; durable jobs use the shell store, while only the native service owns managed-cache writes/deletion and FFmpeg cancellation, so previews never replace canonical original media or export inputs.
 
 - Performance decisions live in `src/core/performance` and its service manager; native samples stay separate from playback metrics and proxy/thumbnail/metadata producers share resource admission, never a replacement durable proxy queue — prevents competing workers and fabricated hardware claims.
+
+- Shell chrome is styled only by the final "Phase 4 design system" layer of `src/styles.css` (same token names); layout lives in `src/ui/workspace.tsx` as one versioned document with a separate layout per workspace, and the side-panel tab is part of that layout — so panels, presets and persistence cannot drift.
+
+- Every keyboard shortcut is listed in `src/core/shortcuts/registry.ts` and every key handler uses its `isTypingTarget`; the sheet, Settings and conflict checks read that catalogue, so documented keys cannot differ from real ones.
