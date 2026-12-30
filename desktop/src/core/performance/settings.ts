@@ -32,6 +32,6 @@ export function effectiveProfile(s: PerformanceSettings) {
 }
 export function createPerformanceSettings(kv: KeyValueStore, userId: string) {
   const store = createSettingsStore(kv, `settings/performance-${userId}.json`, performanceFields, PERFORMANCE_DEFAULTS);
-  return { ...store, async load() { await store.load(); /* Invalid threshold combinations are never used. */ }, apply(value: PerformanceSettings) { return store.apply(performanceSchema.parse(value)); } };
+  return { ...store, async load() { await store.load(); /* Invalid threshold combinations are never used. */ }, async apply(value: PerformanceSettings) { return store.apply(performanceSchema.parse(value)); } };
 }
 export type PerformanceSettingsStore = ReturnType<typeof createPerformanceSettings>;

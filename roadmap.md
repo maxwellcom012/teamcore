@@ -1,10 +1,10 @@
 ## Desktop Studio — Phase 3: adaptive performance manager
-- [ ] Audit and document settings/player/proxy/FFmpeg/native integration and limitations.
-- [ ] Native system/application monitoring and decoder capability testing; unavailable metrics explicit.
-- [ ] Persisted profiles, hysteresis, centralized resource admission extending existing proxy queue.
-- [ ] Playback integration, shared thumbnail/metadata scheduling and bounded preview workload.
-- [ ] Performance & Hardware settings and compact dashboard.
-- [ ] Rust/TypeScript/regression tests, desktop production bundle and browser integration checks.
+- [x] Audit and document settings/player/proxy/FFmpeg/native integration and limitations.
+- [x] Native system/application monitoring and decoder capability testing; unavailable metrics explicit.
+- [x] Persisted profiles, hysteresis, centralized resource admission extending existing proxy queue.
+- [x] Playback integration, shared thumbnail/metadata scheduling and bounded preview workload.
+- [x] Performance & Hardware settings and compact dashboard.
+- [x] Rust/TypeScript/regression tests, desktop production bundle and browser integration checks.
 - [ ] Engineering report with exact implementation SHA and explicit Windows acceptance checklist.
 - [ ] Installed Windows/WebView2 real-footage validation (requires Windows device; not available in Linux).
 

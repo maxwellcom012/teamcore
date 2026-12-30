@@ -22,7 +22,7 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
   let engine: VideoEngine | null = null; let proxies: ProxyManager | null = null; let blocked = () => false;
   let lastSource: object | null = null; let autoAdopted = false; let failedPath: string | null = null;
   let switching = false; let lastSwitch = -Infinity; let generation = 0; let nativeBusy = false;
-  let timer: ReturnType<typeof setTimeout> | null = null; let running = false;
+  let timer: ReturnType<typeof setTimeout> | null = null; let running = false; let runEpoch = 0;
   let previous: { at: number; source: string; presented: number | null; total: number | null; dropped: number | null } | null = null;
   const policy = () => { const profile = effectiveProfile(snapshot.settings); resources.update({ pressure: snapshot.decision.pressure, adaptive: snapshot.settings.adaptive, playing: !!engine && (engine.store.get().playing || engine.store.get().switchingSource), concurrency: profile.concurrency, playbackPriority: snapshot.settings.backgroundPriority === 'playback', logicalCores: snapshot.system?.logicalCores ?? snapshot.hardware?.cpu.logicalCores ?? null, availableBytes: snapshot.system?.availableMemoryBytes ?? null }); };
   const playback = (now: number): PlaybackSample => {
@@ -109,7 +109,7 @@ export function createPerformanceManager(native: NativePerformance, logger: Logg
         await adapt(now);
       } finally { nativeBusy = false; }
     },
-    start() { if (running) return () => {}; running = true; const tick = async () => { if (!running) return; await manager.sample().catch(e => logger.warn('Adaptive tick failed safely', { detail: String(e) })); if (running) timer = setTimeout(() => void tick(), snapshot.settings.sampleMs); }; void tick(); return () => { running = false; if (timer) clearTimeout(timer); timer = null; }; },
+    start() { if (running) return () => {}; running = true; const epoch = ++runEpoch; const tick = async () => { if (!running || epoch !== runEpoch) return; await manager.sample().catch(e => logger.warn('Adaptive tick failed safely', { detail: String(e) })); if (running && epoch === runEpoch) timer = setTimeout(() => void tick(), snapshot.settings.sampleMs); }; void tick(); return () => { running = false; runEpoch++; if (timer) clearTimeout(timer); timer = null; }; },
   };
   return manager;
 }
