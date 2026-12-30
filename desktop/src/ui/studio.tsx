@@ -811,10 +811,13 @@ export function Studio({
       editor.end();
       const scene = editor.get().scene;
       if (scene.clipKey !== "none") await kv.write(sceneFile(scene.clipKey), JSON.stringify(scene));
+      const revision = timeline.get().revision;
       await kv.write(`library/${session.userId}.json`, JSON.stringify(library));
+      await kv.write(`project/${session.userId}.json`, serializeProjectSnapshot(library, timelineDoc));
       await kv.write(`tagging/${session.userId}.json`, JSON.stringify(boardRef.current));
       await kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current));
       await runtime.mediaIndex.flush();
+      timeline.markSaved(revision);
       setSaveStatus("Workspace saved locally");
       return true;
     } catch { setError("Your workspace could not be saved. Keep the program open and try Save workspace again."); return false; }

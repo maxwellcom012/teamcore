@@ -240,7 +240,15 @@ export function splitClip(library: ClipLibrary, id: string, time: number, newId:
   if (!clip) return library;
   if (!Number.isFinite(time) || time - clip.start < 0.5 || clip.end - time < 0.5) throw new Error("Split inside the clip, leaving at least half a second on each side.");
   if (library.clips.some(c => c.id === newId)) throw new Error("The new clip id already exists.");
-  return { ...library, clips: library.clips.flatMap(c => c.id === id ? [{ ...c, end: time, name: c.name + " A" }, { ...c, id: newId, start: time, name: c.name + " B" }] : [c]) };
+  const splitFrame = clip.timing?.basis === "frame" ? clip.timing.startFrame + Math.round((time - clip.start) * clip.timing.frameRate) : null;
+  const timing = splitFrame == null || clip.timing?.basis !== "frame" ? null : {
+    first: { ...clip.timing, endFrameExclusive: splitFrame },
+    second: { ...clip.timing, startFrame: splitFrame },
+  };
+  return { ...library, clips: library.clips.flatMap(c => c.id === id ? [
+    { ...c, end: time, name: c.name + " A", ...(timing ? { timing: timing.first } : {}) },
+    { ...c, id: newId, start: time, name: c.name + " B", ...(timing ? { timing: timing.second } : {}) },
+  ] : [c]) };
 }
 
 /** Where a dragged clip is let go: beside another clip, or on a folder. */

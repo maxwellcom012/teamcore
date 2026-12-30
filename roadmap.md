@@ -1,3 +1,13 @@
+## Desktop Studio — Phase 5: advanced editing and timeline engine — 30 December 2026
+- [x] Audit the existing coding timeline, clip library, editor history, playback engine, persistence and native export before editing (desktop/docs/phase-5-audit.md).
+- [x] Versioned timeline document for markers, marker categories, playlists, playlist descriptions/order/gaps, track visibility/lock/height/order and snapping.
+- [x] Real timeline store with bounded data-snapshot undo/redo, recovery snapshot and legacy-library migration; explicit frame-based ranges with time-based fallback.
+- [x] Continuous viewport zoom/pan, playhead reveal, snapping, track controls, marker editing and playlist lane integrated with the existing engine.
+- [x] Playlist playback through the existing VideoEngine and playlist export through the existing FFmpeg runner; ffprobe validates each completed output.
+- [x] Centralized timeline shortcuts and shared graphics/timeline undo routing; no additional video/audio track controls are shown because the current engine does not support them.
+- [x] Local verification: 226 desktop tests, desktop typecheck, Vite production build and seven Chromium interaction checks (including two-clip playlist transition and save/reload recovery). No native Windows packaged-app or real-match export acceptance claimed.
+- [ ] Installed Windows/WebView2 and real football-footage acceptance, including playlist transitions, long-session recovery and output probing on the target device. macOS remains deferred. Do not start Phase 6.
+
 ## Desktop Studio — Phase 4: professional UI/UX and workflow — 30 December 2026
 - [x] Audit before redesign (desktop/docs/phase-4-audit.md) with before screenshots.
 - [x] One design-system layer; compact shell; single-row transport with speed, total time and source chip.
@@ -5,7 +15,7 @@
 - [x] Central shortcut catalogue, searchable sheet (?), conflict detection, new documented keys.
 - [x] Media library status chips, search, filters, media information; proxy manager collapsed with in-app confirmation.
 - [x] Verified locally: 213 desktop tests, desktop and web typecheck, production bundle, 20 Chromium checks. Report: desktop/docs/phase-4-engineering-report.md.
-- [ ] Installed Windows/WebView2 validation with real footage and a long session (desktop/docs/phase-4-windows-testing.md) — needs a Windows device. Not done: docking, key remapping, removal of superseded CSS layers, light-theme visual review. No installer built; do not start Phase 5.
+- [ ] Installed Windows/WebView2 validation with real footage and a long session (desktop/docs/phase-4-windows-testing.md) — needs a Windows device. Not done: docking, key remapping, removal of superseded CSS layers, light-theme visual review. No installer built; Phase 5 was later explicitly approved and is tracked above.
 
 ## Desktop Studio — Phase 3: adaptive performance manager
 - [x] Audit and document settings/player/proxy/FFmpeg/native integration and limitations.

@@ -7,3 +7,5 @@
 - Shell chrome is styled only by the final "Phase 4 design system" layer of `src/styles.css` (same token names); layout lives in `src/ui/workspace.tsx` as one versioned document with a separate layout per workspace, and the side-panel tab is part of that layout — so panels, presets and persistence cannot drift.
 
 - Every keyboard shortcut is listed in `src/core/shortcuts/registry.ts` and every key handler uses its `isTypingTarget`; the sheet, Settings and conflict checks read that catalogue, so documented keys cannot differ from real ones.
+
+- Timeline markers, playlists, track state and clip history live in `src/core/timeline`; the UI and export consume its document/store and the existing video engine/export planner, so no second playback clock, playlist clip model or timeline-specific timing rule can diverge.

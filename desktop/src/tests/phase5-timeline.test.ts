@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addClip, EMPTY_LIBRARY, patchClip } from "../services/export/clip-library";
+import { addClip, EMPTY_LIBRARY, patchClip, retimeClip, splitClip } from "../services/export/clip-library";
 import { addClipsToPlaylist, addMarker, createPlaylist, createTimelineDocument, markersForSource, movePlaylistClip, moveTrack, patchMarker, patchPlaylist, patchTrack, playlistClips, playlistFileName, removeMarker, removePlaylistClip, restoreProjectSnapshot, restoreTimeline, serializeProjectSnapshot, setActivePlaylist, syncTracks } from "../core/timeline/model";
 import { createTimelineStore } from "../core/timeline/store";
 import { fitViewport, frameRange, panViewport, rangeWithBasis, revealTime, snapRange, snapTime, timeRange, zoomViewport } from "../core/timeline/time";
@@ -105,5 +105,12 @@ describe("phase 5 real timeline history", () => {
     store.redo();
     store.commitDocument("New playlist", (doc) => createPlaylist(doc, { id: "p", name: "New" }));
     expect(store.get().canRedo).toBe(false);
+  });
+  it("splits frame-based clips at the same frame boundary", () => {
+    const timed = retimeClip(library(), "a", { start: 10, end: 12 }, { basis: "frame", frameRate: 30, startFrame: 300, endFrameExclusive: 360 });
+    const split = splitClip(timed, "a", 11, "split");
+    expect(split.clips[0]!.timing).toEqual({ basis: "frame", frameRate: 30, startFrame: 300, endFrameExclusive: 330 });
+    expect(split.clips[1]!.timing).toEqual({ basis: "frame", frameRate: 30, startFrame: 330, endFrameExclusive: 360 });
+    expect(split.clips[0]!.end).toBe(11);
   });
 });
