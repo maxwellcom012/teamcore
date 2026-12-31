@@ -3,6 +3,7 @@ import type { KeyValueStore } from "../services/video/media-index";
 import type { Logger } from "../core/logger";
 import type { EditorStore } from "./document";
 import { emptyScene } from "./document";
+import { restoreSceneMotion } from "./motion";
 
 function hash(text: string): string {
   let h = 0x811c9dc5;
@@ -23,7 +24,8 @@ export async function loadScene(kv: KeyValueStore, clipKey: string, logger: Logg
     if (!raw) return emptyScene(clipKey);
     const parsed = JSON.parse(raw) as AnnotationScene;
     if (parsed.clipKey !== clipKey || !Array.isArray(parsed.annotations)) return emptyScene(clipKey);
-    return { ...emptyScene(clipKey), ...parsed };
+    // Scenes saved before animations existed have no motion data and stay valid static graphics.
+    return restoreSceneMotion({ ...emptyScene(clipKey), ...parsed });
   } catch (cause) {
     logger.warn("Saved drawings could not be read; starting empty", cause);
     return emptyScene(clipKey);

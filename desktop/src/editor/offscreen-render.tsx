@@ -10,6 +10,7 @@ import { AnnotationNode } from "./editor-stage";
 import { StageDim } from "./broadcast-shapes";
 import { dimSources, groundItems, topItems, type RenderItem } from "./materials";
 import { posed } from "./timing";
+import { poseAt } from "./motion";
 
 /** Moment a picture is drawn for: presentation time, and the video frame followed graphics are placed at. */
 export interface RenderClock { readonly time: number; readonly fps: number; readonly frame?: number }
@@ -34,9 +35,11 @@ export async function renderAnnotationsFrames(
       const placed = clock?.frame == null ? annotations : annotations.map(a => posed(a, clock.frame!));
       const under = pass === "top" ? [] : groundItems(placed);
       const over = pass === "ground" ? [] : topItems(placed);
-      const phaseOf = (a: Annotation) => clock ? entrancePhase(a,clock.time,clock.fps) : 1;
-      const dims = pass === "ground" ? [] : dimSources(placed).map(a => ({ a,phase:phaseOf(a),view:viewFor(a,views) }));
-      const node = ({ a, part }: RenderItem) => <AnnotationNode key={`${a.id}:${part}`} a={a} part={part} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a,views)} phase={phaseOf(a)} time={clock?.time} />;
+      // Same rule as the editor: animation data decides the pose; older graphics keep their timed entrance.
+      const poseOf = (a: Annotation) => clock ? poseAt(a,clock.time,clock.fps) : null;
+      const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : clock ? entrancePhase(a,clock.time,clock.fps) : 1; };
+      const dims = pass === "ground" ? [] : dimSources(placed).map(a => ({ a,phase:phaseOf(a) * (poseOf(a)?.opacity ?? 1),view:viewFor(a,views) }));
+      const node = ({ a, part }: RenderItem) => <AnnotationNode key={`${a.id}:${part}`} a={a} part={part} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a,views)} phase={phaseOf(a)} pose={poseOf(a)} time={clock?.time} />;
       flushSync(() => root.render(<Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}><Layer listening={false}>{under.map(node)}{dims.length > 0 && <StageDim sources={dims} W={reference.width} H={reference.height} />}{over.map(node)}</Layer></Stage>));
       const stage = stageRef.current;
       if (!stage) throw new Error("The drawings could not be prepared for export.");

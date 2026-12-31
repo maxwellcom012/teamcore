@@ -5,6 +5,7 @@ import type { ExportJob } from "./clip-library";
 import { isLive, loopPeriod, MOTION_FPS, needsTopPass } from "../../editor/materials";
 import { clipPieces, isTracked, pausesOf, piecesDuration, presentedScene, TRACK_FPS, type ClipPiece } from "../../editor/timing";
 import type { SequenceClip, SlideCard } from "./sequence";
+import { ANIMATION_FPS, stretchBehaviour } from "../../editor/motion";
 import {
   concatArgs, concatList, encoderProbeArgs, fitPicture, outputFrameRate, overlayIntervals, probeArgs, parseProbe, progressSeconds, segmentArgs, slideArgs,
   type EncoderChoice, type KeyPlan, type OverlayFile, type SourceInfo,
@@ -177,7 +178,24 @@ export async function runExport(
             stop();
             const prefix = `clip${index}${k ? `p${k}` : ""}-${n}-${layer}`;
             const follows = piece.kind === "play" && shown.some(isTracked);
-            if ((follows || shown.some(isLive)) && deps.renderMotion) {
+            // Animation data: is this stretch still, repeating, or different at every moment?
+            const behaviour = stretchBehaviour(shown, piece.present + interval.from, piece.present + interval.to, sceneRate);
+            const livePeriod = loopPeriod(shown);
+            // Two repeating motions only share one cycle when the longer is a whole number of the shorter.
+            const cycles = typeof behaviour === "number" && livePeriod > 0 ? Math.max(behaviour, livePeriod) / Math.min(behaviour, livePeriod) : 1;
+            const changing = behaviour === "changing" || Math.abs(cycles - Math.round(cycles)) > 1e-6;
+            const repeating = typeof behaviour === "number" && !changing;
+            if ((changing || repeating) && !deps.renderMotion) throw new Error("The motion renderer is unavailable, so animated graphics cannot be exported. Restart the program.");
+            if ((changing || repeating) && deps.renderMotion) {
+              // Every moment of a changing stretch is drawn; a repeating one is drawn for one cycle and repeated by the video processor.
+              const whole = changing || follows;
+              const rate = ANIMATION_FPS;
+              const span = whole ? interval.to - interval.from : Math.min(interval.to - interval.from, Math.max(behaviour as number, livePeriod));
+              const frames = Math.max(1, Math.ceil(span * rate - 1e-6));
+              const clocks = Array.from({ length: frames }, (_, i) => ({ time: piece.present + interval.from + i / rate, fps: sceneRate, frame: frameAt(interval.from + (follows ? i / rate : 0)) }));
+              await deps.renderMotion(shown, picture, clocks, async (bytes, i) => { stop(); await deps.writeWorkFile(`${prefix}-${String(i).padStart(4, "0")}.png`, bytes); }, scene.calibrations, layer);
+              overlays.push({ path: deps.workPath(`${prefix}-%04d.png`), from: interval.from, to: interval.to, layer, motionFps: rate, ...(whole ? { loop: false } : {}) });
+            } else if ((follows || shown.some(isLive)) && deps.renderMotion) {
               // Looping motion: one complete cycle is drawn and FFmpeg repeats it, so a minute costs no more drawing than two seconds.
               // A graphic following a player is different every moment, so its whole stretch is drawn.
               const rate = follows ? TRACK_FPS : MOTION_FPS;

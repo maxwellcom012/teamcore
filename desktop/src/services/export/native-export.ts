@@ -1,5 +1,7 @@
 import type { Annotation, AnnotationScene } from "../../core/contracts/telestration-engine";
 import { entrancePhase } from "../../editor/presentation";
+import { hasMotion } from "../../core/motion/model";
+import { motionCuts } from "../../editor/motion";
 import { GROW_STEPS, MATTE_SCALE, SEED_RADIUS, seedShare } from "../video/pitch-model";
 
 /**
@@ -106,6 +108,8 @@ export function overlayIntervals(scene: AnnotationScene, clipStart: number, clip
   const cuts = new Set<number>([clipStart, clipEnd]);
   for (const a of shown) {
     for (const t of span(a)) if (t > clipStart && t < clipEnd) cuts.add(t);
+    // Animated graphics are cut where their motion starts and stops changing; older ones at their entrance steps.
+    if (hasMotion(a.motion)) { for (const t of motionCuts(a, fps)) if (t > clipStart && t < clipEnd) cuts.add(t); continue; }
     const duration = a.style.motionSeconds ?? 0;
     if (duration > 0) for (let step = 1; step <= 12; step++) {
       const time = a.startFrame / fps + duration * step / 12;
@@ -124,7 +128,7 @@ export function overlayIntervals(scene: AnnotationScene, clipStart: number, clip
     const ground = visible.filter((a) => a.layer === "ground");
     const top = visible.filter((a) => a.layer !== "ground");
     const last = out[out.length - 1];
-    if (last && Math.abs(last.to - (from - clipStart)) < 1e-6 && same(last.ground, ground) && same(last.top, top) && visible.every(a => entrancePhase(a, middle, fps) === entrancePhase(a, last.sampleTime ?? middle, fps))) {
+    if (last && Math.abs(last.to - (from - clipStart)) < 1e-6 && same(last.ground, ground) && same(last.top, top) && visible.every(a => hasMotion(a.motion) ? false : entrancePhase(a, middle, fps) === entrancePhase(a, last.sampleTime ?? middle, fps))) {
       out[out.length - 1] = { ...last, to: to - clipStart };
     } else out.push({ from: from - clipStart, to: to - clipStart, ground, top, visible, sampleTime: middle });
   }

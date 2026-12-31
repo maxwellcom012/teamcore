@@ -5,6 +5,7 @@ import type {
   PitchCalibration,
   Point,
 } from "../core/contracts/telestration-engine";
+import { cloneMotion } from "../core/motion/model";
 
 /**
  * Editor document + history. Lives outside React. Gestures (drag, handle
@@ -184,6 +185,8 @@ export function duplicate(ids: readonly string[]): {
 } {
   const newIds: string[] = [];
   const idMap = new Map<string, string>();
+  // Copies of grouped graphics form a new group of their own.
+  const groupMap = new Map<string, string>();
   for (const id of ids) {
     const fresh = newId();
     idMap.set(id, fresh);
@@ -198,7 +201,7 @@ export function duplicate(ids: readonly string[]): {
       const copy = "box" in a
         ? { ...a, box: { ...a.box, x: a.box.x + OFFSET, y: a.box.y + OFFSET } }
         : ({ ...a, points: a.points.map(offsetPoint) } as Annotation);
-      annotations.push({ ...copy, id: fresh, name: `${a.name} copy`, locked: false });
+      annotations.push({ ...copy, id: fresh, name: `${a.name} copy`, locked: false, ...(a.motion ? { motion: cloneMotion(a.motion) } : {}), ...(a.groupId ? { groupId: groupMap.get(a.groupId) ?? (groupMap.set(a.groupId, newId()), groupMap.get(a.groupId)!) } : {}) } as Annotation);
     }
     return { ...scene, annotations };
   };
@@ -251,3 +254,58 @@ export const removeCalibration = (id: string) => (scene: AnnotationScene): Annot
     }),
   };
 };
+
+// ---- groups, names, clipboard ------------------------------------------------
+
+/** The given ids plus every other member of their groups, in paint order. */
+export function expandGroups(scene: AnnotationScene, ids: readonly string[]): string[] {
+  const groups = new Set(scene.annotations.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId!));
+  return scene.annotations.filter((a) => ids.includes(a.id) || (a.groupId && groups.has(a.groupId))).map((a) => a.id);
+}
+
+/** Puts the graphics in one group. Every graphic keeps its own style, timing and animation. */
+export const group = (ids: readonly string[], groupId: string = newId()) => (scene: AnnotationScene): AnnotationScene => {
+  const members = scene.annotations.filter((a) => ids.includes(a.id));
+  if (members.length < 2 || members.every((a) => a.groupId && a.groupId === members[0]!.groupId)) return scene;
+  return { ...scene, annotations: scene.annotations.map((a) => (ids.includes(a.id) ? { ...a, groupId } : a)) };
+};
+
+/** Dissolves the groups the given graphics belong to; nothing else about them changes. */
+export const ungroup = (ids: readonly string[]) => (scene: AnnotationScene): AnnotationScene => {
+  const groups = new Set(scene.annotations.filter((a) => ids.includes(a.id) && a.groupId).map((a) => a.groupId!));
+  if (!groups.size) return scene;
+  return { ...scene, annotations: scene.annotations.map((a) => {
+    if (!a.groupId || !groups.has(a.groupId)) return a;
+    const { groupId: _dropped, ...rest } = a;
+    return rest as Annotation;
+  }) };
+};
+
+export const rename = (id: string, name: string) => (scene: AnnotationScene): AnnotationScene => {
+  const clean = name.trim().slice(0, 80);
+  if (!clean) return scene;
+  return update([id], (a) => (a.name === clean ? a : { ...a, name: clean }))(scene);
+};
+
+/** Graphics taken for the clipboard, in paint order. */
+export function copyOf(scene: AnnotationScene, ids: readonly string[]): Annotation[] {
+  return scene.annotations.filter((a) => ids.includes(a.id));
+}
+
+/** Pasted copies: new ids, a small offset, their animations and groups kept (as new groups), placed on top. */
+export function paste(items: readonly Annotation[], at?: { startFrame: number }): { change: (scene: AnnotationScene) => AnnotationScene; newIds: string[] } {
+  const groupMap = new Map<string, string>();
+  const copies = items.map((a) => {
+    const moved = translate(a, OFFSET, OFFSET);
+    const shift = at ? at.startFrame - Math.min(...items.map((i) => i.startFrame)) : 0;
+    const { groupId, track, ...rest } = moved;
+    return {
+      ...rest, id: newId(), name: `${a.name} copy`, locked: false,
+      startFrame: a.startFrame + shift, endFrame: a.endFrame == null ? null : a.endFrame + shift,
+      ...(track ? { track: track.map((k) => ({ ...k, frame: k.frame + shift })) } : {}),
+      ...(a.motion ? { motion: cloneMotion(a.motion) } : {}),
+      ...(groupId ? { groupId: groupMap.get(groupId) ?? (groupMap.set(groupId, newId()), groupMap.get(groupId)!) } : {}),
+    } as Annotation;
+  });
+  return { newIds: copies.map((c) => c.id), change: (scene) => (copies.length ? { ...scene, annotations: [...scene.annotations, ...copies] } : scene) };
+}

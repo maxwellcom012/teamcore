@@ -1,4 +1,5 @@
 import type { FrameClock } from "../video/video-store";
+import type { Motion } from "../motion/model";
 
 /**
  * Layer 3 — interactive annotation editor (Konva). Every annotation is an
@@ -105,6 +106,10 @@ interface BaseAnnotation {
   readonly endHold?: number;
   /** Key points that make the graphic follow a player: where it sits at given video frames. */
   readonly track?: readonly TrackKey[];
+  /** Animation of this graphic (effects and keyframes); absent = a static graphic. */
+  readonly motion?: Motion;
+  /** Graphics that share a group id are selected, moved and ordered together; each keeps its own properties. */
+  readonly groupId?: string;
 }
 
 /** One key point of a followed graphic: its shift from where it was drawn, at a video frame. */

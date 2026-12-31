@@ -16,11 +16,15 @@ import {
 } from "../core/contracts/telestration-engine";
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
-import { add, newId, saveCalibration, translate, update, type EditorStore } from "./document";
+import { add, expandGroups, newId, saveCalibration, translate, update, type EditorStore } from "./document";
+import { centreOf, poseAt, withPoseStyle } from "./motion";
+import type { MotionPose } from "../core/motion/evaluate";
+import { usePreview, type MotionPreview } from "./motion-preview";
+import { applyLibraryItem, type LibraryItem } from "./library";
 import { activeCalibration, initialQuad, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
-import { easeOut, entrancePhase } from "./presentation";
+import { easeOut, entrancePhase, partialPath } from "./presentation";
 import { BroadcastShape, hasOwnMotion, isBroadcastKind, StageDim } from "./broadcast-shapes";
 import { loopPhase, dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
 import { holdOn, useHold, type HoldStore } from "./hold";
@@ -63,6 +67,10 @@ interface Props {
   onContext?: (id: string | null, x: number, y: number) => void;
   /** Where playback is inside a pause block. */
   hold: HoldStore;
+  /** Frozen-frame animation preview clock. */
+  preview: MotionPreview;
+  /** Library entry the next drawn graphic becomes. */
+  template?: LibraryItem | null;
   /** mark = the next four clicks are pitch corners; adjust = the corners can be dragged. */
   pitchMode?: PitchMode;
   pitchSetup?: PitchSetup;
@@ -73,7 +81,7 @@ interface Props {
 
 export type PitchMode = "off" | "mark" | "adjust" | "save";
 
-export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
+export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
   const previewFps = useSyncExternalStore(performance.subscribe, performance.previewFps, performance.previewFps);
   const preview = useMemo(() => createPreviewSelection(engine.store, previewFps), [engine, previewFps]);
   const video = useSyncExternalStore(preview.subscribe, preview.get, preview.get);
@@ -136,7 +144,10 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const held = holdOn(useHold(hold), frame);
   const pauseHere = pauses.find((p) => p.frame === frame) ?? null;
   const exactFrame = Math.max(frame, Math.min(frame + 0.999, video.currentTime * fps));
-  const clock = presentAt(pauses, fps, frame, held) + (exactFrame - frame) / fps;
+  const videoClock = presentAt(pauses, fps, frame, held) + (exactFrame - frame) / fps;
+  // A frozen-frame animation preview replaces the moment the graphics are drawn at; the picture and followed positions stay on this frame.
+  const previewing = usePreview(motionPreview);
+  const clock = previewing ? previewing.time : videoClock;
   // Each graphic on that clock, moved to where its key points put it at this moment.
   const visible = scene.annotations
     .map((a) => posed(presented(a, pauses, fps), exactFrame))
@@ -170,15 +181,17 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
       setDraft(null);
       if (!largeEnough(tool, points)) return;
       const pts = tool === "pen" ? simplify(points, 1.5 / Math.max(W, 1)) : points;
-      const made = createAnnotation(tool, pts, { style, frame, count: store.get().scene.annotations.length, calibrationId: reading?.id });
-      if (!made) return;
+      const count = store.get().scene.annotations.length;
+      const drawn = createAnnotation(tool, pts, { style, frame, count, calibrationId: reading?.id });
+      if (!drawn) return;
+      const made = template && template.tool === tool ? applyLibraryItem(drawn, template, count) : drawn;
       // Drawn on a paused frame: it belongs to that pause, from the moment of the pause it was drawn at.
       const created = pauseHere ? ({ ...made, endFrame: frame, ...(held > 0.05 && held < pauseHere.seconds ? { startHold: Math.round(held * 10) / 10 } : {}) } as Annotation) : made;
       store.apply(add(created));
       store.select([created.id]);
       if (def.mode === "place") onToolChange("select");
     },
-    [tool, style, frame, store, W, def.mode, onToolChange, reading?.id, pauseHere, held],
+    [tool, style, frame, store, W, def.mode, onToolChange, reading?.id, pauseHere, held, template],
   );
 
   // Polygon: Enter finishes, Escape cancels any draft.
@@ -237,8 +250,11 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     event.cancelBubble = true;
     if ("button" in event.evt && event.evt.button !== 0) return;
     const shift = "shiftKey" in event.evt && event.evt.shiftKey;
-    if (shift) store.select(selection.includes(a.id) ? selection.filter((id) => id !== a.id) : [...selection, a.id]);
-    else if (!selection.includes(a.id)) store.select([a.id]);
+    // A grouped graphic brings its whole group; Alt picks the single graphic inside it.
+    const alt = "altKey" in event.evt && event.evt.altKey;
+    const own = alt ? [a.id] : expandGroups(scene, [a.id]);
+    if (shift) store.select(selection.includes(a.id) ? selection.filter((id) => !own.includes(id)) : [...selection, ...own]);
+    else if (!selection.includes(a.id) || alt) store.select(own);
   };
 
   const movingIds = (a: Annotation) =>
@@ -333,10 +349,12 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     );
   };
 
-  const draftAnnotation =
+  const draftMade =
     draft && tool !== "select"
       ? createAnnotation(tool, def.mode === "polygon" && cursor ? [...draft, cursor] : draft, { style, frame, count: 0, calibrationId: reading?.id })
       : null;
+  // The draft already shows the library entry's look; its animation starts once it is drawn.
+  const draftAnnotation = draftMade && template && template.tool === tool ? ({ ...draftMade, style: { ...draftMade.style, ...template.style } } as Annotation) : draftMade;
 
   return (
     <Stage
@@ -368,16 +386,18 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     >
       {LAYERS.flatMap((layer) => {
         const shifted = <T extends Annotation>(a: T): T => (dragShift?.ids.includes(a.id) ? (translate(a, dragShift.dx, dragShift.dy) as T) : a);
-        const phaseOf = (a: Annotation) => entrancePhase(a, clock, fps);
+        // Graphics with animation data take their pose from the motion engine; older graphics keep their timed entrance.
+        const poseOf = (a: Annotation) => poseAt(a, clock, fps);
+        const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : entrancePhase(a, clock, fps); };
         // The ground layer sits under the players; raised parts and the stage darkening are painted over them.
         const items = layer === "ground" ? groundItems(visible) : topItems(visible).filter((item) => (item.part === "upper" ? layer === "above" : item.a.layer === layer));
-        const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a), view: viewFor(a, views) })) : [];
+        const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a) * (poseOf(a)?.opacity ?? 1), view: viewFor(a, views) })) : [];
         const layerNode = (
           <Layer key={layer} name={layer} listening={tool === "select" && pitchMode === "off"}>
             {dims.length > 0 && <StageDim sources={dims} W={W} H={H} />}
             {items
               .map(({ a, part }) => part === "upper" ? (
-                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} time={clock} draggable={false} />
+                <AnnotationNode key={`${a.id}:upper`} a={shifted(a)} part="upper" W={W} H={H} selected={selection.includes(a.id)} view={viewFor(a, views)} phase={phaseOf(a)} pose={poseOf(a)} time={clock} draggable={false} />
               ) : (
                 <AnnotationNode
                   key={a.id}
@@ -388,6 +408,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
                   selected={selection.includes(a.id)}
                   view={viewFor(a, views)}
                   phase={phaseOf(a)}
+                  pose={poseOf(a)}
                   time={clock}
                   draggable={tool === "select" && !a.locked}
                   onDown={(e) => onObjectDown(a, e)}
@@ -536,6 +557,8 @@ interface NodeProps {
   draggable: boolean;
   phase?: number;
   time?: number;
+  /** Pose from the motion engine at this moment; absent for graphics without animation data. */
+  pose?: MotionPose | null;
   /** Which part to paint when the graphic is split under and over the players. */
   part?: RenderPart;
   /** Pitch reading this object follows (perspective and metres). */
@@ -547,8 +570,24 @@ interface NodeProps {
   onDblClick?: () => void;
 }
 
-/** One independent, editable annotation object. */
-export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, time, view = null, part = "all" }: NodeProps) {
+/**
+ * One independent, editable annotation object. With a pose, the same object is
+ * drawn inside a transform around its own centre (move, scale, turn, fade) and
+ * with the pose's stroke, fill and colour — the object's saved geometry is never changed.
+ */
+export function AnnotationNode(props: NodeProps) {
+  const { pose, a, W, H } = props;
+  if (!pose) return <AnnotationBody {...props} />;
+  if (!pose.visible) return null;
+  const centre = centreOf(a), cx = centre.x * W, cy = centre.y * H;
+  return (
+    <Group x={cx + pose.dx * W} y={cy + pose.dy * H} offsetX={cx} offsetY={cy} scaleX={pose.scaleX} scaleY={pose.scaleY} rotation={pose.rotation} opacity={pose.opacity}>
+      <AnnotationBody {...props} a={withPoseStyle(a, pose)} phase={pose.progress} exact />
+    </Group>
+  );
+}
+
+function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, time, view = null, part = "all", exact = false }: NodeProps & { exact?: boolean }) {
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);
@@ -556,7 +595,8 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
   const dashOffset = live == null ? 0 : -live * sw * (s.dash === "dashed" ? 6 : 2.2);
   const glow = selected ? { shadowColor: HANDLE, shadowBlur: 10, shadowOpacity: 0.9 } : { shadowColor: "#000000", shadowBlur: s.shadowBlur ?? 0, shadowOpacity: s.shadowOpacity ?? 0, shadowOffsetX: s.shadowX ?? 0, shadowOffsetY: s.shadowY ?? 4 };
   const hit = Math.max(16, sw + 12);
-  const reach = Math.max(0.04, easeOut(phase));
+  // The motion engine has already eased its drawing progress; the legacy entrance eases here.
+  const reach = exact ? Math.max(0.001, phase) : Math.max(0.04, easeOut(phase));
   const drawsOn = a.kind === "arrow" || a.kind === "line" || a.kind === "curved_arrow";
   // Dark edge under light lines so they read on bright grass.
   const under = { stroke: "rgba(5,9,12,0.5)", strokeWidth: sw + 3, lineCap: "round" as const, lineJoin: "round" as const, listening: false };
@@ -646,7 +686,7 @@ export function AnnotationNode({ a, W, H, selected, draggable, onDown, onDragSta
     return (
       <Group {...common}>
         <Line
-          points={a.points.flatMap(px)}
+          points={(a.kind === "pen" && exact && phase < 1 ? partialPath(a.points, phase) : a.points).flatMap(px)}
           stroke={s.stroke}
           strokeWidth={sw}
           dash={dash}
