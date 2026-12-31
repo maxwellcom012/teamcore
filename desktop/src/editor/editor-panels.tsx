@@ -3,7 +3,9 @@ import { createPortal } from "react-dom";
 import type { Annotation, AnnotationLayer, AnnotationStyle } from "../core/contracts/telestration-engine";
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
-import { duplicate, remove, reorder, setLayerVisible, update, type EditorStore } from "./document";
+import { copyOf, duplicate, expandGroups, group, paste, remove, rename, reorder, setLayerVisible, ungroup, update, type EditorStore } from "./document";
+import { ANNOTATION_LIBRARY, LIBRARY_CATEGORIES, type LibraryItem } from "./library";
+import { hasMotion } from "../core/motion/model";
 import { useEditorState } from "./editor-stage";
 import { depthLabel, PALETTE, TOOLS, type ToolId } from "./tools";
 import { activeCalibration, measuredSummary, pitchViews, viewFor } from "./pitch-calibration";
@@ -24,7 +26,16 @@ const TOOL_GROUPS: ReadonlyArray<{ label: string; icon: ToolId; tools: readonly 
   { label: "Text", icon: "text", tools: ["text", "label", "pitch_text", "player_tag"] },
 ];
 
-export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore }) {
+export function ToolBar({ tool, onTool, store, template = null, onLibrary }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore; template?: LibraryItem | null; onLibrary?: (item: LibraryItem) => void }) {
+  const [library, setLibrary] = useState<{ x: number; y: number } | null>(null);
+  const libraryRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!library) return;
+    const close = (e: PointerEvent) => { if (!libraryRef.current?.contains(e.target as Node)) setLibrary(null); };
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopImmediatePropagation(); setLibrary(null); } };
+    window.addEventListener("pointerdown", close); window.addEventListener("keydown", key, true);
+    return () => { window.removeEventListener("pointerdown", close); window.removeEventListener("keydown", key, true); };
+  }, [library]);
   const { canUndo, canRedo, selection } = useEditorState(store);
   const [menu, setMenu] = useState<{ group: typeof TOOL_GROUPS[number]; x: number; y: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -42,12 +53,18 @@ export function ToolBar({ tool, onTool, store }: { tool: ToolId; onTool: (t: Too
     {button("select")}
     {TOOL_GROUPS.map(group => <button key={group.label} type="button" className={`tool-group ${group.tools.includes(tool) ? "active" : ""}`} aria-label={group.label} aria-haspopup="menu" aria-expanded={menu?.group.label === group.label} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu?.group.label === group.label ? null : { group, x: Math.max(8, Math.min(r.left, window.innerWidth-244)), y: r.bottom+6 }); }}><StudioIcon name={group.tools.includes(tool) ? tool : group.icon} /><span>{group.label}</span><small>▾</small></button>)}
     <span className="sep" />{["formation", "spotlight", "player_marker", "measurement"].map(id => button(id as ToolId))}
+    {onLibrary && <button type="button" className={`tool-group ${template ? "active" : ""}`} aria-label="Annotation library" aria-haspopup="dialog" aria-expanded={!!library} title="Annotation library: predefined graphics with their animation" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setLibrary(library ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 568)), y: r.bottom + 6 }); }}><StudioIcon name="duplicate" /><span>{template ? template.label : "Library"}</span><small>▾</small></button>}
     <span className="sep" />
     <button className="icon-button" aria-label="Undo" type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)"><StudioIcon name="undo" /></button>
     <button className="icon-button" aria-label="Redo" type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)"><StudioIcon name="redo" /></button>
     <button className="icon-button" aria-label="Duplicate" type="button" disabled={!selection.length} onClick={() => dup(store)} title="Duplicate"><StudioIcon name="duplicate" /></button>
     <button className="icon-button" aria-label="Delete" type="button" disabled={!selection.length} onClick={() => store.apply(remove(selection))} title="Delete"><StudioIcon name="delete" /></button>
     {menu && createPortal(<div ref={menuRef} className="studio-context-menu tool-menu" role="menu" aria-label={`${menu.group.label} tools`} style={{ left: menu.x, top: menu.y }}><div className="context-heading">{menu.group.label}</div>{menu.group.tools.map(id => { const t = TOOLS.find(t => t.id === id)!; return <button type="button" role="menuitem" key={id} onClick={() => { onTool(id); setMenu(null); }}><StudioIcon name={id} /><span>{t.label}</span><kbd>{t.key.toUpperCase()}</kbd></button>; })}</div>, document.fullscreenElement ?? document.body)}
+    {library && onLibrary && createPortal(<div ref={libraryRef} className="studio-context-menu library-menu" role="dialog" aria-label="Annotation library" style={{ left: library.x, top: library.y }}>
+      {LIBRARY_CATEGORIES.map(category => <section key={category} aria-label={category}><div className="context-heading">{category}</div>
+        {ANNOTATION_LIBRARY.filter(entry => entry.category === category).map(entry => <button type="button" key={entry.id} aria-label={entry.label} aria-pressed={template?.id === entry.id} className={template?.id === entry.id ? "active" : ""} title={entry.hint} onClick={() => { onLibrary(entry); setLibrary(null); }}><StudioIcon name={entry.tool} /><span>{entry.label}</span>{entry.presetId && <small title="Starts with an animation">▶</small>}</button>)}
+      </section>)}
+    </div>, document.fullscreenElement ?? document.body)}
   </div>;
 }
 
@@ -134,6 +151,10 @@ export function PropertiesPanel({
         ))}
         <input type="color" aria-label="Custom color" value={current.stroke} onChange={(e) => liveStyle({ stroke: e.target.value })} onBlur={() => store.end()} onFocus={() => selected.length && store.begin()} />
       </div>
+      <div className="label inspector-section">Appearance</div>
+      {first && "box" in first && selected.length === 1 && <div className="size-fields" role="group" aria-label="Size and rotation">
+        {([["Width %", "width", 100], ["Height %", "height", 100], ["Rotation °", "rotation", 1]] as const).map(([label, key, scale]) => <label key={key}><span>{label}</span><input aria-label={label} type="number" step={key === "rotation" ? 1 : 0.5} value={Math.round(first.box[key] * scale * 10) / 10} onChange={(e) => { const value = e.target.valueAsNumber; if (!Number.isFinite(value)) return; store.apply(update([first.id], (a) => "box" in a ? { ...a, box: { ...a.box, [key]: key === "rotation" ? Math.max(-360, Math.min(360, value)) : Math.max(0.005, Math.min(2, value / scale)) } } : a)); }} /></label>)}
+      </div>}
       <label className="field">
         Stroke {current.strokeWidth}px
         <input type="range" min={1} max={16} value={current.strokeWidth} {...sliderProps} onChange={(e) => liveStyle({ strokeWidth: Number(e.target.value) })} />
@@ -344,6 +365,13 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
   const { frame } = useVideoState(engine.store);
   const listRef = useRef<HTMLDivElement | null>(null);
   const layers = ["screen", "above", "ground"] as const;
+  const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
+  const picked = scene.annotations.filter((a) => selection.includes(a.id));
+  const grouped = picked.some((a) => a.groupId);
+  const oneGroup = picked.length > 1 && picked.every((a) => a.groupId && a.groupId === picked[0]!.groupId);
+  const groupNumbers = new Map<string, number>();
+  for (const a of scene.annotations) if (a.groupId && !groupNumbers.has(a.groupId)) groupNumbers.set(a.groupId, groupNumbers.size + 1);
+  const finishRename = (commit: boolean) => { if (renaming && commit) store.apply(rename(renaming.id, renaming.name)); setRenaming(null); };
 
   useEffect(() => {
     listRef.current?.querySelector(".obj.selected")?.scrollIntoView({ block: "nearest" });
@@ -351,7 +379,12 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
 
   return (
     <div className="card">
-      <div className="label">Layers</div>
+      <div className="label">Layers &amp; objects</div>
+      <div className="row object-actions">
+        <button type="button" aria-label="Group selected graphics" disabled={picked.length < 2 || oneGroup} onClick={() => store.apply(group(selection))} title="Group (Ctrl+G): selected, moved and ordered together; each keeps its own properties">Group</button>
+        <button type="button" aria-label="Ungroup selected graphics" disabled={!grouped} onClick={() => store.apply(ungroup(selection))} title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
+        <button type="button" aria-label="Rename selected graphic" disabled={picked.length !== 1} onClick={() => setRenaming({ id: picked[0]!.id, name: picked[0]!.name })}>Rename</button>
+      </div>
       <div ref={listRef} className="layers">
         {layers.map((layer) => {
           const items = scene.annotations.filter((a) => a.layer === layer).reverse();
@@ -369,12 +402,17 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
                   <div
                     key={a.id}
                     className={`obj ${selection.includes(a.id) ? "selected" : ""} ${!onFrame || a.hidden ? "dim" : ""}`}
-                    onClick={(e) =>
-                      store.select(e.shiftKey ? (selection.includes(a.id) ? selection.filter((i) => i !== a.id) : [...selection, a.id]) : [a.id])
-                    }
+                    onClick={(e) => {
+                      // A grouped graphic brings its group; Alt picks the single graphic.
+                      const own = e.altKey ? [a.id] : expandGroups(scene, [a.id]);
+                      store.select(e.shiftKey ? (selection.includes(a.id) ? selection.filter((i) => !own.includes(i)) : [...selection, ...own]) : own);
+                    }}
+                    onDoubleClick={() => setRenaming({ id: a.id, name: a.name })}
                   >
                     <span className="dotc" style={{ background: a.style.stroke }} />
-                    <span className="name">{a.name}</span>
+                    {renaming?.id === a.id
+                      ? <input className="name" aria-label="Graphic name" autoFocus value={renaming.name} onClick={(e) => e.stopPropagation()} onChange={(e) => setRenaming({ id: a.id, name: e.target.value })} onBlur={() => finishRename(true)} onKeyDown={(e) => { if (e.key === "Enter") finishRename(true); if (e.key === "Escape") finishRename(false); }} />
+                      : <span className="name" title={a.groupId ? `${a.name} · group ${groupNumbers.get(a.groupId)}` : a.name}>{a.groupId && <i className="group-tag">G{groupNumbers.get(a.groupId)}</i>}{hasMotion(a.motion) && <i className="motion-tag" title="Animated">▶</i>}{a.name}</span>}
                     <button type="button" aria-label={a.hidden ? "Show" : "Hide"} onClick={(e) => (e.stopPropagation(), store.apply(update([a.id], (x) => ({ ...x, hidden: !x.hidden }))))}>
                       {a.hidden ? "Show" : "Hide"}
                     </button>
@@ -394,7 +432,7 @@ export function LayersPanel({ store, engine }: { store: EditorStore; engine: Vid
 }
 
 /** Editor shortcuts. Player keys (Space, arrows, S, F, +, −, 0) are left to the player. */
-export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void, suspended = false, history?: { undo: () => boolean; redo: () => boolean }) {
+export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => void, suspended = false, history?: { undo: () => boolean; redo: () => boolean }, extras?: { clipboard: { current: Annotation[] }; frame: () => number; preview: () => void }) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (suspended) return;
@@ -411,6 +449,21 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
       } else if (mod && key === "d") {
         event.preventDefault();
         dup(store);
+      } else if (mod && key === "g") {
+        event.preventDefault();
+        store.apply(event.shiftKey ? ungroup(store.get().selection) : group(store.get().selection));
+      } else if (mod && key === "c" && extras) {
+        if (store.get().selection.length) { event.preventDefault(); extras.clipboard.current = copyOf(store.get().scene, store.get().selection); }
+      } else if (mod && key === "v" && extras) {
+        if (extras.clipboard.current.length) {
+          event.preventDefault();
+          const pasted = paste(extras.clipboard.current, { startFrame: extras.frame() });
+          store.apply(pasted.change);
+          store.select(pasted.newIds);
+        }
+      } else if (event.altKey && !mod && key === "p" && extras) {
+        event.preventDefault();
+        extras.preview();
       } else if (mod && key === "a") {
         event.preventDefault();
         store.select(store.get().scene.annotations.map((a) => a.id));
@@ -429,5 +482,5 @@ export function useEditorShortcuts(store: EditorStore, onTool: (t: ToolId) => vo
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [store, onTool, suspended, history]);
+  }, [store, onTool, suspended, history, extras]);
 }

@@ -36,6 +36,13 @@ import { sequenceDuration, restoreSequence, type SequenceClip } from "../service
 import { dropClip, duplicateClip, filterClips, relinkSource, removeSource, renameClip, sourceUse, addSlide, patchSlide, splitClip, addClip, addFolder, EMPTY_LIBRARY, exportJobs, joinPath, moveSelectedClip, patchClip, removeClip, removeFolder, renameFolder, restoreLibrary, retimeClip, selectClips, selectedClips, type ClipLibrary, type ExportJob, type ExportMode, type LibraryClip } from "../services/export/clip-library";
 import { StudioIcon } from "./studio-icon";
 import { createHoldStore, useHold, usePausePlayback } from "../editor/hold";
+import { createMotionPreview, usePreviewGuard } from "../editor/motion-preview";
+import { MotionPanel } from "../editor/motion-panel";
+import type { LibraryItem } from "../editor/library";
+import { hasMotion, type Motion } from "../core/motion/model";
+import { EMPTY_PRESETS, restorePresets, serializePresets, type PresetDocument } from "../core/motion/presets";
+import { previewLength } from "../editor/motion";
+import { pausesOf as scenePauses, presented as presentedGraphic } from "../editor/timing";
 import { addPause, DEFAULT_PAUSE_SECONDS, pausesOf } from "../editor/timing";
 import { renderCaptionPng, renderSlidePng } from "../services/export/slide-art";
 import { EditTimeline } from "./edit-timeline";
@@ -368,12 +375,29 @@ export function Studio({
     };
   }, [clipKey, editor, kv, runtime]);
 
-  useEditorShortcuts(editor, setTool, modalOpen, {
+  const historyKeys = useMemo(() => ({
     undo: () => { if ((lastEdit.current === "timeline" || !editor.get().canUndo) && timeline.get().canUndo) { timeline.undo(); return true; } return false; },
     redo: () => { if ((lastEdit.current === "timeline" || !editor.get().canRedo) && timeline.get().canRedo) { timeline.redo(); return true; } return false; },
-  });
+  }), [editor, timeline]);
+  const graphicClipboard = useRef<Annotation[]>([]);
+  const previewRef = useRef<() => void>(() => undefined);
+  const editorExtras = useMemo(() => ({ clipboard: graphicClipboard, frame: () => engineRef.current?.store.get().frame ?? 0, preview: () => previewRef.current() }), []);
+  const escapeTool = useCallback((next: ToolId) => { setTemplate(null); setTool(next); }, []);
+  useEditorShortcuts(editor, escapeTool, modalOpen, historyKeys, editorExtras);
   // Pause blocks: the picture stops on a frame while its graphics play.
   const hold = useMemo(createHoldStore, []);
+  // Frozen-frame animation preview: one clock, capped by the performance manager's preview rate.
+  const motionPreview = useMemo(() => createMotionPreview({ now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h), fps: () => runtime.performance.previewFps() }), [runtime]);
+  usePreviewGuard(engine, motionPreview);
+  const [template, setTemplate] = useState<LibraryItem | null>(null);
+  const pickTool = useCallback((next: ToolId) => { setTemplate(null); setTool(next); }, []);
+  const motionClipboard = useRef<Motion | null>(null);
+  const [presets, setPresets] = useState<PresetDocument>(EMPTY_PRESETS);
+  useEffect(() => { void kv.read(`motion-presets/${session.userId}.json`).catch(() => null).then((raw) => setPresets(restorePresets(raw))); }, [kv, session.userId]);
+  const savePresets = useCallback((next: PresetDocument) => {
+    setPresets(next);
+    void kv.write(`motion-presets/${session.userId}.json`, serializePresets(next)).catch(() => setError("Your animation presets could not be saved on this computer."));
+  }, [kv, session.userId]);
   const pausesRun = useCallback(() => !captureActive.current, []);
   usePausePlayback(engine, editor, hold, pausesRun);
   const holding = useHold(hold);
@@ -999,6 +1023,12 @@ export function Studio({
     action("Send to back", () => editor.apply(reorder(ids, "back")));
     sep();
     action("Duplicate", () => { const copied = duplicate(ids); editor.apply(copied.change); editor.select(copied.newIds); }, { hint: "Ctrl+D" });
+    action("Copy", () => { graphicClipboard.current = copyOf(editor.get().scene, expandGroups(editor.get().scene, ids)); }, { hint: "Ctrl+C" });
+    action("Preview animation", () => previewRef.current(), { disabled: !hasMotion(selectedGraphic.motion), hint: "Alt+P" });
+    action("Bring forward", () => editor.apply(reorder(expandGroups(editor.get().scene, ids), "forward")));
+    action("Send backward", () => editor.apply(reorder(expandGroups(editor.get().scene, ids), "backward")));
+    if (selectedGraphic.groupId) action("Ungroup", () => editor.apply(ungroup(ids)), { hint: "Ctrl+Shift+G" });
+    else action("Group selection", () => editor.apply(group(editor.get().selection)), { disabled: editor.get().selection.length < 2, hint: "Ctrl+G" });
     action(selectedGraphic.locked ? "Unlock" : "Lock", () => editor.apply(update(ids, a => ({ ...a, locked: !a.locked }))));
     sep();
     action("Delete graphic", () => editor.apply(remove(ids)), { disabled: !!selectedGraphic.locked, danger: true, hint: "Del" });
@@ -1254,7 +1284,7 @@ export function Studio({
         {layout.inspector && !layout.focus && <aside className="inspector-sidebar" data-context="panels">
           <div className="panel-tabs" role="tablist" aria-label="Side panel">{PANEL_TABS.map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setLayout({ ...layout, panel: tab })}>{PANEL_TAB_NAMES[tab]}</button>)}<button type="button" className="ghost panel-close" aria-label="Hide side panel" title="Hide side panel" onClick={() => setLayout({ ...layout, inspector: false })}>×</button></div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
-          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><PausePanel store={editor} engine={engine} /><LayersPanel store={editor} engine={engine} /></>}
+          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><MotionPanel store={editor} engine={engine} hold={hold} preview={motionPreview} presets={presets} onPresets={savePresets} clipboard={motionClipboard} /><PausePanel store={editor} engine={engine} /><LayersPanel store={editor} engine={engine} /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
           {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
@@ -1309,7 +1339,7 @@ export function Studio({
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
           <div className="viewer-heading"><div><span className="viewer-filename">{activeClipName ?? file?.name ?? "No video open"}</span>{activeClipName && <span className="muted">clip · {file?.name}</span>}</div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} onTool={t => { setTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} template={template} onLibrary={entry => { setTemplate(entry); setTool(entry.tool); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} onTool={t => { pickTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -1334,6 +1364,8 @@ export function Studio({
                   onPitchMode={setPitchMode}
                   onPitchError={message => setError(message || null)}
                   hold={hold}
+                  preview={motionPreview}
+                  template={template}
                   onContext={(id, x, y) => setContext({ region: id ? "graphic" : "video", ...(id ? { id } : {}), x, y })}
                 />
               ) : null
@@ -1357,7 +1389,7 @@ export function Studio({
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} timeline={timelineDoc} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onTimeline={setTimeline} onAddMarker={addTimelineMarker} onPlayPlaylist={playPlaylist} onExportPlaylist={(id) => void exportVideo(id)} playlistPlayback={playlistPlayback} dragClip={drag.begin} disabled={exporting} />
+              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} preview={motionPreview} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} timeline={timelineDoc} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onTimeline={setTimeline} onAddMarker={addTimelineMarker} onPlayPlaylist={playPlaylist} onExportPlaylist={(id) => void exportVideo(id)} playlistPlayback={playlistPlayback} dragClip={drag.begin} disabled={exporting} />
               </div>
               <Transport
                 engine={engine}

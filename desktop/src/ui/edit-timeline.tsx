@@ -4,7 +4,11 @@ import type { VideoEngine } from "../core/contracts";
 import { update, type EditorStore } from "../editor/document";
 import type { Annotation } from "../core/contracts/telestration-engine";
 import { useHold, type HoldStore } from "../editor/hold";
-import { patchPause, pausesOf, retimed } from "../editor/timing";
+import { patchPause, pausesOf, presentAt, presented, retimed } from "../editor/timing";
+import { usePreview, type MotionPreview } from "../editor/motion-preview";
+import { hasMotion } from "../core/motion/model";
+import { keyTimes } from "../core/motion/model";
+import { MotionLane } from "./motion-lane";
 import { ClipThumb } from "./clip-thumb";
 import { useEditorState } from "../editor/editor-stage";
 import { formatClock } from "../core/video/timecode";
@@ -23,9 +27,9 @@ const DRAG_START_PX = 3;
 interface BlockDrag { readonly clip: LibraryClip; readonly mode: DragMode; readonly pointerX: number; readonly secondsPerPixel: number; moved: boolean }
 
 /** Coding timeline: event tracks, markers, graphics, pauses and a real playlist lane. */
-export function EditTimeline({ performance, engine, editor, hold, onAddPause, start, end, library, timeline, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, onTimeline, onAddMarker, onPlayPlaylist, onExportPlaylist, playlistPlayback, dragClip, disabled }: {
+export function EditTimeline({ performance, engine, editor, hold, preview: motionPreview, onAddPause, start, end, library, timeline, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, onTimeline, onAddMarker, onPlayPlaylist, onExportPlaylist, playlistPlayback, dragClip, disabled }: {
   performance: PerformanceManager;
-  engine: VideoEngine; editor: EditorStore; hold: HoldStore; onAddPause: () => void; start: number; end: number;
+  engine: VideoEngine; editor: EditorStore; hold: HoldStore; preview: MotionPreview; onAddPause: () => void; start: number; end: number;
   library: ClipLibrary; timeline: TimelineDocument; board: TagBoard; activeTags: readonly ActiveTag[]; activeClip: string | null;
   ticked: readonly LibraryClip[]; folderId: string; onFolder: (id: string) => void; onSave: () => void;
   onMove: (id: string, direction: -1 | 1) => void; onUntick: (id: string) => void; onOpen: (clip: LibraryClip) => void;
@@ -41,6 +45,7 @@ export function EditTimeline({ performance, engine, editor, hold, onAddPause, st
   const video = useVideoState(engine.store);
   const { scene, selection } = useEditorState(editor);
   const held = useHold(hold);
+  const previewing = usePreview(motionPreview);
   const [span, setSpan] = useState(0);
   const [viewport, setViewport] = useState<TimeWindow | null>(null);
   const [selectedMarker, setSelectedMarker] = useState<string | null>(null);
@@ -262,12 +267,18 @@ export function EditTimeline({ performance, engine, editor, hold, onAddPause, st
         {graphicsTrack?.visible !== false && scene.annotations.map((a, index) => {
           const { from, to } = spanOfGraphic(a); const picked = selection.includes(a.id);
           return <div className={`code-row graphic-row ${picked ? "picked" : ""} ${graphicsTrack?.locked ? "locked" : ""}`} role="group" aria-label={`${a.name} timing`} key={a.id} style={{ ["--tag" as string]: a.style.stroke }}>
-            <span className="code-index">G{index + 1}</span><button type="button" className="code-name" title={a.name} disabled={disabled} onClick={() => editor.select([a.id])}>{a.name}</button><span className="code-count" title={a.track?.length ? `${a.track.length} key points` : "Not following a player"}>{a.track?.length ? `◆${a.track.length}` : "–"}</span>
+            <span className="code-index">G{index + 1}</span><button type="button" className="code-name" title={a.name} disabled={disabled} onClick={() => editor.select([a.id])}>{a.name}</button><span className="code-count" title={`${a.track?.length ? `${a.track.length} follow key points` : "Not following a player"} · ${hasMotion(a.motion) ? `${a.motion.effects.length} effects, ${keyTimes(a.motion).length} keyframes` : "no animation"}`}>{a.track?.length ? `◆${a.track.length}` : hasMotion(a.motion) ? `▶${a.motion.effects.length + keyTimes(a.motion).length}` : "–"}</span>
             <div className="code-track" style={{ minHeight: graphicsTrack?.height }}>
               {inView(from, to) && <button type="button" disabled={disabled || graphicsTrack?.locked} title={`${a.name} · ${formatClock(from)} → ${a.endFrame == null && graphicPreview?.id !== a.id ? "end" : formatClock(to)} · drag the edges or the block`} aria-label={`Timing of ${a.name}`} className={`graphic-block ${a.hidden ? "dim" : ""} ${picked ? "active" : ""} ${graphicPreview?.id === a.id ? "dragging" : ""}`} style={{ left: left(from), width: width(from, to) }} onPointerDown={(e) => graphicDown(e, a.id, from, to)} onPointerMove={graphicMove} onPointerUp={() => graphicUp(true)} onPointerCancel={() => graphicUp(false)}><span>{a.name}</span>{a.track?.map((k) => { const at = k.frame / fps; return at >= Math.max(from, view.start) && at <= Math.min(to, viewEnd) ? <i key={k.frame} className="key-point" style={{ left: `${((at - Math.max(from, view.start)) / Math.max(1e-6, Math.min(to, viewEnd) - Math.max(from, view.start))) * 100}%` }} /> : null; })}</button>}
             </div>
           </div>;
         })}
+        {graphicsTrack?.visible !== false && selection.length === 1 && (() => {
+          const graphic = scene.annotations.find((a) => a.id === selection[0]);
+          if (!graphic) return null;
+          const frame = Math.floor(video.currentTime * fps + 1e-6);
+          return <MotionLane graphic={graphic} shown={presented(graphic, pauses, fps)} fps={fps} editor={editor} preview={motionPreview} previewing={previewing} clockNow={presentAt(pauses, fps, frame, held && held.frame === frame ? held.elapsed : 0)} height={graphicsTrack?.height} locked={!!graphicsTrack?.locked} disabled={disabled} />;
+        })()}
         {graphicsTrack?.visible !== false && !scene.annotations.length && <div className="code-row graphic-row"><span className="code-index">G</span><span className="code-name">Graphics</span><span className="code-count">0</span><div className="code-track graphics-empty"><span className="muted">Draw on the video: every graphic gets its own row to set when it appears and leaves</span></div></div>}
         <div className="coding-overlay" aria-hidden="true">{video.currentTime >= view.start && video.currentTime <= viewEnd && <span className="code-head" style={{ left: left(video.currentTime) }} />}</div>
       </div>
