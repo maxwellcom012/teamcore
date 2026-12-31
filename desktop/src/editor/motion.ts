@@ -1,6 +1,6 @@
 import type { Annotation, AnnotationScene, Point } from "../core/contracts/telestration-engine";
 import { activeWindows, evaluateMotion, motionBehaviour, motionLength, type MotionPose } from "../core/motion/evaluate";
-import { hasMotion, restoreMotion } from "../core/motion/model";
+import { hasMotion, restoreMotion, type EffectType, type MotionProperty } from "../core/motion/model";
 
 /**
  * Where the motion engine meets the graphics: the pose of a graphic at a
@@ -87,4 +87,24 @@ export function restoreSceneMotion(scene: AnnotationScene): AnnotationScene {
     return { ...rest, ...(motion ? { motion } : {}), ...(typeof raw.groupId === "string" && raw.groupId ? { groupId: raw.groupId } : {}) } as Annotation;
   });
   return changed ? { ...scene, annotations } : scene;
+}
+
+const DRAWS = new Set(["arrow", "line", "curved_arrow", "pen", "formation", "neon_ring", "ring", "spotlight", "player_marker", "ribbon_arrow", "lofted_arrow", "chevron_arrow", "arrow_3d"]);
+const NO_STROKE = new Set(["text", "label", "player_tag", "pitch_text", "spotlight"]);
+const FILLED = new Set(["rectangle", "ellipse", "polygon", "zone_3d", "formation", "label", "spotlight", "ring", "neon_ring", "disc_ring", "player_marker"]);
+
+/** Which animated properties and effects mean something for a kind of graphic, so the inspector only offers those. */
+export function motionSupport(kind: string): { properties: MotionProperty[]; effects: EffectType[] } {
+  const draws = DRAWS.has(kind);
+  const properties: MotionProperty[] = ["x", "y", "scaleX", "scaleY", "rotation", "opacity"];
+  if (!NO_STROKE.has(kind)) properties.push("strokeWidth");
+  if (FILLED.has(kind)) properties.push("fillOpacity");
+  if (draws) properties.push("progress");
+  properties.push("color", "visible");
+  const effects: EffectType[] = ["fade_in", "fade_out", "scale_in", "scale_out"];
+  if (draws) effects.push("draw_on", "draw_off");
+  effects.push("pulse", "double_pulse");
+  if (!NO_STROKE.has(kind) || FILLED.has(kind)) effects.push("highlight");
+  effects.push("emphasis", "rotate", "move");
+  return { properties, effects };
 }
