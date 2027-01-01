@@ -24,6 +24,7 @@ import { applyLibraryItem, type LibraryItem } from "./library";
 import { activeCalibration, initialQuad, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
+import { squareEndpoint } from "./box-constraint";
 import { easeOut, entrancePhase, partialPath } from "./presentation";
 import { BroadcastShape, hasOwnMotion, isBroadcastKind, StageDim } from "./broadcast-shapes";
 import { loopPhase, dimSources, groundItems, splitsAcrossPlayers, topItems, type RenderPart } from "./materials";
@@ -233,17 +234,26 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     setDraft([p, p]);
   };
 
-  const onStageMove = () => {
+  const dragEndpoint = (start: Point, end: Point, event: KonvaEventObject<MouseEvent | TouchEvent>) => {
+    const shift = "shiftKey" in event.evt && event.evt.shiftKey;
+    const circle = template?.tool === tool && template.constrainCircle;
+    return def.mode === "box" && (shift || circle) ? squareEndpoint(start, end, W, H) : end;
+  };
+
+  const onStageMove = (event: KonvaEventObject<MouseEvent | TouchEvent>) => {
     const p = norm();
     if (!p) return;
     if (def.mode === "polygon") setCursor(p);
     if (!draft || def.mode === "polygon") return;
     if (def.mode === "freehand") setDraft((d) => (d ? [...d, p] : d));
-    else setDraft((d) => (d ? [d[0]!, p] : d));
+    else setDraft((d) => (d ? [d[0]!, dragEndpoint(d[0]!, p, event)] : d));
   };
 
-  const onStageUp = () => {
-    if (draft && def.mode !== "polygon") finish(draft);
+  const onStageUp = (event: KonvaEventObject<MouseEvent | TouchEvent>) => {
+    if (draft && def.mode !== "polygon") {
+      const end = norm();
+      finish(def.mode === "box" && end ? [draft[0]!, dragEndpoint(draft[0]!, end, event)] : draft);
+    }
   };
 
   // ---- object selection & dragging -------------------------------------

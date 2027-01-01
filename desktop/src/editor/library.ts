@@ -22,6 +22,7 @@ export interface LibraryItem {
   readonly layer?: AnnotationLayer;
   readonly text?: string;
   readonly closed?: boolean;
+  readonly constrainCircle?: boolean;
   /** Built-in animation preset the graphic starts with. */
   readonly presetId?: string;
 }
@@ -36,7 +37,7 @@ export const ANNOTATION_LIBRARY: readonly LibraryItem[] = [
   item("double-ring", "Player highlighting", "Double ring", "ring", "Ring with a thin second ring inside.", { style: { ...still, segments: 1, gap: 0, innerRing: true } }),
   item("pulse-ring", "Player highlighting", "Pulse ring", "ring", "Solid ring that breathes in and out.", { style: { ...still, segments: 1, gap: 0, innerRing: false }, presetId: "ring-pulse" }),
   item("player-spotlight", "Player highlighting", "Player spotlight", "spotlight", "Column of light that darkens the rest of the picture.", { style: { live: false, motionSeconds: 0 }, presetId: "ring-smooth-reveal" }),
-  item("highlight-circle", "Player highlighting", "Highlight circle", "ellipse", "Flat filled circle; drag a square box.", { style: { ...still, fillOpacity: 0.28, dash: "solid" }, presetId: "ring-fade-in" }),
+  item("highlight-circle", "Player highlighting", "Highlight circle", "ellipse", "Drag to draw a perfect circle.", { constrainCircle: true, style: { ...still, fillOpacity: 0.28, dash: "solid" }, presetId: "ring-fade-in" }),
   item("highlight-ellipse", "Player highlighting", "Highlight ellipse", "ellipse", "Outlined ellipse with a light fill.", { style: { ...still, fillOpacity: 0.12, dash: "solid" }, presetId: "ring-scale-emphasis" }),
   item("numbered-marker", "Player highlighting", "Numbered player marker", "player_marker", "Ring, stem and a number card above the player.", { style: { live: false, motionSeconds: 0 }, text: "10", presetId: "ring-focus" }),
   // B — Arrows and direction
@@ -62,7 +63,7 @@ export const ANNOTATION_LIBRARY: readonly LibraryItem[] = [
   item("animated-path", "Lines & connections", "Animated path", "pen", "Freehand path that draws itself.", { presetId: "arrow-draw-on" }),
   // D — Areas and zones
   item("rectangle", "Areas & zones", "Rectangle", "rectangle", "Outlined rectangle with a light fill.", { style: { ...still, dash: "solid" } }),
-  item("circle", "Areas & zones", "Circle", "ellipse", "Drag a square box for a circle.", { style: { ...still, dash: "solid", fillOpacity: 0.2 } }),
+  item("circle", "Areas & zones", "Circle", "ellipse", "Drag to draw a perfect circle.", { constrainCircle: true, style: { ...still, dash: "solid", fillOpacity: 0.2 } }),
   item("ellipse", "Areas & zones", "Ellipse", "ellipse", "Outlined ellipse.", { style: { ...still, dash: "solid", fillOpacity: 0.2 } }),
   item("polygon", "Areas & zones", "Polygon", "polygon", "Click the corners, double-click to finish.", { style: { ...still, dash: "solid" } }),
   item("highlight-zone", "Areas & zones", "Highlight zone", "polygon", "Strong fill that breathes.", { style: { ...still, dash: "solid", fillOpacity: 0.35 }, presetId: "area-highlight" }),
