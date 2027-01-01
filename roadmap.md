@@ -4,6 +4,7 @@
 - [x] Inspector, frozen-frame preview, grouping/clipboard and coding timeline integration.
 - [x] Shared editor/export evaluation, synthetic outputs at 640x360 and 1280x720, 253 tests and pure evaluator benchmark verified.
 - [x] Engineering report with per-feature status, evidence, limitations and implementation SHA.
+- [ ] Full Phase 6 acceptance: dedicated multi-step/range sequencing, spotlight transform parity and complex-scene resource validation remain incomplete (see engineering report).
 - [ ] Installed Windows/WebView2 and real-football acceptance — requires a Windows device and footage. No Phase 7.
 
 ## Desktop Studio — Phase 5: advanced editing and timeline engine — 30 December 2026
