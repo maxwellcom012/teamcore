@@ -36,7 +36,7 @@ export function MotionLane({ graphic, shown, fps, editor, preview, previewing, c
   const now = (previewing?.time ?? clockNow) - start;
   const windows = activeWindows(motion, span);
   const perPixel = (target: HTMLElement) => length / Math.max(1, target.parentElement?.getBoundingClientRect().width ?? 1);
-  const blocked = locked || disabled;
+  const blocked = locked || disabled || graphic.locked;
 
   const move = (event: ReactPointerEvent<HTMLElement>) => {
     const d = drag.current; if (!d) return;

@@ -177,7 +177,7 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
     const next = graphicPreview; setGraphicPreview(null); setHeld(null); void engine.endScrub();
     if (!commit || !next || next.id !== d.id) return;
     if (d.pause) editor.apply(patchPause(d.id, { frame: Math.round(next.start * fps) }));
-    else editor.apply(update([d.id], (a) => retimed(a, d.mode, next, fps)));
+    else editor.apply(update([d.id], (a) => a.locked ? a : retimed(a, d.mode, next, fps)));
   };
   const spanOfGraphic = (a: Annotation) => {
     const moved = graphicPreview?.id === a.id ? graphicPreview : null;

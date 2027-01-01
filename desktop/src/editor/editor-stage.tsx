@@ -337,7 +337,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
 
   // ---- point / control handles -----------------------------------------
   const single = selectedVisible.length === 1 ? selectedVisible[0]! : null;
-  const editablePoints = single && tool === "select" && pitchMode === "off" && !single.locked && "points" in single && single.kind !== "pen" ? single : null;
+  const editablePoints = single && tool === "select" && pitchMode === "off" && !animationEditing && !single.locked && "points" in single && single.kind !== "pen" ? single : null;
 
   const moveHandle = (id: string, index: number, event: KonvaEventObject<DragEvent>) => {
     const p = { x: event.target.x() / W, y: event.target.y() / H };

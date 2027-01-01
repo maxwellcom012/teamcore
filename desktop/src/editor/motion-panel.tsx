@@ -71,8 +71,10 @@ export function MotionPanel({ store, engine, hold, preview, presets, onPresets, 
   const track = trackOf(motion, activeProperty);
   const meta = MOTION_PROPERTIES.find((p) => p.id === activeProperty)!;
   const single = selected.length === 1;
+  if (first.locked) return <div className="card motion-card"><div className="label">Animation · locked</div><p className="hint">Unlock this graphic in Layers before editing its animation.</p></div>;
 
   const setMotion = (ids: readonly string[], make: (a: Annotation) => Motion | undefined) => store.apply(update(ids, (a) => {
+    if (a.locked) return a;
     const next = make(a);
     if (next === a.motion) return a;
     const { motion: _old, ...rest } = a;
