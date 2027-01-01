@@ -120,7 +120,7 @@ export function PropertiesPanel({
   const current = first?.style ?? style;
   const kind = first?.kind ?? (tool === "dashed_arrow" ? "arrow" : tool);
   const arrow = ["arrow", "curved_arrow", "lofted_arrow", "ribbon_arrow", "chevron_arrow", "arrow_3d"].includes(kind);
-  const hasFill = ["rectangle", "ellipse", "polygon", "zone_3d", "formation", "label", "spotlight", "ring", "neon_ring", "disc_ring", "player_marker"].includes(kind);
+  const hasFill = (first && "closed" in first && first.closed === true) || ["rectangle", "ellipse", "polygon", "zone_3d", "formation", "label", "spotlight", "ring", "neon_ring", "disc_ring", "player_marker"].includes(kind);
   const hasDash = ["arrow", "line", "curved_arrow", "pen", "polygon", "rectangle", "ellipse", "measurement"].includes(kind);
 
   const setStyle = (patch: Partial<AnnotationStyle>) => {

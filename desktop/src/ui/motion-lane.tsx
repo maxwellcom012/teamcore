@@ -46,7 +46,7 @@ export function MotionLane({ graphic, shown, fps, editor, preview, previewing, c
     editor.preview(update([graphic.id], (a) => {
       const m = a.motion ?? EMPTY_MOTION;
       if (d.kind === "key") return { ...a, motion: patchKey(m, d.property, d.id, { t: Math.max(0, d.t + delta) }) };
-      if (d.mode === "trim") return { ...a, motion: patchEffect(m, d.id, { duration: Math.max(0.05, d.duration + delta) }) };
+      if (d.mode === "trim") return { ...a, motion: patchEffect(m, d.id, { duration: Math.max(0.05, d.duration + delta / Math.max(1, m.effects.find(e => e.id === d.id)?.repeat ?? 1)) }) };
       // An effect timed from the end moves the other way: its delay is counted back from the moment the graphic leaves.
       return { ...a, motion: patchEffect(m, d.id, { delay: Math.max(0, d.delay + (d.anchor === "end" ? -delta : delta)) }) };
     }));

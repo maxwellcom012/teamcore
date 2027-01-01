@@ -36,6 +36,7 @@ interface ShapeProps {
   H: number;
   selected: boolean;
   phase?: number;
+  exact?: boolean;
   time?: number;
   /** Pitch reading this object follows; null = manual camera tilt. */
   view?: PitchView | null;
@@ -161,18 +162,19 @@ const isPale = (hex: string) => {
  * band, and a coloured segmented ring turning inside it. It drops in with a
  * small overshoot and sends out a fading ripple while it moves.
  */
-function GroundRing({ f, style, glow, phase, moving, selected }: { f: RingFrame; style: Annotation["style"]; glow: number; phase: number; moving: number | null; selected: boolean }) {
-  const k = Math.max(0.05, easeBack(phase));
-  const fade = Math.min(1, phase * 2.5);
+function GroundRing({ f, style, glow, phase, moving, selected, exact = false }: { f: RingFrame; style: Annotation["style"]; glow: number; phase: number; moving: number | null; selected: boolean; exact?: boolean }) {
+  const k = exact ? 1 : Math.max(0.05, easeBack(phase));
+  const fade = exact ? 1 : Math.min(1, phase * 2.5);
   const b = bandLayout(style, f.rx);
-  const band = [...f.arc(0, TURN, k, 56), ...reversed(f.arc(0, TURN, k * (1 - b.band), 56))];
+  const sweep = exact ? TURN * Math.min(1, Math.max(0, phase)) : TURN;
+  const band = [...f.arc(0, sweep, k, 56), ...reversed(f.arc(0, sweep, k * (1 - b.band), 56))];
   const accent = isPale(style.stroke) ? "#ffffff" : style.stroke;
   const centre = { x: f.cx, y: f.cy };
   const spin = ringLayout(style).turn + ringSpin(b.segments, b.gap, moving);
   const wave = moving == null ? null : ripple(moving);
   return (
     <>
-      <Line points={f.arc(0, TURN, k * (1 - b.band / 2), 48)} closed stroke="rgba(0,0,0,0.5)" strokeWidth={Math.max(3, f.rx * b.band * 0.9)} y={Math.max(2, f.ry * 0.12)} opacity={0.55 * fade} shadowColor="#000000" shadowBlur={10} shadowOpacity={0.8} listening={false} />
+      <Line points={f.arc(0, sweep, k * (1 - b.band / 2), 48)} closed={!exact || phase >= 1} stroke="rgba(0,0,0,0.5)" strokeWidth={Math.max(3, f.rx * b.band * 0.9)} y={Math.max(2, f.ry * 0.12)} opacity={0.55 * fade} shadowColor="#000000" shadowBlur={10} shadowOpacity={0.8} listening={false} />
       <Line
         points={f.arc(0, TURN, k * b.accentOuter, 48)}
         closed
@@ -184,16 +186,17 @@ function GroundRing({ f, style, glow, phase, moving, selected }: { f: RingFrame;
       />
       {wave && <Line points={[...f.arc(0, TURN, k * wave.scale * 1.06, 48), ...reversed(f.arc(0, TURN, k * wave.scale, 48))]} closed fill="#ffffff" opacity={wave.alpha * 0.8 * fade} listening={false} />}
       <Line points={band} closed fill="#ffffff" opacity={0.97 * fade} stroke="rgba(8,12,18,0.35)" strokeWidth={0.8} shadowColor={accent} shadowBlur={6 + 16 * glow} shadowOpacity={0.35 + 0.6 * glow} hitStrokeWidth={12} />
-      {sweptSegments(ringSegments(b.segments, b.gap), spin, Math.min(1, phase * 1.4)).map(([from, to], i) => (
+      {sweptSegments(ringSegments(b.segments, b.gap), spin, exact ? phase : Math.min(1, phase * 1.4)).map(([from, to], i) => (
         <Line key={i} points={[...f.arc(from, to, k * b.accentOuter, 14), ...reversed(f.arc(from, to, k * b.accentInner, 14))]} closed fill={accent} opacity={(isPale(style.stroke) ? 0.7 : 1) * fade} shadowColor={accent} shadowBlur={4 + 8 * glow} shadowOpacity={0.8} listening={false} />
       ))}
+      {style.innerRing && <Line points={f.arc(0, sweep, k * 0.58, 48)} closed={!exact || phase >= 1} stroke={accent} strokeWidth={Math.max(1,style.strokeWidth * 0.35)} lineCap="round" listening={false} />}
       {selected && <Line points={f.arc(0, TURN, 1.18, 48)} closed stroke="#38bdf8" strokeWidth={1} dash={[4, 4]} strokeScaleEnabled={false} listening={false} />}
     </>
   );
 }
 
 /** Broadcast-style graphics: flight arcs with ground shadows, tapered arrows, 3D rings, tags and pitch text. */
-export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null, part = "all" }: ShapeProps) {
+export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null, part = "all", exact = false }: ShapeProps) {
   const s = a.style;
   const moving = loopPhase(a, time);
   const breathe = moving == null ? 1 : 0.83 + 0.17 * swell(moving);
@@ -223,7 +226,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null
   if (a.kind === "lofted_arrow") {
     const start = px(a.points[0]!), apex = px(a.points[1] ?? a.points[0]!), end = px(a.points[a.points.length - 1]!);
     // The ball's flight draws itself from the kick to the landing.
-    const reach = Math.max(0.05, easeOut(phase));
+    const reach = Math.max(0.001, exact ? phase : easeOut(phase));
     const flight = Array.from({ length: 33 }, (_, i) => arcAt(start, apex, end, (i / 32) * reach));
     const outline = ribbonOutline(flight, sw * 0.8, sw * 2.1, head, head * 0.92);
     const landed = { x: start.x + (end.x - start.x) * reach, y: start.y + (end.y - start.y) * reach };
@@ -257,7 +260,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null
   if (a.kind === "ribbon_arrow") {
     // A pass along the ground: a tapered band that draws itself from the passer to the receiver, with light running along it.
     const first = a.points[0]!, far = a.points[a.points.length - 1]!;
-    const reach = Math.max(0.04, easeOut(phase));
+    const reach = Math.max(0.001, exact ? phase : easeOut(phase));
     const last = { x: first.x + (far.x - first.x) * reach, y: first.y + (far.y - first.y) * reach };
     const start = px(first), end = px(last);
     const outline = grounded([first, middle(first, last), last], sw * 0.7, sw * 2.4, head, head * 0.96)
@@ -434,7 +437,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null
     const centre = { x: f.cx, y: f.cy };
     const gradient = { fillRadialGradientStartPoint: centre, fillRadialGradientEndPoint: centre, fillRadialGradientStartRadius: 0, fillRadialGradientEndRadius: Math.max(f.rx, 1) };
 
-    if (a.kind === "ring") return <GroundRing f={f} style={s} glow={glow} phase={phase} moving={moving} selected={selected} />;
+    if (a.kind === "ring") return <GroundRing f={f} style={s} glow={glow} phase={phase} moving={moving} selected={selected} exact={exact} />;
 
     if (a.kind === "neon_ring") {
       // Segments of light around a player: soft halo, saturated tube, white-hot centre; thicker on the side nearest the camera.

@@ -21,6 +21,7 @@ export interface LibraryItem {
   readonly style?: Partial<AnnotationStyle>;
   readonly layer?: AnnotationLayer;
   readonly text?: string;
+  readonly closed?: boolean;
   /** Built-in animation preset the graphic starts with. */
   readonly presetId?: string;
 }
@@ -69,6 +70,8 @@ export const ANNOTATION_LIBRARY: readonly LibraryItem[] = [
   item("defensive-zone", "Areas & zones", "Defensive zone", "rectangle", "Blue block that fades in.", { style: { ...still, dash: "solid", fillOpacity: 0.25, stroke: "#38bdf8" }, presetId: "area-fade-in" }),
   item("space-occupation", "Areas & zones", "Space occupation area", "ellipse", "Dashed ellipse with a faint fill.", { style: { ...still, dash: "dashed", fillOpacity: 0.12 }, presetId: "area-fade-in" }),
   item("overload-area", "Areas & zones", "Overload area", "zone_3d", "Zone with raised walls, pulsing twice.", { style: { live: false, motionSeconds: 0, stroke: "#fb923c" }, presetId: "area-space-emphasis" }),
+  item("freeform-area", "Areas & zones", "Freeform area", "pen", "Trace a closed region by hand; its boundary and fill are editable.", { closed: true, style: { ...still, fillOpacity: 0.2, dash: "solid" }, presetId: "area-fade-in" }),
+  item("player-outline", "Player highlighting", "Player outline", "pen", "Trace the player's outline manually; no automatic isolation or inferred shape.", { style: { ...still, strokeWidth: 3, dash: "solid", stroke: "#ffffff" }, presetId: "arrow-draw-on" }),
   // E — Text and information
   item("text-label", "Text & information", "Text label", "label", "Rounded label.", { text: "Label", style: { motionSeconds: 0 }, presetId: "text-fade-in" }),
   item("numbered-label", "Text & information", "Numbered label", "label", "Small label holding a step number.", { text: "1", style: { motionSeconds: 0 }, presetId: "text-number-reveal" }),
@@ -98,6 +101,7 @@ export function applyLibraryItem<T extends Annotation>(made: T, entry: LibraryIt
     style: { ...made.style, ...entry.style },
     ...(entry.layer ? { layer: entry.layer } : {}),
     ...(entry.text != null && "text" in made ? { text: entry.text } : {}),
+    ...(entry.closed && "points" in made ? { closed: true } : {}),
     ...(motion ? { motion } : {}),
   } as T;
 }

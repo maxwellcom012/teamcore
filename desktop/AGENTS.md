@@ -9,3 +9,5 @@
 - Every keyboard shortcut is listed in `src/core/shortcuts/registry.ts` and every key handler uses its `isTypingTarget`; the sheet, Settings and conflict checks read that catalogue, so documented keys cannot differ from real ones.
 
 - Timeline markers, playlists, track state and clip history live in `src/core/timeline`; the UI and export consume its document/store and the existing video engine/export planner, so no second playback clock, playlist clip model or timeline-specific timing rule can diverge.
+
+- Annotation motion lives in `src/core/motion` and optional scene-object data; editor, frozen-frame preview and FFmpeg overlays share evaluation and existing presentation timing, so keyframes never depend on component state or a second video clock.

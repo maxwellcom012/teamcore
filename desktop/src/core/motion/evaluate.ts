@@ -121,6 +121,7 @@ function applyTrack(pose: Mutable, property: MotionProperty, value: number | str
     case "strokeWidth": pose.strokeScale *= n / 100; break;
     case "fillOpacity": pose.fillScale *= n / 100; break;
     case "progress": pose.progress *= n / 100; break;
+    case "pathProgress": break;
     case "visible": if (n < 0.5) pose.visible = false; break;
   }
 }
@@ -139,6 +140,12 @@ export function evaluateMotion(motion: Motion | undefined | null, time: number, 
   for (const track of motion.tracks) {
     const value = trackValue(track, time);
     if (value != null) applyTrack(pose, track.property, value);
+  }
+  if (motion.path && motion.path.length >= 2) {
+    const progression = motion.tracks.find(t => t.property === "pathProgress");
+    const value = progression ? trackValue(progression, time) : 0;
+    const p = pointAlongPath(motion.path, Number(value ?? 0) / 100);
+    pose.dx += p.x; pose.dy += p.y;
   }
   pose.opacity = clamp01(pose.opacity);
   pose.progress = clamp01(pose.progress);
@@ -197,4 +204,17 @@ export function motionBehaviour(motion: Motion | undefined | null, from: number,
     if (Math.abs(offset - Math.round(offset)) > 1e-6 && Math.abs(ratio - 1) > 1e-6) return "changing";
   }
   return period;
+}
+
+/** Arc-length interpolation along an explicitly drawn path; never infers player movement. */
+export function pointAlongPath(points: readonly {x:number;y:number}[], progress:number): {x:number;y:number} {
+  if (points.length < 2) return points[0] ?? {x:0,y:0};
+  const lengths = points.slice(1).map((p,i) => Math.hypot(p.x - points[i]!.x,p.y - points[i]!.y));
+  let remaining = lengths.reduce((a,b)=>a+b,0) * clamp01(progress);
+  for (let i=0;i<lengths.length;i++) {
+    const a=points[i]!, b=points[i+1]!, length=lengths[i]!;
+    if (remaining <= length && length>0) { const t=remaining/length;return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}; }
+    remaining-=length;
+  }
+  return points[points.length-1]!;
 }

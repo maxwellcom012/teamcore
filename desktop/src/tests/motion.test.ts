@@ -46,3 +46,8 @@ describe("frozen-frame clock and Pause Blocks",()=>{
   it("advances graphics independently using one clock and stops cleanly",()=>{let now=0, cb:()=>void=()=>{}, cancelled=0;const p=createMotionPreview({now:()=>now,request:f=>{cb=f;return 1;},cancel:()=>{cancelled++;}});p.play(10,2);now=500;cb();expect(p.get()!.time).toBe(10.5);p.seek(11);expect(p.get()!.running).toBe(false);p.stop();expect(p.get()).toBeNull();expect(cancelled).toBeGreaterThan(0);});
   it("evaluates the same pulse inside a frozen pause as normal presentation/export",()=>{const a={...ring(),endFrame:50,motion:effect("pulse",{duration:2,intensity:1})};const shown=presented(a,[{id:"p",frame:50,seconds:3}],25);expect(poseAt(shown,3,25)!.scaleX).toBeCloseTo(1.3);expect(stretchBehaviour([shown],2,5,25)).toBe(2);});
 });
+
+describe("explicit path movement",()=>{
+ it("follows the analyst's path by arc length and persists it",()=>{let m=addKey(undefined,"pathProgress",{t:0,value:0,easing:linear});m=addKey(m,"pathProgress",{t:2,value:100});m={...m,path:[{x:0,y:0},{x:.2,y:0},{x:.2,y:.2}]};expect(evaluateMotion(m,1).dx).toBeCloseTo(.2);expect(evaluateMotion(m,1).dy).toBeCloseTo(0);expect(evaluateMotion(m,2).dy).toBeCloseTo(.2);expect(restoreMotion(JSON.parse(JSON.stringify(m)))!.path).toEqual(m.path);});
+ it("creates a genuine closed freehand region",()=>{const entry=ANNOTATION_LIBRARY.find(e=>e.id==="freeform-area")!;const a=createAnnotation("pen",[{x:.1,y:.1},{x:.2,y:.3},{x:.4,y:.1}],{style:DEFAULT_STYLE,frame:0,count:0})!;const region=applyLibraryItem(a,entry,0);expect("closed" in region && region.closed).toBe(true);expect(region.style.fillOpacity).toBe(.2);});
+});

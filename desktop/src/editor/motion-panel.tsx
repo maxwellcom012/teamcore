@@ -13,6 +13,7 @@ import {
   addEffect, addKey, cloneMotion, createEffect, duplicateEffect, duplicateKey, EFFECT_TYPES, EMPTY_MOTION, hasMotion, MOTION_PROPERTIES, neighbourKeyTime, patchEffect, patchKey, removeEffect, removeKey, trackOf,
   type EffectType, type Motion, type MotionEffect, type MotionProperty,
 } from "../core/motion/model";
+import { cubicAt } from "./geometry";
 import { trackValue } from "../core/motion/evaluate";
 import { allPresets, builtInPreset, deletePreset, duplicatePreset, motionFromPreset, presetCategoryOf, savePreset, type PresetDocument } from "../core/motion/presets";
 
@@ -64,6 +65,8 @@ export function MotionPanel({ store, engine, hold, preview, presets, onPresets, 
   const now = Math.max(0, (previewing?.time ?? videoClock) - startTime);
   const motion = first.motion ?? EMPTY_MOTION;
   const support = motionSupport(first.kind);
+  if (motion.path) support.properties.push("pathProgress");
+  if ("closed" in first && first.closed && !support.properties.includes("fillOpacity")) support.properties.push("fillOpacity");
   const category = presetCategoryOf(first.kind);
   const choices = allPresets(presets, category);
   const chosen = choices.find((p) => p.id === presetId) ?? choices.find((p) => p.id === motion.presetId) ?? choices[0]!;
@@ -163,6 +166,15 @@ export function MotionPanel({ store, engine, hold, preview, presets, onPresets, 
           </select>
         </label>
 
+        <div className="label motion-sub">Follow an analyst-drawn path</div>
+        <label className="motion-field"><span>Path source</span><select aria-label="Follow drawn path" value="" onChange={e => {
+          const path = scene.annotations.find(a => a.id === e.target.value);
+          if (!path || !("points" in path) || path.points.length < 2) return;
+          const points = path.kind === "curved_arrow" ? Array.from({length:61},(_,i)=>cubicAt(path.points[0],path.points[1],path.points[2],path.points[3],i/60)) : path.points;
+          const origin = points[0]!;
+          edit(m => { let next=addKey(m,"pathProgress",{t:0,value:0,easing:{kind:"easeInOut"}});next=addKey(next,"pathProgress",{t:2,value:100});return {...next,path:points.map(p=>({x:p.x-origin.x,y:p.y-origin.y}))}; });
+        }}><option value="">Choose a drawn line or curve…</option>{scene.annotations.filter(a=>a.id!==first.id && "points" in a && a.points.length>=2).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
+        {motion.path && <><p className="hint">The path is copied as displacement from this graphic's resting position. Edit Path progression keyframes to change the timing.</p><button type="button" aria-label="Remove followed path" onClick={()=>edit(m=>{const {path:_drop,...rest}=m;return {...rest,tracks:rest.tracks.filter(t=>t.property!=="pathProgress")};})}>Remove path</button></>}
         <div className="label motion-sub">Keyframes</div>
         <p className="hint">Time is counted from the moment the graphic appears. Now: <strong aria-label="Animation time now">{seconds(now)}</strong>{Number.isFinite(span) ? ` of ${seconds(span)}` : ""}</p>
         <div className="motion-row">

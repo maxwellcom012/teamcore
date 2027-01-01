@@ -153,6 +153,8 @@ export interface PitchCalibration {
 export interface PointAnnotation extends BaseAnnotation {
   readonly kind: "arrow" | "line" | "measurement" | "pen" | "polygon" | "formation" | "lofted_arrow" | "ribbon_arrow" | "chevron_arrow" | "arrow_3d" | "zone_3d";
   readonly points: readonly Point[];
+  /** Freehand closed region; used only by the predefined freeform-area tool. */
+  readonly closed?: boolean;
   /** Typed label (a distance link shows it on the line). */
   readonly text?: string;
   /** Analyst-entered labels only; no inferred names or metres. */

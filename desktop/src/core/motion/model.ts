@@ -8,7 +8,7 @@ import { EASE_IN_OUT, EASE_OUT, LINEAR, validEasing, type EasingSpec } from "./e
  */
 export const MOTION_VERSION = 1;
 
-export type MotionProperty = "x" | "y" | "scaleX" | "scaleY" | "rotation" | "opacity" | "strokeWidth" | "fillOpacity" | "progress" | "color" | "visible";
+export type MotionProperty = "x" | "y" | "scaleX" | "scaleY" | "rotation" | "opacity" | "strokeWidth" | "fillOpacity" | "progress" | "pathProgress" | "color" | "visible";
 export const MOTION_PROPERTIES: ReadonlyArray<{ id: MotionProperty; label: string; unit: string; base: number | string }> = [
   { id: "x", label: "Position X", unit: "% of picture", base: 0 },
   { id: "y", label: "Position Y", unit: "% of picture", base: 0 },
@@ -19,6 +19,7 @@ export const MOTION_PROPERTIES: ReadonlyArray<{ id: MotionProperty; label: strin
   { id: "strokeWidth", label: "Stroke width", unit: "%", base: 100 },
   { id: "fillOpacity", label: "Fill opacity", unit: "%", base: 100 },
   { id: "progress", label: "Drawing progress", unit: "%", base: 100 },
+  { id: "pathProgress", label: "Path progression", unit: "%", base: 0 },
   { id: "color", label: "Colour", unit: "", base: "#ffd400" },
   { id: "visible", label: "Visibility", unit: "1 = shown", base: 1 },
 ];
@@ -80,6 +81,8 @@ export interface Motion {
   readonly tracks: readonly MotionTrack[];
   /** Preset this motion was made from (for "restore defaults"). */
   readonly presetId?: string;
+  /** Analyst-drawn relative path; its first point is zero displacement. */
+  readonly path?: readonly { readonly x: number; readonly y: number }[];
 }
 
 export const EMPTY_MOTION: Motion = { version: 1, effects: [], tracks: [] };
@@ -219,7 +222,7 @@ export function cloneMotion(motion: Motion, ids: IdSource = defaultId): Motion {
 /** Saved motion read back safely: anything unreadable is dropped, so the graphic stays a valid static object. */
 export function restoreMotion(value: unknown, ids: IdSource = defaultId): Motion | undefined {
   if (!value || typeof value !== "object") return undefined;
-  const raw = value as { version?: unknown; effects?: unknown; tracks?: unknown; presetId?: unknown };
+  const raw = value as { version?: unknown; effects?: unknown; tracks?: unknown; presetId?: unknown; path?: unknown };
   if (raw.version !== MOTION_VERSION) return undefined;
   const effects: MotionEffect[] = [];
   for (const e of Array.isArray(raw.effects) ? raw.effects as Array<Partial<MotionEffect>> : []) {
@@ -238,6 +241,9 @@ export function restoreMotion(value: unknown, ids: IdSource = defaultId): Motion
       keys.push({ id: typeof k.id === "string" && k.id ? k.id : ids(), t: time, value, easing: validEasing(k.easing) });
     }
     motion = withTrack(motion, t.property!, keys);
+  }
+  if (Array.isArray(raw.path) && raw.path.length >= 2 && raw.path.every(p => p && typeof p === "object" && Number.isFinite(p.x) && Number.isFinite(p.y))) {
+    motion = { ...motion, path: raw.path.map(p => ({ x: Math.min(2, Math.max(-2, p.x)), y: Math.min(2, Math.max(-2, p.y)) })) };
   }
   if (!hasMotion(motion)) return undefined;
   return typeof raw.presetId === "string" && raw.presetId ? { ...motion, presetId: raw.presetId } : motion;

@@ -612,7 +612,7 @@ function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onD
   const sheen = live == null ? null : { fillPatternImage: hatch(rgba(s.stroke, 0.5)) as unknown as HTMLImageElement, fillPatternRepeat: "repeat" as const, fillPatternOffset: { x: live * HATCH_SIZE, y: 0 }, opacity: 0.55, listening: false };
   const common = {
     id: a.id,
-    opacity: s.opacity * (isBroadcastKind(a.kind) || drawsOn ? Math.min(1, phase * 3) : phase),
+    opacity: exact ? s.opacity : s.opacity * (isBroadcastKind(a.kind) || drawsOn ? Math.min(1, phase * 3) : phase),
     draggable,
     onMouseDown: onDown,
     onTouchStart: onDown,
@@ -629,12 +629,12 @@ function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onD
     // Raised twin of a split graphic: painted over the players, never grabbed itself.
     if (part === "upper") return (
       <Group {...position} opacity={s.opacity} listening={false}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part="upper" />
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part="upper" exact={exact} />
       </Group>
     );
     return (
-      <Group {...common} {...position} opacity={s.opacity * (hasOwnMotion(a.kind) ? 1 : phase)}>
-        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part={part} />
+      <Group {...common} {...position} opacity={s.opacity * (exact || hasOwnMotion(a.kind) ? 1 : phase)}>
+        <BroadcastShape a={a} W={W} H={H} selected={selected} phase={phase} time={time} view={view} part={part} exact={exact} />
       </Group>
     );
   }
@@ -702,8 +702,8 @@ function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onD
           tension={a.kind === "pen" ? 0.35 : 0}
           lineCap="round"
           lineJoin="round"
-          closed={a.kind === "polygon"}
-          fill={a.kind === "polygon" ? rgba(s.stroke, s.fillOpacity) : undefined}
+          closed={a.kind === "polygon" || a.closed === true}
+          fill={a.kind === "polygon" || a.closed ? rgba(s.stroke, s.fillOpacity) : undefined}
           hitStrokeWidth={hit}
           {...(a.kind === "polygon" ? zoneGlow : glow)}
         />
