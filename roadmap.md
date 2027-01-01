@@ -1,9 +1,9 @@
 ## Desktop Studio — Phase 6: tactical visualization and motion engine
 - [x] Audit existing drawing, scene/history, timing, timeline, persistence and export; document integration plan.
-- [ ] Finish deterministic effects/property keyframes, predefined library/presets and compatible saved motion.
-- [ ] Finish inspector, frozen-frame preview, grouping/clipboard and coding timeline integration.
-- [ ] Verify shared editor/export evaluation, actual synthetic output and performance with regression checks.
-- [ ] Deliver engineering report with per-feature status, evidence, limitations and exact SHA.
+- [x] Deterministic effects/property keyframes, predefined library/presets and compatible saved motion.
+- [x] Inspector, frozen-frame preview, grouping/clipboard and coding timeline integration.
+- [x] Shared editor/export evaluation, synthetic outputs at 640x360 and 1280x720, 253 tests and pure evaluator benchmark verified.
+- [x] Engineering report with per-feature status, evidence, limitations and implementation SHA.
 - [ ] Installed Windows/WebView2 and real-football acceptance — requires a Windows device and footage. No Phase 7.
 
 ## Desktop Studio — Phase 5: advanced editing and timeline engine — 30 December 2026

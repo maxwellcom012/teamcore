@@ -593,6 +593,7 @@ export function AnnotationNode(props: NodeProps) {
 }
 
 function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, time, view = null, part = "all", exact = false }: NodeProps & { exact?: boolean }) {
+  if (exact && phase <= 0) return null;
   // Widths are authored on a fixed 1280-wide reference picture, not in the current window's pixels.
   const factor = W / 1280;
   a = { ...a, style: { ...a.style, strokeWidth: a.style.strokeWidth * factor, ...(a.style.headSize == null ? {} : { headSize: a.style.headSize * factor }), ...(a.style.shadowBlur == null ? {} : { shadowBlur: a.style.shadowBlur * factor }) } } as Annotation;
