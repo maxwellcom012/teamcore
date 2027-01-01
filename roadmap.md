@@ -1,3 +1,11 @@
+## Desktop Studio — Phase 6: tactical visualization and motion engine
+- [x] Audit existing drawing, scene/history, timing, timeline, persistence and export; document integration plan.
+- [ ] Finish deterministic effects/property keyframes, predefined library/presets and compatible saved motion.
+- [ ] Finish inspector, frozen-frame preview, grouping/clipboard and coding timeline integration.
+- [ ] Verify shared editor/export evaluation, actual synthetic output and performance with regression checks.
+- [ ] Deliver engineering report with per-feature status, evidence, limitations and exact SHA.
+- [ ] Installed Windows/WebView2 and real-football acceptance — requires a Windows device and footage. No Phase 7.
+
 ## Desktop Studio — Phase 5: advanced editing and timeline engine — 30 December 2026
 - [x] Audit the existing coding timeline, clip library, editor history, playback engine, persistence and native export before editing (desktop/docs/phase-5-audit.md).
 - [x] Versioned timeline document for markers, marker categories, playlists, playlist descriptions/order/gaps, track visibility/lock/height/order and snapping.
@@ -6,7 +14,7 @@
 - [x] Playlist playback through the existing VideoEngine and playlist export through the existing FFmpeg runner; ffprobe validates each completed output.
 - [x] Centralized timeline shortcuts and shared graphics/timeline undo routing; no additional video/audio track controls are shown because the current engine does not support them.
 - [x] Local verification: 226 desktop tests, desktop typecheck, Vite production build and seven Chromium interaction checks (including two-clip playlist transition and save/reload recovery). No native Windows packaged-app or real-match export acceptance claimed.
-- [ ] Installed Windows/WebView2 and real football-footage acceptance, including playlist transitions, long-session recovery and output probing on the target device. macOS remains deferred. Do not start Phase 6.
+- [ ] Installed Windows/WebView2 and real football-footage acceptance, including playlist transitions, long-session recovery and output probing on the target device. macOS remains deferred. Phase 6 was subsequently explicitly approved.
 
 ## Desktop Studio — Phase 4: professional UI/UX and workflow — 30 December 2026
 - [x] Audit before redesign (desktop/docs/phase-4-audit.md) with before screenshots.

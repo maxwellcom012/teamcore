@@ -188,7 +188,8 @@ export async function runExport(
             if ((changing || repeating) && !deps.renderMotion) throw new Error("The motion renderer is unavailable, so animated graphics cannot be exported. Restart the program.");
             if ((changing || repeating) && deps.renderMotion) {
               // Every moment of a changing stretch is drawn; a repeating one is drawn for one cycle and repeated by the video processor.
-              const whole = changing || follows;
+              const cycle = Math.max(typeof behaviour === "number" ? behaviour : 0, livePeriod);
+              const whole = changing || follows || Math.abs(cycle * ANIMATION_FPS - Math.round(cycle * ANIMATION_FPS)) > 1e-6;
               const rate = ANIMATION_FPS;
               const span = whole ? interval.to - interval.from : Math.min(interval.to - interval.from, Math.max(behaviour as number, livePeriod));
               const frames = Math.max(1, Math.ceil(span * rate - 1e-6));

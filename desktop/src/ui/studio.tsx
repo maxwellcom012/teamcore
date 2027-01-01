@@ -8,7 +8,7 @@ import { DEFAULT_LAYOUT, PANEL_NAMES, PANEL_TABS, PANEL_TAB_NAMES, ResizeHandle,
 import { useClipDrag } from "./clip-drag";
 import { ClipThumb, VideoThumb } from "./clip-thumb";
 import { sceneFile } from "../editor/scene-persistence";
-import { duplicate, remove, reorder, update } from "../editor/document";
+import { copyOf, expandGroups, group, ungroup, duplicate, remove, reorder, update } from "../editor/document";
 import type { CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -381,7 +381,7 @@ export function Studio({
   }), [editor, timeline]);
   const graphicClipboard = useRef<Annotation[]>([]);
   const previewRef = useRef<() => void>(() => undefined);
-  const editorExtras = useMemo(() => ({ clipboard: graphicClipboard, frame: () => engineRef.current?.store.get().frame ?? 0, preview: () => previewRef.current() }), []);
+  const editorExtras = useMemo(() => ({ clipboard: graphicClipboard, frame: () => engine?.store.get().frame ?? 0, preview: () => previewRef.current() }), [engine]);
   const escapeTool = useCallback((next: ToolId) => { setTemplate(null); setTool(next); }, []);
   useEditorShortcuts(editor, escapeTool, modalOpen, historyKeys, editorExtras);
   // Pause blocks: the picture stops on a frame while its graphics play.
@@ -398,6 +398,17 @@ export function Studio({
     setPresets(next);
     void kv.write(`motion-presets/${session.userId}.json`, serializePresets(next)).catch(() => setError("Your animation presets could not be saved on this computer."));
   }, [kv, session.userId]);
+  previewRef.current = () => {
+    if (!engine) return;
+    engine.pause();
+    const state = engine.store.get();
+    const fps = state.frameRate > 0 ? state.frameRate : 30;
+    const scene = editor.get().scene;
+    const selected = scene.annotations.find(a => editor.get().selection.includes(a.id));
+    if (!selected) return;
+    const shown = presentedGraphic(selected, scenePauses(scene), fps);
+    motionPreview.play(shown.startFrame / fps, previewLength(shown, fps));
+  };
   const pausesRun = useCallback(() => !captureActive.current, []);
   usePausePlayback(engine, editor, hold, pausesRun);
   const holding = useHold(hold);
@@ -761,12 +772,12 @@ export function Studio({
           },
           renderOverlay: (annotations, picture, clock, calibrations, pass) => {
             // Drawings keep the thickness they have in the preview monitor.
-            const width = sizeRef.current.width || 1280;
+            const width = 1280;
             return renderAnnotationsPng(annotations, { width, height: (width * picture.height) / picture.width }, picture, clock, calibrations, pass);
           },
           renderSlide: renderSlidePng,
           renderCaption: renderCaptionPng,
-          renderMotion: (annotations,picture,clocks,receive,calibrations,pass) => { const width = sizeRef.current.width || 1280; return renderAnnotationsFrames(annotations, { width, height: width*picture.height/picture.width }, picture, clocks, receive, calibrations, pass); },
+          renderMotion: (annotations,picture,clocks,receive,calibrations,pass) => { const width = 1280; return renderAnnotationsFrames(annotations, { width, height: width*picture.height/picture.width }, picture, clocks, receive, calibrations, pass); },
           pitchTable: async (source, times) => {
             if (!settings.enabled) return null;
             // Each clip reads its own pitch, so light and camera changes between clips do not matter.
@@ -1451,7 +1462,7 @@ const PLACEHOLDER: VideoEngine = (() => {
 })();
 import { INITIAL_VIDEO_STATE as INERT } from "../core/video/video-store";
 import type Konva from "konva";
-import type { AnnotationStyle } from "../core/contracts/telestration-engine";
+import type { Annotation, AnnotationStyle } from "../core/contracts/telestration-engine";
 import { createEditorStore, emptyScene, type EditorStore } from "../editor/document";
 import { useEditorState } from "../editor/editor-stage";
 import { EditorStage, type PitchMode } from "../editor/editor-stage";

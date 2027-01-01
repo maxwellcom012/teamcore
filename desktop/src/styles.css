@@ -1320,3 +1320,40 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
   .playlist-clip { grid-template-columns: 20px 40px minmax(0, 1fr); }
   .playlist-clip .clip-actions { grid-column: 3; justify-content: flex-end; }
 }
+
+/* Phase 6 — motion editing uses the existing flat studio surfaces. */
+.library-menu { width:560px; max-height:65vh; overflow:auto; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px; }
+.library-menu section { min-width:0; }
+.library-menu button { display:flex; align-items:center; gap:6px; width:100%; font-size:11px; text-align:left; }
+.library-menu button span { flex:1; }
+.library-menu small { color:var(--accent); }
+.motion-card { display:grid; gap:6px; }
+.motion-sub,.inspector-section { border-top:1px solid var(--line); padding-top:10px; margin-top:8px; }
+.motion-row { display:flex; gap:5px; align-items:end; min-width:0; }
+.motion-row input { min-width:0; width:100%; }
+.motion-field { display:grid; gap:3px; min-width:0; font-size:10px; color:var(--muted); }
+.motion-field.grow { flex:1; }
+.motion-field input,.motion-field select { min-width:0; width:100%; }
+.motion-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:8px 0; }
+.motion-grid .wide { grid-column:1/-1; }
+.motion-effect { border-top:1px solid var(--line); padding:6px 0; }
+.motion-effect summary { cursor:pointer; font-size:11px; display:flex; flex-wrap:wrap; gap:4px; }
+.motion-effect summary .muted { font-size:10px; }
+.motion-bezier { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; grid-column:1/-1; }
+.motion-bezier label,.size-fields label { display:grid; gap:2px; font-size:10px; }
+.motion-bezier input,.size-fields input { min-width:0; width:100%; }
+.motion-key { display:grid; grid-template-columns:20px 1fr 1fr; gap:4px; border:1px solid var(--line); padding:5px; border-radius:4px; }
+.motion-key.current { border-color:var(--accent); }
+.motion-key label { display:grid; gap:2px; font-size:9px; }
+.motion-key input,.motion-key select { min-width:0; width:100%; }
+.motion-key .key-go { padding:0; color:var(--accent); }
+.motion-key select { grid-column:1/3; }
+.size-fields { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; margin-bottom:8px; }
+.group-tag,.motion-tag { font-style:normal; font-size:9px; margin-right:4px; color:var(--accent); }
+.motion-track { overflow:hidden; }
+.motion-bar { position:absolute; height:12px; min-width:5px; padding:0 3px; border:1px solid var(--tag); background:color-mix(in srgb,var(--tag) 20%,var(--panel)); font-size:8px; line-height:10px; border-radius:2px; cursor:grab; touch-action:none; overflow:hidden; text-align:left; }
+.motion-bar::after { content:""; position:absolute; right:0; top:0; bottom:0; width:5px; background:var(--tag); cursor:ew-resize; }
+.motion-bar.loop { border-style:dashed; }
+.motion-diamond { position:absolute; width:9px; height:9px; bottom:3px; padding:0; margin-left:-4px; background:var(--accent); border:1px solid var(--text); transform:rotate(45deg); cursor:ew-resize; touch-action:none; }
+.motion-head { position:absolute; top:0; bottom:0; border-left:1px solid var(--accent); pointer-events:none; }
+@media(max-width:700px) { .library-menu { width:calc(100vw - 24px); grid-template-columns:1fr; } }

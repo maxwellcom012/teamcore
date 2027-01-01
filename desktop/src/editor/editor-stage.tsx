@@ -152,6 +152,8 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const visible = scene.annotations
     .map((a) => posed(presented(a, pauses, fps), exactFrame))
     .filter((a) => shownAt(a, clock, fps) && scene.layerVisibility[a.layer]);
+  // Edit the resting geometry, not a temporary animated transform. Stop the preview before dragging/resizing.
+  const animationEditing = !!previewing || video.playing;
   const selectedVisible = visible.filter((a) => selection.includes(a.id));
 
   // Attach the transformer to selected, unlocked box objects.
@@ -160,7 +162,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     const stage = stageRef.current;
     if (!tr || !stage) return;
     const nodes =
-      tool === "select" && pitchMode === "off"
+      tool === "select" && pitchMode === "off" && !animationEditing
         ? selectedVisible
             .filter((a): a is BoxAnnotation => "box" in a && !a.locked)
             .map((a) => nodeById(stage, a.id))
@@ -387,8 +389,8 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
       {LAYERS.flatMap((layer) => {
         const shifted = <T extends Annotation>(a: T): T => (dragShift?.ids.includes(a.id) ? (translate(a, dragShift.dx, dragShift.dy) as T) : a);
         // Graphics with animation data take their pose from the motion engine; older graphics keep their timed entrance.
-        const poseOf = (a: Annotation) => poseAt(a, clock, fps);
-        const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : entrancePhase(a, clock, fps); };
+        const poseOf = (a: Annotation) => !animationEditing && selection.includes(a.id) ? null : poseAt(a, clock, fps);
+        const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : !animationEditing && selection.includes(a.id) ? 1 : entrancePhase(a, clock, fps); };
         // The ground layer sits under the players; raised parts and the stage darkening are painted over them.
         const items = layer === "ground" ? groundItems(visible) : topItems(visible).filter((item) => (item.part === "upper" ? layer === "above" : item.a.layer === layer));
         const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a) * (poseOf(a)?.opacity ?? 1), view: viewFor(a, views) })) : [];
@@ -410,7 +412,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
                   phase={phaseOf(a)}
                   pose={poseOf(a)}
                   time={clock}
-                  draggable={tool === "select" && !a.locked}
+                  draggable={tool === "select" && !a.locked && !animationEditing}
                   onDown={(e) => onObjectDown(a, e)}
                   onDragStart={() => onDragStart(a)}
                   onDragMove={(e) => onDragMove(a, e)}
@@ -579,7 +581,10 @@ export function AnnotationNode(props: NodeProps) {
   const { pose, a, W, H } = props;
   if (!pose) return <AnnotationBody {...props} />;
   if (!pose.visible) return null;
-  const centre = centreOf(a), cx = centre.x * W, cy = centre.y * H;
+  const centre = centreOf(a);
+  const turn = "box" in a ? a.box.rotation * Math.PI / 180 : 0;
+  const cx = "box" in a ? a.box.x * W + a.box.width * W / 2 * Math.cos(turn) - a.box.height * H / 2 * Math.sin(turn) : centre.x * W;
+  const cy = "box" in a ? a.box.y * H + a.box.width * W / 2 * Math.sin(turn) + a.box.height * H / 2 * Math.cos(turn) : centre.y * H;
   return (
     <Group x={cx + pose.dx * W} y={cy + pose.dy * H} offsetX={cx} offsetY={cy} scaleX={pose.scaleX} scaleY={pose.scaleY} rotation={pose.rotation} opacity={pose.opacity}>
       <AnnotationBody {...props} a={withPoseStyle(a, pose)} phase={pose.progress} exact />
@@ -588,6 +593,9 @@ export function AnnotationNode(props: NodeProps) {
 }
 
 function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onDragMove, onDragEnd, onDblClick, phase = 1, time, view = null, part = "all", exact = false }: NodeProps & { exact?: boolean }) {
+  // Widths are authored on a fixed 1280-wide reference picture, not in the current window's pixels.
+  const factor = W / 1280;
+  a = { ...a, style: { ...a.style, strokeWidth: a.style.strokeWidth * factor, ...(a.style.headSize == null ? {} : { headSize: a.style.headSize * factor }), ...(a.style.shadowBlur == null ? {} : { shadowBlur: a.style.shadowBlur * factor }) } } as Annotation;
   const s = a.style;
   const sw = s.strokeWidth;
   const dash = dashArray(s.dash, sw);

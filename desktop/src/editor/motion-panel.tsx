@@ -76,12 +76,12 @@ export function MotionPanel({ store, engine, hold, preview, presets, onPresets, 
     const next = make(a);
     if (next === a.motion) return a;
     const { motion: _old, ...rest } = a;
-    return (next && hasMotion(next) ? { ...rest, motion: next } : rest) as Annotation;
+    return (next && hasMotion(next) ? { ...rest, motion: next, style: { ...a.style, live: false, motionSeconds: 0 } } : { ...rest, style: { ...a.style, live: false, motionSeconds: 0 } }) as Annotation;
   }));
   const edit = (change: (m: Motion) => Motion) => setMotion([first.id], (a) => change(a.motion ?? EMPTY_MOTION));
-  const playSelected = () => preview.play(startTime, previewLength(shown, fps));
+  const playSelected = () => { engine.pause(); preview.play(startTime, previewLength(shown, fps)); };
   const pauseHere = pauses.find((p) => p.frame === frame);
-  const playFrame = () => preview.play(videoClock, pauseHere ? Math.max(0.5, pauseHere.seconds - held) : 4);
+  const playFrame = () => { engine.pause(); preview.play(videoClock, pauseHere ? Math.max(0.5, pauseHere.seconds - held) : 4); };
   const baseValue = (): number | string => {
     if (activeProperty === "color") return first.style.stroke;
     const current = track ? trackValue(track, now) : null;
