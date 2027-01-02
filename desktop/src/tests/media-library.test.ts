@@ -106,8 +106,8 @@ describe("the window behaves like a program, not a web page", () => {
   });
   it("a workspace's factory arrangement shows its panels and keeps the widths the user dragged", () => {
     const mine = { ...DEFAULT_LAYOUT, mediaWidth: 333, inspectorWidth: 400, focus: true };
-    expect(presetLayout(mine, "analysis")).toMatchObject({ media: true, tagging: true, timeline: true, inspector: false, tools: false, mediaWidth: 333, focus: false });
-    expect(presetLayout(mine, "annotation")).toMatchObject({ media: false, tagging: false, inspector: true, tools: true, panel: "inspector", inspectorWidth: 400 });
+    expect(presetLayout(mine, "analysis")).toMatchObject({ media: true, tagging: true, timeline: true, inspector: true, tools: true, mediaWidth: 333, focus: false });
+    expect(presetLayout(mine, "annotation")).toMatchObject({ media: true, tagging: false, inspector: true, tools: true, panel: "library", inspectorWidth: 400 });
     expect(presetLayout(mine, "tactical")).toMatchObject({ tools: true, inspector: true, panel: "settings", tagging: false });
     expect(presetLayout(mine, "performance")).toMatchObject({ inspector: true, panel: "monitor", tools: false, tagging: false, timeline: true });
   });

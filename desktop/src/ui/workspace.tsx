@@ -2,15 +2,15 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyValueStore } from '../services/video/media-index';
 
 /** The tab shown in the right-hand panel; part of the layout so each workspace opens on its own tab. */
-export type PanelTab = 'inspector' | 'effects' | 'settings' | 'export' | 'monitor';
-export const PANEL_TABS: readonly PanelTab[] = ['inspector', 'effects', 'settings', 'export', 'monitor'];
-export const PANEL_TAB_NAMES: Record<PanelTab, string> = { inspector: 'Graphics', effects: 'Effects', settings: 'Pitch', export: 'Export', monitor: 'Monitor' };
+export type PanelTab = 'library' | 'inspector' | 'effects' | 'settings' | 'export' | 'monitor';
+export const PANEL_TABS: readonly PanelTab[] = ['library', 'inspector', 'effects', 'settings', 'export', 'monitor'];
+export const PANEL_TAB_NAMES: Record<PanelTab, string> = { library: 'Library', inspector: 'Edit', effects: 'Effects', settings: 'Pitch', export: 'Export', monitor: 'Monitor' };
 
 export interface WorkspaceLayout {
   media: boolean; inspector: boolean; timeline: boolean; tools: boolean; tagging: boolean; focus: boolean;
   mediaWidth: number; inspectorWidth: number; timelineHeight: number; panel: PanelTab;
 }
-export const DEFAULT_LAYOUT: WorkspaceLayout = { media: true, inspector: false, timeline: true, tools: false, tagging: true, focus: false, mediaWidth: 240, inspectorWidth: 280, timelineHeight: 240, panel: 'inspector' };
+export const DEFAULT_LAYOUT: WorkspaceLayout = { media: true, inspector: true, timeline: true, tools: true, tagging: true, focus: false, mediaWidth: 220, inspectorWidth: 300, timelineHeight: 240, panel: 'library' };
 
 /** A workspace is a complete, separately remembered arrangement for one kind of analyst work. */
 export type WorkspaceId = 'analysis' | 'tactical' | 'annotation' | 'performance';
@@ -25,7 +25,7 @@ export const WORKSPACE_HINTS: Record<WorkspaceId, string> = {
 const FACTORY: Record<WorkspaceId, Partial<WorkspaceLayout>> = {
   analysis: {},
   tactical: { media: false, tagging: false, tools: true, inspector: true, panel: 'settings', timelineHeight: 180 },
-  annotation: { media: false, tagging: false, tools: true, inspector: true, panel: 'inspector', timelineHeight: 220 },
+  annotation: { media: true, tagging: false, tools: true, inspector: true, panel: 'library', timelineHeight: 220 },
   performance: { media: true, tagging: false, tools: false, inspector: true, panel: 'monitor', timelineHeight: 200 },
 };
 export function factoryLayout(id: WorkspaceId): WorkspaceLayout { return { ...DEFAULT_LAYOUT, ...FACTORY[id] }; }

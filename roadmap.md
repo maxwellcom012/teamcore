@@ -353,3 +353,9 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Independent review's failed-read close/switch trap corrected and exercised in browser.
 - [ ] Native Windows installed-app acceptance awaits a rebuilt installer and device check; sandbox results are not Windows acceptance.
 - [x] Interface/visualization redesign steps and installer/GitHub sync were not started.
+
+## Desktop Studio — reference upgrade, step 2
+- [x] Reorganize the existing 48 visualizations into a searchable right-hand library and contextual properties.
+- [x] Compact drawing actions below the monitor, preserve all 25 basic tools and saved workspace layouts.
+- [x] Local Byron clip: eight Chromium checks, ring/freeze save and reopen, panel resizing/hiding and laptop review; 281 tests, tsgo and Vite pass. Evidence: desktop/docs/reference-interface-step-2.md.
+- [ ] Installed Windows acceptance waits for a Windows device; no step 3, installer or GitHub sync.

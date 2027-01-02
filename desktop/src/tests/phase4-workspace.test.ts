@@ -34,7 +34,7 @@ describe("phase 4 workspaces", () => {
     expect(restoreWorkspace(null)).toEqual(defaultWorkspace());
     const back = restoreWorkspace(JSON.stringify({ version: 2, active: "nope", layouts: { analysis: { mediaWidth: 9000, panel: "bogus", timelineHeight: "x" } } }));
     expect(back.active).toBe("analysis");
-    expect(back.layouts.analysis).toMatchObject({ mediaWidth: 480, panel: "inspector", timelineHeight: 240 });
+    expect(back.layouts.analysis).toMatchObject({ mediaWidth: 480, panel: "library", timelineHeight: 240 });
   });
 });
 

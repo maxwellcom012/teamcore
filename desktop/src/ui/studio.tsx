@@ -1,3 +1,4 @@
+import { GraphicInspectorSections, GraphicSelectionObserver, VisualizationsLibrary } from "./visualizations-library";
 import { createPerformanceSettings } from "../core/performance/settings";
 import { PerformanceDashboard, PerformanceMonitor } from "./performance-panel";
 import { ShortcutSheet } from "./shortcut-sheet";
@@ -169,6 +170,7 @@ export function Studio({
   const panel = layout.panel;
   /** Opens the side panel on one tab, in one layout update. */
   const showPanel = useCallback((tab: PanelTab) => setLayout((current) => ({ ...current, panel: tab, inspector: true, focus: false })), [setLayout]);
+  const showGraphicProperties = useCallback(() => showPanel("inspector"), [showPanel]);
   const [settingsOpen, setSettingsOpen] = useState<false | string>(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [mediaQuery, setMediaQuery] = useState("");
@@ -1197,13 +1199,15 @@ export function Studio({
         const id = target?.dataset.clip ?? target?.dataset.contextId;
         setContext({ region: region ?? "panels", ...(id ? { id } : {}), x: e.clientX, y: e.clientY });
       }}>
+      <GraphicSelectionObserver store={editor} onSelect={showGraphicProperties} />
       <nav className="rail" aria-label="Studio sections">
         <div className="tc-mark" role="img" aria-label="TeamCore Studio">TC</div>
         {railButton("film", "Media", "Media library", layout.media && !layout.focus, () => setLayout({ ...layout, media: !layout.media || layout.focus, focus: false }))}
         {railButton("board", "Tagging", "Tagging board", layout.tagging && !layout.focus, () => setLayout({ ...layout, tagging: !layout.tagging || layout.focus, focus: false }))}
         {railButton("pen", "Tools", "Drawing tools", layout.tools && !layout.focus, () => setLayout({ ...layout, tools: !layout.tools || layout.focus, focus: false }))}
         <span className="rail-sep" />
-        {railButton("layers", "Graphics", "Graphics panel", panelShown("inspector"), () => togglePanel("inspector"))}
+        {railButton("layers", "Library", "Visualizations library", panelShown("library"), () => togglePanel("library"))}
+        {railButton("settings", "Edit", "Graphics panel", panelShown("inspector"), () => togglePanel("inspector"))}
         {railButton("sparkle", "Effects", "Effects panel", panelShown("effects"), () => togglePanel("effects"))}
         {railButton("pitch", "Pitch", "Pitch panel", panelShown("settings"), () => togglePanel("settings"))}
         {railButton("export", "Export", "Export panel", panelShown("export"), () => togglePanel("export"))}
@@ -1230,7 +1234,8 @@ export function Studio({
       </header>
 
       <div className="body">
-        {layout.media && !layout.focus && <aside className="media-sidebar" data-context="media">
+        {layout.media && !layout.focus && <aside className="media-sidebar" data-context="media" aria-label="Organizer">
+          <div className="organizer-heading"><span>ORGANIZER</span><small>Videos &amp; clips</small></div>
           <section className="source-bin" aria-label="Match videos">
             <div className="panel-heading"><StudioIcon name="film" /><span>Match videos</span><span className="muted">{recent.length}</span><button type="button" className="ghost heading-action" aria-label="Import match videos" title="Import videos (Ctrl + I)" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={14} /></button></div>
             {recent.length === 0 && <button className="import-tile" disabled={!engine || exporting || importing} onClick={() => void openFile()}><StudioIcon name="import" size={22} /><strong>{importing ? "Importing…" : "Import match videos"}</strong><span>Choose files, or drop them on the window</span></button>}
@@ -1312,10 +1317,16 @@ export function Studio({
         </aside>}
 
         {layout.media && !layout.focus && <ResizeHandle label="Resize media library" value={layout.mediaWidth} min={170} max={480} initial={DEFAULT_LAYOUT.mediaWidth} onChange={mediaWidth => setLayout({ ...layout, mediaWidth })} />}
-        {layout.inspector && !layout.focus && <aside className="inspector-sidebar" data-context="panels">
+        {layout.inspector && !layout.focus && <aside className="inspector-sidebar" data-context="panels" aria-label="Visualizations and properties">
           <div className="panel-tabs" role="tablist" aria-label="Side panel">{PANEL_TABS.map(tab => <button key={tab} role="tab" aria-selected={panel === tab} className={panel === tab ? "active" : ""} onClick={() => setLayout({ ...layout, panel: tab })}>{PANEL_TAB_NAMES[tab]}</button>)}<button type="button" className="ghost panel-close" aria-label="Hide side panel" title="Hide side panel" onClick={() => setLayout({ ...layout, inspector: false })}>×</button></div>
           <div className="panel-content" role="tabpanel" aria-label={panel} inert={exporting && panel !== "export"}>
-          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} /><MotionPanel store={editor} engine={engine} hold={hold} preview={motionPreview} presets={presets} onPresets={savePresets} clipboard={motionClipboard} /><PausePanel store={editor} engine={engine} /><LayersPanel store={editor} engine={engine} /></>}
+          {panel === "library" && <VisualizationsLibrary template={template} tool={tool} disabled={!file || !sceneReady || exporting} onLibrary={entry => { setTemplate(entry); setTool(entry.tool); }} onTool={pickTool} />}
+          {panel === "inspector" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Graphic inspector</span></div><GraphicInspectorSections
+            appearance={<PropertiesPanel store={editor} engine={engine} style={drawStyle} onStyle={setDrawStyle} textRef={textRef} tool={tool} />}
+            motion={<MotionPanel store={editor} engine={engine} hold={hold} preview={motionPreview} presets={presets} onPresets={savePresets} clipboard={motionClipboard} />}
+            freezes={<PausePanel store={editor} engine={engine} />}
+            objects={<LayersPanel store={editor} engine={engine} />}
+          /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
           {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
@@ -1370,7 +1381,6 @@ export function Studio({
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
           <div className="viewer-heading"><div><span className="viewer-filename">{activeClipName ?? file?.name ?? "No video open"}</span>{activeClipName && <span className="muted">clip · {file?.name}</span>}</div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || !sceneReady || exporting}><ToolBar tool={tool} template={template} onLibrary={entry => { setTemplate(entry); setTool(entry.tool); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} onTool={t => { pickTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
@@ -1416,6 +1426,10 @@ export function Studio({
               </div>
             )}
           </Viewer>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || !sceneReady || exporting}>
+            <ToolBar tool={tool} onTool={pickTool} onOpenLibrary={() => showPanel("library")} store={editor} />
+            <QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={showGraphicProperties} />
+          </div>
           {engine && (
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}

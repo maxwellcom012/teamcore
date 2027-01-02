@@ -26,7 +26,7 @@ const TOOL_GROUPS: ReadonlyArray<{ label: string; icon: ToolId; tools: readonly 
   { label: "Text", icon: "text", tools: ["text", "label", "pitch_text", "player_tag"] },
 ];
 
-export function ToolBar({ tool, onTool, store, template = null, onLibrary }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore; template?: LibraryItem | null; onLibrary?: (item: LibraryItem) => void }) {
+export function ToolBar({ tool, onTool, store, template = null, onLibrary, onOpenLibrary }: { tool: ToolId; onTool: (t: ToolId) => void; store: EditorStore; template?: LibraryItem | null; onLibrary?: (item: LibraryItem) => void; onOpenLibrary?: () => void }) {
   const [library, setLibrary] = useState<{ x: number; y: number } | null>(null);
   const libraryRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -51,9 +51,10 @@ export function ToolBar({ tool, onTool, store, template = null, onLibrary }: { t
   const button = (id: ToolId) => { const t = TOOLS.find(t => t.id === id)!; return <button key={id} type="button" aria-label={t.label} aria-pressed={tool === id} className={`tool-button ${tool === id ? "active" : ""}`} onClick={() => onTool(id)} title={`${t.label} (${t.key.toUpperCase()})`}><StudioIcon name={id} /></button>; };
   return <div className="toolbar" role="toolbar" aria-label="Drawing tools">
     {button("select")}
-    {TOOL_GROUPS.map(group => <button key={group.label} type="button" className={`tool-group ${group.tools.includes(tool) ? "active" : ""}`} aria-label={group.label} aria-haspopup="menu" aria-expanded={menu?.group.label === group.label} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu?.group.label === group.label ? null : { group, x: Math.max(8, Math.min(r.left, window.innerWidth-244)), y: r.bottom+6 }); }}><StudioIcon name={group.tools.includes(tool) ? tool : group.icon} /><span>{group.label}</span><small>▾</small></button>)}
-    <span className="sep" />{["formation", "spotlight", "player_marker", "measurement"].map(id => button(id as ToolId))}
-    {onLibrary && <button type="button" className={`tool-group ${template ? "active" : ""}`} aria-label="Annotation library" aria-haspopup="dialog" aria-expanded={!!library} title="Annotation library: predefined graphics with their animation" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setLibrary(library ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 568)), y: r.bottom + 6 }); }}><StudioIcon name="duplicate" /><span>{template ? template.label : "Library"}</span><small>▾</small></button>}
+    {!onOpenLibrary && TOOL_GROUPS.map(group => <button key={group.label} type="button" className={`tool-group ${group.tools.includes(tool) ? "active" : ""}`} aria-label={group.label} aria-haspopup="menu" aria-expanded={menu?.group.label === group.label} onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setMenu(menu?.group.label === group.label ? null : { group, x: Math.max(8, Math.min(r.left, window.innerWidth-244)), y: r.bottom+6 }); }}><StudioIcon name={group.tools.includes(tool) ? tool : group.icon} /><span>{group.label}</span><small>▾</small></button>)}
+    {!onOpenLibrary && <><span className="sep" />{["formation", "spotlight", "player_marker", "measurement"].map(id => button(id as ToolId))}</>}
+    {onOpenLibrary && <button type="button" className="tool-group" aria-label="Open visualizations library" onClick={onOpenLibrary}><StudioIcon name="layers" /><span>Visualizations</span></button>}
+    {!onOpenLibrary && onLibrary && <button type="button" className={`tool-group ${template ? "active" : ""}`} aria-label="Annotation library" aria-haspopup="dialog" aria-expanded={!!library} title="Annotation library: predefined graphics with their animation" onClick={e => { const r = e.currentTarget.getBoundingClientRect(); setLibrary(library ? null : { x: Math.max(8, Math.min(r.left, window.innerWidth - 568)), y: r.bottom + 6 }); }}><StudioIcon name="duplicate" /><span>{template ? template.label : "Library"}</span><small>▾</small></button>}
     <span className="sep" />
     <button className="icon-button" aria-label="Undo" type="button" disabled={!canUndo} onClick={() => store.undo()} title="Undo (Ctrl+Z)"><StudioIcon name="undo" /></button>
     <button className="icon-button" aria-label="Redo" type="button" disabled={!canRedo} onClick={() => store.redo()} title="Redo (Ctrl+Shift+Z)"><StudioIcon name="redo" /></button>

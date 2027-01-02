@@ -1381,3 +1381,61 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
 .local-project-dialog { width: min(620px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; }
 .local-project-list { display: grid; gap: 5px; margin: 12px 0; }
 .local-project-list button { text-align: left; padding: 8px 10px; }
+
+/* Reference upgrade, step 2 — continuation of the Phase 4 shell design system. */
+.shell .stage, .shell.viewer-focus .stage { grid-template-rows: 28px minmax(0, 1fr) auto auto; }
+.shell .stage > .viewer { grid-row: 2; }
+.shell .stage > .tool-dock { grid-row: 3; }
+.shell .tool-dock { border-bottom: 0; border-top: 1px solid var(--line); flex-wrap: wrap; min-width: 0; }
+.shell .toolbar { min-width: 0; }
+.shell .quick-style { flex-wrap: wrap; min-width: 0; }
+.shell .tool-group span { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.organizer-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding: 2px 0 12px; margin-bottom: 12px; gap: 8px; }
+.organizer-heading span { font-size: 10px; letter-spacing: .12em; font-weight: 650; color: var(--muted); }
+.organizer-heading small { font-size: 10px; color: var(--muted); }
+.inspector-sidebar .panel-tabs { flex-wrap: wrap; flex-shrink: 0; padding: 0 6px; }
+.inspector-sidebar .panel-tabs button { flex: 1 0 auto; min-height: 32px; padding: 0 5px; font-size: 10.5px; }
+.inspector-sidebar .panel-tabs .panel-close { flex: 0 0 20px; }
+.inspector-sidebar .panel-content { min-width: 0; }
+.library-intro { display: grid; gap: 4px; margin: 2px 0 12px; }
+.library-intro strong { font-size: 14px; font-weight: 600; }
+.library-intro span { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.visual-library input[type="search"] { width: 100%; height: 30px; margin-bottom: 10px; }
+.library-categories { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.library-categories button { background: transparent; color: var(--muted); min-height: 24px; padding: 3px 7px; font-size: 10px; }
+.library-categories button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.library-active { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; column-gap: 8px; padding: 8px; background: var(--accent-soft); border-left: 2px solid var(--accent); margin-bottom: 12px; }
+.library-active svg { grid-row: span 2; color: var(--accent); }
+.library-active span { font-size: 11px; font-weight: 600; }
+.library-active small { color: var(--muted); font-size: 10px; }
+.library-results { display: flex; align-items: center; justify-content: space-between; color: var(--muted); font-size: 10px; min-height: 28px; }
+.library-results button { font-size: 10px; }
+.library-family { border-top: 1px solid var(--line); padding: 10px 0 12px; }
+.library-family h3 { font-size: 10px; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+.visualization-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px; }
+.visualization-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 6px 4px 8px; min-width: 0; min-height: 91px; background: var(--panel-2); text-align: center; }
+.visualization-tile > span:not(.visualization-glyph) { font-size: 11px; line-height: 1.35; overflow-wrap: anywhere; }
+.visualization-tile small { color: var(--muted); font-size: 9px; }
+.visualization-tile.active { border-color: var(--accent); background: var(--accent-soft); }
+.visualization-glyph { display: grid; place-items: center; height: 39px; color: var(--accent); }
+.basic-drawing-tools { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.basic-drawing-tools summary { padding: 8px 0; color: var(--muted); font-size: 11px; cursor: pointer; }
+.basic-tool-grid { display: grid; gap: 3px; padding-bottom: 8px; }
+.basic-tool-grid button { display: flex; align-items: center; gap: 8px; text-align: left; font-size: 11px; padding: 4px 6px; background: transparent; }
+.basic-tool-grid button span { flex: 1; }
+.basic-tool-grid kbd { font-size: 9px; }
+.inspector-pages { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; margin-bottom: 12px; }
+.inspector-pages button { padding: 0 6px; height: 28px; font-size: 10.5px; background: transparent; }
+.inspector-pages button.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.inspector-sidebar .card { padding: 0; border: 0; }
+@media (max-width: 1320px) {
+  .topbar .project-crumb { display: none; }
+  .topbar .workspace-tabs button { padding: 0 6px; font-size: 11px; }
+  .topbar { gap: 6px; }
+}
+@media (max-width: 980px) {
+  .topbar { flex-wrap: wrap; align-content: center; }
+  .shell { grid-template-rows: 72px minmax(0,1fr) 24px; }
+  .topbar .workspace-tabs { order: 2; }
+  .shell .quick-style { margin-left: 0; border-left: 0; padding-left: 0; }
+}

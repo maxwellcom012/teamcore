@@ -34,7 +34,8 @@ export function TaggingBoard({
   // First open: the top-right corner of the monitor, clear of the centre of the picture. The user's own position is kept afterwards.
   useEffect(() => {
     if (board.panel.x >= 0 && board.panel.y >= 0) return;
-    onBoard({ ...board, panel: { ...board.panel, x: Math.max(8, window.innerWidth - board.panel.width - 12), y: 76 } });
+    const monitor = document.querySelector('[aria-label="Video monitor"]')?.getBoundingClientRect();
+    onBoard({ ...board, panel: { ...board.panel, x: Math.max(monitor?.left ?? 8, (monitor?.right ?? window.innerWidth) - board.panel.width - 12), y: (monitor?.top ?? 64) + 12 } });
   }, [board, onBoard]);
 
   const begin = (event: ReactPointerEvent<HTMLElement>, kind: "panel" | "panel-size" | "move" | "size", button?: TagButton) => {
