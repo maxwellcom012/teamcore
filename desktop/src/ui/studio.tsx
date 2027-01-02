@@ -161,6 +161,7 @@ export function Studio({
   const [pitchMode, setPitchMode] = useState<PitchMode>("off");
   const [pitchSetup, setPitchSetup] = useState<PitchSetup>(DEFAULT_PITCH_SETUP);
   const [pitchGrid, setPitchGrid] = useState(false);
+  const [pitchDraft, setPitchDraft] = useState<PitchDraftInfo>({ pins: 0, exact: false, ready: false });
   const openPitch = () => showPanel("settings");
   const [box, setBox] = useState({ width: 0, height: 0 });
   const stageRef = useRef<Konva.Stage | null>(null);
@@ -1106,7 +1107,7 @@ export function Studio({
     action("Save this frame as a picture", () => void exportStill(), { disabled: !file });
     sep();
     action("Draw a 3D spotlight", () => { setTool("spotlight"); setLayout({ ...layout, tools: true, focus: false }); }, { disabled: !file, hint: "O", icon: "spotlight" });
-    action("Align pitch outline", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, { disabled: !file, icon: "pitch" });
+    action("Read the pitch", () => { openPitch(); engine?.pause(); setError(null); setPitchMode("mark"); }, { disabled: !file, icon: "pitch" });
     sep();
     action("Reset zoom", () => engine?.setZoom({ scale: 1, x: 0, y: 0 }), { disabled: !file });
     action("Focus on the video", () => setLayout({ ...layout, focus: !layout.focus }), { checked: layout.focus, hint: "Shift+F" });
@@ -1328,7 +1329,7 @@ export function Studio({
             objects={<LayersPanel store={editor} engine={engine} />}
           /></>}
           {panel === "effects" && <><div className="panel-heading"><StudioIcon name="spotlight" /><span>Pitch compositing</span></div><ChromaKeyPanel settings={chroma} onChange={setChroma} disabled={!file || exporting} getFrame={() => engine?.frameSource() ?? null} /></>}
-          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
+          {panel === "settings" && engine && <><div className="panel-heading"><StudioIcon name="settings" /><span>Pitch &amp; source</span></div><PitchPanel store={editor} engine={engine} setup={pitchSetup} onSetup={setPitchSetup} mode={pitchMode} onMode={mode => { setError(null); setPitchMode(mode); }} grid={pitchGrid} onGrid={setPitchGrid} disabled={!file || exporting} draft={pitchDraft} /><label className="field">Manual camera tilt · {drawStyle.cameraTilt ?? 32}°<input aria-label="Manual camera tilt" type="range" min={15} max={90} value={drawStyle.cameraTilt ?? 32} onChange={e => {
             const cameraTilt = Number(e.target.value); setDrawStyle(current => ({ ...current, cameraTilt }));
             editor.apply(update(editor.get().scene.annotations.filter(a => a.layer !== "screen").map(a => a.id), a => ({ ...a, style: { ...a.style, cameraTilt } })));
           }} /></label><p className="hint">15° = low broadcast camera; 90° = overhead. Used only for graphics drawn where the pitch has not been read; a pitch reading replaces it.</p><details className="graphic-controls"><summary>Source timing</summary><PeriodPanel engine={engine} /><FrameRatePanel engine={engine} /></details><p className="hint">These settings describe the source footage. Export settings are chosen separately in the Export panel.</p></>}
@@ -1403,6 +1404,7 @@ export function Studio({
                   pitchSetup={pitchSetup}
                   showPitchGrid={pitchGrid}
                   onPitchMode={setPitchMode}
+                  onPitchInfo={setPitchDraft}
                   onPitchError={message => setError(message || null)}
                   hold={hold}
                   preview={motionPreview}
@@ -1499,7 +1501,7 @@ import type Konva from "konva";
 import type { Annotation, AnnotationStyle } from "../core/contracts/telestration-engine";
 import { createEditorStore, emptyScene, type EditorStore } from "../editor/document";
 import { useEditorState } from "../editor/editor-stage";
-import { EditorStage, type PitchMode } from "../editor/editor-stage";
+import { EditorStage, type PitchDraftInfo, type PitchMode } from "../editor/editor-stage";
 import { PitchPanel } from "./pitch-panel";
 import { activeCalibration, DEFAULT_PITCH_SETUP, type PitchSetup } from "../editor/pitch-calibration";
 import { LayersPanel, PausePanel, PropertiesPanel, QuickStyle, ToolBar, useEditorShortcuts } from "../editor/editor-panels";

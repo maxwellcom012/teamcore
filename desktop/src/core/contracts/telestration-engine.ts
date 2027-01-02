@@ -143,6 +143,23 @@ export interface PitchCalibration {
   readonly pitchWidth: number;
   /** Fixed camera: valid for the whole video. Otherwise only around its frame. */
   readonly wholeVideo: boolean;
+  /**
+   * Dragged-outline reading: each pin fixes one point of the pitch markings (metres) to a picture point (0..1).
+   * When present it replaces landmarks/corners, which stay empty. Four or more pins on different lines read
+   * the pitch exactly; fewer only place the starting outline (visual perspective, no metres).
+   */
+  readonly pins?: readonly PitchPin[];
+  /** The outline the pins were dragged from: pitch metres -> picture, nine numbers row by row. */
+  readonly base?: readonly number[];
+}
+
+export interface PitchPin {
+  readonly pitch: Point;
+  readonly image: Point;
+  /** Grabbed along a straight marking: the picture point is somewhere on that line, so it fixes one coordinate only. */
+  readonly line?: { readonly axis: "x" | "y"; readonly value: number };
+  /** Grabbed along the centre circle or a penalty arc: the picture point is somewhere on that circle (metres). */
+  readonly circle?: { readonly centre: Point; readonly radius: number };
 }
 
 /**

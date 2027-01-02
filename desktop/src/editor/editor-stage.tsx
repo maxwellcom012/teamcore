@@ -21,7 +21,7 @@ import { centreOf, poseAt, withPoseStyle } from "./motion";
 import type { MotionPose } from "../core/motion/evaluate";
 import { usePreview, type MotionPreview } from "./motion-preview";
 import { applyLibraryItem, type LibraryItem } from "./library";
-import { activeCalibration, initialQuad, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, metresBetween, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
+import { activeCalibration, addPin, asPinReading, measuredBetween, movePin, readingState, removePin, snapToMarkings, startReading, toImage as pitchToImage, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { squareEndpoint } from "./box-constraint";
@@ -77,12 +77,15 @@ interface Props {
   pitchSetup?: PitchSetup;
   showPitchGrid?: boolean;
   onPitchMode?: (mode: PitchMode) => void;
+  onPitchInfo?: (info: PitchDraftInfo) => void;
   onPitchError?: (message: string) => void;
 }
 
-export type PitchMode = "off" | "mark" | "adjust" | "save";
+/** "undo" and "reset" are one-shot commands that return to "adjust". */
+export type PitchMode = "off" | "mark" | "adjust" | "save" | "undo" | "reset";
+export interface PitchDraftInfo { readonly pins: number; readonly exact: boolean; readonly ready: boolean }
 
-export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchMode, onPitchError }: Props) {
+export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchInfo, onPitchMode, onPitchError }: Props) {
   const previewFps = useSyncExternalStore(performance.subscribe, performance.previewFps, performance.previewFps);
   const preview = useMemo(() => createPreviewSelection(engine.store, previewFps), [engine, previewFps]);
   const video = useSyncExternalStore(preview.subscribe, preview.get, preview.get);
@@ -105,19 +108,66 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const reading = activeCalibration(scene.calibrations, frame, video.frameRate);
 
   useEffect(() => {
-    if (pitchMode === "mark" && pitchSetup) {
-      setPitchDraft({ id: newId(), frame, landmarks: [...pitchSetup.landmarks], corners: initialQuad(pitchSetup.goalEdge), pitchLength: pitchSetup.pitchLength, pitchWidth: pitchSetup.pitchWidth, wholeVideo: pitchSetup.wholeVideo });
-    } else if (pitchMode === "adjust") setPitchDraft(current => current ?? (reading ? { ...reading } : null));
+    if (pitchMode === "mark" && pitchSetup) setPitchDraft(startReading(newId(), frame, pitchSetup));
+    else if (pitchMode === "adjust") setPitchDraft(current => current ?? (reading ? asPinReading(reading) : null) ?? (pitchSetup ? startReading(newId(), frame, pitchSetup) : null));
     else if (pitchMode === "off") setPitchDraft(null);
-    else if (pitchMode === "save") {
-      if (pitchDraft && pitchView(pitchDraft)) {
+    else if (pitchMode === "undo") {
+      setPitchDraft(current => current ? removePin(current, (current.pins?.length ?? 0) - 1) : current);
+      onPitchMode?.("adjust");
+    } else if (pitchMode === "reset") {
+      setPitchDraft(current => current && pitchSetup ? { ...startReading(current.id, current.frame, pitchSetup), wholeVideo: current.wholeVideo } : current);
+      onPitchMode?.("adjust");
+    } else if (pitchMode === "save") {
+      if (pitchDraft && readingState(pitchDraft).ready) {
         const follow = scene.annotations.filter(a => !a.calibrationId && a.layer !== "screen" && isVisibleAt(a, frame)).map(a => a.id);
         store.apply(saveCalibration(pitchDraft, follow));
         onPitchError?.("");
         onPitchMode?.("off");
-      } else { onPitchError?.("The outline crosses itself or is too flat. Move the four handles until the blue pitch lines match the picture, then Apply reading."); onPitchMode?.("adjust"); }
+      } else { onPitchError?.("Drag at least two pitch lines of the outline onto the same lines in the picture, then Apply reading."); onPitchMode?.("adjust"); }
     }
   }, [pitchMode]);
+  const draftState = readingState(pitchMode !== "off" ? pitchDraft : null);
+  useEffect(() => { onPitchInfo?.(draftState); }, [draftState.pins, draftState.exact, draftState.ready]);
+  // Dragging the outline: a press on a marking pins that point of the pitch under the pointer; moving drops it on the picture.
+  const pinGrab = useRef<number | null>(null);
+  const [pinHeld, setPinHeld] = useState<number | null>(null);
+  const releasePin = useCallback(() => { pinGrab.current = null; setPinHeld(null); }, []);
+  useEffect(() => {
+    if (pitchMode === "off") return;
+    window.addEventListener("mouseup", releasePin);
+    return () => { window.removeEventListener("mouseup", releasePin); releasePin(); };
+  }, [pitchMode === "off", releasePin]);
+  const nearPin = (draft: PitchCalibration, p: Point) => {
+    let found = -1, best = 16;
+    (draft.pins ?? []).forEach((pin, i) => { const d = Math.hypot((pin.image.x - p.x) * W, (pin.image.y - p.y) * H); if (d < best) { best = d; found = i; } });
+    return found;
+  };
+  const onPitchDown = (event: KonvaEventObject<MouseEvent>) => {
+    event.cancelBubble = true;
+    const p = norm();
+    if (!p || !pitchDraft || event.evt.button !== 0) return;
+    const existing = nearPin(pitchDraft, p);
+    if (existing >= 0) { pinGrab.current = existing; setPinHeld(existing); return; }
+    const view = pitchView(pitchDraft);
+    const grabbed = view ? snapToMarkings(view, pitchDraft, p, 22 / Math.max(1, H)) : null;
+    const next = grabbed ? addPin(pitchDraft, grabbed.pitch, p, grabbed) : null;
+    if (!next) return;
+    pinGrab.current = (next.pins?.length ?? 1) - 1;
+    setPinHeld(pinGrab.current);
+    setPitchDraft(next);
+  };
+  const onPitchMove = () => {
+    const index = pinGrab.current, p = norm();
+    if (index == null || !p) return;
+    setPitchDraft(current => current ? movePin(current, index, p) : current);
+  };
+  const onPitchRemove = (event: KonvaEventObject<MouseEvent>) => {
+    event.cancelBubble = true;
+    event.evt.preventDefault();
+    const p = norm();
+    const index = p && pitchDraft ? nearPin(pitchDraft, p) : -1;
+    if (index >= 0 && pitchDraft) { releasePin(); setPitchDraft(removePin(pitchDraft, index)); }
+  };
   const shownPitch = pitchMode !== "off" ? pitchDraft : reading;
   const shownView = shownPitch ? pitchView(shownPitch) : null;
 
@@ -443,18 +493,20 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
 
       <Layer name="ui">
         {shownPitch && shownView && (showPitchGrid || pitchMode !== "off") && gridLines(shownView, shownPitch).map((line, i) => (
-          <Line key={`grid-${i}`} points={line.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={1.5} opacity={0.8} listening={false} />
+          <Line key={`grid-${i}`} points={line.flatMap((p) => [p.x * W, p.y * H])} stroke="#22d3ee" strokeWidth={pitchMode !== "off" ? 2 : 1.5} opacity={pitchMode !== "off" ? 0.95 : 0.8} listening={false} />
         ))}
         {pitchDraft && pitchMode !== "off" && <>
-          <Line points={pitchDraft.corners.flatMap(p => [p.x * W, p.y * H])} closed stroke={shownView ? "#22d3ee" : "#fb923c"} strokeWidth={2} fill="rgba(34,211,238,0.05)" listening={false} />
-          {pitchDraft.corners.map((corner, i) => <Group key={`pin-${pitchDraft.id}-${i}`} name="pitch-corner" x={corner.x * W} y={corner.y * H} draggable
-            onMouseDown={e => e.cancelBubble = true}
-            onDragMove={e => { const moved = { x: e.target.x() / W, y: e.target.y() / H }; setPitchDraft(current => current ? { ...current, corners: current.corners.map((c,n) => n === i ? moved : c) } : current); }}>
-            <Circle radius={13} fill="#07151c" stroke="#22d3ee" strokeWidth={2} hitStrokeWidth={18} />
-            <Text x={-13} y={-13} width={26} height={26} text={String(i+1)} fontSize={13} fontStyle="bold" fill="#ffffff" align="center" verticalAlign="middle" listening={false} />
-          </Group>)}
+          <Rect name="pitch-outline" x={0} y={0} width={W} height={H} fill="rgba(0,0,0,0.001)" onMouseDown={onPitchDown} onMouseMove={onPitchMove} onMouseUp={releasePin} onDblClick={onPitchRemove} onContextMenu={onPitchRemove} />
+          {(pitchDraft.pins ?? []).map((pin, i) => {
+            const seen = shownView && !pin.line && !pin.circle ? pitchToImage(shownView, pin.pitch) : null;
+            return <Group key={`pin-${i}`} listening={false}>
+              {seen && <Circle x={seen.x * W} y={seen.y * H} radius={4} fill="#22d3ee" />}
+              <Circle x={pin.image.x * W} y={pin.image.y * H} radius={pinHeld === i ? 11 : 8} fill="rgba(7,21,28,0.55)" stroke={pinHeld === i ? "#fbbf24" : "#ffffff"} strokeWidth={2} />
+              <Circle x={pin.image.x * W} y={pin.image.y * H} radius={2} fill={pinHeld === i ? "#fbbf24" : "#ffffff"} />
+            </Group>;
+          })}
           <Group listening={false}><Rect x={W*0.04} y={8} width={W*0.92} height={34} cornerRadius={6} fill="rgba(5,9,12,0.92)" />
-            <Text x={W*0.04} y={8} width={W*0.92} height={34} text={shownView ? "Drag the handles onto the painted corners · check the blue pitch lines · Apply reading" : "Move the handles apart — keep the outline uncrossed"} fontSize={12} fill={shownView ? "#a5f3fc" : "#fdba74"} align="center" verticalAlign="middle" />
+            <Text x={W*0.04} y={8} width={W*0.92} height={34} text={draftState.exact ? `Pitch read exactly from ${draftState.pins} points · check every blue line, then Apply reading` : draftState.pins >= 4 ? "Not enough to read exactly yet · pin a corner or the circle on a different marking" : draftState.pins ? `${draftState.pins} points · grab another blue line and drag it onto the same line in the picture` : "Grab any blue pitch line or corner and drag it onto the same line in the picture"} fontSize={12} fill={draftState.exact ? "#86efac" : "#a5f3fc"} align="center" verticalAlign="middle" />
           </Group>
         </>}
         {draftAnnotation && (
@@ -730,7 +782,7 @@ function AnnotationBody({ a, W, H, selected, draggable, onDown, onDragStart, onD
     const tx = Math.sin(angle) * (sw * 2.5);
     const ty = -Math.cos(angle) * (sw * 2.5);
     // A typed label wins; otherwise the distance measured on the read pitch (at ground level).
-    const metres = view ? metresBetween(view, p0, p1) : null;
+    const metres = view ? measuredBetween(view, p0, p1) : null;
     const label = ("text" in a ? a.text ?? "" : "").trim() || (metres != null ? formatMetres(metres) : "");
     const plate = Math.max(40, label.length * 8 + 16);
     const mx = (x0 + x1) / 2;

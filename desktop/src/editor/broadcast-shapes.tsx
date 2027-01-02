@@ -3,7 +3,7 @@ import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
 import { cameraSquash, easeBack, easeOut, partialPath } from "./presentation";
 import type Konva from "konva";
 import type { Annotation, Box, BoxAnnotation, Point } from "../core/contracts/telestration-engine";
-import { formatMetres, groundCircle, groundRibbon, localSquash, toPitch, toImage, metresBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
+import { formatMetres, groundCircle, groundRibbon, localSquash, toPitch, toImage, metresBetween, measuredBetween, metresPerWidth, type PitchView } from "./pitch-calibration";
 import { bandLayout, flow, loopPhase, ripple, ringSpin, swell, DEFAULT_GLOW, dimLevel, markerLayout, ringLayout, spotlightShape, sweptSegments, type RenderPart, type SpotlightShape } from "./materials";
 import { NeonLine, paintDimHole, SpotlightLight } from "./neon";
 import { arcAt, ellipseArc, groundArrowOutline, perspectiveRow, ribbonOutline, ringSegments, splitPlayerTag } from "./geometry";
@@ -417,7 +417,7 @@ export function BroadcastShape({ a, W, H, selected, phase = 1, time, view = null
         </Group>; })}
       {points.slice(1).map((p, i) => {
         // A typed label wins; otherwise the distance measured on the read pitch.
-        const measured = view && s.showDistances !== false ? metresBetween(view, a.points[i]!, a.points[i + 1]!) : null;
+        const measured = view && s.showDistances !== false ? measuredBetween(view, a.points[i]!, a.points[i + 1]!) : null;
         const label = a.edgeLabels?.[i] || (measured != null ? formatMetres(measured) : "");
         if (!label) return null;
         const q = points[i]!;

@@ -1439,3 +1439,9 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
   .topbar .workspace-tabs { order: 2; }
   .shell .quick-style { margin-left: 0; border-left: 0; padding-left: 0; }
 }
+
+/* Pitch reading by dragging the outline */
+.pitch-steps { margin: 0 0 10px; padding-left: 18px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.pitch-steps b { color: var(--text); font-weight: 600; }
+.pitch-regions { flex-wrap: wrap; margin-top: 6px; }
+.pitch-regions button { flex: 1 1 calc(50% - 4px); }
