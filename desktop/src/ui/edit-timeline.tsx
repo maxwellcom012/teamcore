@@ -4,11 +4,12 @@ import type { VideoEngine } from "../core/contracts";
 import { update, type EditorStore } from "../editor/document";
 import type { Annotation } from "../core/contracts/telestration-engine";
 import { useHold, type HoldStore } from "../editor/hold";
-import { patchPause, pausesOf, presentAt, presented, retimed } from "../editor/timing";
+import { pausesOf, presentAt, presented, retimed } from "../editor/timing";
 import { usePreview, type MotionPreview } from "../editor/motion-preview";
 import { hasMotion } from "../core/motion/model";
 import { keyTimes } from "../core/motion/model";
 import { MotionLane } from "./motion-lane";
+import { PauseLane } from "./pause-lane";
 import { ClipThumb } from "./clip-thumb";
 import { useEditorState } from "../editor/editor-stage";
 import { formatClock } from "../core/video/timecode";
@@ -29,7 +30,7 @@ interface BlockDrag { readonly clip: LibraryClip; readonly mode: DragMode; reado
 /** Coding timeline: event tracks, markers, graphics, pauses and a real playlist lane. */
 export function EditTimeline({ performance, engine, editor, hold, preview: motionPreview, onAddPause, start, end, library, timeline, board, activeTags, activeClip, ticked, folderId, onFolder, onSave, onMove, onUntick, onOpen, onRetime, onTimeline, onAddMarker, onPlayPlaylist, onExportPlaylist, playlistPlayback, dragClip, disabled }: {
   performance: PerformanceManager;
-  engine: VideoEngine; editor: EditorStore; hold: HoldStore; preview: MotionPreview; onAddPause: () => void; start: number; end: number;
+  engine: VideoEngine; editor: EditorStore; hold: HoldStore; preview: MotionPreview; onAddPause: () => string | null; start: number; end: number;
   library: ClipLibrary; timeline: TimelineDocument; board: TagBoard; activeTags: readonly ActiveTag[]; activeClip: string | null;
   ticked: readonly LibraryClip[]; folderId: string; onFolder: (id: string) => void; onSave: () => void;
   onMove: (id: string, direction: -1 | 1) => void; onUntick: (id: string) => void; onOpen: (clip: LibraryClip) => void;
@@ -52,7 +53,7 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
   const fps = video.frameRate > 0 ? video.frameRate : 30;
   const pauses = pausesOf(scene);
   const [graphicPreview, setGraphicPreview] = useState<{ id: string; start: number; end: number } | null>(null);
-  const graphicDrag = useRef<{ id: string; pause: boolean; mode: DragMode; pointerX: number; secondsPerPixel: number; start: number; end: number; moved: boolean } | null>(null);
+  const graphicDrag = useRef<{ id: string; mode: DragMode; pointerX: number; secondsPerPixel: number; start: number; end: number; moved: boolean } | null>(null);
   const [heldView, setHeld] = useState<TimeWindow | null>(null);
   const [preview, setPreview] = useState<{ id: string; start: number; end: number } | null>(null);
   const drag = useRef<BlockDrag | null>(null);
@@ -149,17 +150,17 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
     if (commit && next && next.id === d.clip.id && (next.start !== d.clip.start || next.end !== d.clip.end)) onRetime(d.clip.id, { start: next.start, end: next.end });
   };
 
-  const graphicDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string, from: number, to: number, pause = false) => {
-    if (!ready || event.button !== 0 || (pause ? pauseTrack?.locked : graphicsTrack?.locked)) return;
+  const graphicDown = (event: ReactPointerEvent<HTMLButtonElement>, id: string, from: number, to: number) => {
+    if (!ready || event.button !== 0 || graphicsTrack?.locked) return;
     const rect = event.currentTarget.getBoundingClientRect();
     const track = event.currentTarget.parentElement?.getBoundingClientRect();
     if (!track || track.width <= 0) return;
     const x = event.clientX - rect.left;
     const grip = Math.min(7, rect.width * 0.3);
-    const mode: DragMode = pause ? "move" : x < grip ? "start" : x > rect.width - grip ? "end" : "move";
+    const mode: DragMode = x < grip ? "start" : x > rect.width - grip ? "end" : "move";
     event.currentTarget.setPointerCapture(event.pointerId);
-    graphicDrag.current = { id, pause, mode, pointerX: event.clientX, secondsPerPixel: view.length / track.width, start: from, end: to, moved: false };
-    if (!pause) editor.select([id]);
+    graphicDrag.current = { id, mode, pointerX: event.clientX, secondsPerPixel: view.length / track.width, start: from, end: to, moved: false };
+    editor.select([id]);
   };
   const graphicMove = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const d = graphicDrag.current; if (!d) return;
@@ -173,11 +174,10 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
   };
   const graphicUp = (commit: boolean) => {
     const d = graphicDrag.current; graphicDrag.current = null; if (!d) return;
-    if (!d.moved) { if (d.pause) void engine.seek((Math.round(d.start * fps) + 0.5) / fps); return; }
+    if (!d.moved) return;
     const next = graphicPreview; setGraphicPreview(null); setHeld(null); void engine.endScrub();
     if (!commit || !next || next.id !== d.id) return;
-    if (d.pause) editor.apply(patchPause(d.id, { frame: Math.round(next.start * fps) }));
-    else editor.apply(update([d.id], (a) => a.locked ? a : retimed(a, d.mode, next, fps)));
+    editor.apply(update([d.id], (a) => a.locked ? a : retimed(a, d.mode, next, fps)));
   };
   const spanOfGraphic = (a: Annotation) => {
     const moved = graphicPreview?.id === a.id ? graphicPreview : null;
@@ -199,7 +199,6 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
       <button type="button" className="small-action" disabled={!ready} title="Zoom to the current playhead" onClick={() => { setViewport(revealTime(view, video.currentTime, duration)); setSpan(-2); }}>Playhead</button>
       <button type="button" className={`small-action ${timeline.snapping ? "active" : ""}`} aria-pressed={timeline.snapping} disabled={!ready} title="Snap clip edges to other clips, pauses and markers" onClick={() => onTimeline((doc) => ({ ...doc, snapping: !doc.snapping }), "Toggle snapping")}>Snap</button>
       <button type="button" className="small-action" disabled={!ready} onClick={addMarker}>+ Marker</button>
-      <button type="button" className="small-action" disabled={!ready} title="Stop the picture on this frame while graphics play" onClick={onAddPause}>+ Pause</button>
       <span className="save-clip"><span className="muted">{formatClock(start)} → {formatClock(end)}</span><select aria-label="Save to folder" value={folderId} disabled={!video.file || disabled} onChange={e => onFolder(e.target.value)}>{library.folders.map(f => <option key={f.id} value={f.id}>{f.name}</option>)}</select><button className="small-action" disabled={!video.file || disabled || !library.folders.length} onClick={onSave}>+ Save clip</button></span>
     </div>
     <details className="track-settings"><summary>Tracks · visibility, lock, height and order</summary><div className="track-settings-grid">{tracks.map((track) => <div className="track-setting" key={track.id}>
@@ -251,19 +250,6 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
           </div>
         </div>}
 
-        {pauseTrack?.visible !== false && <div className="code-row pause-row" role="group" aria-label="Pause blocks">
-          <span className="code-index">❚❚</span><span className="code-name">Pauses</span><span className="code-count">{pauses.length}</span>
-          <div className="code-track" style={{ minHeight: pauseTrack?.height }}>
-            {pauses.map((p) => {
-              const at = graphicPreview?.id === p.id ? graphicPreview.start : p.frame / fps;
-              if (at < view.start || at > viewEnd) return null;
-              const playing = held && held.frame === p.frame ? Math.min(1, held.elapsed / p.seconds) : 0;
-              return <button key={p.id} type="button" disabled={disabled || pauseTrack?.locked} className={`pause-block ${playing > 0 && playing < 1 ? "playing" : ""}`} style={{ left: left(at) }} title={`Pause · ${p.seconds}s at ${formatClock(at)} · drag to move`} aria-label={`Pause of ${p.seconds} seconds at ${formatClock(p.frame / fps)}`} onPointerDown={(e) => graphicDown(e, p.id, p.frame / fps, p.frame / fps + 1 / fps, true)} onPointerMove={graphicMove} onPointerUp={() => graphicUp(true)} onPointerCancel={() => graphicUp(false)}><i style={{ width: `${playing * 100}%` }} /><span>❚❚ {p.seconds}s</span></button>;
-            })}
-            {!pauses.length && <span className="muted">+ Pause stops the picture on a frame while its graphics play</span>}
-          </div>
-        </div>}
-
         {graphicsTrack?.visible !== false && scene.annotations.map((a, index) => {
           const { from, to } = spanOfGraphic(a); const picked = selection.includes(a.id);
           return <div className={`code-row graphic-row ${picked ? "picked" : ""} ${graphicsTrack?.locked ? "locked" : ""}`} role="group" aria-label={`${a.name} timing`} key={a.id} style={{ ["--tag" as string]: a.style.stroke }}>
@@ -283,6 +269,8 @@ export function EditTimeline({ performance, engine, editor, hold, preview: motio
         <div className="coding-overlay" aria-hidden="true">{video.currentTime >= view.start && video.currentTime <= viewEnd && <span className="code-head" style={{ left: left(video.currentTime) }} />}</div>
       </div>
     </div>
+
+    {pauseTrack?.visible !== false && <PauseLane key={video.file?.path ?? "none"} scene={scene} editor={editor} engine={engine} hold={hold} fps={fps} duration={duration} currentTime={video.currentTime} disabled={!ready} locked={!!pauseTrack?.locked} height={pauseTrack?.height} onAdd={onAddPause} />}
 
     {selected && <div className="marker-editor" aria-label="Edit marker">
       <strong>Marker</strong><input aria-label="Marker name" value={selected.label} disabled={disabled} onChange={(event) => onTimeline((doc) => patchMarker(doc, selected.id, { label: event.target.value }), "Rename marker")} />

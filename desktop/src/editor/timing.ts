@@ -9,6 +9,16 @@ import type { Annotation, AnnotationScene, PauseBlock, TrackKey } from "../core/
 
 export const DEFAULT_PAUSE_SECONDS = 3;
 export const MAX_PAUSE_SECONDS = 30;
+/** Drag bounds on the output clock. A hold adds time, never trims source footage. */
+export function draggedPause(pauses: readonly PauseBlock[], pause: PauseBlock, fps: number, sourceDuration: number, mode: "start" | "end" | "move", delta: number): { frame: number; seconds: number } {
+  const others = pauses.filter(p => p.id !== pause.id);
+  const start = presentAt(others, fps, pause.frame);
+  const end = start + pause.seconds;
+  const seconds = Math.round(clamp(mode === "end" ? pause.seconds + delta : mode === "start" ? pause.seconds - delta : pause.seconds, 0.5, MAX_PAUSE_SECONDS) * 1000) / 1000;
+  const wanted = mode === "end" ? start : mode === "start" ? end - seconds : start + delta;
+  const frame = Math.min(Math.max(0, Math.ceil(sourceDuration * fps) - 1), fromPresentation(others, fps, wanted).frame);
+  return { frame, seconds };
+}
 /** Frames per second at which a followed graphic is drawn into an exported video. */
 export const TRACK_FPS = 25;
 
@@ -104,11 +114,14 @@ export const patchPause = (id: string, patch: Partial<Pick<PauseBlock, "frame" |
   if ((scene.pauses ?? []).some((p) => p.id !== id && p.frame === next.frame)) return scene;
   if (next.frame === current.frame && next.seconds === current.seconds) return scene;
   // Graphics that were timed inside this pause move with it.
-  const annotations = next.frame === current.frame ? scene.annotations : scene.annotations.map((a) => {
+  const annotations = scene.annotations.map((a) => {
     // Drawn on the paused frame only, or timed inside the pause.
     const only = a.startFrame === current.frame && a.endFrame === current.frame;
     const starts = a.startFrame === current.frame && (only || a.startHold != null), ends = a.endFrame === current.frame && (only || a.endHold != null);
-    return starts || ends ? { ...a, ...(starts ? { startFrame: next.frame } : {}), ...(ends ? { endFrame: next.frame } : {}) } : a;
+    // Shrinking a hold cannot leave a graphic's offsets beyond the new hold.
+    const startHold = a.startFrame === current.frame && a.startHold != null ? Math.min(a.startHold, next.seconds) : a.startHold;
+    const endHold = a.endFrame === current.frame && a.endHold != null ? Math.min(a.endHold, next.seconds) : a.endHold;
+    return starts || ends || startHold !== a.startHold || endHold !== a.endHold ? { ...a, ...(starts ? { startFrame: next.frame } : {}), ...(ends ? { endFrame: next.frame } : {}), ...(startHold != null ? { startHold } : {}), ...(endHold != null ? { endHold } : {}) } : a;
   });
   return { ...scene, annotations, pauses: (scene.pauses ?? []).map((p) => (p.id === id ? next : p)).sort((a, b) => a.frame - b.frame) };
 };

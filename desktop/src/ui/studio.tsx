@@ -413,12 +413,15 @@ export function Studio({
   usePausePlayback(engine, editor, hold, pausesRun);
   const holding = useHold(hold);
   const addPauseHere = () => {
-    if (!engine || engine.store.get().status !== "ready") return;
+    if (!engine || engine.store.get().status !== "ready") return null;
     engine.pause();
     const frame = engine.store.get().frame;
-    if (pausesOf(editor.get().scene).some((p) => p.frame === frame)) return setError("This frame already has a pause. Change its length in the Graphics panel.");
-    editor.apply(addPause({ id: crypto.randomUUID(), frame, seconds: DEFAULT_PAUSE_SECONDS }));
+    const existing = pausesOf(editor.get().scene).find((p) => p.frame === frame);
+    if (existing) return existing.id;
+    const id = crypto.randomUUID();
+    editor.apply(addPause({ id, frame, seconds: DEFAULT_PAUSE_SECONDS }));
     setError(null);
+    return id;
   };
   const onSize = useCallback((size: { width: number; height: number }) => { sizeRef.current = size; setBox(size); }, []);
 

@@ -56,10 +56,13 @@ export function usePausePlayback(engine: VideoEngine | null, editor: EditorStore
     let active: PauseBlock | null = null;
     let settling = false;
     let startedAt = 0;
+    let generation = 0;
+    let sourcePath = engine.store.get().file?.path;
     const played = new Set<string>();
 
     const finish = (completed: boolean) => {
       cancelAnimationFrame(raf);
+      generation += 1;
       const block = active;
       active = null;
       settling = false;
@@ -69,6 +72,7 @@ export function usePausePlayback(engine: VideoEngine | null, editor: EditorStore
     };
     const tick = () => {
       if (!active) return;
+      if (!enabled() || !pausesOf(editor.get().scene).some(p => p.id === active?.id && p.frame === active.frame)) { finish(false); return; }
       const elapsed = (performance.now() - startedAt) / 1000;
       if (elapsed >= active.seconds) {
         finish(true);
@@ -82,6 +86,9 @@ export function usePausePlayback(engine: VideoEngine | null, editor: EditorStore
     const unsubscribe = engine.store.subscribe((state) => {
       const fps = state.frameRate > 0 ? state.frameRate : 30;
       const now = state.currentTime;
+      if (state.file?.path !== sourcePath || state.status !== "ready") {
+        sourcePath = state.file?.path; finish(false); played.clear(); hold.set(null); previous = now; return;
+      }
       const pauses = pausesOf(editor.get().scene);
       for (const p of pauses) if (now < p.frame / fps - 0.05) played.delete(p.id);
       if (active) {
@@ -101,17 +108,32 @@ export function usePausePlayback(engine: VideoEngine | null, editor: EditorStore
           const already = held && held.frame === hit.frame && held.elapsed < hit.seconds ? held.elapsed : 0;
           active = hit;
           settling = true;
-          startedAt = performance.now() - already * 1000;
-          hold.set({ frame: hit.frame, elapsed: already, running: true });
+          const token = ++generation;
+          hold.set({ frame: hit.frame, elapsed: already, running: false });
           engine.pause();
-          void engine.seek((hit.frame + 0.5) / fps).then(() => { settling = false; });
-          raf = requestAnimationFrame(tick);
+          void engine.seek((hit.frame + 0.5) / fps).then(result => {
+            if (token !== generation || active?.id !== hit.id) return;
+            settling = false;
+            if (!result.ok || engine.store.get().frame !== hit.frame) { finish(false); return; }
+            // Decoder seek time is not part of the hold; start only on the settled frame.
+            startedAt = performance.now() - already * 1000;
+            hold.set({ frame: hit.frame, elapsed: already, running: true });
+            raf = requestAnimationFrame(tick);
+          });
         }
       }
       previous = now;
     });
+    const unsubscribeEditor = editor.subscribe(() => {
+      if (!active) return;
+      const next = pausesOf(editor.get().scene).find(p => p.id === active?.id);
+      if (!next || next.frame !== active.frame) finish(false);
+      else active = next;
+    });
     return () => {
       unsubscribe();
+      unsubscribeEditor();
+      generation += 1;
       cancelAnimationFrame(raf);
       hold.set(null);
     };

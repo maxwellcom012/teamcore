@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Annotation, AnnotationScene } from "../core/contracts/telestration-engine";
 import { emptyScene } from "../editor/document";
-import { addPause, clipPieces, fromPresentation, patchPause, piecesDuration, posed, presentAt, presented, removePause, shownAt, spanOf, trackOffset, withTrackKey, withoutTrackKey, pausesOf } from "../editor/timing";
+import { addPause, draggedPause, clipPieces, fromPresentation, patchPause, piecesDuration, posed, presentAt, presented, removePause, shownAt, spanOf, trackOffset, withTrackKey, withoutTrackKey, pausesOf } from "../editor/timing";
 
 const fps = 25;
 const style = { stroke: "#fff", strokeWidth: 4, opacity: 1, fillOpacity: 0.2, dash: "solid", arrowHeads: "end" } as const;
@@ -78,5 +78,39 @@ describe("following a player", () => {
     expect("box" in moved && moved.box.x).toBeCloseTo(0.5);
     expect("box" in a && a.box.x).toBe(0.4);
     expect(posed(ring(), 10)).toEqual(ring());
+  });
+});
+
+
+describe("direct freeze-frame editing", () => {
+  it("end grip changes inserted hold duration, not the source frame", () => {
+    expect(draggedPause(pauses, pauses[0]!, fps, 20, "end", 2)).toEqual({ frame: 50, seconds: 5 });
+    expect(draggedPause(pauses, pauses[0]!, fps, 20, "end", -10)).toEqual({ frame: 50, seconds: 0.5 });
+  });
+  it("start grip preserves the output end while moving the source anchor", () => {
+    const next = draggedPause(pauses, pauses[0]!, fps, 20, "start", 1);
+    expect(next).toEqual({ frame: 75, seconds: 2 });
+    expect(next.frame / fps + next.seconds).toBe(5);
+  });
+  it("moving keeps duration and accounts for earlier inserted holds", () => {
+    const second = { id: "second", frame: 200, seconds: 2 };
+    expect(draggedPause([...pauses, second], second, fps, 20, "move", 1)).toEqual({ frame: 225, seconds: 2 });
+    expect(draggedPause(pauses, pauses[0]!, fps, 20, "move", -20)).toEqual({ frame: 0, seconds: 3 });
+    expect(draggedPause(pauses, pauses[0]!, fps, 20, "move", 50).frame).toBe(499);
+  });
+  it("shrinking clamps attached graphic offsets and export uses the same hold length", () => {
+    const scene = addPause(pauses[0]!)( { ...emptyScene("c"), annotations: [ring({ startFrame: 50, endFrame: 50, startHold: 2, endHold: 2.5 })] });
+    const next = patchPause("p", { seconds: 1 })(scene);
+    expect(next.annotations[0]?.startHold).toBe(1);
+    expect(next.annotations[0]?.endHold).toBe(1);
+    expect(piecesDuration(clipPieces(pausesOf(next), fps, 0, 10))).toBe(11);
+  });
+  it("moving carries pause-only graphics without changing geometry, and rejects occupied frames", () => {
+    const scene = { ...emptyScene("c"), annotations: [ring({ startFrame: 50, endFrame: 50 })], pauses: [...pauses, { id: "other", frame: 100, seconds: 1 }] };
+    const next = patchPause("p", { frame: 75 })(scene);
+    expect(next.annotations[0]?.startFrame).toBe(75);
+    expect(next.annotations[0]?.endFrame).toBe(75);
+    expect(next.annotations[0]).toMatchObject({ box: { x: 0.4, y: 0.4, width: 0.1, height: 0.05, rotation: 0 } });
+    expect(patchPause("p", { frame: 100 })(scene)).toBe(scene);
   });
 });

@@ -1357,3 +1357,24 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
 .motion-diamond { position:absolute; width:9px; height:9px; bottom:3px; padding:0; margin-left:-4px; background:var(--accent); border:1px solid var(--text); transform:rotate(45deg); cursor:ew-resize; touch-action:none; }
 .motion-head { position:absolute; top:0; bottom:0; border-left:1px solid var(--accent); pointer-events:none; }
 @media(max-width:700px) { .library-menu { width:calc(100vw - 24px); grid-template-columns:1fr; } }
+
+/* Freeze-frame editor — independent output clock, never source clip trim. */
+.pause-output { border-top: 1px solid var(--line); background: var(--panel); overflow: hidden; }
+.pause-output-heading, .pause-editor { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 8px; font-size: 11px; }
+.pause-output-heading strong, .pause-editor strong { color: var(--accent); font-size: 11px; }
+.pause-output-heading button, .pause-editor button { height: 28px; padding: 0 9px; }
+.pause-output-ruler { position: relative; height: 22px; margin: 0 8px; background: var(--panel-2); overflow: hidden; }
+.pause-output-ruler > span { position: absolute; border-left: 1px solid var(--line); padding: 4px; font: 10px ui-monospace, monospace; color: var(--muted); }
+.pause-output-track { position: relative; margin: 0 8px 6px; background: var(--panel-2); overflow: hidden; }
+.pause-output-track > .muted { display: block; padding: 12px; font-size: 11px; }
+.pause-duration-block { position: absolute; top: 4px; bottom: 4px; display: flex; overflow: hidden; border: 1px solid var(--accent); border-radius: 4px; background: var(--accent-soft); color: var(--text); touch-action: none; }
+.pause-duration-block.selected { background: color-mix(in srgb, var(--accent) 24%, var(--panel)); outline: 1px solid var(--accent); outline-offset: -2px; }
+.pause-duration-block button { position: relative; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: transparent; color: inherit; font: 600 10px ui-monospace, monospace; touch-action: none; }
+.pause-duration-block .pause-grip { flex: 0 0 min(12px, 25%); width: min(12px, 25%); background: var(--accent); color: var(--accent-ink); cursor: ew-resize; }
+.pause-duration-block .pause-body { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: grab; }
+.pause-duration-block .pause-body:active { cursor: grabbing; }
+.pause-progress { position: absolute; inset: 0 auto 0 0; background: var(--accent); opacity: .25; pointer-events: none; }
+.pause-output-head { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text); pointer-events: none; }
+.pause-editor { border-top: 1px solid var(--line); }
+.pause-editor label { display: flex; align-items: center; gap: 5px; }
+.pause-editor input { width: 64px; height: 26px; padding: 3px 5px; }

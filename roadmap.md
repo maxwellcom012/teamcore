@@ -343,3 +343,9 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [ ] Discoverable overhead 3D Spotlight and softer lighting controls.
 - [ ] Multi-source clip workflow, export ordering by drag/drop and splitting/category actions.
 - [ ] Desktop tests, visual/functional checks and real clip export; one final sync readiness report.
+
+## Desktop Studio — reference upgrade, step 1
+- [ ] Replace pause badge with output-time pause lane, visible start/end grips and direct selection/edit/delete.
+- [ ] Keep pause-attached graphic timing valid on move/resize and wait for settled frame before hold clock starts.
+- [ ] Run desktop regression tests/typecheck and browser interaction/hold checks; native Windows validation remains pending.
+- [ ] Do not start the interface/graphics steps or installer/sync work in this turn.
