@@ -9,7 +9,7 @@ import { useClipDrag } from "./clip-drag";
 import { ClipThumb, VideoThumb } from "./clip-thumb";
 import { sceneFile } from "../editor/scene-persistence";
 import { copyOf, expandGroups, group, ungroup, duplicate, remove, reorder, update } from "../editor/document";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { StudioRuntime } from "../runtime";
@@ -67,10 +67,14 @@ export function Studio({
   runtime,
   session,
   onSignOut,
+  projectControl,
+  onSaveReady,
 }: {
   runtime: StudioRuntime;
   session: StudioSession;
   onSignOut: () => void;
+  projectControl?: ReactNode;
+  onSaveReady?: (handler: (() => Promise<boolean>) | null) => void;
 }) {
   const [context, setContext] = useState<MenuTarget | null>(null);
   const closeContext = useCallback(() => setContext(null), []);
@@ -148,6 +152,8 @@ export function Studio({
 
   // Annotation editor: its document lives in a store outside React.
   const editor = useMemo(() => createEditorStore(), []);
+  const [sceneReady, setSceneReady] = useState(false);
+  const sceneFailed = useRef(false);
   useEffect(() => editor.subscribe(() => { lastEdit.current = "graphics"; }), [editor]);
   const [tool, setTool] = useState<ToolId>("select");
   const [drawStyle, setDrawStyle] = useState<AnnotationStyle>(DEFAULT_STYLE);
@@ -358,22 +364,27 @@ export function Studio({
   }, []);
 
   useEffect(() => {
+    setSceneReady(false);
+    sceneFailed.current = false;
     if (!clipKey) {
       editor.load(emptyScene("none"));
       return;
     }
     let stop: (() => void) | null = null;
     let cancelled = false;
-    void loadScene(kv, clipKey, runtime.logger).then((scene) => {
+    const source = engine?.store.get().file;
+    if (!source) return;
+    void loadWorkspaceScene(kv, clipKey, source, session.userId, runtime.logger).then((scene) => {
       if (cancelled) return;
       editor.load(scene);
+      setSceneReady(true);
       stop = autosaveScene(editor, kv, { ...runtime.logger, warn: (text, detail) => { runtime.logger.warn(text, detail); setError("Your drawings could not be saved locally. Keep the program open and use Save workspace."); } });
-    });
+    }).catch(() => { if (!cancelled) { sceneFailed.current = true; setError("Saved drawings could not be read. They were not replaced. Keep this project and use a new project for new work."); } });
     return () => {
       cancelled = true;
       stop?.();
     };
-  }, [clipKey, editor, kv, runtime]);
+  }, [clipKey, editor, kv, runtime, engine, session.userId]);
 
   const historyKeys = useMemo(() => ({
     undo: () => { if ((lastEdit.current === "timeline" || !editor.get().canUndo) && timeline.get().canUndo) { timeline.undo(); return true; } return false; },
@@ -413,7 +424,7 @@ export function Studio({
   usePausePlayback(engine, editor, hold, pausesRun);
   const holding = useHold(hold);
   const addPauseHere = () => {
-    if (!engine || engine.store.get().status !== "ready") return null;
+    if (!sceneReady || !engine || engine.store.get().status !== "ready") return null;
     engine.pause();
     const frame = engine.store.get().frame;
     const existing = pausesOf(editor.get().scene).find((p) => p.frame === frame);
@@ -846,29 +857,34 @@ export function Studio({
   workspaceSnapshot.current = { path: file?.path, activeClip, exportStart, exportEnd, chroma, drawStyle };
   const saveWorkspace = async () => {
     try {
+      if (captureActive.current || activeTagsRef.current.length) throw new Error("Finish the running export or event before saving or switching projects.");
       editor.end();
       const scene = editor.get().scene;
-      if (scene.clipKey !== "none") await kv.write(sceneFile(scene.clipKey), JSON.stringify(scene));
+      const source = engine?.store.get().file;
+      const mode = source ? sceneSaveMode(engine?.store.get().status ?? "empty", sceneReady, sceneFailed.current, scene.clipKey === mediaKey(source)) : "preserve";
+      if (mode === "wait") throw new Error("Drawings are still loading; wait before saving or switching projects.");
+      if (mode === "write") await kv.write(sceneFile(scene.clipKey), JSON.stringify(scene));
       const revision = timeline.get().revision;
       await kv.write(`library/${session.userId}.json`, JSON.stringify(library));
       await kv.write(`project/${session.userId}.json`, serializeProjectSnapshot(library, timelineDoc));
       await kv.write(`tagging/${session.userId}.json`, JSON.stringify(boardRef.current));
-      await kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current));
+      if (!source || mode === "write") await kv.write(`workspace/session-${session.userId}.json`, JSON.stringify({ ...workspaceSnapshot.current, source, scene: source ? scene : null }));
       await runtime.mediaIndex.flush();
       timeline.markSaved(revision);
-      setSaveStatus("Workspace saved locally");
+      setSaveStatus(source && mode === "preserve" ? "Project saved; unreadable drawings preserved" : "Workspace saved locally");
       return true;
     } catch { setError("Your workspace could not be saved. Keep the program open and try Save workspace again."); return false; }
   };
   const saveRef = useRef(saveWorkspace); saveRef.current = saveWorkspace;
+  useEffect(() => { onSaveReady?.(() => saveRef.current()); return () => onSaveReady?.(null); }, [onSaveReady]);
   useEffect(() => {
-    if (file && video.status === "ready") void kv.write(`workspace/session-${session.userId}.json`, JSON.stringify(workspaceSnapshot.current)).catch(() => setError("The open session could not be saved."));
-  }, [file, activeClip, exportStart, exportEnd, chroma, drawStyle, video.status, kv, session.userId]);
+    if (file && video.status === "ready" && sceneReady) void kv.write(`workspace/session-${session.userId}.json`, JSON.stringify({ ...workspaceSnapshot.current, source: file, scene: editor.get().scene })).catch(() => setError("The open session could not be saved."));
+  }, [file, activeClip, exportStart, exportEnd, chroma, drawStyle, video.status, sceneReady, editor, kv, session.userId]);
   const restored = useRef(false);
   useEffect(() => {
     if (!engine || !libraryReady || restored.current) return;
     restored.current = true;
-    if (!runtime.native) return;
+    if (!runtime.shell.canReopenByPath()) return;
     void kv.read(`workspace/session-${session.userId}.json`).then(async raw => {
       if (!raw || engine.store.get().file) return;
       const saved = JSON.parse(raw);
@@ -1199,6 +1215,7 @@ export function Studio({
         {railButton("logout", "Sign out", "Sign out", false, signOut, exporting)}
       </nav>
       <header className="topbar">
+        {projectControl}
         <div className="project-crumb" title={file?.path ?? "Import a match video to start"}><strong>{file?.name ?? "No video open"}</strong><small>{recent.length} {recent.length === 1 ? "video" : "videos"} · {library.clips.length} {library.clips.length === 1 ? "clip" : "clips"}</small></div>
         <span className="header-divider" />
         <WorkspaceTabs active={workspace} onSwitch={switchTo} />
@@ -1353,13 +1370,13 @@ export function Studio({
         {layout.inspector && !layout.focus && <div className="right-split"><ResizeHandle label="Resize inspector" value={layout.inspectorWidth} min={220} max={500} reverse initial={DEFAULT_LAYOUT.inspectorWidth} onChange={inspectorWidth => setLayout({ ...layout, inspectorWidth })} /></div>}
         <main className={`stage ${exporting ? "exporting" : ""}`}>
           <div className="viewer-heading"><div><span className="viewer-filename">{activeClipName ?? file?.name ?? "No video open"}</span>{activeClipName && <span className="muted">clip · {file?.name}</span>}</div>{file && <PitchChip store={editor} engine={engine ?? PLACEHOLDER} onOpen={openPitch} />}<span className="viewer-spec">{file ? `${video.width} × ${video.height} · ${video.frameRate.toFixed(2)} fps` : "Local video · Original quality"}</span></div>
-          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || exporting}><ToolBar tool={tool} template={template} onLibrary={entry => { setTemplate(entry); setTool(entry.tool); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} onTool={t => { pickTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
+          <div style={{ display: layout.tools && !layout.focus ? undefined : "none" }} data-context="tools" className={`tool-dock ${!file ? "tools-inactive" : ""}`} inert={!file || !sceneReady || exporting}><ToolBar tool={tool} template={template} onLibrary={entry => { setTemplate(entry); setTool(entry.tool); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} onTool={t => { pickTool(t); if (layout.inspector && panel !== "inspector") setLayout({ ...layout, panel: "inspector" }); }} store={editor} /><QuickStyle store={editor} style={drawStyle} onStyle={setDrawStyle} tool={tool} onMore={() => showPanel("inspector")} /></div>
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
             onSize={onSize}
             overlay={
-              engine && file && box.width > 0 ? (
+              engine && file && sceneReady && box.width > 0 ? (
                 <EditorStage
                   performance={runtime.performance}
                   store={editor}
@@ -1403,7 +1420,7 @@ export function Studio({
             <div className="controls" data-context="timeline">
               {layout.timeline && !layout.focus && <ResizeHandle label="Resize coding timeline" value={layout.timelineHeight} min={120} max={650} vertical reverse initial={DEFAULT_LAYOUT.timelineHeight} onChange={timelineHeight => setLayout({ ...layout, timelineHeight })} />}
               <div className="timeline-scroll" style={{ display: layout.timeline && !layout.focus ? undefined : "none" }}>
-              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} preview={motionPreview} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} timeline={timelineDoc} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onTimeline={setTimeline} onAddMarker={addTimelineMarker} onPlayPlaylist={playPlaylist} onExportPlaylist={(id) => void exportVideo(id)} playlistPlayback={playlistPlayback} dragClip={drag.begin} disabled={exporting} />
+              <EditTimeline performance={runtime.performance} engine={engine} editor={editor} hold={hold} preview={motionPreview} onAddPause={addPauseHere} start={exportStart} end={exportEnd} library={library} timeline={timelineDoc} board={board} activeTags={activeTags} activeClip={activeClip} ticked={ticked} folderId={saveFolder} onFolder={setSaveFolder} onSave={saveClip} onMove={(id, direction) => setLibrary(moveSelectedClip(library, id, direction))} onUntick={(id) => setLibrary(patchClip(library, id, { selected: false }))} onOpen={(clip) => void openClip(clip)} onRetime={retimeFromTimeline} onTimeline={setTimeline} onAddMarker={addTimelineMarker} onPlayPlaylist={playPlaylist} onExportPlaylist={(id) => void exportVideo(id)} playlistPlayback={playlistPlayback} dragClip={drag.begin} disabled={exporting || !sceneReady} />
               </div>
               <Transport
                 engine={engine}
@@ -1473,7 +1490,7 @@ import { PitchPanel } from "./pitch-panel";
 import { activeCalibration, DEFAULT_PITCH_SETUP, type PitchSetup } from "../editor/pitch-calibration";
 import { LayersPanel, PausePanel, PropertiesPanel, QuickStyle, ToolBar, useEditorShortcuts } from "../editor/editor-panels";
 import { MediaInfo } from "./media-info";
-import { autosaveScene, loadScene } from "../editor/scene-persistence";
+import { autosaveScene, loadScene, loadWorkspaceScene, sceneSaveMode } from "../editor/scene-persistence";
 import { DEFAULT_STYLE, PALETTE, type ToolId } from "../editor/tools";
 
 /** Always-visible state of the pitch reading at the current moment; opens the pitch panel. */

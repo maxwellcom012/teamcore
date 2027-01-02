@@ -4,6 +4,7 @@ import type { Logger } from "../core/logger";
 import type { EditorStore } from "./document";
 import { emptyScene } from "./document";
 import { restoreSceneMotion } from "./motion";
+import type { LocalMediaFile } from "../core/contracts";
 
 function hash(text: string): string {
   let h = 0x811c9dc5;
@@ -18,18 +19,42 @@ export function sceneFile(clipKey: string): string {
   return `scenes/${hash(clipKey)}.json`;
 }
 
+/** Failed reads preserve saved work and permit switching/closing; pending reads must settle first. */
+export function sceneSaveMode(status: string, loaded: boolean, failed: boolean, matchesSource: boolean): "write" | "preserve" | "wait" {
+  if (status === "ready") {
+    if (loaded && matchesSource) return "write";
+    if (!failed) return "wait";
+  }
+  return "preserve";
+}
+
 export async function loadScene(kv: KeyValueStore, clipKey: string, logger: Logger): Promise<AnnotationScene> {
   try {
     const raw = await kv.read(sceneFile(clipKey));
     if (!raw) return emptyScene(clipKey);
     const parsed = JSON.parse(raw) as AnnotationScene;
-    if (parsed.clipKey !== clipKey || !Array.isArray(parsed.annotations)) return emptyScene(clipKey);
+    if (parsed.clipKey !== clipKey || !Array.isArray(parsed.annotations)) throw new Error("The saved drawing document does not match this source.");
     // Scenes saved before animations existed have no motion data and stay valid static graphics.
     return restoreSceneMotion({ ...emptyScene(clipKey), ...parsed });
   } catch (cause) {
-    logger.warn("Saved drawings could not be read; starting empty", cause);
-    return emptyScene(clipKey);
+    logger.warn("Saved drawings could not be read; the document was preserved", cause);
+    throw cause;
   }
+}
+
+/** Recovery uses an explicit saved source/scene pair, never a filename guess. */
+export async function loadWorkspaceScene(kv: KeyValueStore, clipKey: string, source: LocalMediaFile, userId: string, logger: Logger): Promise<AnnotationScene> {
+  const raw = await kv.read(sceneFile(clipKey));
+  if (raw) return loadScene(kv, clipKey, logger);
+  const saved = await kv.read(`workspace/session-${userId}.json`);
+  if (saved) {
+    const snapshot = JSON.parse(saved) as { source?: LocalMediaFile; scene?: AnnotationScene };
+    const identity = snapshot.source;
+    if (identity?.path === source.path && identity.sizeBytes === source.sizeBytes && identity.modifiedAt === source.modifiedAt && snapshot.scene?.clipKey !== "none" && Array.isArray(snapshot.scene?.annotations)) {
+      return restoreSceneMotion({ ...snapshot.scene, clipKey });
+    }
+  }
+  return emptyScene(clipKey);
 }
 
 /** Saves the scene (drawings for this video) shortly after every change. */

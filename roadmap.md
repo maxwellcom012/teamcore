@@ -345,9 +345,11 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [ ] Desktop tests, visual/functional checks and real clip export; one final sync readiness report.
 
 ## Desktop Studio — reference upgrade, step 1
-- [ ] Replace pause badge with output-time pause lane, visible start/end grips and direct selection/edit/delete.
-- [ ] Keep pause-attached graphic timing valid on move/resize and wait for settled frame before hold clock starts.
-- [ ] Run desktop regression tests/typecheck and browser interaction/hold checks; native Windows validation remains pending.
-- [ ] Do not start the interface/graphics steps or installer/sync work in this turn.
-- [ ] Test the user-uploaded five-second Byron Otieno clip locally for freeze-frame stability and resume; do not upload it.
-- [ ] Fix Save Workspace/reopen losing graphics, text, rings, highlights and pause blocks; add independent named local projects with save/open recovery tests.
+- [x] Output-time freeze lane with visible start/end grips, selection, duration edit/delete and one-step undo/redo.
+- [x] Attached graphic offsets clamp on resize; pause clock starts after decoder seek settles.
+- [x] User's 5.061s 1920×1080/50fps footage tested locally: grip dragging, source-frame/pixel stability and playback resume; no upload.
+- [x] Named independent local projects, New/Open/Rename/Save As, scene-inclusive save/reopen, last-valid backup, failed-read preservation and safe switching.
+- [x] 281 desktop tests, desktop typecheck, six full-workspace browser checks and local FFmpeg export (1920×1080/60fps, 8.021s including 3s pause).
+- [x] Independent review's failed-read close/switch trap corrected and exercised in browser.
+- [ ] Native Windows installed-app acceptance awaits a rebuilt installer and device check; sandbox results are not Windows acceptance.
+- [x] Interface/visualization redesign steps and installer/GitHub sync were not started.

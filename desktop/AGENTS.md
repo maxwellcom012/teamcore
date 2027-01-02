@@ -11,3 +11,5 @@
 - Timeline markers, playlists, track state and clip history live in `src/core/timeline`; the UI and export consume its document/store and the existing video engine/export planner, so no second playback clock, playlist clip model or timeline-specific timing rule can diverge.
 
 - Annotation motion lives in `src/core/motion` and optional scene-object data; editor, frozen-frame preview and FFmpeg overlays share evaluation and existing presentation timing, so keyframes never depend on component state or a second video clock.
+
+- Named projects use `src/core/projects/local-projects.ts` to scope scene/session/clip storage into versioned local documents with last-valid backups; switching remounts the workspace and saving requires scene readiness, preventing cross-project overwrites and empty recovery saves.

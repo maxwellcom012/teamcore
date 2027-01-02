@@ -4,7 +4,7 @@ import type { StudioRuntime } from "../runtime";
 import type { StudioSession } from "../core/contracts";
 import { ErrorBoundary } from "./error-boundary";
 import { SignIn } from "./sign-in";
-import { Studio } from "./studio";
+import { ProjectStudio as Studio } from "./project-studio";
 
 /** Keeps every slider's filled part in step with its value, however the value changed. */
 function useSliderFill() {

@@ -1378,3 +1378,6 @@ kbd { font: 10.5px ui-monospace, "Cascadia Mono", Consolas, monospace; color: va
 .pause-editor { border-top: 1px solid var(--line); }
 .pause-editor label { display: flex; align-items: center; gap: 5px; }
 .pause-editor input { width: 64px; height: 26px; padding: 3px 5px; }
+.local-project-dialog { width: min(620px, calc(100vw - 32px)); max-height: 85vh; overflow: auto; }
+.local-project-list { display: grid; gap: 5px; margin: 12px 0; }
+.local-project-list button { text-align: left; padding: 8px 10px; }
