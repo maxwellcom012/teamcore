@@ -452,110 +452,25 @@ function pointFit(pitch: readonly Point[], image: readonly Point[]): Matrix | nu
 }
 
 const validLine = (line: PitchPin["line"]): line is NonNullable<PitchPin["line"]> => !!line && (line.axis === "x" || line.axis === "y") && Number.isFinite(line.value);
-const validCircle = (circle: PitchPin["circle"]): circle is NonNullable<PitchPin["circle"]> => !!circle && finitePoint(circle.centre) && Number.isFinite(circle.radius) && circle.radius > 0;
-/** How many coordinates a pin fixes: a corner fixes two, a pin sliding along a line or circle fixes one. */
-const fixes = (pin: PitchPin) => (validLine(pin.line) || validCircle(pin.circle) ? 1 : 2);
 
-/** How far (metres) each pin's picture point is from the marking it was grabbed on, under picture -> pitch `m`. */
-function misses(m: Matrix, pins: readonly PitchPin[]): number[] | null {
-  const out: number[] = [];
-  for (const pin of pins) {
-    const p = apply(m, pin.image);
-    if (!p) return null;
-    if (validLine(pin.line)) out.push((pin.line.axis === "x" ? p.x : p.y) - pin.line.value);
-    else if (validCircle(pin.circle)) out.push(Math.hypot(p.x - pin.circle.centre.x, p.y - pin.circle.centre.y) - pin.circle.radius);
-    else out.push(p.x - pin.pitch.x, p.y - pin.pitch.y);
-  }
-  return out;
-}
-
-/** Gaussian elimination; null when the equations do not pin the unknowns down. */
-function solveLinear(matrix: readonly number[][], right: readonly number[]): number[] | null {
-  const n = right.length;
-  const rows = matrix.map((row, i) => [...row, right[i]!]);
-  const scale = Math.max(...rows.map((row) => Math.max(...row.slice(0, n).map(Math.abs))), 1e-300);
-  for (let col = 0; col < n; col += 1) {
-    let pivot = col;
-    for (let r = col + 1; r < n; r += 1) if (Math.abs(rows[r]![col]!) > Math.abs(rows[pivot]![col]!)) pivot = r;
-    if (!(Math.abs(rows[pivot]![col]!) > scale * 1e-13)) return null;
-    [rows[col], rows[pivot]] = [rows[pivot]!, rows[col]!];
-    for (let r = 0; r < n; r += 1) {
-      if (r === col) continue;
-      const factor = rows[r]![col]! / rows[col]![col]!;
-      for (let c = col; c <= n; c += 1) rows[r]![c]! -= factor * rows[col]![c]!;
-    }
-  }
-  const out = rows.map((row, i) => row[n]! / row[i]!);
-  return out.every(Number.isFinite) ? out : null;
-}
-
-const fromParams = (p: readonly number[]): Matrix => [p[0]!, p[1]!, p[2]!, p[3]!, p[4]!, p[5]!, p[6]!, p[7]!, 1];
-const square = (values: readonly number[]) => values.reduce((sum, v) => sum + v * v, 0);
-
-/** Normal equations of the misses around `params`: [JᵀJ, Jᵀ]. */
-function normal(params: readonly number[], pins: readonly PitchPin[], at: readonly number[]): { jtj: number[][]; jt: number[][] } | null {
-  const columns: number[][] = [];
-  for (let k = 0; k < 8; k += 1) {
-    const step = 1e-6 * Math.max(Math.abs(params[k]!), k < 6 ? 1 : 0.01);
-    const up = misses(fromParams(params.map((v, i) => (i === k ? v + step : v))), pins);
-    const down = misses(fromParams(params.map((v, i) => (i === k ? v - step : v))), pins);
-    if (!up || !down || up.length !== at.length) return null;
-    columns.push(up.map((v, i) => (v - down[i]!) / (2 * step)));
-  }
-  return { jt: columns, jtj: columns.map((a) => columns.map((b) => a.reduce((sum, v, i) => sum + v * b[i]!, 0))) };
+/** Picture -> pitch from pins: a corner or circle pin fixes both coordinates, a pin along a straight line fixes one. */
+function pinFit(pins: readonly PitchPin[]): Matrix | null {
+  return fit(pins.map((pin, i) => ({ id: String(i), label: "", at: pin.pitch, ...(validLine(pin.line) ? { line: { axis: pin.line.axis, value: pin.line.value, from: pin.pitch, to: pin.pitch } } : {}) })), pins.map((pin) => pin.image));
 }
 
 /**
- * Picture -> pitch that puts every pin on its marking, found by stepping from `start`
- * (pins on lines and circles slide, so this cannot be solved in one go).
- */
-function refine(pins: readonly PitchPin[], start: Matrix): { toPitch: Matrix; worst: number } | null {
-  if (!(Math.abs(start[8]) > 1e-12)) return null;
-  let params = start.slice(0, 8).map((v) => v / start[8]);
-  let miss = misses(fromParams(params), pins);
-  if (!miss) return null;
-  let cost = square(miss), damping = 1e-3;
-  for (let round = 0; round < 80; round += 1) {
-    const eq = normal(params, pins, miss);
-    if (!eq) break;
-    const pull = eq.jt.map((column) => -column.reduce((sum, v, i) => sum + v * miss![i]!, 0));
-    let better = false, gain = 0;
-    for (let attempt = 0; attempt < 10 && !better; attempt += 1) {
-      const step = solveLinear(eq.jtj.map((row, i) => row.map((v, j) => (i === j ? v * (1 + damping) + 1e-12 : v))), pull);
-      const next = step && params.map((v, i) => v + step[i]!);
-      const nextMiss = next && misses(fromParams(next), pins);
-      if (next && nextMiss && square(nextMiss) < cost) {
-        gain = cost - square(nextMiss);
-        params = next; miss = nextMiss; cost = cost - gain; damping = Math.max(damping / 5, 1e-10); better = true;
-      } else damping *= 6;
-    }
-    if (!better || gain < 1e-13 * (1 + cost)) break;
-  }
-  return { toPitch: fromParams(params), worst: Math.max(...miss.map(Math.abs)) };
-}
-
-/**
- * Whether the pins really fix the pitch: nudging them by a couple of pixels must not move the grass around
- * them by metres. Points that share one line, or too few different markings, fail this and stay a placement by eye.
+ * Whether the pins really fix the pitch: nudging them by a few pixels must not move the grass around them by metres.
+ * Points that share one line, or too few different markings, fail this and stay a placement by eye.
  */
 function steady(pins: readonly PitchPin[], toPitch: Matrix): boolean {
-  const params = toPitch.slice(0, 8).map((v) => v / toPitch[8]);
-  const miss = misses(toPitch, pins);
-  const eq = miss && normal(params, pins, miss);
-  if (!miss || !eq) return false;
   const cx = pins.reduce((sum, pin) => sum + pin.image.x, 0) / pins.length, cy = pins.reduce((sum, pin) => sum + pin.image.y, 0) / pins.length;
   const probes = [[-0.02, -0.026], [0.02, -0.026], [0.02, 0.026], [-0.02, 0.026]].map(([dx, dy]) => ({ x: cx + dx!, y: cy + dy! }));
   const reference = probes.map((probe) => apply(toPitch, probe));
   if (reference.some((r) => !r)) return false;
   for (const flip of [0, 1]) {
     const nudged = pins.map((pin, i) => ({ ...pin, image: { x: pin.image.x + ((i + flip) % 2 ? 0.002 : -0.002), y: pin.image.y + ((Math.floor(i / 2) + flip) % 2 ? 0.0025 : -0.0025) } }));
-    const shifted = misses(toPitch, nudged);
-    if (!shifted) return false;
-    const change = shifted.map((v, i) => v - miss[i]!);
-    // The change of reading this nudge causes, with no damping: a freedom the pins leave open shows up as a huge move.
-    const step = solveLinear(eq.jtj, eq.jt.map((column) => -column.reduce((sum, v, i) => sum + v * change[i]!, 0)));
-    if (!step) return false;
-    const moved = fromParams(params.map((v, i) => v + step[i]!));
+    const moved = pinFit(nudged);
+    if (!moved) return false;
     for (const [i, probe] of probes.entries()) {
       const q = apply(moved, probe), r = reference[i]!;
       if (!q || !(Math.hypot(q.x - r.x, q.y - r.y) <= 3)) return false;
@@ -564,8 +479,32 @@ function steady(pins: readonly PitchPin[], toPitch: Matrix): boolean {
   return true;
 }
 
-/** The furthest a pin may sit from its marking (metres) for the reading to count as exact. */
-const PIN_TOLERANCE = 1.5;
+/**
+ * Whether a reading shows real grass around its pins: a two-metre square there must cover a believable
+ * patch of the picture. Points that nearly share one line can be matched by a view that squeezes the whole
+ * pitch onto that line; such a view is not a reading.
+ */
+function opensUp(toImage: Matrix, pins: readonly PitchPin[]): boolean {
+  const flat = (p: Point) => ({ x: p.x * ASPECT, y: p.y });
+  let scale = 0;
+  for (let i = 0; i < pins.length; i += 1) for (let j = i + 1; j < pins.length; j += 1) {
+    const metres = Math.hypot(pins[i]!.pitch.x - pins[j]!.pitch.x, pins[i]!.pitch.y - pins[j]!.pitch.y);
+    const a = flat(pins[i]!.image), b = flat(pins[j]!.image);
+    if (metres > 1) scale = Math.max(scale, Math.hypot(a.x - b.x, a.y - b.y) / metres);
+  }
+  if (!(scale > 0)) return false;
+  const cx = pins.reduce((sum, pin) => sum + pin.pitch.x, 0) / pins.length, cy = pins.reduce((sum, pin) => sum + pin.pitch.y, 0) / pins.length;
+  const corners: Point[] = [];
+  for (const [dx, dy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+    const seen = apply(toImage, { x: cx + dx, y: cy + dy });
+    if (!seen) return false;
+    corners.push(flat(seen));
+  }
+  let area = 0;
+  for (let i = 0; i < 4; i += 1) { const a = corners[i]!, b = corners[(i + 1) % 4]!; area += a.x * b.y - b.x * a.y; }
+  // At least 1:30 foreshortening of the best-seen direction; a real match camera is far above that.
+  return Math.abs(area) / 2 >= 0.03 * (2 * scale) ** 2;
+}
 
 /**
  * A typical match camera looking at one part of the pitch: pitch metres -> picture.
@@ -631,7 +570,20 @@ const usablePins = (pins: readonly PitchPin[] | undefined): PitchPin[] =>
 function pinView(calibration: PitchCalibration): PitchView | null {
   if (typeof calibration.id !== "string" || !Number.isFinite(calibration.frame)) return null;
   const pins = usablePins(calibration.pins);
-  // By eye first: the starting outline shifted, turned, sized or sheared so each pin sits where it was dropped.
+  if (pins.reduce((sum, pin) => sum + (validLine(pin.line) ? 1 : 2), 0) >= 8) {
+    const toPitch = pinFit(pins);
+    const toImage = toPitch && invert(toPitch);
+    // Every pin must come back in front of the camera, where it was dropped (or on its line).
+    const sound = toPitch && toImage && pins.every((pin) => {
+      if (validLine(pin.line)) {
+        const on = apply(toPitch, pin.image);
+        return !!on && Math.abs((pin.line.axis === "x" ? on.x : on.y) - pin.line.value) < 1.5;
+      }
+      const seen = apply(toImage, pin.pitch);
+      return !!seen && Math.hypot((seen.x - pin.image.x) * ASPECT, seen.y - pin.image.y) < 0.01;
+    });
+    if (toPitch && toImage && sound && opensUp(toImage, pins) && steady(pins, toPitch)) return { id: calibration.id, toImage, toPitch };
+  }
   const base = asMatrix(calibration.base) ?? asMatrix(baseView("centre", calibration.pitchLength, calibration.pitchWidth));
   if (!base) return null;
   const from: Point[] = [], to: Point[] = [];
@@ -639,25 +591,9 @@ function pinView(calibration: PitchCalibration): PitchView | null {
     const seen = apply(base, pin.pitch);
     if (seen) { from.push(seen); to.push(pin.image); }
   }
-  const eyeImage = multiply(pictureMove(from, to), base);
-  const eyePitch = invert(eyeImage);
-  if (!eyePitch || !eyeImage.every(Number.isFinite)) return null;
-  if (pins.reduce((sum, pin) => sum + fixes(pin), 0) >= 8) {
-    // Exact: every pin on its own marking. Corners are fixed points; pins along lines and circles may slide.
-    const corners = pins.filter((pin) => fixes(pin) === 2);
-    const direct = corners.length >= 4 ? pointFit(corners.map((p) => p.pitch), corners.map((p) => p.image)) : null;
-    let best: { toPitch: Matrix; worst: number } | null = null;
-    for (const start of [direct, eyePitch]) {
-      const found = start && refine(pins, start);
-      if (found && (!best || found.worst < best.worst)) best = found;
-    }
-    const toImage = best && invert(best.toPitch);
-    const infront = !!best && !!toImage && pins.every((pin) => !!apply(best.toPitch, pin.image)) && toImage.every(Number.isFinite);
-    if (best && toImage && infront) {
-      if (best.worst <= PIN_TOLERANCE && steady(pins, best.toPitch)) return { id: calibration.id, toImage, toPitch: best.toPitch };
-    }
-  }
-  return { id: calibration.id, toImage: eyeImage, toPitch: eyePitch, approximate: true };
+  const toImage = multiply(pictureMove(from, to), base);
+  const toPitch = invert(toImage);
+  return toPitch && toImage.every(Number.isFinite) ? { id: calibration.id, toImage, toPitch, approximate: true } : null;
 }
 
 /** A fresh outline over the picture, with nothing pinned yet. */
@@ -675,60 +611,64 @@ export function asPinReading(calibration: PitchCalibration): PitchCalibration | 
   return { ...calibration, landmarks: [], corners: [], pins, base: [...view.toImage] };
 }
 
-/** What was grabbed: the pitch point in metres, and the straight line or circle it slides along when it is not a corner. */
-export interface MarkingGrab { readonly pitch: Point; readonly line?: NonNullable<PitchPin["line"]>; readonly circle?: NonNullable<PitchPin["circle"]> }
+/** What was grabbed: the pitch point in metres, and the straight line it slides along when it is not a handle. */
+export interface MarkingGrab { readonly pitch: Point; readonly line?: NonNullable<PitchPin["line"]> }
 
-/** Where curved markings meet straight ones: recognisable spots that are grabbed as exact points. */
-function crossings(pitchLength: number, pitchWidth: number): Point[] {
-  const length = size(pitchLength, 105), half = length / 2;
-  void pitchWidth;
-  return [{ x: -9.15, y: half }, { x: 9.15, y: half }, { x: -ARC, y: 16.5 }, { x: ARC, y: 16.5 }, { x: -ARC, y: length - 16.5 }, { x: ARC, y: length - 16.5 }];
+/**
+ * The recognisable spots of the outline, drawn as handles: every corner, the four points of the centre
+ * circle (where it meets the halfway line, and its two ends along the pitch), the top of each penalty arc
+ * and where it meets the box. Dragging a handle fixes that exact spot.
+ */
+export function outlineHandles(pitchLength = 105, pitchWidth = 68): Point[] {
+  const length = size(pitchLength, 105), side = size(pitchWidth, 68) / 2, half = length / 2;
+  const out: Point[] = [{ x: -9.15, y: half }, { x: 9.15, y: half }, { x: 0, y: half - 9.15 }, { x: 0, y: half + 9.15 }, { x: -side, y: half }, { x: side, y: half }];
+  for (const [goal, dir] of [[0, 1], [length, -1]] as const) {
+    for (const x of [-side, side, -20.16, 20.16, -9.16, 9.16]) out.push({ x, y: goal });
+    for (const x of [-20.16, 20.16, -ARC, ARC]) out.push({ x, y: goal + dir * 16.5 });
+    for (const x of [-9.16, 9.16]) out.push({ x, y: goal + dir * 5.5 });
+    out.push({ x: 0, y: goal + dir * (11 + 9.15) });
+  }
+  return out;
 }
 
 /**
- * The pitch marking under a picture point; corners and crossings win over the middle of a line.
- * Null when no marking is within `reach` (a fraction of the picture height).
+ * What the pointer grabs on the outline: a handle if one is near, otherwise the straight line under it.
+ * Curves are only grabbed by their handles. Null when nothing is within `reach` (a fraction of the picture height).
  */
 export function snapToMarkings(view: PitchView, calibration: Pick<PitchCalibration, "pitchLength" | "pitchWidth">, at: Point, reach = 0.03): MarkingGrab | null {
-  let along: MarkingGrab | null = null, alongGap = reach, corner: Point | null = null, cornerGap = reach * 0.6;
+  let along: MarkingGrab | null = null, alongGap = reach * 0.7, handle: Point | null = null, handleGap = reach;
   const gap = (metres: Point) => {
     const seen = toImage(view, metres);
     return seen ? Math.hypot((seen.x - at.x) * ASPECT, seen.y - at.y) : Infinity;
   };
-  const length = size(calibration.pitchLength, 105);
-  const centres = [{ x: 0, y: length / 2 }, { x: 0, y: 11 }, { x: 0, y: length - 11 }];
-  for (const point of crossings(calibration.pitchLength, calibration.pitchWidth)) {
+  for (const point of outlineHandles(calibration.pitchLength, calibration.pitchWidth)) {
     const d = gap(point);
-    if (d < cornerGap) { cornerGap = d; corner = point; }
+    if (d < handleGap) { handleGap = d; handle = point; }
   }
+  if (handle) return { pitch: handle };
   for (const run of pitchMarkings(calibration.pitchLength, calibration.pitchWidth)) {
-    // Straight runs are the boundary, halfway line and boxes; the circle and penalty arcs are sampled curves.
-    const straight = run.length <= 5;
-    const centre = straight ? null : centres.find((c) => Math.abs(Math.hypot(run[0]!.x - c.x, run[0]!.y - c.y) - 9.15) < 1e-6) ?? null;
-    for (let i = 0; i < run.length; i += 1) {
-      const a = run[i]!, b = run[i + 1];
-      const d = gap(a);
-      if (straight && d < cornerGap) { cornerGap = d; corner = a; }
-      if (!b) continue;
-      const line = !straight ? null : a.x === b.x ? { axis: "x" as const, value: a.x } : a.y === b.y ? { axis: "y" as const, value: a.y } : null;
+    if (run.length > 5) continue;
+    for (let i = 0; i + 1 < run.length; i += 1) {
+      const a = run[i]!, b = run[i + 1]!;
+      const line = a.x === b.x ? { axis: "x" as const, value: a.x } : a.y === b.y ? { axis: "y" as const, value: a.y } : null;
+      if (!line) continue;
       const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
-      for (let n = straight ? 1 : 0; n < steps; n += 1) {
+      for (let n = 1; n < steps; n += 1) {
         const metres = { x: a.x + ((b.x - a.x) * n) / steps, y: a.y + ((b.y - a.y) * n) / steps };
         const g = gap(metres);
-        if (g < alongGap) { alongGap = g; along = line ? { pitch: metres, line } : centre ? { pitch: metres, circle: { centre, radius: 9.15 } } : { pitch: metres }; }
+        if (g < alongGap) { alongGap = g; along = { pitch: metres, line }; }
       }
     }
   }
-  return corner ? { pitch: corner } : along;
+  return along;
 }
 
 const replacePins = (calibration: PitchCalibration, pins: readonly PitchPin[]): PitchCalibration => ({ ...calibration, pins });
 
 /** Grab a marking: a new pin where the outline currently shows that point. Null when the limit is reached. */
-export function addPin(calibration: PitchCalibration, pitch: Point, image: Point, on?: Pick<MarkingGrab, "line" | "circle">): PitchCalibration | null {
+export function addPin(calibration: PitchCalibration, pitch: Point, image: Point, on?: Pick<MarkingGrab, "line">): PitchCalibration | null {
   const pins = usablePins(calibration.pins);
-  const slide = validLine(on?.line) ? { line: on.line } : validCircle(on?.circle) ? { circle: on.circle } : {};
-  return pins.length >= MAX_PINS ? null : replacePins(calibration, [...pins, { pitch, image, ...slide }]);
+  return pins.length >= MAX_PINS ? null : replacePins(calibration, [...pins, { pitch, image, ...(validLine(on?.line) ? { line: on.line } : {}) }]);
 }
 
 export function movePin(calibration: PitchCalibration, index: number, image: Point): PitchCalibration {
@@ -737,12 +677,31 @@ export function movePin(calibration: PitchCalibration, index: number, image: Poi
   return replacePins(calibration, usablePins(calibration.pins).map((pin, i) => (i === index ? { ...pin, image: clamped } : pin)));
 }
 
+/**
+ * After each step of a drag: the outline as it now stands becomes the one the next step starts from, and a pin
+ * sliding along a line remembers the spot of that line really under it. The view itself does not change.
+ */
+export function settle(calibration: PitchCalibration): PitchCalibration {
+  const view = Array.isArray(calibration.pins) ? pitchView(calibration) : null;
+  if (!view) return calibration;
+  const pins = usablePins(calibration.pins).map((pin) => {
+    const under = validLine(pin.line) ? apply(view.toPitch, pin.image) : null;
+    if (!under || !validLine(pin.line)) return pin;
+    return { ...pin, pitch: pin.line.axis === "x" ? { x: pin.line.value, y: under.y } : { x: under.x, y: pin.line.value } };
+  });
+  return { ...calibration, pins, base: [...view.toImage] };
+}
+
+/** One step of a drag: the pin follows the pointer and the outline follows the pin. */
+export function dragPin(calibration: PitchCalibration, index: number, image: Point): PitchCalibration {
+  return settle(movePin(calibration, index, image));
+}
+
 /** Remove one pin; the outline keeps its current place so nothing jumps. */
 export function removePin(calibration: PitchCalibration, index: number): PitchCalibration {
-  const pins = usablePins(calibration.pins);
-  if (!pins[index]) return calibration;
-  const view = pitchView(calibration);
-  return { ...calibration, pins: pins.filter((_, i) => i !== index), ...(view ? { base: [...view.toImage] } : {}) };
+  const settled = settle(calibration);
+  const pins = usablePins(settled.pins);
+  return pins[index] ? { ...settled, pins: pins.filter((_, i) => i !== index) } : calibration;
 }
 
 /** What a draft reading can do yet, for the panel. */

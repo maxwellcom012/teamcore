@@ -21,7 +21,7 @@ import { centreOf, poseAt, withPoseStyle } from "./motion";
 import type { MotionPose } from "../core/motion/evaluate";
 import { usePreview, type MotionPreview } from "./motion-preview";
 import { applyLibraryItem, type LibraryItem } from "./library";
-import { activeCalibration, addPin, asPinReading, measuredBetween, movePin, readingState, removePin, snapToMarkings, startReading, toImage as pitchToImage, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
+import { activeCalibration, addPin, asPinReading, measuredBetween, dragPin, readingState, outlineHandles, removePin, settle, snapToMarkings, startReading, toImage as pitchToImage, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { squareEndpoint } from "./box-constraint";
@@ -131,7 +131,12 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   // Dragging the outline: a press on a marking pins that point of the pitch under the pointer; moving drops it on the picture.
   const pinGrab = useRef<number | null>(null);
   const [pinHeld, setPinHeld] = useState<number | null>(null);
-  const releasePin = useCallback(() => { pinGrab.current = null; setPinHeld(null); }, []);
+  // A double-click removes a point only when both clicks were on a point that was already there and did not drag it.
+  const pinPress = useRef<{ at: Point; existing: boolean } | null>(null);
+  const releasePin = useCallback(() => {
+    if (pinGrab.current != null) setPitchDraft(current => current ? settle(current) : current);
+    pinGrab.current = null; setPinHeld(null);
+  }, []);
   useEffect(() => {
     if (pitchMode === "off") return;
     window.addEventListener("mouseup", releasePin);
@@ -147,6 +152,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     const p = norm();
     if (!p || !pitchDraft || event.evt.button !== 0) return;
     const existing = nearPin(pitchDraft, p);
+    pinPress.current = { at: p, existing: existing >= 0 };
     if (existing >= 0) { pinGrab.current = existing; setPinHeld(existing); return; }
     const view = pitchView(pitchDraft);
     const grabbed = view ? snapToMarkings(view, pitchDraft, p, 22 / Math.max(1, H)) : null;
@@ -159,12 +165,14 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const onPitchMove = () => {
     const index = pinGrab.current, p = norm();
     if (index == null || !p) return;
-    setPitchDraft(current => current ? movePin(current, index, p) : current);
+    setPitchDraft(current => current ? dragPin(current, index, p) : current);
   };
   const onPitchRemove = (event: KonvaEventObject<MouseEvent>) => {
     event.cancelBubble = true;
     event.evt.preventDefault();
     const p = norm();
+    const press = pinPress.current;
+    if (event.type === "dblclick" && (!p || !press || !press.existing || Math.hypot((press.at.x - p.x) * W, (press.at.y - p.y) * H) > 4)) return;
     const index = p && pitchDraft ? nearPin(pitchDraft, p) : -1;
     if (index >= 0 && pitchDraft) { releasePin(); setPitchDraft(removePin(pitchDraft, index)); }
   };
@@ -497,8 +505,12 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
         ))}
         {pitchDraft && pitchMode !== "off" && <>
           <Rect name="pitch-outline" x={0} y={0} width={W} height={H} fill="rgba(0,0,0,0.001)" onMouseDown={onPitchDown} onMouseMove={onPitchMove} onMouseUp={releasePin} onDblClick={onPitchRemove} onContextMenu={onPitchRemove} />
+          {shownView && outlineHandles(pitchDraft.pitchLength, pitchDraft.pitchWidth).map((spot, i) => {
+            const seen = pitchToImage(shownView, spot);
+            return seen && seen.x > -0.02 && seen.x < 1.02 && seen.y > -0.02 && seen.y < 1.02 ? <Rect key={`handle-${i}`} x={seen.x * W - 4} y={seen.y * H - 4} width={8} height={8} cornerRadius={2} fill="#07151c" stroke="#67e8f9" strokeWidth={1.5} listening={false} /> : null;
+          })}
           {(pitchDraft.pins ?? []).map((pin, i) => {
-            const seen = shownView && !pin.line && !pin.circle ? pitchToImage(shownView, pin.pitch) : null;
+            const seen = shownView && !pin.line ? pitchToImage(shownView, pin.pitch) : null;
             return <Group key={`pin-${i}`} listening={false}>
               {seen && <Circle x={seen.x * W} y={seen.y * H} radius={4} fill="#22d3ee" />}
               <Circle x={pin.image.x * W} y={pin.image.y * H} radius={pinHeld === i ? 11 : 8} fill="rgba(7,21,28,0.55)" stroke={pinHeld === i ? "#fbbf24" : "#ffffff"} strokeWidth={2} />
@@ -506,7 +518,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
             </Group>;
           })}
           <Group listening={false}><Rect x={W*0.04} y={8} width={W*0.92} height={34} cornerRadius={6} fill="rgba(5,9,12,0.92)" />
-            <Text x={W*0.04} y={8} width={W*0.92} height={34} text={draftState.exact ? `Pitch read exactly from ${draftState.pins} points · check every blue line, then Apply reading` : draftState.pins >= 4 ? "Not enough to read exactly yet · pin a corner or the circle on a different marking" : draftState.pins ? `${draftState.pins} points · grab another blue line and drag it onto the same line in the picture` : "Grab any blue pitch line or corner and drag it onto the same line in the picture"} fontSize={12} fill={draftState.exact ? "#86efac" : "#a5f3fc"} align="center" verticalAlign="middle" />
+            <Text x={W*0.04} y={8} width={W*0.92} height={34} text={draftState.exact ? `Pitch read exactly from ${draftState.pins} points · check every blue line, then Apply reading` : draftState.pins >= 4 ? "Not exact yet · drag one more square handle that is not on the same line as the others" : draftState.pins ? `${draftState.pins} point${draftState.pins === 1 ? "" : "s"} · drag another square handle or line onto the picture` : "Drag a square handle of the blue outline onto the same spot in the picture · lines can be dragged too"} fontSize={12} fill={draftState.exact ? "#86efac" : "#a5f3fc"} align="center" verticalAlign="middle" />
           </Group>
         </>}
         {draftAnnotation && (

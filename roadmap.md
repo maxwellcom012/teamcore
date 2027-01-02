@@ -359,3 +359,11 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [x] Compact drawing actions below the monitor, preserve all 25 basic tools and saved workspace layouts.
 - [x] Local Byron clip: eight Chromium checks, ring/freeze save and reopen, panel resizing/hiding and laptop review; 281 tests, tsgo and Vite pass. Evidence: desktop/docs/reference-interface-step-2.md.
 - [ ] Installed Windows acceptance waits for a Windows device; no step 3, installer or GitHub sync.
+
+## Desktop Studio — reference upgrade, step 3 (pitch reading first)
+- [x] Four-corner box reading replaced by a draggable whole-pitch outline (camera choice: left goal / middle / right goal / behind goal). Square handles on every corner and on the left, right, top and bottom of the centre circle (Mohamed's suggestion); straight lines can be dragged anywhere along them.
+- [x] Exact reading (metres) only when the handles really fix the pitch; handles sharing one line, or a circle that is small in the picture, stay "placed by eye" (perspective only, no metres). Older four-corner readings still open and adjust.
+- [x] Confirmed on the local Byron clip before adopting (Mohamed's rule): circle top/bottom/right handles, halfway corner, touchline and halfway line dragged in Chromium; outline sits on the painted lines, ring drawn in perspective, reading and ring reopen after save. 291 desktop tests, tsgo. Two earlier attempts (free sliding along the circle, camera-model solver) were rejected because they collapsed on this clip.
+- [ ] Known limit seen on the clip: lower-left of the circle is a few pixels inside the painted one (its left handle is outside the picture). No automatic pitch detection or camera following.
+- [ ] Chroma key: not re-tested in this round; next part of step 3, to be judged on the Byron clip before any claim.
+- [ ] Still open in step 3: broadcast material quality of rings/spotlights/arrows. Installed-Windows check of the new pitch reading; no installer or GitHub sync yet.

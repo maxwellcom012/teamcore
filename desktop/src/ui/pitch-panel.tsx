@@ -26,11 +26,11 @@ export function PitchPanel({ store, engine, setup, onSetup, mode, onMode, grid, 
   return <div className="card pitch-card">
     <div className="label">Pitch reading</div>
     <p className={`pitch-status ${(editing ? draft.exact : reading) ? "on" : ""}`} role="status">{status}</p>
-    <p className="hint">Pause on a clear moment. A blue outline of the whole pitch appears over the video: grab any of its lines or corners and drag it onto the same line in the picture. Use whatever markings are visible — a box, the halfway line, the centre circle or a touchline.</p>
+    <p className="hint">Pause on a clear moment. A blue outline of the whole pitch appears over the video with small square handles: on every corner, and on the left, right, top and bottom of the centre circle. Drag a handle onto the same spot in the picture and the outline stretches with it.</p>
     <ol className="pitch-steps">
-      <li><b>2 points</b> place the outline for perspective.</li>
-      <li><b>Corners and circle points</b> on different markings read the pitch exactly and give metres (usually 4 to 6 points).</li>
-      <li>A point along a straight line only puts that line in place. Double-click a point to remove it.</li>
+      <li><b>1–3 handles</b> move, turn and stretch the outline for perspective.</li>
+      <li><b>4 handles</b> that are not all on one line read the pitch exactly and give metres.</li>
+      <li>A straight line can be dragged anywhere along it to put that line in place. Double-click a point to remove it.</li>
     </ol>
     <div className="field">Camera is showing
       <div className="row pitch-regions" role="group" aria-label="Camera is showing">

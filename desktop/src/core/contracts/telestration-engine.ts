@@ -158,8 +158,6 @@ export interface PitchPin {
   readonly image: Point;
   /** Grabbed along a straight marking: the picture point is somewhere on that line, so it fixes one coordinate only. */
   readonly line?: { readonly axis: "x" | "y"; readonly value: number };
-  /** Grabbed along the centre circle or a penalty arc: the picture point is somewhere on that circle (metres). */
-  readonly circle?: { readonly centre: Point; readonly radius: number };
 }
 
 /**
