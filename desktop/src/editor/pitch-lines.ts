@@ -190,18 +190,12 @@ function asPins(calibration: PitchCalibration, m: M9, width: number, height: num
   return view && !view.approximate ? { ...candidate, base: [...view.toImage] } : null;
 }
 
-/**
- * Move a roughly placed outline onto the paint. Null when the outline is not yet near enough, too little paint
- * is visible, or the paint cannot be matched by one flat pitch: the reading is then left exactly as it was.
- */
-export function snapToPaint(calibration: PitchCalibration, mask: PaintMask): SnapResult | null {
-  const view = pitchView(calibration);
-  if (!view) return null;
-  const { height } = mask, unit = mask.width / 1280;
-  const start: M9 = view.toImage.map((value, i) => (i < 3 ? value * mask.width : i < 6 ? value * height : value));
-  if (!(Math.abs(start[8]!) > 1e-12)) return null;
-  let m: M9 = start.map(value => value / start[8]!);
-  let width = calibration.pitchWidth;
+interface Fit { readonly m: M9; readonly width: number; readonly seen: number; readonly matched: number; readonly gap: number }
+
+/** One descent from a starting view to the nearest arrangement of paint; null when it does not settle on enough paint. */
+function descend(start: M9, calibration: PitchCalibration, mask: PaintMask): Fit | null {
+  const unit = mask.width / 1280;
+  let m = start, width = calibration.pitchWidth;
   // Box, circle and arc sizes are fixed by the laws, so they are fitted first; the touchlines join once the
   // paint has shown how wide this pitch really is.
   let samples = outlineSamples(calibration.pitchLength, width, false);
@@ -221,19 +215,67 @@ export function snapToPaint(calibration: PitchCalibration, mask: PaintMask): Sna
       m = next;
     }
   }
-  if (!enough) { const seenWidth = paintedWidth(m, calibration.pitchLength, width, mask); if (seenWidth != null) { width = seenWidth; samples = outlineSamples(calibration.pitchLength, width); } }
+  if (!enough) { const shown = paintedWidth(m, calibration.pitchLength, width, mask); if (shown != null) { width = shown; samples = outlineSamples(calibration.pitchLength, width); } }
   const final = matches(m, samples, mask, Math.round(4 * unit));
   const gap = median(final.found.map(f => f.gap)) * (1920 / mask.width);
   // Enough paint, close to it, and along markings in more than one direction (one line alone fixes nothing).
   const across = final.found.filter(f => f.across).length;
   if (final.found.length < 40 || final.found.length < final.seen * 0.2 || !(gap <= 2.5) || Math.min(across, final.found.length - across) < 8) return null;
+  return { m, width, seen: final.seen, matched: final.found.length, gap };
+}
+
+/** The picture move that carries four picture points onto four others, as a 3x3. */
+function quadMove(from: readonly Point[], to: readonly Point[]): M9 | null {
+  const a: number[][] = [], b: number[] = [];
+  from.forEach((p, i) => {
+    const q = to[i]!;
+    a.push([p.x, p.y, 1, 0, 0, 0, -q.x * p.x, -q.x * p.y]); b.push(q.x);
+    a.push([0, 0, 0, p.x, p.y, 1, -q.y * p.x, -q.y * p.y]); b.push(q.y);
+  });
+  const h = solve(a, b);
+  return h ? [...h, 1] : null;
+}
+
+const times = (a: M9, b: M9): M9 => {
+  const out: number[] = [];
+  for (let r = 0; r < 3; r += 1) for (let c = 0; c < 3; c += 1) out.push(a[r * 3]! * b[c]! + a[r * 3 + 1]! * b[3 + c]! + a[r * 3 + 2]! * b[6 + c]!);
+  return out.map(value => value / out[8]!);
+};
+
+/**
+ * Move a roughly placed outline onto the paint. A rough placement can sit between two arrangements of lines, so
+ * the search also starts from small shifts of it and keeps the arrangement that puts the most outline on paint.
+ * Null when the outline is not yet near enough, too little paint is visible, or the paint cannot be matched by
+ * one flat pitch: the reading is then left exactly as it was.
+ */
+export function snapToPaint(calibration: PitchCalibration, mask: PaintMask): SnapResult | null {
+  const view = pitchView(calibration);
+  if (!view) return null;
+  const { width: W, height: H } = mask, unit = W / 1280;
+  const scaled: M9 = view.toImage.map((value, i) => (i < 3 ? value * W : i < 6 ? value * H : value));
+  if (!(Math.abs(scaled[8]!) > 1e-12)) return null;
+  const start: M9 = scaled.map(value => value / scaled[8]!);
+  const anchors = [{ x: 0.25 * W, y: 0.3 * H }, { x: 0.75 * W, y: 0.3 * H }, { x: 0.75 * W, y: 0.8 * H }, { x: 0.25 * W, y: 0.8 * H }];
   // The outline may only have been nudged into place, never thrown somewhere else.
-  for (const spot of [{ x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }, { x: 0.5, y: 0.8 }]) {
+  const near = (m: M9) => [{ x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }, { x: 0.5, y: 0.8 }].every(spot => {
     const metres = toPitch(view, spot), now = metres && project(m, metres);
-    if (!now || Math.hypot(now.x / mask.width - spot.x, (now.y / height - spot.y) * (height / mask.width)) > 0.08) return null;
+    return !!now && Math.hypot(now.x / W - spot.x, (now.y / H - spot.y) * (H / W)) <= 0.16;
+  });
+  let seed = 20261;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5) * 2;
+  let best: Fit | null = null;
+  const score = (fit: Fit) => fit.matched - 0.6 * (fit.seen - fit.matched);
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    const spread = attempt === 0 ? 0 : [14, 32, 60][attempt % 3]! * unit;
+    const move = spread ? quadMove(anchors, anchors.map(p => ({ x: p.x + random() * spread, y: p.y + random() * spread }))) : null;
+    const fit = descend(move ? times(move, start) : start, calibration, mask);
+    // Outline that lies on grass with no paint under it counts against an arrangement: a box laid over the wrong lines leaves much of itself bare.
+    if (fit && near(fit.m) && (!best || score(fit) > score(best) + 3 || (Math.abs(score(fit) - score(best)) <= 3 && fit.gap < best.gap))) best = fit;
+    if ((globalThis as any).SNAPLOG && fit) console.log(attempt, fit.seen, fit.matched, fit.gap, near(fit.m));
   }
-  const pinned = asPins({ ...calibration, pitchWidth: width }, m, mask.width, height);
-  return pinned ? { calibration: pinned, seen: final.seen, matched: final.found.length, gap } : null;
+  if (!best) return null;
+  const pinned = asPins({ ...calibration, pitchWidth: best.width }, best.m, W, H);
+  return pinned ? { calibration: pinned, seen: best.seen, matched: best.matched, gap: best.gap } : null;
 }
 
 /** How closely a reading's outline sits on the paint, without changing it. */
