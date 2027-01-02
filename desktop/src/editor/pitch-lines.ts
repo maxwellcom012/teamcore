@@ -140,20 +140,18 @@ function step(m: M9, found: readonly Match[], cut: number): M9 | null {
 }
 
 /**
- * The pitch width the paint shows: the touchline is looked for on each side of where the reading expects it.
- * Pitches are not all 68 m wide, and a wrong width would put the touchlines beside the paint. Null when no
- * touchline is clearly visible.
+ * The pitch width the paint shows: the touchline is looked for a few metres either side of where the reading
+ * expects it. Pitches are not all the same width, and a wrong width would put the touchlines beside the paint.
+ * Null when no touchline is clearly visible.
  */
 function paintedWidth(m: M9, pitchLength: number, pitchWidth: number, mask: PaintMask): number | null {
   let best: { half: number; score: number } | null = null;
   const reach = Math.max(1, Math.round(mask.width / 900));
-  void pitchWidth;
-  for (let half = 25; half <= 45 + 1e-9; half += 0.1) {
+  for (let half = Math.max(22.5, pitchWidth / 2 - 5); half <= Math.min(45, pitchWidth / 2 + 5) + 1e-9; half += 0.1) {
     for (const sign of [-1, 1]) {
       const line: { at: Point; next: Point }[] = [];
       for (let y = 0.1; y < pitchLength; y += 0.2) line.push({ at: { x: sign * half, y }, next: { x: sign * half, y: y + 0.02 } });
       const { seen, found } = matches(m, line, mask, reach);
-      if (process.env.SNAP_DEBUG === '2' && found.length > 8) console.log(sign, half.toFixed(1), seen, found.length);
       if (found.length >= 24 && found.length >= seen * 0.4 && (!best || found.length > best.score)) best = { half, score: found.length };
     }
   }
@@ -211,8 +209,9 @@ export function snapToPaint(calibration: PitchCalibration, mask: PaintMask): Sna
   if (!enough) samples = outlineSamples(calibration.pitchLength, width);
   for (const [pass, reach] of [30, 22, 14, 9, 6, 4, 4].entries()) {
     if (enough && pass === 4) {
-      width = paintedWidth(m, calibration.pitchLength, width, mask) ?? width;
-      samples = outlineSamples(calibration.pitchLength, width, paintedWidth(m, calibration.pitchLength, width, mask) != null);
+      const shown = paintedWidth(m, calibration.pitchLength, width, mask);
+      width = shown ?? width;
+      samples = outlineSamples(calibration.pitchLength, width, shown != null);
     }
     for (let round = 0; round < 3; round += 1) {
       const { found } = matches(m, samples, mask, Math.round(reach * unit));
@@ -224,18 +223,15 @@ export function snapToPaint(calibration: PitchCalibration, mask: PaintMask): Sna
   }
   if (!enough) { const seenWidth = paintedWidth(m, calibration.pitchLength, width, mask); if (seenWidth != null) { width = seenWidth; samples = outlineSamples(calibration.pitchLength, width); } }
   const final = matches(m, samples, mask, Math.round(4 * unit));
-  if (process.env.SNAP_DEBUG) console.log({ width, seen: final.seen, found: final.found.length, gap: median(final.found.map(f => f.gap)) * (1920 / mask.width) });
   const gap = median(final.found.map(f => f.gap)) * (1920 / mask.width);
   // Enough paint, close to it, and along markings in more than one direction (one line alone fixes nothing).
   const across = final.found.filter(f => f.across).length;
-  if (process.env.SNAP_DEBUG) console.log('across', across, 'spots', [{ x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }, { x: 0.5, y: 0.8 }].map(spot => { const metres = toPitch(view, spot), now = metres && project(m, metres); return now && [now.x / mask.width, now.y / height]; }), 'wfound', paintedWidth(m, calibration.pitchLength, width, mask));
   if (final.found.length < 40 || final.found.length < final.seen * 0.2 || !(gap <= 2.5) || Math.min(across, final.found.length - across) < 8) return null;
   // The outline may only have been nudged into place, never thrown somewhere else.
   for (const spot of [{ x: 0.3, y: 0.5 }, { x: 0.7, y: 0.5 }, { x: 0.5, y: 0.8 }]) {
     const metres = toPitch(view, spot), now = metres && project(m, metres);
     if (!now || Math.hypot(now.x / mask.width - spot.x, (now.y / height - spot.y) * (height / mask.width)) > 0.08) return null;
   }
-  if (process.env.SNAP_DEBUG) console.log('passed gates');
   const pinned = asPins({ ...calibration, pitchWidth: width }, m, mask.width, height);
   return pinned ? { calibration: pinned, seen: final.seen, matched: final.found.length, gap } : null;
 }
@@ -250,3 +246,18 @@ export function paintAgreement(calibration: PitchCalibration, mask: PaintMask): 
   return { seen: result.seen, matched: result.found.length, gap: median(result.found.map(f => f.gap)) * (1920 / width) };
 }
 
+
+/** The paint in a video picture, read at a working size; null when the picture cannot be read. */
+export function paintIn(source: CanvasImageSource): PaintMask | null {
+  const sized = source as { videoWidth?: number; videoHeight?: number; width?: unknown; height?: unknown };
+  const w = sized.videoWidth ?? (typeof sized.width === "number" ? sized.width : 0), h = sized.videoHeight ?? (typeof sized.height === "number" ? sized.height : 0);
+  if (!(w > 0 && h > 0)) return null;
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1280; canvas.height = Math.round((1280 * h) / w);
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) return null;
+    context.drawImage(source, 0, 0, canvas.width, canvas.height);
+    return paintedLines(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height);
+  } catch { return null; }
+}

@@ -22,6 +22,7 @@ import type { MotionPose } from "../core/motion/evaluate";
 import { usePreview, type MotionPreview } from "./motion-preview";
 import { applyLibraryItem, type LibraryItem } from "./library";
 import { activeCalibration, addPin, asPinReading, measuredBetween, dragPin, readingState, outlineHandles, removePin, settle, snapToMarkings, startReading, toImage as pitchToImage, type PitchSetup, formatMetres, gridLines, groundEllipse, groundRectangle, pitchView, pitchViews, viewFor, type PitchView } from "./pitch-calibration";
+import { paintIn, snapToPaint } from "./pitch-lines";
 import { arrowHead, cubicAt, dashArray, simplify } from "./geometry";
 import { createAnnotation, largeEnough, minimumPoints, TOOLS, type ToolId } from "./tools";
 import { squareEndpoint } from "./box-constraint";
@@ -81,13 +82,15 @@ interface Props {
   onPitchMode?: (mode: PitchMode) => void;
   onPitchInfo?: (info: PitchDraftInfo) => void;
   onPitchError?: (message: string) => void;
+  /** The video picture as shown now; the painted lines are looked for in it. */
+  pitchPicture?: () => CanvasImageSource | null;
 }
 
 /** "undo" and "reset" are one-shot commands that return to "adjust". */
-export type PitchMode = "off" | "mark" | "adjust" | "save" | "undo" | "reset";
-export interface PitchDraftInfo { readonly pins: number; readonly exact: boolean; readonly ready: boolean }
+export type PitchMode = "off" | "mark" | "adjust" | "save" | "undo" | "reset" | "snap";
+export interface PitchDraftInfo { readonly pins: number; readonly exact: boolean; readonly ready: boolean; /** Result of the last match to the painted lines. */ readonly paint?: { readonly ok: boolean; readonly text: string } }
 
-export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, foregroundRevision, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchInfo, onPitchMode, onPitchError }: Props) {
+export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, foregroundRevision, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchInfo, onPitchMode, onPitchError, pitchPicture }: Props) {
   const previewFps = useSyncExternalStore(performance.subscribe, performance.previewFps, performance.previewFps);
   const preview = useMemo(() => createPreviewSelection(engine.store, previewFps), [engine, previewFps]);
   const video = useSyncExternalStore(preview.subscribe, preview.get, preview.get);
@@ -103,6 +106,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const H = height;
   const frame = video.frame;
   const [pitchDraft, setPitchDraft] = useState<PitchCalibration | null>(null);
+  const [paint, setPaint] = useState<{ ok: boolean; text: string } | null>(null);
   // Live move of graphics that are also painted outside their own node (stage darkening, raised name cards).
   const [dragShift, setDragShift] = useState<{ ids: readonly string[]; dx: number; dy: number } | null>(null);
   const views = useMemo(() => pitchViews(scene.calibrations), [scene.calibrations]);
@@ -110,7 +114,17 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const reading = activeCalibration(scene.calibrations, frame, video.frameRate);
 
   useEffect(() => {
-    if (pitchMode === "mark" && pitchSetup) setPitchDraft(startReading(newId(), frame, pitchSetup));
+    if (pitchMode !== "adjust" && pitchMode !== "snap" && pitchMode !== "save") setPaint(null);
+    if (pitchMode === "snap") {
+      const source = pitchPicture?.() ?? null, mask = source ? paintIn(source) : null;
+      const result = pitchDraft && mask ? snapToPaint(pitchDraft, mask) : null;
+      if (result) {
+        setPitchDraft(result.calibration);
+        const wider = pitchDraft && result.calibration.pitchWidth !== pitchDraft.pitchWidth ? ` · pitch width read as ${result.calibration.pitchWidth} m` : "";
+        setPaint({ ok: true, text: `Matched to the painted lines · ${result.matched} of ${result.seen} outline points on paint · typically ${result.gap.toFixed(1)} px away${wider}` });
+      } else setPaint({ ok: false, text: mask ? "The painted lines could not be matched from here. Drag two or three handles closer to their lines, then match again. Nothing was changed." : "The picture could not be read. Step one frame and try again." });
+      onPitchMode?.("adjust");
+    } else if (pitchMode === "mark" && pitchSetup) setPitchDraft(startReading(newId(), frame, pitchSetup));
     else if (pitchMode === "adjust") setPitchDraft(current => current ?? (reading ? asPinReading(reading) : null) ?? (pitchSetup ? startReading(newId(), frame, pitchSetup) : null));
     else if (pitchMode === "off") setPitchDraft(null);
     else if (pitchMode === "undo") {
@@ -129,7 +143,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     }
   }, [pitchMode]);
   const draftState = readingState(pitchMode !== "off" ? pitchDraft : null);
-  useEffect(() => { onPitchInfo?.(draftState); }, [draftState.pins, draftState.exact, draftState.ready]);
+  useEffect(() => { onPitchInfo?.(paint && pitchMode !== "off" ? { ...draftState, paint } : draftState); }, [draftState.pins, draftState.exact, draftState.ready, paint, pitchMode === "off"]);
   // Dragging the outline: a press on a marking pins that point of the pitch under the pointer; moving drops it on the picture.
   const pinGrab = useRef<number | null>(null);
   const [pinHeld, setPinHeld] = useState<number | null>(null);
@@ -153,6 +167,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     event.cancelBubble = true;
     const p = norm();
     if (!p || !pitchDraft || event.evt.button !== 0) return;
+    setPaint(null);
     const existing = nearPin(pitchDraft, p);
     pinPress.current = { at: p, existing: existing >= 0 };
     if (existing >= 0) { pinGrab.current = existing; setPinHeld(existing); return; }

@@ -1414,6 +1414,7 @@ export function Studio({
                   showPitchGrid={pitchGrid}
                   onPitchMode={setPitchMode}
                   onPitchInfo={setPitchDraft}
+                  pitchPicture={pictureSource}
                   onPitchError={message => setError(message || null)}
                   hold={hold}
                   preview={motionPreview}

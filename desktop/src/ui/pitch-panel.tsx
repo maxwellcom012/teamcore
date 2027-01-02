@@ -30,8 +30,10 @@ export function PitchPanel({ store, engine, setup, onSetup, mode, onMode, grid, 
     <ol className="pitch-steps">
       <li><b>1–3 handles</b> move, turn and stretch the outline for perspective.</li>
       <li><b>4 handles</b> that are not all on one line read the pitch exactly and give metres.</li>
+      <li><b>Match painted lines</b> then moves the whole outline onto the white paint in the picture, arcs and circle included, and says how close it got.</li>
       <li>A straight line can be dragged anywhere along it to put that line in place. Double-click a point to remove it.</li>
     </ol>
+    {editing && draft.paint && <p className={draft.paint.ok ? "pitch-status on" : "notice error"} role="status">{draft.paint.text}</p>}
     <div className="field">Camera is showing
       <div className="row pitch-regions" role="group" aria-label="Camera is showing">
         {REGIONS.map(r => <button key={r.id} type="button" disabled={disabled || editing} aria-pressed={region === r.id} className={region === r.id ? "active" : ""} onClick={() => onSetup({ ...setup, region: r.id })}>{r.name}</button>)}
@@ -40,6 +42,7 @@ export function PitchPanel({ store, engine, setup, onSetup, mode, onMode, grid, 
     <div className="row">
       {editing ? <>
         <button type="button" className="primary" disabled={disabled || !draft.ready} onClick={() => onMode("save")}>Apply reading</button>
+        <button type="button" disabled={disabled} title="Moves the whole outline onto the white lines found in this picture" onClick={() => onMode("snap")}>Match painted lines</button>
         <button type="button" disabled={disabled || !draft.pins} onClick={() => onMode("undo")}>Undo point</button>
         <button type="button" disabled={disabled || !draft.pins} onClick={() => onMode("reset")}>Start again</button>
         <button type="button" onClick={() => onMode("off")}>Cancel</button>
