@@ -8,13 +8,24 @@ import { createMotionPreview } from "../editor/motion-preview";
 import { add, createEditorStore, duplicate, emptyScene, expandGroups, group, paste, ungroup } from "../editor/document";
 import { createAnnotation, DEFAULT_STYLE } from "../editor/tools";
 import { presented } from "../editor/timing";
-import { poseAt, restoreSceneMotion, stretchBehaviour } from "../editor/motion";
+import { poseAt, poseTransform, restoreSceneMotion, stretchBehaviour } from "../editor/motion";
 import { ANNOTATION_LIBRARY, applyLibraryItem } from "../editor/library";
 const ring = () => createAnnotation("ring", [{x:0.4,y:0.4},{x:0.5,y:0.5}],{style:DEFAULT_STYLE,frame:50,count:0})!;
 const linear = { kind:"linear" } as const;
 const effect = (type: Parameters<typeof createEffect>[0], patch = {}) => addEffect(undefined, createEffect(type, patch, () => "effect"));
 
 describe("deterministic motion rules", () => {
+  it("shares the rotated pixel centre and movement with the spotlight cutout", () => {
+    const a = { ...ring(), box: { x: .2, y: .3, width: .1, height: .2, rotation: 90 } };
+    const pose = { ...evaluateMotion(EMPTY_MOTION, 0), dx: .1, dy: -.05, scaleX: 1.2, scaleY: .8, rotation: 30 };
+    const t = poseTransform(a, pose, 1280, 720);
+    expect(t.offsetX).toBeCloseTo(184);
+    expect(t.offsetY).toBeCloseTo(280);
+    expect(t.x).toBeCloseTo(312);
+    expect(t.y).toBeCloseTo(244);
+    expect(t).toMatchObject({ scaleX: 1.2, scaleY: .8, rotation: 30 });
+  });
+
   it("keeps a legacy static object unchanged", () => { const a=ring(); expect(poseAt(a,3,25)).toBeNull(); expect(restoreSceneMotion({...emptyScene("a"),annotations:[a]}).annotations[0]).toEqual(a); });
   it("pulses smoothly and symmetrically around the resting size", () => { const m=effect("pulse",{duration:2,intensity:1}); expect(evaluateMotion(m,0).scaleX).toBe(1); expect(evaluateMotion(m,1).scaleX).toBeCloseTo(1.3); expect(evaluateMotion(m,2).scaleX).toBe(1); expect(evaluateMotion(m,0.5)).toEqual(evaluateMotion(m,1.5)); });
   it("scales in at the configured intensity and duration", () => {const m=effect("scale_in",{duration:1,intensity:0.3,easing:linear}); expect(evaluateMotion(m,0).scaleX).toBeCloseTo(.7);expect(evaluateMotion(m,.5).scaleY).toBeCloseTo(.85);expect(evaluateMotion(m,1).scaleX).toBe(1);});

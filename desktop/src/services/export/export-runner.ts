@@ -190,7 +190,7 @@ export async function runExport(
               // Every moment of a changing stretch is drawn; a repeating one is drawn for one cycle and repeated by the video processor.
               const cycle = Math.max(typeof behaviour === "number" ? behaviour : 0, livePeriod);
               const whole = changing || follows || Math.abs(cycle * ANIMATION_FPS - Math.round(cycle * ANIMATION_FPS)) > 1e-6;
-              const rate = ANIMATION_FPS;
+              const rate = Math.max(ANIMATION_FPS, Math.min(60, frameRate));
               const span = whole ? interval.to - interval.from : Math.min(interval.to - interval.from, Math.max(behaviour as number, livePeriod));
               const frames = Math.max(1, Math.ceil(span * rate - 1e-6));
               const clocks = Array.from({ length: frames }, (_, i) => ({ time: piece.present + interval.from + i / rate, fps: sceneRate, frame: frameAt(interval.from + (follows ? i / rate : 0)) }));
@@ -199,7 +199,7 @@ export async function runExport(
             } else if ((follows || shown.some(isLive)) && deps.renderMotion) {
               // Looping motion: one complete cycle is drawn and FFmpeg repeats it, so a minute costs no more drawing than two seconds.
               // A graphic following a player is different every moment, so its whole stretch is drawn.
-              const rate = follows ? TRACK_FPS : MOTION_FPS;
+              const rate = Math.max(follows ? TRACK_FPS : MOTION_FPS, Math.min(60, frameRate));
               const span = follows ? interval.to - interval.from : Math.min(interval.to - interval.from, loopPeriod(shown));
               const frames = Math.max(1, Math.ceil(span * rate - 1e-6));
               const clocks = Array.from({ length: frames }, (_, i) => ({ time: piece.present + interval.from + i / rate, fps: sceneRate, frame: frameAt(interval.from + (follows ? i / rate : 0)) }));

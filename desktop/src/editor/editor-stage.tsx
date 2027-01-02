@@ -17,7 +17,7 @@ import {
 import type { VideoEngine } from "../core/contracts";
 import { useVideoState } from "../ui/player";
 import { add, expandGroups, newId, saveCalibration, translate, update, type EditorStore } from "./document";
-import { centreOf, poseAt, withPoseStyle } from "./motion";
+import { poseAt, poseTransform, withPoseStyle } from "./motion";
 import type { MotionPose } from "../core/motion/evaluate";
 import { usePreview, type MotionPreview } from "./motion-preview";
 import { applyLibraryItem, type LibraryItem } from "./library";
@@ -463,7 +463,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
         const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : !animationEditing && selection.includes(a.id) ? 1 : entrancePhase(a, clock, fps); };
         // The ground layer sits under the players; raised parts and the stage darkening are painted over them.
         const items = layer === "ground" ? groundItems(visible) : topItems(visible).filter((item) => (item.part === "upper" ? layer === "above" : item.a.layer === layer));
-        const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a) * (poseOf(a)?.opacity ?? 1), view: viewFor(a, views) })) : [];
+        const dims = layer === "above" ? dimSources(visible).map((a) => ({ a: shifted(a), phase: phaseOf(a) * (poseOf(a)?.opacity ?? 1), pose: poseOf(a), view: viewFor(a, views) })) : [];
         const layerNode = (
           <Layer key={layer} name={layer} listening={tool === "select" && pitchMode === "off"}>
             {dims.length > 0 && <StageDim sources={dims} W={W} H={H} />}
@@ -657,12 +657,8 @@ export function AnnotationNode(props: NodeProps) {
   const { pose, a, W, H } = props;
   if (!pose) return <AnnotationBody {...props} />;
   if (!pose.visible) return null;
-  const centre = centreOf(a);
-  const turn = "box" in a ? a.box.rotation * Math.PI / 180 : 0;
-  const cx = "box" in a ? a.box.x * W + a.box.width * W / 2 * Math.cos(turn) - a.box.height * H / 2 * Math.sin(turn) : centre.x * W;
-  const cy = "box" in a ? a.box.y * H + a.box.width * W / 2 * Math.sin(turn) + a.box.height * H / 2 * Math.cos(turn) : centre.y * H;
   return (
-    <Group x={cx + pose.dx * W} y={cy + pose.dy * H} offsetX={cx} offsetY={cy} scaleX={pose.scaleX} scaleY={pose.scaleY} rotation={pose.rotation} opacity={pose.opacity}>
+    <Group {...poseTransform(a, pose, W, H)} opacity={pose.opacity}>
       <AnnotationBody {...props} a={withPoseStyle(a, pose)} phase={pose.progress} exact />
     </Group>
   );

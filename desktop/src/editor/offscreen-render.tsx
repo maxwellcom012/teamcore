@@ -38,7 +38,7 @@ export async function renderAnnotationsFrames(
       // Same rule as the editor: animation data decides the pose; older graphics keep their timed entrance.
       const poseOf = (a: Annotation) => clock ? poseAt(a,clock.time,clock.fps) : null;
       const phaseOf = (a: Annotation) => { const pose = poseOf(a); return pose ? pose.progress * (pose.visible ? 1 : 0) : clock ? entrancePhase(a,clock.time,clock.fps) : 1; };
-      const dims = pass === "ground" ? [] : dimSources(placed).map(a => ({ a,phase:phaseOf(a) * (poseOf(a)?.opacity ?? 1),view:viewFor(a,views) }));
+      const dims = pass === "ground" ? [] : dimSources(placed).map(a => ({ a,phase:phaseOf(a) * (poseOf(a)?.opacity ?? 1),pose:poseOf(a),view:viewFor(a,views) }));
       const node = ({ a, part }: RenderItem) => <AnnotationNode key={`${a.id}:${part}`} a={a} part={part} W={reference.width} H={reference.height} selected={false} draggable={false} view={viewFor(a,views)} phase={phaseOf(a)} pose={poseOf(a)} time={clock?.time} />;
       flushSync(() => root.render(<Stage ref={stageRef} width={reference.width} height={reference.height} listening={false}><Layer listening={false}>{under.map(node)}{dims.length > 0 && <StageDim sources={dims} W={reference.width} H={reference.height} />}{over.map(node)}</Layer></Stage>));
       const stage = stageRef.current;

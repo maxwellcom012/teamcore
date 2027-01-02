@@ -1,4 +1,6 @@
 import { useMemo } from "react";
+import type { MotionPose } from "../core/motion/evaluate";
+import { poseTransform } from "./motion";
 import { Group, Ellipse, Line, Path, Rect, Shape, Text } from "react-konva";
 import { cameraSquash, easeBack, easeOut, partialPath } from "./presentation";
 import type Konva from "konva";
@@ -113,7 +115,7 @@ export function spotlightGeometry(a: BoxAnnotation, W: number, H: number, view: 
 }
 
 /** Darkens the picture around the spotlights, so the lit player stands out; one pass for all of them. */
-export function StageDim({ sources, W, H }: { sources: ReadonlyArray<{ a: BoxAnnotation; phase: number; view: PitchView | null }>; W: number; H: number }) {
+export function StageDim({ sources, W, H }: { sources: ReadonlyArray<{ a: BoxAnnotation; phase: number; view: PitchView | null; pose?: MotionPose | null }>; W: number; H: number }) {
   const canvas = useMemo(() => (typeof document === "undefined" ? null : document.createElement("canvas")), []);
   const draw = (context: Konva.Context) => {
     const level = dimLevel(sources);
@@ -129,8 +131,15 @@ export function StageDim({ sources, W, H }: { sources: ReadonlyArray<{ a: BoxAnn
     g.clearRect(0, 0, cw, ch);
     g.fillStyle = `rgba(3, 7, 11, ${level})`;
     g.fillRect(0, 0, cw, ch);
-    for (const { a, phase, view } of sources) {
+    for (const { a, phase, view, pose } of sources) {
       g.setTransform(scale, 0, 0, scale, 0, 0);
+      if (pose) {
+        const t = poseTransform(a, pose, W, H);
+        g.translate(t.x, t.y);
+        g.rotate(t.rotation * Math.PI / 180);
+        g.scale(t.scaleX, t.scaleY);
+        g.translate(-t.offsetX, -t.offsetY);
+      }
       g.translate(a.box.x * W, a.box.y * H);
       g.rotate((a.box.rotation * Math.PI) / 180);
       paintDimHole(g, spotlightGeometry(a, W, H, view), phase);

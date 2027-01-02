@@ -174,8 +174,8 @@ export function SpotlightLight({ shape, color, strength, glow, phase = null }: {
   const draw = (context: Konva.Context) => {
     const c = context._context as Ctx;
     const base = c.globalAlpha;
-    paintBeam(c, shape, color, strength * base, glow, phase);
-    paintPool(c, shape, color, strength * base * 0.85);
+    paintBeam(c, shape, color, strength, glow, phase);
+    paintPool(c, shape, color, strength * 0.85);
     c.save();
     c.globalAlpha = base * Math.min(1, strength * 1.5);
     c.lineWidth = Math.max(1.5, shape.rx * 0.035);

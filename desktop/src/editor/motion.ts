@@ -34,6 +34,15 @@ export function centreOf(a: Annotation): Point {
   return Number.isFinite(minX) ? { x: (minX + maxX) / 2, y: (minY + maxY) / 2 } : { x: 0.5, y: 0.5 };
 }
 
+/** Pixel transform shared by the graphic and its spotlight darkness cutout. */
+export function poseTransform(a: Annotation, pose: MotionPose, W: number, H: number) {
+  const centre = centreOf(a);
+  const turn = "box" in a ? a.box.rotation * Math.PI / 180 : 0;
+  const cx = "box" in a ? a.box.x * W + a.box.width * W / 2 * Math.cos(turn) - a.box.height * H / 2 * Math.sin(turn) : centre.x * W;
+  const cy = "box" in a ? a.box.y * H + a.box.width * W / 2 * Math.sin(turn) + a.box.height * H / 2 * Math.cos(turn) : centre.y * H;
+  return { x: cx + pose.dx * W, y: cy + pose.dy * H, offsetX: cx, offsetY: cy, scaleX: pose.scaleX, scaleY: pose.scaleY, rotation: pose.rotation };
+}
+
 /** The graphic with the pose's stroke, fill and colour applied to its style; geometry is untouched. */
 export function withPoseStyle<T extends Annotation>(a: T, pose: MotionPose): T {
   if (pose.strokeScale === 1 && pose.fillScale === 1 && pose.color == null) return a;

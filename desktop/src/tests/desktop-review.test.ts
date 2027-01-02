@@ -61,7 +61,8 @@ describe("continuous graphics", () => {
       pitchTable:async()=>null,onProgress:()=>{},cancelled:()=>false,
     };
     await runExport([{fileName:"out.mp4",clips:[{id:"one",file:{path:"in.mp4",name:"in.mp4",sourceUrl:"",sizeBytes:1,modifiedAt:0},start:10,end:70,duration:70}]}],{frame:{width:1920,height:1080},frameRate:60,outputFor:()=>"/out.mp4",encoders:encoderCandidates("linux")},deps);
-    expect(writes).toHaveLength(30);
+    expect(writes).toHaveLength(120);
+    expect(samples[1]! - samples[0]!).toBeCloseTo(1 / 60);
     expect(samples[0]).toBe(10); expect(samples.at(-1)).toBeLessThan(12);
     const encode = calls.find(call => call.includes("-stream_loop") && call.includes("/cache/clip1-0-ground-%04d.png"));
     expect(encode).toBeDefined();
