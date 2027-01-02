@@ -378,3 +378,6 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [ ] Full keyed native-runner export remains unaccepted: browser/native test bridge did not finish within the allocated check during overlay preparation and was cancelled. Requires native Windows end-to-end check; narrower FFmpeg planner check is separate.
 - [ ] Goal-side independent accuracy fails the unused-arc check; do not claim certified metres. Colour-key edge/grass-kit limitations and Windows installed-app acceptance remain open.
 - [x] Narrower actual FFmpeg segment-planner export: 1080p60 ring cycle + still top layer + 1s freeze + audio, joined 6.021333s. Not keyed native-runner/animated-spotlight acceptance.
+
+- [x] Desktop: doubled players on paused/stepped frames (interlaced video + stale paused picture) and preview volume/mute — verified in Chromium on a 1080i re-encode of the goal clip; see desktop/docs/interlaced-picture-and-sound.md.
+- [ ] Desktop: confirm the paused-frame fix on Mohamed's own file (Ongolo-2.mp4) inside the installed Windows program.

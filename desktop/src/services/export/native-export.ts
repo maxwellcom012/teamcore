@@ -205,8 +205,8 @@ export function segmentArgs(plan: SegmentPlan): string[] {
   }
 
   const graph: string[] = [plan.hold
-    ? `[0:v]trim=end_frame=1,setpts=PTS-STARTPTS,scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,tpad=stop_mode=clone:stop_duration=${seconds(plan.duration)},fps=${plan.frameRate},trim=duration=${seconds(plan.duration)}[v0]`
-    : `[0:v]scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,fps=${plan.frameRate}[v0]`];
+    ? `[0:v]${DEINTERLACE},trim=end_frame=1,setpts=PTS-STARTPTS,scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,tpad=stop_mode=clone:stop_duration=${seconds(plan.duration)},fps=${plan.frameRate},trim=duration=${seconds(plan.duration)}[v0]`
+    : `[0:v]${DEINTERLACE},scale=${fit.width}:${fit.height}:flags=bicubic,setsar=1,fps=${plan.frameRate}[v0]`];
   let current = "v0";
   let step = 0;
   const overlay = (input: string, enable: string) => {
@@ -293,6 +293,9 @@ export interface SlidePlan {
   readonly sound: boolean;
   readonly output: string;
 }
+
+/** Rebuilds whole pictures only for frames the file marks as interlaced; progressive footage passes through untouched. */
+export const DEINTERLACE = "bwdif=mode=send_frame:parity=auto:deint=interlaced";
 
 /** The FFmpeg command for a title card: one picture shown for a few seconds. */
 export function slideArgs(plan: SlidePlan): string[] {

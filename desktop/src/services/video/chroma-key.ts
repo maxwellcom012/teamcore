@@ -255,10 +255,13 @@ export function createChromaKeyForeground(
       if (!source || size.width < 1 || size.height < 1 || !initialise() || !canvas || !gl || !passes) return null;
       const context = gl;
       // Work at the video's own resolution so distant players keep their edges.
-      const native = source as { videoWidth?: number; videoHeight?: number };
-      const scale = native.videoWidth && native.videoHeight ? Math.min(1, 1920 / native.videoWidth) : 0;
-      const width = Math.max(1, Math.round(scale ? native.videoWidth! * scale : size.width));
-      const height = Math.max(1, Math.round(scale ? native.videoHeight! * scale : size.height));
+      // A video reports videoWidth; the cleaned interlaced picture is a canvas of the same native size.
+      const sized = source as { videoWidth?: number; videoHeight?: number; width?: unknown; height?: unknown };
+      const nativeWidth = sized.videoWidth ?? (typeof sized.width === "number" ? sized.width : 0);
+      const nativeHeight = sized.videoHeight ?? (typeof sized.height === "number" ? sized.height : 0);
+      const scale = nativeWidth && nativeHeight ? Math.min(1, 1920 / nativeWidth) : 0;
+      const width = Math.max(1, Math.round(scale ? nativeWidth * scale : size.width));
+      const height = Math.max(1, Math.round(scale ? nativeHeight * scale : size.height));
       if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
       const matteWidth = Math.max(2, Math.round((width * MATTE_SCALE) / 2) * 2);
       const matteHeight = Math.max(2, Math.round((height * MATTE_SCALE) / 2) * 2);

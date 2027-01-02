@@ -51,7 +51,8 @@ import { ChromaKeyPanel, framePixels, readPitch } from "./chroma-key-panel";
 import { mediaKey, shellKeyValueStore } from "../services/video/media-index";
 import { createStillExportEngine } from "../services/export/still-export";
 import { formatClock } from "../core/video/timecode";
-import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelection, usePlayerShortcuts, Viewer } from "./player";
+import { FrameRatePanel, PeriodPanel, Transport, useVideoState, useVideoSelection, usePlayerShortcuts, Viewer, restoreSound } from "./player";
+import { createPictureCleaner } from "../services/video/picture-cleaner";
 
 import { studioVideo, errorVideo, canLoopVideo } from "../core/video/selection";
 import { createSettingsStore, APP_DEFAULTS, appSettingsSchema, PROJECT_DEFAULTS, projectSettingsSchema } from "../core/settings/model";
@@ -147,6 +148,12 @@ export function Studio({
     setEngine(created);
     return () => created.close();
   }, [runtime]);
+
+  // Interlaced recordings: every picture reader below takes the cleaned frame when it is in use.
+  const cleaner = useMemo(() => (engine ? createPictureCleaner(engine) : null), [engine]);
+  useEffect(() => { if (engine) restoreSound(engine); }, [engine]);
+  useEffect(() => () => cleaner?.dispose(), [cleaner]);
+  const pictureSource = useCallback(() => cleaner?.source() ?? engine?.frameSource() ?? null, [cleaner, engine]);
 
   const video = useVideoSelection(engine?.store ?? PLACEHOLDER.store, studioVideo);
   const file = video.file;
@@ -586,8 +593,8 @@ export function Studio({
   }, [engine, getOverlay]);
 
   const exporter = useMemo(
-    () => createStillExportEngine(() => engine?.frameSource() ?? null, getOverlay, captureVideo),
-    [engine, getOverlay, captureVideo],
+    () => createStillExportEngine(pictureSource, getOverlay, captureVideo),
+    [pictureSource, getOverlay, captureVideo],
   );
 
   const exportStill = async () => {
@@ -842,8 +849,8 @@ export function Studio({
   const chromaRef = useRef(chroma);
   chromaRef.current = chroma;
   const chromaForeground = useMemo(
-    () => createChromaKeyForeground(() => engine?.frameSource() ?? null, () => chromaRef.current),
-    [engine],
+    () => createChromaKeyForeground(pictureSource, () => chromaRef.current),
+    [pictureSource],
   );
   // With isolation on, every newly opened video gets its own pitch read once it shows a frame.
   useEffect(() => {
@@ -1385,6 +1392,7 @@ export function Studio({
           <Viewer
             engine={engine ?? PLACEHOLDER}
             videoRef={videoRef}
+            cleaner={cleaner}
             onSize={onSize}
             overlay={
               engine && file && sceneReady && box.width > 0 ? (
@@ -1441,6 +1449,7 @@ export function Studio({
               </div>
               <Transport
                 engine={engine}
+                cleaner={cleaner}
                 fullscreen={fullscreen}
                 onFullscreen={() => void toggleFullscreen()}
                 freezeMs={freezeMs}

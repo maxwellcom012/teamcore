@@ -32,6 +32,8 @@ export interface MediaElement extends EventTarget {
   readonly paused: boolean;
   readonly readyState: number;
   playbackRate: number;
+  volume?: number;
+  muted?: boolean;
   preload: string;
   crossOrigin?: string | null;
   src: string;
@@ -144,6 +146,8 @@ export function createElementVideoEngine(
 
   const onVideoFrame = (_now: number, meta: VideoFrameCallbackMetadata) => {
     if (!swapping && !store.get().seeking && (!video.paused || Math.abs(meta.mediaTime - video.currentTime) <= 1 / store.get().frameRate)) store.set({ currentTime: meta.mediaTime });
+    // Readers of the paused picture (cleaned frame, player cut-out) repaint from this, never from the seek alone.
+    if (video.paused) store.set({ pictureRevision: store.get().pictureRevision + 1 });
     presented = meta.presentedFrames;
     if (typeof meta.processingDuration === 'number' && Number.isFinite(meta.processingDuration)) { decodeTotal += meta.processingDuration * 1000; decodeCount++; }
     measure(meta);
@@ -401,6 +405,18 @@ export function createElementVideoEngine(
       const safe = Math.min(4, Math.max(0.1, rate));
       video.playbackRate = safe;
       store.set({ rate: safe });
+    },
+
+    setVolume(volume) {
+      const safe = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+      video.volume = safe;
+      if (safe > 0) video.muted = false;
+      store.set({ volume: safe, muted: safe === 0 ? store.get().muted : false });
+    },
+
+    setMuted(muted) {
+      video.muted = muted;
+      store.set({ muted });
     },
 
     setFrameRate(fps, source) {

@@ -13,3 +13,5 @@
 - Annotation motion lives in `src/core/motion` and optional scene-object data; editor, frozen-frame preview and FFmpeg overlays share evaluation and existing presentation timing, so keyframes never depend on component state or a second video clock.
 
 - Named projects use `src/core/projects/local-projects.ts` to scope scene/session/clip storage into versioned local documents with last-valid backups; switching remounts the workspace and saving requires scene readiness, preventing cross-project overwrites and empty recovery saves.
+
+- Interlaced footage is handled only by `src/services/video/picture-cleaner.ts` (pixel-measured, preview) and the shared `DEINTERLACE` filter in export/proxy; paused-picture readers repaint from the engine's `pictureRevision`, never from seek completion — so a still frame cannot show two moments or a stale copy.

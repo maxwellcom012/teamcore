@@ -32,6 +32,11 @@ export interface VideoState {
   readonly frameRateSource: FrameRateSource;
   readonly playing: boolean;
   readonly rate: number;
+  /** Preview loudness, 0–1; exports always keep the source sound unchanged. */
+  readonly volume: number;
+  readonly muted: boolean;
+  /** Counts pictures that reach the screen while paused: a seek can report done before its picture is readable. */
+  readonly pictureRevision: number;
   readonly seeking: boolean;
   readonly scrubbing: boolean;
   readonly frozen: boolean;
@@ -57,6 +62,9 @@ export const INITIAL_VIDEO_STATE: VideoState = {
   frameRateSource: "assumed",
   playing: false,
   rate: 1,
+  volume: 1,
+  muted: false,
+  pictureRevision: 0,
   seeking: false,
   scrubbing: false,
   frozen: false,

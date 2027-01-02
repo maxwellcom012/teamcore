@@ -18,6 +18,20 @@ import type { AppSettings } from "../core/settings/model";
 import { APP_DEFAULTS } from "../core/settings/model";
 import { StudioIcon } from "./studio-icon";
 import { isTypingTarget } from "../core/shortcuts/registry";
+import type { CleaningMode, PictureCleaner } from "../services/video/picture-cleaner";
+
+const SOUND_KEY = "teamcore.previewSound";
+/** Preview loudness is a device preference; it is applied once per engine. */
+export function restoreSound(engine: VideoEngine) {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SOUND_KEY) ?? "null") as { volume?: unknown; muted?: unknown } | null;
+    if (saved && typeof saved.volume === "number") engine.setVolume(saved.volume);
+    if (saved && saved.muted === true) engine.setMuted(true);
+  } catch { /* Keep full volume. */ }
+}
+function saveSound(volume: number, muted: boolean) {
+  try { localStorage.setItem(SOUND_KEY, JSON.stringify({ volume, muted })); } catch { /* Preference only. */ }
+}
 
 /** React reads the engine store; it never owns playback state. */
 export function useVideoState(store: VideoStore): VideoState {
@@ -58,8 +72,11 @@ export function Viewer({
   overlay,
   tracking,
   onSize,
+  cleaner,
   children,
 }: {
+  /** Shows a cleaned picture over interlaced video; the element below keeps playing the file. */
+  cleaner?: PictureCleaner | null;
   engine: VideoEngine;
   videoRef: RefObject<HTMLVideoElement | null>;
   /** Interactive annotation editor, placed over the video inside the zoomed frame. */
@@ -74,6 +91,12 @@ export function Viewer({
   const drag = useRef<{ x: number; y: number; zx: number; zy: number } | null>(null);
 
   useEffect(() => onSize(box), [box, onSize]);
+  const cleanRef = useRef<HTMLCanvasElement | null>(null);
+  useEffect(() => {
+    if (!cleaner) return;
+    cleaner.attach(cleanRef.current);
+    return () => cleaner.attach(null);
+  }, [cleaner]);
 
   // Wheel zoom anchored on the pointer (native listener: must be non-passive).
   useEffect(() => {
@@ -137,6 +160,7 @@ export function Viewer({
         }}
       >
         <video ref={videoRef} playsInline preload="metadata" />
+        <canvas ref={cleanRef} className="clean-frame" aria-hidden="true" style={{ display: "none" }} />
         <div className="overlay">{overlay}{tracking}</div>
       </div>
       {state.frozen && <div className="badge freeze">FREEZE</div>}
@@ -213,7 +237,9 @@ export function Transport({
   onFreezeMs,
   preferences = APP_DEFAULTS,
   source,
+  cleaner,
 }: {
+  cleaner?: PictureCleaner | null;
   engine: VideoEngine;
   onFullscreen: () => void;
   fullscreen: boolean;
@@ -238,6 +264,15 @@ export function Transport({
             {PLAYBACK_RATES.map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
           </select>
         </label>
+        <div className="group joined sound-group" role="group" aria-label="Sound">
+          <button type="button" className="icon-only" disabled={off} aria-pressed={state.muted} aria-label={state.muted ? "Unmute" : "Mute"} title={state.muted ? "Turn sound on" : "Turn sound off"} onClick={() => { engine.setMuted(!state.muted); saveSound(state.volume, !state.muted); }}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4z" />
+              {state.muted || state.volume === 0 ? <path d="m16 9 5 6m0-6-5 6" /> : <><path d="M15.5 8.5a5 5 0 0 1 0 7" />{state.volume > 0.5 && <path d="M18.5 5.5a9 9 0 0 1 0 13" />}</>}
+            </svg>
+          </button>
+          <input type="range" className="volume" aria-label="Volume" title={`Volume ${Math.round((state.muted ? 0 : state.volume) * 100)}%`} min={0} max={100} step={1} disabled={off} value={Math.round((state.muted ? 0 : state.volume) * 100)} onChange={(e) => { const volume = Number(e.target.value) / 100; engine.setVolume(volume); saveSound(volume, false); }} />
+        </div>
       </div>
 
       <div className="group main">
@@ -259,6 +294,7 @@ export function Transport({
       </div>
 
       <div className="side right">
+        {cleaner && <PictureCleaning cleaner={cleaner} disabled={off} />}
         {source}
         <div className="group joined" role="group" aria-label="Freeze frame">
           <button type="button" disabled={off} aria-pressed={state.frozen} className={state.frozen ? "active" : ""} onClick={() => (state.frozen ? engine.unfreeze() : engine.freeze(freezeMs))} title="Hold this frame for a moment while watching (S)">
@@ -284,6 +320,22 @@ export function Transport({
         </button>
       </div>
     </div>
+  );
+}
+
+/** Interlaced broadcast video shows moving players twice on a paused frame; this chooses the cleaned picture. */
+function PictureCleaning({ cleaner, disabled }: { cleaner: PictureCleaner; disabled: boolean }) {
+  const state = useSyncExternalStore(cleaner.subscribe, cleaner.get, cleaner.get);
+  const note = !state.available ? "Picture cleaning is unavailable on this computer" : state.mode === "auto" ? (state.detected ? "Interlaced video detected: the picture is cleaned" : "No interlacing found in this video so far") : state.mode === "on" ? "The picture is always cleaned" : "The video is shown exactly as stored";
+  return (
+    <label className={`transport-field picture-cleaning ${state.active ? "active" : ""}`} title={note}>
+      <span>Picture</span>
+      <select aria-label="Picture cleaning" value={state.mode} disabled={disabled || !state.available} onChange={(e) => cleaner.setMode(e.target.value as CleaningMode)}>
+        <option value="auto">{state.mode === "auto" && state.detected ? "Auto · cleaned" : "Auto"}</option>
+        <option value="on">Clean</option>
+        <option value="off">Original</option>
+      </select>
+    </label>
   );
 }
 

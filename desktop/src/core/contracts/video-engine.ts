@@ -51,6 +51,9 @@ export interface VideoEngine {
   stepFrames(count: number): Promise<Result<number>>;
   stepSeconds(seconds: number): Promise<Result<void>>;
   setRate(rate: number): void;
+  /** Preview sound only (0–1); never changes the sound of an export. */
+  setVolume(volume: number): void;
+  setMuted(muted: boolean): void;
   setFrameRate(fps: number, source: FrameRateSource): void;
   /** Holds the current frame instantly; resumes playback after `ms` if it was playing. */
   freeze(ms: number): void;

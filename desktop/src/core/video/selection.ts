@@ -12,7 +12,7 @@ export function studioVideo(state: VideoState) {
 }
 export function viewerVideo(state: VideoState) { const { status, width, height, zoom, frozen } = state; return { status, width, height, zoom, frozen }; }
 
-export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource }; }
+export function transportVideo(state: VideoState) { const { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource, volume, muted } = state; return { status, durationSeconds, frameRate, zoom, frozen, playing, rate, switchingSource, volume, muted }; }
 export function frameRateVideo(state: VideoState) { const { status, frameRate, frameRateSource } = state; return { status, frameRate, frameRateSource }; }
 export function errorVideo(state: VideoState) { return { error: state.error }; }
 /** Full-source repeat must never take over bounded clip/tag/export playback. */

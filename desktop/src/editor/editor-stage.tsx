@@ -182,6 +182,8 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
   const shownView = shownPitch ? pitchView(shownPitch) : null;
 
   // Player foreground slot: painted between ground and above-player layers.
+  // A paused seek can finish before its picture is readable, so the cut-out also repaints when that picture arrives.
+  const pausedPicture = useSyncExternalStore(engine.store.subscribe, () => engine.store.get().pictureRevision, () => 0);
   useEffect(() => {
     if (!foreground.available || W === 0) {
       setFgImage(null);
@@ -197,7 +199,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     return () => {
       cancelled = true;
     };
-  }, [foreground, foregroundRevision, engine, frame, W, H]);
+  }, [foreground, foregroundRevision, engine, frame, pausedPicture, W, H]);
 
   // The viewer's clock: video time with the pause blocks inserted. Graphics appear, move and leave on it.
   const fps = video.frameRate > 0 ? video.frameRate : 30;
