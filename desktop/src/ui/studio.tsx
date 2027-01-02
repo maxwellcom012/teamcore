@@ -26,7 +26,7 @@ import type {
 import { fail, StudioError } from "../core/errors";
 import { createElementVideoEngine } from "../services/video/element-video-engine";
 import { captureAnnotatedVideo, exportDimensions, exportRangeError } from "../services/export/video-export";
-import { createChromaKeyForeground, DEFAULT_CHROMA_KEY, modelFor } from "../services/video/chroma-key";
+import { createChromaKeyForeground, DEFAULT_CHROMA_KEY, modelFor, restorePitchSample } from "../services/video/chroma-key";
 import { edgeRamp, haldClut, HALD_SIDE, samplePitch, type FramePixels } from "../services/video/pitch-model";
 import { encoderCandidates } from "../services/export/native-export";
 import { ExportCancelled, runExport } from "../services/export/export-runner";
@@ -900,7 +900,7 @@ export function Studio({
       if (Number.isFinite(saved.exportEnd)) setExportEnd(saved.exportEnd);
       if (library.clips.some(c => c.id === saved.activeClip)) setActiveClip(saved.activeClip);
       if (saved.drawStyle && typeof saved.drawStyle.stroke === "string") setDrawStyle({ ...DEFAULT_STYLE, ...saved.drawStyle });
-      if (saved.chroma && typeof saved.chroma.enabled === "boolean") setChroma({ ...DEFAULT_CHROMA_KEY, ...saved.chroma });
+      if (saved.chroma && typeof saved.chroma.enabled === "boolean") setChroma({ ...DEFAULT_CHROMA_KEY, ...saved.chroma, pitch: restorePitchSample(saved.chroma.pitch) });
     }).catch(() => setError("The previous session could not be restored. Your saved clip library is still available."));
   }, [engine, libraryReady, runtime.native, kv, session.userId]);
   useEffect(() => {
@@ -1398,6 +1398,7 @@ export function Studio({
                   onToolChange={setTool}
                   style={drawStyle}
                   foreground={foreground}
+                  foregroundRevision={chroma}
                   stageRef={stageRef}
                   onEditText={() => textRef.current?.focus()}
                   pitchMode={exporting ? "off" : pitchMode}

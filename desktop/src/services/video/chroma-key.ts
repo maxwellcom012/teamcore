@@ -27,6 +27,23 @@ export const DEFAULT_CHROMA_KEY: ChromaKeySettings = {
   despill: 0.5,
 };
 
+/** JSON turns typed histograms into indexed objects. Restore them before preview/export reuse. */
+export function restorePitchSample(value: unknown): PitchSample | null {
+  if (!value || typeof value !== "object") return null;
+  const sample = value as { pixels?: unknown; histogram?: unknown };
+  if (typeof sample.pixels !== "number" || !Number.isFinite(sample.pixels) || sample.pixels < 2000 || !sample.histogram || typeof sample.histogram !== "object") return null;
+  const bins = sample.histogram as Record<number, unknown>;
+  const histogram = new Float32Array(LUT_SIZE ** 3);
+  let total = 0;
+  for (let i = 0; i < histogram.length; i += 1) {
+    const count = bins[i];
+    if (typeof count !== "number" || !Number.isFinite(count) || count < 0) return null;
+    histogram[i] = count;
+    total += count;
+  }
+  return total > 0 ? { pixels: sample.pixels, histogram } : null;
+}
+
 let cached: { pitch: PitchSample; sensitivity: number; model: PitchModel } | null = null;
 /** The keep-table for these settings (rebuilt only when the pitch or sensitivity changes). */
 export function modelFor(settings: Pick<ChromaKeySettings, "pitch" | "sensitivity">): PitchModel {

@@ -63,6 +63,8 @@ interface Props {
   onToolChange: (tool: ToolId) => void;
   style: AnnotationStyle;
   foreground: PlayerForegroundProvider;
+  /** Refresh the reused matte canvas when isolation controls change on a paused frame. */
+  foregroundRevision?: unknown;
   stageRef: RefObject<Konva.Stage | null>;
   onEditText: () => void;
   onContext?: (id: string | null, x: number, y: number) => void;
@@ -85,7 +87,7 @@ interface Props {
 export type PitchMode = "off" | "mark" | "adjust" | "save" | "undo" | "reset";
 export interface PitchDraftInfo { readonly pins: number; readonly exact: boolean; readonly ready: boolean }
 
-export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchInfo, onPitchMode, onPitchError }: Props) {
+export function EditorStage({ performance, store, engine, width, height, tool, onToolChange, style, foreground, foregroundRevision, stageRef, onEditText, onContext, hold, preview: motionPreview, template = null, pitchMode = "off", pitchSetup, showPitchGrid = false, onPitchInfo, onPitchMode, onPitchError }: Props) {
   const previewFps = useSyncExternalStore(performance.subscribe, performance.previewFps, performance.previewFps);
   const preview = useMemo(() => createPreviewSelection(engine.store, previewFps), [engine, previewFps]);
   const video = useSyncExternalStore(preview.subscribe, preview.get, preview.get);
@@ -195,7 +197,7 @@ export function EditorStage({ performance, store, engine, width, height, tool, o
     return () => {
       cancelled = true;
     };
-  }, [foreground, engine, frame, W, H]);
+  }, [foreground, foregroundRevision, engine, frame, W, H]);
 
   // The viewer's clock: video time with the pause blocks inserted. Graphics appear, move and leave on it.
   const fps = video.frameRate > 0 ? video.frameRate : 30;

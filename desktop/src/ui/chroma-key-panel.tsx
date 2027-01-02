@@ -38,7 +38,7 @@ export function ChromaKeyPanel({
   const read = (enable: boolean) => {
     const pitch = readPitch(getFrame());
     setNote(pitch ? null : "Not enough pitch in this frame. Move to a wide shot and read it again.");
-    onChange({ ...settings, enabled: enable || settings.enabled, pitch: pitch ?? settings.pitch });
+    if (pitch) onChange({ ...settings, enabled: enable || settings.enabled, pitch });
   };
   return (
     <div className="card">
@@ -61,7 +61,7 @@ export function ChromaKeyPanel({
       </button>
       <p className="hint">
         {settings.pitch
-          ? "Learned from the pitch area of this video only: mowing stripes, shade and worn patches are pitch; heads, legs and boots stay with their player."
+          ? "Colour-based isolation learned from this pitch. Check the player edges and small ball; grass-coloured kits and worn patches can still be misclassified."
           : "The pitch is read automatically when you switch this on. Read it again after a big change of light or camera."}
       </p>
       {note && <p className="notice error" role="alert">{note}</p>}
