@@ -349,3 +349,5 @@ Review limits: seven scan findings concern broad authenticated reads of configur
 - [ ] Keep pause-attached graphic timing valid on move/resize and wait for settled frame before hold clock starts.
 - [ ] Run desktop regression tests/typecheck and browser interaction/hold checks; native Windows validation remains pending.
 - [ ] Do not start the interface/graphics steps or installer/sync work in this turn.
+- [ ] Test the user-uploaded five-second Byron Otieno clip locally for freeze-frame stability and resume; do not upload it.
+- [ ] Fix Save Workspace/reopen losing graphics, text, rings, highlights and pause blocks; add independent named local projects with save/open recovery tests.
